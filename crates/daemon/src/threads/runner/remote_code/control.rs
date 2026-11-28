@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use agent_threads::control::{Action, Outcome, Refusal, Reply};
 use uuid::Uuid;
 
@@ -191,7 +189,9 @@ impl Runner {
 
 fn observed(result: &Outcome) -> Option<ReceiptOutcome> {
     let cause = match result {
-        Outcome::Ok => return Some(ReceiptOutcome::Recorded { cause: () }),
+        Outcome::Ok | Outcome::Stopped { all_ended: true } => {
+            return Some(ReceiptOutcome::Recorded { cause: () });
+        }
         Outcome::Refused {
             why: Refusal::RequestGone,
         } => Cause::RequestResolved,
@@ -222,19 +222,55 @@ async fn report(
 async fn settled(
     home: crate::config::home::Home,
     ticket: crate::remote_code::command::Admitted,
-    (mut response, enrollment): (tokio::sync::mpsc::Receiver<String>, crate::config::Config),
+    (response, enrollment): (tokio::sync::mpsc::Receiver<String>, crate::config::Config),
 ) {
-    let Ok(Some(reply)) = tokio::time::timeout(Duration::from_secs(20), response.recv()).await
-    else {
-        return;
-    };
-    let Ok(Reply::Done { result, .. }) = serde_json::from_str(&reply) else {
-        return;
-    };
-    let Some(outcome) = observed(&result) else {
+    let Some(outcome) = acknowledged(response).await else {
         return;
     };
     if let Ok(receipt) = Store::at(&home).finish(ticket, outcome) {
         report(home, receipt, enrollment).await;
+    }
+}
+
+async fn acknowledged(mut response: tokio::sync::mpsc::Receiver<String>) -> Option<ReceiptOutcome> {
+    // The holder owns completion. A local timer must not discard an acknowledgement
+    // after the provider effect; dropping the caller still closes this wait.
+    let reply = response.recv().await?;
+    let Ok(Reply::Done { result, .. }) = serde_json::from_str(&reply) else {
+        return None;
+    };
+    observed(&result)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    #[test]
+    fn completed_stop_has_a_terminal_receipt_but_unsettled_cleanup_does_not() {
+        assert_eq!(
+            observed(&Outcome::Stopped { all_ended: true }),
+            Some(ReceiptOutcome::Recorded { cause: () })
+        );
+        assert_eq!(observed(&Outcome::Stopped { all_ended: false }), None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_late_holder_acknowledgement_still_completes_the_command() {
+        let (caller, response) = socket::internal_caller();
+        let pending = tokio::spawn(acknowledged(response));
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(21)).await;
+        tokio::task::yield_now().await;
+        caller.answer(Outcome::Ok);
+        assert_eq!(
+            pending.await.unwrap(),
+            Some(ReceiptOutcome::Recorded { cause: () })
+        );
+        let (caller, response) = socket::internal_caller();
+        drop(caller);
+        assert_eq!(acknowledged(response).await, None);
     }
 }

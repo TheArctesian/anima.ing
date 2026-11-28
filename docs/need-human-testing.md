@@ -6449,6 +6449,15 @@ For the same build-lifecycle check, interrupt a confirmed artifact release after
 
 State: Open.
 
+2026-11-28 installed-device investigation: a completed end returned `Stopped`, which the remote
+receipt adapter did not recognize. An acknowledgement arriving after its 20-second local timeout
+was also discarded. The repair records a fully completed stop and retains the acknowledgement wait
+until the runner-owned caller answers or closes. Regressions reproduced both defects before repair.
+An agent-run signed Mac candidate against the hosted test hub completed a fresh launch, first prompt,
+follow-up prompt and exact-process end with terminal receipts; replaying the follow-up ID did not
+repeat its effect. The earlier disposable enrollment retains uncertain receipts and is not evidence
+of successful recovery. Physical-phone retry, credential renewal and reboot checks remain open.
+
 Use a signed Developer ID build, a disposable Mac and a test hub. Start with a fresh enrollment. Permit a test project and enable remote starts on the Mac.
 
 1. Start a thread from the hub. Check that one provider starts and that it receives the first prompt once.
