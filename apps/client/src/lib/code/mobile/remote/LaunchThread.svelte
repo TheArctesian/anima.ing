@@ -19,10 +19,10 @@
     scope: RecoveryScope;
     machines: ReadonlyMap<string, string>;
     connection: Connection;
-    close: () => void;
+    onhistory: () => void;
   }
 
-  const { api, scope, machines, connection, close }: Props = $props();
+  const { api, scope, machines, connection, onhistory }: Props = $props();
   const launch = untrack(() => followReceipt(
     (id) => api.launch(id),
     { waiting: launchWaiting, acknowledge: launchAcknowledgement },
@@ -127,7 +127,7 @@
 
 <section class="new-conversation" aria-labelledby="remote-launch-title">
   <header class="chat-header">
-    <button type="button" class="icon-button" aria-label="History" onclick={close}><CodeIcon name="chevron-left" size="lg" /></button>
+    <button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
     <h1 id="remote-launch-title">Anima <span>Code</span></h1>
     <button type="button" class="icon-button" aria-label="New thread" disabled={locked || launch.pending} onclick={differentThread}><CodeIcon name="square-pen" size="lg" /></button>
   </header>
@@ -135,7 +135,7 @@
   {#if thread !== null}
     <p role="status">Thread started on the computer.</p>
     {#if first !== null}<p role="status">First prompt · {commandMessage(first)}</p>{/if}
-    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); close(); }}>Open thread</a>
+    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); }}>Open thread</a>
   {:else if launch.completed && launch.receipt !== null}
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>

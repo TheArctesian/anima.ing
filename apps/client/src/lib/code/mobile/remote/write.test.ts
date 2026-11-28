@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
@@ -83,7 +83,16 @@ it('retries the same start and only offers to open the thread after the hub bind
 
   answers['MobileRemoteLaunch'] = { agentThreadLaunch: { ...STARTED, binding: 'bound', thread: THREAD } };
   window.dispatchEvent(new Event('online'));
-  await vi.waitFor(() => { expect(document.querySelector(`a[href="/code?thread=${THREAD}"]`)?.textContent).toBe('Open thread'); });
+  const link = await vi.waitFor(() => {
+    const threadLink = document.querySelector<HTMLAnchorElement>(`a[href="/code?thread=${THREAD}"]`);
+    if (threadLink === null) throw new Error('Missing confirmed thread link');
+    expect(threadLink.textContent).toBe('Open thread');
+    return threadLink;
+  });
+  link.addEventListener('click', (event) => { event.preventDefault(); }, { once: true });
+  flushSync(() => { link.click(); });
+  expect(localStorage.length).toBe(0);
+  expect([...document.querySelectorAll('[role="dialog"] h2')].map((heading) => heading.textContent?.trim())).not.toContain('History');
 });
 
 function conversation(offer: unknown): Record<string, unknown> {
@@ -238,6 +247,7 @@ it('looks up an ambiguous command by its original ID when the thread reopens', a
   expect(inputs(restored, 'MobileRemotePrompt')).toEqual([]);
   expect(button('Send follow-up').disabled).toBe(true);
   expect(document.querySelector('textarea')?.value).toBe('');
+  expect(document.querySelector('button[aria-label="Session controls"]')).toBeNull();
 });
 
 

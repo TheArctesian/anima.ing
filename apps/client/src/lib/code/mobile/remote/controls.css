@@ -85,8 +85,8 @@
 .frame:has(.code-project) { align-items: end; }
 .surface:has(.code-project), .surface:has(.code-history) { box-sizing: border-box; min-inline-size: 0; border-radius: var(--space-6); }
 .code-project button, .code-history button { border-radius: var(--radius-pill); }
-.frame:has(.code-history) { justify-items: start; padding: var(--space-2); }
-.surface:has(.code-history) { block-size: 100%; inline-size: min(90vw, calc(var(--space-16) * 5)); }
+.frame:has(.code-history) { justify-items: start; }
+.surface:has(.code-history) { block-size: 100%; inline-size: min(100%, calc(var(--space-16) * 5)); }
 
 .remote-control button, .conversation-actions button { border-radius: var(--radius-pill); }
 .code-project, .code-history, .conversation-actions { --accent: var(--text); --on-accent: var(--surface-sunken); }

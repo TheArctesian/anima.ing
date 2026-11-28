@@ -49,6 +49,7 @@
   const answers = $derived(live?.actions.includes('answer') === true ? live.requests : []);
   const canPrompt = $derived(live?.actions.includes('prompt') === true);
   const stopTargets = $derived(live?.actions.includes('stop') === true ? live.stopTargets : []);
+  const endTargets = $derived(stopTargets.filter((target) => target.kind === 'end'));
 
   $effect(() => {
     offer = null;
@@ -203,6 +204,10 @@
 
 </div>
 
+{#snippet sessionMenu()}
+  <button class="session-menu" type="button" aria-label="Session controls" onclick={() => { sessionOpen = true; }}><CodeIcon name="ellipsis" size="lg" /></button>
+{/snippet}
+
 {#if hasComposer || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
   || answer.blocked || answer.receipt !== null || answer.error !== null || stop.blocked || stop.receipt !== null || stop.error !== null}
   <section class="conversation-actions" aria-label="Thread actions">
@@ -214,17 +219,15 @@
     {/each}
     {#if hasComposer}
       <PromptComposer bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
+        leading={endTargets.length > 0 ? sessionMenu : undefined}
         ready={canPrompt && !prompt.blocked && draft.trim() !== ''} submit={sendPrompt}>
-        {#snippet leading()}
-          <button class="session-menu" type="button" aria-label="Session controls" onclick={() => { sessionOpen = true; }}><CodeIcon name="ellipsis" size="lg" /></button>
-        {/snippet}
         {#if !connected}Reconnecting · your draft stays here
         {:else if !canPrompt}Waiting for the computer to allow another message
         {:else if prompt.blocked}Checking your last message…
         {/if}
       </PromptComposer>
     {/if}
-    {#if !hasComposer && stopTargets.some((target) => target.kind !== 'interrupt')}
+    {#if !hasComposer && endTargets.length > 0}
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
     <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
@@ -233,15 +236,17 @@
   </section>
 {/if}
 
-<Modal open={sessionOpen} title="Session controls" onClose={() => { sessionOpen = false; }} dismissible solid>
+<Modal open={sessionOpen} title="Session controls" onClose={() => { sessionOpen = false; ending = null; }} dismissible solid>
       <div class="remote-actions code-project">
-        {#each stopTargets.filter((target) => target.kind !== 'interrupt') as target (stopKey(target))}
+        {#each endTargets as target (stopKey(target))}
           {#if ending !== null && stopKey(ending) === stopKey(target)}
             <FormButton size="lg" tone="danger" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Confirm end session</FormButton>
             <FormButton size="lg" onclick={() => { ending = null; }}>Cancel</FormButton>
           {:else}
             <FormButton size="lg" disabled={stopDisabled(target)} onclick={() => { ending = target; }}>End session…</FormButton>
           {/if}
+        {:else}
+          <p class="remote-note" role="status">The computer no longer offers to end this session.</p>
         {/each}
       </div>
 </Modal>

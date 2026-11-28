@@ -100,7 +100,7 @@
 
 <section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
 
-  {#if !embedded}<nav aria-label="Code thread">
+  {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
     {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
     <a href={resolve('/code')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
@@ -205,7 +205,8 @@
     gap: var(--space-2) var(--space-3);
   }
 
-  nav { position: absolute; inset-inline: 0; inset-block-start: 0; flex-wrap: nowrap; }
+  nav { flex-wrap: nowrap; margin-block-end: var(--space-3); }
+  nav.with-heading { position: absolute; inset-inline: 0; inset-block-start: 0; margin-block-end: 0; }
   nav a, nav .icon-button { inline-size: var(--target-min-touch); border-radius: var(--radius-pill); background: var(--surface-raised); }
   nav a[aria-label="New thread"] { margin-inline-start: auto; }
 
@@ -313,10 +314,9 @@
     padding: var(--space-3) var(--space-4);
     background: var(--surface-base);
   }
-  .context summary { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); cursor: pointer; }
+  .context summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-block-size: var(--target-min-touch); font-size: var(--text-xs); cursor: pointer; }
   .context > span { display: block; padding-block: var(--space-2); }
   .conversation-heading { min-block-size: var(--target-min-touch); margin-inline: calc(var(--target-min-touch) + var(--space-2)) calc(var(--target-min-touch) * 2 + var(--space-5)); padding-block-end: var(--space-4); }
   .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-end: 0; }
-  .context summary { min-block-size: 0; font-size: var(--text-xs); }
   .embedded .conversation-heading { margin-inline: 0; }
 </style>
