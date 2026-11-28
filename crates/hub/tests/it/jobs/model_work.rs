@@ -68,7 +68,7 @@ async fn queue(
     id
 }
 
-pub(super) async fn hardware(work: &Work, power: &str) {
+async fn hardware(work: &Work, power: &str) {
     sqlx::query(
         "INSERT INTO metrics.hardware (device_id, system_memory_bytes, free_disk_bytes, cpu_features,
             backend_names, backend_reasons, power_source, found_at)
