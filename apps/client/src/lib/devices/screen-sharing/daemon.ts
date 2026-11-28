@@ -1,4 +1,4 @@
-import type { ScreenSharingSetup } from '$lib/devices/api';
+import type { ScreenSharingSetup } from './api';
 import type { ScreenSharingSetupState } from '$lib/hub/generated/graphql';
 import type { ScreenSharingCalls } from './setup';
 

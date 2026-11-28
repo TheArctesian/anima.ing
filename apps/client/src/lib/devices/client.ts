@@ -20,19 +20,17 @@ import {
   DeviceStatusChanged,
   Sites,
   SetSshCredential,
-  ScreenSharingSetupOf,
-  SetUpScreenSharing,
   Tags,
   UpdateDevice,
   type DeviceDetail,
   type DevicePage,
   type Site,
   type ReadingsChange,
-  type ScreenSharingSetup,
   type StatusChange,
   type StoredCredential,
 } from './api';
 import { readHosts } from './address/api';
+import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
 
 /** The hub refuses a subnet that overlaps another site's (VPN-001). */
 async function createSite(hub: Hub, name: string, subnet: string): Promise<HubResult<Site>> {

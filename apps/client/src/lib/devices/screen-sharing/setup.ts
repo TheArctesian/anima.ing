@@ -1,4 +1,5 @@
-import type { DeviceDetail, ScreenSharingSetup } from '$lib/devices/api';
+import type { DeviceDetail } from '$lib/devices/api';
+import type { ScreenSharingSetup } from './api';
 import type { ThisMachine } from '$lib/desktop/this-machine';
 import { normalizeHost } from '$lib/devices/form/host';
 import type { ConnectionTestInput, MetricsSource, OperatingSystem, UpdateDeviceInput } from '$lib/hub/generated/graphql';
