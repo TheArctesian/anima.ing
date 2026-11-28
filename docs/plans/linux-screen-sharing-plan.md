@@ -96,6 +96,76 @@ enough for that, and it never is the operator's login password.
 | LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Decided (R-NEW-lvs): Anima carries the patched plugin for a krfb with no restore token; krfb 24.02 or later uses its own. |
 | LVS-D2 | Which servers in the first release? | Decided (R-NEW-lvs): krfb only. |
 
+## Interfaces
+
+R-NEW-lvs adds these to K1 ([schema.graphql](../../contracts/schema.graphql)) and K8
+([daemon-push.md](../../contracts/daemon-push.md) Section 11, the wire). All four tasks build against this text.
+
+### K1 additions (LVS-T1 adds them to `contracts/schema.graphql`)
+
+```graphql
+enum ScreenSharingSetupState {
+  "The hub holds the request; the daemon has not answered yet."
+  PENDING
+  "The daemon set the VNC password of krfb and the hub stored it."
+  SET
+  "The computer has no krfb (LVS-002)."
+  NO_SERVER
+  "The daemon could not set the password."
+  FAILED
+}
+
+type ScreenSharingSetup {
+  state: ScreenSharingSetupState!
+  requestedAt: DateTime!
+  finishedAt: DateTime
+  "One sentence for the operator; never holds the password."
+  message: String
+}
+
+enum VncCredentialSource {
+  "An operator typed it."
+  OPERATOR
+  "The daemon of the device set it (LVS-005)."
+  DAEMON
+}
+
+# On type Device:
+#   screenSharingSetup: ScreenSharingSetup   (null: never asked)
+# On type VncSettings (Device.vnc):
+#   credentialSource: VncCredentialSource    (null: no credential stored)
+
+# Mutation:
+#   "Asks the device's daemon to set up krfb with a new VNC password (LVS-001, LVS-006). Linux devices
+#    with an enrolled daemon only; else VALIDATION. Sets vnc.enabled, port 5900, username null."
+#   setUpScreenSharing(deviceId: ID!): ScreenSharingSetup!
+
+# SessionEndReason gets:
+#   "The VNC server offers no sign-in that uses a user name, and the device record has one (LVS-008)."
+#   VNC_USER_NAME_NOT_USED
+```
+
+### K8 Section 11 (the wire; LVS-T1 is the hub side, LVS-T3 the daemon side)
+
+- **Ask.** While a setup of the device is `PENDING`, the hub answers each accepted push with `200` and
+  `Accepted` holding `"screenSharing": { "setUp": "<request id, a UUID>" }`, also when the batch had no
+  `keys` member. A daemon that does not know the member ignores it.
+- **Do.** A daemon that sees a request ID that it has not finished runs LVS-002 to LVS-004 once for that ID:
+  find krfb, make the password, write `krfbrc`, restart `krfb.service` (user unit), and check that krfb
+  listens on 5900.
+- **Tell.** `POST /daemon/v1/screen-sharing/vnc`, bearer daemon token, body
+  `{ "device": "<id>", "request": "<id or null>", "outcome": "set" | "no_server" | "failed", "password": "<8 chars>" }`.
+  `password` is present only with `set`. Checks in the order of the key fetch (Section 9): bearer, size
+  (4 KiB), JSON (`MALFORMED`), device (`WRONG_DEVICE`). A `request` that is not the open one is `409 STALE`.
+  `request: null` with `set` is the replacement of LVS-006 and needs no open request. The answer is `204`.
+  On `set` the hub stores the password as the device's VNC credential (source `DAEMON`), sets
+  `vnc.enabled = true`, port 5900, username null, and finishes the request as `SET`. One audit entry, never
+  the password. The password is a `daemon_core::wire::KeyValue`-style type: no `Debug`, `Display` or
+  `Clone`, wiped on drop, in no log (LOG-007).
+- **Gateway.** `anima-gateway` ends a VNC opening whose device offers no method allowed because the hub
+  sent a user name with Guacamole status `0x0303` (CLIENT_FORBIDDEN). The hub maps that status on a VNC
+  session to `VNC_USER_NAME_NOT_USED`.
+
 ## Tasks
 
 | Task | Work | Done when | State |

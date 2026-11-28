@@ -730,4 +730,5 @@ The operator approves LVS-001 to LVS-010 of [linux-screen-sharing-plan.md](plans
 and its tasks LVS-T1 to LVS-T5. LVS-D1: Anima carries the patched krfb `pw` plugin (the portal restore
 token backported to krfb 23.08) for a computer whose krfb has no restore token; a computer with krfb
 24.02 or later uses its own plugin. LVS-D2: krfb is the only VNC server of the first release; wayvnc waits
-for a later ruling.
+for a later ruling. Under CON-001 this ruling adds to K1 and K8 the fields, the route and the gateway status that the
+Section "Interfaces" of the plan gives; K8 Section 11 holds the wire.
