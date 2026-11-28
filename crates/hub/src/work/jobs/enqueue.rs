@@ -66,7 +66,7 @@ fn validate(job: &NewJob) -> Result<(), Error> {
         return Err(Error::Invalid("each limit is above 0"));
     }
     if job.kind == WorkKind::Model {
-        return Ok(());
+        return model_shape(job);
     }
     if job.kind == WorkKind::Host {
         return hosting::validate(job);
@@ -78,6 +78,25 @@ fn validate(job: &NewJob) -> Result<(), Error> {
     {
         return Err(Error::Invalid(
             "a job must have a repository and use job isolation",
+        ));
+    }
+    Ok(())
+}
+
+/// The rules of migration 0989 for a model item (K11 Sections 2 and 7): a named machine, but for
+/// `model_report` and `runtime_install`; the secret `hf_token` exactly for a gated `model_pull`.
+fn model_shape(job: &NewJob) -> Result<(), Error> {
+    let anywhere = matches!(
+        job.work_type,
+        WorkType::ModelReport | WorkType::RuntimeInstall
+    );
+    if job.machine.is_none() && !anywhere {
+        return Err(Error::Invalid("a model item names its machine"));
+    }
+    let gated = job.work_type == WorkType::ModelPull && job.parameters["gated"] == true;
+    if gated != (job.secrets == ["hf_token"]) || (!gated && !job.secrets.is_empty()) {
+        return Err(Error::Invalid(
+            "only a gated model pull has a secret, the token hf_token",
         ));
     }
     Ok(())

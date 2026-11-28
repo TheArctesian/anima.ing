@@ -9,6 +9,7 @@ mod flow;
 mod found;
 mod hosting;
 mod model;
+mod model_work;
 mod placement;
 mod refusals;
 mod source;
