@@ -48,6 +48,7 @@ One document owns each concern. Add a requirement to its owner, not to this docu
 | The hosted mode as the default first run: sign-in, the account directory, a hub made for each account, a free hub that sleeps; the relay of a paid hosted hub (Section 6.13, approved R-454) | [hosted-mode.md](../proposals/hosted-mode.md) | HM-R1 to HM-R9, HMD-001 to HMD-036 (HMD-075 to HMD-087: the relay of a paid hosted hub, approved R-454) |
 | A hosted hub in a browser at `hub.anima.ing`: the options, with no requirement yet | [hosted-web-hub.md](../proposals/hosted-web-hub.md) | None (a proposal; its requirements go to hosted-mode.md) |
 | The Anima.ing shell prompt and related shell commands | [shell-prompt.md](../proposals/shell-prompt.md) | CMD-032 to CMD-038 |
+| Screen sharing on Linux with a credential that the daemon sets, not the operator | [linux-screen-sharing.md](../proposals/linux-screen-sharing.md) | LVS-001 to LVS-010 |
 | Rented cloud computers and GPU add-ons sold by Anima.ing | [cloud-machines.md](../proposals/cloud-machines.md) | CVM-001 to CVM-024 |
 | Machine profiles: copy a setup to a new computer | [machine-profiles.md](../proposals/machine-profiles.md) | REP-001 to REP-025 |
 | CVE watch of the updates that wait on each machine, and network awareness (the address classes of a device, other overlay networks, address changes) | [cve-watch-and-network-awareness.md](../proposals/cve-watch-and-network-awareness.md) | VUL-001 to VUL-028, ADR-001 to ADR-014 |

@@ -1,0 +1,108 @@
+---
+kind: Proposal
+state: Draft
+evidence: Not approved. LVS-001 to LVS-010. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed. No ruling yet.
+---
+
+# Proposal: screen sharing on Linux with no credential to type
+
+Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+From: a support session of 2026-11-28 on pop-os (Pop!_OS 24.04, COSMIC, krfb 23.08 through the
+RemoteDesktop portal, reached through the link).
+Version: 1. Date: 2026-11-28.
+Status: the header of this document holds the state (PLN-020). History: Draft. The requirements are not yet approved. No ruling.
+Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.16 (one-click install). It touches the
+one-click remote display ([one-click-plan.md](../plans/one-click/one-click-plan.md),
+[s2-vnc-tasks.md](../plans/one-click/s2-vnc-tasks.md)), the link ports of the hosted mode
+([hosted-mode.md](hosted-mode.md) HMD-048, HMD-049) and the daemon. If the operator approves it, the
+requirements move into the one-click plan (PLN-004).
+Identifiers: LVS-001 to LVS-010.
+
+## Problem
+
+A VNC session to a Linux computer works only when two values agree that the operator sets by hand:
+the password of the VNC server on the computer, and the VNC user name and password on the device
+record of the hub. On 2026-11-28 the session to pop-os failed three times in a row:
+
+1. The device record had a VNC user name. The gateway then allows only Apple's sign-in (security
+   type 30). krfb offers only the VNC password (type 2). The gateway ended the session with
+   "the device offers no sign-in method the gateway has", and the client showed only
+   "Gateway error". [s2-vnc-tasks.md](../plans/one-click/s2-vnc-tasks.md) already lists this text
+   as a known gap.
+2. After the user name was cleared, the password on the device record did not agree with the
+   password of krfb. The operator typed it again and it still did not agree. The gateway's VNC
+   password answer was checked against a known answer and is correct; the stored value was wrong.
+3. krfb keeps a generated password that has letters and digits that look the same (`l`, `1`, `O`,
+   `0`). It is easy to type incorrectly.
+
+The operator had to clear a field, find a password in a file over SSH and type it on a second
+computer. The operator's direction: the user does not touch anything.
+
+## Recommendation
+
+The daemon on the Linux computer owns the VNC credential. When the operator turns on screen sharing
+for that computer (the button of R-079), the daemon makes a new random password, writes it into the
+VNC server's configuration, restarts the server, and sends the password to the hub over its own
+signed-in connection. The hub stores it as the device's VNC credential, with no user name. The
+operator never sees, types or stores the password.
+
+The link already proves to the computer that a connection comes from its hub, and the computer
+already decides which ports the hub may reach (HMD-049). So the password guards only against other
+programs and users on the same computer and its network. A random password that nobody types is
+enough for that, and it never is the operator's login password.
+
+## Requirements
+
+- **LVS-001.** On Linux, the screen-sharing button turns on VNC with no user name. A user name that
+  is already stored for VNC on a Linux device is removed when the button runs.
+- **LVS-002.** The daemon detects a supported VNC server on the computer: krfb through the
+  RemoteDesktop portal (KDE, COSMIC) first; wayvnc (wlroots) next. If none is present, the button
+  says which package to install, in one sentence.
+- **LVS-003.** The daemon makes a new password of 8 random characters from a set with no look-alike
+  characters. 8 is the longest password that VNC password sign-in uses.
+- **LVS-004.** The daemon writes the password in the format of the server (for krfb:
+  `KStringHandler::obscure` into `krfbrc`, `desktopPassword` and `unattendedPassword`, with
+  `noWallet=true` and `allowUnattendedAccess=true`), then restarts the server's user unit.
+- **LVS-005.** The daemon sends the password to the hub on its signed-in connection. The hub
+  stores it as the device's VNC credential, in the same vault as a credential that an operator
+  types. The password is in no log, error or metric (LOG-007), on the daemon and on the hub.
+- **LVS-006.** The daemon sends a new password when the operator asks for one ("Make a new
+  password" on the device page) and when it finds that the server's password is not the one it
+  wrote. The hub replaces the old one.
+- **LVS-007.** When the computer is reached through the link, the VNC server listens on loopback
+  only, if the server can do that. If it cannot (krfb listens on each address), the daemon keeps a
+  firewall rule that admits the port only on the VPN interface, and the device page says so.
+- **LVS-008.** A device that offers only the VNC password while the device record has a user name
+  ends with: "This VNC server does not use a user name. Clear the user name, or use Turn on screen
+  sharing again." The hub sends a reason code for it; the client does not show "Gateway error" for it.
+- **LVS-009.** A refused VNC password ends with: "The computer refused the VNC password. Use Turn on
+  screen sharing again to make a new one." on a device whose password came from the daemon.
+- **LVS-010.** The `anima` command and the MCP tool can start the screen-sharing setup of a device.
+  No command or tool returns the password (CMD-030; the MCP rule of
+  [cli-mcp-plan.md](../plans/cli-mcp-plan.md) Section 7).
+
+## Limits
+
+- The first start of krfb on COSMIC or KDE still shows the portal's permission dialog once, on the
+  computer. A person at the computer must accept it. After that the restore token of the portal
+  removes the dialog. A remote-only first setup is not possible with the portal.
+- VNC password sign-in is weak: DES with 8 characters. It is acceptable only inside the link or the
+  VPN, which this proposal keeps as the only way in (LVS-007).
+
+## Open decisions
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Need 24.02 or later where the distribution has it; carry the patch only for Ubuntu 24.04. |
+| LVS-D2 | Which servers in the first release? | krfb only. wayvnc after a live check of input on wlroots. |
+
+## Tasks
+
+| Task | Work | Done when |
+| --- | --- | --- |
+| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason |
+| LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes |
+| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader |
+| LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password |
+| LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential |
