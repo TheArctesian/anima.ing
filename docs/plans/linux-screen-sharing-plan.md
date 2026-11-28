@@ -1,22 +1,21 @@
 ---
-kind: Proposal
-state: Draft
-evidence: Not approved. LVS-001 to LVS-010. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed. No ruling yet.
+kind: Plan
+state: Approved
+evidence: Approved by R-NEW-lvs (operator, 2026-11-28): LVS-001 to LVS-010 and tasks LVS-T1 to LVS-T5; LVS-D1 and LVS-D2 decided. No task is built. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed.
 ---
 
-# Proposal: screen sharing on Linux with no credential to type
+# Plan: screen sharing on Linux with no credential to type
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
 From: a support session of 2026-11-28 on pop-os (Pop!_OS 24.04, COSMIC, krfb 23.08 through the
 RemoteDesktop portal, reached through the link).
 Version: 1. Date: 2026-11-28.
-Status: the header of this document holds the state (PLN-020). History: Draft. The requirements are not yet approved. No ruling.
+Status: the header of this document holds the state (PLN-020). History: Draft (2026-11-28); Approved by R-NEW-lvs (2026-11-28).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.16 (one-click install). It touches the
-one-click remote display ([one-click-plan.md](../plans/one-click/one-click-plan.md),
-[s2-vnc-tasks.md](../plans/one-click/s2-vnc-tasks.md)), the link ports of the hosted mode
-([hosted-mode.md](hosted-mode.md) HMD-048, HMD-049) and the daemon. If the operator approves it, the
-requirements move into the one-click plan (PLN-004).
+one-click remote display ([one-click-plan.md](one-click/one-click-plan.md),
+[s2-vnc-tasks.md](one-click/s2-vnc-tasks.md)), the link ports of the hosted mode
+([hosted-mode.md](../proposals/hosted-mode.md) HMD-048, HMD-049) and the daemon. This plan owns LVS-001 to LVS-010.
 Identifiers: LVS-001 to LVS-010.
 
 ## Problem
@@ -28,7 +27,7 @@ record of the hub. On 2026-11-28 the session to pop-os failed three times in a r
 1. The device record had a VNC user name. The gateway then allows only Apple's sign-in (security
    type 30). krfb offers only the VNC password (type 2). The gateway ended the session with
    "the device offers no sign-in method the gateway has", and the client showed only
-   "Gateway error". [s2-vnc-tasks.md](../plans/one-click/s2-vnc-tasks.md) already lists this text
+   "Gateway error". [s2-vnc-tasks.md](one-click/s2-vnc-tasks.md) already lists this text
    as a known gap.
 2. After the user name was cleared, the password on the device record did not agree with the
    password of krfb. The operator typed it again and it still did not agree. The gateway's VNC
@@ -57,7 +56,7 @@ enough for that, and it never is the operator's login password.
 - **LVS-001.** On Linux, the screen-sharing button turns on VNC with no user name. A user name that
   is already stored for VNC on a Linux device is removed when the button runs.
 - **LVS-002.** The daemon detects a supported VNC server on the computer: krfb through the
-  RemoteDesktop portal (KDE, COSMIC) first; wayvnc (wlroots) next. If none is present, the button
+  RemoteDesktop portal (KDE, COSMIC); wayvnc waits for a later ruling (LVS-D2). If krfb is not present, the button
   says which package to install, in one sentence.
 - **LVS-003.** The daemon makes a new password of 8 random characters from a set with no look-alike
   characters. 8 is the longest password that VNC password sign-in uses.
@@ -80,7 +79,7 @@ enough for that, and it never is the operator's login password.
   screen sharing again to make a new one." on a device whose password came from the daemon.
 - **LVS-010.** The `anima` command and the MCP tool can start the screen-sharing setup of a device.
   No command or tool returns the password (CMD-030; the MCP rule of
-  [cli-mcp-plan.md](../plans/cli-mcp-plan.md) Section 7).
+  [cli-mcp-plan.md](cli-mcp-plan.md) Section 7).
 
 ## Limits
 
@@ -92,17 +91,17 @@ enough for that, and it never is the operator's login password.
 
 ## Open decisions
 
-| ID | Question | Recommendation |
+| ID | Question | Decision |
 | --- | --- | --- |
-| LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Need 24.02 or later where the distribution has it; carry the patch only for Ubuntu 24.04. |
-| LVS-D2 | Which servers in the first release? | krfb only. wayvnc after a live check of input on wlroots. |
+| LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Decided (R-NEW-lvs): Anima carries the patched plugin for a krfb with no restore token; krfb 24.02 or later uses its own. |
+| LVS-D2 | Which servers in the first release? | Decided (R-NEW-lvs): krfb only. |
 
 ## Tasks
 
-| Task | Work | Done when |
-| --- | --- | --- |
-| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason |
-| LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes |
-| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader |
-| LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password |
-| LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential |
+| Task | Work | Done when | State |
+| --- | --- | --- | --- |
+| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason | Not started |
+| LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes | Not started |
+| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | Not started |
+| LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Not started |
+| LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential | Not started |

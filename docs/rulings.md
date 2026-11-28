@@ -722,3 +722,12 @@ model unload, other eligible model work oldest first, then the oldest eligible b
 or thread launch. Model work retains its separate lease limits. This ruling amends
 [K10 §6.5](../contracts/work-route.md#65-agent-threads-th30) and
 [K11 §3](../contracts/compute/model-work.md#3-how-the-daemon-asks-and-reports-cag-002-cag-003).
+
+## R-NEW-lvs — Linux screen sharing with a VNC credential that the daemon sets
+
+Operator, 2026-11-28, first-hand in the pop-os support chat: "approve LVS, ship the patch, krfb only".
+The operator approves LVS-001 to LVS-010 of [linux-screen-sharing-plan.md](plans/linux-screen-sharing-plan.md)
+and its tasks LVS-T1 to LVS-T5. LVS-D1: Anima carries the patched krfb `pw` plugin (the portal restore
+token backported to krfb 23.08) for a computer whose krfb has no restore token; a computer with krfb
+24.02 or later uses its own plugin. LVS-D2: krfb is the only VNC server of the first release; wayvnc waits
+for a later ruling.
