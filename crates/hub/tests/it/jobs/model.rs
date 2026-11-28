@@ -137,6 +137,26 @@ async fn a_model_item_goes_before_a_job_and_takes_no_slot(pool: sqlx::PgPool) {
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
+async fn pull_010_a_gated_pull_reaches_a_machine_with_no_project_list(pool: sqlx::PgPool) {
+    let work = Work::new(&pool).await;
+    let token = work.daemons.token_for(PVE_01).await;
+    let gated = work
+        .enqueue(NewJob {
+            secrets: vec!["hf_token".to_owned()],
+            ..model(WorkType::ModelPull, json!({}))
+        })
+        .await;
+
+    let (status, item) = work.claim(&token, &model_claim(&json!([]))).await;
+    assert_eq!(status, StatusCode::OK, "{item}");
+    assert_eq!(item["id"], json!(gated.id.to_string()));
+    assert_eq!(item["secrets"], json!(["hf_token"]));
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
 async fn a_model_item_is_refused_unless_it_is_whole(pool: sqlx::PgPool) {
     let work = Work::new(&pool).await;
     let asker = (
