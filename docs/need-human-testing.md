@@ -31,6 +31,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
+| HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
 | HT-194 | The scroll wheel of the trackpad and the motion of the connection steps on an iPhone (M4-2, RA-050, 5.7.3) | The iPhone app from a build of `dev` with this change; a Mac with a long page in a browser | Open |
 | HT-193 | The iPhone app is back on the network a few seconds after it comes back from the background (M3-1, MOB-036, NET-004) | The iPhone app from a build of `dev` with this change, signed in to the hosted hub | Open |
 | HT-191 | Installed mobile tool reporting (TH135) | Implementation review before enabling real probes; a disposable enrolled Mac and test hub | Open |
@@ -48,6 +49,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-186 | Switch between the three displays of a VNC Mac on iPad (M4-3) | iPad app and hub with M4-3 and a Mac with three displays | Open |
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
+| HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
 | HT-206 | Remote Code through an enrolled Mac across daemon restart and credential renewal (TH32) | Signed Developer ID build, disposable enrolled Mac, test hub and permitted test project | Open |
 | HT-201 | Start and control a hub-launched Code thread on iOS and Android (TH52) | Signed native builds, a hub with TH31, and a test computer with verified TH32 and TH33 support | Open |
 | HT-170-code-handoff | Open and follow a shared Code thread on iOS and Android (TH50, TH51) | A build of this branch on each phone, a hub with TH21, and an enrolled computer with an account-authorized Anima-started desk thread and transcript sharing enabled | Open |
@@ -74,7 +76,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-005 | The tool inventory of a daemon that runs as a system unit | A Linux computer | Open |
 | HT-006 | The probes of `claude` and `codex` leave the account alone | A computer with the two programs | Open |
 | HT-124 | The child fetch process downloads a real `llama-server` release from GitHub, and a stall of the network ends only the child | A test hub that gives a `runtime_install` item, and a daemon of this build in a test folder on the Mac and on `pop-os` | Open |
-| HT-161 | A policy that stops a node ends its model servers within 60 seconds, and a machine that is off gets no model work (task L1-5) | A hub of this build with the hand-out of model work, and a daemon of this build in a test folder on `pop-os` | Open |
+| HT-161 | A policy that stops a node ends its model servers within 60 seconds, and a machine that is off gets no ordinary model work (task L1-5) | A hub of this build with the hand-out of model work, and a daemon of this build in a test folder on `pop-os` | Open |
 | HT-162 | A real Hugging Face copy with remote code, or with a long chat template, is refused before a server starts, and a clean copy starts in vLLM with `--load-format safetensors` (SF-298) | A daemon of this build in a test folder on `pop-os` with an NVIDIA GPU and vLLM | Open |
 | HT-160 | A crash or a stall of the child fetch process is reported as `fetch_failed`, and a source that does not answer as `source_failed` (R-406) | A daemon of this build in a test folder on the Mac, and a network that a person can cut | Open |
 | HT-NEW-launcher | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
@@ -599,7 +601,9 @@ to a new test folder.
 
 1. Start a model server on the node through a test hub. Set the device policy of the node to off with
    `anima compute policy set`. Expected: the server stops within 60 seconds.
-2. Give the hub a model work item for that node. Expected: the node gets no item.
+2. Queue ordinary model work for that node. Expected: the node gets no ordinary model work.
+3. On a mixed claim with the local work switch off, advertise `model_report`. Expected: the
+   report can run if otherwise eligible. Turn all three local switches off. Expected: 204.
 
 Result: Open.
 
@@ -6675,3 +6679,15 @@ Use a signed Developer ID build, a disposable Mac and a test hub. Start with a f
 3. Repeat after renewal of the daemon's hub credential. Check that the thread and its answer remain available.
 4. Interrupt the holder during dispatch. An ambiguous child must block new starts after a same-boot restart. After reboot, the uncertain attempt stays in reconciliation and a fresh request can proceed.
 5. Turn remote starts off. A new hub start is refused. The existing local thread remains accessible. End the provider and remove the test enrollment.
+
+## HT-207 — Remote Code on a supervised Linux installation
+
+State: Open.
+
+Use the [protected Linux installation procedure](procedures/linux-th32.md) on a disposable device.
+Enroll through a test hub over HTTPS and permit a disposable project.
+
+1. Start a remote thread and check that its provider runs as the configured login user. Send a prompt and check for one provider effect.
+2. Restart the supervised daemon worker. Confirm the original holder and provider stay alive. Send a second prompt and check one effect.
+3. Renew the credential through the test hub. Confirm a new command reaches the original provider and returns one receipt.
+4. Stop the system unit. Confirm the daemon, holder and provider exit. Revoke the test enrollment and remove its authority.

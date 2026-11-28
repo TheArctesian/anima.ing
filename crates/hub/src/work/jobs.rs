@@ -9,6 +9,8 @@ pub mod graphql;
 mod hosting;
 mod lifecycle;
 mod model;
+mod model_work;
+pub use model_work::{ModelBudget, ModelPolicy};
 mod pinning;
 mod placement;
 mod reasons;
@@ -20,8 +22,7 @@ mod tests;
 mod trail;
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{HostWork, Reported, StopReason, WorkType};
-use futures_util::future::BoxFuture;
+use daemon_core::wire::{HostWork, Reported, StopReason, WorkJob, WorkType};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
@@ -33,7 +34,8 @@ pub use application_apply::{
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
-pub use claiming::{Claimant, ModelWork, Work, claim, claim_in};
+pub use claiming::claim;
+pub(crate) use claiming::{Dispatch, claim_in};
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
 pub use hosting::enqueue_container_action;
@@ -42,6 +44,7 @@ pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, sourc
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
 pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
+pub(crate) use reporting::report_in;
 pub use reporting::{end_lost, report};
 pub use store::work_switch::{blocks_dispatch, set_device_work};
 
@@ -132,20 +135,11 @@ pub enum Error {
     Database(#[from] sqlx::Error),
     #[error("a stored job row cannot be read")]
     Unreadable,
+    #[error("the device policy cannot be read")]
+    ModelPolicy,
     #[error("the event log cannot be written")]
     Events(#[from] events::Error),
-    /// The device policy of the machine that asks cannot be read; the wiring logs its cause.
-    #[error("the device policy cannot be read")]
-    Policy,
 }
-
-/// Reads whether the device policy of a machine permits model work at a time (CAP-010 to
-/// CAP-012). The wiring gives it, so neither this domain nor the work route imports the policy.
-pub type PolicyGate = std::sync::Arc<
-    dyn Fn(crate::ids::DeviceId, DateTime<Utc>) -> BoxFuture<'static, Result<bool, Error>>
-        + Send
-        + Sync,
->;
 
 #[derive(Clone, Copy)]
 pub struct Queue<'a> {
@@ -161,8 +155,9 @@ pub enum Claimed {
     Nothing,
     /// The hub gives this machine no work (`403 WORK_OFF`).
     Off,
-    Job(Box<Work>),
+    Job(Box<WorkJob>),
     Host(Box<HostWork>),
+    Model(Box<model_work::ModelWork>),
 }
 
 #[derive(Debug, PartialEq, Eq)]

@@ -11,10 +11,6 @@ use daemon_core::wire::{
 use super::model::{Job, Machine};
 use crate::ids::{DeviceId, ProjectId};
 
-mod room;
-
-pub(super) use room::Room;
-
 /// Faults in [`FAULT_WINDOW`] before a machine gets no work for [`OFF_FOR`] (K10 Section 11).
 pub(super) const MOST_FAULTS: usize = 5;
 pub(super) const FAULT_WINDOW: TimeDelta = TimeDelta::hours(1);
@@ -37,14 +33,10 @@ pub struct Offer {
     pub memory_bytes: u64,
     pub disk_bytes: u64,
     pub excluded: bool,
-    /// The device policy permits model work now (CAP-010 to CAP-012). Only the machine that asks
-    /// has it read; the hub takes it as `true` for a machine that asked before, which only
-    /// makes a new model item wait at most [`HOLD`] for it (R-259).
-    pub policy_permits: bool,
 }
 
 impl Offer {
-    pub(super) fn of(claim: &Claim, machine: &Machine, policy_permits: bool) -> Self {
+    pub(super) fn of(claim: &Claim, machine: &Machine) -> Self {
         Self {
             build_recipes: claim.build_recipes.clone(),
             device: machine.device,
@@ -55,48 +47,7 @@ impl Offer {
             memory_bytes: claim.free.memory_bytes,
             disk_bytes: claim.free.disk_bytes,
             excluded: machine.excluded,
-            policy_permits,
         }
-    }
-}
-
-/// The model types that only reduce the work of a machine: the device policy never stops them
-/// (K11 Section 3).
-const REDUCING: [WorkType; 5] = [
-    WorkType::ServerStop,
-    WorkType::ModelUnload,
-    WorkType::ModelDrain,
-    WorkType::CopyDelete,
-    WorkType::ModelReport,
-];
-
-/// Whether the device policy can stop `job`: a model item that is not of a reducing type.
-/// A model item takes no room of `free`: the claim offers none for it (K11 Section 3), and the hub
-/// checks the fit of the model (FIT-005) and counts its own leases.
-fn takes_room(job: &Job) -> bool {
-    job.asked.kind != WorkKind::Model
-}
-
-fn policy_applies(job: &Job) -> bool {
-    job.asked.kind == WorkKind::Model && !REDUCING.contains(&job.asked.work_type) && !unpins(job)
-}
-
-/// A `model_keep` that sets no pin: only a pin can load a copy later, so the policy never stops it
-/// (K11 Section 3).
-fn unpins(job: &Job) -> bool {
-    job.asked.work_type == WorkType::ModelKeep
-        && job.asked.parameters.pointer("/keep/pinned") == Some(&serde_json::Value::Bool(false))
-}
-
-/// The rank of `job` in the order of a claim (K11 Section 3): `model_drain`, `server_stop`,
-/// `model_unload`, then each other model item, then a job. Equal ranks keep the age order.
-pub(super) fn rank(job: &Job) -> u8 {
-    match (job.asked.kind, job.asked.work_type) {
-        (_, WorkType::ModelDrain) => 0,
-        (_, WorkType::ServerStop) => 1,
-        (_, WorkType::ModelUnload) => 2,
-        (WorkKind::Model, _) => 3,
-        _ => 4,
     }
 }
 
@@ -117,12 +68,10 @@ pub enum Verdict {
     Excluded,
     /// The machine fits, but a machine with more free memory asked a short time ago (R-259).
     WaitsForBetter,
-    /// The device policy of the machine stops this model item now (CAP-010 to CAP-012).
-    Policy,
 }
 
 impl Verdict {
-    pub(super) const ALL: [Self; 13] = [
+    pub(super) const ALL: [Self; 12] = [
         Self::Fits,
         Self::Type,
         Self::Recipe,
@@ -135,7 +84,6 @@ impl Verdict {
         Self::NamesOther,
         Self::Excluded,
         Self::WaitsForBetter,
-        Self::Policy,
     ];
 
     /// The verdict as the database and the audit entries spell it.
@@ -154,7 +102,6 @@ impl Verdict {
             Self::NamesOther => "names_other",
             Self::Excluded => "excluded",
             Self::WaitsForBetter => "waits_for_better",
-            Self::Policy => "policy",
         }
     }
 
@@ -182,8 +129,7 @@ pub(super) fn can_take(claim: &Claim) -> bool {
     claim.switch == Switch::On && !claim.unclean && claim.free.slots >= 1
 }
 
-/// The one machine that may get `job`: the machine that the job names, or else the machine
-/// that the operator pinned for its project (ROU-006).
+/// The job's own machine comes before its project's pin (ROU-006).
 pub(super) fn named(job: &Job, pins: &HashMap<ProjectId, DeviceId>) -> Option<DeviceId> {
     let pinned = || job.asked.project.and_then(|project| pins.get(&project));
     if needs_private_checkout(&job.asked) {
@@ -216,10 +162,6 @@ pub(super) fn alone(job: &Job, named: Option<DeviceId>, offer: &Offer) -> Verdic
         (offer.types.contains(&asked.work_type), Verdict::Type),
         (recipe_fits(job, offer), Verdict::Recipe),
         (offer.kinds.contains(&asked.kind), Verdict::Kind),
-        (
-            offer.policy_permits || !policy_applies(job),
-            Verdict::Policy,
-        ),
         (asked.os.is_none_or(|os| Some(os) == offer.os), Verdict::Os),
         (
             asked
@@ -228,13 +170,10 @@ pub(super) fn alone(job: &Job, named: Option<DeviceId>, offer: &Offer) -> Verdic
             Verdict::Architecture,
         ),
         (
-            !takes_room(job) || asked.limits.memory_bytes <= offer.memory_bytes,
+            asked.limits.memory_bytes <= offer.memory_bytes,
             Verdict::Memory,
         ),
-        (
-            !takes_room(job) || asked.limits.disk_bytes <= offer.disk_bytes,
-            Verdict::Disk,
-        ),
+        (asked.limits.disk_bytes <= offer.disk_bytes, Verdict::Disk),
         (
             !job.refused_by.contains(&offer.device),
             Verdict::RefusedBefore,
@@ -262,10 +201,7 @@ pub(super) fn verdict(job: &Job, offer: &Offer, around: &Around<'_>) -> Verdict 
     own
 }
 
-/// The job of `queued` (oldest first) that the machine gets, by the verdict of each: the oldest
-/// that fits and that this machine did not hold last, or else the oldest that fits (USE-007: a
-/// job that a machine lost goes to a different machine when one asks first). `queued` is in the
-/// order of [`rank`], and the other job is taken only from the rank of the first.
+/// A job that a machine lost goes to a different machine when one asks first (USE-007).
 pub(super) fn choose<'a>(
     queued: &'a [Job],
     verdicts: &[Verdict],
@@ -280,7 +216,6 @@ pub(super) fn choose<'a>(
         return Some(first);
     }
     fitting
-        .take_while(|job| rank(job) == rank(first))
         .find(|job| job.last_device != Some(device))
         .or(Some(first))
 }

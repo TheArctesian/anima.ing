@@ -29,8 +29,11 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
     let daemon = fleet::metrics::daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
         metrics_feed.clone(),
-        (vault.clone(), fleet::compute::policy::gate(pool.clone())),
+        vault.clone(),
     )
+    .layer(axum::Extension(
+        fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
+    ))
     .layer(axum::Extension(crate::work::checkout::Issuer(
         engine::sources::Scheduling::new(
             (pool.clone(), bus.clone(), clock.clone()),

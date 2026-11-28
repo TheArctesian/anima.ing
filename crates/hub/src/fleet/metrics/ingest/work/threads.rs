@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::{
     fleet::agent_threads::remote::{self, Error, Pair},
-    work::jobs::{self, Claimant, Claimed},
+    work::jobs::{self, Claimed},
 };
 
 use super::super::{refusals, routes::DaemonState};
@@ -40,7 +40,7 @@ pub(super) async fn claim(
     state: &DaemonState,
     holder: Holder,
     (body, name): (Value, &str),
-    request: (ClientAddr, bool, bool),
+    request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
 ) -> Response {
     issue(state, holder, (body, name), request)
         .await
@@ -51,7 +51,7 @@ async fn issue(
     state: &DaemonState,
     holder: Holder,
     (body, name): (Value, &str),
-    (client, private_output, policy_permits): (ClientAddr, bool, bool),
+    (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
     let offer: ThreadOffer = parse(body)?;
@@ -77,21 +77,23 @@ async fn issue(
     let regular = jobs::claim_in(
         &mut tx,
         &state.bus,
+        (holder.device, name, &base),
         (
-            Claimant {
-                device: holder.device,
-                name,
-                policy_permits,
+            client,
+            state.clock.now(),
+            jobs::Dispatch {
+                thread_at,
+                threads_on: offer.threads == Some(Switch::On),
+                model_policy: policy,
             },
-            &base,
         ),
-        (client, state.clock.now(), thread_at),
     )
     .await
     .map_err(Error::Jobs)?;
     let answer = match (regular, candidate) {
         (Claimed::Job(job), _) => refusals::json(StatusCode::OK, &*job),
         (Claimed::Host(work), _) => refusals::json(StatusCode::OK, &*work),
+        (Claimed::Model(work), _) => refusals::json(StatusCode::OK, &*work),
         (Claimed::Off, _) if !enabled => refusals::answer(RefusalCode::WorkOff),
         (Claimed::Nothing, Some((owner, launch, _))) => {
             let thread = remote::claim(&mut tx, owner, launch, at).await?;
@@ -124,7 +126,13 @@ async fn offer_thread(
         &[]
     };
     remote::replace_targets(conn, owner, (offered, offer.enabled()), at).await?;
-    if !offer.enabled() || base.unclean || base.free.slots == 0 {
+    if !offer.enabled()
+        || base.unclean
+        || base.free.slots == 0
+        || jobs::blocks_dispatch(conn, holder.device, at)
+            .await
+            .map_err(Error::Jobs)?
+    {
         return Ok(None);
     }
     let candidate = remote::candidate(conn, owner, &base.holds, at).await?;
@@ -133,7 +141,7 @@ async fn offer_thread(
 
 pub(super) async fn report(
     state: &DaemonState,
-    holder: Holder,
+    holder: &Holder,
     body: &Value,
     actor: remote::Actor,
 ) -> Result<Option<Response>, Error> {

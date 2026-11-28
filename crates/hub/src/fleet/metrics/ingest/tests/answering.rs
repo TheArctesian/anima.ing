@@ -34,7 +34,7 @@ fn router(pool: &PgPool, now: DateTime<Utc>, answer_time: Duration) -> Router {
         answer: answer_time,
         ..Deadlines::HUB
     };
-    daemon_router_within((pool.clone(), Bus::new(16), clock), deadlines)
+    daemon_router_within(pool.clone(), Bus::new(16), clock, deadlines)
 }
 
 async fn enrol(router: &Router, code: &str, addressed: bool) -> (StatusCode, String) {
