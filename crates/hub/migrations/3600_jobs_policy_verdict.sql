@@ -4,7 +4,7 @@
 --
 -- This belongs to the range 0980-0999 of `jobs`, but 2210 (the build recipes) replaces the same
 -- check after it, so this migration must sort after 2210. The number 3600 is in no range of K2;
--- the operator decides its range (OD-C30 of the compute plan).
+-- the operator decides its range (OD-C31 of the compute plan).
 
 alter table jobs.decisions drop constraint decisions_verdict_check;
 alter table jobs.decisions add constraint decisions_verdict_check check (verdict in (
