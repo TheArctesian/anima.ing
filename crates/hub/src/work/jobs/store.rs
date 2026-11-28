@@ -106,6 +106,8 @@ pub(super) async fn job_locked(conn: &mut PgConnection, id: JobId) -> Result<Opt
 }
 
 /// A job that a different transaction has locked is skipped, so two claims never take one job (BLD-004).
+/// A job with the secrets of a project goes only to a device that the operator named (R-186); the
+/// token of a gated model pull is no secret of a project (K11 Section 7, PULL-010).
 pub(super) async fn oldest_queued(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -118,7 +120,8 @@ pub(super) async fn oldest_queued(
             OR (work_type = 'build' AND parameters->>'recipe' = 'source_image_v1' \
                 AND secrets = ARRAY['repository_token']::text[] \
                 AND EXISTS (SELECT FROM jobs.project_machines pin \
-                    WHERE pin.project_id = jobs.jobs.project_id AND pin.device_id = $2))) \
+                    WHERE pin.project_id = jobs.jobs.project_id AND pin.device_id = $2)) \
+            OR (kind = 'model' AND project_id IS NULL AND secrets = ARRAY['hf_token']::text[])) \
          ORDER BY created_at, id LIMIT {CLAIM_LOOKS_AT} FOR UPDATE SKIP LOCKED"
     );
     jobs_where(conn, &condition, None, Some(device)).await
