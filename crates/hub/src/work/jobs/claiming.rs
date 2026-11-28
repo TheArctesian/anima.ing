@@ -66,15 +66,20 @@ pub async fn claim(
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Claimed, Error> {
     let mut tx = queue.db.begin().await?;
-    let outcome = claim_in(&mut tx, queue.bus, (claimant, claim), (client, now)).await;
+    let outcome = claim_in(&mut tx, queue.bus, (claimant, claim), (client, now, None)).await;
     ended(tx, outcome).await
 }
 
-async fn claim_in(
+/// Places ordinary work in the caller's authenticated claim transaction.
+/// A ready thread wins over a newer non-container job.
+///
+/// # Errors
+/// Returns a store error if the claim cannot be recorded.
+pub async fn claim_in(
     conn: &mut PgConnection,
     bus: &Bus,
     (claimant, claim): (Claimant<'_>, &Claim),
-    (client, now): (ClientAddr, DateTime<Utc>),
+    (client, now, thread_at): (ClientAddr, DateTime<Utc>, Option<DateTime<Utc>>),
 ) -> Result<Claimed, Error> {
     let (device, name) = (claimant.device, claimant.name);
     let known = store::machine_locked(conn, device).await?;
@@ -111,7 +116,7 @@ async fn claim_in(
         return Ok(Claimed::Nothing);
     }
     let offer = Offer::of(claim, &machine, claimant.policy_permits);
-    place(conn, (&offer, name, &room), (client, now)).await
+    place(conn, (&offer, name, &room), (client, now, thread_at)).await
 }
 
 /// What the machine still holds: its jobs and model items, and whether a host item takes the
@@ -156,9 +161,9 @@ async fn reconcile(
 async fn place(
     conn: &mut PgConnection,
     (offer, name, room): (&Offer, &str, &Room),
-    (client, now): (ClientAddr, DateTime<Utc>),
+    (client, now, thread_at): (ClientAddr, DateTime<Utc>, Option<DateTime<Utc>>),
 ) -> Result<Claimed, Error> {
-    let mut queued = store::oldest_queued(conn).await?;
+    let mut queued = store::oldest_queued(conn, offer.device).await?;
     queued.retain(|job| room.admits(job));
     queued.sort_by_key(placement::rank);
     let pins = store::pins(conn).await?;
@@ -179,9 +184,32 @@ async fn place(
         .zip(verdicts.iter().copied())
         .collect();
     store::save_decisions(conn, (offer, name), &decided, now).await?;
-    let Some(chosen) = placement::choose(&queued, &verdicts, offer.device) else {
+    let chosen = if let Some(thread_at) = thread_at {
+        queued
+            .iter()
+            .zip(&verdicts)
+            .find_map(|(job, verdict)| {
+                (*verdict == placement::Verdict::Fits && job.asked.kind == WorkKind::Container)
+                    .then_some(job)
+            })
+            .or_else(|| {
+                queued.iter().zip(&verdicts).find_map(|(job, verdict)| {
+                    (*verdict == placement::Verdict::Fits && job.created_at <= thread_at)
+                        .then_some(job)
+                })
+            })
+    } else {
+        placement::choose(&queued, &verdicts, offer.device)
+    };
+    let Some(chosen) = chosen else {
         return Ok(Claimed::Nothing);
     };
+    if placement::needs_private_checkout(&chosen.asked) {
+        let project = chosen.asked.project.ok_or(Error::Unreadable)?;
+        if store::checkout::locked_pin(conn, project).await? != Some(offer.device) {
+            return Ok(Claimed::Nothing);
+        }
+    }
     let job = lifecycle::claimed(chosen, offer.device, now);
     store::save(conn, &job).await?;
     let decisions = store::decisions_of(conn, job.id).await?;
