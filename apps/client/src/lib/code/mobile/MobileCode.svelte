@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import Modal from '$lib/forms/modal/Modal.svelte';
   import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { devicesApi } from '$lib/devices/client';
@@ -15,11 +18,13 @@
   const api = mobileCodeApi(hub);
   const remote = remoteCodeApi(hub);
   const connection = $derived(hub.status.current.connection);
-  let starting = $state(false);
+  let history = $state(false);
   let scope = $state.raw<RecoveryScope | null>(null);
-  const startLabel = $derived(!starting && scope?.hasLaunch() ? 'Check previous start' : 'New thread');
+  const startLabel = $derived(scope?.hasLaunch() ? 'Check previous start' : 'New thread');
   const id = $derived(page.url.searchParams.get('thread'));
   let machines = $state.raw<ReadonlyMap<string, string>>(new Map());
+
+  function openHistory(): void { history = true; }
 
   $effect(() => {
     let active = true;
@@ -56,18 +61,23 @@
 
 <div class="mobile-code">
   {#if id === null}
-    {#if starting && scope !== null}
+    {#if scope !== null}
       {#key scope}
-        <LaunchThread api={remote} {scope} {machines} {connection} close={() => { starting = false; }} />
+        <LaunchThread api={remote} {scope} {machines} {connection} onhistory={openHistory} />
       {/key}
     {:else}
-      <ThreadInbox {api} {machines} {onnodes} {startLabel} start={scope === null ? undefined : () => { starting = true; }} />
+      <ThreadInbox {api} {machines} {onnodes} {startLabel} />
     {/if}
   {:else}
     {#key id}
-      <ThreadConversation {api} {remote} {scope} {id} {machines} {connection} />
+      <ThreadConversation {api} {remote} {scope} {id} {machines} {connection} onhistory={openHistory} />
     {/key}
   {/if}
+  <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
+    <div class="code-history">
+      <ThreadInbox {api} {machines} {onnodes} {startLabel} onopen={() => { history = false; }} start={scope === null ? undefined : () => { history = false; if (id !== null) void goto(resolve('/code')); }} />
+    </div>
+  </Modal>
 </div>
 
 <style>

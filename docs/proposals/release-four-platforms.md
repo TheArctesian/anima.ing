@@ -1,7 +1,7 @@
 ---
 kind: Proposal, with a task table
 state: Direction decided
-evidence: R-158 (operator, 2026-11-18) decides OD-REL-1 to OD-REL-7 and OD-ROL-15, approves RLS-001, RLS-002, RLS-006 and RLS-012, and names the tasks U2, U12, M5-3 to M5-6 and R10 of the owner plans. The other requirements of RLS-001 to RLS-014 are not approved. Version 3 (2026-11-18) adds Section 9, which approves nothing. It serves Section 4, rows 4.1, 4.14 and 4.18. The tasks RF1 to RF4 are Not started and no ruling names them.
+evidence: R-158 (operator, 2026-11-18) decides OD-REL-1 to OD-REL-7 and OD-ROL-15, approves RLS-001, RLS-002, RLS-006 and RLS-012, and names the tasks U2, U12, M5-3 to M5-6 and R10 of the owner plans. The other requirements of RLS-001 to RLS-014 are not approved. Version 4 (2026-11-28) reconciles the rollout evidence. Version 3 (2026-11-18) adds Section 9, which approves nothing. It serves Section 4, rows 4.1, 4.14 and 4.18. The tasks RF1 to RF4 are Not started and no ruling names them.
 ---
 
 # Proposal: one release for four platforms (macOS, Linux, iOS, Android)
@@ -11,10 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Proposal: the one release path for the four targets, and the order of the work |
-| Version | 3 |
-| Date | 2026-11-18 |
+| Version | 4 |
+| Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: version 1 was a Draft. Version 2 (2026-11-18): the operator decided OD-REL-1 to OD-REL-7 and OD-ROL-15 (R-158). RLS-001, RLS-002, RLS-006 and RLS-012 are approved. Each other requirement is not approved and is not built (PLN-007). It stays a proposal: the operator approved the direction and four requirements, not the document (PLN-018). |
+| Status | The header of this document holds the state (PLN-020). History: version 1 was a Draft. Version 2 (2026-11-18): the operator decided OD-REL-1 to OD-REL-7 and OD-ROL-15 (R-158). RLS-001, RLS-002, RLS-006 and RLS-012 are approved. Each other RLS requirement stays proposed (PLN-007). The owner plans list work with its own approval. It stays a proposal: the operator approved the direction and four requirements, not the document (PLN-018). |
 | Serves | Work plan Section 4, row 4.1 (the release of Anima, tasks R1 to R7), row 4.14 (the mobile clients) and row 4.18 (the update of the daemon and the hub, which holds the release record and decision OD-ROL-15) |
 | Related | [releases.md](../procedures/releases.md), [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md), [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md), [mobile-plan.md](../plans/mobile-plan.md), [s12-packaging-tasks.md](../plans/one-click/s12-packaging-tasks.md), the design specification Sections 3.9 to 3.12 |
 | Identifiers | RLS-001 to RLS-014, OD-REL-1 to OD-REL-7, tasks RF1 to RF4 |
@@ -50,74 +50,50 @@ Why a proposal and not a change to one plan: each plan above owns one target or 
 
 ## 2. The state now
 
-Read on 2026-11-18, on `main` at `7342500c`. "Not verified" means: no document states the fact, and this session did not test it.
+Source and release evidence checked on 2026-11-28. The source snapshots are `origin/dev` at
+`07343bb87` and `origin/main` at `abfffd8cf`. [The release record](../procedures/releases.md#release-record)
+owns the published desktop versions. A build in GitHub Actions can pass without starting on a device.
 
-| Target | Published | How it is built | How it is signed | How it is delivered | How an installed copy updates | What is checked |
-| --- | --- | --- | --- | --- | --- | --- |
-| macOS (one universal bundle) | 0.2.1. Source: the release record. | A builder of the operator (macOS on aarch64) claims a job that the operator started in the Builds view (BLD-001, BLD-003). The bundle carries the programs of S12 ([releases.md](../procedures/releases.md), "What a release carries"). | The builder signs with the Developer ID Application identity and notarizes (BLD-083 to BLD-085, R-116). The hub signs the updater file with the updater key (BLD-045, R-117). | `Anima.dmg` and the versioned files in the R2 bucket `anima-releases`, at `releases.anima.ing` (UPD-010, DNS-007). | The application reads its feed at start and each 4 hours, and verifies the signature (UPD-001, UPD-002). | The signature and the notarization of 0.2.0 and 0.2.1 (the release record). Open: the update of an installed application (row REL-1 of [need-human-testing.md](../need-human-testing.md)); HT-008; steps 2 and 5 of Section 6.3 of the S12 tasks. |
-| Linux (`linux-x86_64`) | Nothing. The feed answered 404. Source: the release record. | The same Builds flow, on a Linux builder on x86_64 (BLD-003). No release was built there (HT-016 is open). | No signature of the operating system. The hub signs the updater file (BLD-045). | `Anima-x86_64.AppImage` at the release host (UPD-010). A person compares the SHA-256 with `SHA256SUMS` (SITE-004). | The same feed and the same check as macOS (UPD-001, UPD-002). | The automated updater test ([releases.md](../procedures/releases.md), "Proof"). Open: HT-016, row REL-1, and steps 3 and 4 of Section 6.3 of the S12 tasks. |
-| iOS | Nothing. Source: [mobile-plan.md](../plans/mobile-plan.md) Section 5. | By hand, on the operator's Mac, for the simulator (mobile plan Section 2). No release recipe exists. The Builds flow has no iOS target (BLD-003). | No build with a signature exists (mobile plan, F14 and Section 2.4). `tauri.ios.conf.json` names the identifier `ing.anima.mobile` and the development team `7GDLG48PV6`. | Decided for the operator: TestFlight (OD-M8). Nothing is built for it. | The mobile shell must not load the updater plugin (MOB-007, UPD-001). The store or TestFlight updates the application. | The simulator only. No real phone (mobile plan Section 2.4). Open: HT-025, and the SSH check on a phone in [need-human-testing.md](../need-human-testing.md). |
-| Android | Nothing. Source: [mobile-plan.md](../plans/mobile-plan.md) Section 5. | By hand, on the operator's Mac, for the emulator (mobile plan Section 2). No release recipe exists. The Builds flow has no Android target (BLD-003). | No release key exists in the documents. `tauri.android.conf.json` names the identifier `ing.anima.mobile`. | Decided for the operator: an APK from the release server first, a store later (OD-M8). Nothing is built for it. | Not defined. The mobile shell has no updater (MOB-007). | The emulator only. No real phone. Open: HT-025. |
-
-Facts that apply to each target:
-
-- The releases 0.2.0 and 0.2.1 carry the daemon under its old name `anima-agent`, with no version report. The commits of R-122 and R-126 are not in them (the release record).
-- The operator selects the version in the release form. No commit holds it (BLD-001, BLD-002). `tauri.conf.json` and the Cargo workspace say `0.1.0` (INS-012).
-- A release starts only from the Builds view of a hub that holds the updater key (UPD-007, R-118). That hub is the hub of the operator on his VPS (R-117). The operator will use only the hosted hub, and the VPS hub can go away later (R-130).
-- The website must give one install link for the disk image and one for the AppImage (SITE-002). If the live website does this is not verified. No requirement gives a link for a phone.
+| Target | Delivery observed | Build and release path | Checks still open |
+| --- | --- | --- | --- |
+| macOS (one universal bundle) | Both public feeds gave 0.2.1. The release record has the signature and notarization evidence. | The desktop workflow built macOS at `abfffd8cf`. The Mac gates failed, and signing the updater and publishing were skipped. [Run 45095045255](https://github.com/TheArctesian/anima.ing/actions/runs/45095045255). | Installed update in REL-1 and HT-036. |
+| Linux (`linux-x86_64`) | The public feed gave HTTP 404. | The same workflow built the AppImage. An earlier signed trial passed, with publication skipped. [Run 44779969903](https://github.com/TheArctesian/anima.ing/actions/runs/44779969903). | Start the current AppImage and test an installed update in HT-036 and REL-1. HT-016 covers the separate Builds builder. |
+| iOS | Internal TestFlight had 0.8.40 (900.3.22) from `30cd86683`. The workflow signed it, uploaded it and assigned it to Anima Internal. Public tester availability for a current build is unknown. [Run 46132137504](https://github.com/TheArctesian/anima.ing/actions/runs/46132137504). | The [TestFlight workflow](../../.github/workflows/testflight.yml) uses the internal group for `dev` and the external group for `main` (M5-8). TestFlight delivers updates (MOB-007). | TestFlight installation on a real phone (HT-046, HT-053), account sign-in (HT-055) and the link (HT-025). Apple review applies to the external track. |
+| Android | The GitHub release list and Android tags had no published APK. | The [Android workflow](../../.github/workflows/android-release.yml) builds, signs and prepares an APK for GitHub Releases under M5-5 and M5-7. At `abfffd8cf`, the gates passed and the unsigned build failed. Sign and publish were skipped. The SDK manager repair `1fead6528` is on `dev` and awaits a release run. [Run 45095045206](https://github.com/TheArctesian/anima.ing/actions/runs/45095045206). | Signed installation and update on a real phone, an official F-Droid rebuild and catalog update (HT-143), and the hub-checked R2 path (R10). |
 
 ## 3. The gap for each target
 
-The goal of each row: a first release that a person who is not the operator can install and use.
-
-"Agent" means that a coding session can build the item from an approved task. "Operator" means that only the operator can do it: an account, a key, a payment, a real device, or a server (UPD-012, VPS-005).
-
 ### 3.1 macOS
 
-| Item | Gap | Who |
-| --- | --- | --- |
-| Build machine | None. One Mac builder exists. | — |
-| Signing identity | None. The Developer ID and the notary profile are on the builder (R-116). | — |
-| Account | None. The Apple Developer Program team exists (R-116). | — |
-| Delivery | A person other than the operator has not installed the disk image from the release host (not verified). The website link is not verified. | Operator: the check. The website is in a private repository. |
-| Update | The update of an installed application has no recorded result (row REL-1). | Operator |
-| Content | The next release must carry `anima-daemon` with its version report (task U2 sets `ANIMA_VERSION` for the daemon). | Agent: U2, after OD-ROL-15. Operator: the release. |
-| Checks by a person | Row REL-1; HT-008; HT-018; steps 2 and 5 of Section 6.3 of the S12 tasks. | Operator |
+The desktop workflow can build and sign a trial. R7 and B8d still need public feeds from a
+successful workflow release and a real installed update. See
+[the desktop release procedure](../procedures/releases.md#the-release-workflow) and
+[the release tasks](../plans/projects-and-builds-plan.md).
 
 ### 3.2 Linux
 
-| Item | Gap | Who |
-| --- | --- | --- |
-| Build machine | A Linux builder on x86_64 with the tools of [releases.md](../procedures/releases.md). No release was built on it (HT-016). | Operator: the machine and the release (task R7). Agent: a correction when the build fails. |
-| Signing identity | None is necessary. The AppImage has no signature of its own; the updater file has the signature of the hub. | — |
-| Account | None. | — |
-| Delivery | No file is published. | Operator: task R7 |
-| Update | Not verified on a real installation (OD-18, row REL-1). | Operator |
-| Checks by a person | HT-016; steps 3 and 4 of Section 6.3 of the S12 tasks; the AppImage launcher (OD-18). No document names the Linux distributions on which the AppImage must start: not verified. | Operator |
+R-192 and HT-036 call for the current AppImage to start on a Linux computer. R7 and B8d
+track publication and the installed update. The Builds publisher has desktop retention on
+`dev` (R9, BLD-086). The live R2 check is HT-202.
 
 ### 3.3 iOS
 
-| Item | Gap | Who |
-| --- | --- | --- |
-| Function before a release | A build that leaves the operator's computers must keep the access token in the key store (MOB-006, task M5-1). A person who has only an account cannot sign in on a phone: the cloud sign-in is off there (task M3-1 says "Not on phones yet."; task M3-4 is new). The link inside the application is not proved end to end (HT-025). | Agent: M5-1, M3-4. Operator: HT-025. |
-| Build machine | A Mac with Xcode. The Mac builder can be this machine. No recipe, no script and no procedure exist (task M1-3 holds the build procedure). | Agent: task M5-4 |
-| Signing identity | A distribution certificate and a provisioning profile for `ing.anima.mobile`, or the automatic signing of Xcode. A key for the upload. None is in the documents. | Operator makes them. Agent never reads them. |
-| Account | The Apple Developer Program team exists (R-116). An application record in App Store Connect for `ing.anima.mobile` is not in the documents: not verified. The rules for testers outside the team, and for a review before such a test, must be read at Apple before a decision. Do not state them from memory. | Operator |
-| Delivery | TestFlight (OD-M8) is decided for the operator. For other persons: OD-REL-3. | Operator: the upload and the invitation of testers. Agent: the script that makes the archive. |
-| Update | TestFlight or the store. No work in Anima. | — |
-| Checks by a person | Install from TestFlight on a real iPhone; join a hub; open a device; a session (the end tests of stages M3 and M4 of the mobile plan). | Operator, then one more person |
+The phone account sign-in and native session storage are on `dev` (M3-4 and M5-1).
+[The mobile plan](../plans/mobile-plan.md) records the build and device evidence.
+HT-025, HT-055 and the remaining parts of HT-144 are open. R-158 governs first delivery
+to other persons.
+
+iOS has a signed internal TestFlight build. The current external group result and Apple review
+state still need evidence. See M5-4, M5-8 and HT-046.
 
 ### 3.4 Android
 
-| Item | Gap | Who |
-| --- | --- | --- |
-| Function before a release | The key store: the `keyring` crate has no Android store (F19, task M5-1). The same sign-in gap as iOS (task M3-4). HT-025. | Agent: M5-1, M3-4. Operator: HT-025. |
-| Build machine | A computer with the Android SDK, the NDK and JDK 21 (mobile plan Section 2.1). The test build ran on the Mac. A build on the Linux builder is not verified. | Agent: task M5-5 |
-| Signing key | One release key for `ing.anima.mobile`. An installed copy accepts an update only when the same key signed it. If the key is lost, each person must remove the application and install it again. The key does not exist in the documents. | Operator makes it and keeps a copy that is not on a network (as UPD-012). |
-| Account | None for an APK from the release host. A Google Play developer account for a store. Its price, its identity checks and its rules for a new account must be read at Google before a decision. | Operator |
-| Delivery | An APK at the release host (OD-M8). No target of the Builds flow writes it, and the hub gives a builder no address for a file outside its job (BLD-061). A person must permit the installation from a browser on the phone. | Agent: task R10, after OD-REL-4 |
-| Update | Not defined (OD-REL-5). | Agent, after the decision |
-| Checks by a person | Install the APK from the release host on a real Android phone; install a higher version over it; the end tests of stages M3 and M4. | Operator, then one more person |
+The sign-in, link and session requirements of Section 3.3 also apply to Android. Android has
+a Linux APK recipe, a draft F-Droid recipe and a separate GitHub Releases workflow.
+The workflow checks the signed APK certificate and its package and version. The signing and
+publication jobs still need a successful run. See M5-5, M5-7 and
+[the Android build procedure](../procedures/setup/android-apk.md). R10 owns hub verification,
+R2 publication and the target feed. M5-6 owns the client notice that needs that feed.
 
 ## 4. What must be the same on the four targets
 
@@ -125,11 +101,11 @@ R-158 approves RLS-001, RLS-002, RLS-006 and RLS-012. Each other requirement bel
 
 - **RLS-001.** A release must have one version and one commit for each target: macOS, Linux, iOS and Android. ROL-001 says this for the programs of the desktop release; this requirement adds the two mobile applications.
 - **RLS-002.** A target that did not build keeps its older version (as UPD-009). A release must not wait for a store review. The release record shows the version of each target.
-- **RLS-003.** The build number of the iOS application and the version code of the Android application must come from the release version by one pure rule, so that a higher version always gives a higher number. No person types the number. How Tauri makes the two numbers today is not verified.
+- **RLS-003.** The build number of the iOS application and the version code of the Android application must come from the release version by one pure rule, so that a higher version always gives a higher number. No person types the number. See M5-3 for the numbers that the current workflows use.
 - **RLS-004.** The daemon in each release must have the name `anima-daemon` and must report the version of the release (R-126, R-122, ROL-051). A release that carries `anima-agent` must not be made after 0.2.1.
 - **RLS-005.** The release record in [releases.md](../procedures/releases.md) must have one row for each of the four targets, with the version, the state, the channel and the evidence. A target with no release says "None".
 - **RLS-006.** Each file that Anima delivers by itself must be in the R2 bucket `anima-releases` under `<target>/<version>/` (BLD-060, ROL-005; the operator's words of Section 1). This includes the Android APK. A file that a store delivers is not in the bucket.
-- **RLS-007.** The bucket must keep the 3 newest published versions of each target, and never delete the version that a feed names. This is BLD-086 of the branch `builds/keep-three-versions`, which is not merged (task R9). The same rule applies to the Android target.
+- **RLS-007.** The bucket must keep the 3 newest published versions of each target, and never delete the version that a feed names. R-471 separately approves desktop Builds retention in BLD-086 (task R9). The proposal would also apply retention to Android.
 - **RLS-008.** Each release must name, for each target, the lowest version of the operating system on which it starts. `tauri.ios.conf.json` says iOS 17.0. The values for macOS, Linux and Android are not in the documents.
 - **RLS-009.** A mobile application of a release must work with the hub of that release and with the hub of the release before it (as ROL-037 for the daemon). A store can give a person a new application before the pool updates the hub, and the other way.
 - **RLS-010.** Each signing key has one place, one person who makes it and one copy that is not on a network. Section 5.3 gives the table. No key is in the repository, in a log, in the environment of a build step or in a file that an agent reads (BLD-044, UPD-012, LOG-007).
@@ -142,9 +118,11 @@ R-158 approves RLS-001, RLS-002, RLS-006 and RLS-012. Each other requirement bel
 
 ### 5.1 The problem
 
-The hub on the VPS of the operator holds the updater key and the R2 token, and signs each release (R-117). The operator accepted that a hub that is compromised can sign an update that each installed application trusts. With the update of machines, the same key also signs the daemon of each machine (OD-ROL-2, R-139). The operator will use only the hosted hub (R-130). Decision OD-ROL-15 of [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) asks who signs then. Task U2 waits for it. That plan owns the decision. This section gives the options; the row OD-ROL-15 there holds the question and the result.
-
-The release work has two parts. The build runs on the builders of the operator (one Mac, one Linux computer); this does not change. The checks, the signature and the feed run on the hub that holds the key; this is the part that must have a place.
+R-117 put the updater key and the R2 token on the VPS hub for the Builds release path.
+OD-ROL-15 selected a dedicated release hub for that path in R-158. R-173 assigns updater
+signing to a GitHub job for the workflow path. See
+[the update plan](../plans/daemon-and-hub-update-plan.md) for the release record and
+[the builds plan](../plans/projects-and-builds-plan.md) for the workflow.
 
 ### 5.2 The options
 
@@ -158,7 +136,7 @@ The release work has two parts. The build runs on the builders of the operator (
 
 The operator's sentence about the provider (Section 1) agrees with option B and with option C. The difference is important: option B is a server of its own at a provider; option C is the server that runs the hubs of customers.
 
-### 5.3 Recommendation
+### 5.3 The earlier Builds decision
 
 This was the recommendation of version 1. The operator selected option B on 2026-11-18 (R-158): the row OD-ROL-15 of [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) holds the result, and task U12 there is the move.
 
@@ -169,17 +147,17 @@ This was the recommendation of version 1. The operator selected option B on 2026
 
 ### 5.4 The keys of the four targets
 
-The Tauri updater key signs the desktop update and, later, the release record of the daemon. It signs nothing for a phone. The stores and the phones trust different keys.
+The Tauri updater key signs desktop updates and the daemon release record. Apple and
+Android use their own signing identities. The owner procedures give the workflow environments.
 
-| Key | Signs | Where it is now | Where it would be | Who makes it |
-| --- | --- | --- | --- | --- |
-| Tauri updater key (minisign) | The updater file of macOS and Linux (BLD-045). Later the release record (ROL-004). | A secret file of the VPS hub (R-117). One copy not on a network (UPD-012). One copy as a GitHub secret that nothing reads (R-116). | The release server of Section 5.3, as two secret files. | Operator. It exists. |
-| Developer ID Application certificate, and the notary profile | The macOS application and the disk image (BLD-083, BLD-084) | The login keychain of the Mac builder | No change | Operator. It exists. |
-| R2 token for the bucket `anima-releases` | Nothing. It permits a write to the bucket (BLD-062). | A secret file of the VPS hub | The release server | Operator |
-| Apple distribution certificate and provisioning profile for `ing.anima.mobile` | The iOS application that goes to TestFlight or to the store | They are not in the documents | The login keychain of the Mac builder (RLS-011) | Operator |
-| App Store Connect key for the upload | Nothing. It permits an upload. | It is not in the documents | The keychain of the Mac builder, or the operator uploads by hand | Operator |
-| Android release key | The APK that the release host delivers | It does not exist in the documents | The key store of the builder that makes the Android build, with one copy not on a network (RLS-010, RLS-011) | Operator |
-| Android upload key and the signing of Google Play | The file that goes to Google Play, if a store is selected later | It does not exist | Read the rules of Google Play at the source before a decision | Operator |
+| Key | Use | Evidence or owner |
+| --- | --- | --- |
+| Tauri updater key (minisign) | Desktop updater signatures and the signed release record | [The release procedure](../procedures/releases.md) and [the update plan](../plans/daemon-and-hub-update-plan.md). |
+| Developer ID Application certificate and notary credentials | Sign and notarize the macOS application | The desktop workflow built and notarized a trial. See Section 2. |
+| R2 token for `anima-releases` | Publish files and feeds | The desktop bucket read succeeded at `abfffd8cf`. The publication job was skipped in the same run. |
+| Apple distribution identity, profile and App Store Connect key | Sign the IPA, then upload it to TestFlight | The branch workflow used the `release` environment for the internal build in Section 2. See M5-8. |
+| Android release key and certificate | Sign and verify the release APK | The [Android build procedure](../procedures/setup/android-apk.md) documents the operator-held key and workflow setup. The live signing job still needs proof. |
+| Google Play upload key and signing | Store delivery if Google Play is selected | R-181 puts Google Play aside. See M5-7. |
 
 ## 6. The order of the work
 
@@ -187,7 +165,7 @@ Each row is one task that one session can take. A task that has an owner is in t
 
 | Order | Task | Owner | Content, in short | Needs | Check | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | R9 | [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md) | Bring the branch `builds/keep-three-versions` to `main` (BLD-086) | — | See the owner | See the owner |
+| 1 | R9 | [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md) | Keep the three newest desktop Builds versions and protect the live feeds (BLD-086) | — | See the owner | See the owner |
 | 2 | R7 | The same plan | The Linux release, and the update check on macOS and Linux | The operator | See the owner | See the owner |
 | 3 | RF1 | This proposal | The release record gets its four rows (RLS-005). Add "iOS" and "Android" with "None" and the channel of OD-M8. Change the title of [releases.md](../procedures/releases.md) from desktop releases to releases. | A ruling that approves RLS-005 | `bun run quality:documents` passes. Each target has one row. | Not started |
 | 4 | U2 | [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) | The release record as a signed list; the daemon files with their version (RLS-004) | R7 | See the owner | See the owner |
@@ -198,7 +176,7 @@ Each row is one task that one session can take. A task that has an owner is in t
 | 9 | M5-4 | The same plan | The script that makes the signed iOS archive for TestFlight | M5-1, M5-3; the operator's certificate | See the owner | See the owner |
 | 10 | M5-5 | The same plan | The script that makes the signed Android APK | M5-1, M5-3; the operator's key | See the owner | See the owner |
 | 11 | M5-2 | The same plan | Signatures and the first builds for the operator | M5-4, M5-5 | See the owner | See the owner |
-| 12 | R10 | [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md) | The release publishes the Android APK to the bucket, with the checks of RLS-012 | M5-5 for the check of a real APK | See the owner | See the owner |
+| 12 | R10 | [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md) | The hub publishes the Android APK to R2 and writes the feed after the checks of RLS-012 | M5-5 for the check of a real APK | See the owner | See the owner |
 | 13 | M5-6 | [mobile-plan.md](../plans/mobile-plan.md) | The update notice of the Android application | R10 | See the owner | See the owner |
 | 14 | RF2 | This proposal | The check of RLS-009: a test runs the phone client of this release against the hub API of the release before it, from the recorded contract K1. | A ruling for RLS-009; one release that has the mobile shell | The test fails when a query of the phone client is not in the older schema. | Not started |
 | 15 | RF3 | This proposal | The entries in [need-human-testing.md](../need-human-testing.md) for the first installation by a person who is not the operator, one for each target: the steps from the download to an open device. | A ruling for RLS-013; for each target, its first release | The operator sets each entry. | Not started |
@@ -236,7 +214,7 @@ The order by what they blocked, before R-158: OD-ROL-15; then OD-REL-1 (each req
 | The install links of the website for a phone | The design specification Section 3.12 owns the website (SITE). A link for a phone is a change there, after the first phone release. |
 | A change to a server, an account, a key or a store | Only the operator does these (UPD-012, VPS-005). This proposal changes none. |
 | Push notifications, a tablet layout, the phone as a daemon | [mobile-plan.md](../plans/mobile-plan.md) Section 6. |
-| A release that starts by itself from a push | OD-12 of the design specification. A release stays an act of the operator. |
+| A release that starts by itself from a push | OD-12 of the design specification. R-198 later approved releases from a push to `main`. See Section 9. |
 
 ## 9. What "automatic" means for each target
 
@@ -244,9 +222,8 @@ The operator asked on 2026-11-18 for releases that are automatic and run through
 
 | Target | What can run with no act of the operator | What stays his act |
 | --- | --- | --- |
-| macOS | The start (after OD-W26; by R-170 the release is task B8, a workflow on a runner of the operator, and not task R12), the gates, the bundle, the signature with the Developer ID, the notarization, the check and the signature of the hub, the feed, and the installation in each installed application | The certificate and the notary profile in the keychain of the Mac. A Mac builder in operation. "Restart to update" in each application |
-| Linux | The same, with no notarization, after task R7 has published the first Linux release | A Linux builder in operation. "Restart to update" |
-| Android | The build and the signature of the APK by the script of M5-5 as one more builder step, the checks of the hub and the feed (R10), and the notice in the application (M5-6). No ruling names that builder step | The release key, made one time. The person installs the new APK: the application installs nothing by itself (MOB-007). A store is not decided |
-| iOS | The archive, by the script of M5-4, when the operator starts the script | R-158: the script runs on his Mac, and the upload to TestFlight is his act. Each step in App Store Connect. Thus iOS is not in the automatic release. A release keeps one version on the four targets (RLS-001), and iOS keeps its older version until he uploads (RLS-002) |
+| macOS | The workflow builds, signs and notarizes the bundle. It can sign the updater and publish the feeds when the gates pass. | The operator controls release setup. Each user selects “Restart to update”. |
+| Linux | The workflow builds and signs the AppImage updater. It can publish the feed when the gates pass. | The AppImage launch and installed update check in HT-036. |
+| Android | The separate workflow builds and can sign the APK, then publish it to GitHub Releases. R10 and M5-6 cover the R2 feed and the app's notice. | The operator supplies the release key. The user installs the APK. |
+| iOS | The branch workflow builds, signs, uploads and assigns a TestFlight build. This path follows R-203 and M5-8. | The operator controls distribution and the public beta prerequisites. Apple review governs external tester availability. |
 | `anima` alone (Homebrew, Cargo) | The standalone file and its SHA-256 in the release (R8b), after OD-24 | The first publish (R8d). The push of the tap and `cargo publish`. `brew upgrade` on each computer |
-
