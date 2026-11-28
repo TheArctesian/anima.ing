@@ -6468,3 +6468,17 @@ Enroll through a test hub over HTTPS and permit a disposable project.
 2. Restart the supervised daemon worker. Confirm the original holder and provider stay alive. Send a second prompt and check one effect.
 3. Renew the credential through the test hub. Confirm a new command reaches the original provider and returns one receipt.
 4. Stop the system unit. Confirm the daemon, holder and provider exit. Revoke the test enrollment and remove its authority.
+
+## HT-NEW-mobilecodechat — Mobile Code conversation layout
+
+State: Open.
+
+M2-8 of the mobile plan changes the Code inbox, start form, conversation and offered controls. Synthetic tests cover request identity, access choices, draft retention and refusal to send without an offer. They do not prove the installed phone keyboard, safe areas or VoiceOver/TalkBack.
+
+1. On an iPhone and Android signed build, open Code, then History. Find a conversation by title, then clear the search. The list stays readable and the bottom navigation stays available.
+2. Start a new thread in a disposable permitted project. Type a prompt, choose the computer/folder/program and explicitly choose access. Close and reopen the Project sheet. The prompt and choices stay intact; Start remains disabled until all required choices are present.
+3. Open a shared conversation. Read the replies, expand the computer details and use the composer below the transcript. With large text and the keyboard open, controls remain reachable without horizontal scrolling.
+4. Disconnect the phone while drafting. The draft stays visible and sending is unavailable until the computer offers it again. A pending send offers recovery of the same action, not a second automatic send.
+5. Review a live approval and its details. Only offered answers are available. Expand Session controls; ending a session requires confirmation. A desk thread with no remote offer stays read-only.
+
+This layout check does not replace HT-201 or the daemon delivery checks.

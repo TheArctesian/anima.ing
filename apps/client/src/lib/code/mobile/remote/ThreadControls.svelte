@@ -1,10 +1,13 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
+  import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Modal from '$lib/forms/modal/Modal.svelte';
   import type { AgentThreadAnswerPayload } from '$lib/hub/generated/graphql';
   import type { Connection, HubResult } from '$lib/hub/hub';
   import type { CommandReceipt, ControlOffer, RemoteCodeApi } from '../api';
+  import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
@@ -18,13 +21,17 @@
     thread: string;
     connection: Connection;
     children: Snippet;
+    transcript: Snippet;
   }
 
-  const { api, scope, thread, connection, children }: Props = $props();
+  const { api, scope, thread, connection, children, transcript }: Props = $props();
+  let sessionOpen = $state(false);
   type StopTarget = ControlOffer['stopTargets'][number];
   let offer = $state.raw<ControlOffer | null>(null);
   let offerError = $state('');
   let draft = $state('');
+  let approvalPanel: HTMLElement | undefined = $state();
+  let hasComposer = $state(false);
   let offeredAnswer = '';
   let offeredStop = '';
   const answered = new SvelteSet<string>();
@@ -56,6 +63,7 @@
       checking = false;
       if (!active) return;
       offer = result.ok ? result.value : null;
+      if (offer?.actions.includes('prompt') === true) hasComposer = true;
       offerError = result.ok ? '' : remoteError(result.error);
     }
     untrack(() => { void refresh(); });
@@ -137,6 +145,7 @@
     if (stopDisabled(target) || !stopTargets.some((current) => stopKey(current) === stopKey(target))) return;
     offeredStop = stopKey(target);
     ending = null;
+    sessionOpen = false;
     const input = { thread, target };
     void stop.start((command, reentry) => submitCommand(
       reentry,
@@ -146,6 +155,8 @@
   }
 </script>
 
+<div class="conversation-history">
+{@render transcript()}
 {#if answers.length === 0}
   {@render children()}
 {/if}
@@ -156,7 +167,7 @@
 
 {#if live !== null && answers.length > 0}
   {@const current = live}
-  <section class="remote-control" aria-labelledby="remote-answer-title">
+  <section class="remote-control" aria-labelledby="remote-answer-title" bind:this={approvalPanel}>
     <h2 id="remote-answer-title">Needs you</h2>
     {#each answers as request (answerKey(current.process, request.id))}
       {@const disabled = answerDisabled(current.process, request.id)}
@@ -190,23 +201,42 @@
   </section>
 {/if}
 
-{#if canPrompt || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
+</div>
+
+{#if hasComposer || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
   || answer.blocked || answer.receipt !== null || answer.error !== null || stop.blocked || stop.receipt !== null || stop.error !== null}
-  <section class="remote-control" aria-label="Thread actions">
-    {#if canPrompt}
-      <form onsubmit={sendPrompt}>
-        <label>Follow-up <textarea rows="3" bind:value={draft} disabled={prompt.blocked}></textarea></label>
-        <div class="remote-actions">
-          <FormButton size="lg" tone="primary" type="submit" disabled={prompt.blocked || draft.trim() === ''}>Send follow-up</FormButton>
-        </div>
-      </form>
+  <section class="conversation-actions" aria-label="Thread actions">
+    {#if answers.length > 0}
+      <FormButton size="lg" onclick={() => approvalPanel?.scrollIntoView({ block: 'nearest' })}>Review request</FormButton>
     {/if}
-    {#if stopTargets.length > 0}
-      <div class="remote-actions">
-        {#each stopTargets as target (stopKey(target))}
-          {#if target.kind === 'interrupt'}
-            <FormButton size="lg" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Stop the turn</FormButton>
-          {:else if ending !== null && stopKey(ending) === stopKey(target)}
+    {#each stopTargets.filter((target) => target.kind === 'interrupt') as target (stopKey(target))}
+      <FormButton size="lg" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Stop the turn</FormButton>
+    {/each}
+    {#if hasComposer}
+      <PromptComposer bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
+        ready={canPrompt && !prompt.blocked && draft.trim() !== ''} submit={sendPrompt}>
+        {#snippet leading()}
+          <button class="session-menu" type="button" aria-label="Session controls" onclick={() => { sessionOpen = true; }}><CodeIcon name="ellipsis" size="lg" /></button>
+        {/snippet}
+        {#if !connected}Reconnecting · your draft stays here
+        {:else if !canPrompt}Waiting for the computer to allow another message
+        {:else if prompt.blocked}Checking your last message…
+        {/if}
+      </PromptComposer>
+    {/if}
+    {#if !hasComposer && stopTargets.some((target) => target.kind !== 'interrupt')}
+      <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
+    {/if}
+    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
+    <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
+    <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
+  </section>
+{/if}
+
+<Modal open={sessionOpen} title="Session controls" onClose={() => { sessionOpen = false; }} dismissible solid>
+      <div class="remote-actions code-project">
+        {#each stopTargets.filter((target) => target.kind !== 'interrupt') as target (stopKey(target))}
+          {#if ending !== null && stopKey(ending) === stopKey(target)}
             <FormButton size="lg" tone="danger" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Confirm end session</FormButton>
             <FormButton size="lg" onclick={() => { ending = null; }}>Cancel</FormButton>
           {:else}
@@ -214,9 +244,9 @@
           {/if}
         {/each}
       </div>
-    {/if}
-    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
-    <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
-    <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
-  </section>
-{/if}
+</Modal>
+
+<style>
+  .conversation-actions { display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
+  .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
+</style>

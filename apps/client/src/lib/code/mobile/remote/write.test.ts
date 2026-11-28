@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { mount, unmount } from 'svelte';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
 import MobileCode from '../MobileCode.svelte';
+import { button, select, fill, resumeStart } from './write.fixture';
+import { installAnimations } from '$lib/forms/animations.fixture';
+beforeEach(installAnimations);
 
 const DEVICE = 'device-a';
 const THREAD = 'thread-a';
@@ -33,25 +36,6 @@ function open(answers: Record<string, unknown>, search = '', endpoint = 'https:/
   return mock.requests;
 }
 
-function button(text: string): HTMLButtonElement {
-  const target = [...document.querySelectorAll('button')].find((element) => element.textContent?.trim() === text);
-  if (target === undefined) throw new Error(`Missing button: ${text}`);
-  return target;
-}
-
-function select(index: number, option: number): void {
-  const field = document.querySelectorAll('select')[index];
-  if (field === undefined) throw new Error('Missing selection');
-  field.selectedIndex = option;
-  field.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-function fill(text: string): void {
-  const field = document.querySelector('textarea');
-  if (field === null) throw new Error('Missing text field');
-  field.value = text;
-  field.dispatchEvent(new Event('input', { bubbles: true }));
-}
 
 function inputs(requests: ReturnType<typeof open>, name: string) {
   return requests.filter(({ operation }) => operation === name).map(({ variables }) => variables['input']);
@@ -75,11 +59,12 @@ it('retries the same start and only offers to open the thread after the hub bind
     MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
   };
   const requests = open(answers);
-  await vi.waitFor(() => { button('New thread'); });
-  button('New thread').click();
+  await vi.waitFor(() => { button('Project and access'); });
+  button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
   select(0, 1);
   select(1, 1);
+  button('Done').click();
   fill('Run the checkout tests');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -173,11 +158,12 @@ it('retains an ambiguous start through later auth refusal and restores only its 
     MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
   };
   const requests = open(answers);
-  await vi.waitFor(() => { button('New thread'); });
-  button('New thread').click();
+  await vi.waitFor(() => { button('Project and access'); });
+  button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
   select(0, 1);
   select(1, 1);
+  button('Done').click();
   fill('Sensitive synthetic prompt');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -199,8 +185,8 @@ it('retains an ambiguous start through later auth refusal and restores only its 
     ['operator-a', 'https://other.test/graphql'],
   ] as const) {
     const other = open({ ...answers, MobileRemoteOperator: { me: { id: account } } }, '', endpoint);
-    await vi.waitFor(() => { button('New thread'); });
-    button('New thread').click();
+    await vi.waitFor(() => { button('Project and access'); });
+    button('Project and access').click();
     await vi.waitFor(() => { expect(other.some(({ operation }) => operation === 'MobileRemoteTargets')).toBe(true); });
     expect(other.some(({ operation }) => operation === 'MobileRemoteLaunch')).toBe(false);
     await leave();
@@ -210,8 +196,7 @@ it('retains an ambiguous start through later auth refusal and restores only its 
     agentThreadLaunch: { ...STARTED, launch, state: 'reconciling', binding: 'unavailable', cause: 'publication_timeout' },
   };
   const restored = open(answers);
-  await vi.waitFor(() => { button('Check previous start'); });
-  button('Check previous start').click();
+  await resumeStart();
   await vi.waitFor(() => { expect(document.body.textContent).toContain('Checking whether the computer started the thread.'); });
   expect(restored).toContainEqual({ operation: 'MobileRemoteLaunch', variables: { launch } });
   expect(button('Start thread').disabled).toBe(true);
@@ -263,11 +248,12 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
     MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
   };
   const original = open(answers);
-  await vi.waitFor(() => { button('New thread'); });
-  button('New thread').click();
+  await vi.waitFor(() => { button('Project and access'); });
+  button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
   select(0, 1);
   select(1, 1);
+  button('Done').click();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -279,8 +265,8 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   answers['MobileRemoteLaunch'] = { code: 'INTERNAL', reason: 'LAUNCH_UNKNOWN', message: 'Unknown.' };
   answers['MobileRemoteStart'] = { startAgentThread: { ...STARTED, launch } };
   const restored = open(answers);
-  await vi.waitFor(() => { button('Check previous start'); });
-  button('Check previous start').click();
+  await resumeStart();
+  button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
   expect(restored).toContainEqual({ operation: 'MobileRemoteLaunch', variables: { launch } });
   expect(inputs(restored, 'MobileRemoteStart')).toEqual([]);
@@ -288,6 +274,7 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   expect(document.querySelector('textarea')?.value).toBe('');
   select(0, 1);
   select(1, 1);
+  button('Done').click();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Resubmit start').disabled).toBe(false); });
   button('Resubmit start').click();
