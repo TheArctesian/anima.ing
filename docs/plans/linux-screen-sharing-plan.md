@@ -170,7 +170,7 @@ enum VncCredentialSource {
 
 | Task | Work | Done when | State |
 | --- | --- | --- | --- |
-| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason | Not started |
+| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason | Review |
 | LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes | Not started |
 | LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | Not started |
 | LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Not started |

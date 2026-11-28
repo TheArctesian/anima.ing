@@ -2,6 +2,10 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Mutation.setUpScreenSharing",
+        "LVS-T2 of linux-screen-sharing-plan.md adds the command and the MCP tool (CMD-030); remove this entry with it",
+    ),
+    (
         "Mutation.login",
         "password sign-in belongs to the app; the command uses browser approval (CMD-010)",
     ),

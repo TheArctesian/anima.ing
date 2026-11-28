@@ -33,6 +33,7 @@ const REASON_TEXT: Readonly<Record<SessionEndReason, string>> = {
   PROTOCOL_ERROR: 'The hub closed the session: the app sent something it does not accept.',
   TIMEOUT: 'Timed out: the hub heard nothing from Anima.ing.',
   HUB_SHUTDOWN: 'The hub shut down.',
+  VNC_USER_NAME_NOT_USED: 'This VNC server does not use a user name. Clear the user name, or use Turn on screen sharing again.',
 };
 
 const NOT_OPENED = 'Could not open the session.';

@@ -8,6 +8,7 @@ pub(super) mod error;
 mod filter;
 mod input;
 mod remote;
+mod screen_sharing;
 mod site;
 mod ssh;
 mod standing;
@@ -25,6 +26,10 @@ pub use self::{
     remote::{
         RdpCredentialStored, RdpSettingsInput, TransferPolicyInput, VncCredentialStored,
         VncSettingsInput,
+    },
+    screen_sharing::{
+        ScreenSharingMutation, ScreenSharingSetupOf, VncCredentialSource, VncCredentialSourceOf,
+        screen_sharing_setup_loader, vnc_credential_source_loader,
     },
     ssh::CredentialStored,
     standing::{

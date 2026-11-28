@@ -148,14 +148,15 @@ operator who removed the device. Historical sessions keep their device names and
 | Client closes, or `endSession` or `deleteDevice` mutation | 1000 | `OPERATOR` |
 | Gateway sends `disconnect`, or the remote host closes | 1000 after relaying `disconnect` | `REMOTE_CLOSED` |
 | Gateway sends `error` with status 0x0300–0x03FF (upstream) | 1011 after relaying `error` | `GATEWAY_ERROR` |
-| Gateway `error` with status 0x0301 / 0x0303 (unauthorized / forbidden) | 1011 after relaying `error` | `AUTH_FAILED` |
+| Gateway `error` with status 0x0301 / 0x0303 (unauthorized / forbidden), but not 0x0303 on a VNC session | 1011 after relaying `error` | `AUTH_FAILED` |
+| Gateway `error` with status 0x0303 on a VNC session: the server offers only a password and the operator gave a user name (LVS-008) | 1011 after relaying `error` | `VNC_USER_NAME_NOT_USED` |
 | Host key mismatch | 4001 after the hub sends `error` `"Host key changed"` `0x0303` | `HOST_KEY_MISMATCH` |
 | (Phase 2) RDP server certificate differs from the accepted one | 4003 after the hub sends `error` `"Certificate changed"` `0x0303` | `SERVER_CERTIFICATE_MISMATCH` |
 | Client sends an instruction that does not decode (GW-011) | 1002 | `PROTOCOL_ERROR` |
 | Idle timeout | 4002 | `TIMEOUT` |
 | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
 
-On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on the session row; publishes an `events::Signal::Event` (`Source::Session`, severity Info; Error for `HOST_KEY_MISMATCH` and `SERVER_CERTIFICATE_MISMATCH`; Warning for `AUTH_FAILED`, `GATEWAY_ERROR` and `PROTOCOL_ERROR`; R-032, R-034); writes the audit entry `session.end`. The hub never records session content (RA-008).
+On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on the session row; publishes an `events::Signal::Event` (`Source::Session`, severity Info; Error for `HOST_KEY_MISMATCH` and `SERVER_CERTIFICATE_MISMATCH`; Warning for `AUTH_FAILED`, `VNC_USER_NAME_NOT_USED`, `GATEWAY_ERROR` and `PROTOCOL_ERROR`; R-032, R-034); writes the audit entry `session.end`. The hub never records session content (RA-008).
 
 ## 6. Host keys (SEC-006, SEC-007)
 

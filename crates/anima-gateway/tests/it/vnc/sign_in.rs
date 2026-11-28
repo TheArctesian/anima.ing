@@ -182,7 +182,7 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
     let no_apple = offered(&mut gateway).await.expect("offered");
     assert!(matches!(
         no_apple.method(true, true),
-        Err(SignInError::NoMethod)
+        Err(SignInError::UserNameNotUsed)
     ));
     let (mut gateway, _device) = device(&[1]).await;
     let open = offered(&mut gateway).await.expect("offered");
@@ -192,6 +192,10 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
     ));
     assert!(matches!(
         open.method(true, false),
+        Err(SignInError::UserNameNotUsed)
+    ));
+    assert!(matches!(
+        open.method(true, true),
         Err(SignInError::NoMethod)
     ));
     assert_eq!(open.method(false, false).expect("a method"), Method::None);
@@ -199,6 +203,10 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
     let unknown = offered(&mut gateway).await.expect("offered");
     assert!(matches!(
         unknown.method(false, false),
+        Err(SignInError::NoMethod)
+    ));
+    assert!(matches!(
+        unknown.method(true, true),
         Err(SignInError::NoMethod)
     ));
 }

@@ -27,6 +27,9 @@ pub enum SignInError {
     Turned,
     #[error("the device offers no sign-in method the gateway has")]
     NoMethod,
+    /// A method without the user name would do; the hub sent one (LVS-008).
+    #[error("the device offers no sign-in method that uses a user name")]
+    UserNameNotUsed,
     #[error("the device refused the sign-in")]
     Refused,
     #[error("the account name or password is too long for the device's method")]
@@ -73,7 +76,8 @@ impl Offered {
     /// method, and a device that asks for no sign-in while the hub holds a password is not the one meant.
     ///
     /// # Errors
-    /// [`SignInError::NoMethod`] when the device offers no method that may be used.
+    /// [`SignInError::UserNameNotUsed`] when only the user name stops a method the device offers
+    /// (LVS-008); else [`SignInError::NoMethod`] when the device offers no method that may be used.
     pub fn method(&self, has_username: bool, has_password: bool) -> Result<Method, SignInError> {
         let has = |method: Method| self.0.contains(&method.number());
         let order: &[Method] = match (has_username, has_password) {
@@ -85,7 +89,13 @@ impl Offered {
             .iter()
             .copied()
             .find(|method| has(*method))
-            .ok_or(SignInError::NoMethod)
+            .ok_or_else(|| {
+                if has_username && self.method(false, has_password).is_ok() {
+                    SignInError::UserNameNotUsed
+                } else {
+                    SignInError::NoMethod
+                }
+            })
     }
 }
 

@@ -1,6 +1,7 @@
-//! `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` and
-//! `POST /daemon/v1/keys/fetch` (K8 Sections 1, 3 to 6; K-E5 Section 2.1); the push itself is
-//! answered in `push`, the fetch in `keys`.
+//! `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew`,
+//! `POST /daemon/v1/keys/fetch` and `POST /daemon/v1/screen-sharing/vnc` (K8 Sections 1, 3 to 6,
+//! 11; K-E5 Section 2.1); the push itself is answered in `push`, the fetch in `keys`, the
+//! screen-sharing report in `screen_sharing`.
 //!
 //! Signed out of GraphQL: the enrolment code in the body or the daemon token in the
 //! `Authorization` header is the only credential. A body is read only up to its limit, held in
@@ -30,7 +31,7 @@ use super::{
     admission::{Admitted, Stop, admit},
     credential, enrolment, keys, managed_code, push, random,
     refusals::{self, Recorder, Refused, Route},
-    renewal,
+    renewal, screen_sharing,
     turns::{DAEMON_REQUESTS, Turn, Turns},
     work,
 };
@@ -139,6 +140,7 @@ fn routes(state: DaemonState) -> Router {
         .merge(managed_code::workspace_routes())
         .route("/daemon/v1/renew", post(renew))
         .route("/daemon/v1/keys/fetch", post(fetch_key))
+        .route("/daemon/v1/screen-sharing/vnc", post(report_screen_sharing))
         .merge(work::routes())
         .with_state(state)
 }
@@ -161,6 +163,11 @@ async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
 async fn fetch_key(State(state): State<DaemonState>, request: Request) -> Response {
     let limit = state.deadlines.answer;
     within(limit, keys::serve_fetch(state, request)).await
+}
+
+async fn report_screen_sharing(State(state): State<DaemonState>, request: Request) -> Response {
+    let limit = state.deadlines.answer;
+    within(limit, screen_sharing::serve_report(state, request)).await
 }
 
 /// The answer, or `UNAVAILABLE` once `limit` has passed. Dropping the late answer rolls back
