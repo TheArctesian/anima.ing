@@ -15,7 +15,9 @@ async fn each_managed_poll_accepts_only_its_own_request_format(pool: PgPool) {
     let now = database_now(&pool).await;
     let token = enrolled_pve(&pool, now, 39).await;
     let router = daemon_router_within(
-        (pool, Bus::new(16), Arc::new(FixedClock(now))),
+        pool,
+        Bus::new(16),
+        Arc::new(FixedClock(now)),
         Deadlines::HUB,
     );
     let code = json!({"device": pve(), "workspaces": [], "reports": []});
@@ -51,7 +53,9 @@ async fn a_listener_is_bound_to_one_ready_generation_and_legacy_poll_clears_it(p
     let now = database_now(&pool).await;
     let token = enrolled_pve(&pool, now, 39).await;
     let router = daemon_router_within(
-        (pool.clone(), Bus::new(16), Arc::new(FixedClock(now))),
+        pool.clone(),
+        Bus::new(16),
+        Arc::new(FixedClock(now)),
         Deadlines::HUB,
     );
     let workspace = uuid::Uuid::from_u128(7);

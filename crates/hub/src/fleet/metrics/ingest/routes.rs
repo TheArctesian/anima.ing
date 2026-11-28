@@ -41,7 +41,6 @@ use crate::{
         events::{Bus, ClientAddr},
         metrics::Feed,
     },
-    work::jobs::PolicyGate,
 };
 
 /// The enrol and renew bodies are small JSON objects (K8 Section 1).
@@ -80,40 +79,18 @@ pub(super) struct DaemonState {
     pub(super) turns: Turns,
     recorder: Recorder,
     pub(super) deadlines: Deadlines,
-    pub(super) policy: PolicyGate,
 }
 
 /// `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` and
 /// `POST /daemon/v1/keys/fetch`, each answering within ten seconds (K8). `vault` opens the
-/// operational keys a daemon fetches (R-147); `policy` reads the device policy (K11 Section 3).
+/// operational keys a daemon fetches (R-147).
 /// The caller mounts it inside `crate::logged` and behind the permitted-networks layer, whose
 /// client address every refusal event names (NET-002); without that layer each request is
 /// refused as `UNAVAILABLE`.
 pub fn daemon_router(
     (db, bus, clock): (PgPool, Bus, Arc<dyn Clock>),
     feed: Feed,
-    (vault, policy): (Vault, PolicyGate),
-) -> Router {
-    routes_within((db, bus, clock), feed, (vault, policy), Deadlines::HUB)
-}
-
-/// The test seam of [`daemon_router`]: the deadlines are a parameter, so a test of one need not
-/// wait for the hub's.
-#[cfg(test)]
-pub(in crate::fleet::metrics) fn daemon_router_within(
-    (db, bus, clock): (PgPool, Bus, Arc<dyn Clock>),
-    deadlines: Deadlines,
-) -> Router {
-    let vault = crate::fleet::credentials::test_vault();
-    let policy: PolicyGate = Arc::new(|_, _| Box::pin(async { Ok(true) }));
-    routes_within((db, bus, clock), Feed::new(), (vault, policy), deadlines)
-}
-
-fn routes_within(
-    (db, bus, clock): (PgPool, Bus, Arc<dyn Clock>),
-    feed: Feed,
-    (vault, policy): (Vault, PolicyGate),
-    deadlines: Deadlines,
+    vault: Vault,
 ) -> Router {
     let recorder = Recorder::new(db.clone(), bus.clone());
     routes(DaemonState {
@@ -122,10 +99,31 @@ fn routes_within(
         bus,
         clock,
         vault,
+        turns: Turns::new(DAEMON_REQUESTS, Deadlines::HUB.request),
+        recorder,
+        deadlines: Deadlines::HUB,
+    })
+}
+
+/// The test seam of [`daemon_router`]: the deadlines are a parameter, so a test of one need not
+/// wait for the hub's.
+#[cfg(test)]
+pub(in crate::fleet::metrics) fn daemon_router_within(
+    db: PgPool,
+    bus: Bus,
+    clock: Arc<dyn Clock>,
+    deadlines: Deadlines,
+) -> Router {
+    let recorder = Recorder::new(db.clone(), bus.clone());
+    routes(DaemonState {
+        db,
+        feed: Feed::new(),
+        bus,
+        clock,
+        vault: crate::fleet::credentials::test_vault(),
         turns: Turns::new(DAEMON_REQUESTS, deadlines.request),
         recorder,
         deadlines,
-        policy,
     })
 }
 
@@ -146,19 +144,23 @@ fn routes(state: DaemonState) -> Router {
 }
 
 async fn enrol(State(state): State<DaemonState>, request: Request) -> Response {
-    within(state.deadlines.answer, serve_enrol(state, request)).await
+    let limit = state.deadlines.answer;
+    within(limit, serve_enrol(state, request)).await
 }
 
 async fn push(State(state): State<DaemonState>, request: Request) -> Response {
-    within(state.deadlines.answer, push::serve_push(state, request)).await
+    let limit = state.deadlines.answer;
+    within(limit, push::serve_push(state, request)).await
 }
 
 async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
-    within(state.deadlines.answer, serve_renew(state, request)).await
+    let limit = state.deadlines.answer;
+    within(limit, serve_renew(state, request)).await
 }
 
 async fn fetch_key(State(state): State<DaemonState>, request: Request) -> Response {
-    within(state.deadlines.answer, keys::serve_fetch(state, request)).await
+    let limit = state.deadlines.answer;
+    within(limit, keys::serve_fetch(state, request)).await
 }
 
 /// The answer, or `UNAVAILABLE` once `limit` has passed. Dropping the late answer rolls back
