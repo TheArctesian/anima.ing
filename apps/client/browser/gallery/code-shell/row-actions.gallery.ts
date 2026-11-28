@@ -37,7 +37,10 @@ for (const { width, textSize } of [{ width: 800, textSize: 100 }, { width: 1280,
     const baseSize = await settle.evaluate((button) => Number.parseFloat(getComputedStyle(button).fontSize));
     await page.evaluate((size) => document.documentElement.style.setProperty('--code-text-scale', String(size / 100)), textSize);
     await expect(settle).toHaveCSS('font-size', `${String(baseSize * textSize / 100)}px`);
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { resolve(); })));
+    });
     const restingProject = await horizontalEdges(project);
     const restingTitle = await horizontalEdges(title);
 
