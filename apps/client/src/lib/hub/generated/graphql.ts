@@ -1075,7 +1075,9 @@ export type SessionEndReason =
   | 'REMOTE_CLOSED'
   /** The RDP certificate differs from the accepted one (D-5). */
   | 'SERVER_CERTIFICATE_MISMATCH'
-  | 'TIMEOUT';
+  | 'TIMEOUT'
+  /** The VNC server offers no sign-in that uses a user name, and the device record has one (LVS-008). */
+  | 'VNC_USER_NAME_NOT_USED';
 
 export type Severity =
   | 'ERROR'
