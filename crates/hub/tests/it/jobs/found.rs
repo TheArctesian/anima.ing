@@ -215,6 +215,7 @@ async fn fit_023_a_pin_goes_to_the_machine_of_the_copy_and_its_load_comes_from_t
     let work = Work::new(&pool).await;
     let token = work.daemons.token_for(PVE_01).await;
     work.claim(&token, &model_claim(&json!([]))).await;
+    super::model::hardware(&work).await;
     work.daemons
         .operate(FIND, json!({ "deviceId": PVE_01 }))
         .await;
