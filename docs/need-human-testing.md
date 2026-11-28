@@ -6482,3 +6482,25 @@ M2-8 of the mobile plan changes the Code inbox, start form, conversation and off
 5. Review a live approval and its details. Only offered answers are available. When the computer offers to end the session, open Session controls and confirm that it asks before ending the session. A desk thread with no remote offer stays read-only.
 
 This layout check does not replace HT-201 or the daemon delivery checks.
+
+## HT-NEW-lvs — Linux screen sharing with no typed password
+
+State: Open.
+
+LVS-T5 of the [Linux screen sharing plan](plans/linux-screen-sharing-plan.md). Tests cover the password
+format, the `krfbrc` encoding, the K8 Section 11 wire and the reason codes. They do not prove a real krfb,
+the portal grant or the app on a real Linux desktop. Needs LVS-T1 to LVS-T4 on the test hub.
+
+1. On a Linux desktop with krfb and an enrolled daemon, give the device record a VNC user name and a wrong
+   password. Open VNC in the app. The app says "This VNC server does not use a user name. Clear the user
+   name, or use Turn on screen sharing again." Nothing else is typed in any step that follows.
+2. Use Turn on screen sharing. Within one push interval the setup shows as done, the device record has no
+   VNC user name, and `~/.config/krfbrc` holds a new obscured password. Open VNC: the desktop shows and
+   takes keyboard and mouse input. If the portal asks once to share the screen, allow it and note that.
+3. Restart `krfb.service`, then log out and back in. Open VNC again. No portal dialog appears.
+4. Change the krfb password by hand. Open VNC. The app says "The computer refused the VNC password. Use
+   Turn on screen sharing again to make a new one." Use it once and confirm VNC opens.
+5. Run `anima` setup of screen sharing for the device from the CLI and through MCP. Neither output, the
+   hub log nor the daemon journal contains the password.
+6. On a Linux device without krfb, Turn on screen sharing shows the one-sentence install hint.
+7. From a LAN address outside the VPN, try port 5900. It is refused.
