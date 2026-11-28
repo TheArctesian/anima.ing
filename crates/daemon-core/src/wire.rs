@@ -35,7 +35,7 @@ pub use keys::{
 };
 pub use refusal::{Refusal, RefusalCode};
 pub use screen_sharing::{
-    ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport, lenient_ask,
+    ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport,
 };
 pub use secrets::{CODE_BYTES, CodeHash, DaemonToken, EnrolmentCode, TOKEN_BYTES, TokenHash};
 pub use thread_summaries::entries::{

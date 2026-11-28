@@ -34,7 +34,8 @@ pub enum RefusalCode {
     /// The hub does not tell that version to this device, or does not hold that release for
     /// that target (K8 Section 8.3).
     NoRelease,
-    /// The screen-sharing request is not the open one of the device (K8 Section 11).
+    /// A screen-sharing report names a request that is not the device's open one (K8
+    /// Section 11).
     Stale,
 }
 

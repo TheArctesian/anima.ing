@@ -78,7 +78,7 @@ impl ScreenSharing {
         {
             return;
         }
-        match ask.and_then(|ask| ask.set_up) {
+        match ask.map(|ask| ask.set_up) {
             Some(request) if !self.finished.contains(&request) => {
                 self.run(asking, Some(request)).await;
             }
@@ -126,17 +126,19 @@ impl ScreenSharing {
             (_, None) => Err(SetupError::Password),
             (Some(host), Some(password)) => setup::set_up(host, &self.record, password).await,
         };
-        let report = match outcome {
-            Ok(password) => VncReport::set(asking.device, request, password),
+        let (outcome, password) = match outcome {
+            Ok(password) => (VncOutcome::Set, Some(password)),
+            Err(SetupError::NoServer) => (VncOutcome::NoServer, None),
             Err(error) => {
                 report::setup_failed(&error);
-                let outcome = if matches!(error, SetupError::NoServer) {
-                    VncOutcome::NoServer
-                } else {
-                    VncOutcome::Failed
-                };
-                VncReport::without_password(asking.device, request, outcome)
+                (VncOutcome::Failed, None)
             }
+        };
+        let report = VncReport {
+            device: asking.device,
+            request,
+            outcome,
+            password,
         };
         if let Some(request) = request {
             self.finish(request);

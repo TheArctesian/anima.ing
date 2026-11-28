@@ -10,8 +10,9 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::{Json, Router, routing::post};
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::wire::{DaemonToken, ScreenSharingAsk};
+use daemon_core::wire::{DaemonToken, PushAccepted, ScreenSharingAsk, VncPassword, VncReport};
 use reqwest::Url;
+use static_assertions::assert_not_impl_any;
 use uuid::Uuid;
 
 use super::ScreenSharing;
@@ -21,6 +22,18 @@ use super::password::ALPHABET;
 use crate::config::home::Home;
 use crate::hub::{HubClient, TIMEOUT};
 use crate::keys::keeper::Asking;
+
+assert_not_impl_any!(VncPassword: std::fmt::Debug, std::fmt::Display, Clone);
+assert_not_impl_any!(VncReport: std::fmt::Debug, Clone);
+
+#[test]
+fn lvs_the_daemon_reads_the_request_of_accepted_and_ignores_unknown_members() {
+    let text = r#"{"screenSharing":{"setUp":"00000000-0000-0000-0000-00000000002a","later":1},"other":{}}"#;
+    let accepted: PushAccepted = serde_json::from_str(text).unwrap();
+    assert_eq!(accepted.screen_sharing, Some(ask(Uuid::from_u128(42))));
+    let none: PushAccepted = serde_json::from_str("{}").unwrap();
+    assert_eq!(none.screen_sharing, None);
+}
 
 const OTHER_KEYS: &str = "[MainWindow]\nstartMinimized=true\n\n[Security]\nallowDesktopControl=true\ndesktopPassword=old\nnoWallet=false\n\n[TCP]\nport=5900\n";
 
@@ -235,9 +248,7 @@ fn device() -> Uuid {
 }
 
 fn ask(request: Uuid) -> ScreenSharingAsk {
-    ScreenSharingAsk {
-        set_up: Some(request),
-    }
+    ScreenSharingAsk { set_up: request }
 }
 
 fn now() -> DateTime<Utc> {
