@@ -6475,10 +6475,10 @@ State: Open.
 
 M2-8 of the mobile plan changes the Code inbox, start form, conversation and offered controls. Synthetic tests cover request identity, access choices, draft retention and refusal to send without an offer. They do not prove the installed phone keyboard, safe areas or VoiceOver/TalkBack.
 
-1. On an iPhone and Android signed build, open Code, then History. Find a conversation by title, then clear the search. The list stays readable and the bottom navigation stays available.
-2. Start a new thread in a disposable permitted project. Type a prompt, choose the computer/folder/program and explicitly choose access. Close and reopen the Project sheet. The prompt and choices stay intact; Start remains disabled until all required choices are present.
+1. On an iPhone and Android signed build, open Code, then History. Find a conversation by title, then clear the search. The list stays inside the phone safe areas. Close History and confirm that you can use the bottom navigation.
+2. Start a new thread in a disposable permitted project. Type a prompt, choose the computer/folder/program and explicitly choose access. Close and reopen the Project sheet. The prompt and choices stay intact. Start stays disabled until all required choices are present. When the start is confirmed, tap Open thread. The conversation opens with History closed.
 3. Open a shared conversation. Read the replies, expand the computer details and use the composer below the transcript. With large text and the keyboard open, controls remain reachable without horizontal scrolling.
 4. Disconnect the phone while drafting. The draft stays visible and sending is unavailable until the computer offers it again. A pending send offers recovery of the same action, not a second automatic send.
-5. Review a live approval and its details. Only offered answers are available. Expand Session controls; ending a session requires confirmation. A desk thread with no remote offer stays read-only.
+5. Review a live approval and its details. Only offered answers are available. When the computer offers to end the session, open Session controls and confirm that it asks before ending the session. A desk thread with no remote offer stays read-only.
 
 This layout check does not replace HT-201 or the daemon delivery checks.
