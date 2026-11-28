@@ -6456,7 +6456,11 @@ until the runner-owned caller answers or closes. Regressions reproduced both def
 An agent-run signed Mac candidate against the hosted test hub completed a fresh launch, first prompt,
 follow-up prompt and exact-process end with terminal receipts; replaying the follow-up ID did not
 repeat its effect. The earlier disposable enrollment retains uncertain receipts and is not evidence
-of successful recovery. Physical-phone retry, credential renewal and reboot checks remain open.
+of successful recovery. A further live check observed `threads_off` while the local switch stayed on: concurrent ordinary
+hub requests returned `UNAVAILABLE`, so the 30-second target advertisement expired. The daemon now
+serializes ordinary requests for the same credential across clients, includes the queue in each
+request deadline, and leaves command polling independent. A real HTTP regression reproduced the
+503 collision before repair. Physical-phone retry, credential renewal and reboot checks remain open.
 
 Use a signed Developer ID build, a disposable Mac and a test hub. Start with a fresh enrollment. Permit a test project and enable remote starts on the Mac.
 
