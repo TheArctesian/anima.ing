@@ -7,6 +7,7 @@ use super::*;
 
 #[derive(Default)]
 pub(super) struct DispatchGate {
+    renewed: bool,
     answered: AtomicBool,
     arrived: Notify,
     release: Notify,
@@ -15,7 +16,7 @@ pub(super) struct DispatchGate {
 impl DispatchGate {
     pub(super) async fn hold(&self, headers: &HeaderMap) -> Option<Response> {
         let retry = self.answered.swap(true, Ordering::SeqCst);
-        let token = DaemonToken::from_random([if retry { 4 } else { 3 }; 32]);
+        let token = DaemonToken::from_random([if retry || self.renewed { 4 } else { 3 }; 32]);
         assert!(
             headers
                 .get(AUTHORIZATION)
@@ -64,9 +65,13 @@ async fn th32_removing_a_target_during_authorization_prevents_spawn() {
 }
 
 #[tokio::test]
-async fn th32_renewal_rejects_an_authorization_started_with_the_old_credential() {
-    let gate = Arc::new(DispatchGate::default());
+async fn th32_renewal_uses_the_new_credential_for_launch_and_publication() {
+    let gate = Arc::new(DispatchGate {
+        renewed: true,
+        ..DispatchGate::default()
+    });
     let renewal = Arc::new(k8::Renewal::default());
+    renewal.allow();
     let (_kit, _home, folder, hub, serving) = fixture::fixture_with_options(
         Some(gate.clone()),
         publication::Replies::Normal,
@@ -75,9 +80,13 @@ async fn th32_renewal_rejects_an_authorization_started_with_the_old_credential()
     )
     .await;
     gate.wait().await;
-    renewal.allow_and_observe().await;
     gate.release.notify_one();
-    no_child(&hub, &folder, "expired").await;
+    renewal.observe().await;
+    wait_for(&hub, |launch| launch.receipts == 2).await;
+    assert_eq!(
+        std::fs::read_to_string(folder.join("effects")).unwrap(),
+        "prompt\n"
+    );
     serving.abort();
 }
 

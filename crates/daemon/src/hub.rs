@@ -21,6 +21,7 @@ mod managed_code;
 pub mod peer;
 #[cfg(unix)]
 pub mod remote_code;
+mod turns;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
@@ -82,6 +83,7 @@ struct Call<'a> {
 pub struct HubClient {
     http: Client,
     base: Url,
+    timeout: Duration,
     local: Option<Local>,
 }
 
@@ -109,6 +111,7 @@ impl HubClient {
         Ok(Self {
             http,
             base,
+            timeout: limit,
             local: None,
         })
     }
@@ -246,11 +249,20 @@ impl HubClient {
         call: Call<'_>,
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
-        if let Some(local) = &self.local {
-            return local.post(call, read_ok).await;
-        }
-        let limit = call.response_limit + 1;
-        self.post_http(call, limit, read_ok).await
+        let exchange = async {
+            let _turn = match turns::for_call(&call) {
+                Some(turn) => Some(turn.lock_owned().await),
+                None => None,
+            };
+            if let Some(local) = &self.local {
+                return local.post(call, read_ok).await;
+            }
+            let limit = call.response_limit + 1;
+            self.post_http(call, limit, read_ok).await
+        };
+        tokio::time::timeout(self.timeout, exchange)
+            .await
+            .unwrap_or(Answer::Failed(Cause::Timeout))
     }
 
     async fn post_http<T>(

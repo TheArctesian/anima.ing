@@ -163,8 +163,8 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("cp /persist/anima-updates/state.json /run/staged-state.json; touch /persist/anima-admission/reservations/active")
     trial = "import json,pathlib; p=pathlib.Path('/persist/anima-updates/state.json'); s=json.loads(p.read_text()); s.update(phase='booting',system=str(pathlib.Path('/run/current-system').resolve())); p.write_text(json.dumps(s))"
     machine.succeed("python3 -c " + shlex.quote(trial))
-    retry = json.loads(machine.fail(prefix + "failure"))
-    assert not retry["ok"] and "reservations are active" in retry["error"]
+    denied_failure = json.loads(machine.fail(prefix + "failure"))
+    assert not denied_failure["ok"] and "reservations are active" in denied_failure["error"]
     machine.succeed("test ! -e /run/anima-os/maintenance.json; mv /run/staged-state.json /persist/anima-updates/state.json; rm /persist/anima-admission/reservations/active")
 
     def activation_window():
