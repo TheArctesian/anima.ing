@@ -55,7 +55,7 @@ function mountButton(compact = false) {
   const onReady = vi.fn();
   app = mount(ScreenSharingButton, {
     target: document.body,
-    props: { device: { id: 'd1', name: 'Studio', host: '100.64.0.5', os: 'MACOS', vnc: { enabled: false } }, calls: calls.calls, onReady, compact },
+    props: { device: { id: 'd1', name: 'Studio', host: '100.64.0.5', os: 'MACOS', metricsSource: 'NONE', vnc: { enabled: false } }, calls: calls.calls, onReady, compact },
   });
   flushSync();
   return { ...calls, onReady };

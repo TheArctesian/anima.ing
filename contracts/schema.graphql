@@ -330,6 +330,33 @@ type VncSettings {
   "macOS Screen Sharing needs one."
   username: String
   credentialStored: Boolean!
+  credentialSource: VncCredentialSource
+}
+
+enum ScreenSharingSetupState {
+  "The hub holds the request; the daemon has not answered yet."
+  PENDING
+  "The daemon set the VNC password of krfb and the hub stored it."
+  SET
+  "The computer has no krfb (LVS-002)."
+  NO_SERVER
+  "The daemon could not set the password."
+  FAILED
+}
+
+type ScreenSharingSetup {
+  state: ScreenSharingSetupState!
+  requestedAt: DateTime!
+  finishedAt: DateTime
+  "One sentence for the operator; never holds the password."
+  message: String
+}
+
+enum VncCredentialSource {
+  "An operator typed it."
+  OPERATOR
+  "The daemon of the device set it (LVS-005)."
+  DAEMON
 }
 
 "What may leave or enter the device in a session (RA-032, RA-033). All default true."
@@ -368,6 +395,7 @@ type Device {
   daemonVersion: String
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  screenSharingSetup: ScreenSharingSetup
   transfer: TransferPolicy!
   accessWarnings: [AccessWarning!]!
   "Most live sessions at once (RA-036); null: no limit. File tunnels do not count."
@@ -2643,6 +2671,8 @@ enum SessionEndReason {
   HUB_SHUTDOWN
   "The RDP certificate differs from the accepted one (D-5)."
   SERVER_CERTIFICATE_MISMATCH
+  "The VNC server offers no sign-in that uses a user name, and the device record has one (LVS-008)."
+  VNC_USER_NAME_NOT_USED
 }
 
 type Session {
@@ -4578,6 +4608,8 @@ type Mutation {
   setSshCredential(deviceId: ID!, credential: SshCredentialInput!): SshSettings!
   "Login or browser token only (D-23, R-100)."
   clearSshCredential(deviceId: ID!): SshSettings!
+  "Asks the device's daemon to set up krfb with a new VNC password (LVS-001, LVS-006). Linux devices with an enrolled daemon only; else VALIDATION. Sets vnc.enabled, port 5900, username null."
+  setUpScreenSharing(deviceId: ID!): ScreenSharingSetup!
   testConnection(input: ConnectionTestInput!): ConnectionTestResult!
   "The fingerprint must equal the one the hub saw, or the hub returns CONFLICT. Login or browser token only (D-23, R-100)."
   acceptHostKey(deviceId: ID!, fingerprintSha256: String!): HostKey!

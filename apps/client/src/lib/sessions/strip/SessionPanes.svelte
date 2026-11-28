@@ -62,7 +62,7 @@
         />
       {:else}
         <RemoteView
-          device={{ id: tab.deviceId, name: tab.deviceName }}
+          device={{ id: tab.deviceId, name: tab.deviceName, os: tab.os }}
           protocol={tab.protocol}
           viewOnly={tab.viewOnly ?? false}
           onopenviewer={tab.viewOnly ? undefined : (button) => {
