@@ -38,6 +38,12 @@ impl Record {
         Ok(())
     }
 
+    /// Whether the daemon ever wrote a password into `krfbrc`.
+    #[must_use]
+    pub fn is_kept(&self) -> bool {
+        self.home.dir().join(FILE).is_file()
+    }
+
     /// Whether `stored`, the password that `krfbrc` holds now, is not the one the daemon wrote
     /// last; `false` when the daemon never wrote one.
     ///

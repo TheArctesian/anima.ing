@@ -9,6 +9,8 @@ mod inventory;
 pub mod pacing;
 pub mod renewal;
 mod renewing;
+#[cfg(target_os = "linux")]
+mod screen_sharing;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
 #[cfg(unix)]
@@ -162,17 +164,6 @@ impl Pusher {
         }
     }
 
-    /// The same pusher with the screen-sharing setup of `sharing`: each answer that names a
-    /// request runs it once (K8 Section 11).
-    #[cfg(target_os = "linux")]
-    #[must_use]
-    pub fn with_screen_sharing(self, sharing: crate::screen_sharing::ScreenSharing) -> Self {
-        Self {
-            screen_sharing: Some(sharing),
-            ..self
-        }
-    }
-
     /// The same pusher with its retry waits spread by `spread` instead of the OS random source.
     #[must_use]
     pub fn with_spread(self, spread: fn() -> f64) -> Self {
@@ -302,20 +293,6 @@ impl Pusher {
             device: self.device,
         };
         keys.follow(asking, &current, now).await;
-    }
-
-    /// Runs the screen-sharing request of the hub's `Accepted`, or checks krfb for drift.
-    #[cfg(target_os = "linux")]
-    async fn follow_screen_sharing(&mut self, accepted: &PushAccepted, now: DateTime<Utc>) {
-        let Some(sharing) = &mut self.screen_sharing else {
-            return;
-        };
-        let asking = Asking {
-            hub: &self.hub,
-            token: &self.credential.token,
-            device: self.device,
-        };
-        sharing.follow(&asking, accepted.screen_sharing, now).await;
     }
 
     fn failed<T>(&mut self, answer: &Answer<T>) -> Duration {

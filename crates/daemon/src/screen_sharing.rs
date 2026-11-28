@@ -102,7 +102,7 @@ impl ScreenSharing {
     /// Whether `krfbrc` holds a password other than the last one the daemon wrote.
     #[must_use]
     pub fn drifted(&self) -> bool {
-        let Some(host) = &self.host else {
+        let Some(host) = self.host.as_ref().filter(|_| self.record.is_kept()) else {
             return false;
         };
         let stored = match krfbrc::read(&host.krfbrc()) {
