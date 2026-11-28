@@ -84,6 +84,7 @@ async fn pull_012_a_found_model_is_listed_and_used_where_it_is(pool: sqlx::PgPoo
     let token = work.daemons.token_for(PVE_01).await;
     let (status, _) = work.claim(&token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "the hub learns the machine");
+    super::model::hardware(&work).await;
 
     let asked = work
         .daemons
@@ -159,6 +160,7 @@ async fn pull_009_the_removal_of_a_found_copy_deletes_its_record_on_its_machine(
     let token = work.daemons.token_for(PVE_01).await;
     let (status, _) = work.claim(&token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "the hub learns the machine");
+    super::model::hardware(&work).await;
     work.daemons
         .operate(FIND, json!({ "deviceId": PVE_01 }))
         .await;

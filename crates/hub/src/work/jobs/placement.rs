@@ -229,6 +229,11 @@ pub(super) fn never_fits(
     let Some((machine, offer)) = known else {
         return Some(Unfit::NeverAsked);
     };
+    // A machine sends its model claims apart from its job claims, so its last claim says nothing
+    // of a model item; the claim checks the switch, the type and the policy (K11 Section 3, R-474).
+    if job.asked.kind == WorkKind::Model {
+        return None;
+    }
     if machine.switch == Switch::Off || is_off(machine, now) {
         return Some(Unfit::TakesNoWork);
     }

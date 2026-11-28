@@ -103,6 +103,7 @@ async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: 
     let token = work.daemons.token_for(PVE_01).await;
     let (status, _) = work.claim(&token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "the hub learns the machine");
+    super::model::hardware(&work).await;
 
     let bare = pull(&work, "qwen3").await;
     assert_eq!(
@@ -170,6 +171,7 @@ async fn pull_009_a_removal_deletes_the_copy_on_its_machine(pool: sqlx::PgPool) 
     let token = work.daemons.token_for(PVE_01).await;
     let (status, _) = work.claim(&token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "the hub learns the machine");
+    super::model::hardware(&work).await;
     let address = format!("qwen3:{TAG}");
     let copy = pull(&work, &address).await["data"]["pullModel"]["id"].clone();
     let finished = done(&copy, "downloaded");

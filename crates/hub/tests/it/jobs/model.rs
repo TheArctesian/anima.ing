@@ -35,13 +35,38 @@ pub(super) fn model_claim(holds: &Value) -> Value {
     claim
 }
 
+/// A machine with room for each model item of these tests: the hub gives ordinary model work only
+/// within the shares of the device policy of the hardware that the machine reported (R-474).
+pub(super) async fn hardware(work: &Work) {
+    sqlx::query(
+        "INSERT INTO metrics.hardware (device_id, system_memory_bytes, free_disk_bytes, cpu_features,
+            backend_names, backend_reasons, power_source, found_at)
+         VALUES ($1::uuid, $2, $2, '{}', '{}', '{}', 'mains', $3)",
+    )
+    .bind(PVE_01)
+    .bind(1_i64 << 40)
+    .bind(work.now())
+    .execute(&work.pool)
+    .await
+    .unwrap();
+}
+
+/// The first claim of the machine, so that the hub knows it and takes a model item for it.
+async fn learned(work: &Work) -> String {
+    let token = work.daemons.token_for(PVE_01).await;
+    let (status, _) = work.claim(&token, &model_claim(&json!([]))).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "the hub learns the machine");
+    hardware(work).await;
+    token
+}
+
 #[sqlx::test(
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_model_item_goes_before_a_job_and_takes_no_slot(pool: sqlx::PgPool) {
     let work = Work::new(&pool).await;
-    let token = work.daemons.token_for(PVE_01).await;
+    let token = learned(&work).await;
     let job = work.enqueue(build()).await;
     let report = work.enqueue(model(WorkType::ModelReport, json!({}))).await;
 
@@ -66,12 +91,13 @@ async fn a_model_item_goes_before_a_job_and_takes_no_slot(pool: sqlx::PgPool) {
 )]
 async fn pull_010_a_gated_pull_reaches_a_machine_with_no_project_list(pool: sqlx::PgPool) {
     let work = Work::new(&pool).await;
-    let token = work.daemons.token_for(PVE_01).await;
-    super::model_work::hardware(&work, "mains").await;
-    let mut pull = model(WorkType::ModelPull, json!({ "gated": true }));
-    pull.secrets = vec!["hf_token".to_owned()];
-    (pull.limits.memory_bytes, pull.limits.disk_bytes) = (1, 1);
-    let gated = work.enqueue(pull).await;
+    let token = learned(&work).await;
+    let gated = work
+        .enqueue(NewJob {
+            secrets: vec!["hf_token".to_owned()],
+            ..model(WorkType::ModelPull, json!({ "gated": true }))
+        })
+        .await;
 
     let (status, item) = work.claim(&token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::OK, "{item}");
@@ -85,6 +111,7 @@ async fn pull_010_a_gated_pull_reaches_a_machine_with_no_project_list(pool: sqlx
 )]
 async fn a_model_item_is_refused_unless_it_is_whole(pool: sqlx::PgPool) {
     let work = Work::new(&pool).await;
+    learned(&work).await;
     let asker = (
         anima_hub::fleet::events::Operator::hub(),
         anima_hub::fleet::events::ClientAddr(crate::daemon::harness::PERMITTED.parse().unwrap()),
@@ -131,4 +158,24 @@ async fn a_model_item_is_refused_unless_it_is_whole(pool: sqlx::PgPool) {
             .await
             .is_ok()
     );
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn a_model_item_is_taken_whatever_the_last_claim_of_its_machine_offered(pool: sqlx::PgPool) {
+    let work = Work::new(&pool).await;
+    let token = learned(&work).await;
+    let mut builds_only = claim_of(PVE_01, &json!([]));
+    builds_only["switch"] = json!("off");
+    assert_eq!(
+        work.claim(&token, &builds_only).await.0,
+        StatusCode::NO_CONTENT
+    );
+
+    let report = work.enqueue(model(WorkType::ModelReport, json!({}))).await;
+    let (status, item) = work.claim(&token, &model_claim(&json!([]))).await;
+    assert_eq!(status, StatusCode::OK, "{item}");
+    assert_eq!(item["id"], json!(report.id.to_string()));
 }
