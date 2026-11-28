@@ -34,6 +34,8 @@ pub enum RefusalCode {
     /// The hub does not tell that version to this device, or does not hold that release for
     /// that target (K8 Section 8.3).
     NoRelease,
+    /// The screen-sharing request is not the open one of the device (K8 Section 11).
+    Stale,
 }
 
 /// A refusal body, `{ "error": "<CODE>" }`, and nothing else: it never echoes the request.
@@ -50,7 +52,7 @@ impl RefusalCode {
             Self::Malformed => 400,
             Self::TokenRefused | Self::EnrolmentRefused => 401,
             Self::WrongDevice | Self::WorkOff => 403,
-            Self::NotHolder | Self::SecretRefused => 409,
+            Self::NotHolder | Self::SecretRefused | Self::Stale => 409,
             Self::TooLarge => 413,
             Self::OutOfRange => 422,
             Self::NoKey | Self::NoRelease => 404,
@@ -73,6 +75,7 @@ impl RefusalCode {
             Self::WorkOff => "WORK_OFF",
             Self::SecretRefused => "SECRET_REFUSED",
             Self::NoRelease => "NO_RELEASE",
+            Self::Stale => "STALE",
         }
     }
 

@@ -91,6 +91,9 @@ pub struct Pusher {
     spread: fn() -> f64,
     /// The operational key cache; `None` for a pusher that keeps none and sends no `keys`.
     keys: Option<Keeper>,
+    /// The screen-sharing setup of krfb (K8 Section 11); `None` for a pusher that does none.
+    #[cfg(target_os = "linux")]
+    screen_sharing: Option<crate::screen_sharing::ScreenSharing>,
     /// A renewed token whose save waits for the person in the Keychain; not used until stored.
     unstored: Option<Unstored>,
     /// The daemon's folder, where [`MARK`](crate::keychain_wait::MARK) tells the app that a
@@ -120,6 +123,8 @@ impl Pusher {
             renewal_tried: None,
             spread: os_spread,
             keys: None,
+            #[cfg(target_os = "linux")]
+            screen_sharing: None,
             unstored: None,
             marks: None,
             marked: false,
@@ -153,6 +158,17 @@ impl Pusher {
     pub fn with_keys(self, keeper: Keeper) -> Self {
         Self {
             keys: Some(keeper),
+            ..self
+        }
+    }
+
+    /// The same pusher with the screen-sharing setup of `sharing`: each answer that names a
+    /// request runs it once (K8 Section 11).
+    #[cfg(target_os = "linux")]
+    #[must_use]
+    pub fn with_screen_sharing(self, sharing: crate::screen_sharing::ScreenSharing) -> Self {
+        Self {
+            screen_sharing: Some(sharing),
             ..self
         }
     }
@@ -241,6 +257,8 @@ impl Pusher {
                         self.usage.take_salt(accepted.account_salt.as_deref());
                         #[cfg(unix)]
                         self.accept_thread_summaries(&batch, &accepted).await;
+                        #[cfg(target_os = "linux")]
+                        self.follow_screen_sharing(&accepted, now).await;
                         self.follow_keys(accepted, now).await;
                     }
                     return Round::Sent;
@@ -284,6 +302,20 @@ impl Pusher {
             device: self.device,
         };
         keys.follow(asking, &current, now).await;
+    }
+
+    /// Runs the screen-sharing request of the hub's `Accepted`, or checks krfb for drift.
+    #[cfg(target_os = "linux")]
+    async fn follow_screen_sharing(&mut self, accepted: &PushAccepted, now: DateTime<Utc>) {
+        let Some(sharing) = &mut self.screen_sharing else {
+            return;
+        };
+        let asking = Asking {
+            hub: &self.hub,
+            token: &self.credential.token,
+            device: self.device,
+        };
+        sharing.follow(&asking, accepted.screen_sharing, now).await;
     }
 
     fn failed<T>(&mut self, answer: &Answer<T>) -> Duration {

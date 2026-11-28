@@ -166,12 +166,32 @@ enum VncCredentialSource {
   sent a user name with Guacamole status `0x0303` (CLIENT_FORBIDDEN). The hub maps that status on a VNC
   session to `VNC_USER_NAME_NOT_USED`.
 
+## The patched krfb plugin (LVS-D1)
+
+The plugin must be built from the same source as the installed krfb: it links to `libkrfbprivate` of that
+build and to the KDE Frameworks 5 of the distribution. A file that the Linux daemon release carries would
+fit only one build of one distribution. So task LVS-T3 keeps, in `crates/daemon/krfb/`:
+
+- `restore-token.patch`: the change to `framebuffers/pipewire` of krfb 23.08 (portal `persist_mode` 2, the
+  restore token kept in krfb's state file). It is the `diff -u` of the first computer's build.
+- `build-restore-plugin.sh`: takes the source package of the distribution, applies the patch, builds the
+  plugin and installs it at `~/.local/lib/krfb-qtplugins/krfb/framebuffer/pw.so`. It needs the build
+  dependencies of krfb, which need the root password once.
+
+When the daemon writes krfb's user unit, and `dpkg-query` gives a krfb older than 24.02, and that plugin
+is installed, the unit sets `QT_PLUGIN_PATH` to its folder. With no plugin the daemon logs a warning, and
+the portal asks for permission at each start of krfb. A unit that exists already is kept as it is.
+
+Follow-up (not in a task yet): build the plugin in the release workflow for each supported distribution
+build of krfb older than 24.02 (first: Ubuntu 24.04, `4:23.08.5-0ubuntu3`), carry it with the Linux daemon,
+and let the daemon install the file whose krfb version agrees with `dpkg-query`.
+
 ## Tasks
 
 | Task | Work | Done when | State |
 | --- | --- | --- | --- |
 | LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason | Not started |
 | LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes | Not started |
-| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | Not started |
+| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | In progress (2026-11-28): built on the branch `lvs/t3-daemon` (`crates/daemon/src/screen_sharing/`). It waits for the check HT-NEW-lvs. The patched plugin of LVS-D1 is a patch and a build script in `crates/daemon/krfb/`, not a packaged file: see "The patched krfb plugin" |
 | LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Not started |
 | LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential | Not started |

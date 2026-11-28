@@ -9,6 +9,7 @@ mod check;
 mod inventory;
 mod keys;
 mod refusal;
+mod screen_sharing;
 mod secrets;
 #[cfg(test)]
 mod tests;
@@ -33,6 +34,9 @@ pub use keys::{
     PushAccepted, is_key_name, versions_fit,
 };
 pub use refusal::{Refusal, RefusalCode};
+pub use screen_sharing::{
+    ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport, lenient_ask,
+};
 pub use secrets::{CODE_BYTES, CodeHash, DaemonToken, EnrolmentCode, TOKEN_BYTES, TokenHash};
 pub use thread_summaries::entries::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, MAX_THREAD_UPLOAD, ThreadEntry, ThreadUpload,

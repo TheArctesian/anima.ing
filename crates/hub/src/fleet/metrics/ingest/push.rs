@@ -153,6 +153,7 @@ async fn answer(
                 update: None,
                 account_salt,
                 agent_threads,
+                screen_sharing: None,
             },
         ),
     )
