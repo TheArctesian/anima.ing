@@ -732,3 +732,14 @@ token backported to krfb 23.08) for a computer whose krfb has no restore token; 
 24.02 or later uses its own plugin. LVS-D2: krfb is the only VNC server of the first release; wayvnc waits
 for a later ruling. Under CON-001 this ruling adds to K1 and K8 the fields, the route and the gateway status that the
 Section "Interfaces" of the plan gives; K8 Section 11 holds the wire.
+
+## R-NEW-modelkeyoverlap — A rotated model key works for one more hour; a revoked one ends at once
+
+Operator, 2026-11-28, first-hand in the session of task L1-9 (OD-C32, RTR-004, SEC-C-003, CON-001): asked what a caller
+that still sends the old model key sees after a rotation, with the three options of the row OD-C32, the operator chose
+"(b) One hour overlap". This decides OD-C32 as (b). After `anima model key rotate`, each model address accepts the old
+key and the new key until one hour after the rotation, then refuses the old key with `key_wrong`; an answer to a
+request with the old key has the header `Anima-Key-Ends`. A model address that starts in that hour accepts only the
+new key. `anima model key revoke` ends the key at once, with no overlap. This is an exception to the rule of R-147 (no
+overlap of the versions of an operational key) for the model key only. As the row said, the ruling permits task L1-9
+to write this text into Sections 3 and 11 of [model-request.md](../contracts/compute/model-request.md).

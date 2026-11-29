@@ -1,6 +1,6 @@
 # The model address: the listener on each computer, the list of models, the choice of a node, the refusals and the record of use
 
-Status: **written, not accepted**. Version 0.1, 2026-11-26. R-466 (operator, 2026-11-23, first-hand) permits task
+Status: **written, not accepted**. Version 0.1, 2026-11-26; R-NEW-modelkeyoverlap (2026-11-28) wrote Section 3.1 and the key of Section 11 (task L1-9). R-466 (operator, 2026-11-23, first-hand) permits task
 L1-10 of [compute-plan.md](../../docs/plans/compute-plan.md) to write this new contract (CON-001). A ruling that
 accepts the text gives it its contract number, as R-344 gave K11 its number. The work on the model key and on the
 path of a request has the security tag (SEC-C-012): a separate security reviewer reads this text before its
@@ -32,8 +32,7 @@ This file holds no secret, no token, no key and no example value of a secret.
   models and the record of use, and does not carry a request (CMP-013, RTR-002).
 - **MET-020 stays as it is.** The daemon does not listen. It writes one file for the model address (Section 6), in
   a folder of its own. That file is the one change of K11 that this contract asks for (Section 13).
-- **What this contract does not hold.** The model key, its storage and the change from an old key to a new key
-  (task L1-9, RTR-004). The proof that a caller sends to a different node (task L1-13, SEC-C-002). The Ollama form
+- **What this contract does not hold.** The proof that a caller sends to a different node (task L1-13, SEC-C-002). The Ollama form
   (task L1-18), past the rule of Section 4. Cloud models of the model gateway (OD-E33 of the extensions plan).
 
 ## 1. Terms
@@ -44,7 +43,7 @@ This file holds no secret, no token, no key and no example value of a secret.
 - **Node**: a machine of the operator whose daemon runs model servers (K11). In this version the node is the
   computer of the caller (Section 7).
 - **Copy**: a copy of a variant on a node (CMP-006, K11 Section 11).
-- **Model key**: the key of RTR-004 that a caller sends to the model address. Task L1-9 makes it.
+- **Model key**: the key of RTR-004 that a caller sends to the model address. The hub makes it (Section 3.1).
 - **Server key**: the key of one model server (K11 Section 2.1). It never leaves the computer. It is never the model
   key.
 - **Server list**: the file of Section 6, that the daemon writes for the model address.
@@ -107,20 +106,52 @@ This file holds no secret, no token, no key and no example value of a secret.
 - **The model key from a caller.** A caller sends the model key as `Authorization: Bearer <key>` (the OpenAI form)
   or as `x-api-key: <key>` (the Anthropic form). A request with both headers and two different values is refused.
   The model address compares the key in constant time with the key that it holds. A request with no key or a wrong
-  key gets `key_wrong`. Task L1-9 gives where the model address gets the key, how it keeps it, and the change from an
-  old key to a new key. Until L1-9 is built, the model address does not start (`anima model address run` ends with
-  the line "The model key is not on this computer yet.").
+  key gets `key_wrong`. Section 3.1 gives where the model address gets the key, how it keeps it, and the change from
+  an old key to a new key. Until the hub gives it a key, the model address does not start (`anima model address run`
+  ends with the line "The model key is not on this computer yet.").
 - **The credential of the model address for the hub.** The model address does not use the sign-in of the operator.
   `anima model address install` asks the hub, with the sign-in of the operator (`anima auth login`), for a
   credential of the model address. The hub binds that credential to one device, the device of this computer that the
-  operator names (the default is the `device` of the server list, Section 6), and permits it only the four
+  operator names (the default is the `device` of the server list, Section 6), and permits it only the five
   functions of Section 11. It is refused on each other function of the hub. The hub removes it when the device is
-  removed, and the operator can remove it. The model address keeps it as task L1-9 keeps the model key, and sends no
-  model key, no server key and no part of a request to the hub.
+  removed, and the operator can remove it. The model address keeps it in the token store of the `anima` program
+  (the key store of the system, as the sign-in of `anima auth login`, in an entry of its own), and sends no model key,
+  no server key and no part of a request to the hub.
 - **The server key.** The model address reads it from the server list (Section 6), holds it in memory only, and
   sends it only to a server that passed the check of Section 8. It never sends it to a caller and never writes it.
 - **In memory.** The types that hold the model key, the server key and the credential of the hub have no `Debug` and
   no `Display` form, and clear their bytes when they are dropped (as K8 Section 2).
+
+### 3.1 The model key: where it comes from, and its change (task L1-9, R-NEW-modelkeyoverlap)
+
+- **The hub makes it.** The model key is one operational key of K-E5 Section 2, with the name `model-key`. The hub
+  makes each value: 32 bytes from the random source of the system, written as `anima-mk-` and 43 characters of
+  base64url with no padding. The operator never types a value. The hub makes the first value at the first request
+  for the key.
+- **The operator reads it.** `Query.modelKey` gives the version, the time at which it was made and
+  `previousEndsAt` (below), and no value. `Mutation.revealModelKey` gives the value, only to the sign-in of an operator
+  (never to an API key or an AI agent), and writes one audit entry with no value. `anima model key show` prints it, so
+  that the operator can paste it in a tool. No MCP tool reads, rotates or revokes the key (MCP-004).
+- **Rotate.** `Mutation.rotateModelKey` (`anima model key rotate`) makes a new value with the next version number and
+  sets the old version to `superseded`, in one transaction. `previousEndsAt` is one hour after the rotation.
+- **Revoke.** `Mutation.revokeModelKey` (`anima model key revoke`) sets the active version to `revoked` and makes a
+  new value, in one transaction. `previousEndsAt` is null: no overlap. A revoke also ends the overlap of an earlier
+  rotation.
+- **`previousEndsAt`.** One hour after the end of the version before the active one when that version is
+  `superseded`; null when it is `revoked` or when there is none. Each answer of the three mutations gives the new
+  version and `previousEndsAt`. Each mutation writes one audit entry with no value.
+- **The model address gets it.** It asks for the key with its credential (the key of Section 11) at its start and
+  at each contact with the hub, at most 60 seconds apart. It holds the value in memory only (no file, no key store),
+  and never writes it, logs it or sends it to a server.
+- **The overlap.** When the version from the hub is not the version that it holds, the model address takes the new
+  value. It keeps the old value only when `previousEndsAt` is later than now, and accepts both values until that
+  time; then it drops the old value. It holds at most two values. Each answer to a request with the old value has the
+  header `Anima-Key-Ends: <time>` (RFC 3339, UTC). After the end, the old value gets `key_wrong`. A model address that
+  starts during an overlap, or that did not hold the old value, accepts only the new value.
+- **No contact.** A rotation or a revoke reaches a model address at its next contact with the hub. A model address
+  that cannot reach the hub keeps the values that it holds, and still drops an old value at its `previousEndsAt`.
+  The hub does not claim that a model address with no contact dropped a revoked key (as K-E5 Section 2.1 says of a
+  server cache); the operator sees, for each device, the version that it last fetched.
 
 ## 4. The endpoints (RTR-010, RTR-015)
 
@@ -390,9 +421,12 @@ and when it has more it drops the oldest and counts them; the next batch that th
 
 ## 11. The hub API that the model address uses (CMP-013, RTR-002)
 
-The hub gives four functions to the model address, and only to its credential (Section 3). Task L1-11 adds them to K1 and K2 with their commands and
+The hub gives five functions to the model address, and only to its credential (Section 3). Task L1-11 adds them to K1 and K2 with their commands and
 their MCP tools (CMD-030). The hub carries no request and no answer (RTR-002).
 
+- **The key.** A query `modelAddressKey` that gives `{ version, value, previousEndsAt }` of the model key
+  (Section 3.1). The hub records the version that each device fetched (K-E5 Section 2.1, `fetched_version`), so that
+  the operator sees which computers still hold an old key.
 - **The list.** A query that gives the entries of Section 5. It is the same list for each computer of the operator.
 - **The route.** A mutation `routeModelRequest(model: String!, node: String, wait: Int!)` that resolves the name
   (Section 7), applies the rule of Section 8.1 for the device of the credential (never a device that the request
@@ -465,7 +499,7 @@ gives what a caller sees.
   that the key is gone after a restart of the computer.
 - **K11, Section 9 (the sandbox).** The sandbox of a runtime denies it the folder `model-address/`. Without the
   sandbox, a runtime of the same user can read it (MR-P5, SF-365).
-- **K1 and K2.** The credential of the model address (Section 3), the four functions of Section 11, and the table of
+- **K1 and K2.** The credential of the model address (Section 3), the five functions of Section 11, and the table of
   the record of use. Task L1-11 writes
   them in the same commit as their build.
 
@@ -494,7 +528,7 @@ gives what a caller sees.
   address (MR-P2, MR-P7).
 - **A web page in a browser of the computer** cannot use the model address: a request with an `Origin` other than
   the one of the Anima client is refused, a request with no `Origin` (a form, an image) has no model key, and a name that resolves to `127.0.0.1` (DNS rebinding) is refused by the check of `Host`.
-- **A program of the same user** can read the model key that L1-9 puts on the computer, the server list and the
+- **A program of the same user** can read the model key in the memory of the model address (Section 3.1), the server list and the
   memory of the model address. It can thus send requests to the models of this computer, and to the servers
   directly. This contract gives no limit against it (MR-P5).
 - **A person who controls the hub** can: give a wrong list or a wrong route, and so send a request to a different
