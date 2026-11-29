@@ -15,6 +15,8 @@ Version 0.6 (2026-11-28) also: Section 15 adds MCP-056 (a fixed form of the metr
 chart), CMD-042 (a command line that is older than its hub), two reserved names for functions of the design specification, and OD-MCP1, from the agent
 multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). None of them is
 approved.
+Version 0.6 (2026-11-28) also: Section 16 adds CMD-043 to CMD-045, MCP-057, MCP-058 and OD-CMD7 to OD-CMD10, from the remote access
+sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault). They are not approved.
 
 Version 0.5 (2026-11-22): MCP-033 to MCP-035 count a group that can write a part only when the
 group has a member other than the person and root, and check each link of a chain and the
@@ -1498,3 +1500,24 @@ rights reserved"). This is an idea only: no code and no form is copied from it.
 | Id | Question | Recommendation | State |
 | --- | --- | --- | --- |
 | OD-MCP1 | Does `anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? | Yes. It is a change of the MCP tool only, with no change of K1 and of the command line, and an agent or a client can then draw the series with no table of kinds. | Open. |
+
+## 16. From the remote access sweep (2026-11-28; not approved)
+
+The remote access sweep of 2026-11-28 read 19 tools in their source and 9 closed products in their documents (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`; checked against `origin/dev` at `3ff9f95ba`). Each requirement in this section is Not approved. The order of the build is CMD-030: the hub API, then the command, then the MCP tool.
+
+Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so that the plain `ssh`, `scp` and `rsync` work (idea 11 of the note). The hub holds the credential and checks the host key (INT-003), so that needs a new model of sign-in, a ruling and the security review.
+
+- **CMD-043.** Not approved (OD-CMD7). Session quality on the command line. `anima sessions list` must show the numbers of RA-067 (design specification) for each live session, and `anima sessions list --watch --json` must stream them. When a session ends, the hub keeps one summary: the length, the end reason and the mean of each number, with no content (RA-008). Source: apache/guacamole-server@bb1ba8e `src/libguac/user-handlers.c:120-150` (Apache-2.0, idea: the processing lag). Idea 28.
+- **MCP-057.** Not approved (OD-CMD7). The MCP tool that lists the sessions must also return the numbers of CMD-043. It stays a read tool, so MCP-006 holds. Today: the MCP session tools are List and End only (`crates/anima-cli/src/mcp/tools/sessions.rs:45`). Idea 28.
+- **CMD-044.** Not approved (OD-CMD8). Wait for a device. `anima device watch <device> --until up --timeout <seconds>` must end with exit code 0 when the device is Up, and with a different code at the timeout. `anima ssh <device> --wait <seconds>` waits in the same way and then connects. The wait stays in the command line; no MCP tool waits (MCP-006). Today: `device watch` streams and never ends by itself (`crates/anima-cli/src/devices/watch/status.rs`). Source: cloudflare/cloudflared@ead8b81 (Apache-2.0, idea: `cloudflared tunnel ready` gives an exit code for readiness only). Idea 34.
+- **MCP-058.** Not approved (OD-CMD9). A server with no sign-in. When `anima mcp` starts with no sign-in, it must serve one tool that returns only a text: why the other tools are missing, and the command that signs in. The tool does nothing more, so MCP-005 and MCP-006 hold. Today: `anima mcp` stops with a sentence about the sign-in (`crates/anima-cli/src/mcp/outcome.rs:112`). Source: the MCP server of RockDesk (proprietary; idea only; vault note "Ideas from RockDesk"). Idea 39.
+- **CMD-045.** Not approved (OD-CMD10). Ask a person. `anima ask "<question>"` sends the question to the signed-in phones and desktops of the operator, with Allow and Deny. The command waits, then ends with exit code 0 for Allow, 1 for Deny and 2 at the timeout. Only a person answers, so MCP-005 holds. It runs no command on a device. It must use the approval path of agent threads (R-429) and not make a second one. Source: the command `rds ask` of RockDesk (proprietary; idea only; vault idea rockdesk-09).
+
+### 16.1 Open decisions
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD7 | Do you approve CMD-043 and MCP-057 (session quality on the command line and in the MCP list of sessions)? From the remote access sweep of 2026-11-28. | Yes, after RA-067 of the design specification. An agent can then tell a slow link from a device that does not answer. | Open. |
+| OD-CMD8 | Do you approve CMD-044 (wait for a device, and connect when it is Up)? From the remote access sweep of 2026-11-28. | Yes. An agent needs a wait that ends, for example after Wake-on-LAN. | Open. |
+| OD-CMD9 | Do you approve MCP-058 (one tool that explains a missing sign-in)? From the remote access sweep of 2026-11-28. | Yes. The agent can then tell the person what to do, in place of a server that stopped. | Open. |
+| OD-CMD10 | Do you approve CMD-045 (`anima ask`: a yes or a no from a person)? From the remote access sweep of 2026-11-28. | Yes, on the approval path of agent threads only. | Open. |

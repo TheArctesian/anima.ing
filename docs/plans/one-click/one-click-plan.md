@@ -9,10 +9,10 @@ evidence: Its status: the operator accepted the direction and the spikes on 2026
 | Item | Value |
 | --- | --- |
 | Document | One-click install plan: Tailcat link, hub in the application, native remote display, stay awake, many hubs, shares and teams |
-| Version | 0.4 (operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweep of 2026-11-28, Section 4.1.1) |
+| Version | 0.4 (operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2) |
 | Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved. |
+| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../../spec/design-spec.md) Sections 3, 4.1, 4.2, 7, 13; [vpn-plan.md](../vpn-plan.md); `docs/procedures/setup/vpn.md`; <https://github.com/tailscale/tailcat>; <https://github.com/No-Instructions/Relay> |
 
@@ -207,6 +207,16 @@ Guards (OD-LNK7):
 | OD-LNK5 | Do you approve LNK-021 (session history, turned on by the owner of a team hub), LNK-022 (membership events and refused keys) and LNK-023 (search, pages and one revoke for many devices)? | Yes. LNK-022 first: the notification channels exist. |
 | OD-LNK6 | Do you approve LNK-024 (the link in the tray) and LNK-025 (a join that ends on proof)? | Yes. |
 | OD-LNK7 | Do you approve LNK-026 (clone guard), LNK-027 (no Docker addresses) and LNK-028 (ready only when the hub answers)? | Yes. |
+
+### 4.1.2 Proposed from the remote access sweep (2026-11-28; not approved)
+
+From the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`). Not approved.
+
+- **LNK-029.** Not approved (OD-LNK8). The link must bind its UDP socket to the physical network interface, so that a TUN proxy or a VPN on the computer that takes all traffic does not capture the direct path. If it cannot bind, the link uses the socket as today, and the device page says why the path is relayed. Source: the documents of RockDesk (proprietary; idea only; vault idea rockdesk-22).
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-LNK8 | Do you approve LNK-029 (the UDP socket of the link on the physical interface)? From the remote access sweep of 2026-11-28. | Yes, after a check with one TUN proxy on a Mac: a captured direct path is relayed with no reason that a person can see. |
 
 ### 4.2 S2. Remote display without `guacd`
 
