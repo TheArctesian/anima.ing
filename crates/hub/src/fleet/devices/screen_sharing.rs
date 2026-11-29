@@ -109,7 +109,9 @@ pub fn judge(
             }
             true
         }
-        None if outcome == VncOutcome::Set => open.is_some(),
+        None if outcome == VncOutcome::Set => {
+            open.is_some_and(|setup| setup.state == SetupState::Pending)
+        }
         None => return Err(Refused::Stale),
     };
     let (state, message) = match outcome {
