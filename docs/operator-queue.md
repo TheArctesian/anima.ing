@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (380)
+## 2. Open decisions (400)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -72,6 +72,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-CMD8 | Do you approve CMD-044 (wait for a device, and connect when it is Up)? From the remote access sweep of 2026-11-28. | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-CMD9 | Do you approve MCP-058 (one tool that explains a missing sign-in)? From the remote access sweep of 2026-11-28. | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-CMD10 | Do you approve CMD-045 (`anima ask`: a yes or a no from a person)? From the remote access sweep of 2026-11-28. | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
+| OD-CMD11 | Do you approve MCP-059 (one role table for each hub method and MCP tool, with a test that fails when a rule is missing)? From the operating systems sweep of 202… | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C1 | What is the hardware of each compute node? | Open for the values that are missing. The operator said (2026-11-18, through the orchestrating session): "I have a couple other machiens but that is good for no… | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
@@ -169,6 +170,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-M34 | Do you approve MOB-093 (iPad pointer and Pencil), MOB-094 (gestures with two fingers) and MOB-095 (the keyboard and the caret)? From the remote access sweep of… | Open. Recommendation: yes, MOB-095 first: to type into a field that the keyboard hides is the common fault on a phone. | [plans/mobile-plan.md](plans/mobile-plan.md) |
 | OD-M35 | Do you approve MOB-096 (a live session in the background, on Android)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes, Android only. On iOS, RA-054 and RA-060 of the design specification cover the return. | [plans/mobile-plan.md](plans/mobile-plan.md) |
 | OD-M36 | Do you approve MOB-097 (a check of WebKit input for each iOS release)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes. In Guacamole and Neko, the most frequent corrected faults came from changes of iOS. | [plans/mobile-plan.md](plans/mobile-plan.md) |
+| OD-M37 | Do you approve MOB-098 to MOB-101 (Anima OS updates on the phone: the result of each update as a push, a pairing approval that names the device, an action on an… | Open. Recommendation: yes, after the push relay (OD-M20) and task M7-2. MOB-098 first: a rollback that no person sees leaves a device on an old system. | [plans/mobile-plan.md](plans/mobile-plan.md) |
+| OD-M38 | Do you approve MOB-102 to MOB-105 (a spare phone as a panel that is always on: panel mode, standby from presence, a panel key with a read-only list, and battery… | Open. Recommendation: yes, MOB-105 first. It is the only protection for a phone that stays on a charger for years, and AOR-023 uses the same rule. | [plans/mobile-plan.md](plans/mobile-plan.md) |
+| OD-M39 | Do you approve MOB-106 (Wake-on-LAN from the phone) and MOB-107 (a USB link to an Android phone)? From the operating systems sweep of 2026-11-29. | Open. Recommendation: yes for MOB-106, which extends RA-031 when no computer at home is awake. MOB-107 later, after MOB-102. | [plans/mobile-plan.md](plans/mobile-plan.md) |
+| OD-M40 | Do you approve MOB-108 (a list of known read tools that closes by default) in place of the list of destructive patterns of MOB-075? From the operating systems s… | Open. Recommendation: yes. A short list of patterns misses a new tool and each MCP tool, and a list of known read tools fails closed. | [plans/mobile-plan.md](plans/mobile-plan.md) |
 | OD-LNK1 | Does task T15 of s1-link-tasks.md move the Tailcat pin from the pre-release of 2026-11-05 to the release v0.8.0 of 2026-11-22, with the `tailscale.com` line of… | Yes. `link/UPSTREAM.md` waits for this release, and it repairs a hang in `Close`. Read its changelog in T15 (tailscale/tailcat@b9491c1 `CHANGELOG.md`). | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |
 | OD-LNK2 | Do you approve the device lifecycle of the link, LNK-010 to LNK-014 (pause, last seen, client version, expiry events, renewal after expiry), with the change to… | Yes. Seven of the 18 tools can pause a device, and most show the last time seen. Today a lost laptop needs a revoke and a new join. Build LNK-011 first: the hub… | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |
 | OD-LNK3 | Do you approve LNK-015 and LNK-016 (a lifetime, uses and tags for invites and install codes) for the link only, with no change to R-055? | Yes. 14 of the 18 tools have machines for a short time. On the link, an agent or CI machine keeps a key for 180 days and leaves a dead row. | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |
@@ -272,6 +277,16 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in agent-runs.md and comes later. The daemon gets one new function, the session se… | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI6 | Does the automatic choice of a model wait? | Yes. The operator or the caller names the model. The rule "cheapest model" of a bot waits for its own decision. | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI7 | Does job 1 get its own row in Section 4 of the work plan, before row 4.5? | Yes: one row "AI agents: usage and panes", tier 2b, before the model service. Row 4.5 keeps its number. | [proposals/ai-direction.md](proposals/ai-direction.md) |
+| OD-AOR1 | Is the Orchard family part of the first stable Anima OS release, or a preview only? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR2 | Does the image start through Orchard's initrd with `init=`, or through NixOS's own stage 1? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR3 | Which boards come first? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR4 | Can an Anima device that holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR5 | Do hosted applications wait for kernel options in an Orchard release, or does Anima carry its own kernel? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR6 | What is the product name of the family? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR8 | Do you authorize FO1 to FO4 on one J71b that holds no data of value? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR9 | postmarketOS has a testing port for Apple devices that starts through m1n1. Does Anima OS build on it, contribute to it, or keep to Orchard alone? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR10 | Do you approve AOR-020 to AOR-023 (a guided cold start on the phone, a network over the USB cable, recovery by touch, and battery care on the charger)? From the… | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-BOT1 | Is breadth, as the agents that Orca lists, a goal of the first release of Bots, and is the generic runner (BOT-039) the first work of Bots after the agent panes… | Proposed, not ruled: yes. A custom entry gives all 34 agents at launch-and-watch depth for the cost of the panes work. The panes work (AIS-009 to AIS-013, OD-AI… | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT2 | Which agents get a Tier 2 catalog entry, and in what order (BOT-043)? | Proposed, not ruled: the order of BOT-043. It comes from GitHub stars on 2026-11-17, a weak signal, and no public number exists for the closed agents (Cursor, C… | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT3 | Inside Tier 1, does the generic ACP adapter come before the named adapters of Claude Code and Codex (BOT-042)? | Proposed, not ruled: no. Claude Code and Codex first, as the two agents that Anima.ing detects today and that most operators have. The note estimates each of th… | [proposals/bots.md](proposals/bots.md) |
@@ -319,6 +334,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. | [proposals/power-health.md](proposals/power-health.md) |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. | [proposals/power-health.md](proposals/power-health.md) |
 | Q6 | Is HWH-009 (ZFS, btrfs and mdadm health) a part of P2? | Yes. 5 of the 15 tools of the monitoring sweep of 2026-11-28 have it, and a degraded pool is the health fact that a home server needs most. | [proposals/power-health.md](proposals/power-health.md) |
+| Q7 | Do you approve HWH-010 (a scheduled scrub and trim) and HWI-008 (machine facts and trust state)? From the operating systems sweep of 2026-11-29. | Yes. HWH-010 runs the scrub whose state HWH-009 reads, and HWI-008 gives the hub the model and the trust state that the support list (AOS-047 of spare-computer-… | [proposals/power-health.md](proposals/power-health.md) |
 | OD-RCL1 | The setting "Command lines for agents" at a machine: on or off after the install, and in which form? The review (SF-094): one switch covers two mechanisms; it h… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
 | OD-RCL2 | As which user does a command line run: the isolation of a job (RCL-008), or the user of the daemon (ROU-015 as written)? The review (SF-092): the user of the da… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
 | OD-RCL4 | A session keeps no record of what was done (R-113). Is that accepted for a session that an agent opens? | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
@@ -341,6 +357,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AOS6 | What custom host configuration is a supported public input? | Open; reconcile with Decision 16, do not narrow it silently | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-AOS7 | How should the work-route owner reconcile offline continuation and retained work with current lease and cleanup rules? | Open; blocks corresponding F4 and OS4 acceptance | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-AOS8 | Do you approve AOS-025 (a `.local` name with mDNS at first run)? From the all-in-one sweep of 2026-11-28. | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS9 | Do you approve AOS-026 to AOS-034 (update safety: a health gate that proves the device works, update floors, upgrade tests from real releases, the kernel option… | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS10 | Do you approve AOS-035 to AOS-039 (install and first start: a new identity for each copy, mounts by UUID, the UEFI boot entry, the installer preflight, the inst… | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS11 | Do you change Decision 26 so that AOS-040 (headless enrolment from a seed partition) is in the first version? From the operating systems sweep of 2026-11-29. | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS12 | Do you approve AOS-041 to AOS-049 (unattended operation and recovery: network defaults, try mode, the local console, recovery from USB, factory reset scopes, re… | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-1 | User interface framework | SvelteKit in static mode. It makes small bundles and works well with Tauri. React is also acceptable. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-2 | Hub authentication method | One operator account with a password and a TOTP second factor. Add OIDC in a later version. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-3 | Desktop client without a hub | Not supported. A later version can add direct SSH from the Rust layer for offline use. | [spec/design-spec.md](spec/design-spec.md) |
@@ -423,7 +443,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL5 | Does the palette also offer the other actions of a device, the recent connections, the sections of Settings by key words, and a sheet of the shortcuts on `?`? (… | Yes, after T4. The sheet of shortcuts is from RemotePower (`?`; MIT). | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (34)
+## 3. Documents that wait for an approval (35)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -437,6 +457,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/agent-threads.md](proposals/agent-threads.md) | Proposal | Direction decided |
 | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) | Proposal, with a task table | Direction decided |
 | [proposals/ai-direction.md](proposals/ai-direction.md) | Proposal | Draft |
+| [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; no requirement is approved and no task is authorized |
 | [proposals/bots.md](proposals/bots.md) | Proposal, with a task table | Draft |
 | [proposals/cloud-machines.md](proposals/cloud-machines.md) | Proposal | Draft |
 | [proposals/clusters.md](proposals/clusters.md) | Proposal | Direction decided |

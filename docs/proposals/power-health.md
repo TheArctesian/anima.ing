@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 0.2 (2026-11-28) adds HWH-009 (storage pools and RAID, not approved, Q6) and the sources of HWH-001 to HWH-004 and HWH-006 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"). Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` until 2026-11-17: nothing in it is approved, so it is a proposal (PLN-018). Its header says: for operator review, nothing in this plan is accepted. `PWR`, `HWH`, `HWI` are proposed. `HWH-001` to `HWH-008` are its requirements; `HWH-001` to `HWH-007` had the prefix `HLT` until 2026-11-17; the Health extension of the extensions plan owns `HLT` (PLN-016). No tier in Section 4 yet.
+evidence: Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems", ideas 14 and 16); they are not approved. Version 0.2 (2026-11-28) adds HWH-009 (storage pools and RAID, not approved, Q6) and the sources of HWH-001 to HWH-004 and HWH-006 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"). Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` until 2026-11-17: nothing in it is approved, so it is a proposal (PLN-018). Its header says: for operator review, nothing in this plan is accepted. `PWR`, `HWH`, `HWI` are proposed. `HWH-001` to `HWH-008` are its requirements; `HWH-001` to `HWH-007` had the prefix `HLT` until 2026-11-17; the Health extension of the extensions plan owns `HLT` (PLN-016). No tier in Section 4 yet.
 ---
 
 # Anima Power and Hardware Health Plan
@@ -9,10 +9,10 @@ evidence: Version 0.2 (2026-11-28) adds HWH-009 (storage pools and RAID, not app
 | Item | Value |
 | --- | --- |
 | Document | Power use, hardware health and hardware inventory for each device |
-| Version | 0.2 (no ruling yet) |
-| Date | 2026-11-28 |
+| Version | 0.3 (no ruling yet) |
+| Date | 2026-11-29 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Draft. For operator review. Nothing in this plan is accepted. Version 0.2 (2026-11-28) adds HWH-009 and Q6, and the sources of HWH-001 to HWH-004 and HWH-006, from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring", ideas 12, 13 and 26). Version 0.1 (2026-11-14) was a draft from an ideation session. |
+| Status | The header of this document holds the state (PLN-020). History: Draft. For operator review. Nothing in this plan is accepted. Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems", ideas 14 and 16). Version 0.2 (2026-11-28) adds HWH-009 and Q6, and the sources of HWH-001 to HWH-004 and HWH-006, from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring", ideas 12, 13 and 26). Version 0.1 (2026-11-14) was a draft from an ideation session. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../spec/design-spec.md) Section 6 (MET-*), [compute-plan.md](../plans/compute-plan.md) Section 3.1 (CAP-*), [extensions-plan.md](../plans/extensions-plan.md), [one-click-plan.md](../plans/one-click/one-click-plan.md), `contracts/daemon-push.md` (K8) |
 
@@ -189,6 +189,15 @@ specification, not approved.
   `agent/btrfs/btrfs_linux.go`, `agent/mdraid_linux.go:108-193`, and
   `internal/alerts/alerts_zfs.go:11-100` for "only when it gets worse". Beszel has no alert on the
   btrfs error counts.
+- **HWH-010.** Scheduled scrub and trim. Not approved (Q7; operating systems sweep of 2026-11-29,
+  idea 16). On a device with Btrfs, the daemon (on Anima OS, the OS) must run a scrub and a trim of
+  the system and data volumes each week at idle I/O priority, and skip a run when one ran in the
+  last days. It reads `btrfs device stats` each day. The last result goes to the hub with HWH-009.
+  Source: OpenMediaVault at `openmediavault/openmediavault@a5005ec`
+  (`deb/openmediavault/usr/sbin/omv-btrfs-scrub:65-91`, GPL-3.0-or-later, idea; it runs each month
+  from cron at best-effort priority and sends a mail), and TrueNAS for the threshold in days
+  (LGPL-3.0, idea). Idle priority, the guard on a recent run, the trim and the report to the hub
+  are the design of this plan. Today HWH-009 reads the state of a scrub, and nothing runs one.
 
 ### 5.4 P3. Inventory
 
@@ -207,6 +216,16 @@ Proposed requirements (prefix `HWI`, free on `main`):
 - **HWI-006.** A serial number is not secret, but the hub must not write it to a log (LOG-007).
 - **HWI-007.** The hub must write an event when the inventory of a device changes, for example
   when a drive or a memory module is gone.
+- **HWI-008.** Machine facts and trust state. Not approved (Q7; operating systems sweep of
+  2026-11-29, idea 14). The daemon must also send: on x86, the DMI maker, product, serial, UUID,
+  SKU and BIOS version; on ARM, the model, the compatible string and the serial from the device
+  tree; on each device, the boot mode, the Secure Boot state and the enrolled keys, the TPM, and
+  the encrypted volumes. It sends them at enrolment and when they change (HWI-007). Source: Proxmox
+  VE at `pve-installer@5fddc5d0` (`proxmox-installer-common/src/dmi.rs:6-45`, AGPL-3.0 with no
+  "or later" grant found, so idea only; it reads the product and board fields) and Kairos at `kairos-io/kairos@2fe16234`
+  (`sdk/state/state.go:62-92`, Apache-2.0, port). Today the hardware record has the memory, the
+  GPU, the power source and the thermal state (`crates/daemon-core/src/hardware.rs:29-52`). The
+  board read on Orchard is task OR6 of [anima-os-orchard.md](anima-os-orchard.md).
 
 ### 5.5 P4. Power meters (extension)
 
@@ -273,3 +292,4 @@ engine. They can start after a ruling.
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. |
 | Q6 | Is HWH-009 (ZFS, btrfs and mdadm health) a part of P2? | Yes. 5 of the 15 tools of the monitoring sweep of 2026-11-28 have it, and a degraded pool is the health fact that a home server needs most. |
+| Q7 | Do you approve HWH-010 (a scheduled scrub and trim) and HWI-008 (machine facts and trust state)? From the operating systems sweep of 2026-11-29. | Yes. HWH-010 runs the scrub whose state HWH-009 reads, and HWI-008 gives the hub the model and the trust state that the support list (AOS-047 of spare-computer-os.md) and the board read on Orchard (task OR6) need. |
