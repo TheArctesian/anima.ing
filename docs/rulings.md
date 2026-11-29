@@ -1269,3 +1269,20 @@ and approves CHK-016 as written. The three points are left to the task that buil
 them. The source note of CHK-016 now also names the line of Pulse that keeps the user and the time of an acknowledge
 (`internal/alerts/manager.go:235-240`); the requirement does not change. An outage, an acknowledge and a note change K1
 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-pushsignals — Push checks take the signals of Healthchecks, with three details settled; no push key per device
+
+Operator, 2026-11-29, 01:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 4). He was asked OD-31 of the [design specification](spec/design-spec.md): which changes of push checks? The
+row offered A (CHK-017: the paths `/start`, `/fail`, `/log` and `/{code}` and the query `rid` on the push URL of
+today, so that a wrapper made for Healthchecks works with a new base URL), B (A, and CHK-018: a push key for each
+device, a check for each job name, and `?create=1` to make a check on the first ping) and C (none). The session found
+that the route refuses a body over 1,024 bytes (`crates/hub/src/fleet/checks/push.rs:37,250-255`), so a wrapper that
+sends the output of its job would fail; that a missed push is a failed attempt to which the retries apply
+(`crates/hub/src/fleet/checks/scheduler/schedule.rs:110-111`), so a hung daily job would show Down only after days; and
+that CHK-017 gave no form for `rid`. It added D (CHK-017 with three details: a longer body is accepted and its first
+10,000 bytes are kept as the message of the run; a run that `/start` began and that does not finish in time is Down
+at once, without the retries; `rid` must be a UUID), its recommendation. His answer: "D". This decides OD-31 and
+approves CHK-017 with the three details, which are those of Healthchecks (BSD-3-Clause). The message of a run is kept
+with its heartbeat (DB-009); the session said that the output of a job can hold a secret. CHK-018 is not taken: it
+needs a review of LOG-007, SEC-002 and the token rules first, and a new decision. Owner: a new task row (PLN-013).
