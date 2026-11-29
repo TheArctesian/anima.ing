@@ -1234,3 +1234,22 @@ makes them again, and the hub never changes a rule the operator changed (the rul
 (Metric, Device offline, Device online) each get a priority (NOT-011, R-NEW-phonenotify), and a value of a metric goes
 only in the sealed part of a phone push (MOB-070, R-NEW-pushseal). MET-004 and MET-018 do not change. Under CON-001 the
 new kinds change K1; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-flapgate — Flap control, and a connectivity gate for checks of public and VPN addresses only
+
+Operator, 2026-11-29, 01:13 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 2). He was asked OD-29 of the [design specification](spec/design-spec.md): approve CHK-015 (2 successes in a
+row before Down becomes Up; Flapping after 5 changes in 300 seconds, with one notification, until 15 minutes pass with
+no change) and CHK-020 (on a transport failure the hub tests its way out against 2 public addresses, and if none
+answers the check is held as Unknown, with no Down and no notification)? Today one success makes a Down check Up
+(`crates/hub/src/fleet/checks/evaluation.rs:76-94`), and a result the hub could not judge sets the check to Unknown and
+its count of failures to 0 (`evaluation.rs:67-73`). The session found that CHK-020 had lost the limit "for public
+targets only" of the sweep's idea 21, that it said nothing of the count of failures, and that its source note was
+wrong (Gatus also skips the deadlines of push checks when it has no network). The options were A (both as written),
+B (CHK-015 as written, and CHK-020 with three fixes: the gate holds only checks of a public or VPN address, a held
+result neither adds to nor resets the count of failures, and the source note is corrected; the recommendation of the
+session), C (CHK-015 now, CHK-020 later) and D (not now). His answer: "B". This decides OD-29 and approves CHK-015 as
+written and CHK-020 as reworded. A check of a private, loopback or link-local address keeps its own result. Push checks
+keep the written rule: while the hub has no network, a missed push does not make one Down. How the hub sorts a target
+that is given by a name is left to the task. The kind Flapping changes K1 under CON-001, and it gets a priority
+(NOT-011, R-NEW-phonenotify). Owner: a new task row (PLN-013).
