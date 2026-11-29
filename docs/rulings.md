@@ -1131,3 +1131,18 @@ BOT-025 stay withdrawn, with the model rule of BOT-003 and the change of agent o
 cite BOT-079 in place of BOT-003 and BOT-025. The text of the withdrawn and parked requirements stays as the record that
 R-196 kept. This ruling approves no requirement: BOT-079 is proposed, as the other requirements of bots.md are. It
 decides no OD row.
+
+## R-NEW-vaultpaths — A public document names a vault note by its title only, and the documents gate checks it (PLN-024)
+
+Operator, 2026-11-29, 00:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16,
+decision 5). The session showed him that 35 lines in 18 documents of this public repository named folder paths of the
+private business vault, and one named the repository of the vault; that each path was of competitor research, and none
+held a price, a cost, a funding fact or a trademark finding (R-434); and that [ideas/README.md](ideas/README.md) already
+said, for ideas only, that a file names a vault note by its title and gives no link, path or address of the vault. The
+options were A (the title only, in each document), B (A, and a check in the documents gate; the recommendation of the
+session), C (paths permitted for competitor research only) and D (no change). His answer: "B". Thus PLN-024 of
+[plan/rules.md](plan/rules.md) applies the rule of ideas/README.md to each document of this repository, `AGENTS.md`
+says it, the 35 lines name the note by its title, and `bun run quality:documents` refuses a path of a folder of the
+vault or the name of its repository (signal `vault-path`). The vault's own form of a link into this repository (its
+read-only copy of this repository) is not a path of the vault and stays permitted. The old lines stay in the history of
+Git. This ruling decides no OD row.

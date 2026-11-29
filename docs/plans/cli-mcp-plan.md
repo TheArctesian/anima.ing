@@ -1419,7 +1419,7 @@ database also at the other blanks. The entries of a folder that passes, other th
 
 ## 13. From the mesh VPN sweep (2026-11-28; not approved)
 
-The mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not
+The mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not
 approved. Each reads only, so it stays inside MCP-005 and MCP-006.
 
 - **CMD-039.** Not approved (OD-CMD1). `anima link why <device> <device>` and `anima vpn why <device> <device>` must list each reason why one device cannot reach the other: no grant, an expired key, a pause (LNK-010), a relay that is down, a device that is offline, a client that is too old (LNK-012). Each reason has a code from a fixed list, with Unknown for a code that the client does not know, and the repair in one line. The MCP tool `anima_link_why` gives the same answer. Source: openziti/ziti@10d219f `ziti/cmd/edge/policy_advisor.go:326-385` (Apache-2.0, port); firezone/firezone@eb27367 `rust/libs/connlib/tunnel-proto/src/messages/client.rs:150-156` (the list with `Unknown`; Apache-2.0, copy). The link has no access rules, so it has fewer reasons than the VPN.
@@ -1433,7 +1433,7 @@ approved. Each reads only, so it stays inside MCP-005 and MCP-006.
 
 ## 14. From the all-in-one sweep (2026-11-28; not approved)
 
-The all-in-one sweep of 2026-11-28 read twenty tools that manage machines and agents in their source (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not approved. MCP-004, MCP-005 and MCP-006 stay as they are: no requirement here lets a tool run a command, open a session or make a trust decision. Nothing here is legal advice.
+The all-in-one sweep of 2026-11-28 read twenty tools that manage machines and agents in their source (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not approved. MCP-004, MCP-005 and MCP-006 stay as they are: no requirement here lets a tool run a command, open a session or make a trust decision. Nothing here is legal advice.
 
 - **MCP-044.** Not approved (OD-CMD2). An agent key (INT-003, made for an AI agent) can list the operations that it may use, by name or by group, beside its read or write scope. The MCP server must list only a tool whose each operation the key permits, and only the devices in the reach of the key (MCP-003). A call of a tool that the key does not permit is refused with the name of the tool and the reason, and is audited (MCP-048). A device that an agent made with the key is in the reach of that key. The hub enforces the list; the local permissions of `crates/anima-cli/src/mcp/permissions.rs` are a second limit, not the first. Source: nezhahq/nezha@583b95c `model/api_token.go:13-111,133-150` (scopes by device and by verb; WTFPL, copy); fleetdm/fleet@99425786d `server/fleetmcp/routes.go:20-25,111-170` (each tool mapped to its API routes, and the other tools hidden; MIT, port). The reach of a key by a set of devices is idea 21 of the mesh VPN sweep. All-in-one sweep, idea 2. Today `ApiKey` has the scope READ or WRITE and the "made for" USER or AGENT (`contracts/schema.graphql:61-111`), and `ApiKeyInput` has no device or operation field.
 - **MCP-045.** Not approved (OD-CMD2). A grant of a tool keeps a hash of the description and of the input schema that the operator approved. A new version of the tool that only removes arguments or values keeps the grant; each other change needs a new approval. Source: 1Panel-dev/1Panel@f179365b8 `core/app/model/mcp.go:27-32`, `core/utils/mcp/contract.go:150-162,251` and `core/utils/mcp/authorization.go:19-95` (GPL-3.0, idea). A bet of the all-in-one sweep (1panel-06).
@@ -1509,7 +1509,7 @@ rights reserved"). This is an idea only: no code and no form is copied from it.
 
 ## 16. From the remote access sweep (2026-11-28; not approved)
 
-The remote access sweep of 2026-11-28 read 19 tools in their source and 9 closed products in their documents (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`; checked against `origin/dev` at `3ff9f95ba`). Each requirement in this section is Not approved. The order of the build is CMD-030: the hub API, then the command, then the MCP tool.
+The remote access sweep of 2026-11-28 read 19 tools in their source and 9 closed products in their documents (the note "Ideas from Remote Access" of the business vault; checked against `origin/dev` at `3ff9f95ba`). Each requirement in this section is Not approved. The order of the build is CMD-030: the hub API, then the command, then the MCP tool.
 
 Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so that the plain `ssh`, `scp` and `rsync` work (idea 11 of the note). The hub holds the credential and checks the host key (INT-003), so that needs a new model of sign-in, a ruling and the security review.
 

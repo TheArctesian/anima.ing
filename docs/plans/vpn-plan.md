@@ -14,7 +14,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Version | 0.5 (build decisions BD-1 to BD-17 folded in; [vpn-build.md](vpn-build.md) wins where they differ; Section 5.5 proposes items of the sweep of 2026-11-28) |
 | Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Accepted by the operator, 2026-11-10 (Section 9). Version 0.5 (2026-11-28) adds Section 5.5: VPN-015 to VPN-023, tasks C1 to C3 and the open decisions OD-VPN1 to OD-VPN6, from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved. |
+| Status | The header of this document holds the state (PLN-020). History: Accepted by the operator, 2026-11-10 (Section 9). Version 0.5 (2026-11-28) adds Section 5.5: VPN-015 to VPN-023, tasks C1 to C3 and the open decisions OD-VPN1 to OD-VPN6, from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). They are not approved. |
 | Base | Branch `phase-3` at `b4f7051d`. All paths in this plan are on that branch. |
 | Related | [design-spec.md](../spec/design-spec.md) Sections 4.1, 4.2, 6.7, 7, 13; `docs/procedures/setup/vpn.md` Sections 5, 6, 7, 8, 11, 13; `docs/proposals/in-app-enrolment.md`, `add-this-machine.md` |
 
@@ -446,7 +446,7 @@ The broker returns a pre-auth key once and never logs it. The hub redaction alre
 ### 5.5 Tier C: proposed from the mesh VPN sweep (2026-11-28; not approved)
 
 The mesh VPN sweep of 2026-11-28 read Headscale, Headplane, Headscale-Admin, Tailscale and 14 more
-tools in their source (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). Each status was checked against `origin/dev` at `9491da4dd`. This section is for the VPN (operator
+tools in their source (the note "Ideas from Mesh VPN" of the business vault). Each status was checked against `origin/dev` at `9491da4dd`. This section is for the VPN (operator
 mode) only. The design specification defines VPN-001 to VPN-014; this section proposes VPN-015 to
 VPN-024. VPN-015 to VPN-023 are Not approved; VPN-024 is approved (R-NEW-ephemeralkey). A new broker verb changes VP-7 and needs a ruling. A change on the
 VPS still needs the confirmation of VPS-005 (VP-4). Nothing here is legal advice.

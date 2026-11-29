@@ -12,7 +12,7 @@ evidence: Its status: the operator accepted the direction and the spikes on 2026
 | Version | 0.4 (operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2) |
 | Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. |
+| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../../spec/design-spec.md) Sections 3, 4.1, 4.2, 7, 13; [vpn-plan.md](../vpn-plan.md); `docs/procedures/setup/vpn.md`; <https://github.com/tailscale/tailcat>; <https://github.com/No-Instructions/Relay> |
 
@@ -154,7 +154,7 @@ Proposed requirements (prefix `LNK`, free on `main`):
 
 ### 4.1.1 Proposed from the mesh VPN sweep (2026-11-28; not approved)
 
-The mesh VPN sweep of 2026-11-28 read 18 mesh VPN and network tools in their source (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`).
+The mesh VPN sweep of 2026-11-28 read 18 mesh VPN and network tools in their source (the note "Ideas from Mesh VPN" of the business vault).
 Each status was checked against `origin/dev` at `9491da4dd`. Each requirement in this section is Not approved. A requirement that
 changes the link wire or the device record also changes the contract of the link, and that needs
 a ruling (CON-001). "Copy" means that the code can come in with its licence notice. "Port" means
@@ -210,7 +210,7 @@ Guards (OD-LNK7):
 
 ### 4.1.2 Proposed from the remote access sweep (2026-11-28; not approved)
 
-From the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`). Not approved.
+From the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault). Not approved.
 
 - **LNK-029.** Not approved (OD-LNK8). The link must bind its UDP socket to the physical network interface, so that a TUN proxy or a VPN on the computer that takes all traffic does not capture the direct path. If it cannot bind, the link uses the socket as today, and the device page says why the path is relayed. Source: the documents of RockDesk (proprietary; idea only; vault idea rockdesk-22).
 

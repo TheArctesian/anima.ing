@@ -175,7 +175,7 @@ test (CMD-031) fails when a root field of `contracts/schema.graphql` has no comm
 
 [docs/work-plan.md](docs/work-plan.md) is the entry point to all planning documents. Start there. Its
 parts are in `docs/plan/`: the priority order (`priorities.md`), the register of all plans with their
-state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-023, operator, 2026-11-15 to 2026-11-17).
+state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-024, operator, 2026-11-15 to 2026-11-29).
 
 - Plan first (PLN-013). Before you change code, find the plan that owns the work, read it, and build
   from it. If the plan does not include the work, change the plan first. If no plan owns the work,
@@ -204,6 +204,9 @@ state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-023, operator, 2
 - One entry, one job, one owner (PLN-016). Each planning document is reachable from the work plan, has
   one job, and points to the owner of a fact; it does not copy the fact. One document defines each
   requirement identifier. `bun run quality:documents` checks this (PLN-017).
+- Name a note of the business vault by its title, as plain text, never by a link, a path of the vault or the name of
+  its repository (PLN-024). This repository is public and the vault is private (R-434). `bun run quality:documents`
+  refuses a path of the vault.
 
 ## Numbers and generated files at a merge
 

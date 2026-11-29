@@ -101,7 +101,7 @@ that is cloud machines, local machines such as a MacBook, or both):
 configurator (BOT-014 to BOT-018). It does not replace it. The customer picks an agent that he already
 pays for, for example Claude Code, Codex, Cursor or Grok Build, or any ACP agent, and the machines
 that run it. Anima.ing sells no model use and holds no login. The design follows idea 1 of
-the note `Market/Competitors/Analysis/Ideas from T3 Code.md` in the Anima.ing vault. It follows
+the note "Ideas from T3 Code" in the Anima.ing vault. It follows
 [T3 Code](https://github.com/pingdotgg/t3code) (MIT, commit `2b2d65d`). File paths below are from that commit.
 T3 Code runs the vendor's own program on the
 machine that does the work and uses the login of that program (`docs/user/faq.md`). Anima.ing does the same.
@@ -251,7 +251,7 @@ Codex, and Google Antigravity". The public text does not support this claim for 
   documented CLI use.
 
 **Agent coverage (proposed 2026-11-17, version 2; not ruled).** The note
-`Market/Competitors/Analysis/Agent Coverage vs Orca.md` in the Anima.ing vault (checked 2026-11-17)
+"Agent Coverage vs Orca" in the Anima.ing vault (checked 2026-11-17)
 compares the agents that [Orca](https://github.com/stablyai/orca) lists (34 command-line agents) with
 this proposal. It holds the install line, the sign-in and the effort for each agent. This section does
 not copy them (PLN-016). The state today, by that note: the daemon detects 2 of the 34, Claude Code and
