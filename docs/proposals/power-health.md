@@ -221,8 +221,8 @@ Proposed requirements (prefix `HWI`, free on `main`):
   SKU and BIOS version; on ARM, the model, the compatible string and the serial from the device
   tree; on each device, the boot mode, the Secure Boot state and the enrolled keys, the TPM, and
   the encrypted volumes. It sends them at enrolment and when they change (HWI-007). Source: Proxmox
-  VE at `pve-installer@5fddc5d0` (`proxmox-installer-common/src/dmi.rs:6-45`, AGPL-3.0-or-later,
-  port; it reads the product and board fields) and Kairos at `kairos-io/kairos@2fe16234`
+  VE at `pve-installer@5fddc5d0` (`proxmox-installer-common/src/dmi.rs:6-45`, AGPL-3.0 with no
+  "or later" grant found, so idea only; it reads the product and board fields) and Kairos at `kairos-io/kairos@2fe16234`
   (`sdk/state/state.go:62-92`, Apache-2.0, port). Today the hardware record has the memory, the
   GPU, the power source and the thermal state (`crates/daemon-core/src/hardware.rs:29-52`). The
   board read on Orchard is task OR6 of [anima-os-orchard.md](anima-os-orchard.md).
