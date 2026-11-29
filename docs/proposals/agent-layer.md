@@ -8,11 +8,11 @@ evidence: Version 2 (2026-11-20). The direction is R-263 (relayed twice). The re
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 2. Date: 2026-11-20. Version 2 has the corrections of the security read of version 1 (Section 10); each changed requirement names its finding.
+Version: 3. Date: 2026-11-28. Version 3 adds Section 5.9 (AGL-035 to AGL-038) and OD-AGL21 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved. Version 2 (2026-11-20). Version 2 has the corrections of the security read of version 1 (Section 10); each changed requirement names its finding.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), categories Reach and Use, row 4.21 (agent tools as extensions) for the list, and row 4.7 (jobs, builds and AI agent runs) for a start of a program on a machine.
 From: R-263.
-Identifiers: AGL-001 to AGL-034, OD-AGL1 to OD-AGL20, tasks AL0 to AL12.
+Identifiers: AGL-001 to AGL-038, OD-AGL1 to OD-AGL21, tasks AL0 to AL12.
 Language: Simplified Technical English (design specification, Section 0).
 
 ## 1. What was decided, and what was not
@@ -143,6 +143,15 @@ This part is the second step and has its own gate (Section 10). It is the first 
 - **AGL-033.** The page must say in words what the hub holds for a live agent (the fields of AGL-015) beside its sentence "counts only, no text of a session leaves a device", so that the sentence stays true.
 - **AGL-034.** When a machine is not reachable, each of its rows must be `Unknown` (AXT-052).
 
+### 5.9 The posture of agents on a device (proposed, 2026-11-28)
+
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). No other tool in any sweep reads how the agents of a machine are set up. Fleet reads it on demand; the daemon of Anima has no path for a read that the hub asks for (MET-020), so it needs its own loop. Each requirement is Not approved (OD-AGL21). Source of AGL-035 and AGL-036: fleetdm/fleet@99425786d `orbit/pkg/table/ai_tools/internal/mcp/risk.go:46-80`, `internal/agents/posture.go:14-42` and `internal/instructions/instructions.go:148-157` (MIT; that code is vendored from karmine05/agentic-detector, also MIT, so keep both notices; port). All-in-one sweep, idea 26.
+
+- **AGL-035.** For each user of the machine that the switch of AGL-019 permits, the daemon must list the agent programs (the programs of AXT-046), their MCP servers and the AI applications, with flags of risk: a mode that approves each tool by itself, an MCP server that `npx` starts with no fixed version, a secret in a configuration (by the name of its key), a configuration that each user can read, and a remote MCP server with no TLS.
+- **AGL-036.** The daemon must check `CLAUDE.md`, `AGENTS.md` and the rule files of the agents, in their configuration folders and in the repositories that the person lists, for hidden Unicode characters and for phrases of prompt injection. It reports a flag for each file with a line number, not the text.
+- **AGL-037.** Only the flags, the names and the versions of the programs and the servers, and the names of the keys leave the device. A value of a key, a line of a file and a path never leave it (AGL-016, LOG-007).
+- **AGL-038.** The daemon reads the posture on its own loop, at most one time each hour and when a configuration file changes, and sends it only when it changed. The hub cannot ask for a read (MET-020).
+
 ## 6. One screen, agreed with the two sessions that own it
 
 Asked by message on 2026-11-20; both answered.
@@ -211,6 +220,7 @@ This document changes none of them. The ruling that approves it names them.
 | OD-AGL18 | Which identifier does a row have at the hub? (SF-122) | A: a new random one of the daemon, which does not join a row to the usage counts. B: the session identifier that the counts already send. | A |
 | OD-AGL19 | What does an alert give a channel of a different party? (SF-125) | A: the fixed words only: no name of the machine, no link. B: also the name of the machine. C: also a link to the list, which holds the address of the hub. | A for ntfy and a webhook; B and C for a channel that the person runs |
 | OD-AGL20 | Which gate is before the first code? (SF-130) | A: one gate before task AL3: each finding of the security read is decided. B: a gate only before the kept sessions (AL9). | A. The rows and the alert go to a hub of a different party too |
+| OD-AGL21 | Do you approve AGL-035 to AGL-038 (the posture of the agents on a device), with the privacy rule of AGL-037? From the all-in-one sweep of 2026-11-28. | A: yes. B: yes, without AGL-036. C: no. | A. It shows the posture of a machine before a policy is pushed to it, and AGL-037 keeps each value on the device. |
 
 ## 10. What goes to the security review
 
