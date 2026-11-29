@@ -742,3 +742,12 @@ claude code", and then "go aehad" to the proposal of one page with two modes. Th
 requirements: the Chat page of L1-21 and Section 8.1 is a mode of the Code page, with the composer, the thread view, the
 list of conversations, the model picker and the approval cards of Code, and not a second page with its own copies of
 them. CHAT-008 to CHAT-045 stay proposed; the operator approves them with OD-C31 (task CH0).
+
+## R-NEW-chatapproval — CHAT-008 to CHAT-045 are approved as the Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in the same side session (OD-C31, task CH0, PLN-007): asked whether CHAT-008 to
+CHAT-045 are approved as the Chat mode of the Code page (R-NEW-chatmode) with the tasks CH1 to CH20, with the options
+(a) all, in the two stages of R-197, (b) stage 1 only and (c) not yet, the operator chose "(a) Approve all". This
+decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
+8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
+the security review CH15 before the tools.
