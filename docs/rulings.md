@@ -1302,3 +1302,22 @@ and in an applied document, and the overlap of CHK-024 with the export of S10 of
 [one-click-plan.md](plans/one-click/one-click-plan.md); this ruling does not decide them. MCP-004 and INT-003 do not
 change. The class of the MCP tool of CHK-021 is OD-MR2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), which stays open.
 Owner: a new task row (PLN-013).
+
+## R-NEW-delivery — A webhook body for agents, delivery rules for the channels that reach a person, resend back-off and a text of what to do
+
+Operator, 2026-11-29, 08:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 6). He was asked OD-36 of the [design specification](spec/design-spec.md): approve NOT-015 (the webhook
+body gives identifiers, the failure count, the values of a rule and an outage key), NOT-016 (at most 6 notifications
+a minute to one channel, the rest in one message; an Up only where its Down went; a resend of up to 25 failures of
+24 hours when a channel works again), NOT-017 (each resend waits twice as long as the one before, up to a limit),
+NOT-019 (a time and an HMAC of the time and the body in two headers) and NOT-020 (a short text of what to do)? The
+session found that NOT-019 is a different form from NOT-022 (Standard Webhooks, OD-NOT1), that the limit of NOT-016
+would fold the webhook bodies that agents read, and that of the four tools that NOT-017 named only Nezha backs off its
+resends (`service/singleton/notification.go:565-570`). The options were A (all five as written), B (NOT-015, NOT-017
+and NOT-020 as written, with the source note of NOT-017 corrected; NOT-016 with its limit only on the channels that
+reach a person; NOT-019 joined to NOT-022, its form decided at OD-NOT1; the recommendation of the session), C (NOT-015
+and NOT-020 now, the rest later) and D (not now). His answer: "B". This decides OD-36 and approves NOT-015, NOT-017
+and NOT-020, and NOT-016 as reworded: its limit applies to ntfy, Apprise, Mobile and email, not to a webhook. NOT-019
+is joined to NOT-022, which stays open under OD-NOT1; its rule that the signing key is a secret of the channel moves
+into NOT-022. The new fields of the body and the settings of a channel change K1 under CON-001; the text of that
+change is written and reviewed with the task. Owner: a new task row (PLN-013).
