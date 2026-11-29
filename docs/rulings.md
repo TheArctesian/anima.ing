@@ -1436,3 +1436,20 @@ decides OD-MR2: `anima_check_test` is a change tool (`Access::Write`), `allow` b
 `--read-only` turns the tool off. The operator can set it to `ask` (MCP-002). It takes no secret (MCP-004). The
 mutation changes K1 under CON-001 with CHK-021; the text of that change is written and reviewed with the task. Owner:
 the task row of CHK-021 (PLN-013).
+
+## R-NEW-phonehealth — The health of devices on a phone, as written
+
+Operator, 2026-11-29, 10:15 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 14). He was asked OD-M12 of [mobile-plan.md](plans/mobile-plan.md): approve the acknowledge from a push
+(MOB-046), the health widgets (MOB-047) and the metrics on a small screen (MOB-048)? The session found that the outage
+record and its acknowledge are approved (CHK-016, R-NEW-outagerecord), that the setting "Urgent" of MOB-046 is a
+setting of a check beside the Critical mark of CHK-025 and the back-off of NOT-017, that the repository has no widget
+target yet, that a widget can show on a locked phone, and that today the Metrics section folds its charts with one
+`<details>`. The options were A (all three as written), B (all three, with "Urgent" as the Critical mark of CHK-025
+and the names in a widget marked private; the recommendation of the session), C (MOB-048 now, MOB-046 and MOB-047
+later) and D (not now). His answer: "A". This decides OD-M12 and approves MOB-046, MOB-047 and MOB-048 as written. The
+setting "Urgent" is a setting of its own, beside the Critical mark of CHK-025, and an Urgent check sends its Down push
+again each 5 minutes until an acknowledge or an Up. On the Anima.ing relay MOB-070 still applies: the push holds fixed
+words and an opaque identifier, and the application reads the outage after it signs in. How a widget reads the hub is
+decided in task M7-4. The setting "Urgent" changes K1 under CON-001; the text of that change is written and reviewed
+with the task. Owner: M7-2 (MOB-046), M7-4 (MOB-047) and a new task row for MOB-048 and the setting "Urgent" (PLN-013).
