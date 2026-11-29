@@ -13,7 +13,9 @@
   import Icon from '$lib/icons/Icon.svelte';
   import type { SettingsCalls } from '../calls';
   import type { SettingsDraft } from '../draft.svelte';
+  import { daemonSetsPassword } from '$lib/devices/screen-sharing/setup';
   import ConnectionRow from './ConnectionRow.svelte';
+  import DaemonPassword from './DaemonPassword.svelte';
   import { isSetUp, summaryParts } from './connections';
   import FieldErrors from './FieldErrors.svelte';
   import SecretRow from './SecretRow.svelte';
@@ -34,6 +36,8 @@
   let sharingProblem = $state(false);
   let openingSharing = $state(false);
   const mac = $derived(device.os === 'MACOS');
+  /** LVS-001, LVS-006: the daemon of a Linux computer makes the VNC password, so there is nothing to type. */
+  const daemon = $derived(daemonSetsPassword(device));
   let root = $state<HTMLElement>();
   /** RA-020: the hub's warning on the saved VNC settings, as one sentence. */
   const warning = $derived(vncWarning(device.accessWarnings));
@@ -89,6 +93,14 @@
     <div class="fields">
       <TextCell {draft} key="vnc.port" label="Port" port />
       <TextCell {draft} key="vnc.username" label="User name" about="Optional. macOS Screen Sharing needs one." />
+      {#if daemon || device.vnc.credentialSource === 'DAEMON'}
+        <DaemonPassword
+          stored={device.vnc.credentialStored}
+          source={device.vnc.credentialSource}
+          onNewPassword={daemon ? calls.onNewVncPassword : undefined}
+          onRemove={calls.onClearVncCredential}
+        />
+      {:else}
       <SecretRow
         label="Password"
         id="device-vnc-password"
@@ -99,6 +111,7 @@
         onSave={(secret) => draft.saveSecret('vnc.password', { credential: saved.credential, remoteSecrets: { rdpPassword: '', vncPassword: secret.password } })}
         onRemove={calls.onClearVncCredential}
       />
+      {/if}
       <FieldErrors errors={draft.errorsIn('vnc')} />
     </div>
     {#if warning !== null}

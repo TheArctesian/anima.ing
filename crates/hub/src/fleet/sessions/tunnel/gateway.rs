@@ -7,6 +7,7 @@ use guac_protocol::Instruction;
 use super::decimal::decimal;
 use super::ending::Cause;
 use super::relay::{GatewayStep, MAX_STREAMS, Relay};
+use crate::fleet::sessions::Desktop;
 
 /// `GUAC_PROTOCOL_STATUS_CLIENT_UNAUTHORIZED` (1.5.5 `src/libguac/guacamole/protocol-types.h:135`).
 const CLIENT_UNAUTHORIZED: u32 = 0x0301;
@@ -66,7 +67,7 @@ impl Relay {
                 let status = error_status(&i);
                 GatewayStep::End {
                     send: Instruction::new("error", [ERROR_TEXT.to_owned(), status.to_string()]),
-                    cause: error_cause(status),
+                    cause: error_cause(status, self.policy.desktop),
                 }
             }
             // Internal instructions belong to the hub-client tunnel; guacd's could pass for the hub's (K4 Section 4).
@@ -155,9 +156,12 @@ fn error_status(i: &Instruction) -> u32 {
         .unwrap_or(SERVER_ERROR)
 }
 
-fn error_cause(status: u32) -> Cause {
-    match status {
-        CLIENT_UNAUTHORIZED | CLIENT_FORBIDDEN => Cause::AuthFailed,
+/// On VNC, anima-gateway sends `CLIENT_FORBIDDEN` only when the device offers no sign-in that
+/// uses the user name the hub sent (K8 Section 11, LVS-008).
+pub(super) const fn error_cause(status: u32, desktop: Desktop) -> Cause {
+    match (status, desktop) {
+        (CLIENT_FORBIDDEN, Desktop::Vnc) => Cause::VncUserNameNotUsed,
+        (CLIENT_UNAUTHORIZED | CLIENT_FORBIDDEN, _) => Cause::AuthFailed,
         _ => Cause::GatewayError,
     }
 }

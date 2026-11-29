@@ -1,3 +1,4 @@
+import type { OperatingSystem } from '$lib/hub/generated/graphql';
 import { flushSync, mount, unmount } from 'svelte';
 import type { HubResult } from '$lib/hub/hub';
 import type { ConnectionTestInput, EndedSession, RemoteProtocol, SessionDisplay, SessionsApi, SessionTicket, SessionTransfer } from '../../api';
@@ -92,7 +93,7 @@ export const remoteFlags = $state({ visible: true, focused: true });
 
 export const REMOTE_DEVICE = { id: 'device-1', name: 'desk' };
 
-export function showRemote(protocol: RemoteProtocol = 'RDP') {
+export function showRemote(protocol: RemoteProtocol = 'RDP', device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem } = REMOTE_DEVICE) {
   const { api, calls, answers } = remoteApi();
   const heard = { ended: [] as SessionEnding[], clients: [] as Client[], gone: 0 };
   const target = document.createElement('div');
@@ -100,7 +101,7 @@ export function showRemote(protocol: RemoteProtocol = 'RDP') {
   const component = mount(RemoteView, {
     target,
     props: {
-      device: REMOTE_DEVICE,
+      device,
       protocol,
       start: sessionStart(api, REMOTE_DEVICE.id, 'https://hub.anima.ing', FAKE_TUNNEL_SOCKET).remote(protocol),
       api,

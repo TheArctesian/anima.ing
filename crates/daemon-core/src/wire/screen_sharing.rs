@@ -87,3 +87,12 @@ fn read_password<'de, D: Deserializer<'de>>(input: D) -> Result<Option<VncPasswo
         .map(Some)
         .ok_or_else(|| D::Error::custom("not a VNC password"))
 }
+
+/// The `screenSharing` member of `Accepted`: a member of the wrong shape is `None`, so it never
+/// drops the rest of the answer, such as `keys` (K8 Section 11).
+pub(super) fn read_ask<'de, D: Deserializer<'de>>(
+    input: D,
+) -> Result<Option<ScreenSharingAsk>, D::Error> {
+    let member = serde_json::Value::deserialize(input)?;
+    Ok(serde_json::from_value(member).ok())
+}
