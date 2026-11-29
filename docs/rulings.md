@@ -1485,3 +1485,21 @@ only) and D (not now). His answer: "A". This decides OD-CMD1 and approves CMD-03
 written. The reasons of CMD-039 that need LNK-010 and LNK-012 come when OD-LNK2 approves those requirements, and the
 task of CMD-040 waits for LNK-028 (OD-LNK7). The source of CMD-039 for Firezone is corrected to the lines that hold its
 list. Owner: a new task row (PLN-013).
+
+## R-NEW-agentkeyreach — The operations and the devices of an agent key, and the hash of an approved tool, as written
+
+Operator, 2026-11-29, 10:34 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 3). He was asked OD-CMD2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-044 (an agent key lists
+the operations and the devices that it may use, and the hub enforces the list) and MCP-045 (a grant of a tool keeps a
+hash of the description and the input schema that the operator approved)? The session found that an API key has only
+the scope READ or WRITE and the "made for" USER or AGENT (`contracts/schema.graphql:61-113`), that the guard of the hub
+already limits each kind of token to a set of root fields (`Roots::Only` and `Roots::AllBut`,
+`crates/hub/src/fleet/access/guard.rs:226-233,315-322`), that the reach by devices touches each root that takes or
+returns a device, that MCP-045 does not say which state a changed tool has until the new approval while R-120 makes a
+tool with nothing saved `allow`, and that the tools of Anima.ing ship in the same release as the command line. The
+options were A (both as written; the recommendation of the row), B (MCP-044 only; the recommendation of the session),
+C (the operations of MCP-044 only) and D (not now). His answer: "A". This decides OD-CMD2 and approves MCP-044 and
+MCP-045 as written. The reach by devices covers each root that takes or returns a device, and the task tests each. The
+state of a changed tool until its new approval is written and reviewed with the task of MCP-045. The fields of a key
+change K1 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row
+(PLN-013).
