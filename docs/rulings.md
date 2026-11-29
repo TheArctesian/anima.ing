@@ -1196,3 +1196,21 @@ routing IDs; sealed text for a Code alert needs a ruling that changes M7-3. NOT-
 only. Not verified: that a Tauri 2 iOS project can carry a Notification Service Extension, and how the Android
 application keeps the key; task M7-2 checks both on a real phone before it fixes the body. Under PLN-007 this
 approves the requirement; task M7-2 builds it.
+
+## R-NEW-pushwithdraw — The hub takes back an alert that was answered on a different device, and a phone is present only while it is visible
+
+Operator, 2026-11-29, 00:52 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 4). He was asked OD-M22 of [mobile-plan.md](plans/mobile-plan.md): approve MOB-071 (when the item of a pushed
+alert closes, the hub sends a withdraw with the tag of the alert and a sequence for each tag, the phone removes the
+alert, and a later alert with an older sequence is dropped; if a real phone cannot remove an alert in the background,
+the alert is replaced under the same tag by fixed words) and MOB-072 (a phone counts as present for THR-092 only while
+the application is visible, and a touch or a typed key counts as activity)? The options were A (both, as the row, with
+a test on a real iPhone and a real Android phone inside task M7-2; the recommendation of the session), B (MOB-072 now
+and MOB-071 after the test), C (MOB-072 only, with no withdraw) and D (not now). The session said that a tap already
+reads the current state from the hub (MOB-070) and that answers are given only in the application (M7-3), so a stale
+alert misleads but cannot carry an answer that is gone. His answer: "A". This decides OD-M22 and approves MOB-071 and
+MOB-072 as written. Before M7-2 fixes the body, its test decides between a withdraw in the background and the
+replacement under the same tag. Not verified: whether iOS delivers a background push that removes a shown alert
+(Sheprd `docs/ios-app-plan.md@405c682:726-734` sends one; Agent of Empires sends none to the web push of Apple). Paseo
+issue 2622, the fault that MOB-072 prevents, was not checked again on 2026-11-29. Under PLN-007 this approves the
+requirements; task M7-2 builds them.
