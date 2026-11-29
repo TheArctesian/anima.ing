@@ -1589,3 +1589,28 @@ CMD-044 as changed. `anima device watch --device <device> --until up --timeout <
 Up, with the codes 1 to 7 of CMD-021 for what they mean, and with 124 at the timeout. `anima ssh` keeps the wait of
 the hub after a wake and gets no `--wait`; after a restart with no Wake-on-LAN, the wait runs first and then `anima
 ssh`. No MCP tool waits. Neither changes K1. Owner: a new task row (PLN-013).
+
+## R-NEW-mcpsignin — An MCP server that explains a missing or refused sign-in, and loads its tools after it
+
+Operator, 2026-11-29, 10:56 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 9). He was asked OD-CMD9 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-058 (when `anima mcp`
+starts with no sign-in, it serves one tool that returns only a text: why the other tools are missing, and the command
+that signs in)? The session found that `anima mcp` with no token exits with code 4 before any MCP output
+(`crates/anima-cli/src/mcp.rs:91`, `crates/anima-cli/src/failure.rs:137`), that a token the hub refuses at the start
+fails the `me` check and exits in the same way (`crates/anima-cli/src/mcp.rs:92`), that a refusal during a session is
+already a tool error that says to sign in again and restart (`crates/anima-cli/src/mcp/outcome.rs:111-112`), that the
+`rockdesk-mcp` launcher of the source is MIT and not proprietary (rockdesk-io/rockdesk-skill@fe29fb3), that it serves a
+"why the tools are missing" tool, gives the same text in `instructions`, declares `tools.listChanged` and sends
+`notifications/tools/list_changed` once the real tools exist (`mcp/npm/bin/rockdesk-mcp.js:197-227, 275, 285-293`),
+and that `anima mcp` declares the tools capability without `listChanged`
+(`crates/anima-cli/src/mcp/server.rs:182`). Which MCP clients load the tools again on that notice was not verified.
+The options were A (MCP-058 as written; the recommendation of the row), B (also a token the hub refuses at the start,
+the same text in `instructions`, and the real tools loaded after the sign-in with no restart; the recommendation of
+the session), C (no tool, the reason in `instructions` only) and D (not now). His answer: "B". This decides OD-CMD9
+and approves MCP-058 as changed. When `anima mcp` starts with no token, or with a token that the hub refuses at `me`,
+it serves one tool that returns only a text (why the other tools are missing, and `anima auth login`) and gives the
+same text in `instructions`. It declares `tools.listChanged`. Each call of that tool reads the sign-in again; once `me`
+passes, the server selects the real tools as at a start (MCP-003, MCP-024) and sends
+`notifications/tools/list_changed`. With `ANIMA_TOKEN` set, the text says to set a new one and restart. No tool signs
+in or takes a secret, so MCP-005 and MCP-006 hold. The source of MCP-058 is corrected: the launcher is MIT and its
+pattern can be ported with the notice; its installer is not taken. Owner: a new task row (PLN-013).
