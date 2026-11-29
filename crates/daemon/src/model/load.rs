@@ -7,7 +7,9 @@
 
 pub mod files;
 mod kept;
+pub mod measure;
 mod orders;
+pub mod probe;
 pub mod router;
 mod steps;
 mod tick;
