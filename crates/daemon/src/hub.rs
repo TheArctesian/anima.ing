@@ -35,7 +35,7 @@ use std::time::Duration;
 use bytes::Bytes;
 use daemon_core::wire::{
     Batch, DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, FetchedKey, KeyFetch, PushAccepted,
-    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt,
+    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt, VncReport,
 };
 use reqwest::{Client, Url, redirect};
 use zeroize::Zeroizing;
@@ -230,6 +230,18 @@ impl HubClient {
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
+    }
+
+    /// `POST /daemon/v1/screen-sharing/vnc` (K8 Section 11): `204` when the hub took the report.
+    pub async fn report_vnc(&self, token: &DaemonToken, report: &VncReport) -> Answer<()> {
+        let call = Call {
+            route: "daemon/v1/screen-sharing/vnc",
+            bearer: Some(token),
+            body: json(report),
+            response_limit: body::LIMIT,
+            ok: &[204],
+        };
+        self.post(call, |_, _| Some(())).await
     }
 
     /// `POST /daemon/v1/renew` with the current token (K8 Section 5).
