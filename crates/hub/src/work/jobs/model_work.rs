@@ -27,6 +27,16 @@ pub type ModelPolicy = for<'a> fn(
     Box<dyn Future<Output = Result<Option<ModelBudget>, Error>> + Send + 'a>,
 >;
 
+/// Keeps, after a report of a machine is written, what the hub reads of its body beyond the work route: the runtime
+/// of each model server of a `model_report` (K11 Section 8, RTC-007).
+pub type ReportNote =
+    for<'a> fn(
+        &'a mut PgConnection,
+        DeviceId,
+        &'a serde_json::Value,
+        DateTime<Utc>,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), Error>> + Send + 'a>>;
+
 #[derive(Clone, Copy)]
 pub(super) enum Admission {
     None,

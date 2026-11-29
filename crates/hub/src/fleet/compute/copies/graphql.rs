@@ -5,6 +5,7 @@
 
 mod load;
 mod types;
+mod validation;
 
 use std::collections::HashMap;
 
@@ -13,6 +14,7 @@ use serde_json::json;
 
 pub use load::ModelLoad;
 pub use types::{FoundModelView, FoundTool, HostPlace, HostPlaceKind, ModelCopyView, PullProgress};
+pub use validation::{ModelCombination, ValidationMutation, ValidationQuery};
 
 use super::{Copy, Error, Listed};
 use crate::{
@@ -54,6 +56,17 @@ fn to_graphql(error: Error) -> GraphQlError {
                 "The machine does not have this copy now ({}).",
                 types::state_words(state)
             ),
+        )]),
+        Error::NotValidatable(state) => invalid(&[FieldError::new(
+            "id",
+            format!(
+                "Only a downloaded or validated copy can be validated; this one is {}.",
+                types::state_words(state)
+            ),
+        )]),
+        Error::NotLoaded => invalid(&[FieldError::new(
+            "id",
+            "No server of the machine holds this copy ready. Load the copy first, then validate it.",
         )]),
         Error::Jobs(jobs::Error::NoFit(reason)) => invalid(&[FieldError::new("deviceId", reason)]),
         other => internal(other),

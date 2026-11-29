@@ -1977,6 +1977,27 @@ type ModelLoad {
   readAt: DateTime!
 }
 
+"A variant on the hardware of one machine with the runtime that validated it, or that validates it now (RTC-007, CMP-006)."
+type ModelCombination {
+  "The copy of the variant on the machine."
+  copyId: ID!
+  "The address of the variant, name:tag."
+  variant: String!
+  model: String!
+  deviceId: ID!
+  deviceName: String!
+  "The runtime of the server that validated the copy: llama_server, mlx_lm or vllm; null when the hub did not know it."
+  runtime: String
+  "The version of that runtime; null when the machine has more than one installed release of it."
+  version: String
+  "metal, cuda, rocm, vulkan or cpu; null when the hub does not know it."
+  backend: String
+  "VALIDATING, VALIDATED, or DOWNLOADED after a failure or a change of the runtime (K11 Section 11)."
+  state: ModelCopyState!
+  "When the machine reported the correct answer; null until then and after a failure."
+  validatedAt: DateTime
+}
+
 "What a copy keeps on its machine (K11 Section 11.1)."
 input ModelKeepInput {
   "A pinned copy stays loaded, and comes back when other work took its memory (FIT-023)."
@@ -4573,6 +4594,9 @@ type Query {
   # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22).
   "Each model that a machine found where a different program keeps it (Ollama, LM Studio, the Hugging Face cache, a folder of the owner), from its last model report, with no copy that uses it (PULL-012), in the order of the machine and the name. Open to a read key."
   foundModels: [FoundModel!]!
+  # The validated combinations of a variant, a runtime and a machine (RTC-007, CMP-006; compute plan task L1-8).
+  "Each combination of a variant, a runtime and a machine that a validation was asked for, with its state (RTC-007), in the order of the machine, the model and the tag. A copy validated on a runtime version or backend that its server no longer runs is DOWNLOADED. Open to a read key."
+  modelCombinations: [ModelCombination!]!
   # The fit of the model variants on the machines (FIT-001 to FIT-005; compute plan task L1-20).
   "The fit of each variant of model (a name:tag gives one variant) on each machine that sent its hardware values, with the memory share of its device policy, in the order of the machine name and the variants. NOT_FOUND for an unknown model; VALIDATION for an unknown tag, a bad deviceId or a context of less than one token. Open to a read key."
   modelFits(model: String!, filter: ModelFitFilter): [ModelFit!]!
@@ -4846,6 +4870,9 @@ type Mutation {
   removeModelCopy(id: ID!): ModelCopy
   "Keeps the copy loaded on its machine for keep.idleSeconds after its last use, and pins it or ends its pin (FIT-022, FIT-023; K11 Section 11.1). Gives the job of the machine (a model_keep). VALIDATION on idleSeconds out of 60 to 86400, or on id for a copy that its machine does not have now. NOT_FOUND for an unknown copy."
   keepModelCopy(id: ID!, keep: ModelKeepInput!): ID!
+  # The validation of a copy (CMP-006, PULL-011; compute plan task L1-8). An API key or an agent may ask, with its actor (R-326).
+  "Validates the copy on the server of its machine that holds it ready: a model_measure with a fixed request of the machine (PULL-011, CMP-006). The copy is VALIDATING until the machine reports, then VALIDATED, or DOWNLOADED with the cause (probe_failed, start_failed). VALIDATION on id for a copy that is not downloaded or validated, or that no server of its machine holds ready (load the copy first). NOT_FOUND for an unknown copy."
+  validateModelCopy(id: ID!): ModelCopy!
   # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22). An API key or an agent may ask, with its actor (R-326).
   "Asks the machine for its model state, so that its found models are read again (PULL-012). Gives the job; foundModels lists the models when it is done. NOT_FOUND for an unknown device; VALIDATION on deviceId for a machine that can never run it."
   findModels(deviceId: ID!): ID!
