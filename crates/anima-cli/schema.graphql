@@ -4523,6 +4523,8 @@ type Query {
   operationalKeys: [OperationalKey!]!
   "Null when no operational key that is not removed has this name."
   operationalKey(name: String!): OperationalKey
+  "The active version of the model key (model-request Section 3.1). Null when the hub has not made it yet. No value."
+  modelKey: ModelKey
 }
 
 type Mutation {
@@ -4858,6 +4860,12 @@ type Mutation {
   grantOperationalKey(name: String!, device: ID!, workload: String!): OperationalKey!
   "Ends a grant; the daemon drops the key at its next report. NOT_FOUND when there is no such grant. Login or browser token only (D-23, R-147)."
   ungrantOperationalKey(name: String!, device: ID!, workload: String!): OperationalKey!
+  "Gives the value of the model key, and makes the first one when there is none. One audit entry, with no value. Login or browser token only, never an AI agent (D-23, model-request Section 3.1)."
+  revealModelKey: ModelKeyValue!
+  "Makes a new value with the next version number; the old version works for one more hour (previousEndsAt). Login or browser token only (D-23, model-request Section 3.1)."
+  rotateModelKey: ModelKey!
+  "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
+  revokeModelKey: ModelKey!
 
   # The catalogue (HOST-047, R-234; task H38)
   "Asks for the install of an entry of the catalogue on a device. The answer is a refusal with a fixed reason until task H6 exists (INSTALL_NOT_BUILT); an entry with the mark ENGINE_SOCKET is never installed (R-247). Before that reason: a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50). No machine is reached, nothing is kept and no audit entry is written. VALIDATION for a deviceId that is not an ID of a device. Open to a write API key and an AI agent (R-234)."
@@ -5188,4 +5196,20 @@ type WorkJobDetail {
   job: WorkJob!
   "Untrusted text. Up to 65536 UTF-8 bytes from the end of the redacted job log."
   log: String!
+}
+
+# The model key (model-request Section 3.1, task L1-9, R-NEW-modelkeyoverlap). The hub makes each value.
+
+"The active version of the model key. No field holds its value."
+type ModelKey {
+  version: Int!
+  createdAt: DateTime!
+  "When the version before this one stops working: one hour after a rotation. Null after a revoke or for the first version."
+  previousEndsAt: DateTime
+}
+
+"The one answer that holds the value of the model key: `anima-mk-` and 43 characters of base64url."
+type ModelKeyValue {
+  version: Int!
+  value: String!
 }

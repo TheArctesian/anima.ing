@@ -1,5 +1,5 @@
 //! The only SQL for the operational key tables (CQ-032; K-E5 Section 2). The sealed column is
-//! written once and read only by [`fetchable`]; no other statement selects it (LOG-007).
+//! written once and read only by [`fetchable`] and [`active_sealed`]; no other statement selects it (LOG-007).
 
 pub(super) mod consumers;
 pub(super) mod reads;
@@ -207,6 +207,27 @@ pub(super) async fn fetchable(
     .bind(device)
     .bind(name)
     .bind(now)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(|(key, version, number, sealed)| Fetchable {
+        key,
+        version,
+        number,
+        sealed,
+    }))
+}
+
+/// The active version of the key `name` for the operator, with no consumer (the model key).
+pub(super) async fn active_sealed(
+    conn: &mut PgConnection,
+    name: &str,
+) -> Result<Option<Fetchable>, sqlx::Error> {
+    let row: Option<(OperationalKeyId, OperationalKeyVersionId, i32, Vec<u8>)> = sqlx::query_as(
+        "SELECT k.id, v.id, v.number, v.sealed FROM credentials.operational_keys k \
+         JOIN credentials.operational_key_versions v ON v.key_id = k.id AND v.state = 'active' \
+         WHERE k.name = $1 AND k.removed_at IS NULL FOR SHARE OF k",
+    )
+    .bind(name)
     .fetch_optional(conn)
     .await?;
     Ok(row.map(|(key, version, number, sealed)| Fetchable {

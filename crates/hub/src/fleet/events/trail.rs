@@ -34,6 +34,7 @@ pub struct TrailEntry {
 }
 
 /// Who did it, from where and when; the same `now` stamps the store write and both entries.
+#[derive(Clone)]
 pub struct Trail<'a> {
     bus: &'a Bus,
     operator: Operator,

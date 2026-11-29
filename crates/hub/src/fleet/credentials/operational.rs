@@ -22,7 +22,7 @@ use sqlx::{PgConnection, PgPool};
 
 pub use model::{Consumer, Due, Ending, Grant, Metadata, OperationalKey, Version, VersionState};
 pub use removed_device::forget_device;
-pub use retrieval::{current_for, fetch, record_held};
+pub use retrieval::{Opened, active_value, current_for, fetch, record_held};
 pub use rules::{NAME_RULE, Problem, WORKLOAD_RULE};
 
 use super::{Secret, Vault};

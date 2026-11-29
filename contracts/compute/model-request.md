@@ -139,7 +139,7 @@ This file holds no secret, no token, no key and no example value of a secret.
   rotation.
 - **`previousEndsAt`.** One hour after the end of the version before the active one when that version is
   `superseded`; null when it is `revoked` or when there is none. Each answer of the three mutations gives the new
-  version and `previousEndsAt`. Each mutation writes one audit entry with no value.
+  version and `previousEndsAt`. Each mutation writes its audit entries, with no value.
 - **The model address gets it.** It asks for the key with its credential (the key of Section 11) at its start and
   at each contact with the hub, at most 60 seconds apart. It holds the value in memory only (no file, no key store),
   and never writes it, logs it or sends it to a server.

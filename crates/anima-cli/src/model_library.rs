@@ -3,6 +3,8 @@
 pub mod add;
 pub mod alias;
 pub mod documents;
+pub mod held_key;
+pub mod key;
 pub mod list;
 pub mod show;
 pub mod source;
@@ -20,6 +22,9 @@ pub enum ModelCommand {
     Add(add::AddArgs),
     /// Point an alias, such as coder, at a model.
     Alias(alias::AliasArgs),
+    /// The model key of the model address (show, rotate, revoke).
+    #[command(subcommand)]
+    Key(key::KeyCommand),
     /// The approved organisations of the sources (list, add, mode).
     #[command(subcommand)]
     Source(source::SourceCommand),
@@ -36,6 +41,7 @@ impl ModelCommand {
             Self::Show(args) => args.run(invocation).await,
             Self::Add(args) => args.run(invocation).await,
             Self::Alias(args) => args.run(invocation).await,
+            Self::Key(command) => command.run(invocation).await,
             Self::Source(command) => command.run(invocation).await,
         }
     }
