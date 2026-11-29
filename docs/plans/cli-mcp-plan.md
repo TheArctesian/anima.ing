@@ -259,6 +259,9 @@ and interactive `anima code node login <device> <workspace> --generation <genera
 It shows transient Codex device challenges; `--provider claude` opens the Claude URL and reads a returned code with echo disabled. The reply uses the human-only `replyManagedCodeProviderLogin` mutation on the live session. Closing the command ends sign-in.
 There is no MCP tool: this opens an authentication session and returns a sign-in code
 (MCP-004, MCP-005). The Code app uses the same live flow and one-time reply. Real provider acceptance remains open.
+Pointer (2026-11-29): the managed Claude sign-in shows the caution and tooltip of THR-232 of
+[agent-threads.md](../proposals/agent-threads.md) Section 4.19 (proposed, not approved). The managed
+Codex device-code flow has an information tip and no symbol. The flow itself is unchanged.
 
 ## 7. MCP server
 
