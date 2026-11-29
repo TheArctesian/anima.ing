@@ -2766,7 +2766,7 @@ Where: `crates/daemon-core/src/model_work/files/`, commit 30d09f830 (branch `com
 
 The correction: The caller of the checks (`model_load`, task L1-8) must read at most 2 MiB of each file (`MAX_CONFIG_BYTES`) and take the length of `chat_template.jinja` from its metadata before it reads it.
 
-State: Open; owned by the `model_load` caller (L1-8). Found by a separate reviewer on 2026-11-22 in 30d09f830.
+State: Built on branch `compute/l1-8` (`crates/daemon/src/model/load/files.rs`, called before each `model_load`). Found by a separate reviewer on 2026-11-22 in 30d09f830.
 
 ### SF-374: Tests are missing for a duplicate key, a long `chat_template.jinja` through `check_copy` and a large real tokenizer configuration. Note
 
