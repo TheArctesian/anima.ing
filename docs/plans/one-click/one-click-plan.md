@@ -9,10 +9,10 @@ evidence: Its status: the operator accepted the direction and the spikes on 2026
 | Item | Value |
 | --- | --- |
 | Document | One-click install plan: Tailcat link, hub in the application, native remote display, stay awake, many hubs, shares and teams |
-| Version | 0.3 (operator rulings of 2026-11-14 folded in, Section 9) |
-| Date | 2026-11-14 |
+| Version | 0.4 (operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweep of 2026-11-28, Section 4.1.1) |
+| Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. |
+| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../../spec/design-spec.md) Sections 3, 4.1, 4.2, 7, 13; [vpn-plan.md](../vpn-plan.md); `docs/procedures/setup/vpn.md`; <https://github.com/tailscale/tailcat>; <https://github.com/No-Instructions/Relay> |
 
@@ -151,6 +151,62 @@ Proposed requirements (prefix `LNK`, free on `main`):
   Anima.ing relay, a relay of two nodes and a move in place of an error (HMD-075 to HMD-087,
   approved R-454). The new texts of LNK-007 are task HM-T43.
 - **LNK-008.** The invite, the keys and the pre-shared key must not be in logs or command lines (LOG-007).
+
+### 4.1.1 Proposed from the mesh VPN sweep (2026-11-28; not approved)
+
+The mesh VPN sweep of 2026-11-28 read 18 mesh VPN and network tools in their source (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`).
+Each status was checked against `origin/dev` at `9491da4dd`. Each requirement in this section is Not approved. A requirement that
+changes the link wire or the device record also changes the contract of the link, and that needs
+a ruling (CON-001). "Copy" means that the code can come in with its licence notice. "Port" means
+the same logic, written again in Go, Rust or Svelte. "Idea" means the design only. Nothing here is
+legal advice.
+
+Device lifecycle (OD-LNK2):
+
+- **LNK-010.** Not approved (OD-LNK2). The operator must be able to pause a permitted device and resume it. A pause must close the open streams of the device in the same write (LNK-004). The hub must keep the key, the address, the name and the history of a paused device. A resume must need no new invite. The operator can give a date when the pause ends. The hub must count the connection attempts of a paused device. Source: tonarino/innernet@fac1a65 `server/src/lib.rs:625-650` (MIT, port); openziti/ziti@10d219f `controller/model/identity_manager.go:650-698` (`DisabledUntil`; Apache-2.0, port). Today: the device record in `link/devices/list.go` has the key, the name, the address, the permitted time, the expiry and the next key only.
+- **LNK-011.** Not approved (OD-LNK2). Each link device row must show the last time that the device was seen, an Online or Offline mark and the time since it connected. The hub must compute the three from one online rule and one clock, the rule of HMD-047. The device list must have the filter All, Online and Offline. A paused device (LNK-010) shows Paused. Source: wg-easy/wg-easy@19abcf0 `src/shared/utils/time.ts:1-13` (one rule for the card, the filter and the metrics; AGPL-3.0-only, idea); GoodiesHQ/headscale-admin@8121555 `src/lib/cards/node/NodeLastSeen.svelte:12-30` (GPL-3.0, idea). Today: `ListedDevice` in `crates/hub/src/fleet/link/model.rs` has `seen`, but the GraphQL type `LinkDevice` does not give it.
+- **LNK-012.** Not approved (OD-LNK2). A link device must send the version of `anima-link`, the version of the link protocol, its OS and its architecture when it connects. The hub must keep them on the device row, with the first and the last connection. The hub must keep a minimum version for each OS. Below it, the hub must refuse each function that needs the newer version and say why (it fails closed). The hub must list the devices that are older than the minimum. Source: DefGuard/defguard@ba842b4 `crates/defguard_version/src/client.rs:1-48`, `crates/defguard_core/src/version.rs:12-110` (AGPL-3.0 outside `enterprise/`: port the design only, or the code stays AGPL-3.0); zerotier/ZeroTierOne@899352e `nonfree/controller/protobuf/member_status.proto:11-25` (source-available, non-commercial: idea only). Today: the hub device has the OS, the distribution and the daemon version; the link record has none of them.
+- **LNK-013.** Not approved (OD-LNK2). The hub must send an event for a link device key that expires in 30, 14, 7 and 1 days, only while the device did not renew it (LNK-005). The device row must show the expiry and the last renewal. Use the code of VPN-010 (`crates/hub/src/fleet/vpn/warnings.rs`). Source: tailscale/tailscale@1477913 `util/syspolicy/pkey/pkey.go:130` (one warning 24 hours before; BSD-3-Clause, idea).
+- **LNK-014.** Not approved (OD-LNK2). The operator must be able to renew a link device whose key expired less than 30 days ago (as VP-12 for the VPN). A device must be able to roll its key before the last 30 days. A computer that is set up again must be able to join again with the same record when the operator permits it. Source: openziti/ziti@10d219f `controller/model/authenticator_manager.go:658-700` (`ReEnroll`; Apache-2.0, port). Today: the renewal while the key is valid (LNK-005) and the re-enrolment of the daemon record by an install code (R-360) are built.
+
+Machines for a short time (OD-LNK3):
+
+- **LNK-015.** Not approved (OD-LNK3). An invite (LNK-003) and an install code (R-360) can give a lifetime: one job, a number of hours, or "remove after N hours not seen". At the end, the hub must remove the key from the permitted list, free the name and write an event. Each timer must hold the generation of the device record, so that an old timer cannot remove a new record. A code with a number of uses must also have an expiry, and both limits apply. Source: juanfont/headscale@00822e6 `hscontrol/db/node.go:334-480` (BSD-3-Clause, port). This is for the link only. R-055, BD-9 and VP-10 forbid reusable and ephemeral keys on the VPN, and this requirement does not change them.
+- **LNK-016.** Not approved (OD-LNK3). An invite and an install code can have a number of uses and tags that the operator selects, for example `role:ci`. The device row must show which invite, install code or API key admitted the device, by its fingerprint. Source: gravitl/netmaker@26c04fa `schema/api_key.go:16-47` (Apache-2.0 outside `pro/`, port); openziti/ziti@10d219f `controller/model/enrollment_mod_ca.go` (Apache-2.0, idea). Today: an invite works one time in 15 minutes (LNK-003), and the install code takes a name only.
+
+Diagnostics (OD-LNK4):
+
+- **LNK-017.** Not approved (OD-LNK4). After 30 s with no data on the presence stream, the device link must send a probe that the hub echoes. If no echo comes in 10 s, the device link must connect again. When the wall clock jumps (the computer slept), it must probe the hub first, and connect again only if the hub does not answer. Source: netbirdio/netbird@f9f6bc5 `shared/signal/client/grpc.go` and `shared/signal/client/watchdog_test.go` (BSD-3-Clause, copy); octelium/octelium@63e788c `client/octelium/commands/connect/suspend.go:28-90` (Apache-2.0, copy). Today: the hub stops showing Connected 45 s after the last "here" line (HM-T11), but the device does not read an echo.
+- **LNK-018.** Not approved (OD-LNK4). `anima link netcheck` and a line on the device page must say why a path is relayed: UDP is blocked, a hard NAT, UPnP, NAT-PMP or PCP, the latency to each relay, a captive portal. Source: tailscale/tailscale@1477913 `net/netcheck/netcheck.go:91-131` (BSD-3-Clause, copy). Today: the client shows direct or relayed (LNK-006), not the reason.
+- **LNK-019.** Not approved (OD-LNK4). The hub must read the bytes sent and received, the last handshake and the relay of each device from the Tailcat status that the link reads now. The device row must show the bytes of each device. `/metrics` must give the path, the latency and the bytes of each device, with labels that do not change often (INT-002). Source: tailscale/tailscale@1477913 `ipn/ipnstate/ipnstate.go:268-280` (BSD-3-Clause, copy). Today: the path and the latency are in `link/tunnel/path.go`; relayed traffic is measured for each pool host, not for each device.
+- **LNK-020.** Not approved (OD-LNK4). The device page must have remote diagnostics: a debug trace for one device that stops by itself after 10 minutes, a switch that forces the relayed path, and an export of the logs of the link as one file. No secret goes into the export (LOG-007, LNK-008). Source: firezone/firezone@eb27367 `rust/gui-client/src-frontend/components/DiagnosticsPage.tsx:22-95` (Apache-2.0, port); openziti/ziti@10d219f `ziti/cmd/edge/trace_identity.go:55-113` (Apache-2.0, idea).
+
+History and lists (OD-LNK5):
+
+- **LNK-021.** Not approved (OD-LNK5). The hub can keep a history of the link sessions of each device: the start, the end, the reason of the end, the endpoint, the bytes and each change of path. It keeps 30 days. On a team hub the owner must turn it on. Source: tailscale/tailscale@1477913 `types/netlogtype/netlogtype.go:17-31` (the record shape; BSD-3-Clause, port). The relay log of a paid hosted hub stays with HMD-084.
+- **LNK-022.** Not approved (OD-LNK5). The hub must write an event, with its actor, for each change of membership: a device waits, is admitted, is paused, is removed, renews its key, signs in for the first time. The operator must be able to send these events to a notification channel (design specification Section 6.8). The hub must keep a bounded list of the keys that it refused recently, with a count and the last time. Source: tailscale/tailscale@1477913 `net/connreject/connreject.go:68-87` (BSD-3-Clause, port; it counts refused packets, so a count of refused keys is new); zerotier/ztchooks@530ea93 `types.go:13-27` (the event kinds; idea).
+- **LNK-023.** Not approved (OD-LNK5). The link device list must have a search, filters for the state and the expiry, a sort, and pages that the server makes (25 rows, at most 100), in the client, in `anima link devices` and in GraphQL. A revoke of more than one device must be one change: if one key is not found, nothing changes. Source: wg-easy/wg-easy@19abcf0 `src/shared/contracts/client.ts:97-105`, `src/app/components/Clients/BulkActions.vue` (AGPL-3.0-only, idea).
+
+The client (OD-LNK6):
+
+- **LNK-024.** Not approved (OD-LNK6). The tray of the desktop application must show the state of the link: connecting, connected, relayed, sign in again, down. It must let the operator copy the address and the fingerprint, and give a menu of the devices with their state. Source: firezone/firezone@eb27367 `rust/gui-client/src-tauri/src/gui/system_tray.rs` (Tauri; Apache-2.0, copy). Do not copy the icons of other products. Today: the only tray is the stay-awake tray (AWK-004).
+- **LNK-025.** Not approved (OD-LNK6). The join page must show named steps that end on proof: the version, "Waiting for a second computer", then "X is online, reachable at <name>". A step that fails must show its message, a Copy action and a Retry action for that step. Source: firezone/firezone@eb27367 `elixir/lib/portal_web/live/getting_started.ex:336-400` (Elastic License 2.0: idea only). Today: four steps that fail with one fixed message after 60 s.
+
+Guards (OD-LNK7):
+
+- **LNK-026.** Not approved (OD-LNK7). The link must keep a machine identity beside the device key. When the state folder is copied to a different machine (for example a cloned virtual machine), the link must not start as that device, and the hub must show the copy. Source: yggdrasil-network/yggdrasil-go@2c7f050 `contrib/systemd/yggdrasil-default-config.service:1-14` (LGPL-3.0, idea). An invite works one time (LNK-003), so an image that was made before the join holds no key.
+- **LNK-027.** Not approved (OD-LNK7). The link must not advertise the addresses of Docker bridges and of other tunnels. Source: slackhq/nebula@12d7350 `allow_list.go:37-58` (MIT, port); zerotier/ZeroTierOne@899352e `service/OneService.cpp:4594-4650` (MPL-2.0, idea). Each agent host has the same address 172.17.0.1.
+- **LNK-028.** Not approved (OD-LNK7). The unit of the link must say that it is ready only when the hub answers (systemd `Type=notify`). The command `anima link wait` (CMD-040 of [cli-mcp-plan.md](../cli-mcp-plan.md)) reads the same signal. Source: tailscale/tailscale@1477913 `cmd/tailscale/cli/wait.go:23-75` (BSD-3-Clause, copy). Today: `link/unit/unit.go` writes `Type=simple`.
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-LNK1 | Does task T15 of [s1-link-tasks.md](s1-link-tasks.md) move the Tailcat pin from the pre-release of 2026-11-05 to the release v0.8.0 of 2026-11-22, with the `tailscale.com` line of `link/go.mod`? It changes the result of D-2 there. | Yes. `link/UPSTREAM.md` waits for this release, and it repairs a hang in `Close`. Read its changelog in T15 (tailscale/tailcat@b9491c1 `CHANGELOG.md`). |
+| OD-LNK2 | Do you approve the device lifecycle of the link, LNK-010 to LNK-014 (pause, last seen, client version, expiry events, renewal after expiry), with the change to the link contract (CON-001)? | Yes. Seven of the 18 tools can pause a device, and most show the last time seen. Today a lost laptop needs a revoke and a new join. Build LNK-011 first: the hub has `seen` already. |
+| OD-LNK3 | Do you approve LNK-015 and LNK-016 (a lifetime, uses and tags for invites and install codes) for the link only, with no change to R-055? | Yes. 14 of the 18 tools have machines for a short time. On the link, an agent or CI machine keeps a key for 180 days and leaves a dead row. |
+| OD-LNK4 | Do you approve the diagnostics LNK-017 to LNK-020 (stall check, netcheck, bytes for each device, remote diagnostics)? | Yes, in this order. A relayed path is the main complaint about reliability, and it uses paid relay bandwidth. |
+| OD-LNK5 | Do you approve LNK-021 (session history, turned on by the owner of a team hub), LNK-022 (membership events and refused keys) and LNK-023 (search, pages and one revoke for many devices)? | Yes. LNK-022 first: the notification channels exist. |
+| OD-LNK6 | Do you approve LNK-024 (the link in the tray) and LNK-025 (a join that ends on proof)? | Yes. |
+| OD-LNK7 | Do you approve LNK-026 (clone guard), LNK-027 (no Docker addresses) and LNK-028 (ready only when the hub answers)? | Yes. |
 
 ### 4.2 S2. Remote display without `guacd`
 

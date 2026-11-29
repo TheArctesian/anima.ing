@@ -11,10 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | VPN plan: status, key expiry, policy checks and enrolment |
-| Version | 0.4 (build decisions BD-1 to BD-17 folded in; [vpn-build.md](vpn-build.md) wins where they differ) |
-| Date | 2026-11-10 |
+| Version | 0.5 (build decisions BD-1 to BD-17 folded in; [vpn-build.md](vpn-build.md) wins where they differ; Section 5.5 proposes items of the sweep of 2026-11-28) |
+| Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Accepted by the operator, 2026-11-10 (Section 9) |
+| Status | The header of this document holds the state (PLN-020). History: Accepted by the operator, 2026-11-10 (Section 9). Version 0.5 (2026-11-28) adds Section 5.5: VPN-015 to VPN-023, tasks C1 to C3 and the open decisions OD-VPN1 to OD-VPN6, from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved. |
 | Base | Branch `phase-3` at `b4f7051d`. All paths in this plan are on that branch. |
 | Related | [design-spec.md](../spec/design-spec.md) Sections 4.1, 4.2, 6.7, 7, 13; `docs/procedures/setup/vpn.md` Sections 5, 6, 7, 8, 11, 13; `docs/proposals/in-app-enrolment.md`, `add-this-machine.md` |
 
@@ -442,6 +442,39 @@ The broker returns a pre-auth key once and never logs it. The hub redaction alre
 | B4 | `personal-key`, `router-key`, `register`, `outcome.ts`, enrolment modal, renewal. |
 | B5 | `approve-route`. |
 | B6 | `open-device`, `close-device` with add-this-machine (R-058, R-061 follow-up), if B0 accepts them. |
+
+### 5.5 Tier C: proposed from the mesh VPN sweep (2026-11-28; not approved)
+
+The mesh VPN sweep of 2026-11-28 read Headscale, Headplane, Headscale-Admin, Tailscale and 14 more
+tools in their source (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). Each status was checked against `origin/dev` at `9491da4dd`. This section is for the VPN (operator
+mode) only. The design specification defines VPN-001 to VPN-014; this section proposes VPN-015 to
+VPN-023. Each is Not approved. A new broker verb changes VP-7 and needs a ruling. A change on the
+VPS still needs the confirmation of VPS-005 (VP-4). Nothing here is legal advice.
+
+- **VPN-015.** Not approved (OD-VPN2). The contract harness (VPN-014) must run in CI for each pinned Headscale version, with the cases of the contract test of Headplane. Source: tale/headplane@4d97ffd `tests/integration/headscale/contract.test.ts` and `.github/workflows/build.yaml:54-94` (a matrix of versions; MIT, copy the case list). Today: `deploy/headscale/test/contract.sh` says "Not a gate", and no workflow runs it.
+- **VPN-016.** Not approved (OD-VPN3). The broker must have a read verb `version` that returns the live version of Headscale (`/version`). The hub must show a warning when it is not the pinned version (`deploy/headscale/src/version.ts`). Source: tale/headplane@4d97ffd `app/server/headscale/api/server-version.ts:16-80` (MIT, copy).
+- **VPN-017.** Not approved (OD-VPN3). The device row must show the Tailscale version of each node against the tested client and the minimum of Headscale (v1.80; v1.84 in 0.30). It needs the device API of Headscale 0.30 (`clientVersion`) or a report of the daemon. Source: juanfont/headscale@00822e6 `hscontrol/capver/capver.go:40-66`, `hscontrol/api/v2/devices.go:50-51` (BSD-3-Clause, port). Today a client that Headscale refuses shows as a device that is offline.
+- **VPN-018.** Not approved (OD-VPN4). The operator must be able to remove a node, expire its key now and rename it in the application. Each action must say its result in one line. An enrolment key that a dialog made must expire when the dialog closes with no join. Source: tale/headplane@4d97ffd `app/routes/machines/dialogs/delete.tsx`, `expire.tsx`, `rename.tsx` (MIT, copy). Today: the broker has six verbs, a removal is `hsctl nodes delete` over SSH (VPS-005), and `renew` already runs `nodes expire` with a date.
+- **VPN-019.** Not approved (OD-VPN5). The policy validator must check that each `device-*` host in `policy.hujson` is the address of a node. It must warn when a computer joined again with a new address, and it must make a policy file with the old hosts removed, for the operator to apply. Source: the design of Anima, from GoodiesHQ/headscale-admin issue 95 (idea). Each old host is still a grant, and a later node can get its address.
+- **VPN-020.** Not approved (OD-VPN3). The client must show the policy, read only: each grant as a row (source, destination, ports), the HuJSON lint with line and column, and the device and port pairs that a proposed policy changes against the live one. The broker needs a read verb for the policy. Source: tale/headplane@4d97ffd `app/utils/acl-policy.ts:99-227` (MIT, copy; CodeMirror is MIT); netbirdio/netbird@f9f6bc5 `management/server/affectedpeers/resolver.go` (the pairs that change; BSD-3-Clause, port). The policy changes only on the VPS (VPS-005).
+- **VPN-021.** Not approved (OD-VPN5). Each fault of Headscale must have its own message: Headscale did not answer, Headscale refused (with its status and its message), or a named key problem. "Register computer" must accept the full registration address and take the key from it. Source: tale/headplane@4d97ffd `app/server/headscale/api/error-client.ts:77-101`, `app/utils/register-key.ts:1-40` (MIT, copy). Today each Headscale fault is one "headscale failed".
+- **VPN-022.** Not approved (OD-VPN5). The hub must pin each VPN address to its node key. When the key of an address changes and the broker did not make the change, the hub must write an event. Source: tonarino/innernet@fac1a65 `client-core/src/data_store.rs:82-129` (MIT, port). It is a partial guard while the VPS also holds the vault of the hub (OD-9 and OD-10 of the design specification).
+- **VPN-023.** Not approved (OD-VPN5). On Linux, the listener of the hub on the VPN must bind to the VPN interface (`SO_BINDTODEVICE`). Tests must show that a packet with a spoofed source and the headers `Forwarded` and `X-Real-IP` are refused. Source: tonarino/innernet@fac1a65 `server/src/lib.rs:559-585` and `673-735` (MIT, port). NET-002 trusts the source address.
+
+| Task | Work | Requirements | State |
+| --- | --- | --- | --- |
+| C1 | Headscale 0.29.8 and the test client v1.104.7 in `deploy/headscale/src/version.ts`, with the digest and the fixtures (A5). Then a list of what Headscale 0.30 breaks in this configuration: 10 removed keys of `config.yaml`, ACME by CertMagic, the new JSON of the command line, the new name of `check policy`, and `headscale check all` before a restart. Source: juanfont/headscale@00822e6 `CHANGELOG.md:557-563` (PR 3724) and `hscontrol/config/keys.go:152-210` (BSD-3-Clause). | VPN-014 | Not started. It waits for OD-VPN1. |
+| C2 | Test the policy evaluator of Anima (`deploy/headscale/src/tailnet.ts`) against the 339 grant captures and the 72 policy-test captures of Headscale. Copy the data with its notice. Source: juanfont/headscale@00822e6 `hscontrol/policy/v2/testdata/grant_results/` and `policytest_results/` (BSD-3-Clause, copy). | VPN-012 | Not started |
+| C3 | The work of VPN-015 to VPN-023, one task for each, after their rulings. | VPN-015 to VPN-023 | Not started. It waits for OD-VPN2 to OD-VPN5. |
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-VPN1 | Does task C1 move Headscale from 0.29.7 to 0.29.8, and the test client from v1.104.4 to v1.104.7, now? | Yes. The changelog of Headscale says that a client v1.106 can fail to reach older peers on 0.29.7 (not tested here). Clients update themselves. |
+| OD-VPN2 | Do you approve VPN-015 (the contract harness as a CI job for each pinned version)? | Yes. Without it, a person checks each upgrade by hand. |
+| OD-VPN3 | Do you approve VPN-016 (live version), VPN-017 (client version of each node) and VPN-020 (policy view), with the two read verbs `version` and the policy read in VP-7? | Yes. They read only. Do VPN-017 after the move to 0.30. |
+| OD-VPN4 | Do you approve VPN-018 (remove, expire now and rename a node in the application), with three new broker verbs in VP-7 and the confirmation of VP-4 for each? | Yes. Today these need SSH to the VPS. |
+| OD-VPN5 | Do you approve VPN-019, VPN-021, VPN-022 and VPN-023 (policy hygiene, Headscale errors, address pinning, the listener on the VPN interface)? | Yes. |
+| OD-VPN6 | Do you want a new ruling that lets the broker make single-use keys that expire, for machines that join the VPN for a short time? R-055, BD-9 and VP-10 forbid reusable and ephemeral keys today. | No, not now. Build LNK-015 on the link first ([one-click-plan.md](one-click/one-click-plan.md)). Headscale keeps the ephemeral flag of a node after its key is deleted. |
 
 ## 6. Full folders and large files to avoid
 

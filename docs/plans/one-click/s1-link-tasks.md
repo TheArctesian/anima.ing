@@ -1,7 +1,7 @@
 ---
 kind: Task breakdown: the link (`anima-link`)
 state: In progress
-evidence: T1 to T13 have commits on `main` (merge `f367f819`). T14, the live checks with a second Mac, waits for the operator. Its parent plan is [one-click-plan.md](one-click-plan.md).
+evidence: T1 to T13 have commits on `main` (merge `f367f819`). T14, the live checks with a second Mac, waits for the operator. T15 and T16 (2026-11-28, from the mesh VPN sweep) are not started; T15 waits for OD-LNK1. Its parent plan is [one-click-plan.md](one-click-plan.md).
 ---
 
 # S1 task breakdown: the link (`anima-link`)
@@ -160,9 +160,11 @@ Each task is one or more commits with its tests and gates, and cites its require
 | T12 | Domain name (LNK-007), and the device key for the hub (D-7) | Two small parts, each only if its decision says yes: the TXT lookup (the resolver is a parameter); the PROXY v2 header. | The device finds the hub by a name from a fake resolver, and a key that is not permitted is still refused. A fake hub reads the header and gets the same key that the tunnel authenticated; with the option off, no byte is added. | reviewer, security |
 | T13 | Build and documents | Release builds for macOS and Linux (arm64, x86_64) with Tailcat's build tags. `docs/procedures/setup`: how to run a hub link and a device link by hand, the relay limits of D-3, the warning of D-6. | Each binary is under a stated size (the spike: 15 to 17 MB). A person can follow the document from nothing to a request through the link. | reviewer |
 | T14 | Live checks | With the operator and a second Mac: the steps of spike report Section 7 with the real program. Sets the keepalive numbers (D-4). | A short report: the direct rate for each network pair, the first-connection times, relayed Screen Sharing usable or not, the firewall prompt. | Operator |
+| T15 | Tailcat v0.8.0 | Move the pin of `link/go.mod` from `v0.7.1-0.20261105151022-e00cdde6ff78` to v0.8.0, and the `tailscale.com` line with it. Read the changelog (tailscale/tailcat@b9491c1 `CHANGELOG.md`; BSD-3-Clause). Change `link/UPSTREAM.md`. Not started: it waits for OD-LNK1 of [one-click-plan.md](one-click-plan.md). | The pinning tests and the link gates pass at v0.8.0. | reviewer |
+| T16 | Tests from the mesh VPN sweep (2026-11-28) | Tests only, no new function. Not started. (1) One invite that two devices redeem at the same time admits exactly one device (LNK-003), and each device stream has its own write lock on the presence book. (2) Seeded fault sequences (roam, hub restart, relay restart, revoke, renew), checked against a model, with a small TCP fault proxy (up, down, blackhole, latency) for the device-to-hub tests. (3) A secret canary through each control verb, each hub read of the link and each link event, not only the process log (LOG-007, LNK-008). Sources: tonarino/innernet@fac1a65 `server/src/db/peer.rs:200-220` (MIT, idea); fatedier/frp@a2c975e `pkg/msg/handler.go:114-170` (Apache-2.0, idea); firezone/firezone@eb27367 `rust/tests/simulation/` (Apache-2.0, idea); tale/headplane@4d97ffd `tests/integration/agent/fault-proxy.ts:1-75` (MIT, copy); openziti/ziti issues 4777, 4814, 4817 and 4833 (secrets in reads and events). | The three tests run in `bun run gates`. | Security |
 
 Order: T1, T2, T3, T4, then T5 to T7, then T8 to T12 in any order, then T13. T14 when the second
-Mac is available; it does not block T1 to T13.
+Mac is available; it does not block T1 to T13. T15 and T16 do not block a different task.
 
 Not in these tasks: any hub, client, Tauri or `anima` change; the invite screen; UDP through the
 link; more than one hub for one device process (S13 starts one device link for each hub).
@@ -240,6 +242,8 @@ second Mac to see the prompt for a new program.
 | T12 | Domain name; device key for the hub | Built | Both off by default. |
 | T13 | Build and documents | Built | `link/build.sh` (four programs, 15.1 to 16.7 MB; the limit is 20 MB). `docs/procedures/setup/link.md`. |
 | T14 | Live checks | **Not done** | Needs the operator and a second Mac. |
+| T15 | Tailcat v0.8.0 | Not started | Waits for OD-LNK1. |
+| T16 | Tests from the mesh VPN sweep | Not started | — |
 
 Open items for the operator:
 
