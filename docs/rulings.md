@@ -1253,3 +1253,19 @@ written and CHK-020 as reworded. A check of a private, loopback or link-local ad
 keep the written rule: while the hub has no network, a missed push does not make one Down. How the hub sorts a target
 that is given by a name is left to the task. The kind Flapping changes K1 under CON-001, and it gets a priority
 (NOT-011, R-NEW-phonenotify). Owner: a new task row (PLN-013).
+
+## R-NEW-outagerecord — An outage record with an acknowledge, as written
+
+Operator, 2026-11-29, 01:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 3). He was asked OD-30 of the [design specification](spec/design-spec.md): approve CHK-016 (the hub opens an
+outage when a check goes Down and closes it when the check goes Up; the operator can acknowledge an open outage, which
+stops the resends, and add a note; the Checks tab shows 90 days of outages; the hub never publishes one)? The session
+found three points that the text does not settle: the list of sent notifications has no column for the check or the
+outage (`crates/hub/migrations/0850_notifications_schema.sql:120-128`); no retention rule covers outages; and the text
+does not say whether an AI agent may acknowledge, which stops the resends. The options were A (as written, with the
+three points left to the task), B (three additions, with only a person able to acknowledge; the recommendation of the
+session), C (two additions, and an agent may also acknowledge) and D (not now). His answer: "A". This decides OD-30
+and approves CHK-016 as written. The three points are left to the task that builds it; this ruling does not decide
+them. The source note of CHK-016 now also names the line of Pulse that keeps the user and the time of an acknowledge
+(`internal/alerts/manager.go:235-240`); the requirement does not change. An outage, an acknowledge and a note change K1
+under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
