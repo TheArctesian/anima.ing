@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import Sync from './Sync.fixture.svelte';
+import Sync from './SyncFixture.svelte';
 import { signOutCommandLine } from './sign-in';
 
 const desktop = vi.hoisted(() => ({
