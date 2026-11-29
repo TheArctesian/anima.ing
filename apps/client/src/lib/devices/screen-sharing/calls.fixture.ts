@@ -8,9 +8,12 @@ import type { ScreenSharingCalls, SetupDevice } from './setup';
 export const MAC: ThisMachine = { name: 'studio', user: 'ada', os: 'MACOS', vpnAddress: '100.64.0.5', sshListening: false };
 
 /** A device whose host is this computer's VPN address (R-060). */
-export const STUDIO: SetupDevice = { id: 'd1', name: 'Studio', host: '100.64.0.5', os: 'MACOS', vnc: { enabled: false } };
+export const STUDIO: SetupDevice = { id: 'd1', name: 'Studio', host: '100.64.0.5', os: 'MACOS', metricsSource: 'NONE', vnc: { enabled: false } };
 
-export const NAS: SetupDevice = { id: 'd2', name: 'Nas', host: '100.64.0.9', os: 'LINUX', vnc: { enabled: false } };
+export const NAS: SetupDevice = { id: 'd2', name: 'Nas', host: '100.64.0.9', os: 'LINUX', metricsSource: 'SSH', vnc: { enabled: false } };
+
+/** A Linux device with an enrolled daemon, which sets the VNC password (LVS-001). */
+export const DESK: SetupDevice = { id: 'd3', name: 'Desk', host: '100.64.0.7', os: 'LINUX', metricsSource: 'DAEMON', vnc: { enabled: false, username: 'okita' } };
 
 export const UPDATED = { id: 'd1', name: 'Studio' } as DeviceDetail;
 
@@ -45,6 +48,9 @@ export function fakeCalls() {
   const calls = {
     test: vi.fn<ScreenSharingCalls['test']>(() => Promise.resolve(answer(false))),
     update: vi.fn<ScreenSharingCalls['update']>(() => Promise.resolve({ ok: true, value: UPDATED })),
+    setUp: vi.fn<ScreenSharingCalls['setUp']>(() => Promise.resolve({ ok: true, value: { state: 'PENDING', message: null } })),
+    setupOf: vi.fn<ScreenSharingCalls['setupOf']>(() => Promise.resolve({ ok: true, value: { state: 'SET', message: null } })),
+    device: vi.fn<ScreenSharingCalls['device']>(() => Promise.resolve({ ok: true, value: UPDATED })),
     thisMachine: vi.fn<ScreenSharingCalls['thisMachine']>(() => Promise.resolve(MAC)),
     sharingAvailable: vi.fn<ScreenSharingCalls['sharingAvailable']>(() => true),
     openSharing: vi.fn<ScreenSharingCalls['openSharing']>(() => Promise.resolve()),
