@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Approved by R-NEW-lvs (operator, 2026-11-28): LVS-001 to LVS-010 and tasks LVS-T1 to LVS-T5; LVS-D1 and LVS-D2 decided. No task is built. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed.
+evidence: Approved by R-475 (operator, 2026-11-28): LVS-001 to LVS-010 and tasks LVS-T1 to LVS-T5; LVS-D1 and LVS-D2 decided. No task is built. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed.
 ---
 
 # Plan: screen sharing on Linux with no credential to type
@@ -11,7 +11,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 From: a support session of 2026-11-28 on pop-os (Pop!_OS 24.04, COSMIC, krfb 23.08 through the
 RemoteDesktop portal, reached through the link).
 Version: 1. Date: 2026-11-28.
-Status: the header of this document holds the state (PLN-020). History: Draft (2026-11-28); Approved by R-NEW-lvs (2026-11-28).
+Status: the header of this document holds the state (PLN-020). History: Draft (2026-11-28); Approved by R-475 (2026-11-28).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.16 (one-click install). It touches the
 one-click remote display ([one-click-plan.md](one-click/one-click-plan.md),
 [s2-vnc-tasks.md](one-click/s2-vnc-tasks.md)), the link ports of the hosted mode
@@ -93,12 +93,12 @@ enough for that, and it never is the operator's login password.
 
 | ID | Question | Decision |
 | --- | --- | --- |
-| LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Decided (R-NEW-lvs): Anima carries the patched plugin for a krfb with no restore token; krfb 24.02 or later uses its own. |
-| LVS-D2 | Which servers in the first release? | Decided (R-NEW-lvs): krfb only. |
+| LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Decided (R-475): Anima carries the patched plugin for a krfb with no restore token; krfb 24.02 or later uses its own. |
+| LVS-D2 | Which servers in the first release? | Decided (R-475): krfb only. |
 
 ## Interfaces
 
-R-NEW-lvs adds these to K1 ([schema.graphql](../../contracts/schema.graphql)) and K8
+R-475 adds these to K1 ([schema.graphql](../../contracts/schema.graphql)) and K8
 ([daemon-push.md](../../contracts/daemon-push.md) Section 11, the wire). All four tasks build against this text.
 
 ### K1 additions (LVS-T1 adds them to `contracts/schema.graphql`)
@@ -190,8 +190,8 @@ and let the daemon install the file whose krfb version agrees with `dpkg-query`.
 
 | Task | Work | Done when | State |
 | --- | --- | --- | --- |
-| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-NEW-lvs (LVS-T5) |
-| LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-NEW-lvs (LVS-T5) |
-| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-NEW-lvs (LVS-T5) |
-| LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-NEW-lvs (LVS-T5) |
+| LVS-T1 | Hub API: a daemon call that sets the device's VNC password, with no user name; the reason code of LVS-008 and LVS-009 | Hub tests: the call stores the credential, the password is in no log; the gateway's `NoMethod` with a user name gives the new reason | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
+| LVS-T2 | `anima` command and MCP tool to start the setup (LVS-010) | Command tests; the coverage test (CMD-031) passes | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
+| LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
+| LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
 | LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential | Not started |

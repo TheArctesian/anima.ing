@@ -12,8 +12,11 @@ pub(super) struct Renewal {
 }
 
 impl Renewal {
-    pub(super) async fn allow_and_observe(&self) {
+    pub(super) fn allow(&self) {
         self.allow.notify_one();
+    }
+
+    pub(super) async fn observe(&self) {
         tokio::time::timeout(std::time::Duration::from_secs(40), self.observed.notified())
             .await
             .expect("the rotated credential should reach the protected K8 publisher");
@@ -37,7 +40,7 @@ async fn enrol(State(hub): State<Hub>, Json(request): Json<EnrolRequest>) -> Jso
         token: DaemonToken::from_random([3; 32]),
         expires_at: Utc::now()
             + if hub.3.is_some() {
-                TimeDelta::days(30) + TimeDelta::seconds(15)
+                TimeDelta::days(30) - TimeDelta::seconds(1)
             } else {
                 TimeDelta::days(180)
             },

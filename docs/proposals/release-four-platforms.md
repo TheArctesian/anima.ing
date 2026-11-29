@@ -138,12 +138,11 @@ The operator's sentence about the provider (Section 1) agrees with option B and 
 
 ### 5.3 The earlier Builds decision
 
-This was the recommendation of version 1. The operator selected option B on 2026-11-18 (R-158): the row OD-ROL-15 of [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) holds the result, and task U12 there is the move.
-
-- Select option B: a small server that only makes releases, apart from each server of the pool. It can be at the provider of the pool, as the operator's sentence proposes. It must not be a pool host.
-- Until that server exists and one release was published from it, keep option A. Do not remove the VPS hub before then.
-- Do not select option C. Option E is the second choice if the operator wants no server for this.
-- Keep one updater key (OD-ROL-2 is decided). Do not make a new key for the move: a new public key needs a new installation of each application (UPD-012).
+R-158 selected a separate release server on 2026-11-18. This is historical:
+R-173 placed signing in the workflow and R-193 withdrew that server (U12).
+R-194 keeps the VPS key in place for now; this correction does not authorize its
+removal. The current signing path is in [the update plan](../plans/daemon-and-hub-update-plan.md),
+OD-ROL-15, and [the release procedure](../procedures/releases.md).
 
 ### 5.4 The keys of the four targets
 
@@ -161,7 +160,7 @@ Android use their own signing identities. The owner procedures give the workflow
 
 ## 6. The order of the work
 
-Each row is one task that one session can take. A task that has an owner is in the task table of that owner, and this table only points to it. The state of such a task is in its owner (PLN-016). The tasks RF1 to RF4 have no other owner; their state is here. No task of this proposal can start before a ruling names it (PLN-007), except a task that is already approved in its plan. R-158 names U2, U12, M5-3 to M5-6 and R10. No ruling names RF1 to RF4.
+Each row is one task that one session can take. A task that has an owner is in the task table of that owner, and this table only points to it. The state of such a task is in its owner (PLN-016). The tasks RF1 to RF4 have no other owner; their state is here. No task of this proposal can start before a ruling names it (PLN-007), except a task that is already approved in its plan. R-158 named U2, U12, M5-3 to M5-6 and R10; R-193 later withdrew U12. No ruling names RF1 to RF4. The proposed RF milestones are not additional gates for an otherwise authorized release under the owner plans.
 
 | Order | Task | Owner | Content, in short | Needs | Check | State |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -169,7 +168,7 @@ Each row is one task that one session can take. A task that has an owner is in t
 | 2 | R7 | The same plan | The Linux release, and the update check on macOS and Linux | The operator | See the owner | See the owner |
 | 3 | RF1 | This proposal | The release record gets its four rows (RLS-005). Add "iOS" and "Android" with "None" and the channel of OD-M8. Change the title of [releases.md](../procedures/releases.md) from desktop releases to releases. | A ruling that approves RLS-005 | `bun run quality:documents` passes. Each target has one row. | Not started |
 | 4 | U2 | [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) | The release record as a signed list; the daemon files with their version (RLS-004) | R7 | See the owner | See the owner |
-| 5 | U12 | The same plan | The place that signs moves to the release server (OD-ROL-15, R-158) | The operator: the server and the key | See the owner | See the owner |
+| 5 | U12 | The same plan | Historical release-server move (OD-ROL-15) | None: withdrawn by R-193 | See the owner | Withdrawn; not a release prerequisite |
 | 6 | M5-1 | [mobile-plan.md](../plans/mobile-plan.md) | The key store on iOS and on Android | — | See the owner | See the owner |
 | 7 | M3-4 | The same plan | The sign-in with the Anima.ing account on a phone | HT-022 | See the owner | See the owner |
 | 8 | M5-3 | The same plan | The rule for the build number and the version code (RLS-003) | — | See the owner | See the owner |
@@ -180,7 +179,7 @@ Each row is one task that one session can take. A task that has an owner is in t
 | 13 | M5-6 | [mobile-plan.md](../plans/mobile-plan.md) | The update notice of the Android application | R10 | See the owner | See the owner |
 | 14 | RF2 | This proposal | The check of RLS-009: a test runs the phone client of this release against the hub API of the release before it, from the recorded contract K1. | A ruling for RLS-009; one release that has the mobile shell | The test fails when a query of the phone client is not in the older schema. | Not started |
 | 15 | RF3 | This proposal | The entries in [need-human-testing.md](../need-human-testing.md) for the first installation by a person who is not the operator, one for each target: the steps from the download to an open device. | A ruling for RLS-013; for each target, its first release | The operator sets each entry. | Not started |
-| 16 | RF4 | This proposal | The first release with one version on the four targets (RLS-001). A human task. | Each row above; the operator | The release record shows one version on four rows. | Not started |
+| 16 | RF4 | This proposal | The first release with one version on the four targets (RLS-001). A human task. | Approval of this task and its RF dependencies; applicable preceding rows except withdrawn U12; the operator | The release record shows one version on four rows. | Not started |
 
 Three groups can run at the same time: the desktop group (rows 1 to 5), the mobile function group (rows 6 and 7), and the mobile release group (rows 8 to 13). Rows 14 to 16 come last.
 

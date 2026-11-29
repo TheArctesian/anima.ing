@@ -1,4 +1,4 @@
-//! Screen sharing on Linux between a daemon and its hub (K8 Section 11, LVS-005, R-NEW-lvs).
+//! Screen sharing on Linux between a daemon and its hub (K8 Section 11, LVS-005, R-476).
 //! [`VncPassword`] is the one type that holds the password: it implements neither `Debug`,
 //! `Display`, `Clone` nor `PartialEq`, and wipes on drop (LOG-007). It leaves only through
 //! [`VncPassword::expose`] and the `password` member of [`VncReport`].

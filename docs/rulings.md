@@ -723,7 +723,7 @@ or thread launch. Model work retains its separate lease limits. This ruling amen
 [K10 §6.5](../contracts/work-route.md#65-agent-threads-th30) and
 [K11 §3](../contracts/compute/model-work.md#3-how-the-daemon-asks-and-reports-cag-002-cag-003).
 
-## R-NEW-lvs — Linux screen sharing with a VNC credential that the daemon sets
+## R-475 — Linux screen sharing with a VNC credential that the daemon sets
 
 Operator, 2026-11-28, first-hand in the pop-os support chat: "approve LVS, ship the patch, krfb only".
 The operator approves LVS-001 to LVS-010 of [linux-screen-sharing-plan.md](plans/linux-screen-sharing-plan.md)

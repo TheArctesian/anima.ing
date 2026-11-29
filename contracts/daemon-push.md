@@ -1082,9 +1082,9 @@ field fallback, new-hub populated/null snapshots, unchanged filters, and no fall
 auth, transport, unrelated or mixed failures. No upgrade requirement or broad retry is
 introduced.
 
-## 11. Screen sharing on Linux (LVS, R-NEW-lvs)
+## 11. Screen sharing on Linux (LVS, R-475)
 
-Accepted by R-NEW-lvs (operator, 2026-11-28; CON-001). The text of this section is Section "Interfaces",
+Accepted by R-475 (operator, 2026-11-28; CON-001). The text of this section is Section "Interfaces",
 "K8 Section 11", of [linux-screen-sharing-plan.md](../docs/plans/linux-screen-sharing-plan.md), which owns
 LVS-001 to LVS-010. In short: the `screenSharing` member of `Accepted` asks the daemon to set up krfb, and
 `POST /daemon/v1/screen-sharing/vnc` gives the hub the outcome and, with `set`, the VNC password.

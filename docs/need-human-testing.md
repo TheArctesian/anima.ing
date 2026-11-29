@@ -2517,6 +2517,23 @@ Anima ran on a Linux computer (R-192); the repository has no record of a start o
 7. Start the first job of an old run again ("Re-run all jobs" on a run before the newest release). Expected:
    the summary says "nothing: the version ... is not more than the published ...", and nothing is built.
 
+Additional acceptance for the existing R7 and U2 scope:
+
+8. Record the Linux launch result separately from the installed-update result.
+   Follow "Manual, two AppImages" in [releases.md](procedures/releases.md#proof-that-the-updater-picks-the-newer-build-and-refuses-a-bad-one)
+   using disposable test signing and feed configuration. Record both versions,
+   source commits, artifact links and hashes. Expected: A installs and restarts as B;
+   an invalid signature leaves A running. This does not authorize changing the public feed.
+   A launch pass meets the R-192 launch check; it does not close R7's update check.
+9. After an authorized release publishes, check U2 for each `linux-x86_64` and
+   `darwin-universal` target. Retrieve the versioned `release-record.json`, its
+   signature and its named program files from the release host. Record the version,
+   source commit, artifact URLs and hashes. Verify the record signature with the
+   shipped public updater key and compare every file's size and SHA-256 with the
+   record (ROL-002 to ROL-005). Expected: both targets have signed records and matching
+   files from the recorded release. Packaging alone is not publication, and this
+   check does not establish U6 fleet installation or rollback.
+
 This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
@@ -2866,34 +2883,42 @@ Result: Open.
 
 ### HT-046: the iOS application from the release workflow to TestFlight (R-203; task B8i)
 
-Built: on the branch `release/ios-job`. The release workflow has the jobs `ios` (build and sign), `ios-upload`
-(send to App Store Connect) and `ios-record`, behind the variables `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`.
-The steps of the operator are in [releases.md](procedures/releases.md), "The iOS application: TestFlight".
+Two release paths have separate acceptance. The earlier `release.yml` path (B8i)
+uses `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; the branch `testflight.yml`
+path (M5-8) uses `ANIMA_TESTFLIGHT_DEV` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
+environment. Follow the current configuration in [releases.md](procedures/releases.md)
+and [mobile-build.md](procedures/setup/mobile-build.md), not the former two-environment
+setup. The archive script exists. M5-8 records signed internal build 0.8.40
+(900.3.22), from `30cd86683`, processed and assigned to Anima Internal. That is
+workflow evidence, not a Passed device check or proof of external availability.
 
-The tests read the rules of the jobs: the switches, which job holds which key, the build number. No job ran. The
-archive script `apps/desktop/src-tauri/ios-archive.sh` (task M5-4 of the mobile plan) does not exist, so no test
-built or signed the application, and nothing was sent to App Store Connect.
+Legacy release-workflow acceptance (B8i, only when exercising that path):
 
-1. Do steps 1 to 3 of "The iOS application: TestFlight". Expected: two environments for `main`, each with its
-   three secrets.
-2. When the archive script is on `main`: set `ANIMA_IOS_BUILD` and start a trial. Expected: the job `ios` passes
-   and the artifact `ios` holds `Anima.ipa`; no upload job runs.
-3. Set `ANIMA_PUBLIC_TESTFLIGHT` and push a change of the application to `main`. Expected: `ios-upload` passes;
-   App Store Connect shows a build with the version of the commit and the build number of its count (0.8.15
-   gives 815); `ios-record` passes.
-4. Install the build from TestFlight on an iPhone. Expected: the application starts and shows the same version.
-5. Push a change of a document only. Expected: the summary of the run says "nothing: no change of ios after the
-   published <version>", and no iOS job runs.
+1. With its documented configuration, run an authorized trial. Expected: `ios`
+   produces a signed IPA, and the trial uploads nothing.
+2. On an authorized application release with its upload switch enabled, inspect
+   `ios-upload` and `ios-record`. Expected: App Store Connect has the exact source
+   version and build number. Install it from TestFlight and confirm both on the phone.
+3. For a later document-only release, check the recorded decision. Expected: no
+   unnecessary iOS build/upload. Do not push to `main` solely to perform this check
+   without release-owner authorization.
 
-For the branch TestFlight workflow (M5-8), push a change to `dev` and follow the run.
-Expected: the signed build clears export compliance and appears as Testing in Anima Internal
-without a declaration or an assignment in App Store Connect. Install that build on an iPhone
-or iPad and confirm its version and build number.
+Current branch TestFlight acceptance (M5-8):
 
-For the public beta, follow the first `main` TestFlight run with the public group configured.
-Expected: the workflow assigns the build to the group that owns the public invite URL.
-After Apple approves it, open the TestFlight link from Downloads on the Anima website
-and install the build on an iPhone or iPad.
+1. Follow an authorized `dev` run with `ANIMA_TESTFLIGHT_DEV` enabled. Expected:
+   signing and export compliance pass and the build is assigned to Anima Internal.
+   Record source SHA, workflow/artifact link, version and build number.
+2. Install that exact build on a real iPhone or iPad. Expected: it starts and shows
+   the recorded version/build. Record device and observed result; successful Apple
+   processing alone does not pass this step.
+3. Before external delivery, confirm the existing R-158 prerequisites (M3 link
+   acceptance HT-025 and M3-4 account sign-in acceptance) in the owning mobile plan.
+   Internal operator builds do not wait for external delivery acceptance.
+4. Follow an authorized `main` run with `ANIMA_TESTFLIGHT_MAIN` and the external
+   group configured. Expected: the build is assigned to that group. After Apple
+   approves external testing, open the website's TestFlight invitation and install
+   that exact version on a real phone. Record approval, invite availability and
+   installation separately. Internal-group assignment does not prove these results.
 
 Result: Open.
 
@@ -6449,6 +6474,19 @@ For the same build-lifecycle check, interrupt a confirmed artifact release after
 
 State: Open.
 
+2026-11-28 installed-device investigation: a completed end returned `Stopped`, which the remote
+receipt adapter did not recognize. An acknowledgement arriving after its 20-second local timeout
+was also discarded. The repair records a fully completed stop and retains the acknowledgement wait
+until the runner-owned caller answers or closes. Regressions reproduced both defects before repair.
+An agent-run signed Mac candidate against the hosted test hub completed a fresh launch, first prompt,
+follow-up prompt and exact-process end with terminal receipts; replaying the follow-up ID did not
+repeat its effect. The earlier disposable enrollment retains uncertain receipts and is not evidence
+of successful recovery. A further live check observed `threads_off` while the local switch stayed on: concurrent ordinary
+hub requests returned `UNAVAILABLE`, so the 30-second target advertisement expired. The daemon now
+serializes ordinary requests for the same credential across clients, includes the queue in each
+request deadline, and leaves command polling independent. A real HTTP regression reproduced the
+503 collision before repair. Physical-phone retry, credential renewal and reboot checks remain open.
+
 Use a signed Developer ID build, a disposable Mac and a test hub. Start with a fresh enrollment. Permit a test project and enable remote starts on the Mac.
 
 1. Start a thread from the hub. Check that one provider starts and that it receives the first prompt once.
@@ -6483,7 +6521,7 @@ M2-8 of the mobile plan changes the Code inbox, start form, conversation and off
 
 This layout check does not replace HT-201 or the daemon delivery checks.
 
-## HT-NEW-lvs — Linux screen sharing with no typed password
+## HT-209 — Linux screen sharing with no typed password
 
 State: Open.
 

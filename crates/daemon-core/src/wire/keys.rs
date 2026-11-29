@@ -74,7 +74,7 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_threads: Option<super::ThreadSummariesReceipt>,
-    /// The open screen-sharing setup of the device (K8 Section 11, R-NEW-lvs).
+    /// The open screen-sharing setup of the device (K8 Section 11, R-476).
     #[serde(
         rename = "screenSharing",
         default,
