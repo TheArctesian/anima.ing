@@ -8,6 +8,10 @@ evidence: R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; 
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
+Version 0.6 (2026-11-28): Section 7, "Monitoring reads", adds MCP-041 to MCP-043 and OD-MR1 and
+OD-MR2 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"). They are not
+approved.
+
 Version 0.5 (2026-11-22): MCP-033 to MCP-035 count a group that can write a part only when the
 group has a member other than the person and root, and check each link of a chain and the
 interpreter of a script (R-442, 12.8).
@@ -529,6 +533,39 @@ and `anima_artifacts_list`, and the change tools `anima_job_start`, `anima_job_s
 exist, the server instructions must say when to give work to a different machine: this computer
 has no free memory, or a tool or a build target is absent. They must tell the agent to read
 `anima_capability_list` first.
+
+### Monitoring reads (not approved)
+
+These requirements come from the monitoring sweep of 2026-11-28 (vault note "Ideas from
+Monitoring"). They are not approved; OD-MR1 and OD-MR2 hold the decisions. The hub functions that
+they read are in Section 6 of the design specification (CHK-016, CHK-021, MET-040, NOT-009), also
+not approved.
+
+- **MCP-041.** A time in the past. Not approved (OD-MR1). `anima_device_metrics` must take `from`
+  and `to`, up to 90 days back (MET-040), in place of a range. For each series it gives the highest
+  value with its time, and for each bucket the average and the maximum. `anima_events_search` gets
+  a limit for a search of all devices, 200 entries, and gives `truncated: true` and the full count
+  when it cuts. `anima device metrics` and `anima event list` take the same (CMD-030). Today the tool
+  takes only `HOUR`, `DAY` or `WEEK` and gives no time of a peak
+  (`crates/anima-cli/src/mcp/tools/devices/metrics.rs`); `since` and paging of events are built
+  (`crates/anima-cli/src/mcp/tools/events.rs:58-59,108`). (Sweep idea 17. Source: Pulse
+  `docs/WHAT_HAPPENED_OVERNIGHT.md:36-118` at `rcourtman/Pulse@e6d4b3a`, MIT; the sweep read the
+  documentation, not the code.)
+- **MCP-042.** Alert notices. Not approved (OD-MR1). When an outage opens or closes (CHK-016), or a
+  metric alert fires or clears (NOT-009), `anima mcp` sends an MCP notification that holds the
+  identifiers only, no text. Each device is an MCP resource with its status. The tools stay read
+  tools, so MCP-005 and MCP-006 do not change. (Sweep bets pulse-rcourtman-08 and nezha-17.)
+- **MCP-043.** The values of a change. Not approved (OD-MR1). When a change tool is in the state
+  `ask` (MCP-013), the question to the person shows the current values, which the server reads
+  from the hub, beside the new values. It does not show values that the agent gives as current.
+  The person still answers in the client (MCP-005). Today the question shows each argument.
+  (Sweep bet openstatus-05. Source: OpenStatus `packages/services/src/agent-tools/types.ts:74-134`
+  (`loadBefore`) at `openstatusHQ/openstatus@31b8381`, AGPL-3.0, idea only.)
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-MR1 | Do you approve MCP-041 to MCP-043? | Yes. An agent then reads what happened in a past window, hears of an alert without a poll, and the person sees the real current value before a yes. | Open. |
+| OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Yes. It changes nothing and stores nothing. The hub sends the request, not a device, so MCP-006 does not apply. The address policy of the check type and the limits of INT-006 apply. | Open. |
 
 ## 8. The rule for new functions
 

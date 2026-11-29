@@ -1169,6 +1169,8 @@ This section is a proposal and is in its own document: [bots.md](../proposals/bo
 - **OBS-015.** Incidents. The operator writes an incident with a title, the components it affects, a state (Investigating, Identified, Monitoring, Resolved) and dated updates. When a component goes Down, the client can offer a draft. The hub never publishes an incident that the operator did not write or confirm. The page keeps 90 days of incidents.
 - **OBS-016.** Each change of a page, of an incident and of the public path is in the audit log (LOG-012 to LOG-020) with the actor kind.
 
+Sources for task OB1 (monitoring sweep of 2026-11-28, vault note "Ideas from Monitoring"; no requirement changes). Uptime Kuma (MIT), Gatus (Apache-2.0), Kener (MIT), Peekaping (MIT) and OpenStatus (AGPL-3.0 with no "or later" grant, idea only) have status pages, and the same five have badges. Details that OB1 can read before it writes the requirements again: upcoming maintenance shown before it starts (Uptime Kuma), an RSS feed (Uptime Kuma, Kener), display flags of each component that also filter its history (Gatus), a time zone for each page (Checkmate), and the order of the states in one day bar (Kener). The sweep refused third-party fonts, captchas and analytics on a page, as OBS-013 does.
+
 #### 4.17.3 Error tracking (XP-18)
 
 - **OBS-020.** Error tracking uses the error tracking of the PostHog stack of Section 4.17.4 (OD-OBS6). Anima.ing does not write a second error store. [NEEDS CLARIFICATION: task OB0 checks that the self-hosted PostHog has error tracking on its free features; PostHog says "All paid-plan features are Cloud-only".]
