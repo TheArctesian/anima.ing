@@ -1214,3 +1214,23 @@ replacement under the same tag. Not verified: whether iOS delivers a background 
 (Sheprd `docs/ios-app-plan.md@405c682:726-734` sends one; Agent of Empires sends none to the web push of Apple). Paseo
 issue 2622, the fault that MOB-072 prevents, was not checked again on 2026-11-29. Under PLN-007 this approves the
 requirements; task M7-2 builds them.
+
+## R-NEW-devicealerts — Metric alerts with default rules that notify no one, a device-offline notification, and a monitoring mode for each device
+
+Operator, 2026-11-29, 01:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 1). He was asked OD-28 of the [design specification](spec/design-spec.md): approve NOT-009 (metric alerts:
+a trigger value, a clear value and an average over 5 minutes, Unknown when less than 80 percent of the points are
+there), NOT-010 (one Device offline notification after 5 minutes of silence, Device online only after it, no notice
+for 60 seconds after the hub starts, and one message for the device in place of a Down for each of its checks) and
+MW-005 (the modes Normal, Expected offline, Muted and Retired)? Today the hub has no metric alert and no notification
+for a stale device (`crates/hub/src/fleet/notifications/model.rs:52-60`). The options were A (all three as written,
+with no rule on a new hub), B (all three, and a new hub starts with default rules that have no channel; the
+recommendation of the session), C (NOT-010 and MW-005 now, NOT-009 later) and D (not now). His answer: "B". This
+decides OD-28 and approves NOT-009, NOT-010 and MW-005. A new hub starts with three rules for all devices, with the
+values of Pulse (MIT): the CPU at 80 percent (clear 75), the memory at 85 percent (clear 80) and the use of each mount
+at 90 percent (clear 85). They have no channel, so they notify no one until the operator gives them one, and a fired
+rule shows on the device page and in "Needs attention" (DEV-026). The operator can change or delete each rule; a reset
+makes them again, and the hub never changes a rule the operator changed (the rule of ThinRemote). The new kinds
+(Metric, Device offline, Device online) each get a priority (NOT-011, R-NEW-phonenotify), and a value of a metric goes
+only in the sealed part of a phone push (MOB-070, R-NEW-pushseal). MET-004 and MET-018 do not change. Under CON-001 the
+new kinds change K1; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
