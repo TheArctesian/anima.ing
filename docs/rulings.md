@@ -1568,3 +1568,24 @@ row and of the session), B (only the numbers the hub measures), C (decide with R
 answer: "A". This decides OD-CMD7 and approves CMD-043 and MCP-057 as written. Their tasks wait for RA-067 (OD-73).
 MCP-057 stays a read tool, so MCP-006 holds. The numbers and the summary change K1 and K2 under CON-001; the text of
 that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-devicewait — A wait for a device that ends, and no `--wait` on `anima ssh`
+
+Operator, 2026-11-29, 10:53 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 8). He was asked OD-CMD8 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-044 (`anima device watch
+<device> --until up --timeout <seconds>` ends with exit code 0 when the device is Up and with a different code at the
+timeout, and `anima ssh <device> --wait <seconds>` waits in the same way and then connects)? The session found that
+`anima device watch` streams the changes and never ends by itself
+(`crates/anima-cli/src/devices/watch/status.rs:45-51`) and takes the device as `--device`, that the stream sends only
+changes, so a wait also reads the status once, that `startSession` already sends a Wake-on-LAN packet to a Down
+device (`crates/hub/src/fleet/sessions/graphql.rs:117`) and the hub then tries SSH again until it answers, for up to
+120 seconds (`crates/hub/src/fleet/ssh.rs:118`), that a device is Up only at its next check, at least 10 seconds apart
+(`crates/hub/src/fleet/checks/rules.rs:48`), so a wait on the status connects later than that retry, and that
+R-NEW-waitcodes gives 124 for the timeout of a wait. The options were A (CMD-044 as written; the recommendation of the
+row), B (`anima device watch --device <device> --until up --timeout <seconds>` with the codes of CMD-021 and 124 at
+the timeout, and no `--wait` on `anima ssh`; the recommendation of the session), C (both, with `anima ssh --wait`
+making the hub's own retry longer, a change of K1) and D (not now). His answer: "B". This decides OD-CMD8 and approves
+CMD-044 as changed. `anima device watch --device <device> --until up --timeout <seconds>` exits 0 when the device is
+Up, with the codes 1 to 7 of CMD-021 for what they mean, and with 124 at the timeout. `anima ssh` keeps the wait of
+the hub after a wake and gets no `--wait`; after a restart with no Wake-on-LAN, the wait runs first and then `anima
+ssh`. No MCP tool waits. Neither changes K1. Owner: a new task row (PLN-013).
