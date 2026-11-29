@@ -1659,3 +1659,28 @@ audits the refusal at most once a minute for each key and address. A key with no
 NET-002 permits, as today. The form that makes a key offers the VPN nodes and fills in their address; the address is
 what the hub keeps. The list changes K1 and K2 under CON-001; the text of that change is written and reviewed with the
 task. Owner: a new task row (PLN-013).
+
+## R-NEW-identitylock — A lock on one API key or one sign-in of the command line, that also ends its running work
+
+Operator, 2026-11-29, 11:09 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 12). He was asked OD-82 of the [design specification](spec/design-spec.md): approve INT-010 (the operator
+locks one API key, one agent grant or one sign-in of the command line, with a message and an end time; while the lock
+is on, the hub refuses each call of that identity and returns the message; the lock ends at its end time or when the
+operator removes it; the audit log records each lock and each refusal)? The session found that each way to stop one
+identity today is final (`revokeApiKey` and `revokeCommandLineSession`, `contracts/schema.graphql:4550, 4635`; the
+revoke of a sign-in needs a person and is audited as a Logout,
+`crates/hub/src/fleet/access/login/remote_sessions.rs:62-92`), that INT-006 stops the calls in progress of a revoked
+key, that the switch of MCP-049 (R-NEW-agentpause) stops the changes of every agent and not the reads, that no type,
+code or requirement of Anima.ing has an "agent grant", that a remote session needs a sign-in, so a locked sign-in can
+hold live sessions (whether a revoke ends them today was not checked), and that the source refuses new requests and
+ends the live sessions of a locked identity. The options were A (INT-010 as written; the recommendation of the row), B
+(a lock on an API key or a sign-in of the command line that also ends the running work, a refusal audited at most once
+a minute for each identity, set and removed only by the login of a person, and a fixed sentence before the message;
+the recommendation of the session), C (withdraw INT-010) and D (not now). His answer: "b". This decides OD-82 and
+approves INT-010 as changed. The operator can lock one API key or one sign-in of the command line, with a message and
+an end time; "agent grant" is taken out. While the lock is on, the hub refuses each call of that identity and returns
+the message, and the lock also ends its calls in progress, its open streams and its live remote sessions, as a revoke
+does (INT-006). A refusal is audited at most once a minute for each identity (as R-NEW-keynetworks). Only the login of
+a person sets or removes a lock (D-23). `anima` and `anima mcp` show the message after a fixed sentence that says not
+to retry. The lock changes K1 and K2 under CON-001; the text of that change is written and reviewed with the task.
+Owner: a new task row (PLN-013).
