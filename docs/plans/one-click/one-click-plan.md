@@ -45,7 +45,7 @@ The three modes use the same hub and the same link. Only the location of the hub
 | --- | --- | --- | --- |
 | Free | In the application, on the operator's computer | Tailscale public relays (rate limit) | Nothing |
 | Self-host | Docker Compose on the operator's server or home lab | Public relays, or the operator's relay | Their own server |
-| Hosted | One isolated hub for each account, on the shared pool of Anima (HM-R4, 2026-11-16; before that: one VPS for each customer) | Anima relay, no rate limit | Nothing below a usage line, then a subscription (HM-R3) |
+| Hosted | One isolated hub for each account, on the shared pool of Anima (HM-R4, 2026-11-16; before that: one VPS for each customer) | Anima relay: no speed limit up to 500 GB of relayed traffic a month; above that, the relay is slower and there is no extra charge | Nothing below a usage line, then a subscription (HM-R3) |
 
 The hosted mode is the default of the first run (HM-R1). Its plan is
 [hosted-mode.md](../../proposals/hosted-mode.md). The prices and the costs are in the business
