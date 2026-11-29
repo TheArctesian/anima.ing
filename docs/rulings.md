@@ -1370,3 +1370,22 @@ MOB-070, which is approved, still applies on the Anima.ing relay: the text of wh
 the body of a check alert does, and the phone shows it when it opens that part. The rule of NOT-013 that quiet hours do
 not hold a Down of a Critical check is now in force. The mark and the set of channels change K1 under CON-001; the text
 of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-signinalerts — Sign-ins on a device and a notification for a change that helps a take-over, as written
+
+Operator, 2026-11-29, 09:27 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 10). He was asked OD-55 of the [design specification](spec/design-spec.md): approve CHK-026 (the daemon reads
+the users that are signed in and the SSH sign-ins, and a sign-in from an address that is not expected is a problem on
+the "Needs attention" list) and NOT-021 (a notification for a change that helps a take-over)? The session found that
+the hub already writes an audit entry and an event for a new or revoked API key, that NOT-021 as written does not
+notify when a notification channel is removed or turned off first, and that the system daemon runs with an empty
+capability set and `ProtectSystem=strict`, so it can read utmp but, on common distributions, not the SSH sign-ins in
+`/var/log/auth.log` or the journal without a group such as `adm` or `systemd-journal`. The options were A (both as
+written), B (NOT-021 now and CHK-026 after a privacy check; the recommendation of the row), C (NOT-021 with more
+changes, and CHK-026 first from utmp only; the recommendation of the session) and D (not now). His answer: "A". This
+decides OD-55 and approves CHK-026 and NOT-021 as written. CHK-026 reads the SSH sign-ins from the logs of the system,
+so the task names, for each supported system, how the daemon gets read access to them, and the unit of the daemon
+changes in the same commit; only the user, the source address, the time and the result leave the machine (LOG-007).
+NOT-021 covers the four changes that it names. On the Anima.ing relay a NOT-021 notification is neither a check alert
+nor a Code alert, so under MOB-070 it holds fixed words only. CHK-026 changes K8, and NOT-021 adds a notification kind
+to K1, under CON-001; the text of each change is written and reviewed with the task. Owner: a new task row (PLN-013).
