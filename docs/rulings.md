@@ -1503,3 +1503,22 @@ MCP-045 as written. The reach by devices covers each root that takes or returns 
 state of a changed tool until its new approval is written and reviewed with the task of MCP-045. The fields of a key
 change K1 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row
 (PLN-013).
+
+## R-NEW-donottouch — The state of the operator in the device reads, with "Do not touch" enforced by the hub; the audit of each MCP call; the name of the agent client
+
+Operator, 2026-11-29, 10:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 4). He was asked OD-CMD3 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-046 (the note, a flag "Do
+not touch" and the monitoring mode in the device reads, and a change tool refuses a device that has the flag),
+MCP-048 (the audit of each MCP call, also a refused or a declined call) and MCP-050 (the name of the agent client, and
+the proof of its first call)? The session found that the note is already approved for the MCP device reads (DEV-038,
+R-NEW-firstrunnote), that a refusal by the change tools alone does not stop the same key through the command line or
+GraphQL, that the hub knows an agent by a key made for AGENT (INT-003) or by the header `Anima-Actor: agent` (K7), that
+MCP-041 (R-NEW-agentwindow) already owns the rule that a read of events says when it cut the list, and that MCP-026
+needs the name of the MCP client that MCP-050 gives. The options were A (all three as written; the recommendation of
+the row), B (all three, with "Do not touch" enforced by the hub for each change by an agent and the rule of the cut
+list left to MCP-041; the recommendation of the session), C (MCP-048 and MCP-050 only) and D (not now). His answer:
+"B". This decides OD-CMD3 and approves MCP-046 as changed, MCP-048 and MCP-050. The hub refuses each change of a
+device that has the flag "Do not touch" when an agent asks for it, with a key made for AGENT or with the header
+`Anima-Actor: agent`, and a change tool gives that refusal. The rule of the cut list of events is MCP-041 only
+(PLN-016). The flag and the report of a refused or declined call change K1 and K2 under CON-001; the text of that
+change is written and reviewed with the task. Owner: a new task row (PLN-013).
