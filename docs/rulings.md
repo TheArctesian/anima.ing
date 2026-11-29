@@ -1389,3 +1389,19 @@ changes in the same commit; only the user, the source address, the time and the 
 NOT-021 covers the four changes that it names. On the Anima.ing relay a NOT-021 notification is neither a check alert
 nor a Code alert, so under MOB-070 it holds fixed words only. CHK-026 changes K8, and NOT-021 adds a notification kind
 to K1, under CON-001; the text of each change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-statuskey — A JSON status read by a key of its own kind
+
+Operator, 2026-11-29, 09:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 11). He was asked OD-58 of the [design specification](spec/design-spec.md): approve INT-008 (a short JSON
+status of the counts of devices, with a token that reads only it)? The session found that `GET /metrics` needs a key
+of READ scope or more, which reads all of GraphQL, that K1 has only the scopes READ and WRITE, that the builder token
+already has a scope that covers nothing else (BLD-022), and that the REST sensor of Home Assistant and the Custom API
+widget of Homepage both send headers. The options were A (as written), B (the token is a new scope of API key that
+reads only the status; the recommendation of the session), C (the status behind the READ scope of today) and D (not
+now). His answer: "b". This decides OD-58 and approves INT-008 with B: the token is an API key of a new scope, STATUS,
+that reads the status route and nothing else, and no other scope covers it, as the builder scope does. The operator
+makes one key for each dashboard, with a name; the hub shows its secret once, and the operator revokes each key alone.
+The limit of INT-006 and the notification of NOT-021 for a new API key apply to it. The count of the devices that need
+attention comes with DEV-026. The scope changes K1 (`TokenScope`) and the route changes the HTTP surface of K7 under
+CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
