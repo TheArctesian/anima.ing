@@ -1354,3 +1354,19 @@ of an hour at each release; the recommendation of the session), C (MET-043 and N
 now). His answer: "B". This decides OD-38 and approves MET-043, and NOT-018 and MET-044 as reworded. The two source
 notes are corrected. MET-043 and the readings of MET-044 change K1 and K8 under CON-001; the text of that change is
 written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-critical — A Critical mark on a check, with its own channels for critical alerts, as written
+
+Operator, 2026-11-29, 09:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 9). He was asked OD-54 of the [design specification](spec/design-spec.md): approve CHK-025 (the operator can
+mark a check as Critical; its Down goes to the channels that the operator chose for critical alerts, at the highest
+priority of each channel, and the push shows the text of what to do of NOT-020)? The session found that each check
+already selects its own channels (NOT-003), so a set for critical alerts is a second routing, and that on the Anima.ing
+relay a push holds in clear only fixed words (MOB-070, R-NEW-pushseal). The options were A (as written), B (the check's
+own channels, each at its highest priority, and the text sealed on the relay; the recommendation of the session), C
+(as written, with the text sealed on the relay) and D (not now). His answer: "A". This decides OD-54 and approves
+CHK-025 as written, with its own set of channels for critical alerts. CHK-025 does not say how the text travels, and
+MOB-070, which is approved, still applies on the Anima.ing relay: the text of what to do goes in the sealed part, as
+the body of a check alert does, and the phone shows it when it opens that part. The rule of NOT-013 that quiet hours do
+not hold a Down of a Critical check is now in force. The mark and the set of channels change K1 under CON-001; the text
+of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
