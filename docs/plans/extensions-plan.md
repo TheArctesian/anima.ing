@@ -1132,7 +1132,7 @@ This section is phase C2. Many tools can use an Ollama server. The model address
 
 ### 4.16 Bots (proposed, operator direction 2026-11-16)
 
-This section is a proposal and is in its own document: [bots.md](../proposals/bots.md) (BOT-001 to BOT-078; R-196 withdrew BOT-001 to BOT-018 and BOT-025 to BOT-028 and parked BOT-047 to BOT-057). It is not approved. Its proposed work package is XP-16, which is not in the tables of Section 5. Do not build from it (PLN-018).
+This section is a proposal and is in its own document: [bots.md](../proposals/bots.md) (BOT-001 to BOT-079; R-196 withdrew BOT-001 to BOT-018 and BOT-025 to BOT-028 and parked BOT-047 to BOT-057). It is not approved. Its proposed work package is XP-16, which is not in the tables of Section 5. Do not build from it (PLN-018).
 
 ### 4.17 Observability suite: status pages, error tracking, product analytics and short links (R-241)
 

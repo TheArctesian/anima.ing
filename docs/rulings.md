@@ -1114,3 +1114,20 @@ First recorded in [shortened-answers.md](proposals/shortened-answers.md), Sectio
 First recorded in [hosted-mode.md](proposals/hosted-mode.md), Section 8.1; copied here without a change of its words. Confirmed by the operator on 2026-11-28 at 23:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B), after the session showed him the record: "yes to both".
 
 > **R-447 (operator, 2026-11-23, first-hand in the main orchestration chat; read from that chat by this recording session; HM-T33; amendment of R-362).** The offered choice was “A) enrollment offers to configure operation after logout/reboot” or “B) it only prints the separate command.” The exact answer was: “A but also turns out i disabled my darawich serve”. A approves the bounded enrollment offer with explicit confirmation described here. It does not authorize access to, restart of, or deployment to the disabled Dawarich server. Generic enrollment is independent of Dawarich. It does not approve system units, silent elevation, or a change to macOS LaunchAgents. HM-T41 keeps ownership of SSH/RDP/VNC setup. No real logout or reboot result is recorded by this ruling.
+
+## R-NEW-loginban — The login rules of the withdrawn BOT-003 and BOT-025 come back as a terms rule (BOT-079)
+
+Operator, 2026-11-28, 23:49 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16,
+decision 2). The session showed him that R-196 withdrew BOT-003 and BOT-025 with the bot runtime, and that five places
+of text that is not withdrawn still cite them as rules: two in the section "Bring your own subscription" of
+[bots.md](proposals/bots.md) and one in its risks, and constraint C1 and AXT-022 of
+[agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md). The options were A (cite the live rules
+BOT-019, BOT-020, BOT-021, BOT-023, BOT-032 and BOT-046; the recommendation of the session), B (mark each citation
+"withdrawn"), C (restore the login and pooling bans as a new terms requirement, and cite it) and D (leave the text as it
+is). His answer: "I think C". Thus BOT-079 of bots.md says that Anima.ing must never take or store the login of a
+subscription, must not rotate between logins of the same vendor and must not pool logins. It restores the login rule of
+BOT-003 and the login rule of BOT-025 as a terms rule; R-196 kept the terms rules. R-196 is not reversed: BOT-003 and
+BOT-025 stay withdrawn, with the model rule of BOT-003 and the change of agent of BOT-025. The five places and BOT-046
+cite BOT-079 in place of BOT-003 and BOT-025. The text of the withdrawn and parked requirements stays as the record that
+R-196 kept. This ruling approves no requirement: BOT-079 is proposed, as the other requirements of bots.md are. It
+decides no OD row.

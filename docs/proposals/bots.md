@@ -1,7 +1,7 @@
 ---
 kind: Proposal, with a task table
 state: Draft
-evidence: Version 6.2 (2026-11-23): R-389 amends R-196: Code replaces Herdr and T3 Code, so their recipes leave BOT-077, the named exception for T3 Code is withdrawn, and BOT-039 and BOT-069 keep only the `tmux` session; the Hermes Agent recipe stays; no requirement is approved. Version 6 (2026-11-18): R-196 withdraws BOT-001 to BOT-018 and BOT-025 to BOT-028 (Hermes Agent is the assistant), parks BOT-047 to BOT-057, replaces Aider with Pi in BOT-077 (OD-AXT16), adds the recipes of Hermes Agent, Herdr and T3 Code to the catalogue with a named exception for T3 Code (OD-AXT15), and adds an exception to BOT-065 for Hermes (OD-AXT5); no requirement is approved. Version 5 (2026-11-18): the operator decided OD-BOT15 to OD-BOT20 (R-153); the section "Install an agent on a machine" now names six agents for the first version, BOT-065 follows the MCP setting, and OD-BOT21 to OD-BOT23 are open; no requirement is approved. Version 4 (2026-11-18) added the section "Install an agent on a machine" (BOT-058 to BOT-078, OD-BOT15 to OD-BOT20, tasks BI0 to BI11, all Not started), checked against origin/main at 7342500c. Version 3 (2026-11-18). Direction of the operator of 2026-11-16; not approved. BOT-001 to BOT-078 (BOT-058 to BOT-078, install an agent, are proposed; OD-BOT15 to OD-BOT20 are decided by R-153, OD-BOT21 to OD-BOT23 are open; BOT-039 to BOT-046, agent coverage against Orca, and BOT-047 to BOT-057, the fallback to a local model, are proposed with OD-BOT1 to OD-BOT14). It was Section 4.16 of [extensions-plan.md](../plans/extensions-plan.md) until 2026-11-17 (PLN-018). Its work package XP-16 is proposed and is not in the tables of Section 5 of that plan. No tier in Section 4 of the work plan yet.
+evidence: Version 6.3 (2026-11-28): R-NEW-loginban restores the login rule of BOT-003 and the login rule of BOT-025 (both withdrawn, R-196) as BOT-079, a terms rule; text that is not withdrawn cites BOT-079, not the withdrawn rules; no requirement is approved. Version 6.2 (2026-11-23): R-389 amends R-196: Code replaces Herdr and T3 Code, so their recipes leave BOT-077, the named exception for T3 Code is withdrawn, and BOT-039 and BOT-069 keep only the `tmux` session; the Hermes Agent recipe stays; no requirement is approved. Version 6 (2026-11-18): R-196 withdraws BOT-001 to BOT-018 and BOT-025 to BOT-028 (Hermes Agent is the assistant), parks BOT-047 to BOT-057, replaces Aider with Pi in BOT-077 (OD-AXT16), adds the recipes of Hermes Agent, Herdr and T3 Code to the catalogue with a named exception for T3 Code (OD-AXT15), and adds an exception to BOT-065 for Hermes (OD-AXT5); no requirement is approved. Version 5 (2026-11-18): the operator decided OD-BOT15 to OD-BOT20 (R-153); the section "Install an agent on a machine" now names six agents for the first version, BOT-065 follows the MCP setting, and OD-BOT21 to OD-BOT23 are open; no requirement is approved. Version 4 (2026-11-18) added the section "Install an agent on a machine" (BOT-058 to BOT-078, OD-BOT15 to OD-BOT20, tasks BI0 to BI11, all Not started), checked against origin/main at 7342500c. Version 3 (2026-11-18). Direction of the operator of 2026-11-16; not approved. BOT-001 to BOT-078 (BOT-058 to BOT-078, install an agent, are proposed; OD-BOT15 to OD-BOT20 are decided by R-153, OD-BOT21 to OD-BOT23 are open; BOT-039 to BOT-046, agent coverage against Orca, and BOT-047 to BOT-057, the fallback to a local model, are proposed with OD-BOT1 to OD-BOT14). It was Section 4.16 of [extensions-plan.md](../plans/extensions-plan.md) until 2026-11-17 (PLN-018). Its work package XP-16 is proposed and is not in the tables of Section 5 of that plan. No tier in Section 4 of the work plan yet.
 ---
 
 # Proposal: Bots
@@ -11,10 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Proposal: the Bots extension (XP-16, proposed) |
-| Version | 6.2 |
-| Date | 2026-11-23 |
+| Version | 6.3 |
+| Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Draft. Direction of the operator of 2026-11-16. Version 2 adds BOT-039 to BOT-046, version 3 adds BOT-047 to BOT-057, version 4 adds BOT-058 to BOT-078 and version 5 adds BOT-078 and decides OD-BOT15 to OD-BOT20 (R-153). Requirements are proposed; no requirement is approved. Version 6 records R-196 (agent tools as extensions); no requirement is approved. |
+| Status | The header of this document holds the state (PLN-020). History: Draft. Direction of the operator of 2026-11-16. Version 2 adds BOT-039 to BOT-046, version 3 adds BOT-047 to BOT-057, version 4 adds BOT-058 to BOT-078 and version 5 adds BOT-078 and decides OD-BOT15 to OD-BOT20 (R-153). Requirements are proposed; no requirement is approved. Version 6 records R-196 (agent tools as extensions); no requirement is approved. Version 6.3 records R-NEW-loginban (BOT-079); no requirement is approved. |
 | Related | [extensions-plan.md](../plans/extensions-plan.md) Sections 4.12.1 (agent panes) and 4.15 (model gateway); [agent-tools-as-extensions.md](agent-tools-as-extensions.md): R-196 withdraws the native bot runtime (OD-AXT3) and adds Hermes Agent, Herdr and T3 Code to the catalogue; R-389 takes Herdr and T3 Code out again (Code replaces them) |
 
 Version 2 (2026-11-17) adds the section "Agent coverage" (BOT-039 to BOT-046, with open decisions OD-BOT1 to OD-BOT7). It changes no earlier requirement. Version 3 (2026-11-18) adds the section "Fallback to a local model" (BOT-047 to BOT-057, OD-BOT8 to OD-BOT14). Version 4 (2026-11-18) adds the section "Install an agent on a machine" (BOT-058 to BOT-078, OD-BOT15 to OD-BOT20, tasks BI0 to BI11). It changes no earlier requirement. Version 5 (2026-11-18) records the decisions of the operator on OD-BOT15 to OD-BOT20 (R-153), amends BOT-065, BOT-067, BOT-068, BOT-071, BOT-073, BOT-075 and BOT-077, and adds BOT-078 and OD-BOT21 to OD-BOT23. A later edit of 2026-11-17 adds to BOT-034 and BOT-040 that detection accepts both program names of Cursor. Version 1 only moved this text from Section 4.16 of the extensions plan, because a proposal is not a part of a plan (PLN-016, PLN-018). The text did not change. A section number in this document (for example "Section 4.15") is a section of the extensions plan. When the operator approves this proposal, its requirements go back into the extensions plan as Section 4.16, with a ruling.
@@ -24,6 +24,8 @@ Version 2 (2026-11-17) adds the section "Agent coverage" (BOT-039 to BOT-046, wi
 **R-196 (operator, 2026-11-18, first-hand; OD-AXT3 of [agent-tools-as-extensions.md](agent-tools-as-extensions.md)): "yes, withdraw the native bot runtime, park BOT-047 to 057, keep status, terms, catalogue and install."** The native bot runtime is withdrawn: BOT-001 to BOT-018 and BOT-025 to BOT-028. Hermes Agent is the assistant, as a tool extension of that proposal. The fallback to a local model, BOT-047 to BOT-057, is parked. BOT-019 to BOT-024, BOT-029 to BOT-046 and BOT-058 to BOT-078 stay: the states, the terms rules, the catalogue and the install. The text of the withdrawn and parked requirements below is kept as a record.
 
 **R-389 (operator, 2026-11-23, relayed; a reading of the orchestrating session).** Code ([agent-threads.md](agent-threads.md)) replaces Herdr and T3 Code. This catalogue holds no recipe of Herdr and none of T3 Code, and the named exception for T3 Code is withdrawn. An agent of BOT-069 runs in its `tmux` session; a Herdr pane is no more a place for it. Hermes Agent stays: it is the assistant for tasks that are not coding, a tool extension with its recipe in this catalogue (AXT-023; what the entry needs is in Section 6.5.2 of [agent-tools-as-extensions.md](agent-tools-as-extensions.md)). Where the text below names a Herdr pane, a Herdr recipe or a T3 Code recipe, it is a record.
+
+**R-NEW-loginban (operator, 2026-11-28, first-hand; group 16, decision 2 of the vault note "Sweep Decisions 2026-11-28"): "I think C".** BOT-079 restores two rules that R-196 withdrew with the bot runtime: the login rule of BOT-003 and the login rule of BOT-025. It is a terms rule, and R-196 kept the terms rules. BOT-003 and BOT-025 stay withdrawn. Text that is not withdrawn cites BOT-079, not BOT-003 or BOT-025. BOT-079 is proposed, as the other requirements of this document are.
 
 **Purpose.** Always-on bots that work like employees, run on the operator's own computers, and use
 the operator's own models. The operator defines a bot by chatting with it: its job, its schedule,
@@ -105,15 +107,15 @@ T3 Code runs the vendor's own program on the
 machine that does the work and uses the login of that program (`docs/user/faq.md`). Anima.ing does the same.
 The configurator already knows the machines, and T3 Code does not. T3 Code also offers "Connect with
 ChatGPT", which keeps the login in the server (`apps/server/src/provider/CodexChatGptAuth.ts`,
-`CodexManagedTokenBroker.ts` and `ProviderCredentialStore.ts`). BOT-003 forbids that design, and
+`CodexManagedTokenBroker.ts` and `ProviderCredentialStore.ts`). BOT-079 forbids that design, and
 BOT-020 keeps the ban. Anima.ing takes the T3 Code design rules and the wording of its documents. It
 takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub is Rust).
 
 - **BOT-019.** The configurator must offer one adapter for each of these agents: Claude Code
   (`claude`), Codex (`codex`), Cursor (`agent`), Grok Build (`grok`) and any ACP agent. Each adapter must
   start the vendor's own program on the chosen machine, as the operator's own user, and must use the
-  login that this program holds. This extends the rule of BOT-003 (withdrawn, R-196: a fixed model, the cheapest model,
-  or local first) with the choice of the agent and the subscription.
+  login that this program holds. This extended the rule of BOT-003 (withdrawn, R-196: a fixed model, the cheapest model,
+  or local first) with the choice of the agent and the subscription. The login rule of BOT-003 is now BOT-079.
 - **BOT-020.** Anima.ing must not read, copy, move, keep or relay the login of a vendor program. It
   must not keep a token or a password of a subscription in the hub, the database, a log, a backup, an
   MCP tool or the client. Each sign-in must happen on the machine, in the sign-in flow of the vendor.
@@ -170,6 +172,13 @@ takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub 
   refuse to run an agent for a bot on a machine of another account. It must not let a bot, a customer
   or a member of the staff of Anima.ing use the subscription of another person. It must not share a login
   between two operators or between two machines of different owners.
+- **BOT-079.** Anima.ing must never take or store the login of a subscription. It must not rotate between
+  logins of the same vendor, and it must not pool logins. This applies to the hub, the daemon, the client, each
+  MCP tool, each adapter, each rule and each catalog entry of Anima.ing. Anima.ing cannot stop a program of the
+  operator from reading a file of the operator: for such a program, the entry gives a warning and asks for a
+  confirmation (R-196, OD-AXT9; AXT-022). This requirement restores the login rule of BOT-003 and the login rule
+  of BOT-025, which R-196 withdrew with the bot runtime, as a terms rule (R-NEW-loginban). BOT-020 and BOT-023 say
+  how Anima.ing keeps no login. BOT-029 and BOT-046 apply this rule to one operator and to one entry.
 - **BOT-030.** Anima.ing must not pay for, resell or include the use of a subscription in any plan, price
   or credit. BOT-009 is withdrawn (R-196); the agent tools that replace the bot runtime are free on every plan (AXT-027 of [agent-tools-as-extensions.md](agent-tools-as-extensions.md)). The charge for a rented machine
   (CVM-009) must not include the use of a model of a vendor.
@@ -298,7 +307,7 @@ BOT-038.
   the machine. A catalog entry or a custom entry for these programs must not give a bot a consumer
   Google login. The generic runner (BOT-039) must not be a way around BOT-036.
 - **BOT-046.** A catalog entry must not set up a second login of the same vendor, and it must not
-  rotate or pool logins (BOT-025 (withdrawn, R-196), BOT-029). The configurator must keep to one login of each vendor on
+  rotate or pool logins (BOT-029, BOT-079). The configurator must keep to one login of each vendor on
   each machine until open decision 8 is ruled. A multi-account switcher is not a feature of any entry.
 
 Terms limits that the note found, and that the requirements above already carry: Claude only through the
@@ -453,7 +462,7 @@ cloud machines proposal and are billed like any rented machine (CVM-009, CVM-010
 **Risks.**
 
 - Subscription terms: driving a Claude or ChatGPT plan from our own code may break the vendor's
-  terms. Calling the vendor's own program (BOT-003) is the safe path. The vendor terms table above
+  terms. Calling the vendor's own program (BOT-019, BOT-021), with no login in Anima.ing (BOT-079), is the safe path. The vendor terms table above
   (checked 2026-11-16) shows that this is allowed for Cursor and Grok Build, restricted for Claude Code
   and for Google, and unclear for Codex. BOT-020 to BOT-038 (and BOT-045) make the restrictions into requirements.
   A vendor can change its terms at any time. A person must check each row again before each release (BOT-038).
@@ -483,7 +492,7 @@ cloud machines proposal and are billed like any rented machine (CVM-009, CVM-010
    run of `claude -p` or `codex exec` on a subscription is inside the terms of the vendor. Ask each
    vendor in writing before release. Proposed, not ruled.
 8. Whether one machine can hold a second login of the same vendor, for example a work account and a
-   personal account (T3 Code allows it with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`). BOT-025 bans only the
+   personal account (T3 Code allows it with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`). BOT-079 bans only the
    rotation and the pool of logins. Proposed, not ruled.
 
 ## Install an agent on a machine
@@ -949,3 +958,4 @@ Each row has one question and a recommendation. OD-BOT15 to OD-BOT20 are decided
 - 2026-11-18, version 6. R-196 (operator, first-hand) decides OD-AXT1 to OD-AXT18 of [agent-tools-as-extensions.md](agent-tools-as-extensions.md). This document marks BOT-001 to BOT-018 and BOT-025 to BOT-028 Withdrawn and BOT-047 to BOT-057 Parked, keeps BOT-019 to BOT-024, BOT-029 to BOT-046 and BOT-058 to BOT-078, replaces Aider with Pi in BOT-077 and task BI2f (the commands of Pi are read from its README and are not verified on a machine; it needs the adapter `pi-acp` for ACP), adds the recipes of Hermes Agent, Herdr and T3 Code to BOT-077, adds the named exception for T3 Code before "The claim of T3 Code, checked", the exception for Hermes to BOT-065 and the loopback rule for tools to BOT-064, and changes BOT-069 (a Herdr pane or `tmux`). No requirement is approved.
 - 2026-11-18, version 6.1. A follow-up pass after R-196: the requirements that stay (BOT-019, BOT-024, BOT-030, BOT-039, BOT-046, BOT-065), the overlap table, the "Depends on" line and task BI9 now say where they cite a withdrawn requirement or the withdrawn agent panes. BOT-039 is marked for re-planning: a Herdr pane or `tmux`, with a [NEEDS CLARIFICATION] marker for the state of the runner. No requirement is approved.
 - 2026-11-23, version 6.2. R-389 (operator, relayed; a reading of the orchestrating session) amends R-196 for Herdr and T3 Code: Code replaces both. BOT-077 keeps the recipe of Hermes Agent and loses the recipes of Herdr and T3 Code; the named exception for T3 Code is withdrawn; BOT-039 and BOT-069 keep the `tmux` session only. The other lines that name a Herdr pane are a record. No requirement is approved.
+- 2026-11-28, version 6.3. R-NEW-loginban (operator, first-hand): BOT-079 restores the login rule of BOT-003 and the login rule of BOT-025 (both withdrawn, R-196) as a terms rule. The section "Bring your own subscription", BOT-019, BOT-046, the risks and open decision 8 cite BOT-079 in place of the withdrawn rules. No requirement is approved.
