@@ -1321,3 +1321,18 @@ and NOT-020, and NOT-016 as reworded: its limit applies to ntfy, Apprise, Mobile
 is joined to NOT-022, which stays open under OD-NOT1; its rule that the signing key is a secret of the channel moves
 into NOT-022. The new fields of the body and the settings of a channel change K1 under CON-001; the text of that
 change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-integrations — Device metrics on `/metrics`, request limits for API keys, and an outside ping of the hub, as written
+
+Operator, 2026-11-29, 08:50 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 7). He was asked OD-37 of the [design specification](spec/design-spec.md): approve INT-005 (the last values of
+the CPU, the memory, the load, each mount, the network and each GPU on `/metrics`), INT-006 (a limit in a sliding
+window for each API key and for the whole API, 429 with `Retry-After`, on by default, and the calls of a revoked key
+stop) and INT-007 (a ping each minute to one URL that the operator sets while the check scheduler runs, and `/fail`
+when it stops)? The session found that `anima mcp` uses the same sign-in as the command line (Section 6.10), so an
+agent that runs it under a login token and not under an API key meets only the limit of the whole API. The options
+were A (all three as written), B (all three, with INT-006 limiting each token, each sign-in of the command line
+included; the recommendation of the session), C (INT-006 and INT-007 now, INT-005 later) and D (not now). His answer:
+"A". This decides OD-37 and approves INT-005, INT-006 and INT-007 as written. INT-006 limits each API key and the whole
+API, not each sign-in. INT-005 has no source that may be copied (Kula is AGPL-3.0 and Glances LGPL-3.0), as it says;
+INT-007 follows Pulse (MIT). Owner: a new task row (PLN-013).
