@@ -59,6 +59,7 @@ cli out crates/catalogue/
 cli out crates/compose-rules/
 cli out crates/oci-artifact/
 cli out crates/daemon/
+cli out crates/model-launcher/
 cli out crates/guac-protocol/
 cli out crates/hub/
 cli out crates/model-relay/
@@ -109,6 +110,7 @@ ios out crates/catalogue/
 ios out crates/compose-rules/
 ios out crates/oci-artifact/
 ios out crates/daemon/
+ios out crates/model-launcher/
 ios in crates/daemon-core/
 ios out crates/guac-protocol/
 ios out crates/hub/

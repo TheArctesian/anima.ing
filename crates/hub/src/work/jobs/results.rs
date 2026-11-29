@@ -1,7 +1,14 @@
 //! The result of an attempt as the hub keeps it (K10 Section 7): fixed codes and numbers, never text from the job or the machine.
 //! A machine, or a person with its daemon token, could otherwise put text of its choice where a screen or an MCP tool shows it.
 
-use daemon_core::wire::{Cleanup, WorkResult, WorkState, WorkType};
+use daemon_core::model_work::cause::Cause;
+use daemon_core::model_work::files::MAX_FILES;
+use daemon_core::model_work::found::{MAX_FOUND, Tool, is_shown_name};
+use daemon_core::model_work::names::{Word as _, is_lower_hex};
+use daemon_core::wire::{
+    Cleanup, CopyOutcome, FoundEntry, ModelOutcome, ModelState, WorkKind, WorkResult, WorkState,
+    WorkType,
+};
 
 /// The outcomes of K10 Section 7.
 const OUTCOMES: [&str; 5] = ["succeeded", "failed", "idle", "stopped", "refused"];
@@ -29,12 +36,24 @@ const CAUSES: [&str; 18] = [
 ];
 
 /// What the hub stores for a cause that it does not know (K10 Section 7).
-const UNKNOWN_CAUSE: &str = "failed";
+pub(super) const UNKNOWN_CAUSE: &str = "failed";
 
 const CLEANED: [&str; 3] = ["deleted", "failed", "none"];
 
-/// `None` when the outcome or a member of `cleanup` is not of its list: the report is `MALFORMED`.
-pub(super) fn checked(result: &WorkResult) -> Option<WorkResult> {
+/// The states of a copy (K11 Section 11).
+const COPY_STATES: [&str; 5] = [
+    "downloading",
+    "downloaded",
+    "validating",
+    "validated",
+    "failed",
+];
+
+/// The result with only codes of the fixed lists: a cause that the hub does not know becomes
+/// `failed`. A model item also has the causes of K11 Section 5 and the member `model`; each
+/// other kind has no `model`. `None` when the outcome, a member of `cleanup` or the state of
+/// the copy is not of its list: the report is `MALFORMED`.
+pub(super) fn checked(result: &WorkResult, kind: WorkKind) -> Option<WorkResult> {
     let Cleanup {
         isolation,
         checkout,
@@ -44,11 +63,18 @@ pub(super) fn checked(result: &WorkResult) -> Option<WorkResult> {
     let cleaned = [isolation, checkout, secrets, keychain]
         .iter()
         .all(|member| CLEANED.contains(&member.as_str()));
+    let model = kind == WorkKind::Model;
+    let outcome = match &result.model {
+        None => None,
+        Some(_) if !model => return None,
+        Some(ModelOutcome::Copy(copy)) => Some(ModelOutcome::Copy(checked_copy(copy)?)),
+        Some(ModelOutcome::State(state)) => Some(ModelOutcome::State(checked_state(state)?)),
+    };
     if !cleaned || !OUTCOMES.contains(&result.outcome.as_str()) {
         return None;
     }
     let cause = result.cause.as_deref().map(|cause| {
-        if CAUSES.contains(&cause) {
+        if CAUSES.contains(&cause) || (model && Cause::is_code(cause)) {
             cause.to_owned()
         } else {
             UNKNOWN_CAUSE.to_owned()
@@ -56,6 +82,7 @@ pub(super) fn checked(result: &WorkResult) -> Option<WorkResult> {
     });
     Some(WorkResult {
         cause,
+        model: outcome,
         health: None,
         ..result.clone()
     })
@@ -113,6 +140,48 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
     Some(WorkResult {
         cause,
         health,
+        model: None,
         ..result.clone()
     })
+}
+
+/// A copy outcome of a state of K11 Section 11, with at most one hash for each file.
+fn checked_copy(copy: &CopyOutcome) -> Option<CopyOutcome> {
+    let hashes_fit = copy.file_hashes.len() <= MAX_FILES
+        && copy
+            .file_hashes
+            .iter()
+            .all(|hash| is_lower_hex(&hash.sha256, 64));
+    (COPY_STATES.contains(&copy.copy_state.as_str()) && hashes_fit).then(|| copy.clone())
+}
+
+/// The found models of a state that keep the rules of K11 Section 8: the others are left out,
+/// so a machine cannot put text of its choice where the screen shows a found model. `None`
+/// when the time is not RFC 3339.
+fn checked_state(state: &ModelState) -> Option<ModelState> {
+    chrono::DateTime::parse_from_rfc3339(&state.at).ok()?;
+    let found = state
+        .found
+        .iter()
+        .filter(|entry| found_fits(entry))
+        .take(MAX_FOUND)
+        .cloned()
+        .collect();
+    Some(ModelState {
+        at: state.at.clone(),
+        found,
+    })
+}
+
+fn found_fits(entry: &FoundEntry) -> bool {
+    let format_fits = match entry.format.as_str() {
+        "gguf" => true,
+        "safetensors" => !entry.usable,
+        _ => false,
+    };
+    is_lower_hex(&entry.found, 64)
+        && Tool::parse(&entry.tool).is_some()
+        && is_shown_name(&entry.name)
+        && format_fits
+        && (1..=u32::try_from(MAX_FILES).unwrap_or(u32::MAX)).contains(&entry.files)
 }

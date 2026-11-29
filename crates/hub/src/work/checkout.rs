@@ -150,7 +150,7 @@ async fn commit_release(
 
 async fn source_matches(conn: &mut PgConnection, held: &checkout::Held) -> Result<bool, Error> {
     let (Some(project), Some(repository)) =
-        (held.job.asked.project, held.job.asked.repository.as_ref())
+        (held.job.asked.project, held.job.asked.target.repository())
     else {
         return Ok(false);
     };

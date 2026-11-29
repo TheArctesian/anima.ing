@@ -121,7 +121,7 @@ fn final_replay(job: &Job, device: DeviceId, report: &WorkReport) -> Option<Repo
     let accepted = if host {
         results::host(sent, report.state, job.asked.work_type)?
     } else {
-        results::checked(sent)?
+        results::checked(sent, job.asked.kind)?
     };
     if job.result.as_ref() != Some(&accepted) {
         return None;

@@ -23,7 +23,7 @@ mod trail;
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{HostWork, Reported, StopReason, WorkJob, WorkType};
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use enqueue::queued;
@@ -36,10 +36,10 @@ pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
-pub use enqueue::enqueue;
 pub(crate) use enqueue::enqueue_source;
+pub use enqueue::{enqueue, enqueue_in};
 pub use hosting::enqueue_container_action;
-pub use model::{Fault, Job, Machine, NewJob, State};
+pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
 pub use placement::{Unfit, Verdict};
@@ -187,6 +187,23 @@ pub(super) async fn ended<T>(
     }
 }
 
+/// The jobs with these ids; an id with no job is left out.
+///
+/// # Errors
+/// `Database` when they cannot be read; `Unreadable` for a row this version does not read.
+pub async fn jobs_of(conn: &mut PgConnection, ids: &[JobId]) -> Result<Vec<Job>, Error> {
+    store::jobs_of(conn, ids).await
+}
+
+/// The newest job of `work_type` that each machine ended `done`, for example the last model
+/// state of each machine (K11 Section 8).
+///
+/// # Errors
+/// `Database` when they cannot be read; `Unreadable` for a row this version does not read.
+pub async fn newest_done(conn: &mut PgConnection, work_type: WorkType) -> Result<Vec<Job>, Error> {
+    store::newest_done(conn, work_type).await
+}
+
 /// A queued job stops at once; a held job's holder gets it in its next report (K10 Section 7).
 ///
 /// # Errors
@@ -198,19 +215,30 @@ pub async fn stop(
     now: DateTime<Utc>,
 ) -> Result<Option<Job>, Error> {
     let mut tx = queue.db.begin().await?;
-    let outcome = async {
-        let Some(job) = store::job_locked(&mut tx, id).await? else {
-            return Ok(None);
-        };
-        let Some(next) = lifecycle::stop_asked(&job, reason, now) else {
-            return Ok(None);
-        };
-        store::save(&mut tx, &next).await?;
-        trail::stop_asked(&mut tx, &next, reason, (asker, now)).await?;
-        Ok(Some(next))
-    }
-    .await;
+    let outcome = stop_in(&mut tx, (id, reason), asker, now).await;
     ended(tx, outcome).await
+}
+
+/// [`stop`] in the caller's transaction, so that a copy and the stop of its pull are written
+/// together (the copies of the compute domain).
+///
+/// # Errors
+/// As [`stop`].
+pub async fn stop_in(
+    conn: &mut PgConnection,
+    (id, reason): (JobId, StopReason),
+    asker: Asker,
+    now: DateTime<Utc>,
+) -> Result<Option<Job>, Error> {
+    let Some(job) = store::job_locked(conn, id).await? else {
+        return Ok(None);
+    };
+    let Some(next) = lifecycle::stop_asked(&job, reason, now) else {
+        return Ok(None);
+    };
+    store::save(conn, &next).await?;
+    trail::stop_asked(conn, &next, reason, (asker, now)).await?;
+    Ok(Some(next))
 }
 
 /// # Errors

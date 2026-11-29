@@ -187,7 +187,7 @@ fn request(target: &Target, input: &SourceBuildInput) -> Result<NewJob> {
         os: None,
         architecture: None,
         project: Some(target.project),
-        repository: Some(WorkRepository {
+        target: jobs::Target::Repository(WorkRepository {
             forge: "github".into(),
             owner: name.owner().into(),
             name: name.name().into(),

@@ -11,16 +11,7 @@ pub(super) async fn threads(daemon_dir: std::path::PathBuf) -> ExitCode {
         Ok(program) => program,
         Err(error) => return failure(&error),
     };
-    // A value is read lossily, as the login shell's output is, so that a secret value that is
-    // not UTF-8 is still found and stripped (THR-040).
-    let daemon: Vec<(String, String)> = std::env::vars_os()
-        .filter_map(|(name, value)| {
-            Some((
-                name.into_string().ok()?,
-                value.to_string_lossy().into_owned(),
-            ))
-        })
-        .collect();
+    let daemon = runner::login::of_the_daemon();
     match runner::run(&daemon_dir, &program, daemon, stop()).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => failure(&error),

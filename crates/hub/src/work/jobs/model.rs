@@ -1,9 +1,10 @@
 //! A job of the work route (K10, `contracts/work-route.md`), which the contract calls an "item of work".
 
 use chrono::{DateTime, Utc};
+use daemon_core::model_work::names::Actor;
 use daemon_core::wire::{
-    Limits, StopReason, Switch, WorkArchitecture, WorkKind, WorkOs, WorkRepository, WorkResult,
-    WorkState, WorkType,
+    Limits, Progress, StopReason, Switch, WorkArchitecture, WorkKind, WorkOs, WorkRepository,
+    WorkResult, WorkState, WorkType,
 };
 
 use crate::ids::{DeviceId, JobId, ProjectId};
@@ -86,7 +87,7 @@ pub struct NewJob {
     pub os: Option<WorkOs>,
     pub architecture: Option<WorkArchitecture>,
     pub project: Option<ProjectId>,
-    pub repository: Option<WorkRepository>,
+    pub target: Target,
     /// The object of the work type (K10 Section 6).
     pub parameters: serde_json::Value,
     /// The purposes of the secrets that the job needs; never a value.
@@ -94,6 +95,26 @@ pub struct NewJob {
     pub limits: Limits,
     /// The one machine that may get the job; no different machine ever gets it (ROU-006).
     pub machine: Option<DeviceId>,
+}
+
+/// What a job works on: a repository (K10), the machine itself for host work, or the machine
+/// itself for a model item, which names the actor that asked for it (K11 Sections 2 and 3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Target {
+    Repository(WorkRepository),
+    Host,
+    Model { actor: Actor },
+}
+
+impl Target {
+    /// The repository of build and runner work; none for host work and model items.
+    #[must_use]
+    pub const fn repository(&self) -> Option<&WorkRepository> {
+        match self {
+            Self::Repository(repository) => Some(repository),
+            Self::Host | Self::Model { .. } => None,
+        }
+    }
 }
 
 impl NewJob {
@@ -151,6 +172,8 @@ pub struct Job {
     pub reason: Option<String>,
     pub result: Option<WorkResult>,
     pub log_end: u64,
+    /// The last progress of a running `model_pull` (K11 Section 3, PULL-007).
+    pub progress: Option<Progress>,
     pub created_at: DateTime<Utc>,
     pub changed_at: DateTime<Utc>,
     pub ended_at: Option<DateTime<Utc>>,

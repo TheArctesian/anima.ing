@@ -13,6 +13,12 @@ use uuid::Uuid;
 
 use super::times;
 
+mod claim;
+mod model;
+
+pub use claim::{Claim, Free, Held, Switch, WorkArchitecture, WorkOs};
+pub use model::{CopyOutcome, FileHash, FoundEntry, ModelOutcome, ModelState, Progress};
+
 /// The most bytes of the log part of one report (K10 Section 7).
 pub const MAX_LOG_PART_BYTES: usize = 64 * 1024;
 
@@ -29,6 +35,8 @@ pub enum WorkType {
     RuntimeInstall,
     ModelPull,
     CopyDelete,
+    /// A found model used where it is (Section 2.3, R-444).
+    CopyAdopt,
     ServerStart,
     ServerStop,
     ModelLoad,
@@ -39,12 +47,13 @@ pub enum WorkType {
     Unknown,
 }
 
-/// The ten model work types, in the order of the table of the model work contract.
-pub const MODEL_TYPES: [WorkType; 10] = [
+/// The eleven model work types, in the order of the table of the model work contract.
+pub const MODEL_TYPES: [WorkType; 11] = [
     WorkType::ModelReport,
     WorkType::RuntimeInstall,
     WorkType::ModelPull,
     WorkType::CopyDelete,
+    WorkType::CopyAdopt,
     WorkType::ServerStart,
     WorkType::ServerStop,
     WorkType::ModelLoad,
@@ -65,6 +74,7 @@ impl WorkType {
             Self::RuntimeInstall => "runtime_install",
             Self::ModelPull => "model_pull",
             Self::CopyDelete => "copy_delete",
+            Self::CopyAdopt => "copy_adopt",
             Self::ServerStart => "server_start",
             Self::ServerStop => "server_stop",
             Self::ModelLoad => "model_load",
@@ -106,75 +116,6 @@ pub enum WorkKind {
     Model,
     #[serde(other)]
     Unknown,
-}
-
-/// The switch at the machine (USE-004). The hub cannot set it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Switch {
-    On,
-    #[default]
-    Off,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum WorkOs {
-    Linux,
-    Macos,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum WorkArchitecture {
-    #[serde(rename = "x86_64")]
-    X86_64,
-    Aarch64,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Free {
-    pub slots: u32,
-    pub memory_bytes: u64,
-    pub disk_bytes: u64,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Held {
-    pub id: Uuid,
-    pub attempt: u32,
-}
-
-impl Switch {
-    #[must_use]
-    pub const fn is_off(&self) -> bool {
-        matches!(self, Self::Off)
-    }
-}
-
-/// `POST /work/v1/claim` (K10 Section 4).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Claim {
-    #[serde(
-        default,
-        rename = "buildRecipes",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub build_recipes: Option<super::BuildRecipes>,
-    pub device: Uuid,
-    pub switch: Switch,
-    #[serde(default, skip_serializing_if = "Switch::is_off")]
-    pub applications: Switch,
-    pub types: Vec<WorkType>,
-    pub kinds: Vec<WorkKind>,
-    pub os: WorkOs,
-    pub architecture: WorkArchitecture,
-    pub free: Free,
-    #[serde(default)]
-    pub holds: Vec<Held>,
-    #[serde(default)]
-    pub unclean: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -234,6 +175,21 @@ pub enum WorkState {
 }
 
 impl WorkState {
+    /// Whether a report may change an item from `self` to `to` (K10 Section 7): the diagram of the
+    /// states, or the same state again. A refusal is final only from `claimed`.
+    #[must_use]
+    pub const fn may_become(self, to: Self) -> bool {
+        use WorkState::{Claimed, Done, Failed, Finishing, Preparing, Refused, Running, Stopped};
+        matches!(
+            (self, to),
+            (Claimed, Claimed | Preparing | Refused)
+                | (Preparing, Preparing | Running)
+                | (Running, Running | Finishing)
+                | (Finishing, Finishing | Done)
+                | (Preparing | Running | Finishing, Failed | Stopped)
+        )
+    }
+
     #[must_use]
     pub const fn is_final(self) -> bool {
         matches!(
@@ -280,6 +236,10 @@ pub struct WorkResult {
     pub cause: Option<String>,
     pub seconds: u64,
     pub cleanup: Cleanup,
+    /// The copy that a model item changed, or the model state of `model_report` (K11 Sections 3
+    /// and 8); only for the kind `model`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<ModelOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health: Option<ApplicationHealth>,
 }
@@ -294,6 +254,9 @@ pub struct WorkReport {
     pub log: Option<LogPart>,
     #[serde(default)]
     pub result: Option<WorkResult>,
+    /// Only in a report of a running `model_pull` (K11 Section 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<Progress>,
 }
 
 /// Why the hub tells a machine to stop a job (K10 Section 7).

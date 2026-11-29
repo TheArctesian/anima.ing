@@ -72,6 +72,7 @@ fn report_outbox_replays_after_restart_and_requires_the_exact_acknowledgement() 
         .unwrap()
         .execution;
     let running = WorkReport {
+        progress: None,
         id: job.id,
         attempt: 1,
         state: WorkState::Running,
@@ -85,6 +86,7 @@ fn report_outbox_replays_after_restart_and_requires_the_exact_acknowledgement() 
     let done = WorkReport {
         state: WorkState::Done,
         result: Some(daemon_core::wire::WorkResult {
+            model: None,
             outcome: "succeeded".into(),
             cause: None,
             seconds: 10,

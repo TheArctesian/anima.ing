@@ -7,6 +7,8 @@ mod managed_code;
 #[cfg(target_os = "linux")]
 mod managed_transcripts;
 #[cfg(unix)]
+pub mod model_work;
+#[cfg(unix)]
 pub mod old_origin;
 #[cfg(target_os = "linux")]
 pub(crate) mod owner_socket;
@@ -115,6 +117,8 @@ pub async fn run(
     let (pusher, device, link) = prepare(home, credential).await?;
     let (sender, receiver) = mpsc::channel(CHANNEL_ROOM);
     let refusal_ends = hosted_hub.is_some();
+    #[cfg(unix)]
+    let model = model_work::begin(home, refusal_ends, device, pusher.runtime_target());
     let probing = tokio::spawn(sampling::probe(Platform::current(), sender.clone()));
     let stopping = Arc::new(AtomicBool::new(false));
     let usage = tokio::spawn(count(
@@ -154,6 +158,8 @@ pub async fn run(
     usage.abort();
     #[cfg(unix)]
     publishing.abort();
+    #[cfg(unix)]
+    model_work::end(model).await;
     #[cfg(target_os = "linux")]
     managed.abort_all();
     outcome
