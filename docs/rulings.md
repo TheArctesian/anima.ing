@@ -1614,3 +1614,26 @@ passes, the server selects the real tools as at a start (MCP-003, MCP-024) and s
 `notifications/tools/list_changed`. With `ANIMA_TOKEN` set, the text says to set a new one and restart. No tool signs
 in or takes a secret, so MCP-005 and MCP-006 hold. The source of MCP-058 is corrected: the launcher is MIT and its
 pattern can be ported with the notice; its installer is not taken. Owner: a new task row (PLN-013).
+
+## R-NEW-askperson — `anima ask` as a request of its thread, with the exit codes of a wait
+
+Operator, 2026-11-29, 11:02 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 10). He was asked OD-CMD10 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-045 (`anima ask
+"<question>"` sends the question to the signed-in phones and desktops of the operator with Allow and Deny, waits, and
+ends with exit code 0 for Allow, 1 for Deny and 2 at the timeout, on the approval path of agent threads, R-429)? The
+session found that an answer goes to the local runner as the answer to a request of a thread
+(`crates/anima-cli/src/agents/drive/approve.rs:34-55`), that the runner has no action that makes a request from outside
+a thread and requests come only from the program of a thread (`crates/agent-threads/src/control.rs:51`), that an agent
+in a thread can already ask through the question tool of its own program, that the codes 1 and 2 of the row mean a
+failure and wrong usage under CMD-021 while R-NEW-waitcodes gives a wait 124 for a timeout and a block outside 1 to 7
+for its other end states, that the question is text of an agent, so the push holds fixed words only (R-NEW-pushseal),
+and that THR-031 and R-315 keep the answer to a person. The `ask` of the source was read from its documents by the
+sweep and not opened by the session. The options were A (CMD-045 as written; the text of the row), B (a request of the
+thread it runs in, with the exit codes of a wait; the recommendation of the session), C (from any shell, as a new kind
+of item on the hub that no thread holds) and D (not now). His answer: "b". This decides OD-CMD10 and approves CMD-045 as
+changed. `anima ask "<question>"` makes a request of the thread it runs in, through the runner, on the approval path of
+agent threads; no second path is made. The question is marked as text of an agent, and the push holds fixed words only
+(R-NEW-pushseal). It exits 0 for Allow, with a code of the block of R-NEW-waitcodes for Deny and for a thread that ends
+before an answer, and with 124 at the timeout; codes 1 to 7 keep their meanings. Outside a thread it refuses with a
+sentence that says why. THR-031 decides who answers, and R-315 refuses an answer from a process of an agent. Owner: a
+new task row (PLN-013).
