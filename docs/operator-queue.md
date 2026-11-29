@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (341)
+## 2. Open decisions (340)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -59,7 +59,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI2 | Which agents are in the first build: the eight of 12.2? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI3 | May the command run the own program of an agent (`claude`, `codex`, `gemini`) to set it up, or must it only write files? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
-| OD-CMD1 | Do you approve CMD-039, CMD-040, MCP-054 and MCP-055? | Yes. They read only. CMD-039 turns "it does not connect" into a sentence for a person and for an agent. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-CMD2 | Do you approve MCP-044 (the operations and the devices of an agent key, enforced by the hub) and MCP-045 (a grant keeps the hash of the tool that was approved)? | Yes. The safe default for an agent key is "these three machines, read only", and only the hub can enforce it. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-CMD3 | Do you approve MCP-046 (the note and the flag "Do not touch" in the device reads), MCP-048 (the audit of refused and declined calls) and MCP-050 (the name of th… | Yes. They read or record only. MCP-048 shows the entry that an operator wants most: a refused attempt. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-CMD4 | Do you approve MCP-047 (plan first for a change of many devices), MCP-049 (one switch at the hub pauses each change of an agent) and MCP-051 (what an agent make… | Yes, MCP-049 first: it is one control in an incident in place of the revocation of each key, and it fails closed. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |

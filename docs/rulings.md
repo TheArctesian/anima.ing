@@ -1470,3 +1470,18 @@ MCP-041 and MCP-043 are approved, and MCP-042 is not approved and waits. Until M
 decided, the window of MCP-041 reaches back at most 7 days, the longest range of today; with MET-040 it reaches 90
 days. The window changes K1 under CON-001; the text of that change is written and reviewed with the task. Owner: a
 new task row (PLN-013).
+
+## R-NEW-linkwhy — Why a device cannot reach another, waiting for the link, and two tests of the MCP surface
+
+Operator, 2026-11-29, 10:32 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 2). He was asked OD-CMD1 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-039 (`anima link why` and
+`anima vpn why`), CMD-040 (`anima link wait`), MCP-054 (a golden file of the MCP tools) and MCP-055 (a test that each
+API operation is an MCP tool or is listed with a reason)? The session found that the reasons of CMD-039 for a pause and
+for an old client need LNK-010 and LNK-012 (OD-LNK2), that the signal of CMD-040 is LNK-028 (OD-LNK7), that the test
+of today pins only the names of 21 read tools of devices (`crates/anima-cli/tests/it/mcp/listing.rs:8`), and that
+CMD-031 has such a test for the command line but the MCP server has none. The options were A (all four as written;
+the recommendation of the row and of the session), B (the tests and CMD-039 now, CMD-040 with LNK-028), C (the tests
+only) and D (not now). His answer: "A". This decides OD-CMD1 and approves CMD-039, CMD-040, MCP-054 and MCP-055 as
+written. The reasons of CMD-039 that need LNK-010 and LNK-012 come when OD-LNK2 approves those requirements, and the
+task of CMD-040 waits for LNK-028 (OD-LNK7). The source of CMD-039 for Firezone is corrected to the lines that hold its
+list. Owner: a new task row (PLN-013).
