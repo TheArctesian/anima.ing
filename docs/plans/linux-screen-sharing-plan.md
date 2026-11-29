@@ -10,13 +10,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: a support session of 2026-11-28 on pop-os (Pop!_OS 24.04, COSMIC, krfb 23.08 through the
 RemoteDesktop portal, reached through the link).
-Version: 1. Date: 2026-11-28.
-Status: the header of this document holds the state (PLN-020). History: Draft (2026-11-28); Approved by R-475 (2026-11-28).
+Version: 2. Date: 2026-11-28.
+Status: the header of this document holds the state (PLN-020). History: Draft (2026-11-28); Approved by R-475 (2026-11-28). Version 2 (2026-11-28) adds LVS-011 and OD-LVS1 from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved.
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.16 (one-click install). It touches the
 one-click remote display ([one-click-plan.md](one-click/one-click-plan.md),
 [s2-vnc-tasks.md](one-click/s2-vnc-tasks.md)), the link ports of the hosted mode
-([hosted-mode.md](../proposals/hosted-mode.md) HMD-048, HMD-049) and the daemon. This plan owns LVS-001 to LVS-010.
-Identifiers: LVS-001 to LVS-010.
+([hosted-mode.md](../proposals/hosted-mode.md) HMD-048, HMD-049) and the daemon. This plan owns LVS-001 to LVS-011.
+Identifiers: LVS-001 to LVS-010; LVS-011 (not approved).
 
 ## Problem
 
@@ -80,6 +80,14 @@ enough for that, and it never is the operator's login password.
 - **LVS-010.** The `anima` command and the MCP tool can start the screen-sharing setup of a device.
   No command or tool returns the password (CMD-030; the MCP rule of
   [cli-mcp-plan.md](cli-mcp-plan.md) Section 7).
+- **LVS-011.** Not approved (OD-LVS1). On KDE, the daemon can give krfb the RemoteDesktop permission of the
+  portal before its first start, with the permission store of `flatpak` (`flatpak permission-set
+  kde-authorized`, as Sunshine does), so that no person must accept the dialog at the computer. It does
+  this only after a person at the computer turns it on there, because it skips the consent dialog. The
+  daemon also checks again when a desktop session starts after the daemon. COSMIC and GNOME have no such
+  permission, so the first limit below stays for them. Source: SunshineStream/Sunshine@738edb6
+  `src/platform/linux/portalgrab.cpp:695-760` (GPL-3.0, port with the notices). From the remote access
+  sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault, idea 35).
 
 ## Limits
 
@@ -95,6 +103,7 @@ enough for that, and it never is the operator's login password.
 | --- | --- | --- |
 | LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Decided (R-475): Anima carries the patched plugin for a krfb with no restore token; krfb 24.02 or later uses its own. |
 | LVS-D2 | Which servers in the first release? | Decided (R-475): krfb only. |
+| OD-LVS1 | Do you approve LVS-011 (permission for the KDE portal before the first start, after a yes at the computer)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes, after the security review. It removes the limit "needs a person" on KDE only, and only after a yes of a person at the computer. |
 
 ## Interfaces
 
