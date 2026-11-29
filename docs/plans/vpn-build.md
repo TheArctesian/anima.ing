@@ -1265,7 +1265,7 @@ export function plan(request: Request, policy: PolicyView, nodes: readonly Broke
 | `register` | `['auth','register','--user=operator','--auth-id=<authId>','-o','json']` | — |
 
 Each flag and its value are one argv element (`--auth-id=<id>`), so a value can never be read
-as a flag. No step has `--reusable` or `--ephemeral`. A4 records the 0.29.7 flag names and
+as a flag. No step has `--reusable`. Only the step of the verb `ephemeral-key` has `--ephemeral` (VPN-024 of vpn-plan.md, R-NEW-ephemeralkey). A4 records the 0.29.7 flag names and
 reply shapes (`preauthkey.json`, `register.json`); a test checks each argv against them.
 
 **`broker/limits.ts`** (about 60):

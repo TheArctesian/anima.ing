@@ -382,7 +382,7 @@ who controls the hub, because that attacker can call the broker directly. Thus e
 must hold also when the hub is lost must be in the broker:
 
 - The broker accepts only its verbs, with the validation in Section 5.2.
-- The broker limits the rate: at most 3 pre-auth keys and 3 registrations each 24 hours.
+- The broker limits the rate: at most 3 pre-auth keys and 3 registrations each 24 hours. The ephemeral keys of VPN-024 have a limit of their own (R-NEW-ephemeralkey).
 - The broker limits the size of the tailnet: it refuses a new key or registration when the node
   count is at the expected maximum, which the operator sets on the VPS.
 - The broker checks the result of each change (Section 5.2) and undoes a wrong result.
@@ -448,7 +448,7 @@ The broker returns a pre-auth key once and never logs it. The hub redaction alre
 The mesh VPN sweep of 2026-11-28 read Headscale, Headplane, Headscale-Admin, Tailscale and 14 more
 tools in their source (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). Each status was checked against `origin/dev` at `9491da4dd`. This section is for the VPN (operator
 mode) only. The design specification defines VPN-001 to VPN-014; this section proposes VPN-015 to
-VPN-023. Each is Not approved. A new broker verb changes VP-7 and needs a ruling. A change on the
+VPN-024. VPN-015 to VPN-023 are Not approved; VPN-024 is approved (R-NEW-ephemeralkey). A new broker verb changes VP-7 and needs a ruling. A change on the
 VPS still needs the confirmation of VPS-005 (VP-4). Nothing here is legal advice.
 
 - **VPN-015.** Not approved (OD-VPN2). The contract harness (VPN-014) must run in CI for each pinned Headscale version, with the cases of the contract test of Headplane. Source: tale/headplane@4d97ffd `tests/integration/headscale/contract.test.ts` and `.github/workflows/build.yaml:54-94` (a matrix of versions; MIT, copy the case list). Today: `deploy/headscale/test/contract.sh` says "Not a gate", and no workflow runs it.
@@ -460,12 +460,14 @@ VPS still needs the confirmation of VPS-005 (VP-4). Nothing here is legal advice
 - **VPN-021.** Not approved (OD-VPN5). Each fault of Headscale must have its own message: Headscale did not answer, Headscale refused (with its status and its message), or a named key problem. "Register computer" must accept the full registration address and take the key from it. Source: tale/headplane@4d97ffd `app/server/headscale/api/error-client.ts:77-101`, `app/utils/register-key.ts:1-40` (MIT, copy). Today each Headscale fault is one "headscale failed".
 - **VPN-022.** Not approved (OD-VPN5). The hub must pin each VPN address to its node key. When the key of an address changes and the broker did not make the change, the hub must write an event. Source: tonarino/innernet@fac1a65 `client-core/src/data_store.rs:82-129` (MIT, port). It is a partial guard while the VPS also holds the vault of the hub (OD-9 and OD-10 of the design specification).
 - **VPN-023.** Not approved (OD-VPN5). On Linux, the listener of the hub on the VPN must bind to the VPN interface (`SO_BINDTODEVICE`). Tests must show that a packet with a spoofed source and the headers `Forwarded` and `X-Real-IP` are refused. Source: tonarino/innernet@fac1a65 `server/src/lib.rs:559-585` and `673-735` (MIT, port). NET-002 trusts the source address.
+- **VPN-024.** Approved (R-NEW-ephemeralkey, OD-VPN6 option B). Not built. A machine that joins the VPN for a short time removes itself. A broker verb `ephemeral-key` makes one pre-auth key for the user `operator` with `--ephemeral`, single-use (never `--reusable`), `--expiration=1h` and one fixed tag, `tag:ephemeral`. Headscale deletes a node of such a key 30 minutes after the node goes offline (`node.ephemeral.inactivity_timeout: 30m`, `deploy/headscale/config/config.yaml:82-83`), also when the job of the machine stopped by a failure and the hub is down. The policy gives access to the tag, never to the name of an ephemeral node (VPN-019), so that a node that gets an address again gets no grant of a different machine. The verb has a rate limit of its own each 24 hours, separate from the 3 pre-auth keys of Section 5.1, so that a CI workload does not use the keys of the operator; [vpn-build.md](vpn-build.md) sets the number with the review of Section 5.1. The ceiling of the node count stays. The broker never deletes an ephemeral key: on Headscale 0.29.x a node becomes permanent when its key is deleted (juanfont/headscale#3640, "Ephemeral nodes become permanent if their pre-auth key is deleted"; fixed in 0.30.0, which is not released on 2026-11-28). The hub reads the list of nodes (the verb `nodes`) and records each ephemeral node and its removal, so that the history stays and a node that did not go away shows. How the operator gets the key (the hub API and an `anima` command, CMD-030; no MCP tool, because a key is a secret, MCP-004) is written with the task; a change of K1 needs a ruling (CON-001). The install of the new broker on the VPS needs the confirmation of the operator in chat (VPS-005, VP-4). Sources: Headscale `hscontrol/db/node.go@00822e6:334-480` (the collector, BSD-3-Clause); Tailscale `feature/oauthkey/oauthkey.go@1477913:30-40` (keys that are ephemeral by default, BSD-3-Clause, idea). The half of the link is LNK-015 and LNK-016 of [one-click-plan.md](one-click/one-click-plan.md).
 
 | Task | Work | Requirements | State |
 | --- | --- | --- | --- |
 | C1 | Headscale 0.29.8 and the test client v1.104.7 in `deploy/headscale/src/version.ts`, with the digest and the fixtures (A5). Then a list of what Headscale 0.30 breaks in this configuration: 10 removed keys of `config.yaml`, ACME by CertMagic, the new JSON of the command line, the new name of `check policy`, and `headscale check all` before a restart. Source: juanfont/headscale@00822e6 `CHANGELOG.md:557-563` (PR 3724) and `hscontrol/config/keys.go:152-210` (BSD-3-Clause). | VPN-014 | Not started. It waits for OD-VPN1. |
 | C2 | Test the policy evaluator of Anima (`deploy/headscale/src/tailnet.ts`) against the 339 grant captures and the 72 policy-test captures of Headscale. Copy the data with its notice. Source: juanfont/headscale@00822e6 `hscontrol/policy/v2/testdata/grant_results/` and `policytest_results/` (BSD-3-Clause, copy). | VPN-012 | Not started |
 | C3 | The work of VPN-015 to VPN-023, one task for each, after their rulings. | VPN-015 to VPN-023 | Not started. It waits for OD-VPN2 to OD-VPN5. |
+| C4 | The broker verb `ephemeral-key`, its rate limit, the record of ephemeral nodes in the hub, and the change of the build rule and of the test "no step holds --reusable or --ephemeral" (`deploy/headscale/tests/broker-verbs.test.ts:126-129`). Deploy with the confirmation of the operator (VPS-005). | VPN-024 | Not started. |
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
@@ -474,7 +476,7 @@ VPS still needs the confirmation of VPS-005 (VP-4). Nothing here is legal advice
 | OD-VPN3 | Do you approve VPN-016 (live version), VPN-017 (client version of each node) and VPN-020 (policy view), with the two read verbs `version` and the policy read in VP-7? | Yes. They read only. Do VPN-017 after the move to 0.30. |
 | OD-VPN4 | Do you approve VPN-018 (remove, expire now and rename a node in the application), with three new broker verbs in VP-7 and the confirmation of VP-4 for each? | Yes. Today these need SSH to the VPS. |
 | OD-VPN5 | Do you approve VPN-019, VPN-021, VPN-022 and VPN-023 (policy hygiene, Headscale errors, address pinning, the listener on the VPN interface)? | Yes. |
-| OD-VPN6 | Do you want a new ruling that lets the broker make single-use keys that expire, for machines that join the VPN for a short time? R-055, BD-9 and VP-10 forbid reusable and ephemeral keys today. | No, not now. Build LNK-015 on the link first ([one-click-plan.md](one-click/one-click-plan.md)). Headscale keeps the ephemeral flag of a node after its key is deleted. |
+| OD-VPN6 | Do you want a new ruling that lets the broker make single-use keys that expire, for machines that join the VPN for a short time? R-055, BD-9 and VP-10 forbid reusable and ephemeral keys today. | Decided (R-NEW-ephemeralkey): B. VPN-024: a broker verb `ephemeral-key` (`--ephemeral`, single-use, 1 hour, the fixed tag `tag:ephemeral`), a rate limit of its own, no deletion of an ephemeral key (Headscale #3640 on 0.29.x), and a record of each ephemeral node in the hub. It changes VP-7 and the build rule "No step has `--reusable` or `--ephemeral`" (vpn-build.md), not R-055, BD-9 or VP-10, which the question named. |
 
 ## 6. Full folders and large files to avoid
 
@@ -528,7 +530,7 @@ B0 rulings ── B1 broker nodes ── B2 merge ── B4 keys + register ─�
 | VP-4 | VPS-005 for broker changes | Accepted as a spec change to VPS-005 and R-024: "A change that the operator starts in the app through a broker verb needs no confirmation in chat. The broker log replaces the `operator-changes.md` row for it. Policy changes (B6) still need confirmation in chat." |
 | VP-5 | Contract changes (K1, K2, `hub-modules.json`) and changes to `deploy/headscale/` outside WP-54 and WP-52 | Approved. |
 | VP-6 | Proxy log volume | Accepted. No change to `deploy/localapi/server.ts`. |
-| VP-7 | Broker verbs | R-055's three, plus `nodes` and `register`. `open-device` and `close-device` (B6) only with a change to R-079. |
+| VP-7 | Broker verbs | R-055's three, plus `nodes` and `register`. `open-device` and `close-device` (B6) only with a change to R-079. `ephemeral-key` (VPN-024, R-NEW-ephemeralkey, 2026-11-28). |
 | VP-8 | Broker form | A systemd socket unit on the VPS. |
 | VP-9 | Step-up TOTP | No. The authenticator code at sign-in is enough. Task B3 is removed. The broker controls in Section 5.1 are the main control for Tier B. |
 | VP-10 | A sixth broker verb `renew` | Yes (2026-11-10). `renewVpnKey` is built in B4. |
