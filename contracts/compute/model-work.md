@@ -2,7 +2,9 @@
 
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
-operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.6,
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.7,
+2026-11-28 (version 0.7 takes R-NEW-foundstamp, OD-C30 (b): a load of a found copy reads a file again only when its
+size, device, inode or modification time is not that of the record; Section 2.3). Version 0.6,
 2026-11-23 (version 0.6 takes R-443 and R-444, OD-C28 (b), PULL-012, task L1-22: the
 models that Ollama, LM Studio and the Hugging Face cache keep on the machine are found and used where they are, with
 no copy; the type `copy_adopt`; the check of each such file at each load; the causes `found_unknown`,
@@ -209,13 +211,17 @@ because a different program, and each user who can write its folder, can change 
   value is refused (`checksum`). It writes the record of the copy to `<model-state>/found/<copy>.json` (mode
   0600, with `openat` and `O_EXCL`; Section 10): the tool word, the key, the absolute folder of Section 10.2 (a
   load refuses it, `copy_missing`, when the walk no longer reads that folder), and for each file its location, its size,
-  its SHA-256, its device and inode numbers and its modification time. The result is that of a pull
+  its SHA-256, its device and inode numbers and its modification time with its nanoseconds. The result is that of a pull
   (`copyState` `downloaded`, `bytes`, `files`), with `origin` `found`. The copy is `downloaded`, not
   `validated`: only `model_measure` validates it (PULL-011).
 - **The check at each load.** Before each `model_load` and each `model_measure` of a found copy, the daemon
-  opens each file of the record as the layout rules below say, and requires a regular file whose size and
-  SHA-256, read again from byte 0, are those of the record. A file that is not there, or that is not a regular
-  file, is `copy_missing`; a different size or SHA-256 is `copy_changed`. Each ends the item `failed` and sets
+  opens each file of the record as the layout rules below say, and requires a regular file. When the size, the
+  device and inode numbers and the modification time (with its nanoseconds) of the open file are those of the
+  record, the daemon does not read the file again (R-NEW-foundstamp, OD-C30). Else it requires that the size and the SHA-256,
+  read again from byte 0, are those of the record; the record does not change, so the next load reads the file
+  again. A file that is not there, or that is not a regular file, is `copy_missing`; a different size or SHA-256 is
+  `copy_changed`. A program of the user who owns the file can write it and set its time back; the load does not
+  find that change, and the operator accepted it (R-NEW-foundstamp): that program can already change each file of the user. Each ends the item `failed` and sets
   the copy `failed` with that cause (Section 11). The daemon then gives the runtime the open descriptor that it
   checked (on Linux `/proc/self/fd/<n>` of the launcher, on macOS `/dev/fd/<n>`), never the path, so a rename or
   a replacement of the file after the check does not change what the runtime reads. A write into the same file

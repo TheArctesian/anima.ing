@@ -35,6 +35,19 @@ pub struct RecordFile {
     pub device: u64,
     pub inode: u64,
     pub modified: i64,
+    /// A record written before the nanoseconds were kept has 0, so its next load reads each file.
+    #[serde(default)]
+    pub modified_nanos: i64,
+}
+
+/// The size, the device, the inode and the modification time of a file, from its metadata.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stamp {
+    pub size_bytes: u64,
+    pub device: u64,
+    pub inode: u64,
+    pub modified: i64,
+    pub modified_nanos: i64,
 }
 
 /// A file as the daemon reads it now.
@@ -45,6 +58,24 @@ pub struct Observed<'a> {
 }
 
 impl RecordFile {
+    #[must_use]
+    pub fn stamp(&self) -> Stamp {
+        Stamp {
+            size_bytes: self.size_bytes,
+            device: self.device,
+            inode: self.inode,
+            modified: self.modified,
+            modified_nanos: self.modified_nanos,
+        }
+    }
+
+    /// Whether the file has the stamp of the record. Then a load does not read it again; else it
+    /// reads the whole file for its SHA-256 (Section 2.3).
+    #[must_use]
+    pub fn unchanged(&self, now: Stamp) -> bool {
+        self.stamp() == now
+    }
+
     /// # Errors
     /// `copy_changed` when the size or the SHA-256 is not that of the record (Section 2.3).
     pub fn holds(&self, observed: Observed<'_>) -> Result<(), Cause> {
