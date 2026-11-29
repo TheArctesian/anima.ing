@@ -1,21 +1,21 @@
 ---
 kind: Plan
 state: In progress
-evidence: R-139 approves stages A and B and defers stage C. U1 and the U4 contract are done. U2 is merged and daemon packaging ran. HT-036 is open. U3 has partial Linux evidence. U5 and U6-wire are merged. The fleet update and its compatibility gates are still to build. U13 is merged for the hub-side copy. R-193 withdrew the release server (U12). U14 remains open (HT-153).
+evidence: Version 2.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-139 approves stages A and B and defers stage C. U1 and the U4 contract are done. U2 is merged and daemon packaging ran. HT-036 is open. U3 has partial Linux evidence. U5 and U6-wire are merged. The fleet update and its compatibility gates are still to build. U13 is merged for the hub-side copy. R-193 withdrew the release server (U12). U14 remains open (HT-153).
 ---
 
 # Plan: update the daemon and the hub on each machine (one press, and automatic)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 2.5. Date: 2026-11-28. Version 2.5 records merged work and the evidence for packaging, the Linux prototype and the hosted hub copy. Version 2.4: task U5 is built (the pure rules of a rollout, `crates/hub/src/fleet/rollout/`), with the open decision OD-ROL-17 and the section "The rules of a rollout as built"; it also records how the hosted hub of the operator was updated on 2026-11-19 and how the tasks relate to that. Version 2.3: task U13 is built (the copy of a hub root and its check), with two more points for the pool plan. Version 2.2 records R-189 (OD-ROL-16 is decided: option B with three conditions), adds ROL-053 and ROL-054 and task U13, and says what the pool plan must take. Version 2.1 adds the section "The update of a hosted hub" and the open decision OD-ROL-16; it changes no requirement. Version 2 is of 2026-11-17. Version 1 (2026-11-16) was the proposal. Version 2 is the plan: R-139 approves stages A and B, defers stage C, and decides OD-ROL-1 to OD-ROL-14. It adds the section "The hub that the pool runs" and OD-ROL-15.
+Version: 2.6. Date: 2026-11-28. Version 2.6 adds ROL-055 to ROL-060 and OD-ROL-18 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved. It also adds ROL-061 to ROL-063 and OD-ROL-19 from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers): the lowest client version in the hub API, and the count of running agent turns in the confirmation of a rollout. ROL-062 is withdrawn before approval: the behaviour of the clients is UPD-015 and UPD-016 of the design specification. None of them is approved. Version 2.5 (2026-11-28) records merged work and the evidence for packaging, the Linux prototype and the hosted hub copy. Version 2.4: task U5 is built (the pure rules of a rollout, `crates/hub/src/fleet/rollout/`), with the open decision OD-ROL-17 and the section "The rules of a rollout as built"; it also records how the hosted hub of the operator was updated on 2026-11-19 and how the tasks relate to that. Version 2.3: task U13 is built (the copy of a hub root and its check), with two more points for the pool plan. Version 2.2 records R-189 (OD-ROL-16 is decided: option B with three conditions), adds ROL-053 and ROL-054 and task U13, and says what the pool plan must take. Version 2.1 adds the section "The update of a hosted hub" and the open decision OD-ROL-16; it changes no requirement. Version 2 is of 2026-11-17. Version 1 (2026-11-16) was the proposal. Version 2 is the plan: R-139 approves stages A and B, defers stage C, and decides OD-ROL-1 to OD-ROL-14. It adds the section "The hub that the pool runs" and OD-ROL-15.
 From: the operator's request of 2026-11-16 for two proposals: a watchdog
 ([watchdog.md](../proposals/watchdog.md)), and the update of the daemon and the hub.
 Status: the header of this document holds the state (PLN-020). History: a proposal until 2026-11-17. The
 operator decided its tier (OD-W23) and OD-ROL-8 on 2026-11-16, and approved it on 2026-11-17 (R-139).
 A requirement with the words "Not approved" has no ruling and is not built (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Foundation, decision OD-W23.
-Identifiers: ROL-001 to ROL-054. The prefix `UPD` belongs to the desktop application (design
+Identifiers: ROL-001 to ROL-063. The prefix `UPD` belongs to the desktop application (design
 specification Section 3.9) and is not changed here.
 
 ## Problem
@@ -298,6 +298,49 @@ Two facts of the pool of 2026-11-18, as the orchestrating session relayed them (
   database in it, and one command must check a copy: each part is present and the dump can be
   read. The command must refuse a hub that runs. It must write no key and no secret to its output.
 
+### From the all-in-one sweep (2026-11-28; not approved)
+
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Each requirement here is Not approved (OD-ROL-18). They add to the rules above; they do not change an approved requirement.
+
+- **ROL-055.** Not approved. Before an update of the hub, the client must show a report of readiness: pass, warning or blocked, with the reason of each line. When a line is blocked, the update button is off. (The part for the hub waits for stage C, R-139.) Source: rcourtman/Pulse@e6d4b3a `internal/api/update_readiness.go:15-60,167-245` (MIT, port).
+- **ROL-056.** Not approved. Each path that restarts the daemon or the hub (an update, a restart that the operator asks for, the watchdog of WDG-030) must first drain: it starts no new job and waits for the running jobs, up to a limit, before the restart. ROL-028 is the case of the update. Source: Thin-Remote/thinr-agent@4d53265 `src/thinr/extensions/updater.cpp:356-518` (MIT, port); the update command of runtipi/cli@71097f4 `internal/commands/update.go:16-71` (GPL-3.0, idea).
+- **ROL-057.** Not approved. The release record can give a time of observation and a ramp: a step takes the machines whose hash of the machine identifier is below a fraction. The operator can freeze all rollouts (no new step starts) and can stop one release on each machine (each machine on it rolls back, ROL-031). Source: Thin-Remote/thinr-agent@4d53265 `src/thinr/update/manifest.cpp:77-117`, `scripts/release/freeze.sh` and `scripts/release/panic.sh` (MIT, port); the canary of Termix-SSH/Plugin-Operations-Center@998521b `src/backend/rollouts.ts:31-34,156-170` (Apache-2.0, idea).
+- **ROL-058.** Not approved. A rollback must keep its cause. After a loop of crashes or a failed check (ROL-030), the machine skips that version for good and waits for a newer one. After a fault of transport (a download that failed, a hub that did not answer), it tries again after 24 hours. A stop of the hub does not mark a good release as bad (ROL-045). This makes ROL-032 more exact. Source: Thin-Remote/thinr-agent@4d53265 `src/thinr/update/watchdog_core.hpp:11-68` and `src/thinr/update/poll_schedule.hpp:22-29` (MIT, port).
+- **ROL-059.** Not approved. A machine must not replace the daemon or the link while a live session goes through that program. It waits until the session ends or the window of ROL-048 ends. Source: Thin-Remote/thinr-agent@4d53265 `src/thinr/extensions/updater.cpp:394-401,455-461` (MIT, port).
+- **ROL-060.** Not approved. Before each release, a test must load a hub with many simulated daemons (for example 1,000) and record the time of a push and of the device list (DEV-001). It also gives the size of a host of the shared pool. Source: fleetdm/fleet@99425786d `cmd/osquery-perf/README.md:1-50` (MIT, idea). A bet of the all-in-one sweep (fleet-fleetdm-19).
+### The lowest client version, and agents during a rollout (proposed)
+
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers,
+item 29). ROL-061 and ROL-063 have no ruling (OD-ROL-19). ROL-062 is withdrawn before approval.
+
+- **ROL-061.** The hub must give in its API the lowest version of the desktop application and of
+  `anima` that it serves. (Not approved: OD-ROL-19.) What a client below that version shows is
+  UPD-015 of the design specification Section 3.9 and, for `anima`, CMD-042 of
+  [cli-mcp-plan.md](cli-mcp-plan.md) (both OD-68). RLS-009 of
+  [release-four-platforms.md](../proposals/release-four-platforms.md) is a related rule: it is a
+  window of compatibility for a mobile application, not a lowest version.
+- **ROL-062.** Withdrawn before approval (2026-11-28): the notice of a web page that is older
+  than its hub is client behaviour, now UPD-016 of the design specification Section 3.9 (OD-68).
+- **ROL-063.** The confirmation of a rollout must give, for each machine, the number of agent
+  turns that run on it, and must say that the update does not stop them: the holder keeps them,
+  and the old holder keeps its agents until their turns end (THR-113 of
+  [agent-threads.md](../proposals/agent-threads.md)). A machine whose holder is older than its
+  new daemon shows that, as the runner says it. (Not approved: OD-ROL-19.)
+
+Evidence. No requirement of this plan or of the design specification gives a lowest client
+version (a search of `docs/spec`, `docs/plans` and `docs/proposals` at 9491da4dd). The daemon update does not stop a
+turn: the holder survives it (THR-113), and the test
+`th98_an_older_holder_is_named_kept_while_a_thread_runs_and_replaced_after`
+(`crates/daemon/tests/it/threads/holder_update.rs:33`) proves that an older holder is kept while
+a thread runs. Thus "update only when no turn runs" is built for the daemon and is not proposed
+here. For the hub, "no session live" is already ROL-049 (deferred with stage C, R-139). Sources:
+Agent Orchestrator keeps a lowest desktop version and asks for an update below it
+(`frontend/src/main/desktop-version-floor.ts@e04c206:1-30`; Apache-2.0; an idea: it reads the
+version from a file on GitHub, and here the hub gives it); HumanLayer counts the
+sessions that an upgrade affects
+(`apps/riptide-ui/src/hooks/live-queries/useUpgradeAffectedSessionCount.ts@fb899cd:6-12`;
+Apache-2.0; an idea). A port keeps the licence and the notice of its source.
+
 ## In the client
 
 The build order is CMD-030: the hub API, the `anima` command, permitted MCP reads, then the client. OD-ROL-9 excludes agent/API-key start, stop and rollback; these are not default-off MCP tools. This table describes approved Stage B machine updates only. Stage C hub-first ordering, hub-restart controls and a "Machines and hub" automatic setting are deferred by R-139 and OD-ROL-4/5, not instructions for U7.
@@ -372,6 +415,8 @@ programs. The operator must accept this again, or select a second key (OD-ROL-2)
 | OD-ROL-15 | The operator's hub on the VPS holds the updater key and signs each release (R-117). When the operator uses only a hosted hub (R-130), which place holds the key and signs? The options A to E, with their risks, are in [release-four-platforms.md](../proposals/release-four-platforms.md) Section 5: (A) the VPS hub stays; (B) a small server that only makes releases, apart from the pool; (C) a server of the pool or a hosted hub; (D) the account service; (E) the computer of the operator. | Version 2 recommended keeping the VPS hub until a different design was approved. | Decided. R-158 selected a separate release server. R-173 moved signing to the workflow and R-193 withdrew the server (OD-W34). R-194 leaves the VPS key in place for now. |
 | OD-ROL-16 | A hosted hub has no update path: for a new image the pool deletes it and makes it again. The operator (2026-11-18): "this also needs a better method". Which method must the hub program of this repository support? The options A to D, with what the code shows, are in "The update of a hosted hub": (A) the pool puts new programs into the container that runs; (B) the state of a hub is on a volume of its own, the container is replaced, with a copy before each update and a rollout in steps; (C) the hub updates itself from the release feed; (D) delete and make again, with an export and an import. | B, with three conditions: the copy is of the whole root of a stopped hub or an atomic snapshot, with a `pg_dump` that can be checked; the way back is the copy, because the migrations go one way and no gate proves ROL-034 (task U9); the programs run from the image and not from the volume. | Decided (R-189, operator, 2026-11-18: "B: volume, copy, replace"), with the three conditions. Until it exists he deletes his own hub by hand. ROL-053, ROL-054, task U13. |
 | OD-ROL-17 | A machine that is connected and busy (it runs a job, a build or a job of a runner) does not start its update (ROL-028). Does its step wait for it? ROL-039 lets a step go on only without a machine that is not connected. | Yes, the step waits, with no limit, and the client shows that machine as the one that the rollout waits for; the operator can hold it, and a held machine leaves the step. A limit of time would update the other machines while one machine still has the old daemon and nobody decided that. Built this way in task U5; a different answer changes one line of `progress.rs`. | Open |
+| OD-ROL-18 | Do you approve ROL-056 to ROL-060 now, and ROL-055 with stage C? From the all-in-one sweep of 2026-11-28. | Yes. A stop of the hub must not mark a good daemon release as bad, and an update must not stop a build in its middle. | **Open.** |
+| OD-ROL-19 | Which of ROL-061 and ROL-063 (the agent multiplexer sweep of 2026-11-28) does this plan take? ROL-062 is withdrawn: its client part is UPD-016 of the design specification. (A) both; (B) ROL-063 only; (C) none. | (A). ROL-061 is the hub field that UPD-015 of the design specification needs (OD-68). ROL-063 uses facts that the daemon already has, and tells the operator that a rollout does not stop agent work. The lowest version is a new field of the hub API in K1, which needs a ruling (CON-001). | Open |
 
 The tier of this proposal is decision OD-W23 of the work plan.
 

@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` until 2026-11-17: nothing in it is approved, so it is a proposal (PLN-018). Its header says: for operator review, nothing in this plan is accepted. `PWR`, `HWH`, `HWI` are proposed. `HWH-001` to `HWH-008` are its requirements; `HWH-001` to `HWH-007` had the prefix `HLT` until 2026-11-17; the Health extension of the extensions plan owns `HLT` (PLN-016). No tier in Section 4 yet.
+evidence: Version 0.2 (2026-11-28) adds HWH-009 (storage pools and RAID, not approved, Q6) and the sources of HWH-001 to HWH-004 and HWH-006 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"). Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` until 2026-11-17: nothing in it is approved, so it is a proposal (PLN-018). Its header says: for operator review, nothing in this plan is accepted. `PWR`, `HWH`, `HWI` are proposed. `HWH-001` to `HWH-008` are its requirements; `HWH-001` to `HWH-007` had the prefix `HLT` until 2026-11-17; the Health extension of the extensions plan owns `HLT` (PLN-016). No tier in Section 4 yet.
 ---
 
 # Anima Power and Hardware Health Plan
@@ -9,10 +9,10 @@ evidence: Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` un
 | Item | Value |
 | --- | --- |
 | Document | Power use, hardware health and hardware inventory for each device |
-| Version | 0.1 (draft from an ideation session; no ruling yet) |
-| Date | 2026-11-14 |
+| Version | 0.2 (no ruling yet) |
+| Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Draft. For operator review. Nothing in this plan is accepted. |
+| Status | The header of this document holds the state (PLN-020). History: Draft. For operator review. Nothing in this plan is accepted. Version 0.2 (2026-11-28) adds HWH-009 and Q6, and the sources of HWH-001 to HWH-004 and HWH-006, from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring", ideas 12, 13 and 26). Version 0.1 (2026-11-14) was a draft from an ideation session. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../spec/design-spec.md) Section 6 (MET-*), [compute-plan.md](../plans/compute-plan.md) Section 3.1 (CAP-*), [extensions-plan.md](../plans/extensions-plan.md), [one-click-plan.md](../plans/one-click/one-click-plan.md), `contracts/daemon-push.md` (K8) |
 
@@ -150,14 +150,45 @@ Proposed requirements (prefix `HWH`, free on `main`):
 - **HWH-004.** The hub must open a "Needs attention" problem (DEV-026) when: a drive verdict is
   failing; pending or reallocated sectors increase; the used life of an SSD is more than 90
   percent; uncorrected memory errors are more than zero.
+
+Sources for HWH-001 to HWH-004 (monitoring sweep of 2026-11-28, idea 12). Scrutiny at
+`AnalogJ/scrutiny@0b8162d` (Go code MIT, copy with the notice; its frontend has an Envato
+licence, idea only): `webapp/backend/pkg/models/measurements/smart_ata_attribute.go:117-185` gives
+the verdict and its reason from the limits of the maker and from failure-rate bands;
+`webapp/backend/pkg/models/collector/smartctl_exit_status.go:9-75` decodes the 8 bits of the exit
+code of `smartctl` (only bits 0 and 1 stop a read); `collector/pkg/collector/metrics.go:181-205`
+publishes nothing for exit code 2 with `-n standby`, so a sleeping drive is not woken, and nothing
+for a part output; `collector/pkg/detect/testdata` holds `smartctl` JSON captures for P0. The
+failure-rate bands come from data of Backblaze, whose terms were not checked. Beszel at
+`henrygd/beszel@9305992` (MIT): `agent/smart.go` keeps the last reading of a drive in standby. Pulse
+at `rcourtman/Pulse@e6d4b3a` (MIT): `internal/hostagent` runs `smartctl` through a helper path, one
+form of the root helper of Section 4. Drive identity comes first: MET-035 of the design
+specification, not approved.
 - **HWH-005.** For a battery, the hub must store the cycle count and the full capacity as a
   percentage of the design capacity. The client must show both.
 - **HWH-006.** The hub must store temperatures and fan speeds where the device gives them, and
   must show when a device limits its speed because of heat.
+
+  Sources (monitoring sweep of 2026-11-28, idea 13). Beszel at `henrygd/beszel@9305992` (MIT,
+  copy with the notice): `agent/sensors.go:30,53-72` reads `hwmon` with no root and a time limit
+  of 2 seconds; `agent/fans.go:22-60` finds the fans in `hwmon` and can skip some. Glances at
+  `nicolargo/glances@3a840f1` (LGPL-3.0-only, idea only): `glances/plugins/sensors/grab.py:83-85`
+  and `model.py:110` use the high and critical limits of the chip as the default limits. Beszel
+  reads temperatures on Windows through a helper that links LibreHardwareMonitorLib (MPL-2.0);
+  Windows is out of scope here (R-076).
 - **HWH-007.** For memory with ECC, the hub must store the corrected and uncorrected error
   counts. For memory without ECC, the client must show "This memory cannot report errors". Do
   not show "Healthy".
 - **HWH-008.** A health event must go to notifications as a check event does.
+- **HWH-009.** Storage pools. Not approved (Q6; monitoring sweep of 2026-11-28, idea 26). For each
+  ZFS pool (`zpool status`), btrfs file system (sysfs) and mdadm array (md sysfs), the hub must
+  store the state, the state of a scrub or a sync, and the error counts of each member. The
+  Storage section (MET-029) shows them with the drives. A notification (HWH-008) goes out only
+  when the state gets worse. P0 proves which of these reads need root. Source: Beszel at
+  `henrygd/beszel@9305992` (MIT, copy with the notice): `agent/zfs/zfs_status.go:15-135`,
+  `agent/btrfs/btrfs_linux.go`, `agent/mdraid_linux.go:108-193`, and
+  `internal/alerts/alerts_zfs.go:11-100` for "only when it gets worse". Beszel has no alert on the
+  btrfs error counts.
 
 ### 5.4 P3. Inventory
 
@@ -241,3 +272,4 @@ engine. They can start after a ruling.
 | Q3 | Power meters: which plug types first? | Decide after the research task in P4. |
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. |
+| Q6 | Is HWH-009 (ZFS, btrfs and mdadm health) a part of P2? | Yes. 5 of the 15 tools of the monitoring sweep of 2026-11-28 have it, and a degraded pool is the health fact that a home server needs most. |

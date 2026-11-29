@@ -8,11 +8,11 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 4. Date: 2026-11-19. Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 5. Date: 2026-11-28. Version 5 adds HOST-054, HOST-055 and OD-HOST-65 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
-Identifiers: HOST-026 to HOST-050; open decisions OD-HOST-5 to OD-HOST-12; tasks H14 to H27.
+Identifiers: HOST-026 to HOST-050, HOST-054 and HOST-055; open decisions OD-HOST-5 to OD-HOST-12 and OD-HOST-65; tasks H14 to H27.
 
 ## 1. What this document is for
 
@@ -631,6 +631,25 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
   fields.
 - **HOST-036.** The result of each item of container work is on the page of the application, with
   its time and its actor, and a failed install or update makes a notification (NOT-001).
+- **HOST-054.** Not approved (OD-HOST-65). Before an update, Anima must copy the data folders and
+  the environment file of the application, and keep the two newest copies. It pulls the new images
+  while the old version runs, and changes the version only then. When the wait for health of
+  HOST-033 fails, Anima offers the earlier images (HOST-032) together with a restore of the copy of
+  the data, and says what each brings back. It runs neither by itself (ETH-004, HOST-033). Source:
+  runtipi/runtipi@881559a `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:85-263`
+  and `packages/backend/src/modules/backups/backup.manager.ts:113-125,364-380` (GPL-3.0, "or later"
+  not checked: idea); YunoHost/yunohost@1b8ab68b1 `src/app.py:910-955,1018-1030` (AGPL-3.0, idea).
+  All-in-one sweep, idea 11. Task H19 brings back images, not data, and no task brings back data
+  from a copy. The automatic rollback of Runtipi and the automatic restore of 1Panel are left out
+  (ETH-004).
+- **HOST-055.** Not approved (OD-HOST-65). An application that was stopped before an update stays
+  stopped after it. The operator can skip a version: the mark of the new version goes, and a bulk
+  update leaves the application out until a newer version comes. Before an update, Anima shows the
+  notes of each version between the installed version and the new one. Source: the stopped
+  application that started again after an update, getumbrel/umbrel@1cd9cd6
+  `packages/umbreld/source/modules/apps/app.ts:2442-2477` and its issue 2317 (PolyForm
+  Noncommercial: idea only); YunoHost/yunohost@1b8ab68b1 `src/utils/app_utils.py:376-440` for the
+  notes (AGPL-3.0, idea). All-in-one sweep, idea 11.
 
 ### 5.2 The tasks of stage 2 that exist
 
@@ -751,6 +770,7 @@ each case. The text below the table is the question as it was put to him, with i
 | OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | A (R-214): the Compose file first; a build from source later. |
 | OD-HOST-11 | Does a catalogue ship with the product? | A (R-215): a small list that is tested, and the lists by address. |
 | OD-HOST-12 | Are databases a kind of their own? | A (R-216): yes, in stage 3, PostgreSQL first. |
+| OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Open.** Recommendation: yes, with task H19. An earlier image does not undo a migration of the data. |
 
 ### OD-HOST-5: the work route contract and the container work types
 

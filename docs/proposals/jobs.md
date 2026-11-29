@@ -10,13 +10,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: the planning session of 2026-11-12. The operator agreed the form in a side chat: a job is
 a container image, models run on the machine directly, jobs call the model service.
-Version: 5. Date: 2026-11-23.
+Version: 6. Date: 2026-11-28. Version 6 adds JOB-028 to JOB-034 and OD-JOB1 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved. Version 5 (2026-11-23).
 Status: the header of this document holds the state (PLN-020). History: Draft. The operator decided OD-W10 on 2026-11-12 (see "Decision").
 The routing requirements ROU-001 to ROU-016 are approved (R-440, task RT1). The USE and JOB requirements are not yet approved one by one. This ruling does not lift RT7. The decision of OD-W10 changes R-115. Version 2 adds
 JOB-011, a proposal that follows OD-W13. Version 3 adds
 JOB-012 to JOB-027, jobs that an AI agent starts.
 Map: [work-plan.md](../work-plan.md), category Use, decisions OD-W5, OD-W6, OD-W10 and OD-W13.
-Identifiers: USE-001 to USE-009, JOB-001 to JOB-027, ROU-001 to ROU-016, OD-ROU1 to OD-ROU10, tasks RT0 to RT8.
+Identifiers: USE-001 to USE-009, JOB-001 to JOB-034, ROU-001 to ROU-016, OD-ROU1 to OD-ROU10, OD-JOB1, tasks RT0 to RT8.
 
 ## Problem
 
@@ -98,6 +98,42 @@ type: GitHub schedules it (PRO-047).
 
 The tasks for the work route are W1 to W6 in "Tasks" of
 [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md). That table holds their state (PLN-006).
+
+### Rules from the all-in-one sweep (2026-11-28; not approved)
+
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Ten of the twenty tools run work on many machines. These rules are cheaper to write before the first job type ships. Each is Not approved (OD-JOB1).
+
+- **JOB-028.** A run that did nothing (no target matched, an empty list of machines, no step ran)
+  must end as "Did nothing", never as a success. Source: semaphoreui/semaphore@fd6562b
+  `services/tasks/local_executor_inventory.go:40-56` (MIT, port).
+- **JOB-029.** The checks before the start of a job for many machines are all or nothing: when one
+  target fails them (the inputs, the reach of the key, the permission of the machine), no target
+  starts. Source: openrmm-project/openrmm@daf2740 `CHANGELOG.md:281-292` (AGPL-3.0-only, idea).
+- **JOB-030.** Work for a machine that sleeps or is not connected waits in the queue with a due
+  time. The device page shows the waiting work, with Cancel. After the due time the work ends as
+  "Expired". Source: fleetdm/fleet@99425786d
+  `frontend/pages/hosts/details/cards/Activity/UpcomingActivityFeed/UpcomingActivityFeed.tsx:26-90`
+  (MIT, port); everwas/everwas@2b05785 `server/src/everwas/services/job_outbox.py:1-12,37-38`
+  (AGPL-3.0, idea); amidaware/tacticalrmm-web@6f1351a `src/components/logs/PendingActions.vue:139-171`
+  (Tactical RMM License: idea only).
+- **JOB-031.** A schedule runs on the clock of the device, with a jitter. A run that the machine
+  missed, because it was off, is recorded as "Missed" and does not run later. Source:
+  everwas/everwas@2b05785 `docsite/src/content/docs/guides/schedules.md:11-48` (AGPL-3.0, idea).
+- **JOB-032.** A machine must drop a second delivery of the same job and attempt. Source:
+  everwas/everwas@2b05785 `agent/internal/jobs/consumer.go:139-160` (AGPL-3.0, idea).
+- **JOB-033.** The inputs of a job are typed (a text, a number, a choice from a list, a flag) and
+  are checked before the start. The hub never keeps a secret as an input: a secret comes from the
+  vault for that one job (JOB-010, VLT-007). Source: semaphoreui/semaphore@fd6562b
+  `db/Template.go:109-130,189-257,320-329` (MIT, port).
+- **JOB-034.** On a computer that a person uses, a job runs with the lowest weight of processor and
+  disk, in a group of its own (a systemd slice on Linux), and is the first to stop when the memory
+  runs out. The record of the job type gives its measured cost. Source: getumbrel/umbrel@1cd9cd6
+  `packages/os/overlay/etc/systemd/system/umbrelbackground.slice:1-23` (PolyForm Noncommercial:
+  idea only). A bet of the all-in-one sweep (umbrel-22).
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-JOB1 | Do you approve JOB-028 to JOB-034 as rules of the first job types? | **Open.** Recommendation: yes. Each is small, and each costs more after the first job type ships. |
 
 ## Jobs that an AI agent starts
 
