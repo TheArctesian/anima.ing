@@ -1336,3 +1336,21 @@ included; the recommendation of the session), C (INT-006 and INT-007 now, INT-00
 "A". This decides OD-37 and approves INT-005, INT-006 and INT-007 as written. INT-006 limits each API key and the whole
 API, not each sign-in. INT-005 has no source that may be copied (Kula is AGPL-3.0 and Glances LGPL-3.0), as it says;
 INT-007 follows Pulse (MIT). Owner: a new task row (PLN-013).
+
+## R-NEW-monitorhealth — The freshness of a device, a banner that sees a stopped scheduler, and a footprint of the daemon for each minor version
+
+Operator, 2026-11-29, 08:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 8). He was asked OD-38 of the [design specification](spec/design-spec.md): approve MET-043 (the age of the
+last batch, and the readers that failed), NOT-018 (a banner when the check scheduler did not run, when a channel
+failed its last 3 deliveries or when no channel is on) and MET-044 (a measurement of one hour of the daemon at each
+release, published in the user documentation)? The session found that MET-043 changes K1 and K8; that the watchdog of
+CHK-010, on which NOT-018 relied, runs inside the scheduler loop and cannot report that the loop stopped
+(`crates/hub/src/fleet/checks/scheduler/schedule.rs:83-100`); that a push to `main` releases with no approval (R-182,
+R-198), so a manual hour at each release would block it or be skipped; and that two source notes were wrong (Beszel
+publishes no footprint figure; the commit given for Capture is Checkmate's). The options were A (all three as
+written), B (MET-043 as written; NOT-018 compares the time of the scheduler's last finished run with the clock when it
+is read; MET-044 publishes the daemon's own readings of its CPU, memory and disk writes for each minor version in place
+of an hour at each release; the recommendation of the session), C (MET-043 and NOT-018 now, MET-044 later) and D (not
+now). His answer: "B". This decides OD-38 and approves MET-043, and NOT-018 and MET-044 as reworded. The two source
+notes are corrected. MET-043 and the readings of MET-044 change K1 and K8 under CON-001; the text of that change is
+written and reviewed with the task. Owner: a new task row (PLN-013).
