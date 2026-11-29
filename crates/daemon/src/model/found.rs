@@ -7,12 +7,15 @@ pub mod open;
 pub mod record;
 pub mod walk;
 
+use std::fs::Metadata;
 use std::os::fd::OwnedFd;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::found::record::{Observed, Record, RecordFile, named_hash_holds};
+use daemon_core::model_work::found::record::{
+    Observed, Record, RecordFile, Stamp, named_hash_holds,
+};
 use daemon_core::model_work::found::{FoundModel, Root};
 use serde_json::Value;
 use uuid::Uuid;
@@ -52,6 +55,16 @@ fn open_at(root: &Folder, location: &[String]) -> Result<Opened, Cause> {
         .file(name)
 }
 
+fn stamp(meta: &Metadata) -> Stamp {
+    Stamp {
+        size_bytes: meta.size(),
+        device: meta.dev(),
+        inode: meta.ino(),
+        modified: meta.mtime(),
+        modified_nanos: meta.mtime_nsec(),
+    }
+}
+
 /// `copy_adopt`: finds the model with the key `found` again, reads each of its files and writes
 /// the record of `copy`. Gives the `model` member of the result.
 ///
@@ -71,14 +84,16 @@ pub fn adopt_now(roots: &[Root], state: &Path, copy: Uuid, found: &str) -> Resul
     let mut files = Vec::with_capacity(model.files.len());
     for file in &model.files {
         let opened = open_at(&root, &file.location)?;
+        let stamp = stamp(&opened.meta);
         let (size_bytes, sha256) = size_and_sha256(&opened.fd).map_err(|_| Cause::CopyMissing)?;
         files.push(RecordFile {
             location: file.location.clone(),
             size_bytes,
             sha256,
-            device: opened.meta.dev(),
-            inode: opened.meta.ino(),
-            modified: opened.meta.mtime(),
+            device: stamp.device,
+            inode: stamp.inode,
+            modified: stamp.modified,
+            modified_nanos: stamp.modified_nanos,
         });
     }
     let hashes: Vec<String> = files.iter().map(|file| file.sha256.clone()).collect();
@@ -94,8 +109,9 @@ pub fn adopt_now(roots: &[Root], state: &Path, copy: Uuid, found: &str) -> Resul
     Ok(record.result())
 }
 
-/// The check at each load of a found copy: each file of the record, open, with the size and the
-/// SHA-256 of the record. The runtime gets these descriptors, never a path (Section 2.3).
+/// The check at each load of a found copy: each file of the record, open, with the stamp of the
+/// record, or else with its size and SHA-256 read again. The runtime gets these descriptors, never
+/// a path (Section 2.3).
 ///
 /// # Errors
 /// `copy_unknown` with no record; `copy_missing` for a file that is gone or not a regular file,
@@ -114,6 +130,9 @@ pub fn check(roots: &[Root], state: &Path, copy: Uuid) -> Result<Vec<OwnedFd>, C
         .iter()
         .map(|file| {
             let opened = open_at(&root, &file.location)?;
+            if file.unchanged(stamp(&opened.meta)) {
+                return Ok(opened.fd);
+            }
             let (size_bytes, sha256) =
                 size_and_sha256(&opened.fd).map_err(|_| Cause::CopyMissing)?;
             file.holds(Observed {

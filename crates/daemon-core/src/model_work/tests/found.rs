@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::model_work::cause::Cause;
 use crate::model_work::found::huggingface::{blob_of_link, repository};
 use crate::model_work::found::ollama::{layers, shown_name};
-use crate::model_work::found::record::{Observed, Record, RecordFile, named_hash_holds};
+use crate::model_work::found::record::{Observed, Record, RecordFile, Stamp, named_hash_holds};
 use crate::model_work::found::{FoundFile, FoundModel, Tool, gguf_models, is_shown_name, key};
 use crate::model_work::machine::{MachineSettings, SettingsError};
 use crate::model_work::order::{Checked, ModelMachine, Parameters, check};
@@ -197,8 +197,33 @@ fn record() -> Record {
             device: 1,
             inode: 2,
             modified: 3,
+            modified_nanos: 4,
         }],
     }
+}
+
+#[test]
+fn pull_012_a_load_reads_a_file_again_only_when_its_stamp_changed() {
+    let file = &record().files[0];
+    let changes: [fn(&mut Stamp); 5] = [
+        |now| now.size_bytes += 1,
+        |now| now.device += 1,
+        |now| now.inode += 1,
+        |now| now.modified += 1,
+        |now| now.modified_nanos += 1,
+    ];
+    for change in changes {
+        let mut now = file.stamp();
+        change(&mut now);
+        assert!(!file.unchanged(now), "{now:?}");
+    }
+    assert!(file.unchanged(file.stamp()));
+
+    let mut written = serde_json::to_value(record()).expect("record");
+    let file_written = written["files"][0].as_object_mut().expect("file");
+    file_written.remove("modifiedNanos");
+    let read: Record = serde_json::from_value(written).expect("an older record is read");
+    assert!(!read.files[0].unchanged(file.stamp()));
 }
 
 #[test]
