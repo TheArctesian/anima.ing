@@ -1405,3 +1405,17 @@ makes one key for each dashboard, with a name; the hub shows its secret once, an
 The limit of INT-006 and the notification of NOT-021 for a new API key apply to it. The count of the devices that need
 attention comes with DEV-026. The scope changes K1 (`TokenScope`) and the route changes the HTTP surface of K7 under
 CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-webhooksign — Webhooks signed in the form of Standard Webhooks
+
+Operator, 2026-11-29, 09:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 12). He was asked OD-NOT1 of the [design specification](spec/design-spec.md): which form of signature do
+webhooks get (NOT-022, with NOT-019 joined to it by R-NEW-delivery)? The session found that a webhook channel signs
+nothing today, that the hub already uses the `hmac`, `sha2` and `base64` crates, and that the identifier that is the
+same for each retry is the identifier of the queued notification (`OutboxId`), because the hub makes a new
+`DeliveryId` for each try. The options were A (Standard Webhooks, as NOT-022 writes it; the recommendation of the row
+and of the session), B (the form of Tailscale, `t=<ts>,v1=<hex>` in one header), C (the two headers of NOT-019, a time
+and a hex HMAC) and D (not now). His answer: "A". This decides OD-NOT1 and approves NOT-022 as written; NOT-019 is
+built as NOT-022. The header `webhook-id` holds the identifier of the queued notification, so that it is the same for
+each retry. The headers change the requests that the hub sends to a webhook, and the secret and its roll change K1
+under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
