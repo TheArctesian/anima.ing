@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Not approved. CVM-001 to CVM-024. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. Not approved. CVM-001 to CVM-027. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,13 +12,16 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 2. Date: 2026-11-20. Version 2 adds the section "Supply (checked 2026-11-20)".
+Version: 3. Date: 2026-11-28. Version 3 adds the section "The person's own provider account" (CVM-025 to
+CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer sweep of 2026-11-28
+(the vault note Ideas from Agent Multiplexers). None of them is approved. Version 2 adds the section
+"Supply (checked 2026-11-20)".
 Status: the header of this document holds the state (PLN-020). History: Draft. The requirements are not yet approved. No ruling.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
 the operator's own computer is off.
-Identifiers: CVM-001 to CVM-024.
+Identifiers: CVM-001 to CVM-027.
 
 ## Problem
 
@@ -329,6 +332,37 @@ Risks of the flat subscription:
 - The concurrency limit needs a hard check in the control plane (CVM-015), not only in the
   client.
 
+## The person's own provider account (proposed, not approved)
+
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers,
+a bet). CVM-025 to CVM-027 have no ruling (OD-CVM1). This is a third route beside the two ways to
+pay: the person rents the machine in their own account at a provider, and Anima.ing rents nothing.
+The route follows ETH-007 as it is written, and it does not need the control plane of CVM-015.
+
+- **CVM-025.** A person can add a cloud machine from their own account at a provider. The CLI tool
+  of the provider makes, starts, stops and removes the machine, on the person's computer or in a
+  job (ETH-007). The hub only reads the machine, as a device, after it has joined. The hub and
+  Anima.ing must keep no key of the provider account, and no MCP tool takes the key (MCP-004).
+  Proposed, not approved (OD-CVM1).
+- **CVM-026.** Before the first machine, the client must check the account with one read command
+  of the CLI tool of the provider, on the person's computer. It must give the result in one plain
+  sentence from a fixed list, for example "The provider refused this key", "This key cannot reach
+  the project" or "The API of the provider did not answer". It must not show the raw output of
+  the CLI tool (LOG-007). Proposed, not approved (OD-CVM1).
+- **CVM-027.** A machine made this way enrols as CVM-016 says, and each copy of one image gets an
+  identity of its own (MET-049 of the [design specification](../spec/design-spec.md)). The removal
+  of the machine is a command of the CLI tool of the provider that the person confirms. The client
+  must say that the provider, not Anima, wipes its disks (compare CVM-012). Proposed, not approved
+  (OD-CVM1).
+
+Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
+machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
+the key as one plain sentence (`internal/machinepool/manager.go@2ef7f95:754-850`, for example
+lines 814 and 845). Its licence is Apache-2.0. This is an idea, with no copy: Omnara keeps the key
+of the account, and CVM-025 does not. Not verified: which read command of `hcloud` checks a key and
+changes nothing, and whether the CLI tool of a provider can run in a job of Anima with a key that
+the job does not keep.
+
 ## Conflicts that need a ruling
 
 - **ETH-007:** For a rented resource, the hub only reads. An action uses the CLI tool of the
@@ -340,6 +374,12 @@ Risks of the flat subscription:
   network should not count (CVM-018), but the wording should say so.
 - **MET-012:** Enrolment codes expire after 15 minutes and work only once. A slow GPU start
   can miss that window (CVM-016).
+
+## Open decisions
+
+| Number | Decision | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CVM1 | Does this proposal take the route of the person's own provider account (CVM-025 to CVM-027)? CVM-015 says that "Anima.ing's own control plane, not the customer's hub, creates, starts, stops and destroys rented machines"; in this route, the CLI tool of the provider does it on the person's computer or in a job. | Yes, with one provider first: Hetzner Cloud and its CLI tool `hcloud`, because CVM-002 names Hetzner first. The route follows ETH-007 as written and needs no control plane. CVM-015 stays for the routes in which Anima.ing rents the machine. | Open |
 
 ## Needs
 

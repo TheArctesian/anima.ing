@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: In progress
-evidence: R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
+evidence: Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
 ---
 
 # Anima command line and MCP plan
@@ -11,6 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 Version 0.6 (2026-11-28): Section 7, "Monitoring reads", adds MCP-041 to MCP-043 and OD-MR1 and
 OD-MR2 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"), and Section 13 adds CMD-039, CMD-040, MCP-054, MCP-055 and OD-CMD1, from the mesh VPN sweep
 of 2026-11-28 (vault note "Ideas from Mesh VPN"). Section 14 adds CMD-041, MCP-044 to MCP-053 and OD-CMD2 to OD-CMD6, from the all-in-one sweep of 2026-11-28 (vault note "Ideas from All-in-One"). They are not approved.
+Version 0.6 (2026-11-28) also: Section 15 adds MCP-056 (a fixed form of the metrics tool for a line
+chart), CMD-042 (a command line that is older than its hub), two reserved names for functions of the design specification, and OD-MCP1, from the agent
+multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). None of them is
+approved.
 
 Version 0.5 (2026-11-22): MCP-033 to MCP-035 count a group that can write a part only when the
 group has a member other than the person and root, and check each link of a chain and the
@@ -1444,3 +1448,53 @@ Idea 32 of the sweep, a golden file of the MCP surface, is MCP-054 of the mesh V
 | OD-CMD4 | Do you approve MCP-047 (plan first for a change of many devices), MCP-049 (one switch at the hub pauses each change of an agent) and MCP-051 (what an agent makes waits for a review, as a setting)? | Yes, MCP-049 first: it is one control in an incident in place of the revocation of each key, and it fails closed. |
 | OD-CMD5 | Do you want a ruling that permits typed parameters for the fixed reads of CAP-021, so that MCP-052 can be built? | Yes, for a closed list of parameters that the daemon checks. It gives an agent a real diagnosis with no command line (MCP-006 stays). |
 | OD-CMD6 | Do you approve CMD-041 (`anima job run --wait`) and MCP-053 (a desktop extension for Claude Desktop, and an instruction file for each agent)? | Yes. Both are small. MCP-053 makes the first setup of Claude Desktop one click. |
+## 15. Items from the agent multiplexer sweep (proposed, not approved)
+
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers).
+MCP-056 has no ruling (OD-MCP1). CMD-042 has no ruling (OD-68 of the design specification). The reserved names in 15.2 follow the open decisions of the design
+specification that own their functions; they add no tool before those decisions.
+
+### 15.1 Metrics in a form for a line chart
+
+- **MCP-056.** The result of `anima_device_metrics` must have a fixed form that a client can draw
+  as a line chart with no guess: a member `shape` with the version of the form (first `1`); for each
+  series, `kind`, `label`, the GPU index when there is one, and `unit` (for example `percent`,
+  `bytes` or `bytesPerSecond`); and, with `detail`, the points in the order of time, each with `at`
+  and `value`, at most 60 (as today). The command line takes the unit from the kind, so K1 does not
+  change. A change of the form raises `shape`. `anima device metrics --json` keeps the field names
+  of K1 (CMD-020) and does not get `shape` or `unit`. (Not approved: OD-MCP1.)
+
+Evidence. Today the tool gives, for each series, the last, lowest and highest value and the count
+of points, and with `detail` at most 60 points
+(`crates/anima-cli/src/mcp/tools/devices/metrics.rs:40-55`, `summary()` at lines 80-104). It reads
+the fields `kind`, `label`, `gpuIndex` and `points { at value min max }`
+(`crates/anima-cli/src/devices/metrics.graphql`). It gives no unit and no version of the form, so a
+client must know each kind to draw an axis. The drawing of such a chart in a thread of Code is a
+subject for [agent-threads.md](../proposals/agent-threads.md), not for this plan. Source: Claude
+Code draws charts from a tool result in a part that is not open source (its licence says "All
+rights reserved"). This is an idea only: no code and no form is copied from it.
+
+### 15.2 Reserved names (proposed, not built)
+
+- `anima device troubleshoot <device>` and the read tool `anima_device_troubleshoot`: the
+  connection troubleshooter, RA-056 to RA-059 of the design specification (OD-66). The tool gives
+  hop 4 only from the last check or session of the device: it opens no connection to the service
+  (MCP-006) and accepts no host key (MCP-005).
+- `anima device stay-awake <device> [never|mains|always]` and the change tool
+  `anima_stay_awake_set`: the setting of AWK-010 of the design specification (OD-61). The state of
+  the hold is in `anima device get` and in `anima_device_get` (AWK-013).
+
+### 15.3 A command line that is older than its hub
+
+- **CMD-042.** `anima` below the lowest client version that the hub gives (ROL-061 of
+  [daemon-and-hub-update-plan.md](daemon-and-hub-update-plan.md)) must print one line with the
+  lowest version and the way to update, and must not send the command. With `--json`, that line is
+  the message of the error of CMD-022. The desktop application shows the same state as UPD-015 of
+  the [design specification](../spec/design-spec.md) Section 3.9. (Not approved: OD-68 of the design
+  specification.)
+
+### 15.4 Open decisions
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-MCP1 | Does `anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? | Yes. It is a change of the MCP tool only, with no change of K1 and of the command line, and an agent or a client can then draw the series with no table of kinds. | Open. |
