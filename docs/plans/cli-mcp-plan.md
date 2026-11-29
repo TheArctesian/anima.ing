@@ -8,6 +8,9 @@ evidence: R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; 
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
+Version 0.6 (2026-11-28): Section 13 adds CMD-039, CMD-040, MCP-041, MCP-042 and OD-CMD1, from the mesh VPN sweep
+of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`). They are not approved.
+
 Version 0.5 (2026-11-22): MCP-033 to MCP-035 count a group that can write a part only when the
 group has a member other than the person and root, and check each link of a chain and the
 interpreter of a script (R-442, 12.8).
@@ -1367,3 +1370,17 @@ database also at the other blanks. The entries of a folder that passes, other th
 ### Anima OS update controls (OS5-R1)
 
 `anima device os-update <device> [status|check|download|activate|rollback]` uses the authenticated Hub API. Activation and rollback require `--confirm-restart` and `--review-revision`. Use the selected action's revision from the device status. The MCP tool `anima_device_os_update` exposes status, check and download. The desktop and CLI own confirmation for restart actions.
+
+## 13. From the mesh VPN sweep (2026-11-28; not approved)
+
+The mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not
+approved. Each reads only, so it stays inside MCP-005 and MCP-006.
+
+- **CMD-039.** Not approved (OD-CMD1). `anima link why <device> <device>` and `anima vpn why <device> <device>` must list each reason why one device cannot reach the other: no grant, an expired key, a pause (LNK-010), a relay that is down, a device that is offline, a client that is too old (LNK-012). Each reason has a code from a fixed list, with Unknown for a code that the client does not know, and the repair in one line. The MCP tool `anima_link_why` gives the same answer. Source: openziti/ziti@10d219f `ziti/cmd/edge/policy_advisor.go:326-385` (Apache-2.0, port); firezone/firezone@eb27367 `rust/libs/connlib/tunnel-proto/src/messages/client.rs:150-156` (the list with `Unknown`; Apache-2.0, copy). The link has no access rules, so it has fewer reasons than the VPN.
+- **CMD-040.** Not approved (OD-CMD1). `anima link wait --timeout <seconds>` must wait until the hub answers through the link and exit with 0, or exit with a code of its own after the timeout. It reads the signal of LNK-028 ([one-click-plan.md](one-click/one-click-plan.md)). Source: tailscale/tailscale@1477913 `cmd/tailscale/cli/wait.go:23-75` (BSD-3-Clause, copy).
+- **MCP-041.** Not approved (OD-CMD1). A golden file must hold the name, the description and the input schema of each MCP tool. A test must fail when a tool changes and the file does not. Source: slackhq/nebula@12d7350 `command_surfaces_test.go:16-24` and `testdata/command_surfaces.golden` (MIT, copy the method). Today `tests/it/mcp/listing.rs` pins the 21 names of the read tools and their annotations, not the descriptions or the schemas.
+- **MCP-042.** Not approved (OD-CMD1). A test must fail when an API operation is not an MCP tool and is not in a list of the operations that are not tools, with a reason, as CMD-031 does for the command line. Source: netbirdio/netbird@f9f6bc5 `management/internals/modules/mcpapi/openapi_test.go:97-100` (BSD-3-Clause, port).
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-CMD1 | Do you approve CMD-039, CMD-040, MCP-041 and MCP-042? | Yes. They read only. CMD-039 turns "it does not connect" into a sentence for a person and for an agent. |
