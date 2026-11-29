@@ -16,11 +16,14 @@
     onnodes?: (() => void) | undefined;
     machines: ReadonlyMap<string, string>;
     startLabel: string;
+    onopen?: () => void;
     start?: (() => void) | undefined;
   }
 
-  const { api, machines, onnodes, start, startLabel }: Props = $props();
+  const { api, machines, onnodes, start, startLabel, onopen }: Props = $props();
+  let query = $state('');
   let threads = $state.raw<ThreadSummary[]>([]);
+  const visible = $derived(threads.filter((thread) => `${thread.title ?? ''} ${thread.repository ?? ''} ${machines.get(thread.deviceId) ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   let more = $state<string | null>(null);
   let error = $state('');
   let busy = $state(false);
@@ -58,14 +61,23 @@
 <section aria-labelledby="mobile-code-title" class="inbox">
   <header>
     <h1 id="mobile-code-title">Code</h1>
-    {#if start}<FormButton size="lg" tone="primary" onclick={start}>{startLabel}</FormButton>{/if}
-    {#if onnodes}<button class="refresh" type="button" onclick={onnodes} aria-label="Code on a node">
-      <CodeIcon name="laptop" size="md" />
-    </button>{/if}
-    <button class="refresh" type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
-      <CodeIcon name="refresh-cw" size="md" />
-    </button>
+    <div class="utilities">
+      {#if onnodes}<button class="refresh" type="button" onclick={onnodes} aria-label="Code on a node">
+        <CodeIcon name="laptop" size="md" />
+      </button>{/if}
+      <button class="refresh" type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
+        <CodeIcon name="refresh-cw" size="md" />
+      </button>
+    </div>
   </header>
+  <div class="start-conversation">
+
+    {#if start}<FormButton size="lg" tone="primary" onclick={start}>{startLabel}</FormButton>{/if}
+  </div>
+  {#if threads.length > 0}
+    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search loaded conversations" /></label>
+    <h2 class="recent">Recent conversations</h2>
+  {/if}
   {#if error !== ''}
     <p class="notice" role="status">{error}</p>
   {/if}
@@ -75,10 +87,10 @@
     <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
   {:else if threads.length > 0}
     <ul aria-label="Threads">
-      {#each threads as thread (thread.id)}
+      {#each visible as thread (thread.id)}
         {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
         <li>
-          <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)}>
+          <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
             <span class="mark">
               {#if program !== null}<ProgramMark {program} />{/if}
             </span>
@@ -93,11 +105,12 @@
               <ThreadState state={thread.state} />
               <time datetime={thread.activityAt}>{ago(new Date(thread.activityAt), updated)}</time>
             </span>
-            <CodeIcon name="chevron-right" />
+
           </a>
         </li>
       {/each}
     </ul>
+    {#if visible.length === 0}<p class="notice">No matches in the conversations loaded here.</p>{/if}
     {#if more !== null}
       <button class="more" type="button" disabled={busy} onclick={() => { void load(more); }}>Load more threads</button>
     {/if}
@@ -126,14 +139,14 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-block-start: var(--border-thin) solid var(--border-subtle);
+
   }
 
   li { border-block-end: var(--border-thin) solid var(--border-subtle); }
 
   a {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
     min-block-size: var(--target-min-touch);
@@ -150,7 +163,7 @@
     inline-size: var(--control-sm);
     block-size: var(--control-sm);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--space-6);
     background: var(--surface-base);
   }
 
@@ -168,8 +181,8 @@
     font-weight: var(--weight-medium);
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
   }
 
   .meta, time, .notice {
@@ -189,7 +202,7 @@
     min-block-size: var(--target-min-touch);
     color: var(--text);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--space-6);
     background: var(--surface-base);
   }
 
@@ -206,4 +219,10 @@
     margin-block-start: var(--space-3);
     padding-inline: var(--space-3);
   }
+  .utilities { display: flex; gap: var(--space-1); }
+  .utilities button { border: 0; background: transparent; }
+  .start-conversation { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
+  .search { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-6); background: var(--surface-base); }
+  input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
+  .recent { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); }
 </style>

@@ -9,6 +9,8 @@ mod inventory;
 pub mod pacing;
 pub mod renewal;
 mod renewing;
+#[cfg(target_os = "linux")]
+mod screen_sharing;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
 #[cfg(unix)]
@@ -91,6 +93,9 @@ pub struct Pusher {
     spread: fn() -> f64,
     /// The operational key cache; `None` for a pusher that keeps none and sends no `keys`.
     keys: Option<Keeper>,
+    /// The screen-sharing setup of krfb (K8 Section 11); `None` for a pusher that does none.
+    #[cfg(target_os = "linux")]
+    screen_sharing: Option<crate::screen_sharing::ScreenSharing>,
     /// A renewed token whose save waits for the person in the Keychain; not used until stored.
     unstored: Option<Unstored>,
     /// The daemon's folder, where [`MARK`](crate::keychain_wait::MARK) tells the app that a
@@ -120,6 +125,8 @@ impl Pusher {
             renewal_tried: None,
             spread: os_spread,
             keys: None,
+            #[cfg(target_os = "linux")]
+            screen_sharing: None,
             unstored: None,
             marks: None,
             marked: false,
@@ -241,6 +248,8 @@ impl Pusher {
                         self.usage.take_salt(accepted.account_salt.as_deref());
                         #[cfg(unix)]
                         self.accept_thread_summaries(&batch, &accepted).await;
+                        #[cfg(target_os = "linux")]
+                        self.follow_screen_sharing(&accepted, now).await;
                         self.follow_keys(accepted, now).await;
                     }
                     return Round::Sent;

@@ -742,3 +742,12 @@ size, its device and inode numbers and its modification time with its nanosecond
 the record. The operator accepts that a program of the user who owns the file can write the file and set its time
 back, and the load does not find that change. Such a program can already change each file of that user. This ruling
 amends [K11 Section 2.3](../contracts/compute/model-work.md#23-a-file-that-anima-does-not-own-the-found-copy-pull-012-r-444).
+## R-475 — Linux screen sharing with a VNC credential that the daemon sets
+
+Operator, 2026-11-28, first-hand in the pop-os support chat: "approve LVS, ship the patch, krfb only".
+The operator approves LVS-001 to LVS-010 of [linux-screen-sharing-plan.md](plans/linux-screen-sharing-plan.md)
+and its tasks LVS-T1 to LVS-T5. LVS-D1: Anima carries the patched krfb `pw` plugin (the portal restore
+token backported to krfb 23.08) for a computer whose krfb has no restore token; a computer with krfb
+24.02 or later uses its own plugin. LVS-D2: krfb is the only VNC server of the first release; wayvnc waits
+for a later ruling. Under CON-001 this ruling adds to K1 and K8 the fields, the route and the gateway status that the
+Section "Interfaces" of the plan gives; K8 Section 11 holds the wire.
