@@ -19,6 +19,8 @@ pub mod remote_code;
 pub mod report;
 pub mod runtime;
 pub mod sampling;
+#[cfg(target_os = "linux")]
+pub mod screen_sharing;
 #[cfg(unix)]
 pub mod threads;
 pub mod token_store;

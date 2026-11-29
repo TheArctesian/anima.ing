@@ -38,6 +38,8 @@ use crate::push::pacing::RHYTHM;
 use crate::push::{Event, Pusher};
 use crate::readers::Platform;
 use crate::report;
+#[cfg(target_os = "linux")]
+use crate::screen_sharing::{Host, ScreenSharing};
 use crate::token_store::{Credential, TokenStore, TokenStoreError};
 use agent_usage::{count, counting};
 use link_wait::LinkWatch;
@@ -194,13 +196,15 @@ async fn prepare(
         return Err(RunError::OriginMismatch);
     }
     let hub = HubClient::reaching(config.hub.reach(), &socket, TIMEOUT)?;
-    Ok((
-        Pusher::new(hub, config.device, credential, store)
-            .with_keys(Keeper::open(KeyStore::open(home)))
-            .with_marks(home.clone()),
-        config.device,
-        link,
-    ))
+    let pusher = Pusher::new(hub, config.device, credential, store)
+        .with_keys(Keeper::open(KeyStore::open(home)))
+        .with_marks(home.clone());
+    #[cfg(target_os = "linux")]
+    let pusher = pusher.with_screen_sharing(ScreenSharing::open(
+        home,
+        Host::of_this_user(|name| std::env::var(name).ok()),
+    ));
+    Ok((pusher, config.device, link))
 }
 
 /// The key cache went with the refusal (R-147); a delete that waits in the Keychain leaves the token stored.
