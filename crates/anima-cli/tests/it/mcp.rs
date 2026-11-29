@@ -11,6 +11,7 @@ mod engine_sources;
 mod listing;
 mod permissions;
 mod reads;
+mod screen_sharing;
 mod secrets;
 pub mod session;
 mod text;
