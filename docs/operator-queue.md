@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (378)
+## 2. Open decisions (380)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -340,6 +340,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AOS4 | Which named PCs, Intel Macs and ARM boards can be used for validation? | Open; no hardware access or result assumed | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-AOS6 | What custom host configuration is a supported public input? | Open; reconcile with Decision 16, do not narrow it silently | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-AOS7 | How should the work-route owner reconcile offline continuation and retained work with current lease and cleanup rules? | Open; blocks corresponding F4 and OS4 acceptance | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS8 | Do you approve AOS-025 (a `.local` name with mDNS at first run)? From the all-in-one sweep of 2026-11-28. | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-1 | User interface framework | SvelteKit in static mode. It makes small bundles and works well with Tauri. React is also acceptable. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-2 | Hub authentication method | One operator account with a password and a TOTP second factor. Add OIDC in a later version. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-3 | Desktop client without a hub | Not supported. A later version can add direct SSH from the Rust layer for offline use. | [spec/design-spec.md](spec/design-spec.md) |
@@ -415,6 +416,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-80 | Do you approve RA-083 (RSA-AES sign-in for VNC) and RA-084 (the protocol of Apple's Screen Sharing)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes for RA-083: it is the default of Raspberry Pi OS and wayvnc. RA-084 later: it is large and not tested. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-81 | Do you approve RA-085 (a yes on the phone for each new session), RA-086 (a "Not shared" switch on the device) and RA-087 (a notification when a session starts o… | Open. Recommendation: yes for RA-086 and RA-087. RA-085 as an option for each device, off by default. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-82 | Do you approve INT-010 (lock one key or sign-in, with a message and an end time)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes. It stops one agent at once, with no revoke of its key. | [spec/design-spec.md](spec/design-spec.md) |
+| OD-83 | Do you approve NET-007 (the hub announces itself with mDNS on its local network, with public facts only, and the client shows it as "Found on this network")? Fr… | Open. Recommendation: yes, but later, with the local hub of the one-click install. NET-005 already permits mDNS as a fallback on the local network. It does not… | [spec/design-spec.md](spec/design-spec.md) |
 | OD-PAL1 | What does the field do? | It is a button that opens the palette of NAV-011. It is not a second search: one place searches. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL2 | What does the palette show when nothing is found? | One line, "Nothing found for "<text>"", and no other row. The text that was typed stays. Escape closes the palette. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
