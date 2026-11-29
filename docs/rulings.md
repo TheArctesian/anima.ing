@@ -1176,3 +1176,23 @@ relay), C (hosted-mode.md owns it, beside the link relay) and D (a new proposal 
 M7-2, and the row of [plan/ownership.md](plan/ownership.md) no longer says "proposed". Where the relay runs is a
 different choice and is not decided; a change of the VPS needs the confirmation of the operator (VPS-005). It approves
 no requirement.
+
+## R-NEW-pushseal — A push through the Anima.ing relay holds only fixed words in clear, and the text of a check alert is sealed to the phone
+
+Operator, 2026-11-29, 00:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 3). He was asked OD-M21 of [mobile-plan.md](plans/mobile-plan.md): must a push to the Anima.ing relay hold
+only the kind, an opaque ID of the destination, a tag and fixed words (MOB-070), for check alerts as well as Code
+alerts? Today the Mobile channel sends a title and a body from the template, such as "web on pve-01 is down"
+(`crates/hub/src/fleet/notifications/encode.rs:53-60`), so each self-hosted hub would give the names of its devices
+and checks to Anima.ing, Apple and Google. The options were A (only fixed words, as the row; the recommendation of
+the session), B (the fixed words of A to the relay, and the title and the body sealed to a key kept on the phone,
+opened on iOS by a Notification Service Extension, as Sheprd does), C (clear text for check alerts, fixed words for
+Code alerts, as T3 Code, Happy and Paseo send titles in clear) and D (decide the body with task M7-2). He asked which
+the session recommended, was told A and why, and answered: "B". This decides OD-M21 and approves MOB-070 as reworded:
+in clear a push holds only the version, the kind, an opaque ID, a tag and fixed words; for a check alert the hub also
+seals the title and the body to a public key that the phone gives its hub beside its handle (MOB-065); the phone shows
+the fixed words when it cannot open the sealed part. A Code alert has no sealed part, because M7-3 permits only opaque
+routing IDs; sealed text for a Code alert needs a ruling that changes M7-3. NOT-014's values may go in the sealed part
+only. Not verified: that a Tauri 2 iOS project can carry a Notification Service Extension, and how the Android
+application keeps the key; task M7-2 checks both on a real phone before it fixes the body. Under PLN-007 this
+approves the requirement; task M7-2 builds it.
