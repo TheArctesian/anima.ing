@@ -1537,3 +1537,19 @@ only) and D (not now). His answer: "A". This decides OD-CMD4 and approves MCP-04
 MCP-049 is built first, and the task of MCP-047 waits for DEV-034 (OD-47). The switch and the state of review change
 K1 and K2 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row
 (PLN-013).
+
+## R-NEW-jobwait — `anima job start --wait`, and a desktop extension for Claude Desktop with no instruction file
+
+Operator, 2026-11-29, 10:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 6). He was asked OD-CMD6 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-041 (`anima job run
+--wait`) and MCP-053 (a desktop extension for Claude Desktop with only the read tools, and an instruction file for
+each coding agent)? The session found that no command starts a job today (`crates/anima-cli/src/jobs.rs:44-60`), that
+K1 has `stopJob` and no mutation that starts a job, that [jobs.md](proposals/jobs.md) names the command `anima job
+start` (JOB-017), that `anima mcp install` already sets up Claude Desktop (Section 12.2), that the extension of the
+source carries its own copy of the program, and that the MCP server already gives its instructions at `initialize`
+(`crates/anima-cli/src/mcp/server.rs:162-175`). The options were A (both as written; the recommendation of the row), B
+(`anima job start --wait`, and the extension without the instruction file; the recommendation of the session), C
+(the extension only) and D (not now). His answer: "B". This decides OD-CMD6. CMD-041 is approved as `anima job start
+--wait`, and its task waits for a function of the hub that starts a job. MCP-053 is approved as the desktop extension
+only: it starts `anima mcp` with only the read tools on, and `anima mcp install` writes no instruction file. The
+extension is a new artifact of the release. Owner: a new task row (PLN-013).
