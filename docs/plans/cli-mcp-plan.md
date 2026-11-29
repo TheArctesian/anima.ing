@@ -549,12 +549,13 @@ has no free memory, or a tool or a build target is absent. They must tell the ag
 ### Monitoring reads (not approved)
 
 These requirements come from the monitoring sweep of 2026-11-28 (vault note "Ideas from
-Monitoring"). They are not approved; OD-MR1 holds the decision. OD-MR2 is decided (R-NEW-checktesttool): the tool of CHK-021 is a change tool. The hub functions that
+Monitoring"). R-NEW-agentwindow (OD-MR1) approves MCP-041 and MCP-043, and MCP-042 is not approved. OD-MR2 is decided (R-NEW-checktesttool): the tool of CHK-021 is a change tool. The hub functions that
 they read are in Section 6 of the design specification (CHK-016, CHK-021, MET-040, NOT-009), also
 not approved.
 
-- **MCP-041.** A time in the past. Not approved (OD-MR1). `anima_device_metrics` must take `from`
-  and `to`, up to 90 days back (MET-040), in place of a range. For each series it gives the highest
+- **MCP-041.** A time in the past. Approved (R-NEW-agentwindow, OD-MR1). `anima_device_metrics` must take `from`
+  and `to`, up to 90 days back (MET-040), in place of a range. Until MET-040 is decided, the window reaches back at
+  most 7 days, the longest range of today (`MetricRange` of K1, `contracts/schema.graphql:788-792`). For each series it gives the highest
   value with its time, and for each bucket the average and the maximum. `anima_events_search` gets
   a limit for a search of all devices, 200 entries, and gives `truncated: true` and the full count
   when it cuts. `anima device metrics` and `anima event list` take the same (CMD-030). Today the tool
@@ -563,11 +564,14 @@ not approved.
   (`crates/anima-cli/src/mcp/tools/events.rs:58-59,108`). (Sweep idea 17. Source: Pulse
   `docs/WHAT_HAPPENED_OVERNIGHT.md:36-118` at `rcourtman/Pulse@e6d4b3a`, MIT; the sweep read the
   documentation, not the code.)
-- **MCP-042.** Alert notices. Not approved (OD-MR1). When an outage opens or closes (CHK-016), or a
+- **MCP-042.** Alert notices. Not approved; it waits (R-NEW-agentwindow, OD-MR1). Today the MCP server declares the
+  tools capability only (`crates/anima-cli/src/mcp/server.rs:182`); the competitors read do not send such notices
+  (Netdata answers `resources/subscribe` with "not implemented", `src/web/mcp/mcp-resources.c:139-143` at
+  `netdata/netdata@8939dfd3`), and it is not verified that coding agents act on a notification of an MCP server. When an outage opens or closes (CHK-016), or a
   metric alert fires or clears (NOT-009), `anima mcp` sends an MCP notification that holds the
   identifiers only, no text. Each device is an MCP resource with its status. The tools stay read
   tools, so MCP-005 and MCP-006 do not change. (Sweep bets pulse-rcourtman-08 and nezha-17.)
-- **MCP-043.** The values of a change. Not approved (OD-MR1). When a change tool is in the state
+- **MCP-043.** The values of a change. Approved (R-NEW-agentwindow, OD-MR1). When a change tool is in the state
   `ask` (MCP-013), the question to the person shows the current values, which the server reads
   from the hub, beside the new values. It does not show values that the agent gives as current.
   The person still answers in the client (MCP-005). Today the question shows each argument.
@@ -576,7 +580,7 @@ not approved.
 
 | Id | Question | Recommendation | State |
 | --- | --- | --- | --- |
-| OD-MR1 | Do you approve MCP-041 to MCP-043? | Yes. An agent then reads what happened in a past window, hears of an alert without a poll, and the person sees the real current value before a yes. | Open. |
+| OD-MR1 | Do you approve MCP-041 to MCP-043? | Yes. An agent then reads what happened in a past window, hears of an alert without a poll, and the person sees the real current value before a yes. | Decided (R-NEW-agentwindow, operator, 2026-11-29: "B"): MCP-041 and MCP-043 are approved; MCP-042 is not approved and waits. The window of MCP-041 reaches back 7 days until MET-040 is decided. |
 | OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Yes. It changes nothing and stores nothing. The hub sends the request, not a device, so MCP-006 does not apply. The address policy of the check type and the limits of INT-006 apply. | Decided (R-NEW-checktesttool, operator, 2026-11-29: "B"): a change tool, `allow` by default (MCP-024, R-120); the hub function is a mutation, so a `read` key cannot run it and `--read-only` turns it off. A read tool would let an agent with a `read` key make the hub reach each address of the private and VPN ranges (`crates/hub/src/fleet/targets.rs`). The recommendation of the row was not taken. |
 
 ## 8. The rule for new functions

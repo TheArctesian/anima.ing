@@ -1453,3 +1453,20 @@ again each 5 minutes until an acknowledge or an Up. On the Anima.ing relay MOB-0
 words and an opaque identifier, and the application reads the outage after it signs in. How a widget reads the hub is
 decided in task M7-4. The setting "Urgent" changes K1 under CON-001; the text of that change is written and reviewed
 with the task. Owner: M7-2 (MOB-046), M7-4 (MOB-047) and a new task row for MOB-048 and the setting "Urgent" (PLN-013).
+
+## R-NEW-agentwindow — A past window for agents and the current values in a question; alert notices wait
+
+Operator, 2026-11-29, 10:24 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 1). He was asked OD-MR1 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-041 (a time window in the
+past for the metrics and the events), MCP-042 (MCP notifications of alerts) and MCP-043 (the current values in the
+question of a tool that asks)? The session found that the metrics tool takes only HOUR, DAY or WEEK because
+`MetricRange` of K1 has only those, that the 90 days of MCP-041 need MET-040 (OD-34, not decided), that the MCP server
+declares the tools capability only (`crates/anima-cli/src/mcp/server.rs:182`), that the competitors read do not send
+such notifications (Netdata answers a subscription with "not implemented", Nezha handles no notification of its
+own), that it is not verified that coding agents act on a notification of an MCP server, and that the question of
+MCP-013 shows only the arguments of the agent. The options were A (all three), B (MCP-041 and MCP-043 now, MCP-042
+later; the recommendation of the session), C (MCP-043 only) and D (not now). His answer: "B". This decides OD-MR1:
+MCP-041 and MCP-043 are approved, and MCP-042 is not approved and waits. Until MET-040 is
+decided, the window of MCP-041 reaches back at most 7 days, the longest range of today; with MET-040 it reaches 90
+days. The window changes K1 under CON-001; the text of that change is written and reviewed with the task. Owner: a
+new task row (PLN-013).
