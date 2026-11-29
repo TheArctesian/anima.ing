@@ -82,6 +82,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-launcher | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-NEW-modelpull | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-NEW-modelloading | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
+| HT-NEW-modelvalidate | The validation of a real copy on `pop-os` and on the Mac: `anima model validate`, the list of combinations, a wrong answer, and a change of the runtime (L1-8) | A hub and a daemon of the branch `compute/l1-8` on both computers, one pulled GGUF text copy on each | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
 | HT-119 | The cgroup of each model server on `pop-os`: a child that leaves its session is seen and ended, and a start with no delegated cgroup fails | `pop-os` with a daemon of this build in a test folder, run by its systemd user unit, which has `Delegate=yes` (R-334) | Passed |
@@ -6001,6 +6002,33 @@ written report. The hub does not send `model_load` or `model_unload` yet (the ro
    Expected: the item is refused with `copy_not_ready` (MW-P15 of K11).
 
 Result: Open.
+
+### HT-NEW-modelvalidate: the validation of a real copy on `pop-os` and on the Mac
+
+Built on the branch `compute/l1-8` (task L1-8 of compute-plan.md; CMP-006, RTC-007, PULL-011; K11 Sections 2, 4 and
+11): the probe process of the daemon (`crates/daemon/src/model/load/probe.rs`, `measure.rs`), the fixed request and its
+check (`crates/daemon-core/src/model_work/router/probe.rs`), the check of the files of a copy at each load (SF-373,
+`load/files.rs`), `validateModelCopy` and `modelCombinations` in the hub, `anima model validate`, `anima model
+combinations` and their MCP tools. The tests use a scripted server on loopback and a written report. They do not run a
+real `llama-server` with a real model, the check of the listener against a real server tree, or a real change of the
+runtime version.
+
+1. On `pop-os`, pull a small GGUF text copy (for example a Qwen3 of about 1 GB) and load it on a `llama_server` server
+   (as in HT-NEW-modelloading, steps 1 and 5). Run `anima model copies` until the copy is `downloaded` and its LOAD is
+   `READY`.
+2. Run `anima model validate <copy id>`.
+   Expected: a job is printed; `anima model copies` shows `validating`, then `validated` within 2 minutes.
+3. Run `anima model combinations`.
+   Expected: one row with the model, `pop-os`, `llama_server`, the version and the backend of the server, `validated`
+   and the time.
+4. Run `anima model validate` for a copy that is downloaded but not loaded.
+   Expected: refused at once with the message to load the copy first; no job.
+5. Read the log of the daemon for the job of step 2 (`journalctl --user -u anima-daemon.service`).
+   Expected: the step and the code only; no prompt, no answer and no key.
+6. Install a different version of `llama_server`, start the server again with it, and send a `model_report`.
+   Expected: `anima model combinations` shows the copy as `downloaded` with `runtime_changed`.
+7. Repeat steps 1 to 3 on the Mac (backend `metal`).
+   Expected: as on `pop-os`.
 
 ### HT-177: AMD UMA graphics do not show a dedicated VRAM warning (MET-007)
 

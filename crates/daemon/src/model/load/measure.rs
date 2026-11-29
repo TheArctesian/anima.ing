@@ -57,7 +57,12 @@ impl Shared {
             parent: std::process::id(),
         };
         super::probe::measure(program, &order).await?;
+        let models = &loads.folders.models;
+        let files = std::fs::read_dir(models.join("copies").join(ask.copy.to_string()))
+            .map_or(0, |entries| entries.filter_map(Result::ok).count());
+        let bytes = crate::model::pull::bytes_of(models, ask.copy);
         drop(loads);
-        Ok(json!({ "copy": ask.copy, "copyState": "validated" }))
+        // The members of a copy in a result (Section 3), as a pull gives them.
+        Ok(json!({ "copy": ask.copy, "copyState": "validated", "bytes": bytes, "files": files }))
     }
 }
