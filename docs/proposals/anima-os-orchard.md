@@ -1,0 +1,161 @@
+---
+kind: Proposal
+state: Direction decided. R-NEW-orchard selects Anima OS as an Orchard distribution for iPhones and iPads; no requirement is approved and no task is authorized
+evidence: Version 0.1 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. The Anima facts are from `dev` at `5814c71eb`.
+---
+
+# Proposal: Anima OS on iPhones and iPads (Orchard)
+
+Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
+
+| Item | Value |
+| --- | --- |
+| Version | 0.1 |
+| Date | 2026-11-29 |
+| Status | The header holds the state (PLN-020). R-NEW-orchard decides the direction only. |
+| Serves | [Priority 4.16](../plan/priorities.md), the dedicated-machine installation path, as [spare-computer-os.md](spare-computer-os.md) does. This proposal adds no tier and changes no task order. |
+| Owner | This proposal owns the Orchard target family of Anima OS: the aarch64 Orchard image, its boot entries, its release format and the hub facts for these devices. [spare-computer-os.md](spare-computer-os.md) keeps the image, the installer, the host state and recovery for every other family. |
+| Identifiers | AOR-001 to AOR-018; open decisions OD-AOR1 to OD-AOR9; feasibility experiments FO1 to FO6; proposed tasks OR1 to OR9 |
+| Source | Operator, 2026-11-29 (R-NEW-orchard). The feasibility research of the same day compared Orchard with Anima. |
+
+## 1. Goal and scope
+
+Give an old iPhone or iPad a new purpose as an Anima-managed server. The image is Anima OS, built from the same `os/` source as the x86-64 image. Orchard installs it and starts it. iOS stays on the device and does not change.
+
+The scope is the Apple A7 to A12 devices that [Orchard](https://github.com/OrchardLinux/orchard) can install. Section 1 of [spare-computer-os.md](spare-computer-os.md) does not list this family. R-NEW-orchard adds the family as a separate proposal. It does not change the selected first-version families of that proposal (OD-AOR1).
+
+This is not "iOS support". The device runs Linux. iOS and the App Store are not part of the product.
+
+The main limit is the boot. Orchard boots tethered. After a power cut, a crash or a plain `reboot`, the device starts iOS again. To start Linux again, a person must put the device in DFU mode with its buttons, and a computer must run `orchard launch` over the cable. Each requirement below accepts this limit and tells the operator about it. No requirement hides it.
+
+Out of scope: cellular, cameras, Touch ID, the GPU desktop of Omarchy A, Apple Silicon Macs, and a change to Orchard's boot chain.
+
+## 2. What Orchard gives
+
+| Fact | Source |
+| --- | --- |
+| Orchard is a set of GPL-2.0-or-later repositories. The `orchard` host command (Rust) runs on macOS and Linux, x86_64 and aarch64, with no libusb. | [tools README](https://github.com/OrchardLinux/tools/blob/b128ea480e8fa533e53feb9c81543dff1304bc79/README.md) |
+| A7 to A11 boards start through checkm8, PongoOS and m1n1. A12 boards need an external usbliter8 board (an RP2350). A5 boards use kDFU or a Raspberry Pi Pico. | `methods.toml`, `docs/compatibility.md` |
+| One board is "supported": iPad 6 Wi-Fi (J71b, iPad7,5). The other boards are "experimental". Testers report Wi-Fi, charging and sleep on about ten boards. No board has cellular, cameras or Touch ID. | [compatibility.md](https://github.com/OrchardLinux/orchard/blob/2f0a37b8a29e6c9f30c6a630fe4055ee3aa4dc5d/docs/compatibility.md) |
+| The install splits the APFS container, keeps iOS, and adds one FAT32 XBOOTLDR boot partition (1 GiB or more) and one root partition for each system. Entries are Boot Loader Specification Type #1. m1n1 reads them. `loader.conf` holds the default. | [boot-contract.md](https://github.com/OrchardLinux/orchard/blob/2f0a37b8a29e6c9f30c6a630fe4055ee3aa4dc5d/docs/boot-contract.md) |
+| The kernel, the DTBs, the modules and the initrd belong to Orchard. A system installs them only from Orchard's platform layer, through the package `linux-orchard-PLATFORM`. Orchard's initrd mounts `root=PARTUUID=` and starts `/sbin/init` or `init=`. | boot-contract.md, "Kernel, DTBs and modules" |
+| A distribution is a root image and manifests that Orchard's producers make (`orchard.image.root_image`, `orchard.image.publish`). The commands and files of this contract are stable. | [distribution-contract.md](https://github.com/OrchardLinux/orchard/blob/2f0a37b8a29e6c9f30c6a630fe4055ee3aa4dc5d/docs/distribution-contract.md) |
+| A plain reboot resets the SoC, and the device starts iOS. A kexec warm restart (Linux to Linux) ran more than 20 times on one iPad 5 (J71t). It is not on `main`. m1n1's autoboot of the default entry has unit tests only. | [fast-restart.md](https://github.com/OrchardLinux/orchard/blob/2f0a37b8a29e6c9f30c6a630fe4055ee3aa4dc5d/docs/bring-up/fast-restart.md), boot-contract.md |
+| The 64-bit kernels have no `CONFIG_VETH`, `CONFIG_BRIDGE`, `CONFIG_CGROUP_BPF`, `CONFIG_BTRFS_FS` or `CONFIG_WIREGUARD`. They have `CONFIG_EXT4_FS`, `CONFIG_DM_CRYPT`, `CONFIG_KEXEC`, `CONFIG_ZRAM`, `CONFIG_TUN` and `CONFIG_OVERLAY_FS`. | `kernel/configs/apple-16k/config` lines 206, 1328, 2024, 2046, 6367 |
+| A9 and later chips use 16 KiB pages (`apple-16k`). A7 and A8 use 4 KiB pages (`apple-4k`). RAM is 1 GB to 4 GB. Wi-Fi is the only network. A USB NCM link goes only to the computer at the end of the cable. | compatibility.md, "Chips" |
+
+## 3. What Anima has now
+
+| Area | Now | Gap |
+| --- | --- | --- |
+| Image | `os/flake.nix` builds `x86_64-linux` only, NixOS 26.05 | An aarch64 Orchard profile |
+| Boot | systemd-boot or GRUB on EFI, A and B closures | No EFI here. Entries go on XBOOTLDR in Orchard's form |
+| Installer | Calamares, with the pairing session of AOS-004 | Orchard's host installer replaces Calamares |
+| Storage | Btrfs subvolumes (AOS-006) | ext4 only, until the kernel has Btrfs |
+| Daemon release | `linux-x86_64` and `darwin-universal` only; `deploy/bin/anima-install` refuses other machines | `linux-aarch64` builds of `anima-daemon` and `anima-link` |
+| Hosted applications | Docker deployments in `anima-applications` | No bridge networking in the kernel |
+| Allocator and page size | No jemalloc or mimalloc in any `Cargo.toml`. `anima-link` is Go | Test on 16 KiB pages |
+
+## 4. Proposed requirements
+
+These requirements are proposed. None is approved (PLN-007).
+
+| ID | Proposed requirement | Source / acceptance |
+| --- | --- | --- |
+| AOR-001 | The Orchard image must come from the `os/` modules of the x86-64 image, with one aarch64 Orchard profile. There must be no second OS source. | R-NEW-orchard; FO1 |
+| AOR-002 | The image must use Orchard's platform layer unchanged: kernel, DTBs, modules and initrd. A Nix derivation must fix the layer by the sha256 of its Orchard release. Anima must not carry kernel patches or kernel options of its own. | Orchard boot contract; FO1 |
+| AOR-003 | A missing kernel option must go to Orchard as a pull request. The image must not use the option before an Orchard release has it. | AOR-002; OR8 |
+| AOR-004 | Each NixOS generation that can boot must have one BLS Type #1 entry on the XBOOTLDR partition, in the form that Orchard's `boot-entries` writes. The active generation must be the default in `loader.conf`. The last good generation must keep its entry. | AOS-015; FO3 |
+| AOR-005 | The image must start through Orchard's initrd with `init=` set to the generation, unless OD-AOR2 selects a different start. | OD-AOR2; FO1 |
+| AOR-006 | A release must contain the files of Orchard's distribution contract: `root.blocks.zst`, `release.toml`, `index.toml` and `install.sh`, made with Orchard's producers. `orchard install` must install it. | Distribution contract; OR4 |
+| AOR-007 | Each release must name its Orchard revision, its platform-layer hashes, its Anima versions and its source revisions, with signed provenance. | AOS-024 |
+| AOR-008 | The install must not write to the iOS partition. The release text must say that the install needs a computer, DFU mode and checkm8, or a usbliter8 board for A12. | AOS-003; OR4 |
+| AOR-009 | The first boot must pair the device to its owner with an expiring, owner-approved session. The installer must not hold an Anima credential. | AOS-004; FO2, OR5 |
+| AOR-010 | The hub must show on each Orchard device that a cold start needs a person and a computer. | R-NEW-orchard; OR6 |
+| AOR-011 | When an Orchard device stops reporting after a restart or a power cut, the hub must send an alert. The alert must give the steps to start Linux again. | AOS-015, AOS-021; OR6 |
+| AOR-012 | An update must stage and verify the new generation without a reboot. On a board where Orchard's warm restart is qualified, the update can activate by kexec. On other boards, the update must wait for a restart that the owner approves while a person is near the device. | AOS-016; FO5 |
+| AOR-013 | A board can be offered only when it installs and its Wi-Fi, charging and sleep work on hardware that Anima tested. The release must list each board with Orchard's state and Anima's own result. | AOS-002, AOS-023; OR9 |
+| AOR-014 | Every program in the image must run on 16 KiB pages and on 4 KiB pages. The build must test both page sizes. | FO4 |
+| AOR-015 | The state boundary of AOS-005 must hold on ext4. The Btrfs layout of AOS-006 must wait for `CONFIG_BTRFS_FS` in an Orchard release. | AOS-005, AOS-006; OD-AOR5 |
+| AOR-016 | Hosted applications must not start on an Orchard device until the kernel has `CONFIG_VETH`, `CONFIG_BRIDGE` and `CONFIG_CGROUP_BPF`. Jobs and agents can run before that. | AOS-001, AOS-011; OD-AOR5 |
+| AOR-017 | The device must report battery charge, battery temperature and charger state to the hub. On external power, the device must not sleep when it is idle. | AOS-021; FO6 |
+| AOR-018 | The release text must say that checkm8 lets a person with the device and a cable start other code, and that disk encryption has a passphrase only. Every product text must call the family "iPhone and iPad" with Linux, never "iOS". | AOS-007; OD-AOR6 |
+
+## 5. Feasibility experiments
+
+Use one iPad 6 Wi-Fi (J71b) that holds no data of value. Each experiment gets a record in `research/spare-computer-os/`. A failed experiment is a result. It does not complete a task.
+
+| Experiment | Question | Pass evidence | If it fails |
+| --- | --- | --- | --- |
+| FO1: start | Can a NixOS aarch64 closure start through checkm8, PongoOS, m1n1 and Orchard's initrd with the Orchard kernel? | The device reaches `multi-user.target`, joins Wi-Fi and keeps the root read-only after activation | Try NixOS's own stage 1 with Orchard's storage modules, and ask Orchard about the contract (OD-AOR2) |
+| FO2: install finish | Does Orchard's install finish (firmware, account, time zone, kernel, boot entry) work on a Nix root? | The root image installs with `orchard install`, and the first boot gets firmware and an account that NixOS activation keeps | Do the finish in Anima's first boot, and propose a `nix` base to Orchard's install protocol |
+| FO3: generations | Do generation A and B appear as entries, and does m1n1 start the default? | `orchard launch --list` shows both. A cold launch starts the default. A launch with `--entry` starts the other | Keep one entry, and record that rollback needs a person |
+| FO4: Anima on the device | Do `anima-daemon` and `anima-link` enrol and run on 16 KiB pages? | The device shows in a test hub. A job and an agent run. The link reconnects after Wi-Fi drops | Fix the program, or record the page-size defect |
+| FO5: warm restart | Can an update activate by kexec with no DFU? | Ten kexec restarts on J71t return to Linux with Wi-Fi and storage | Updates wait for an attended restart (AOR-012) |
+| FO6: seven days on a charger | Does the device stay up on external power? | Seven days up, with battery charge and temperature in the hub and Wi-Fi back after each drop | Record the limit, and do not offer the board as a server |
+
+FO5 depends on Orchard. Its kexec work must be on Orchard's `main` before FO5 starts.
+
+## 6. Proposed tasks
+
+No task is authorized (PLN-007). A task starts only when a ruling names it.
+
+| Task | Work | Depends on | State | Completion evidence |
+| --- | --- | --- | --- | --- |
+| OR1 | Publish `linux-aarch64` builds of `anima-daemon` and `anima-link`, and accept `linux-aarch64` in `deploy/bin/anima-install` | The owner of the daemon release ([daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md)) | Not started | |
+| OR2 | Package Orchard's platform layer as a Nix derivation, and write a NixOS boot module that writes the BLS entries | FO1, FO3 | Not started | |
+| OR3 | Add the aarch64 Orchard profile to `os/flake.nix` and make `root.blocks.zst` with Orchard's producers | OR2 | Not started | |
+| OR4 | Publish a release: manifests, `install.sh`, signed provenance and the release text of AOR-008 and AOR-018 | OR3; release owner | Not started | |
+| OR5 | Pair at first boot on the touch screen | FO2; AOS-004 contract work | Not started | |
+| OR6 | Hub facts for Orchard devices (board, tethered boot, battery) and the alert of AOR-011 | Hub owner of devices and checks | Not started | |
+| OR7 | Updates by kexec where FO5 passes, and attended updates elsewhere | FO5; [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) | Not started | |
+| OR8 | Pull requests to Orchard for `CONFIG_VETH`, `CONFIG_BRIDGE`, `CONFIG_CGROUP_BPF` and `CONFIG_BTRFS_FS` | OD-AOR5 | Not started | |
+| OR9 | Hardware qualification on J71b and one more board, with an entry in [need-human-testing.md](../need-human-testing.md) | OR1 to OR6 | Not started | |
+
+OR1 also lets a person enrol Omarchy A (Orchard's Arch Linux ARM system) as an ordinary Linux device. OD-AOR7 asks whether OR1 goes first for that reason.
+
+## 7. Open decisions
+
+| ID | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-AOR1 | Is the Orchard family part of the first stable Anima OS release, or a preview only? | Preview only. Tethered boot cannot meet AOS-015 and AOS-021. | Open |
+| OD-AOR2 | Does the image start through Orchard's initrd with `init=`, or through NixOS's own stage 1? | Orchard's initrd. It keeps Orchard's boot contract, and FO1 tests it first. | Open |
+| OD-AOR3 | Which boards come first? | iPad 6 Wi-Fi (J71b), the one supported board. Then iPad 7 Wi-Fi (J171) and iPad 5 Wi-Fi (J71t), the board with the warm restart. | Open |
+| OD-AOR4 | Can an Anima device that holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? | Yes, as a later task, with a grant from the owner for each device. A person still presses the buttons. | Open |
+| OD-AOR5 | Do hosted applications wait for kernel options in an Orchard release, or does Anima carry its own kernel? | Wait for Orchard. OR8 sends the pull requests. Jobs and agents run until then. | Open |
+| OD-AOR6 | What is the product name of the family? | "iPhone and iPad (Linux)", after a trademark check in the business records. | Open |
+| OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Yes. OR1 is needed for the image too, and it tests the daemon on 16 KiB pages early. | Open |
+| OD-AOR8 | Do you authorize FO1 to FO4 on one J71b that holds no data of value? | Yes. FO5 waits for Orchard, and FO6 follows FO4. | Open |
+| OD-AOR9 | postmarketOS has a testing port for Apple devices that starts through m1n1. Does Anima OS build on it, contribute to it, or keep to Orchard alone? | Keep to Orchard for the image, because Orchard owns the boot contract and the board data. Compare the two kernels in FO1, and send fixes to both projects. | Open |
+
+## 8. Risks
+
+- Orchard is young. Releases come out every day, and only one board is "supported". Each Anima release must pin an Orchard revision (AOR-007).
+- Orchard can change a command outside its distribution contract at any time. Use only the commands of the contract.
+- A battery that stays at full charge can swell. Orchard has no charge limit. FO6 and AOR-017 watch the battery.
+- checkm8 is in the boot ROM, and Apple cannot fix it. Use these devices only in a place that the owner trusts (AOR-018).
+- The work depends on Orchard's warm restart, on m1n1 autoboot and on kernel options. If Orchard does not take them, the family stays a preview.
+
+## 9. Prior art and competitors
+
+The business records hold one note for each product, in the category "Operating Systems" (2026-11-29).
+
+| Product | What to take | Difference |
+| --- | --- | --- |
+| balena (balenaOS, balenaCloud) | One OS image for each board, paired to the account at download. Host OS updates go to the inactive slot as deltas. A boot counter and a health check after boot roll back a bad update | Hosted fleet manager for embedded boards, not spare phones. Users cannot roll back by hand after a good update |
+| postmarketOS (renamed Nura on 2026-09-27) | Device support tiers (main, community, testing), a label for each part of the hardware, and an image variant with A/B slots and boot counting. Its testing port `device-apple-idevice` (since 2025-07-10) starts Apple devices through m1n1, with 4 KiB and 16 KiB kernels | A distribution for phones, with no device manager. Its Apple port overlaps this proposal (OD-AOR9) |
+| NixOS Apple Silicon | A vendor kernel and an m1n1 boot chain packaged as Nix derivations, on 16 KiB pages. Firmware is read from the boot partition, not put in the Nix store. A binary cache of its own is necessary, because nixpkgs does not carry the kernel | NixOS on Apple Silicon Macs, not on A-series devices. A generation rollback there does not roll back m1n1, so each Orchard entry must hold its own DTB (AOR-004) |
+| Proxmox VE | An installer with explicit disk selection, and separate update repositories | A hypervisor for PCs, with no phones and no hosted plan |
+| TrueNAS | Boot environments for OS rollback | A NAS for PCs |
+| OpenMediaVault | Images for small ARM boards and a plugin model | A NAS with no fleet view |
+| Unraid | One USB stick that holds the OS, and an app store | A paid licence on PCs |
+
+[Project Sandcastle](https://projectsandcastle.org/) (Corellium, 2020) started Linux and Android on the iPhone 7 through checkra1n. It stayed tethered, and it did not leave beta.
+
+## 10. Sources
+
+- OrchardLinux/orchard at [`2f0a37b8`](https://github.com/OrchardLinux/orchard/tree/2f0a37b8a29e6c9f30c6a630fe4055ee3aa4dc5d): `docs/compatibility.md`, `docs/boot-contract.md`, `docs/distribution-contract.md`, `docs/bring-up/fast-restart.md`, `docs/bring-up/n841.md`, `methods.toml`, `kernel/configs/`.
+- OrchardLinux/tools at [`b128ea48`](https://github.com/OrchardLinux/tools/tree/b128ea480e8fa533e53feb9c81543dff1304bc79): `README.md`, `docs/launch.md`, `docs/install.md`, `ios-installer/README.md`.
+- OrchardLinux/omarchy-a at [`fefb3233`](https://github.com/OrchardLinux/omarchy-a/tree/fefb323304000960e324f18bd3d7934da2af6a5d) and the v0.4.0 `release.toml`.
+- OrchardLinux/minimal-linux at [`080f81df`](https://github.com/OrchardLinux/minimal-linux/tree/080f81df8a2da13e9abb9a076a6d3c73bee885cf) and the v0.3.3 manifests.
+- In this repository: `os/flake.nix`, `os/README.md`, `deploy/bin/anima-install`, `.github/workflows/release.yml` and [spare-computer-os.md](spare-computer-os.md).

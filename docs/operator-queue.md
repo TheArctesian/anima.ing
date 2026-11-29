@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (380)
+## 2. Open decisions (389)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -272,6 +272,15 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in agent-runs.md and comes later. The daemon gets one new function, the session se… | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI6 | Does the automatic choice of a model wait? | Yes. The operator or the caller names the model. The rule "cheapest model" of a bot waits for its own decision. | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI7 | Does job 1 get its own row in Section 4 of the work plan, before row 4.5? | Yes: one row "AI agents: usage and panes", tier 2b, before the model service. Row 4.5 keeps its number. | [proposals/ai-direction.md](proposals/ai-direction.md) |
+| OD-AOR1 | Is the Orchard family part of the first stable Anima OS release, or a preview only? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR2 | Does the image start through Orchard's initrd with `init=`, or through NixOS's own stage 1? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR3 | Which boards come first? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR4 | Can an Anima device that holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR5 | Do hosted applications wait for kernel options in an Orchard release, or does Anima carry its own kernel? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR6 | What is the product name of the family? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR8 | Do you authorize FO1 to FO4 on one J71b that holds no data of value? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
+| OD-AOR9 | postmarketOS has a testing port for Apple devices that starts through m1n1. Does Anima OS build on it, contribute to it, or keep to Orchard alone? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-BOT1 | Is breadth, as the agents that Orca lists, a goal of the first release of Bots, and is the generic runner (BOT-039) the first work of Bots after the agent panes… | Proposed, not ruled: yes. A custom entry gives all 34 agents at launch-and-watch depth for the cost of the panes work. The panes work (AIS-009 to AIS-013, OD-AI… | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT2 | Which agents get a Tier 2 catalog entry, and in what order (BOT-043)? | Proposed, not ruled: the order of BOT-043. It comes from GitHub stars on 2026-11-17, a weak signal, and no public number exists for the closed agents (Cursor, C… | [proposals/bots.md](proposals/bots.md) |
 | OD-BOT3 | Inside Tier 1, does the generic ACP adapter come before the named adapters of Claude Code and Codex (BOT-042)? | Proposed, not ruled: no. Claude Code and Codex first, as the two agents that Anima.ing detects today and that most operators have. The note estimates each of th… | [proposals/bots.md](proposals/bots.md) |
@@ -423,7 +432,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL5 | Does the palette also offer the other actions of a device, the recent connections, the sections of Settings by key words, and a sheet of the shortcuts on `?`? (… | Yes, after T4. The sheet of shortcuts is from RemotePower (`?`; MIT). | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (34)
+## 3. Documents that wait for an approval (35)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -437,6 +446,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/agent-threads.md](proposals/agent-threads.md) | Proposal | Direction decided |
 | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) | Proposal, with a task table | Direction decided |
 | [proposals/ai-direction.md](proposals/ai-direction.md) | Proposal | Draft |
+| [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-NEW-orchard selects Anima OS as an Orchard distribution for iPhones and iPads; no requirement is approved and no task is authorized |
 | [proposals/bots.md](proposals/bots.md) | Proposal, with a task table | Draft |
 | [proposals/cloud-machines.md](proposals/cloud-machines.md) | Proposal | Draft |
 | [proposals/clusters.md](proposals/clusters.md) | Proposal | Direction decided |
