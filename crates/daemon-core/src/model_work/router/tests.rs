@@ -9,6 +9,9 @@ use uuid::Uuid;
 use super::{Entry, Status, Use, model_files, preset, statuses, usage};
 use crate::model_work::settings::{GpuLayers, ServerSettings};
 
+/// A root that makes `/m/...` absolute: Windows needs a drive.
+const ROOT: &str = if cfg!(windows) { "C:" } else { "" };
+
 fn copy(n: u8) -> Uuid {
     Uuid::from_bytes([n; 16])
 }
@@ -21,15 +24,20 @@ fn the_preset_names_each_copy_once_in_a_fixed_order_with_the_settings_of_its_loa
         ..ServerSettings::default()
     };
     let plain = ServerSettings::default();
+    let (model_a, model_b, projector_b) = (
+        format!("{ROOT}/m/copies/a/q.gguf"),
+        format!("{ROOT}/m/copies/b/q.gguf"),
+        format!("{ROOT}/m/copies/b/mmproj-F16.gguf"),
+    );
     let second = Entry {
         copy: copy(2),
-        model: Path::new("/m/copies/b/q.gguf"),
-        projector: Some(Path::new("/m/copies/b/mmproj-F16.gguf")),
+        model: Path::new(&model_b),
+        projector: Some(Path::new(&projector_b)),
         settings: &plain,
     };
     let first = Entry {
         copy: copy(1),
-        model: Path::new("/m/copies/a/q.gguf"),
+        model: Path::new(&model_a),
         projector: None,
         settings: &settings,
     };
@@ -37,7 +45,7 @@ fn the_preset_names_each_copy_once_in_a_fixed_order_with_the_settings_of_its_loa
     assert_eq!(
         text,
         format!(
-            "version = 1\n\n[{}]\nmodel = /m/copies/a/q.gguf\nctx-size = 8192\nn-gpu-layers = 999\n\n[{}]\nmodel = /m/copies/b/q.gguf\nmmproj = /m/copies/b/mmproj-F16.gguf\n",
+            "version = 1\n\n[{}]\nmodel = {model_a}\nctx-size = 8192\nn-gpu-layers = 999\n\n[{}]\nmodel = {model_b}\nmmproj = {projector_b}\n",
             copy(1),
             copy(2)
         )
