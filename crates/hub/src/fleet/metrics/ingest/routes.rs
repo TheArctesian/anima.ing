@@ -139,8 +139,8 @@ fn routes(state: DaemonState) -> Router {
         .merge(managed_code::code_routes())
         .merge(managed_code::workspace_routes())
         .route("/daemon/v1/renew", post(renew))
-        .route("/daemon/v1/keys/fetch", post(fetch_key))
-        .route("/daemon/v1/screen-sharing/vnc", post(report_screen_sharing))
+        .merge(keys::routes())
+        .merge(screen_sharing::routes())
         .merge(work::routes())
         .with_state(state)
 }
@@ -158,16 +158,6 @@ async fn push(State(state): State<DaemonState>, request: Request) -> Response {
 async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
     let limit = state.deadlines.answer;
     within(limit, serve_renew(state, request)).await
-}
-
-async fn fetch_key(State(state): State<DaemonState>, request: Request) -> Response {
-    let limit = state.deadlines.answer;
-    within(limit, keys::serve_fetch(state, request)).await
-}
-
-async fn report_screen_sharing(State(state): State<DaemonState>, request: Request) -> Response {
-    let limit = state.deadlines.answer;
-    within(limit, screen_sharing::serve_report(state, request)).await
 }
 
 /// The answer, or `UNAVAILABLE` once `limit` has passed. Dropping the late answer rolls back

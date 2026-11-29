@@ -9,10 +9,12 @@ mod tests;
 use std::net::IpAddr;
 
 use axum::{
+    Router,
     body::Body,
-    extract::Request,
+    extract::{Request, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse as _, Response},
+    routing::post,
 };
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{RefusalCode, ScreenSharingAsk, VncReport};
@@ -22,7 +24,7 @@ use super::{
     admission::{Admitted, Stop, admit},
     credential,
     refusals::Route,
-    routes::{DaemonState, busy, client_of, read_body, unmounted},
+    routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
 };
 use crate::{
@@ -35,8 +37,16 @@ use crate::{
 
 const BODY_LIMIT: usize = 4 * 1024;
 
+pub(super) fn routes() -> Router<DaemonState> {
+    Router::new().route("/daemon/v1/screen-sharing/vnc", post(report))
+}
+
+async fn report(State(state): State<DaemonState>, request: Request) -> Response {
+    within(state.deadlines.answer, serve_report(state, request)).await
+}
+
 /// `204` once the report is stored; a refusal goes to the event log without the token.
-pub(super) async fn serve_report(state: DaemonState, request: Request) -> Response {
+async fn serve_report(state: DaemonState, request: Request) -> Response {
     let Some(client) = client_of(&request) else {
         return unmounted();
     };
