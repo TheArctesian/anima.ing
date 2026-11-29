@@ -1,5 +1,5 @@
-//! SEL-005, PULL-001, PULL-007, PULL-009, PULL-012, FIT-005, CMD-030; the server cleans and caps each string from
-//! Hugging Face (MCP-008). A pull and a removal are open to an API key; the hub records the
+//! SEL-005, PULL-001, PULL-007, PULL-009, PULL-011, PULL-012, FIT-005, RTC-007, CMD-030; the server cleans and
+//! caps each string from Hugging Face (MCP-008). A pull and a removal are open to an API key; the hub records the
 //! actor (R-326).
 
 use rmcp::model::JsonObject;
@@ -19,8 +19,10 @@ use crate::model_copies::found;
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
 mod memory;
+mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
+use validation::{combinations, combinations_definition, validate, validate_definition};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelTool {
@@ -34,6 +36,8 @@ pub enum ModelTool {
     Use,
     Fit,
     Keep,
+    Validate,
+    Combinations,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -85,7 +89,7 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 12] = [
         Self::List,
         Self::Show,
         Self::Copies,
@@ -96,6 +100,8 @@ impl ModelTool {
         Self::Use,
         Self::Fit,
         Self::Keep,
+        Self::Validate,
+        Self::Combinations,
     ];
 
     #[must_use]
@@ -155,6 +161,8 @@ impl ModelTool {
                 "What is left of the copy; null when gone.",
             )]),
             Self::Keep => keep_definition(),
+            Self::Validate => validate_definition(),
+            Self::Combinations => combinations_definition(),
             Self::Found | Self::Find | Self::Use => self.found_definition(),
             Self::Fit => fit_definition(),
         }
@@ -213,6 +221,8 @@ impl ModelTool {
             Self::Use => use_found(hub, arguments).await,
             Self::Fit => fit(hub, arguments).await,
             Self::Keep => keep(hub, arguments).await,
+            Self::Validate => validate(hub, arguments).await,
+            Self::Combinations => combinations(hub, arguments).await,
         }
     }
 }
