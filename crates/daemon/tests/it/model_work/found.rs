@@ -31,6 +31,14 @@ pub(super) fn put(path: &Path, bytes: &[u8]) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o644)).expect("mode");
 }
 
+fn set_modified(path: &Path, time: std::time::SystemTime) {
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|file| file.set_modified(time))
+        .expect("time set");
+}
+
 pub(super) fn ollama(root: &Path, model: &[u8]) {
     let digest = sha(model);
     let manifest = format!(
@@ -208,7 +216,17 @@ async fn an_adopted_copy_is_checked_again_and_a_changed_file_is_refused() {
     let blob = roots[0]
         .path
         .join(format!("blobs/sha256-{}", sha(b"GGUF ollama")));
+    let adopted = std::fs::metadata(&blob)
+        .and_then(|meta| meta.modified())
+        .expect("time");
     put(&blob, b"GGUF 0llama");
+    set_modified(&blob, adopted);
+    assert_eq!(
+        found::check(&node.found_roots(), &state, copy).map(|fds| fds.len()),
+        Ok(1),
+        "a file with the stamp of its record is not read again"
+    );
+    set_modified(&blob, std::time::SystemTime::now());
     assert_eq!(
         found::check(&node.found_roots(), &state, copy).err(),
         Some(Cause::CopyChanged)

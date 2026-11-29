@@ -730,3 +730,15 @@ model unload, other eligible model work oldest first, then the oldest eligible b
 or thread launch. Model work retains its separate lease limits. This ruling amends
 [K10 §6.5](../contracts/work-route.md#65-agent-threads-th30) and
 [K11 §3](../contracts/compute/model-work.md#3-how-the-daemon-asks-and-reports-cag-002-cag-003).
+
+## R-NEW-foundstamp — A load of a found copy reads a file again only when its stamp changed
+
+Operator, 2026-11-28, first-hand in the session that lands `compute/l1-6d` (OD-C30, PULL-012, task L1-22, CON-001):
+asked how the daemon checks at a load that a file of a found copy did not change, with the three options of the row
+OD-C30 and the times of the probe on `pop-os` (80 seconds for 18 GB, 106 seconds for 20 GB), the operator chose
+"(b) Quick check (Recommended)". This decides OD-C30 as (b). At `copy_adopt` the daemon records for each file its
+size, its device and inode numbers and its modification time with its nanoseconds. Before each `model_load` and each
+`model_measure` of a found copy, it reads the whole file for its SHA-256 only when one of these values is not that of
+the record. The operator accepts that a program of the user who owns the file can write the file and set its time
+back, and the load does not find that change. Such a program can already change each file of that user. This ruling
+amends [K11 Section 2.3](../contracts/compute/model-work.md#23-a-file-that-anima-does-not-own-the-found-copy-pull-012-r-444).
