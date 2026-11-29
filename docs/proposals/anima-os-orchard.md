@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided. R-NEW-orchard selects Anima OS as an Orchard distribution for iPhones and iPads; no requirement is approved and no task is authorized
-evidence: Version 0.1 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. The Anima facts are from `dev` at `5814c71eb`.
+evidence: Version 0.2 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. Orchard's boot contract (`docs/boot-contract.md` at `2f0a37b8`) says that m1n1 does not count boot tries. The Anima facts are from `dev` at `5814c71eb`, which holds the Anima OS redesign (merge `c6314dbe6`) and its Rust controllers in `crates/anima-os-*`.
 ---
 
 # Proposal: Anima OS on iPhones and iPads (Orchard)
@@ -10,12 +10,12 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 | Item | Value |
 | --- | --- |
-| Version | 0.1 |
+| Version | 0.2 |
 | Date | 2026-11-29 |
 | Status | The header holds the state (PLN-020). R-NEW-orchard decides the direction only. |
 | Serves | [Priority 4.16](../plan/priorities.md), the dedicated-machine installation path, as [spare-computer-os.md](spare-computer-os.md) does. This proposal adds no tier and changes no task order. |
 | Owner | This proposal owns the Orchard target family of Anima OS: the aarch64 Orchard image, its boot entries, its release format and the hub facts for these devices. [spare-computer-os.md](spare-computer-os.md) keeps the image, the installer, the host state and recovery for every other family. |
-| Identifiers | AOR-001 to AOR-018; open decisions OD-AOR1 to OD-AOR9; feasibility experiments FO1 to FO6; proposed tasks OR1 to OR9 |
+| Identifiers | AOR-001 to AOR-019; open decisions OD-AOR1 to OD-AOR9; feasibility experiments FO1 to FO6; proposed tasks OR1 to OR9 |
 | Source | Operator, 2026-11-29 (R-NEW-orchard). The feasibility research of the same day compared Orchard with Anima. |
 
 ## 1. Goal and scope
@@ -49,8 +49,11 @@ Out of scope: cellular, cameras, Touch ID, the GPU desktop of Omarchy A, Apple S
 | Area | Now | Gap |
 | --- | --- | --- |
 | Image | `os/flake.nix` builds `x86_64-linux` only, NixOS 26.05 | An aarch64 Orchard profile |
-| Boot | systemd-boot or GRUB on EFI, A and B closures | No EFI here. Entries go on XBOOTLDR in Orchard's form |
-| Installer | Calamares, with the pairing session of AOS-004 | Orchard's host installer replaces Calamares |
+| Boot entries | `crates/anima-os-update/src/boot.rs:28-54` copies the kernel and initrd to `/boot/EFI/anima/<hash>/` and writes BLS Type #1 entries with `init=`. `select` (`boot.rs:56-63`) writes `loader.conf` and then runs `bootctl set-default` | There are no EFI variables, so `bootctl` cannot run. Orchard's entries need `devicetree` and `root=PARTUUID=`, and their files go under `/<token>/<version>/` on XBOOTLDR |
+| Fallback | The staged entry is `anima-candidate+2.conf` (`boot.rs:99`). systemd-boot counts two tries and then starts the previous entry. After a good start, `systemd-bless-boot good` marks the entry (`crates/anima-os-update/src/update.rs:87-89`, `os/modules/runtime.nix:66`) | m1n1 does not count tries. It starts an entry with `+tries` in its name as if the entry had no counter. A bad generation starts again at each launch until a person selects a different entry (AOR-019) |
+| Update feed | `crates/anima-os-update/src/feed.rs:7-8` names the `x86_64-linux` channel. `feed.rs:34` refuses a release for a different architecture | An `aarch64-linux` channel for the Orchard family |
+| Installer | Calamares gives the reviewed disks to `crates/anima-os-install`. It needs a live UEFI environment (`src/linux/install.rs:33`) and makes an ESP and a Btrfs partition (`install.rs:165-177`). The pairing session of AOS-004 follows | Orchard's host installer makes the partitions. The Orchard family does not use `anima-os-install` |
+| Other controllers | `anima-osd`, `anima-os-storage`, `anima-os-maintenance`, `anima-os-execution`, `anima-os-session` and `anima-applications` (the table of owners in `os/README.md`). `git grep target_arch` over them finds no code for one architecture | `aarch64-linux` builds in the image, tested on 16 KiB pages (AOR-014) |
 | Storage | Btrfs subvolumes (AOS-006) | ext4 only, until the kernel has Btrfs |
 | Daemon release | `linux-x86_64` and `darwin-universal` only; `deploy/bin/anima-install` refuses other machines | `linux-aarch64` builds of `anima-daemon` and `anima-link` |
 | Hosted applications | Docker deployments in `anima-applications` | No bridge networking in the kernel |
@@ -65,7 +68,7 @@ These requirements are proposed. None is approved (PLN-007).
 | AOR-001 | The Orchard image must come from the `os/` modules of the x86-64 image, with one aarch64 Orchard profile. There must be no second OS source. | R-NEW-orchard; FO1 |
 | AOR-002 | The image must use Orchard's platform layer unchanged: kernel, DTBs, modules and initrd. A Nix derivation must fix the layer by the sha256 of its Orchard release. Anima must not carry kernel patches or kernel options of its own. | Orchard boot contract; FO1 |
 | AOR-003 | A missing kernel option must go to Orchard as a pull request. The image must not use the option before an Orchard release has it. | AOR-002; OR8 |
-| AOR-004 | Each NixOS generation that can boot must have one BLS Type #1 entry on the XBOOTLDR partition, in the form that Orchard's `boot-entries` writes. The active generation must be the default in `loader.conf`. The last good generation must keep its entry. | AOS-015; FO3 |
+| AOR-004 | Each NixOS generation that can boot must have one BLS Type #1 entry on the XBOOTLDR partition, in the form that Orchard's `boot-entries` writes. The active generation must be the default in `loader.conf` after it passes its health check (AOR-019). The last good generation must keep its entry. | AOS-015; FO3 |
 | AOR-005 | The image must start through Orchard's initrd with `init=` set to the generation, unless OD-AOR2 selects a different start. | OD-AOR2; FO1 |
 | AOR-006 | A release must contain the files of Orchard's distribution contract: `root.blocks.zst`, `release.toml`, `index.toml` and `install.sh`, made with Orchard's producers. `orchard install` must install it. | Distribution contract; OR4 |
 | AOR-007 | Each release must name its Orchard revision, its platform-layer hashes, its Anima versions and its source revisions, with signed provenance. | AOS-024 |
@@ -80,6 +83,7 @@ These requirements are proposed. None is approved (PLN-007).
 | AOR-016 | Hosted applications must not start on an Orchard device until the kernel has `CONFIG_VETH`, `CONFIG_BRIDGE` and `CONFIG_CGROUP_BPF`. Jobs and agents can run before that. | AOS-001, AOS-011; OD-AOR5 |
 | AOR-017 | The device must report battery charge, battery temperature and charger state to the hub. On external power, the device must not sleep when it is idle. | AOS-021; FO6 |
 | AOR-018 | The release text must say that checkm8 lets a person with the device and a cable start other code, and that disk encryption has a passphrase only. Every product text must call the family "iPhone and iPad" with Linux, never "iOS". | AOS-007; OD-AOR6 |
+| AOR-019 | `loader.conf` must name the last good generation until a new generation passes its health check after a start. The first start of a new generation must be one start only: a launch of its entry with `orchard launch --entry`, or a kexec where FO5 passed. If the health check fails, the next launch must start the last good generation. The update must not use a boot counter in the entry name. | AOS-015; FO3, FO5 |
 
 ## 5. Feasibility experiments
 
@@ -89,7 +93,7 @@ Use one iPad 6 Wi-Fi (J71b) that holds no data of value. Each experiment gets a 
 | --- | --- | --- | --- |
 | FO1: start | Can a NixOS aarch64 closure start through checkm8, PongoOS, m1n1 and Orchard's initrd with the Orchard kernel? | The device reaches `multi-user.target`, joins Wi-Fi and keeps the root read-only after activation | Try NixOS's own stage 1 with Orchard's storage modules, and ask Orchard about the contract (OD-AOR2) |
 | FO2: install finish | Does Orchard's install finish (firmware, account, time zone, kernel, boot entry) work on a Nix root? | The root image installs with `orchard install`, and the first boot gets firmware and an account that NixOS activation keeps | Do the finish in Anima's first boot, and propose a `nix` base to Orchard's install protocol |
-| FO3: generations | Do generation A and B appear as entries, and does m1n1 start the default? | `orchard launch --list` shows both. A cold launch starts the default. A launch with `--entry` starts the other | Keep one entry, and record that rollback needs a person |
+| FO3: generations | Do generation A and B appear as entries, does m1n1 start the default, and does a launch of the other entry keep the default? | `orchard launch --list` shows both. A cold launch starts the default. A launch with `--entry` starts the other, and the next cold launch starts the default again | Keep one entry, and record that rollback needs a person |
 | FO4: Anima on the device | Do `anima-daemon` and `anima-link` enrol and run on 16 KiB pages? | The device shows in a test hub. A job and an agent run. The link reconnects after Wi-Fi drops | Fix the program, or record the page-size defect |
 | FO5: warm restart | Can an update activate by kexec with no DFU? | Ten kexec restarts on J71t return to Linux with Wi-Fi and storage | Updates wait for an attended restart (AOR-012) |
 | FO6: seven days on a charger | Does the device stay up on external power? | Seven days up, with battery charge and temperature in the hub and Wi-Fi back after each drop | Record the limit, and do not offer the board as a server |
@@ -103,7 +107,7 @@ No task is authorized (PLN-007). A task starts only when a ruling names it.
 | Task | Work | Depends on | State | Completion evidence |
 | --- | --- | --- | --- | --- |
 | OR1 | Publish `linux-aarch64` builds of `anima-daemon` and `anima-link`, and accept `linux-aarch64` in `deploy/bin/anima-install` | The owner of the daemon release ([daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md)) | Not started | |
-| OR2 | Package Orchard's platform layer as a Nix derivation, and write a NixOS boot module that writes the BLS entries | FO1, FO3 | Not started | |
+| OR2 | Package Orchard's platform layer as a Nix derivation. Change `anima-os-update` so that it writes the BLS entries in Orchard's form, with no `bootctl` and no boot counter (AOR-004, AOR-019) | FO1, FO3; agreement with Orchard on the entries | Not started | |
 | OR3 | Add the aarch64 Orchard profile to `os/flake.nix` and make `root.blocks.zst` with Orchard's producers | OR2 | Not started | |
 | OR4 | Publish a release: manifests, `install.sh`, signed provenance and the release text of AOR-008 and AOR-018 | OR3; release owner | Not started | |
 | OR5 | Pair at first boot on the touch screen | FO2; AOS-004 contract work | Not started | |
@@ -134,6 +138,7 @@ OR1 also lets a person enrol Omarchy A (Orchard's Arch Linux ARM system) as an o
 - Orchard can change a command outside its distribution contract at any time. Use only the commands of the contract.
 - A battery that stays at full charge can swell. Orchard has no charge limit. FO6 and AOR-017 watch the battery.
 - checkm8 is in the boot ROM, and Apple cannot fix it. Use these devices only in a place that the owner trusts (AOR-018).
+- Orchard's boot contract says that an installed system writes its entries only with `boot-entries`, and that script makes one entry for each kernel. NixOS needs one entry for each generation, with its own `init=`. Before OR2, Orchard must agree that `anima-os-update` writes the entries.
 - The work depends on Orchard's warm restart, on m1n1 autoboot and on kernel options. If Orchard does not take them, the family stays a preview.
 
 ## 9. Prior art and competitors
