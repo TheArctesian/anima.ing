@@ -1637,3 +1637,25 @@ agent threads; no second path is made. The question is marked as text of an agen
 before an answer, and with 124 at the timeout; codes 1 to 7 keep their meanings. Outside a thread it refuses with a
 sentence that says why. THR-031 decides who answers, and R-315 refuses an answer from a process of an agent. Owner: a
 new task row (PLN-013).
+
+## R-NEW-keynetworks — The networks of an API key, on the check of NET-002
+
+Operator, 2026-11-29, 11:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 11). He was asked OD-59 of the [design specification](spec/design-spec.md): approve INT-009 (an API key can
+have a list of networks, for example the VPN address of the machine of the agent, and the hub refuses a request with
+that key from a different address and writes the refusal in the audit log)? The session found that the hub already
+refuses each request from outside `access.permitted_networks` (NET-002), with the TCP peer and never a header, refuses
+`172.16.0.0/12`, writes a refusal at most once a minute for each address, and gives that address to each route
+(`crates/hub/src/fleet/access/layer.rs:75-122`), that a key cannot change after it is made (`contracts/schema.graphql:106-113`),
+that the hub reads the VPN address of each node from Headscale (`contracts/schema.graphql:220-238`), and that WireGuard
+accepts a packet of a peer only from the addresses of its key. How a hosted hub behind a load balancer sees the
+address was not verified. The options were A (INT-009 as written; the recommendation of the row), B (A on the check of
+NET-002, with the list set when the key is made, a refusal audited at most once a minute for each key and address,
+and the VPN nodes offered in the form; the recommendation of the session), C (the key tied to a VPN node, whose address
+the hub reads at each check) and D (not now). His answer: "b". This decides OD-59 and approves INT-009 as changed. An
+API key can have a list of networks, set when the key is made and fixed after, as its scope is. The hub compares the
+TCP peer that NET-002 reads, never a header, with the list, refuses a request from a different address with 403, and
+audits the refusal at most once a minute for each key and address. A key with no list works from each address that
+NET-002 permits, as today. The form that makes a key offers the VPN nodes and fills in their address; the address is
+what the hub keeps. The list changes K1 and K2 under CON-001; the text of that change is written and reviewed with the
+task. Owner: a new task row (PLN-013).
