@@ -549,7 +549,7 @@ has no free memory, or a tool or a build target is absent. They must tell the ag
 ### Monitoring reads (not approved)
 
 These requirements come from the monitoring sweep of 2026-11-28 (vault note "Ideas from
-Monitoring"). They are not approved; OD-MR1 and OD-MR2 hold the decisions. The hub functions that
+Monitoring"). They are not approved; OD-MR1 holds the decision. OD-MR2 is decided (R-NEW-checktesttool): the tool of CHK-021 is a change tool. The hub functions that
 they read are in Section 6 of the design specification (CHK-016, CHK-021, MET-040, NOT-009), also
 not approved.
 
@@ -577,7 +577,7 @@ not approved.
 | Id | Question | Recommendation | State |
 | --- | --- | --- | --- |
 | OD-MR1 | Do you approve MCP-041 to MCP-043? | Yes. An agent then reads what happened in a past window, hears of an alert without a poll, and the person sees the real current value before a yes. | Open. |
-| OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Yes. It changes nothing and stores nothing. The hub sends the request, not a device, so MCP-006 does not apply. The address policy of the check type and the limits of INT-006 apply. | Open. |
+| OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Yes. It changes nothing and stores nothing. The hub sends the request, not a device, so MCP-006 does not apply. The address policy of the check type and the limits of INT-006 apply. | Decided (R-NEW-checktesttool, operator, 2026-11-29: "B"): a change tool, `allow` by default (MCP-024, R-120); the hub function is a mutation, so a `read` key cannot run it and `--read-only` turns it off. A read tool would let an agent with a `read` key make the hub reach each address of the private and VPN ranges (`crates/hub/src/fleet/targets.rs`). The recommendation of the row was not taken. |
 
 ## 8. The rule for new functions
 

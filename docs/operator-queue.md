@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (344)
+## 2. Open decisions (343)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -54,7 +54,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MRDP5 | Do you approve MRDP-009 (lock at the end) and MRDP-010 (a privacy screen)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes for MRDP-009 now. MRDP-010 after MRDP-T2: the gamma method fails on new Macs, so it needs a check on more Macs. | [plans/bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md) |
 | OD-MRDP6 | Do you approve MRDP-011 (who is connected) and MRDP-012 (tests from the advisories of Sunshine)? From the remote access sweep of 2026-11-28. | Open. Recommendation: yes, both before the first release of the host. | [plans/bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md) |
 | OD-MR1 | Do you approve MCP-041 to MCP-043? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
-| OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-TUI6 | Are three subscriptions plus a re-read every 60 seconds the way to keep the data live (TUI-021)? The other ways are: only a re-read every few seconds (simpler,… | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-TUI7 | Is a growth of the standalone `anima` file up to a limit that you name after TU1 measures it acceptable (TUI-070)? | Open until TU1. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI1 | Does "Set up all" also replace an entry `anima` that a person wrote and that starts a different program (state `different`)? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |

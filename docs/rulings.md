@@ -1419,3 +1419,20 @@ and a hex HMAC) and D (not now). His answer: "A". This decides OD-NOT1 and appro
 built as NOT-022. The header `webhook-id` holds the identifier of the queued notification, so that it is the same for
 each retry. The headers change the requests that the hub sends to a webhook, and the secret and its roll change K1
 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-checktesttool — The tool that tests a check once is a change tool
+
+Operator, 2026-11-29, 10:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 13). He was asked OD-MR2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): is `anima_check_test`, the tool of
+CHK-021 (test a check once), a read tool, `allow` by default (MCP-024)? The session found that CHK-021 tests the values
+in the form with the address policy of the check type, which keeps the private and VPN ranges allowed
+(`crates/hub/src/fleet/targets.rs`), that a `read` token runs no mutation (D-23), that `testConnection`, the pattern of
+CHK-021, is a mutation, that the one read of today that takes free input reaches no device (`composeFileCheck`), and
+that `--read-only` turns off change tools only. The options were A (a read tool, `allow` by default; the
+recommendation of the row), B (a change tool, `allow` by default under R-120, and a mutation on the hub; the
+recommendation of the session), C (a read tool for a saved check only) and D (no MCP tool). His answer: "B". This
+decides OD-MR2: `anima_check_test` is a change tool (`Access::Write`), `allow` by default like each change tool
+(MCP-024, R-120), and the function of the hub is a mutation, so a key of the `read` scope cannot run it and
+`--read-only` turns the tool off. The operator can set it to `ask` (MCP-002). It takes no secret (MCP-004). The
+mutation changes K1 under CON-001 with CHK-021; the text of that change is written and reviewed with the task. Owner:
+the task row of CHK-021 (PLN-013).
