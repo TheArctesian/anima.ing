@@ -1146,3 +1146,33 @@ says it, the 35 lines name the note by its title, and `bun run quality:documents
 vault or the name of its repository (signal `vault-path`). The vault's own form of a link into this repository (its
 read-only copy of this repository) is not a path of the vault and stays permitted. The old lines stay in the history of
 Git. This ruling decides no OD row.
+
+## R-NEW-pushrelay — Anima.ing runs one push relay for its phone application, and the relay stores no token
+
+Operator, 2026-11-29, 00:29 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 1). He was asked OD-M20 of [mobile-plan.md](plans/mobile-plan.md): does Anima.ing run one push relay for
+`ing.anima.mobile`, with MOB-064 to MOB-069? Apple accepts a push only from the team that owns the application, so no
+self-hosted hub can hold that key. The options were A (yes, as the row: a port of the relay of Sheprd with the install
+record of Happy, so that the relay stores each native token), B (yes, a straight port of Sheprd: the phone seals its
+token to the key of the relay as a handle, the hub keeps the handle, and the relay stores no token; the recommendation
+of the session), C (no native push: phone alerts stay on ntfy) and D (not now). His answer: "B". This decides OD-M20
+and approves MOB-064 to MOB-069 of Section 4.9.1, with MOB-065, MOB-066, MOB-068 and MOB-069 reworded for a relay that
+stores no native token, no handle and no alert, and MOB-067 counting handles in place of installs. The relay keeps only
+the IDs of revoked handles and devices, and rate limits in memory; on iOS it accepts an enrolment only with App Attest.
+Not verified: a handle for an FCM token on Android, because Sheprd has an iOS application only. The host of the relay
+is not decided, and a change of the VPS needs the confirmation of the operator (VPS-005). OD-M32 (the owner document)
+stays open. Under PLN-007 this approves the requirements; task M7-2 builds them.
+
+## R-NEW-pushowner — The mobile plan owns the push relay
+
+Operator, 2026-11-29, 00:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 2). He was asked OD-M32 of [mobile-plan.md](plans/mobile-plan.md): does that plan own the push relay of
+MOB-064 to MOB-069 (Section 4.9.1), which R-NEW-pushrelay approved? No other document names a push relay:
+[hosted-mode.md](proposals/hosted-mode.md) owns only the link relay of a paid hosted hub (HMD-075 to HMD-087), and the
+relay serves self-hosted hubs too. The options were A (the mobile plan owns it, as the row; the recommendation of the
+session), B (a split: the mobile plan owns the requirements and the private repository of hosted hubs owns running the
+relay), C (hosted-mode.md owns it, beside the link relay) and D (a new proposal for the push relay only). His answer:
+"A". This decides OD-M32: [mobile-plan.md](plans/mobile-plan.md) owns the requirements of the relay, its code and task
+M7-2, and the row of [plan/ownership.md](plan/ownership.md) no longer says "proposed". Where the relay runs is a
+different choice and is not decided; a change of the VPS needs the confirmation of the operator (VPS-005). It approves
+no requirement.
