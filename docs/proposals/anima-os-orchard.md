@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided. R-NEW-orchard selects Anima OS as an Orchard distribution for iPhones and iPads; no requirement is approved and no task is authorized
-evidence: Version 0.2 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. Orchard's boot contract (`docs/boot-contract.md` at `2f0a37b8`) says that m1n1 does not count boot tries. The Anima facts are from `dev` at `5814c71eb`, which holds the Anima OS redesign (merge `c6314dbe6`) and its Rust controllers in `crates/anima-os-*`.
+evidence: Version 0.3 (2026-11-29) adds AOR-020 to AOR-023 and OD-AOR10 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.2 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. Orchard's boot contract (`docs/boot-contract.md` at `2f0a37b8`) says that m1n1 does not count boot tries. The Anima facts are from `dev` at `5814c71eb`, which holds the Anima OS redesign (merge `c6314dbe6`) and its Rust controllers in `crates/anima-os-*`.
 ---
 
 # Proposal: Anima OS on iPhones and iPads (Orchard)
@@ -10,12 +10,12 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 | Item | Value |
 | --- | --- |
-| Version | 0.2 |
+| Version | 0.3 |
 | Date | 2026-11-29 |
 | Status | The header holds the state (PLN-020). R-NEW-orchard decides the direction only. |
 | Serves | [Priority 4.16](../plan/priorities.md), the dedicated-machine installation path, as [spare-computer-os.md](spare-computer-os.md) does. This proposal adds no tier and changes no task order. |
 | Owner | This proposal owns the Orchard target family of Anima OS: the aarch64 Orchard image, its boot entries, its release format and the hub facts for these devices. [spare-computer-os.md](spare-computer-os.md) keeps the image, the installer, the host state and recovery for every other family. |
-| Identifiers | AOR-001 to AOR-019; open decisions OD-AOR1 to OD-AOR9; feasibility experiments FO1 to FO6; proposed tasks OR1 to OR9 |
+| Identifiers | AOR-001 to AOR-023; open decisions OD-AOR1 to OD-AOR10; feasibility experiments FO1 to FO6; proposed tasks OR1 to OR9 |
 | Source | Operator, 2026-11-29 (R-NEW-orchard). The feasibility research of the same day compared Orchard with Anima. |
 
 ## 1. Goal and scope
@@ -80,10 +80,14 @@ These requirements are proposed. None is approved (PLN-007).
 | AOR-013 | A board can be offered only when it installs and its Wi-Fi, charging and sleep work on hardware that Anima tested. The release must list each board with Orchard's state and Anima's own result. | AOS-002, AOS-023; OR9 |
 | AOR-014 | Every program in the image must run on 16 KiB pages and on 4 KiB pages. The build must test both page sizes. | FO4 |
 | AOR-015 | The state boundary of AOS-005 must hold on ext4. The Btrfs layout of AOS-006 must wait for `CONFIG_BTRFS_FS` in an Orchard release. | AOS-005, AOS-006; OD-AOR5 |
-| AOR-016 | Hosted applications must not start on an Orchard device until the kernel has `CONFIG_VETH`, `CONFIG_BRIDGE` and `CONFIG_CGROUP_BPF`. Jobs and agents can run before that. | AOS-001, AOS-011; OD-AOR5 |
+| AOR-016 | Hosted applications must not start on an Orchard device until the kernel has `CONFIG_VETH`, `CONFIG_BRIDGE` and `CONFIG_CGROUP_BPF`. Jobs and agents can run before that. | AOS-001, AOS-011, AOS-029; OD-AOR5 |
 | AOR-017 | The device must report battery charge, battery temperature and charger state to the hub. On external power, the device must not sleep when it is idle. | AOS-021; FO6 |
 | AOR-018 | The release text must say that checkm8 lets a person with the device and a cable start other code, and that disk encryption has a passphrase only. Every product text must call the family "iPhone and iPad" with Linux, never "iOS". | AOS-007; OD-AOR6 |
 | AOR-019 | `loader.conf` must name the last good generation until a new generation passes its health check after a start. The first start of a new generation must be one start only: a launch of its entry with `orchard launch --entry`, or a kexec where FO5 passed. If the health check fails, the next launch must start the last good generation. The update must not use a boot counter in the entry name. | AOS-015; FO3, FO5 |
+| AOR-020 | Not approved (OD-AOR10). The drop-off alert on the phone (AOR-011) must name the state: "stopped at the boot loader, on the cable to <computer>" or "offline". It must show the button steps of that board one at a time, and mark "Linux is back" when the device reports again. Source: m1n1 shows only that it waits on the cable (`AsahiLinux/m1n1@5d915ba:src/main.c:114-133`, GPL-2.0-or-later, idea; `src/usb_dwc3.c:38-39` is the USB ID of m1n1, not a DFU ID). The steps for each board are the design of this proposal, from the board data of Orchard. Sweep idea 38. | AOR-011; OD-AOR10 |
+| AOR-021 | Not approved (OD-AOR10). For pairing and recovery, the device must give a network over its USB cable: a configfs gadget (NCM, then RNDIS) with a fixed device address and a small DHCP server. The host MAC address comes from the device identity. Until the device is paired, the port only charges. The gadget must not open a shell, and its firewall must not accept all traffic from USB. Source: postmarketOS `nura/pmaports@a11a5c19c:main/postmarketos-duranium/rootfs-usr-libexec-duranium-usb-gadget-setup:30-46` (GPL-3.0, port; do not take its open telnet shell or its USB firewall rule). Sweep idea 39. | AOR-009; OD-AOR4; OD-AOR10 |
+| AOR-022 | Not approved (OD-AOR10). On an iPhone or an iPad, the rescue shell and each unlock prompt must have an on-screen keyboard. At the start, a held button opens the debug screen, and a second button stops the start and exports the logs. Rotation and scale come from the model (`os/display/orientation.py`, `os/display/scale.py`). Source: postmarketOS `nura/pmaports@a11a5c19c:main/postmarketos-initramfs/init_functions.sh:1172-1180` (GPL-3.0, idea, or a copy that keeps its licence). Sweep idea 40. | AOS-009; OD-AOR10 |
+| AOR-023 | Not approved (OD-AOR10). On external power, the charge must stay between 50 % and 80 % when the owner gives a power switch: a Home Assistant smart plug, or a USB hub port with `uhubctl` on the computer on the cable (OD-AOR4). It tries again at most each 10 minutes, and it turns the power on when the device stops to report. Orchard has no charge limit (Section 8). Source: phonebox `ersinkoc/phonebox@d809b0c97:agent/PhoneBox.Agent/ChargeGuard.cs:7-17,42-47,69-77` (MIT, port with the notice). MOB-105 of the mobile plan is the same rule for phones. Sweep, phonebox-04. | AOR-017; FO6; OD-AOR10 |
 
 ## 5. Feasibility experiments
 
@@ -131,6 +135,7 @@ OR1 also lets a person enrol Omarchy A (Orchard's Arch Linux ARM system) as an o
 | OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Yes. OR1 is needed for the image too, and it tests the daemon on 16 KiB pages early. | Open |
 | OD-AOR8 | Do you authorize FO1 to FO4 on one J71b that holds no data of value? | Yes. FO5 waits for Orchard, and FO6 follows FO4. | Open |
 | OD-AOR9 | postmarketOS has a testing port for Apple devices that starts through m1n1. Does Anima OS build on it, contribute to it, or keep to Orchard alone? | Keep to Orchard for the image, because Orchard owns the boot contract and the board data. Compare the two kernels in FO1, and send fixes to both projects. | Open |
+| OD-AOR10 | Do you approve AOR-020 to AOR-023 (a guided cold start on the phone, a network over the USB cable, recovery by touch, and battery care on the charger)? From the operating systems sweep of 2026-11-29. | Yes, AOR-023 and AOR-020 first. A device that stays on a charger can swell, and a device that stopped at the boot loader needs a person who knows which buttons to push. | Open |
 
 ## 8. Risks
 
@@ -156,6 +161,8 @@ The business records hold one note for each product, in the category "Operating 
 | Unraid | One USB stick that holds the OS, and an app store | A paid licence on PCs |
 
 [Project Sandcastle](https://projectsandcastle.org/) (Corellium, 2020) started Linux and Android on the iPhone 7 through checkra1n. It stayed tethered, and it did not leave beta.
+
+The operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems) read 19 systems and the phone panel phonebox from their source. AOR-020 to AOR-023 come from it. Its other items for the image of each family are AOS-026 to AOS-049 of [spare-computer-os.md](spare-computer-os.md).
 
 ## 10. Sources
 

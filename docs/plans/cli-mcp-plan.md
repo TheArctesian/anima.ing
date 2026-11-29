@@ -1,12 +1,14 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
+evidence: Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.7 (2026-11-29): Section 17 adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems"). They are not approved.
 
 Version 0.6 (2026-11-28): Section 7, "Monitoring reads", adds MCP-041 to MCP-043 and OD-MR1 and
 OD-MR2 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"), and Section 13 adds CMD-039, CMD-040, MCP-054, MCP-055 and OD-CMD1, from the mesh VPN sweep
@@ -1521,3 +1523,13 @@ Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so 
 | OD-CMD8 | Do you approve CMD-044 (wait for a device, and connect when it is Up)? From the remote access sweep of 2026-11-28. | Yes. An agent needs a wait that ends, for example after Wake-on-LAN. | Open. |
 | OD-CMD9 | Do you approve MCP-058 (one tool that explains a missing sign-in)? From the remote access sweep of 2026-11-28. | Yes. The agent can then tell the person what to do, in place of a server that stopped. | Open. |
 | OD-CMD10 | Do you approve CMD-045 (`anima ask`: a yes or a no from a person)? From the remote access sweep of 2026-11-28. | Yes, on the approval path of agent threads only. | Open. |
+
+## 17. From the operating systems sweep (2026-11-29; not approved)
+
+- **MCP-059.** Not approved (OD-CMD11). One role table. Each hub method and each MCP tool must have one rule in one table, and a unit test must fail when a method or a tool has no rule, or when a rule has no method. Each entry point has its own allow list: a method for the web is not callable from MCP unless the table says so. Each MCP tool has an allow list of its output fields, applied before the redactor. Today the hub guard checks the token kind and the scope (`crates/hub/src/fleet/access/guard.rs:203-234`), read tokens cannot change state, and API keys have a list of 85 refused entries with tests; each MCP tool has Read, Write or Login access and the state allow, ask or off (`crates/anima-cli/src/mcp/catalogue.rs:20-40`, MCP-002). The rule for API keys is a deny list, so a new root field is permitted by default. Source: Talos Linux `siderolabs/talos@06f8d78a3:pkg/machinery/role/role.go:23-60` and `internal/app/machined/pkg/system/services/machined_test.go:37-60` (MPL-2.0, idea). Operating systems sweep, idea 32.
+
+### 17.1 Open decisions
+
+| ID | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD11 | Do you approve MCP-059 (one role table for each hub method and MCP tool, with a test that fails when a rule is missing)? From the operating systems sweep of 2026-11-29. | Yes. Today a new root field of the API-key rule is permitted by default; a test that fails closes that gap before more tools come. | Open. |
