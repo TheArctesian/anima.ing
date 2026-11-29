@@ -501,7 +501,7 @@ secret persistence before merge. No risk was accepted. The parent then authorize
 private header/provider shape and the fail-closed retirement of the standalone
 `pass_through` example as implementation choices under that ruling, not new operator rulings.
 The example now starts nothing and points to HT-181; it is not an alternate way
-to perform a first forward before review and approval.
+to perform a first forward before review and approval. (The log holds R-446, copied on 2026-11-28: [rulings.md](../rulings.md).)
 
 The first review of `f3c5b3e67` found no High and one Medium: a Codex argv bearer. Private
 stdin removed that exposure. Subsequent synthetic checks found two further boundaries:

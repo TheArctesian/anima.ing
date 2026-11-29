@@ -1045,3 +1045,72 @@ reads the list of nodes and records each ephemeral node and its removal. It chan
 [vpn-build.md](plans/vpn-build.md) "No step has `--reusable` or `--ephemeral`", with its test; R-055, BD-9 and VP-10,
 which the question named, do not hold that rule. The install on the VPS needs the confirmation of the operator in chat
 (VPS-005). Owner: task C4 of vpn-plan.md.
+
+## R-457 — The new release work is approved, and the phone writes as well as reads
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), Section 6.7, and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-457 (operator, 2026-11-25, relayed verbatim through the coordinating session).** “no i approve the new release work and the mobile mode should be write as well as read”. The coordinator identified the approved release work as mobile notifications, sandboxed visual and MCP Apps replies, durable workflows, cross-provider handoff, widgets and live activities, model-output evaluations, and the existing Code wiring. TH50 and TH51 deliver the read slice. TH52 is required for the release. A desk-started Anima thread remains read-only on a remote phone. OD-THR88, OD-THR89 and OD-THR90 still govern the confirmed launch, its access ceiling and its live approval.
+
+## R-458 — Stage 3 commands only for threads with a confirmed hub launch
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), Section 6.4.4, and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-458 (operator, 2026-11-24).** For the first remote Code release, the operator selected: "Only sessions launched through the hub (Recommended): narrower access; locally started sessions remain local." Stage 3 commands are limited to threads with a confirmed hub launch. This rules on command authority only; it does not change the current local-only Code UI, enable remote execution, or accept the full TH30 contract. This determines which threads a compromised hub can drive. A start at the desk remains under local control with this choice. R-292 accepts the reach of a same-user program at the machine. A K8 summary, transcript or matching title gives no proof of a hub launch. OD-THR89 is decided above. OD-THR87 was subsequently decided by R-460. The operator delegated routine design choices to the coordinating session on 2026-11-25. The consumption and retry rules are in [K10 Section 6.5](../contracts/work-route.md#65-agent-threads-th30).
+
+## R-459 — Full access when the owner set no ceiling for a start from the hub
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), Section 6.4.4, and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-459 (operator, 2026-11-24).** Asked what the default should be when a device owner has not set an access ceiling for remote Code, the operator selected: "Full access: allow the agent to act without individual permission prompts." OD-THR89 selects Full access as the unset ceiling. An explicit owner-set ceiling and any lower requested access level still limit the launch. OD-THR88 continues to restrict hub command authority to confirmed hub-launched sessions. This ruling does not enable remote execution, change the local-only Code UI, or accept the remaining TH30 contract.
+
+## R-472 — A clone from a Git URL proceeds with the current limits
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), the section "Git URL clone resource bounds" (OD-THR91), and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-472 (operator, 2026-11-24).** After the question explained that a large or hostile repository could exhaust memory or disk before cancellation, and that hard limits require substantial additional platform work, especially on macOS, the operator selected: "Proceed with current limits; accept the remaining memory and disk exhaustion risk". TH60B may proceed with its current timeout, captured-output and concurrency limits. These are not hard memory or aggregate staging limits. Cancellation cleanup, independent review, required CI and the installed human check still apply. This ruling does not authorize privileged provisioning or deployment.
+
+## R-455 — The K8 reporting amendment for the mobile tools of a machine
+
+First recorded in [contracts/daemon-push.md](../contracts/daemon-push.md), Section 10, in commit `931d320f3`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be". These are rulings of the programme orchestrator under the authority that the operator delegated; this copy does not make them rulings of the operator.
+
+> **R-455 (programme orchestrator, 2026-11-24; CON-001).**
+> Accept the K8 reporting amendment reviewed at `e2e07dce2`, after independent re-review
+> found no remaining blocking findings. This implements the already approved TH135/THR-172
+> inventory scope; it adds no lease authority, provisioning, download, wipe or freshness policy.
+> The separate K1 proposal in Section 10.3 is not accepted by this ruling. Real probe enablement
+> still requires implementation review; synthetic implementation and tests may proceed.
+
+## R-456 — The K1 read surface for the mobile tools of a machine
+
+First recorded in [contracts/daemon-push.md](../contracts/daemon-push.md), Section 10.4, in commit `931d320f3`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be". These are rulings of the programme orchestrator under the authority that the operator delegated; this copy does not make them rulings of the operator.
+
+> **R-456 (programme orchestrator, 2026-11-24; CON-001).**
+> Accept the additive K1 read contract reviewed at
+> `2e49e0a8d0568a2a5b0b01ed3d2dc3bd59b448a7`, after independent re-review closed the
+> older-hub compatibility finding with no remaining actionable contract findings.
+> This ruling implements the existing TH135/THR-172 inventory scope through TH133's
+> read-surface ownership. It adds no lease, provisioning, download, wipe, authority or
+> freshness policy. The shared baseline changes when this branch lands in `dev`.
+> Implementation may proceed in hub API, CLI and MCP order; the schema and callers
+> are not implemented by this documentation ruling. Implementation review must verify
+> all GraphQL errors before the existing error reader selects its first error, so mixed
+> failures cannot trigger the compatibility retry.
+
+## R-446 — The relay hook of TH118: HTTPS, and both repairs before the merge
+
+First recorded in [shortened-answers.md](proposals/shortened-answers.md), Section 7.10, "Approved repair and evidence"; copied here without a change of its words. Confirmed by the operator on 2026-11-28 at 23:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B), after the session showed him the record: "yes to both".
+
+> The operator chose A in main chat, first-hand approval relayed by the main orchestrator on
+> 2026-11-23 (R-446): implement HTTPS and fix both crash/port takeover and Codex
+> secret persistence before merge. No risk was accepted. The parent then authorized the
+> private header/provider shape and the fail-closed retirement of the standalone
+> `pass_through` example as implementation choices under that ruling, not new operator rulings.
+> The example now starts nothing and points to HT-181; it is not an alternate way
+> to perform a first forward before review and approval.
+
+## R-447 — An enrolment offer to keep the link and the daemon after logout and restart (HM-T33)
+
+First recorded in [hosted-mode.md](proposals/hosted-mode.md), Section 8.1; copied here without a change of its words. Confirmed by the operator on 2026-11-28 at 23:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B), after the session showed him the record: "yes to both".
+
+> **R-447 (operator, 2026-11-23, first-hand in the main orchestration chat; read from that chat by this recording session; HM-T33; amendment of R-362).** The offered choice was “A) enrollment offers to configure operation after logout/reboot” or “B) it only prints the separate command.” The exact answer was: “A but also turns out i disabled my darawich serve”. A approves the bounded enrollment offer with explicit confirmation described here. It does not authorize access to, restart of, or deployment to the disabled Dawarich server. Generic enrollment is independent of Dawarich. It does not approve system units, silent elevation, or a change to macOS LaunchAgents. HM-T41 keeps ownership of SSH/RDP/VNC setup. No real logout or reboot result is recorded by this ruling.
