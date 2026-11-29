@@ -382,7 +382,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="cols" style="grid-template-columns: 200px minmax(0, 704px)">
       <nav class="subnav" aria-label="Settings sections">
         <span class="label">This computer</span><a href="#">Remote access</a><a href="#">This computer’s hub</a>
-        <a href="#">Appearance</a><a href="#">Notifications</a><a href="#">Stay awake</a><a href="#">App and tools</a><a href="#">MCP</a>
+        <a href="#">Appearance</a><a href="#">Notifications</a><a href="#">Stay awake</a><a href="#app-tools-dark">App and tools</a><a href="#">MCP</a>
         <span class="label">Hub</span>
         <a class="on" href="#" aria-current="page">Hub and account</a><a href="#">Devices on the link</a><a href="#">Default checks</a><a href="#">Data retention</a>
         <span class="label">Code</span>
@@ -413,6 +413,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <div class="setrow"><div>Screen sharing<p>Ready in Anima</p></div><button class="btn sm" type="button">Turn off screen sharing</button></div>
         </section>
         <p class="note">Changes apply immediately. Turning one off blocks it in Anima; system sharing stays unchanged.</p>
+        <div class="group-title" id="app-tools-dark"><h2 class="title">App and tools</h2></div>
+        <section class="card" aria-label="App and tools">
+          <div class="setrow">
+            <div>Command line tool<p>Installed at /Users/ann/.local/bin/anima.<br />Could not sign in the command line. Coding agents may report that Anima failed to start.</p></div>
+            <span><button class="btn sm" type="button">Retry sign-in</button> <button class="btn sm" type="button" disabled>Install</button> <button class="btn sm" type="button">Remove</button></span>
+          </div>
+        </section>
         <section class="card" aria-label="Leave">
           <div class="setrow"><div>Leave this hub<p>Signs this computer out and forgets the hub. Your devices and records stay in the hub.</p></div><button class="btn sm danger" type="button">Leave</button></div>
         </section>
@@ -445,7 +452,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="cols" style="grid-template-columns: 200px minmax(0, 704px)">
       <nav class="subnav" aria-label="Settings sections">
         <span class="label">This computer</span><a href="#">Remote access</a><a href="#">This computer’s hub</a>
-        <a href="#">Appearance</a><a href="#">Notifications</a><a href="#">Stay awake</a><a href="#">App and tools</a><a href="#">MCP</a>
+        <a href="#">Appearance</a><a href="#">Notifications</a><a href="#">Stay awake</a><a href="#app-tools-light">App and tools</a><a href="#">MCP</a>
         <span class="label">Hub</span>
         <a class="on" href="#" aria-current="page">Hub and account</a><a href="#">Devices on the link</a><a href="#">Default checks</a><a href="#">Data retention</a>
         <span class="label">Code</span>
@@ -476,6 +483,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <div class="setrow"><div>Screen sharing<p>Ready in Anima</p></div><button class="btn sm" type="button">Turn off screen sharing</button></div>
         </section>
         <p class="note">Changes apply immediately. Turning one off blocks it in Anima; system sharing stays unchanged.</p>
+        <div class="group-title" id="app-tools-light"><h2 class="title">App and tools</h2></div>
+        <section class="card" aria-label="App and tools">
+          <div class="setrow">
+            <div>Command line tool<p>Installed at /Users/ann/.local/bin/anima.<br />Could not sign in the command line. Coding agents may report that Anima failed to start.</p></div>
+            <span><button class="btn sm" type="button">Retry sign-in</button> <button class="btn sm" type="button" disabled>Install</button> <button class="btn sm" type="button">Remove</button></span>
+          </div>
+        </section>
         <section class="card" aria-label="Leave">
           <div class="setrow"><div>Leave this hub<p>Signs this computer out and forgets the hub. Your devices and records stay in the hub.</p></div><button class="btn sm danger" type="button">Leave</button></div>
         </section>
