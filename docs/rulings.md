@@ -1553,3 +1553,18 @@ source carries its own copy of the program, and that the MCP server already give
 --wait`, and its task waits for a function of the hub that starts a job. MCP-053 is approved as the desktop extension
 only: it starts `anima mcp` with only the read tools on, and `anima mcp install` writes no instruction file. The
 extension is a new artifact of the release. Owner: a new task row (PLN-013).
+
+## R-NEW-sessionquality — Session quality on the command line and in MCP, as written
+
+Operator, 2026-11-29, 10:45 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 7). He was asked OD-CMD7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-043 (`anima sessions
+list` shows the numbers of RA-067 for each live session, `--watch --json` streams them, and the hub keeps one summary
+with no content when a session ends) and MCP-057 (the MCP tool that lists the sessions returns the same numbers)? The
+session found that both show the numbers of RA-067 of the design specification, which is not approved (OD-73), that
+the source measures the frame length and the processing lag on the server (`src/libguac/user-handlers.c:120-135`),
+that dropped frames are seen only in the viewer, and that the MCP session tools are List and End only
+(`crates/anima-cli/src/mcp/tools/sessions.rs:45`). The options were A (both as written; the recommendation of the
+row and of the session), B (only the numbers the hub measures), C (decide with RA-067 at OD-73) and D (not now). His
+answer: "A". This decides OD-CMD7 and approves CMD-043 and MCP-057 as written. Their tasks wait for RA-067 (OD-73).
+MCP-057 stays a read tool, so MCP-006 holds. The numbers and the summary change K1 and K2 under CON-001; the text of
+that change is written and reviewed with the task. Owner: a new task row (PLN-013).
