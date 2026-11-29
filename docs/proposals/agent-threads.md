@@ -8,7 +8,7 @@ evidence: Version 4.16 (2026-11-25). R-460 decides OD-THR87 and completes the TH
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 4.16. Date: 2026-11-25.
+Version: 4.17. Date: 2026-11-28.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), categories Use and See, row 4.24 of [priorities.md](../plan/priorities.md).
 From: R-286, R-287, R-288, R-293, R-289, R-297, R-295, R-291, R-349, R-350, R-351, R-352, R-353, R-354, R-429, R-432, R-439.
@@ -811,6 +811,7 @@ Trust and blast radius:
 - **THR-162.** No second multiplexer. Do not add a new multiplexer. Do not embed another vendor's multiplexer. Prefer the holder over the kept-`tmux` path of AGL-023 and BOT-069. Those `tmux` paths are not the engine of this layer. Port forwards and file transfer stay with their owners (AXT-079 to AXT-088, RA-032).
 - **THR-163.** Security review. Code that starts a program of this layer, or that sends input to a held session, merges only after a separate security review of that code, with no High finding open (the standing rule of stage 1b). The review must cover the risk that a program of the user types into a session (SF-117), the same-user socket, and the hub path of a remote attach.
 - **THR-164.** Failure and restart. A dropped client leaves the program running. A later attach of the same operator succeeds while the program runs. If the holder exits, the sessions show as stopped and nothing starts again without the person. After a restart of the daemon, the daemon finds the holder and the sessions again (THR-113). A session on a machine that is off cannot be attached until the machine is back.
+- **THR-164:** A note from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); THR-150 to THR-164 do not change. 1Panel keeps a terminal for 30 minutes after a drop, with a replay buffer of 128 KiB and a lease that ends with the sign-in: 1Panel-dev/1Panel@f179365b8 `agent/utils/terminal/session.go:19-32`, `ringbuf.go:8-10` and `auth_lease.go:5-41` (GPL-3.0, idea). Its rule that a second viewer ends the first one is against THR-152 (R-432), so Anima does not take it. The automatic reconnect of the client is RA-054 of the design specification.
 
 ### 4.16 Agent device leasing (direction decided, R-439, 2026-11-23)
 
@@ -2091,6 +2092,7 @@ Not made in this version; each needs the ruling named.
 
 ## 13. History
 
+- 2026-11-28, version 4.17. A note on THR-164 from the all-in-one sweep (evidence only).
 - 2026-11-23, version 4.7. R-439 (first-hand on a question card) decides OD-THR75 to OD-THR82. OD-THR78, OD-THR79 and OD-THR80 are against the recommendation: the holder is the caller's hub token (one lease for each token; the token is the audit identity; agents that share a token share its lease), leases last 15 minutes and are renewed each 2 minutes (a crashed holder's lease ends no later than 15 minutes after its last renew; the generation rule stays), and enrolled test phones are in the first version with a wipe that the person confirms (unconfirmed stays "Needs attention"). New: THR-185 to THR-189, TH148 to TH150, OD-THR83 to OD-THR86 (open). The MCP-006 and AXT-012 exception is written. TH131 is Done.
 - 2026-11-23, version 4.6. Section 4.16, Section 6.11 and OD-THR75 to OD-THR82: agent device leasing (THR-165 to THR-184, tasks TH131 to TH147), from the Planner brief of 2026-11-23. Proposed, not approved. The three choices that an agent relayed are OD-THR75 to OD-THR77; no R-nnn. Mockup agent-device-leasing/index.html.
 - 2026-11-22, version 4.5. R-432 (first-hand on a question card at 11:39 PM PT, America/Los_Angeles) decides OD-THR69 to OD-THR74. OD-THR73 is against the recommendation: held sessions of this layer have no RA-037 idle end; they run until stopped. THR-155 and TH129 change to a Stop control and a visible list of running sessions.
