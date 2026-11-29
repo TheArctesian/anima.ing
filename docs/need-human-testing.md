@@ -6546,3 +6546,28 @@ the portal grant or the app on a real Linux desktop. Needs LVS-T1 to LVS-T4 on t
    hub log nor the daemon journal contains the password.
 6. On a Linux device without krfb, Turn on screen sharing shows the one-sentence install hint.
 7. From a LAN address outside the VPN, try port 5900. It is refused.
+
+## HT-211 — A model request from the Mac to pop-os through the link (L1-12)
+
+State: Open.
+
+Task L1-12 of the [compute plan](plans/compute-plan.md); the record is
+[peer-path-spike.md](research/compute/peer-path-spike.md). The gates and the run on `pop-os` prove the path on one
+machine only. They do not prove a direct path between two machines (NAT traversal) or its delay. The probe uses
+new keys for each run and opens no port of the hub.
+
+1. On `pop-os` and on the Mac, in a checkout of the branch `compute/l1-12` (or of `dev` after its merge), run
+   `cd link && go build -o peer-probe ./cmd/peer-probe`. Each build ends with no output.
+2. On the Mac, with both machines on one home network, run `./peer-probe caller`. It prints a caller key and
+   waits.
+3. On `pop-os`, run `./peer-probe node -admit KEY`, with the caller key of step 2 in place of `KEY`. It prints
+   "node address" and the address in one line, and waits.
+4. Paste that address into the Mac terminal and press Enter. The Mac prints the lines `cold`, `path`, `kept
+   stream`, `new stream each` and `bulk` within one minute. Expected: `path: direct` in the last `path` line.
+   Copy the output.
+5. Stop both with Ctrl-C. Do steps 2 to 4 again with `TS_DEBUG_ALWAYS_USE_DERP=true` before each command.
+   Expected: `path: relayed`.
+6. Put the Mac on a different network (for example a phone hotspot) and do steps 2 to 4 again. Note whether the
+   last `path` line says `direct` or `relayed`.
+7. Give the outputs of steps 4 to 6 to the session that owns L1-12. It writes them in Section 3 of the record
+   and gives the go or the no-go of the plan.
