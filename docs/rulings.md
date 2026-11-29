@@ -1522,3 +1522,18 @@ device that has the flag "Do not touch" when an agent asks for it, with a key ma
 `Anima-Actor: agent`, and a change tool gives that refusal. The rule of the cut list of events is MCP-041 only
 (PLN-016). The flag and the report of a refused or declined call change K1 and K2 under CON-001; the text of that
 change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-NEW-agentpause — Plan first for many devices, one switch that pauses each change of an agent, and a review of what agents make, as written
+
+Operator, 2026-11-29, 10:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 5). He was asked OD-CMD4 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-047 (plan first for a
+change of many devices), MCP-049 (one switch at the hub pauses each change of an agent) and MCP-051 (what an agent
+makes waits for a review, as a setting)? The session found that MCP-047 needs DEV-034 (OD-47, not decided), that
+MCP-020 turns off the changes of one client only, that MCP-049 uses the test of an agent that R-NEW-donottouch adds to
+the hub and fails closed, that its source pauses only the actions without approval while MCP-049 stops each change of
+an agent, and that MCP-051 is off by default under R-120. The options were A (all three as written, MCP-049 first;
+the recommendation of the row and of the session), B (MCP-049 and MCP-051 now, MCP-047 with DEV-034), C (MCP-049
+only) and D (not now). His answer: "A". This decides OD-CMD4 and approves MCP-047, MCP-049 and MCP-051 as written.
+MCP-049 is built first, and the task of MCP-047 waits for DEV-034 (OD-47). The switch and the state of review change
+K1 and K2 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row
+(PLN-013).
