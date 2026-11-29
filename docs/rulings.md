@@ -732,3 +732,13 @@ token backported to krfb 23.08) for a computer whose krfb has no restore token; 
 24.02 or later uses its own plugin. LVS-D2: krfb is the only VNC server of the first release; wayvnc waits
 for a later ruling. Under CON-001 this ruling adds to K1 and K8 the fields, the route and the gateway status that the
 Section "Interfaces" of the plan gives; K8 Section 11 holds the wire.
+
+## R-NEW-chatmode — The Chat page is a Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in a side session of the session "Level 1 model service" (R-196, R-389, task L1-21,
+Section 8.1 of [compute-plan.md](plans/compute-plan.md)): asked how the work on Anima Code overlaps the full chat page, the
+operator answered "idk if it's worth writing duplicate stuff like this could hahave a chat and a code /work mode like
+claude code", and then "go aehad" to the proposal of one page with two modes. This is a direction, not an approval of
+requirements: the Chat page of L1-21 and Section 8.1 is a mode of the Code page, with the composer, the thread view, the
+list of conversations, the model picker and the approval cards of Code, and not a second page with its own copies of
+them. CHAT-008 to CHAT-045 stay proposed; the operator approves them with OD-C31 (task CH0).
