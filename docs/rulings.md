@@ -1286,3 +1286,19 @@ at once, without the retries; `rid` must be a UUID), its recommendation. His ans
 approves CHK-017 with the three details, which are those of Healthchecks (BSD-3-Clause). The message of a run is kept
 with its heartbeat (DB-009); the session said that the output of a job can hold a secret. CHK-018 is not taken: it
 needs a review of LOG-007, SEC-002 and the token rules first, and a new decision. Owner: a new task row (PLN-013).
+
+## R-NEW-checktools — Test a check once, copy a check, a page of all checks, and checks as a document
+
+Operator, 2026-11-29, 01:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 5). He was asked OD-32 of the [design specification](spec/design-spec.md): which tools for checks? The row
+offered A (CHK-021 "Test now", CHK-022 copy and CHK-023 the page of all checks now, and CHK-024 checks as a document
+later), B (all four) and C (none). The session found that the secrets of an HTTP or SNMP check are sealed to the check
+(`crates/hub/src/fleet/checks/sealing.rs:11-25`), that a copy to a different device would send them to a new host,
+that no MCP tool takes a secret (MCP-004), and that a document with no secret would drop the secrets of a check when
+it is applied; it added D (A, with two rules: a test from MCP or an API key takes no secret, and a copy to a different
+device leaves the secrets out), its recommendation. His answer: "B". This decides OD-32 and approves CHK-021 to
+CHK-024 as written. The task that builds them settles the secrets in a test from MCP, in a copy to a different device
+and in an applied document, and the overlap of CHK-024 with the export of S10 of
+[one-click-plan.md](plans/one-click/one-click-plan.md); this ruling does not decide them. MCP-004 and INT-003 do not
+change. The class of the MCP tool of CHK-021 is OD-MR2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), which stays open.
+Owner: a new task row (PLN-013).
