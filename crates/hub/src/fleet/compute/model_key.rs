@@ -10,7 +10,7 @@ mod trail;
 mod value;
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 pub use overlap::previous_ends_at;
 pub use value::{BYTES, format};
@@ -74,18 +74,18 @@ pub async fn show(db: &PgPool, now: DateTime<Utc>) -> Result<Option<ModelKey>, E
 /// # Errors
 /// [`Error`] when a read, a write or the random source fails.
 pub async fn reveal(
-    conn: &mut PgConnection,
+    tx: &mut Transaction<'_, Postgres>,
     vault: &Vault,
     trail: Trail<'_>,
 ) -> Result<Revealed, Error> {
-    let mut found = operational::active_model_key_value(conn, vault).await?;
+    let mut found = operational::active_model_key_value(tx, vault).await?;
     if found.is_none() {
-        make(conn, vault, &trail).await?;
-        found = operational::active_model_key_value(conn, vault).await?;
+        make(tx, vault, &trail).await?;
+        found = operational::active_model_key_value(tx, vault).await?;
     }
     let opened = found.ok_or(operational::Error::NoActiveVersion)?;
     trail
-        .write(conn, trail::revealed(opened.key, opened.version))
+        .write(tx, trail::revealed(opened.key, opened.version))
         .await
         .map_err(operational::Error::from)?;
     Ok(Revealed {

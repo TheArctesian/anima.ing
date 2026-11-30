@@ -3,12 +3,18 @@
 
 mod ownership;
 
+use std::time::Duration;
+
+use anima_hub::fleet::{
+    compute::model_key,
+    events::{Bus, ClientAddr, Operator, Trail},
+};
 use axum::{body::Body, http::Request};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::hub::{Hub, error, set_operator, start};
+use crate::hub::{Hub, error, set_operator, start, test_vault};
 
 const REVEAL: &str = "mutation { revealModelKey { version value } }";
 const ROTATE: &str = "mutation { rotateModelKey { version createdAt previousEndsAt } }";
@@ -25,7 +31,7 @@ async fn signed_in(pool: &PgPool) -> (Hub, String) {
 async fn revealed(hub: &Hub, login: &str) -> (i64, String) {
     let answer = hub.post(Some(login), REVEAL, json!({})).await;
     let key = &answer["data"]["revealModelKey"];
-    let value = key["value"].as_str().unwrap_or_else(|| panic!("{answer}"));
+    let value = key["value"].as_str().expect("the reveal returns a value");
     (key["version"].as_i64().unwrap(), value.to_owned())
 }
 
@@ -154,6 +160,63 @@ async fn l1_9_a_revoke_with_no_key_makes_the_first_one(pool: PgPool) {
     let (hub, login) = signed_in(&pool).await;
     let revoked = hub.post(Some(&login), REVOKE, json!({})).await;
     assert_eq!(revoked["data"]["revokeModelKey"]["version"], 1, "{revoked}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn l1_9_a_waiting_reveal_returns_the_version_the_writer_commits(pool: PgPool) {
+    let (hub, login) = signed_in(&pool).await;
+    let (_, mut previous) = revealed(&hub, &login).await;
+    let vault = test_vault();
+    let bus = Bus::new(4);
+    for revoke in [false, true] {
+        let mut writer = pool.begin().await.unwrap();
+        let writer_pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+            .fetch_one(&mut *writer)
+            .await
+            .unwrap();
+        let trail = Trail::new(
+            &bus,
+            (Operator::hub(), ClientAddr("127.0.0.1".parse().unwrap())),
+            start(),
+        );
+        let committed = if revoke {
+            model_key::revoke(&mut writer, &vault, trail).await
+        } else {
+            model_key::rotate(&mut writer, &vault, trail).await
+        }
+        .unwrap();
+
+        let ((version, value), ()) = tokio::time::timeout(Duration::from_secs(10), async {
+            tokio::join!(revealed(&hub, &login), async {
+                wait_for_reveal_lock(&pool, writer_pid).await;
+                writer.commit().await.unwrap();
+            })
+        })
+        .await
+        .expect("the reveal must wait on the writer and then finish");
+
+        let (_, current) = revealed(&hub, &login).await;
+        assert_eq!(version, i64::from(committed.version));
+        assert!(value == current && value != previous);
+        previous = current;
+    }
+}
+
+async fn wait_for_reveal_lock(pool: &PgPool, writer_pid: i32) {
+    loop {
+        let waiting: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+             AND $1 = ANY(pg_blocking_pids(pid)))",
+        )
+        .bind(writer_pid)
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        if waiting {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }
 
 #[sqlx::test(

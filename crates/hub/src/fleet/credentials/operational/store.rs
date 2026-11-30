@@ -9,7 +9,6 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{
-    MODEL_KEY_NAME,
     identity::model_id,
     model::{Metadata, VersionState},
 };
@@ -208,20 +207,19 @@ pub(super) async fn fetchable(
     }))
 }
 
-/// The active version of the hub-managed model key, with no K-E5 consumer.
+/// The active version of the hub-managed model key. The caller holds the key row lock.
 pub(super) async fn active_model_key(
     conn: &mut PgConnection,
+    key: OperationalKeyId,
 ) -> Result<Option<Fetchable>, sqlx::Error> {
-    let row: Option<(OperationalKeyId, OperationalKeyVersionId, i32, Vec<u8>)> = sqlx::query_as(
-        "SELECT k.id, v.id, v.number, v.sealed FROM credentials.operational_keys k \
-         JOIN credentials.operational_key_versions v ON v.key_id = k.id AND v.state = 'active' \
-         WHERE k.id = $1 AND k.name = $2 AND k.removed_at IS NULL FOR SHARE OF k",
+    let row: Option<(OperationalKeyVersionId, i32, Vec<u8>)> = sqlx::query_as(
+        "SELECT id, number, sealed FROM credentials.operational_key_versions \
+         WHERE key_id = $1 AND state = 'active'",
     )
-    .bind(model_id())
-    .bind(MODEL_KEY_NAME)
+    .bind(key)
     .fetch_optional(conn)
     .await?;
-    Ok(row.map(|(key, version, number, sealed)| Fetchable {
+    Ok(row.map(|(version, number, sealed)| Fetchable {
         key,
         version,
         number,

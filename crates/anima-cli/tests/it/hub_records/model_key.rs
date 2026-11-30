@@ -36,6 +36,37 @@ async fn l1_9_show_prints_the_value_alone_and_the_overlap_on_standard_error() {
 }
 
 #[tokio::test]
+async fn l1_9_show_omits_times_from_a_different_version() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "RevealModelKey",
+        data(json!({ "revealModelKey": { "version": 2, "value": VALUE } })),
+    );
+    hub.answer(
+        "ModelKeyState",
+        data(
+            json!({ "modelKey": { "version": 3, "createdAt": "2026-11-28T10:00:00+00:00",
+                                  "previousEndsAt": "2026-11-28T11:00:00+00:00" } }),
+        ),
+    );
+    let text = signed_in()
+        .run(&["model", "key", "show", "--hub", &hub.origin])
+        .await;
+    let json = signed_in()
+        .run(&["model", "key", "show", "--json", "--hub", &hub.origin])
+        .await;
+    assert_eq!(text.code, 0);
+    assert_eq!(text.stdout.trim(), VALUE);
+    assert_eq!(text.stderr.trim(), "Model key, version 2.");
+    assert_eq!(json.code, 0);
+    let output: serde_json::Value = serde_json::from_str(&json.stdout).unwrap();
+    assert_eq!(
+        output,
+        json!({ "version": 2, "value": VALUE, "createdAt": null, "previousEndsAt": null }),
+    );
+}
+
+#[tokio::test]
 async fn l1_9_rotate_prints_the_version_and_when_the_old_key_ends_and_no_value() {
     let hub = FakeHub::start().await;
     hub.answer(

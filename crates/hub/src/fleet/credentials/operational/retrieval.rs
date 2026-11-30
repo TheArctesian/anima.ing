@@ -2,10 +2,10 @@
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{FetchedKey, KeyValue, KeyVersion};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use zeroize::Zeroizing;
 
-use super::{Error, Vault, sealing, store, store::consumers, trail};
+use super::{Error, Vault, identity::KeyName, sealing, store, store::consumers, trail};
 use crate::{
     fleet::{
         credentials,
@@ -55,10 +55,16 @@ pub async fn fetch(
 /// # Errors
 /// `Sealing` when the stored value does not open, `Database`.
 pub(crate) async fn active_model_key_value(
-    conn: &mut sqlx::PgConnection,
+    tx: &mut Transaction<'_, Postgres>,
     vault: &Vault,
 ) -> Result<Option<Opened>, Error> {
-    let Some(found) = store::active_model_key(conn).await? else {
+    let key = match KeyName::Model.lock(tx).await {
+        Ok(key) => key,
+        Err(Error::UnknownKey) => return Ok(None),
+        Err(problem) => return Err(problem),
+    };
+    // Take the read snapshot after the lock, so a prior rotation or revocation is visible.
+    let Some(found) = store::active_model_key(tx, key).await? else {
         return Ok(None);
     };
     let value = sealing::open(vault, found.version, &found.sealed).map_err(Error::Sealing)?;

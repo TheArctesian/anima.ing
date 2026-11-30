@@ -18,7 +18,8 @@ pub async fn run(invocation: &Invocation) -> Result<(), Failure> {
     let state = hub
         .run::<ModelKeyState>(model_key_state::Variables)
         .await?
-        .model_key;
+        .model_key
+        .filter(|state| state.version == revealed.version);
     let (created, previous) = state.map_or((None, None), |state| {
         (Some(state.created_at), state.previous_ends_at)
     });
