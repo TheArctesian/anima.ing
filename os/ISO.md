@@ -434,7 +434,7 @@ archive and its provenance, and imports and runs each image by digest
 with networking disabled. It also checks that an unsupported Railpack
 project leaves its detection reason in the authenticated console logs,
 releases its reservation and exposes no artifact bytes. The build
-guest has four vCPUs and 10 GiB of memory. Each build requests one CPU
+guest has four vCPUs and 12 GiB of memory. Each build requests one CPU
 and reserves 2 GiB for Rust or 512 MiB for Node and Python. It needs 64 GiB free
 host storage and public registry and dependency access. Use the existing
 `ANIMA_OS_RUNNER` setting when the default runner lacks capacity. A
