@@ -48,7 +48,7 @@ If the operator accepts the four recommendations, the design specification gets 
 
 ## Sources (version 1.1, all-in-one sweep of 2026-11-28)
 
-From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Eight of its twenty tools have a palette. Fleet has a tested one whose rules fit T3 and T4: pages of a picker with a device search, a best match in tiers, Backspace and Escape go back one page, and only the modifier key of the platform. Source: fleetdm/fleet@99425786d `frontend/components/CommandPalette/CommandPalette.tsx:304-397` and `helpers.ts:22-127`, with tests (MIT; React, so port the rules, not the code). Fleet searches the devices on its server; with the 200 devices of DEV-001 the search of the client is enough.
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`). Eight of its twenty tools have a palette. Fleet has a tested one whose rules fit T3 and T4: pages of a picker with a device search, a best match in tiers, Backspace and Escape go back one page, and only the modifier key of the platform. Source: fleetdm/fleet@99425786d `frontend/components/CommandPalette/CommandPalette.tsx:304-397` and `helpers.ts:22-127`, with tests (MIT; React, so port the rules, not the code). Fleet searches the devices on its server; with the 200 devices of DEV-001 the search of the client is enough.
 
 ## Tasks
 
