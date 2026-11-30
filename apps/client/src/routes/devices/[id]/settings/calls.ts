@@ -2,6 +2,8 @@ import type { DeviceDetail } from '$lib/devices/api';
 import type { devicesApi } from '$lib/devices/client';
 import type { WebInterfaceCalls } from '$lib/devices/form/web/WebInterfaces.svelte';
 import type { DeviceFormValues } from '$lib/devices/form/values';
+import { askDaemon, type DaemonAnswer, type DaemonWatch } from '$lib/devices/screen-sharing/daemon';
+import type { ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
 import type { HubResult } from '$lib/hub/hub';
 import type { RemoteProtocol, SessionsApi } from '$lib/sessions/api';
 import type { webInterfacesApi } from '$lib/web-interfaces/api';
@@ -22,6 +24,7 @@ export interface SettingsHub {
   >;
   readonly sessions: Pick<SessionsApi, 'acceptHostKey' | 'acceptServerCertificate' | 'setCredential'>;
   readonly webInterfaces: ReturnType<typeof webInterfacesApi>;
+  readonly screenSharing: Pick<ScreenSharingCalls, 'setUp' | 'setupOf' | 'device' | 'after' | 'intervalMs'>;
 }
 
 /** Read again when each answer arrives, so a late answer changes the latest device. */
@@ -37,6 +40,8 @@ export interface SettingsCalls {
   onClearCredential: () => Promise<HubResult<unknown>>;
   onClearRdpCredential: () => Promise<HubResult<unknown>>;
   onClearVncCredential: () => Promise<HubResult<unknown>>;
+  /** Asks the device's daemon for a new VNC password, then shows the device the hub stored (LVS-006). */
+  onNewVncPassword: (watch: DaemonWatch) => Promise<DaemonAnswer>;
   webInterfaces: WebInterfaceCalls;
 }
 
@@ -76,6 +81,13 @@ export function settingsCalls(id: string, hub: SettingsHub, shown: ShownDevice):
       })),
     onClearRdpCredential: () => patched(hub.devices.clearRdpCredential(id), (device, stored) => withRdpStored(device, stored.credentialStored)),
     onClearVncCredential: () => patched(hub.devices.clearVncCredential(id), (device, stored) => withVncStored(device, stored.credentialStored)),
+    onNewVncPassword: async (watch) => {
+      const answer = await askDaemon(hub.screenSharing, id, watch);
+      if (answer.kind !== 'set') return answer;
+      const read = await hub.screenSharing.device(id);
+      if (read.ok && read.value !== null && watch.current()) shown.setDevice(read.value);
+      return answer;
+    },
     webInterfaces: {
       onCreate: (input) => patched(hub.webInterfaces.create(id, input), withWebInterface),
       onUpdate: (webId, input) => patched(hub.webInterfaces.update(webId, input), withWebInterface),

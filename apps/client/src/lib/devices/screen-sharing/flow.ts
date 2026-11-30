@@ -1,6 +1,8 @@
 import type { DeviceDetail } from '$lib/devices/api';
 import { SystemSettingsError } from '$lib/desktop/system-settings';
+import { askDaemon } from './daemon';
 import {
+  daemonSetsPassword,
   enableVnc,
   isThisComputer,
   NO_ANSWER_TEXT,
@@ -31,6 +33,10 @@ export class SetupFlow {
   }
 
   async start(device: SetupDevice): Promise<void> {
+    if (daemonSetsPassword(device)) {
+      await this.#askDaemon(device);
+      return;
+    }
     const run = this.#begin();
     this.#show({ kind: 'testing' });
     const machine = await this.#calls.thisMachine();
@@ -46,6 +52,32 @@ export class SetupFlow {
       return;
     }
     await this.#settle(run, device, user, answer);
+  }
+
+  /** LVS-001: the daemon sets the VNC password; the operator types nothing. */
+  async #askDaemon(device: SetupDevice): Promise<void> {
+    const run = this.#begin();
+    const current = () => run === this.#run;
+    this.#show({ kind: 'starting' });
+    const answer = await askDaemon(this.#calls, device.id, {
+      current,
+      pending: (text) => {
+        this.#show({ kind: 'asking', text });
+      },
+    });
+    if (answer.kind === 'dropped') return;
+    if (answer.kind === 'failed') {
+      this.#show({ kind: 'failed', message: answer.text });
+      return;
+    }
+    const read = await this.#calls.device(device.id);
+    if (!current()) return;
+    if (!read.ok || read.value === null) {
+      this.#show({ kind: 'failed', message: read.ok ? 'The device no longer exists.' : read.error.message });
+      return;
+    }
+    this.#show({ kind: 'idle' });
+    this.#ready(read.value);
   }
 
   reopenSharing(): Promise<void> {
@@ -112,7 +144,7 @@ export class SetupFlow {
       return;
     }
     this.#show({ kind: 'starting' });
-    const result = await this.#calls.update(device.id, enableVnc(user, device.vnc.username));
+    const result = await this.#calls.update(device.id, enableVnc(device.os, user, device.vnc.username));
     if (run !== this.#run) return;
     if (!result.ok) {
       this.#show({ kind: 'failed', message: result.error.message });

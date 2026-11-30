@@ -4,8 +4,11 @@
 mod application_apply;
 #[cfg(unix)]
 mod artifacts;
+mod copies;
 mod flow;
+mod found;
 mod hosting;
+mod model;
 mod model_work;
 mod placement;
 mod refusals;
@@ -16,7 +19,7 @@ use anima_hub::{
     clock::Clock as _,
     fleet::events::{Bus, ClientAddr, Operator},
     ids::JobId,
-    work::jobs::{self, Job, NewJob, Queue},
+    work::jobs::{self, Job, NewJob, Queue, Target},
 };
 use axum::{
     body::Body,
@@ -44,7 +47,7 @@ fn build() -> NewJob {
         os: Some(WorkOs::Linux),
         architecture: Some(WorkArchitecture::X86_64),
         project: None,
-        repository: Some(WorkRepository {
+        target: Target::Repository(WorkRepository {
             forge: "github".to_owned(),
             owner: "example".to_owned(),
             name: "app".to_owned(),

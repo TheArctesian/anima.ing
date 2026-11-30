@@ -6,7 +6,7 @@ use daemon_core::wire::{
 };
 use sqlx::PgConnection;
 
-use super::{Claimed, Error, Job, Machine, NewJob, State, lifecycle, store};
+use super::{Claimed, Error, Job, Machine, NewJob, State, Target, lifecycle, store};
 use crate::{
     fleet::{
         devices,
@@ -34,7 +34,7 @@ pub async fn enqueue_container_action(
             os: Some(WorkOs::Linux),
             architecture: None,
             project: None,
-            repository: None,
+            target: Target::Host,
             limits: Limits {
                 seconds: 120,
                 idle_seconds: 1,
@@ -61,7 +61,7 @@ pub(super) fn validate(job: &NewJob) -> Result<(), Error> {
         || job.project.is_some()
         || job.os.is_some_and(|os| os != WorkOs::Linux)
         || job.architecture.is_some()
-        || job.repository.is_some()
+        || job.target != Target::Host
         || !job.secrets.is_empty()
         || job.limits.seconds > 120
         || action.is_none()

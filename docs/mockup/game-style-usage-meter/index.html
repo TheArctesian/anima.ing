@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game-style usage meter mockups</title>
+<style>
+/* Layout: a review board for the game-style usage meter (agent-threads.md Section 4.20
+   and hosted-mode.md Section 6.14; THR-238 to THR-246, HMD-088 to HMD-091, tasks TH164 to TH168).
+   Frame 1 is the professional Usage view (dark). Frame 2 is the Blocky style (light).
+   Frame 3 is the Neon city style (dark). Frame 4 is Settings Appearance (light).
+   Frame 5 is the first Usage-visit picker, recommendation B of HM-D32 (dark).
+   Proposed, not approved. No font, script or image comes from a third party. */
+:root {
+  color-scheme: dark;
+  --pg-bg: #101214; --pg-fg: #E6E7E9; --pg-muted: #A4A8B0; --pg-rule: #2C3036;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  color-scheme: light; --pg-bg: #E6E8EB; --pg-fg: #1D2024; --pg-muted: #5A5F68; --pg-rule: #C9CDD3;
+} }
+.gd {
+  --surface-base: #1B1D21; --surface-raised: #23262B; --surface-sunken: #141618; --surface-hover: #2A2D33;
+  --border-subtle: #34383E; --border-strong: #6C7076;
+  --text: #E6E7E9; --text-secondary: #A4A8B0; --accent: #88C0D0; --on-accent: #1B1D21;
+  --status-up: #A3BE8C; --status-down: #BF616A; --status-degraded: #EBCB8B; --status-unknown: #7B8089;
+  --status-warning: #EBCB8B; --status-warning-text: #EBCB8B;
+}
+.gl {
+  --surface-base: #F6F7F8; --surface-raised: #FFFFFF; --surface-sunken: #ECEEF0; --surface-hover: #ECEEF0;
+  --border-subtle: #D8DBDF; --border-strong: #86898E;
+  --text: #1D2024; --text-secondary: #5A5F68; --accent: #2E6E80; --on-accent: #FFFFFF;
+  --status-up: #4F7A3A; --status-down: #A8424C; --status-degraded: #9A7215; --status-unknown: #7B8089;
+  --status-warning: #9A7215; --status-warning-text: #9A7215;
+}
+.gd, .gl {
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-6: 1.5rem;
+  --text-sm: 0.8125rem; --text-md: 0.875rem; --text-lg: 1rem;
+  --weight-light: 200; --weight-medium: 500; --radius-md: 4px; --radius-pill: 999px;
+  --border-thin: 1px; --control-sm: 1.75rem; --tracking-tight: -0.03em;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: var(--pg-bg); color: var(--pg-fg); font-family: var(--font-ui); }
+h1.board { margin: 0 0 4px; font-weight: 200; font-size: 28px; letter-spacing: var(--tracking-tight); }
+p.about { margin: 0 0 24px; color: var(--pg-muted); font-size: 14px; max-width: 80ch; line-height: 1.5; }
+.frames { display: grid; gap: 32px; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--pg-muted); max-width: 90ch; line-height: 1.45; }
+.frame { max-inline-size: 1040px; border: var(--border-thin) solid var(--pg-rule); background: var(--surface-base); color: var(--text); font-size: var(--text-md); }
+.app { display: grid; grid-template-columns: 13rem 1fr; min-block-size: 28rem; }
+.side { border-inline-end: var(--border-thin) solid var(--border-subtle); padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-2); align-content: start; }
+.nav { color: var(--text-secondary); }
+.nav.on { color: var(--text); font-weight: var(--weight-medium); }
+.group { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin-block-start: var(--space-3); }
+.main { padding: var(--space-6); display: grid; gap: var(--space-4); align-content: start; }
+h2.page { margin: 0; font-weight: var(--weight-light); font-size: 1.35rem; letter-spacing: var(--tracking-tight); }
+.muted { color: var(--text-secondary); font-size: var(--text-sm); }
+.label { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.card { background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.title { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); }
+.line { display: flex; justify-content: space-between; font-size: var(--text-sm); gap: var(--space-3); }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: var(--text-sm); }
+.track { display: block; height: 0.45rem; background: var(--surface-sunken); border-radius: var(--radius-pill); overflow: hidden; }
+.track > i { display: block; height: 100%; background: var(--accent); }
+.state { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--status-up); }
+.omit { padding: var(--space-3); background: var(--surface-sunken); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--text-sm); }
+.caution { display: inline-flex; width: 1rem; height: 1rem; color: var(--status-warning-text); }
+.caution svg { width: 1rem; height: 1rem; display: block; }
+.seg { display: inline-flex; border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+.seg span { padding: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--text-secondary); }
+.seg span.on { background: var(--accent); color: var(--on-accent); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-block-end: var(--border-thin) solid var(--border-subtle); }
+.row:last-child { border: 0; }
+.btn { display: inline-flex; align-items: center; block-size: var(--control-sm); padding: 0 var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); background: transparent; color: var(--text); }
+.btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.choices { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-3); }
+.choice { border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); background: var(--surface-raised); cursor: default; }
+.choice.on { border-color: var(--accent); }
+.choice strong { display: block; margin-bottom: var(--space-2); }
+.mini { height: 2.2rem; background: var(--surface-sunken); border-radius: 2px; position: relative; overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--accent); }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+/* Blocky: stepped, thick, no third-party art. */
+.blocky .card { border-width: 2px; border-radius: 0; }
+.blocky .track { height: 0.85rem; border-radius: 0; border: 2px solid var(--border-strong); background:
+  repeating-linear-gradient(90deg, var(--surface-sunken) 0 10px, color-mix(in srgb, var(--border-subtle) 50%, var(--surface-sunken)) 10px 12px); }
+.blocky .track > i { background:
+  repeating-linear-gradient(90deg, var(--accent) 0 10px, color-mix(in srgb, var(--text) 25%, var(--accent)) 10px 12px); }
+/* Neon city: original, token-based glow, numbers stay plain. */
+.neon .card { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+.neon .track { height: 0.55rem; background: var(--surface-sunken); }
+.neon .track > i { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent); }
+.neon .state { color: var(--accent); }
+pre.wire { margin: 0; padding: var(--space-4); background: var(--surface-sunken); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.45; white-space: pre; overflow: auto; }
+</style>
+</head>
+<body>
+  <h1 class="board">Game-style usage meter</h1>
+  <p class="about">Static mockups for <code>agent-threads.md</code> Section 4.20 and <code>hosted-mode.md</code> Section 6.14 (THR-238 to THR-246, HMD-088 to HMD-091; tasks TH164 to TH168). Proposed, not approved. No R-nnn. The professional view is the default. Blocky and Neon city are original optional styles, with no third-party names or assets. Hub-time figures are illustrative of how the bar would look once HMD-017 has a real reading; the relay bar is omitted because per-account relayed traffic is not measured today. Provider quota cards keep their caution symbols in every look. No font, script or image is loaded from a third party.</p>
+
+  <div class="frames">
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav on">Usage</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Usage</h2>
+            <p class="muted">Look: Professional (default)</p>
+            <div class="label">Your plan</div>
+            <div class="card">
+              <div class="head">
+                <span class="title">Hub time</span>
+                <span class="state">ok</span>
+              </div>
+              <div class="line"><span>This period</span><span class="num">41 / 100 h</span></div>
+              <span class="track" role="meter" aria-label="Hub time 41 of 100 hours" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41"><i style="inline-size:41%"></i></span>
+              <p class="muted">Illustrative, once the “Your hub” figures of HMD-017 have a real reading.</p>
+            </div>
+            <div class="omit">Relay traffic is not shown. Per-account relayed traffic is not measured yet (HMD-089).</div>
+            <div class="label">By account</div>
+            <div class="card">
+              <div class="head">
+                <span class="title">
+                  Claude Code
+                  <span class="caution" title="Provider terms">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                      <path d="M8 6.4v3.2"/>
+                      <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </span>
+                  <span class="muted">Pro</span>
+                </span>
+                <span class="muted">5-hour · 62% used</span>
+              </div>
+              <span class="track" role="meter" aria-label="5-hour used 62 percent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><i style="inline-size:62%"></i></span>
+              <p class="muted">These limits come from Claude Code on your device. Anima.ing cannot refill them. <a href="#terms" style="color:var(--accent)">Provider terms</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 1. Professional view (THR-238), dark. Anima.ing-owned “Your plan” is separate from provider cards. The caution of Section 4.19 stays on the Claude card. The relay bar is omitted (HMD-089). Hub time is drawn as it would look once HMD-017 has a reading; it is not a live figure.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gl blocky">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav on">Usage</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Usage</h2>
+            <p class="muted">Look: Blocky (opt-in, original)</p>
+            <div class="label">Your plan</div>
+            <div class="card">
+              <div class="head">
+                <span class="title">Hub time</span>
+                <span class="state">ok</span>
+              </div>
+              <div class="line"><span>This period</span><span class="num">41 / 100 h</span></div>
+              <span class="track" role="meter" aria-label="Hub time 41 of 100 hours" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41"><i style="inline-size:41%"></i></span>
+            </div>
+            <div class="omit">Relay traffic is not shown. Per-account relayed traffic is not measured yet.</div>
+            <div class="label">By account</div>
+            <div class="card" style="border-width:1px;border-radius:4px">
+              <div class="head">
+                <span class="title">
+                  Claude Code
+                  <span class="caution" title="Provider terms">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                      <path d="M8 6.4v3.2"/>
+                      <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </span>
+                  <span class="muted">Pro</span>
+                </span>
+                <span class="muted">5-hour · 62% used</span>
+              </div>
+              <span class="track" role="meter" aria-label="5-hour used 62 percent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" style="height:0.45rem;border:0;border-radius:999px;background:var(--surface-sunken)"><i style="inline-size:62%;background:var(--accent)"></i></span>
+              <p class="muted">Professional card, kept in this look, with its caution. Anima.ing cannot refill this window.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 2. Blocky (THR-239), light. An original stepped style on Anima.ing-owned bars only. Numbers, units and the state word “ok” stay visible; the fill uses a pattern so colour is not the only cue (THR-241). The provider card stays professional.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd neon">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav on">Usage</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Usage</h2>
+            <p class="muted">Look: Neon city (opt-in, original)</p>
+            <div class="label">Your plan</div>
+            <div class="card">
+              <div class="head">
+                <span class="title">Hub time</span>
+                <span class="state">ok</span>
+              </div>
+              <div class="line"><span>This period</span><span class="num">41 / 100 h</span></div>
+              <span class="track" role="meter" aria-label="Hub time 41 of 100 hours" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41"><i style="inline-size:41%"></i></span>
+            </div>
+            <div class="omit">Relay traffic is not shown. Per-account relayed traffic is not measured yet.</div>
+            <div class="label">By account</div>
+            <div class="card" style="box-shadow:none;border-color:var(--border-subtle)">
+              <div class="head">
+                <span class="title">
+                  Claude Code
+                  <span class="caution" title="Provider terms">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                      <path d="M8 6.4v3.2"/>
+                      <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </span>
+                  <span class="muted">Pro</span>
+                </span>
+                <span class="muted">5-hour · 62% used</span>
+              </div>
+              <span class="track" role="meter" aria-label="5-hour used 62 percent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" style="box-shadow:none"><i style="inline-size:62%;box-shadow:none"></i></span>
+              <p class="muted">Professional card, kept in this look, with its caution.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 3. Neon city (THR-239), dark. An original style that uses the accent token only. Reduce motion would drop the glow (THR-242). Provider cards stay professional.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gl">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav">Usage</div>
+            <div class="nav on">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Settings</h2>
+            <div class="label">Appearance</div>
+            <div class="card">
+              <div class="row">
+                <strong>Theme</strong>
+                <span class="seg" role="group" aria-label="Theme"><span class="on">Dark</span><span>Light</span><span>System</span></span>
+              </div>
+              <div class="row">
+                <strong>Palette</strong>
+                <span class="seg" role="group" aria-label="Palette"><span class="on">Graphite</span><span>Nord</span></span>
+              </div>
+              <div class="row">
+                <strong>Usage look</strong>
+                <span class="seg" role="group" aria-label="Usage look"><span class="on">Professional</span><span>Blocky</span><span>Neon city</span></span>
+              </div>
+              <div class="row">
+                <strong>Reduce motion</strong>
+                <span class="seg" role="group" aria-label="Reduce motion"><span class="on">System</span><span>On</span><span>Off</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 4. Settings Appearance (THR-239). The new “Usage look” row sits beside Theme, Palette and Reduce motion (UI-005, UI-032, MOT-043). Professional is the default.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav on">Usage</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Choose a Usage look</h2>
+            <p class="muted">You can change this later in Settings. Professional is the default. This picker is on the first Usage visit (HM-D32, recommendation B), not inside sign-in.</p>
+            <div class="choices">
+              <div class="choice on">
+                <strong>Professional</strong>
+                <div class="mini"><i style="inline-size:41%;border-radius:999px"></i></div>
+                <p class="muted">Plain figures and bars.</p>
+              </div>
+              <div class="choice">
+                <strong>Blocky</strong>
+                <div class="mini" style="border-radius:0"><i style="inline-size:41%;border-radius:0"></i></div>
+                <p class="muted">An original stepped look.</p>
+              </div>
+              <div class="choice">
+                <strong>Neon city</strong>
+                <div class="mini"><i style="inline-size:41%"></i></div>
+                <p class="muted">An original accent look.</p>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn" type="button">Not now</button>
+              <button class="btn pri" type="button">Use this look</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 5. First Usage visit picker (THR-246, HM-D32 B). “Not now” keeps Professional. Option A (a step after sign-in) would need a ruling that amends HMD-037 and is not drawn as the default.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd">
+        <pre class="wire">Usage, professional (default)
++--------------------------------------------------------------+
+| Usage look: Professional                                     |
+| Your plan                                                    |
+|  Hub time    41 h of this period           ok                |
+|  [============----------]  41 / 100 h                        |
+|  Relay traffic  (omitted: not measured yet)                  |
+| By account                                                   |
+|  Claude Code  [!]  Pro   62% of 5-hour   Provider terms      |
++--------------------------------------------------------------+
+
+Usage, Blocky (opt-in)
++--------------------------------------------------------------+
+| Usage look: Blocky                                           |
+| Your plan                                                    |
+|  Hub time  41 / 100 h  ok                                    |
+|  [#### #### #### .... ....]                                  |
+|  Claude Code  [!]  still a professional card with a caution  |
++--------------------------------------------------------------+
+
+Settings, Appearance
+  Theme          Dark / Light / System
+  Palette        Graphite / Nord
+  Usage look     Professional / Blocky / Neon city
+  Reduce motion  System / On / Off
+
+First Usage visit (HM-D32, recommendation B)
+  Choose a Usage look
+  Professional (default)    Blocky    Neon city
+  [Not now]  [Use this look]</pre>
+      </div>
+      <figcaption>ASCII wireframes, also in Section 4.20.5 of agent-threads.md.</figcaption>
+    </figure>
+
+  </div>
+</body>
+</html>

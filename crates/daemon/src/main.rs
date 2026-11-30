@@ -90,6 +90,8 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Install { target } => install(target, &home),
         Command::Uninstall => uninstall(&home),
         Command::Stop => stop_unit(),
+        Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
+            .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE
@@ -202,7 +204,8 @@ fn install(target: Target, home: &Home) -> ExitCode {
     match units::install::install(target, &host, env, |step| run_step(step, STEP_DEADLINE)) {
         Ok(file) => {
             eprintln!("Installed {} and started the daemon.", file.display());
-            ExitCode::SUCCESS
+            units::launcher_after_install(&host)
+                .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS)
         }
         Err(error) => failure(&error),
     }
@@ -231,14 +234,14 @@ fn uninstall(home: &Home) -> ExitCode {
     match removal::uninstall(user, env, |step| run_step(step, STEP_DEADLINE), forget) {
         Ok(done) if done.was_installed => {
             eprintln!("Removed {} and the daemon's token.", done.file.display());
-            ExitCode::SUCCESS
         }
         Ok(_) => {
             eprintln!("No unit of the daemon was installed; its token is gone.");
-            ExitCode::SUCCESS
         }
-        Err(error) => failure(&error),
+        Err(error) => return failure(&error),
     }
+    units::launcher_after_uninstall(uid)
+        .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS)
 }
 
 /// HMD-055: the unit's file and the token stay.
@@ -307,6 +310,11 @@ async fn stop() {
 
 /// The system unit and a hosted hub start no agent (THR-128).
 async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
+    // SF-259: a newer unit restarts this daemon here. The daemon of a hosted hub has no unit.
+    #[cfg(unix)]
+    if hosted_hub.is_none() {
+        units::refresh::at_start(home);
+    }
     let runner = (hosted_hub.is_none() && serves_a_person(home.dir()))
         .then(|| tokio::spawn(threads(home.dir().to_owned())));
     let outcome = match runtime::run(home, hosted_hub, stop()).await {

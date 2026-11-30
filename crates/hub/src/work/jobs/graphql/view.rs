@@ -141,7 +141,8 @@ async fn work(conn: &mut PgConnection, row: Job) -> Result<WorkJob> {
         project_id: row.asked.project.map(ID::from),
         repository: row
             .asked
-            .repository
+            .target
+            .repository()
             .map(|repo| format!("{}/{}", repo.owner, repo.name)),
         state: row.state.into(),
         attempt: i32::try_from(row.attempt).map_err(internal)?,

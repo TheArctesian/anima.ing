@@ -13,7 +13,7 @@ use sqlx::PgConnection;
 
 use super::{
     Asker, Error,
-    model::Job,
+    model::{Job, Target},
     reasons::{self, Decision},
 };
 use crate::{
@@ -57,13 +57,22 @@ fn described(job: &Job) -> serde_json::Value {
             "application": asked.parameters["application"],
         });
     }
-    json!({
+    let mut change = json!({
         "type": asked.work_type,
         "kind": asked.kind,
         "project": asked.project,
-        "repository": asked.repository.as_ref().map(|repo| format!("{}/{}", repo.owner, repo.name)),
         "secrets": asked.secrets,
-    })
+    });
+    let (member, value) = match &asked.target {
+        Target::Repository(repository) => (
+            "repository",
+            format!("{}/{}", repository.owner, repository.name),
+        ),
+        Target::Model { actor } => ("actor", actor.as_str().to_owned()),
+        Target::Host => return change,
+    };
+    change[member] = json!(value);
+    change
 }
 
 pub(super) async fn queued(

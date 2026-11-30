@@ -26,7 +26,7 @@ pub(crate) fn test_vault() -> Vault {
     Vault::from_key(zeroize::Zeroizing::new([7_u8; 32]))
 }
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use sqlx::{Connection as _, PgConnection, PgPool};
 
@@ -34,7 +34,7 @@ use crate::ids::{DeviceId, SourceAccountId, SourceSecretId};
 
 use self::ssh::SshKind;
 
-pub use password::PasswordKind;
+pub use password::{EnteredBy, PasswordKind};
 pub use secret::Secret;
 pub use ssh::SshSecret;
 pub use vault::{Sealed, Vault};
@@ -94,7 +94,13 @@ pub async fn store_ssh(
     store::lock_device(&mut tx, device).await?;
     store::delete_kinds(&mut tx, device, &SshKind::SQL_KINDS).await?;
     for (kind, value) in &sealed {
-        store::insert(&mut tx, device, kind.as_sql(), value).await?;
+        store::insert(
+            &mut tx,
+            (device, kind.as_sql()),
+            value,
+            EnteredBy::Operator.as_sql(),
+        )
+        .await?;
     }
     tx.commit().await?;
     Ok(())
@@ -151,8 +157,8 @@ pub async fn clear_ssh(conn: &mut PgConnection, device: DeviceId) -> Result<bool
     Ok(removed > 0)
 }
 
-/// Replaces the device's password of `kind`, bound to `host` (SEC-011), in a savepoint; other
-/// kinds stay. Same lock order as [`store_ssh`].
+/// Replaces the device's password of `kind` with one an operator typed; see
+/// [`store_password_by`].
 ///
 /// # Errors
 /// [`Error::Random`], [`Error::UnknownDevice`] or [`Error::Database`].
@@ -162,14 +168,51 @@ pub async fn store_password(
     (device, host): (DeviceId, &str),
     (kind, secret): (PasswordKind, Secret),
 ) -> Result<(), Error> {
+    store_password_by(
+        conn,
+        vault,
+        (device, host),
+        (kind, secret, EnteredBy::Operator),
+    )
+    .await
+}
+
+/// Replaces the device's password of `kind`, bound to `host` (SEC-011), in a savepoint, and
+/// records who set it; other kinds stay. Same lock order as [`store_ssh`].
+///
+/// # Errors
+/// [`Error::Random`], [`Error::UnknownDevice`] or [`Error::Database`].
+pub async fn store_password_by(
+    conn: &mut PgConnection,
+    vault: &Vault,
+    (device, host): (DeviceId, &str),
+    (kind, secret, by): (PasswordKind, Secret, EnteredBy),
+) -> Result<(), Error> {
     let sealed = host::seal(vault, (device, host), kind.as_sql(), &secret)?;
     drop(secret);
     let mut tx = conn.begin().await?;
     store::lock_device(&mut tx, device).await?;
     store::delete_kinds(&mut tx, device, &[kind.as_sql()]).await?;
-    store::insert(&mut tx, device, kind.as_sql(), &sealed).await?;
+    store::insert(&mut tx, (device, kind.as_sql()), &sealed, by.as_sql()).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Who set the password of `kind` of each given device that has one, in one query (API-005).
+///
+/// # Errors
+/// [`Error::Database`] when the store cannot be read; [`Error::Malformed`] for a row whose
+/// source this version does not know.
+pub async fn password_sources(
+    db: &PgPool,
+    devices: &[DeviceId],
+    kind: PasswordKind,
+) -> Result<HashMap<DeviceId, EnteredBy>, Error> {
+    store::entered_by_of_kind(db, devices, kind.as_sql())
+        .await?
+        .into_iter()
+        .map(|(device, text)| Ok((device, EnteredBy::from_sql(&text).ok_or(Error::Malformed)?)))
+        .collect()
 }
 
 /// Opens the device's password of `kind` for a connection to `host`; `None` when none is stored.

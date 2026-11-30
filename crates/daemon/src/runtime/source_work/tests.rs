@@ -25,6 +25,7 @@ async fn failed_delivery_replays_and_hub_stop_is_durable_before_root_contact() {
     assert!(owner.register(&job).await.is_err());
     let execution = owner.executions().unwrap()[0];
     let report = WorkReport {
+        progress: None,
         id: job.id,
         attempt: job.attempt,
         state: WorkState::Preparing,

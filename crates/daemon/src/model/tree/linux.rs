@@ -1,5 +1,7 @@
 //! One cgroup v2 for each server (Linux, R-331), below the cgroup of the daemon, which its unit
-//! must delegate. The server joins it through the launcher; no shell runs.
+//! must delegate. The server joins it through the launcher: the daemon program in the mode
+//! `__model-launch`, or the root-owned model launcher where `AppArmor` restricts user namespaces
+//! (crate `model-launcher`; L1-6c). No shell runs.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -143,50 +145,8 @@ pub fn sweep_cgroups() {
     }
 }
 
-/// The kernel then refuses a move of a runtime process to a cgroup outside its server's (R-330).
-/// A user may make a cgroup namespace only inside a user namespace of its own, so both are made
-/// in one call, which needs one thread.
-///
-/// # Errors
-/// An I/O error when the system does not permit the namespaces; the start is then refused, with
-/// no fallback.
-fn hide_cgroups() -> io::Result<()> {
-    use rustix::thread::UnshareFlags;
-    let uid = rustix::process::getuid().as_raw();
-    let gid = rustix::process::getgid().as_raw();
-    #[expect(
-        deprecated,
-        reason = "unshare_unsafe needs `unsafe`, which the workspace forbids; its hazard is                   CLONE_FILES and CLONE_FS, which this call does not pass"
-    )]
-    rustix::thread::unshare(UnshareFlags::NEWUSER | UnshareFlags::NEWCGROUP)?;
-    std::fs::write("/proc/self/setgroups", "deny")?;
-    std::fs::write("/proc/self/uid_map", format!("{uid} {uid} 1"))?;
-    std::fs::write("/proc/self/gid_map", format!("{gid} {gid} 1"))?;
-    Ok(())
-}
-
-fn fail(failure: &str, step: Containment) -> ! {
-    use std::io::Write as _;
-    use std::os::unix::fs::OpenOptionsExt as _;
-    let code = step.exit_code().unwrap_or(1);
-    // The daemon removes the file before each start, so only a new file is made.
-    let file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(
-            (rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK)
-                .bits()
-                .cast_signed(),
-        )
-        .open(failure);
-    if let Ok(mut file) = file {
-        let _ = file.write_all(code.to_string().as_bytes());
-    }
-    std::process::exit(code);
-}
-
-/// Called before any thread starts, because a new namespace needs one thread.
+/// Becomes the launcher when the first argument is [`LAUNCH_MODE`]; otherwise returns. Called
+/// before any thread starts, because a new namespace needs one thread.
 pub fn dispatch_if_launch() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.first().map(String::as_str) == Some(LAUNCH_MODE) {
@@ -194,51 +154,14 @@ pub fn dispatch_if_launch() {
     }
 }
 
-/// `__model-launch <cgroup.procs> <daemon pid> <failure file> <program> <arguments…>`.
+/// `__model-launch <cgroup.procs> <daemon pid> <failure file> <program> <arguments…>`, the steps
+/// of [`model_launcher::launch::run`] with no signed list.
 ///
 /// The parent-death signal fires when the thread that started the launcher ends, not the daemon
 /// process, so the daemon starts servers from a worker of the async runtime, not `spawn_blocking`.
 pub fn launch(arguments: &[String]) -> ! {
-    use std::os::unix::process::CommandExt as _;
-    let (Some(procs), Some(daemon), Some(failure), Some(program)) = (
-        arguments.first(),
-        arguments.get(1),
-        arguments.get(2),
-        arguments.get(3),
-    ) else {
-        std::process::exit(Containment::ExecFailed.exit_code().unwrap_or(1));
+    let Some(order) = model_launcher::launch::Order::parse(arguments) else {
+        std::process::exit(model_launcher::code::Step::Exec.code());
     };
-    let joined = Path::new(procs)
-        .file_name()
-        .is_some_and(|name| name == "cgroup.procs")
-        && std::fs::write(procs, std::process::id().to_string()).is_ok();
-    if !joined {
-        fail(failure, Containment::CgroupJoinFailed);
-    }
-    if rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::KILL))
-        .is_err()
-    {
-        fail(failure, Containment::BackstopFailed);
-    }
-    // The daemon may have ended before the signal was set: then nothing would end the runtime.
-    let parent = rustix::process::getppid().map(rustix::process::Pid::as_raw_nonzero);
-    if parent.is_none_or(|pid| daemon.parse().ok() != Some(pid.get())) {
-        fail(failure, Containment::ParentGone);
-    }
-    if hide_cgroups().is_err() {
-        fail(failure, Containment::UsernsDenied);
-    }
-    // Duplication preserves the handshake while exec's stdio setup restores /dev/null.
-    // Successful exec closes the duplicate in the kernel; runtime code cannot forge it.
-    let ready = rustix::io::fcntl_dupfd_cloexec(std::io::stdin(), 3)
-        .unwrap_or_else(|_| fail(failure, Containment::ExecFailed));
-    if rustix::io::write(&ready, &[0]) != Ok(1) {
-        fail(failure, Containment::ExecFailed);
-    }
-    let _error = std::process::Command::new(program)
-        .args(&arguments[4..])
-        .stdin(std::process::Stdio::null())
-        .exec();
-    let _ = rustix::io::write(&ready, &[1]);
-    fail(failure, Containment::ExecFailed);
+    model_launcher::launch::run(&order, None)
 }

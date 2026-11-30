@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided
-evidence: Version 4.17 (2026-11-28) adds Sections 4.17 and 4.18, items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers); nothing in it is approved. Version 4.16 (2026-11-25). R-460 decides OD-THR87 and completes the TH30 contract task under CON-001. TH31 to TH33 remain implementation tasks. Version 4.15 (2026-11-25). TH30 candidate 8 bounds dispatch by the original grant lifetime independently of lease renewal. Version 4.14 (2026-11-25). TH30 candidate 7 defines publication time, ordering of dispatch authorization and the control wire types. Version 4.13 (2026-11-25). TH30 candidate 6 revises target publication, control offers, launch receipts and reconciliation after review of candidate 5. Version 4.12 (2026-11-25). TH30 candidate 5 specifies the release defaults, answers to questions and TH52 delivery order. Version 4.11 (2026-11-25). The operator approved the release work in Section 6.7. TH52 includes mobile writes. TH151 to TH154 own the new Code work. Version 4.10 (2026-11-25). Section 6.7 puts mobile Code in this release and defines the eligible handoff thread. Version 4.9 (2026-11-24). TH30 candidate version 4 awaits independent review. OD-THR88, OD-THR89 and OD-THR90 are decided. OD-THR87 remains open. Version 4.8 (2026-11-23). Adds Section 6.4.2 (the TH30 contract, version 2, proposed) and 6.4.3 (two separate reviews), and OD-THR87 to OD-THR90 (open). Version 4.7 (2026-11-23). R-439 (first-hand on a question card of the planning session) decides OD-THR75 to OD-THR82 of agent device leasing; OD-THR78, OD-THR79 and OD-THR80 against the recommendation (hub-token holder, 15-minute leases, enrolled phones with a person-confirmed wipe). Adds THR-185 to THR-189, TH148 to TH150, OD-THR83 to OD-THR86 (open). Version 4.6 (2026-11-23). Adds Section 4.16, Section 6.11 and OD-THR75 to OD-THR82: agent device leasing (THR-165 to THR-184, tasks TH131 to TH147), proposed, not approved. Three choices that an agent relayed are open decisions (OD-THR75 to OD-THR77), not rulings; no R-nnn. Version 4.5 (2026-11-22). R-432 (first-hand on a question card, 11:39 PM PT, America/Los_Angeles) decides OD-THR69 to OD-THR74. Version 4.4 (2026-11-22). Adds Section 4.15, Section 6.10 and OD-THR69 to OD-THR74: a persistent attachable session layer on the holder (THR-150 to THR-164, tasks TH120 to TH130). Nothing of it is approved; no R-nnn. Version 4.3 (2026-11-22). R-429 makes remote starts, handoff and approvals one iOS and Android launch scope. R-431 approves the hub sync contract for TH20 in Section 6.3.1. Version 4.0, a draft (2026-11-21). The operator rejected the result of versions 1 to 3 on 2026-11-21 and ruled that the UI of T3 Code is copied "pretty much to a T", then "Their layout, our skin" (the layout and the behaviour of T3 Code in the colours, the font and the corners of Anima), and that the function is named Code (Section 0; relayed). Section 0 corrects the order of the build, lists each wait as a question for him, and says which rulings hold. The text below Section 0 is the text of version 3.3 and still says Threads. Version 3.1 (2026-11-20). The operator answered each open decision that was put to him: 36 on question cards (the four rulings that Section 1.3 names) and the last seven the same day (R-309); all relayed through the orchestrating session. No decision of his holds stage 1b (drive Claude Code and Codex on this computer); his standing rule stays, so code that starts an agent merges only after a separate security review of that code (the list of Section 6.2.1). The requirements THR-001 to THR-141 are not approved as a whole: a requirement is in force where a ruling names its decision. Parity with the inventory of T3 Code: 101 functions; 15 built on a branch, 3 partly built, 77 not started, 5 owned by a different document, 1 not copied. Built and pushed, not merged: tasks TH1 to TH5 and TH8 (they read and start no program). A different session builds stage 1b. Three separate security reads are recorded (28, 19 and 24 findings; Section 9). No reviewer read version 3.1. Risks that he accepted are in Section 8.2 with his words. Not designed: the store of the tokens of THR-131. Version 3.3 (2026-11-21): the ruling R-320, made overnight and not yet confirmed, frees task TH46 (pin, archive, rename, remove from the list) before his approval of Section 8; the rest of stage 4 still waits for it.
+evidence: Version 4.20 (2026-11-29) adds Section 4.20 and Section 6.13, THR-238 to THR-246, tasks TH164 to TH168, and OD-THR118 and OD-THR119: a game-style usage meter, from the Planner brief at anima-bis `Product/Ideas/Game-Style Usage Meter.md` (`d00cc79`). Proposed, not approved. No R-nnn. OD-THR118 and OD-THR119 match positions Anima Product Ideas relayed on 2026-11-29; they are open, not rulings. The place of the look choice is HM-D32 in hosted-mode.md Section 6.14 (recommendation: first dashboard or Usage visit, no amendment of HMD-037). Mockup game-style-usage-meter/index.html. Version 4.18 (2026-11-29) adds Section 4.19 and Section 6.12, THR-225 to THR-237, tasks TH155 to TH163, and OD-THR114 to OD-THR117: provider terms warnings, from the Planner brief at anima-bis `Product/Ideas/Provider Terms Warnings.md` (`d3d9373`). Proposed, not approved. No R-nnn. OD-THR114 to OD-THR116 match positions the Marketing Bot relayed on 2026-11-29; they are open, not rulings. OD-THR117 (cross-device Codex tokens through the hub) is open; recommendation no. Mockup provider-terms-warnings/index.html. Version 4.17 (2026-11-28) adds Sections 4.17 and 4.18, items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers); nothing in it is approved. Version 4.16 (2026-11-25). R-460 decides OD-THR87 and completes the TH30 contract task under CON-001. TH31 to TH33 remain implementation tasks. Version 4.15 (2026-11-25). TH30 candidate 8 bounds dispatch by the original grant lifetime independently of lease renewal. Version 4.14 (2026-11-25). TH30 candidate 7 defines publication time, ordering of dispatch authorization and the control wire types. Version 4.13 (2026-11-25). TH30 candidate 6 revises target publication, control offers, launch receipts and reconciliation after review of candidate 5. Version 4.12 (2026-11-25). TH30 candidate 5 specifies the release defaults, answers to questions and TH52 delivery order. Version 4.11 (2026-11-25). The operator approved the release work in Section 6.7. TH52 includes mobile writes. TH151 to TH154 own the new Code work. Version 4.10 (2026-11-25). Section 6.7 puts mobile Code in this release and defines the eligible handoff thread. Version 4.9 (2026-11-24). TH30 candidate version 4 awaits independent review. OD-THR88, OD-THR89 and OD-THR90 are decided. OD-THR87 remains open. Version 4.8 (2026-11-23). Adds Section 6.4.2 (the TH30 contract, version 2, proposed) and 6.4.3 (two separate reviews), and OD-THR87 to OD-THR90 (open). Version 4.7 (2026-11-23). R-439 (first-hand on a question card of the planning session) decides OD-THR75 to OD-THR82 of agent device leasing; OD-THR78, OD-THR79 and OD-THR80 against the recommendation (hub-token holder, 15-minute leases, enrolled phones with a person-confirmed wipe). Adds THR-185 to THR-189, TH148 to TH150, OD-THR83 to OD-THR86 (open). Version 4.6 (2026-11-23). Adds Section 4.16, Section 6.11 and OD-THR75 to OD-THR82: agent device leasing (THR-165 to THR-184, tasks TH131 to TH147), proposed, not approved. Three choices that an agent relayed are open decisions (OD-THR75 to OD-THR77), not rulings; no R-nnn. Version 4.5 (2026-11-22). R-432 (first-hand on a question card, 11:39 PM PT, America/Los_Angeles) decides OD-THR69 to OD-THR74. Version 4.4 (2026-11-22). Adds Section 4.15, Section 6.10 and OD-THR69 to OD-THR74: a persistent attachable session layer on the holder (THR-150 to THR-164, tasks TH120 to TH130). Nothing of it is approved; no R-nnn. Version 4.3 (2026-11-22). R-429 makes remote starts, handoff and approvals one iOS and Android launch scope. R-431 approves the hub sync contract for TH20 in Section 6.3.1. Version 4.0, a draft (2026-11-21). The operator rejected the result of versions 1 to 3 on 2026-11-21 and ruled that the UI of T3 Code is copied "pretty much to a T", then "Their layout, our skin" (the layout and the behaviour of T3 Code in the colours, the font and the corners of Anima), and that the function is named Code (Section 0; relayed). Section 0 corrects the order of the build, lists each wait as a question for him, and says which rulings hold. The text below Section 0 is the text of version 3.3 and still says Threads. Version 3.1 (2026-11-20). The operator answered each open decision that was put to him: 36 on question cards (the four rulings that Section 1.3 names) and the last seven the same day (R-309); all relayed through the orchestrating session. No decision of his holds stage 1b (drive Claude Code and Codex on this computer); his standing rule stays, so code that starts an agent merges only after a separate security review of that code (the list of Section 6.2.1). The requirements THR-001 to THR-141 are not approved as a whole: a requirement is in force where a ruling names its decision. Parity with the inventory of T3 Code: 101 functions; 15 built on a branch, 3 partly built, 77 not started, 5 owned by a different document, 1 not copied. Built and pushed, not merged: tasks TH1 to TH5 and TH8 (they read and start no program). A different session builds stage 1b. Three separate security reads are recorded (28, 19 and 24 findings; Section 9). No reviewer read version 3.1. Risks that he accepted are in Section 8.2 with his words. Not designed: the store of the tokens of THR-131. Version 3.3 (2026-11-21): the ruling R-320, made overnight and not yet confirmed, frees task TH46 (pin, archive, rename, remove from the list) before his approval of Section 8; the rest of stage 4 still waits for it.
 ---
 
 # Proposal: agent threads (the behaviour of T3 Code, as a native part of Anima)
@@ -14,7 +14,7 @@ Map: [work-plan.md](../work-plan.md), categories Use and See, row 4.24 of [prior
 From: R-286, R-287, R-288, R-293, R-289, R-297, R-295, R-291, R-349, R-350, R-351, R-352, R-353, R-354, R-429, R-432, R-439.
 Identifiers: THR-001 to THR-224 (THR-190 to THR-214 proposed, not approved, Section 4.17; THR-215 to THR-220 proposed, not approved, Section 4.18; THR-221 to THR-224 proposed, not approved, Section 4.16.5), OD-THR1 to OD-THR44 (each decided), OD-THR45 to OD-THR67 (each decided, Section 0.5 and Section 0.10), OD-THR68 (open, TH119), OD-THR69 to OD-THR74 (decided, R-432, Section 4.15), OD-THR75 to OD-THR82 (decided, R-439, Section 4.16), OD-THR83 to OD-THR86 (open, Section 4.16), OD-THR87 to OD-THR91 (decided: R-460, R-458, R-459, the operator on 2026-11-23, R-472), OD-THR92 to OD-THR105 (open, Section 4.17), OD-THR106 to OD-THR111 (open, Section 4.18), OD-THR112 and OD-THR113 (open, Section 4.16.5), tasks TH0 to TH119 and TC1 to TC12, TH120 to TH130 (attachable sessions, Section 6.10), TH131 to TH150 (agent device leasing, Section 6.11).
 Language: Simplified Technical English (design specification, Section 0).
-Mockup: [agent-threads/index.html](../mockup/agent-threads/index.html). Attachable sessions (proposed): [attachable-sessions/index.html](../mockup/attachable-sessions/index.html). Agent device leasing (direction decided, R-439): [agent-device-leasing/index.html](../mockup/agent-device-leasing/index.html).
+Mockup: [agent-threads/index.html](../mockup/agent-threads/index.html). Attachable sessions (proposed): [attachable-sessions/index.html](../mockup/attachable-sessions/index.html). Agent device leasing (direction decided, R-439): [agent-device-leasing/index.html](../mockup/agent-device-leasing/index.html). Provider terms warnings (proposed): [provider-terms-warnings/index.html](../mockup/provider-terms-warnings/index.html). Game-style usage meter (proposed): [game-style-usage-meter/index.html](../mockup/game-style-usage-meter/index.html).
 Inventory of T3 Code: [t3-code-inventory.md](../research/agent-threads/t3-code-inventory.md) (a record; it adds no requirement).
 
 ## The queue of the runner session (2026-11-23)
@@ -1243,6 +1243,268 @@ Group F. The checks of a pull request on the row (item 39)
 
 - **THR-220.** (Proposed, not approved; item 39.) The badge of a pull request says how its checks are. The badge of the pull request on the row of a thread (the copy of T3 Code, TC2) also shows the checks and the review: running, failed, changes asked, approved. A pull request that is merged or closed shows none. The words of the badge say it (for example "PR #12, 2 checks failed"); a colour is never the only sign. The client reads the checks where the details card reads them: for the open thread at most each 15 seconds, for each other row each 2 minutes, at most 3 reads at a time, and with a longer wait after an error. The badge sends no prompt: THR-099 says what goes to the agent, and THR-211 is the wake on the end of the checks. Owner: TC2, with TC7 (W4). Source: Kilo Code (MIT), `packages/kilo-vscode/webview-ui/agent-manager/pr/PRBadge.tsx@6d09546:7-32`, `WorktreeItem.tsx@6d09546:215-233` and `src/agent-manager/PRStatusPoller.ts@6d09546:56-62,95`; port, with the notice kept.
 
+### 4.19 Provider terms warnings (proposed, 2026-11-29)
+
+Not approved. No R-nnn. Three choices that the Marketing Bot relayed on 2026-11-29 are open decisions (OD-THR114 to OD-THR116), not rulings. A fourth open decision (OD-THR117) settles whether a cross-device Codex sign-in may pass tokens through the hub. Nothing in this section is built until a ruling names a task (PLN-007).
+
+**Owner (PLN-004).** This section owns the warning UX on Code and on the Usage page (row 4.24; THR-149; OD-THR61). [bots.md](bots.md) remains the owner of the vendor terms table and of the confirmation requirement (BOT-038, BOT-024). [extensions-plan.md](../plans/extensions-plan.md) Section 4.12.0 remains the owner of AIS-022 and of the `sendAccounts` setting. [cli-mcp-plan.md](../plans/cli-mcp-plan.md) remains the owner of the managed sign-in flow. Those documents get the changes that Section 11 asks for; this document does not take their IDs. The brief's Serves mapping to row 4.24 holds for the Code and Usage surfaces. The confirmation itself stays a change of BOT-038 and BOT-024 in bots.md. bots.md has no row of its own in Section 4 of [priorities.md](../plan/priorities.md); it is listed in [ownership.md](../plan/ownership.md).
+
+**What was read.** The vault brief `Product/Ideas/Provider Terms Warnings.md` at anima-bis `d3d9373`. The code and the plans on anima `origin/dev` `bf4918e0b`. anima-cloud was not needed for this brief (its `main` was `f24b4d2`). The terms facts below are from that brief's reading of the public provider pages on 2026-11-29. This planner pass did not re-fetch those pages. [NEEDS CLARIFICATION] if a later check of the same pages disagrees.
+
+#### 4.19.1 What the code does today (`bf4918e0b`)
+
+| What | Where | State |
+| --- | --- | --- |
+| Thread programs: Claude Code, Codex, Grok | `crates/agent-threads/src/drive/launch.rs:14-18` | Built |
+| Usage reader: Claude Code and Codex only | `crates/daemon-core/src/agent_usage.rs:37-40` | Built. Grok is dropped from accounts (`runner.rs:91-97`) |
+| Model relay: Anthropic, OpenAI, ChatGPT | `crates/model-relay/src/upstream.rs:73-79`; `crates/daemon/src/threads/program/relay.rs:102-131` | Built, opt-in per thread. No client switch found |
+| `anima mcp install` writes an MCP entry, including Gemini CLI | `crates/anima-cli/src/mcp/install/agents.rs:70-167`, Gemini at `:141-152` | Built. It does not drive or read Gemini |
+| Codex `account/read` and `account/rateLimits/read` | `crates/agent-threads/src/drive/codex_in.rs:27-28,68-69`; `drive/account.rs:151-208` | Built (R-290, OD-THR3) |
+| `account/login/start` | `codex_in.rs:36,54,73` | Listed. No caller found |
+| `chatgptAuthTokens` | Comment at `codex_in.rs:15`; a test frame at `drive/tests/codex.rs:106` | Not used. The comment still names OD-THR40, which OD-THR62 replaced |
+| Claude limits from `rate_limit_event` | `drive/claude_out.rs:65`; `drive/account.rs:210-249` | Built. The status-line `rate_limits` fields are the documented equivalent; this event is not on the headless page |
+| Account email, plan and limits pushed to the hub, on by default | `crates/daemon/src/config/agent_usage.rs:26-27,45-51`; `crates/daemon/src/push/accounts.rs:37-58` | Built (R-368). The payload has no token |
+| Comments that say these facts never go to the hub | `crates/agent-threads/src/drive/account.rs:5-8`; `control/programs.rs:8-9` | Stale. They contradict the push above |
+| Usage account cards | `apps/client/src/lib/agent-usage/view/AccountList.svelte` | Built. No caution symbol |
+| Thread limit meters | `apps/client/src/lib/code/details/meters/Meters.svelte` (`limitTip`) | Built. The tip has the percent left, the pace and the reset; it does not say which program reported the numbers |
+| Program and model picker | `apps/client/src/lib/code/composer/picker/ModelPicker.svelte` | Built. No terms tooltip |
+| Device agent list (BOT-024) | Not verified as a finished screen in this pass | The confirmation of BOT-038 is required and is not built |
+| Managed Claude sign-in: the one-time code passes the hub in memory | `crates/daemon/src/workspace_auth/claude_challenge.rs`; hub `crates/hub/src/fleet/agent_threads/managed/provider_login.rs:1` ("neither challenges nor provider credentials are stored"); `replyManagedCodeProviderLogin` | Built |
+| Managed Codex sign-in: a device code and OpenAI's address pass the hub, not stored; Codex keeps the sign-in on the node | `crates/daemon/src/workspace_auth/challenge.rs`; hub `provider_login.rs`; `apps/client/src/lib/code/nodes/login-event.ts` | Built |
+| In-app ChatGPT sign-in for Codex (OD-THR62) | — | Not built |
+| Claude reset credits from the token file (OD-THR64) | — | Not built. The plan already requires a separate security read before merge |
+| Hub store of Codex tokens (Section 4.14) | — | Not built (OD-THR62, R-353) |
+
+Google Antigravity and Gemini CLI are not driven and are not read, except the MCP config entry for Gemini CLI. Cursor is in bots.md (BOT-034) and is not built.
+
+#### 4.19.2 Cross-device Codex sign-in: do tokens pass the hub?
+
+Answer, from the code at `bf4918e0b` and from the plan text.
+
+- The in-app ChatGPT sign-in is **not built**. `account/login/start` has no caller. No path was found that writes ChatGPT tokens to the hub or that moves a ChatGPT sign-in from one machine to another.
+- The path that **is** built for a Codex sign-in on another machine is the **device-code** flow. A short-lived device code and OpenAI's address pass the hub in memory. The hub module says it stores neither challenges nor provider credentials. The person finishes the sign-in on OpenAI's page. Codex keeps the tokens on that machine. This is the managed workspace flow, and it is also the shape of THR-134.
+- Account email, plan and limits do pass the hub when `sendAccounts` is on (the default). That payload is not a token (verified in `push/accounts.rs`).
+- **Not verified, because it is not built:** whether a future in-app ChatGPT sign-in, started from a client on a different device, would pass tokens through the hub. T3 Code moves "a whole ChatGPT sign-in with its tokens" to another machine through the client (THR-149 table, "Leaves the machine"). In Anima a client on a different device reaches the first machine through the hub, so a one-to-one copy of that handoff would put tokens on the hub path, including a hosted hub. OD-THR62 and THR-149 point 5 say the tokens stay in a file at the machine and that the hub store of Section 4.14 is not built. They do not say whether the T3 handoff is copied. OD-THR117 asks this as a yes/no question. Recommendation: no. Tokens stay on the target machine. Only a short-lived device code may pass the hub, as the managed flow already does. Do not copy T3's token-through-client handoff. A public line that says sign-in tokens are never stored on Anima.ing's servers depends on this answer.
+
+#### 4.19.3 Scope, design and engineering
+
+**Scope.** A caution symbol (an outlined amber triangle, `status-warning`) with a plain tooltip on the surfaces below, and a one-time terms confirmation per agent per device in the device's agent list, written to the audit log. The tooltip copy and the confirmation copy are in Section 4.19.5. They name no ban and do not say "risk". Each tooltip ends with a "Provider terms" link to the dated BOT-038 row.
+
+**Out of scope.** The build of reset credits (OD-THR64) and of the in-app ChatGPT sign-in (OD-THR62), except the tooltips that those screens must show when they ship. Driving Antigravity or Gemini CLI on a consumer Google login (BOT-036 forbids it). The hub token store of Section 4.14. A marketing public line (the Marketing Bot owns that line; this plan only records which facts it may rely on). The open follow-ups: a live re-fetch of the provider pages, google-antigravity/antigravity-cli#1968, and OpenAI's "Sign in with ChatGPT" partner terms. The parked pool-hil-1 read.
+
+**Design.** The symbol sits beside the provider name on a Usage account card, in the thread meters, in the program picker, on the `sendAccounts` setting, on the local-relay switch if one is shown, on the reset-credits action when it ships, on the in-app Codex sign-in when it ships, and on the managed Claude sign-in. Grok in the picker, and the managed Codex device-code flow, are information only: a short tip, no symbol. The confirmation lives in the device's agent list (BOT-024). It is not a second, different prompt at the composer. If the person starts the first thread of that agent on that device with no confirmation yet, the same dialog opens, with the same copy and the same audit entry. "Not now" leaves the list and does not start the thread. The dialog shows again when the terms row for that agent changes (the verdict, the date of check, or the "Reading usage and limits" cell).
+
+**Audit (LOG-007).** Each Confirm or Not now writes one audit entry: the person, the agent, the device, the terms-row date, the verdict, the answer, and the time. It holds no email address, no token, no password, no private key, and no content of a session (LOG-007; THR-149 point 7). A test fails if one of those appears.
+
+**Blast radius.** The client surfaces above; a settings row for a daemon flag that already exists; the device agent list; the audit log schema (new entry kind, no secret fields); stale comments in two Rust files. No change to K1, K4 or K10 in this section. BOT-020, BOT-021 and BOT-023 still conflict with OD-THR64 (the token-file read). This section does not rewrite those requirements; a ruling that keeps OD-THR64 (OD-THR114) is what later lets their owner record the exception. BOT-021 and BOT-033 were already lifted for Codex account methods by R-290. OD-BOT22 (may an agent start a recipe before the terms confirmation on that machine) stays open and is not this gate: this gate is the first thread of an agent on a device.
+
+**Engineering.** Tooltips on the built Usage and Code surfaces are local client work plus the settings row. The confirmation needs a per-agent, per-device store of the terms-row version that was confirmed, and a block on the first start until Confirm. Reset-credits and in-app sign-in tooltips land with those features, after OD-THR114, OD-THR115 and OD-THR117. A later client change of the local relay should show its tooltip (SA6, OD-BOT8; the relay is pass-through, and providers do not document it for a subscription login).
+
+#### 4.19.4 Requirements (not approved)
+
+- **THR-225.** The Usage account card (`AccountList.svelte`) shows the caution symbol beside the provider name. The tooltip is the Claude Code or Codex usage copy in Section 4.19.5. A card for Antigravity or Gemini CLI, if one is shown, has no quota numbers and uses the Google usage copy.
+- **THR-226.** The thread limit meters (`Meters.svelte`) add one line to `limitTip`: "Reported by Claude Code on this device." or "Reported by Codex on this device."
+- **THR-227.** The program and model picker (`ModelPicker.svelte`) shows the symbol and the start-program copy for Claude Code and for Codex. Grok has the information tip only, and no symbol. When a catalogue entry for Antigravity or Gemini CLI exists (BOT-036), the Google start copy is shown; Anima.ing starts that program only with a Gemini API key, Vertex AI or Gemini Enterprise set on the machine.
+- **THR-228.** Settings has a row for "Send account details to my hub" (`sendAccounts`). The tooltip is the `sendAccounts` copy. The default stays on (R-368). The row says that, on a hub hosted by Anima.ing, the email, the plan and the limit levels are stored there. Logins and tokens do not leave the device.
+- **THR-229.** If a per-thread "provider address" (the local model relay) gets a switch, the switch has the relay tooltip. No switch is added by this section.
+- **THR-230.** When reset credits are shown or used (OD-THR64; not macOS; Usage page and the thread limit banner, THR-149 point 2), the credit count and the "Use a reset credit" action have the reset-credits tooltip. This requirement ships with that feature, not before.
+- **THR-231.** When the in-app ChatGPT sign-in for Codex is shown (OD-THR62), it has the in-app sign-in tooltip. This requirement ships with that feature, not before. The tokens follow OD-THR117.
+- **THR-232.** The managed workspace Claude sign-in (`anima code node login --provider claude`, and the same step in the Code app) has the managed-Claude tooltip. The managed Codex device-code flow has the information tip only, and no symbol.
+- **THR-233.** The device's agent list (BOT-024) shows, once for each agent on each device, the terms confirmation of BOT-038, with the copy in Section 4.19.5, before the first thread of that agent on that device. The buttons are "Confirm" and "Not now". The same dialog is shown again when the terms row for that agent changes. [NEEDS CLARIFICATION]: OD-THR116 (the list is the place; the first-thread gate opens this same dialog).
+- **THR-234.** A thread of that agent on that device does not start until Confirm. If the person starts one with no confirmation yet, the same dialog as THR-233 opens. "Not now" starts no thread.
+- **THR-235.** Each Confirm or Not now writes one audit entry: the person, the agent, the device, the terms-row date, the verdict, the answer, and the time. No email address, no token, no password, no private key, and no content of a session (LOG-007; THR-149 point 7).
+- **THR-236.** The stale comments at `drive/account.rs:5-8` and `control/programs.rs:8-9` are corrected so they match the code and R-368: when `sendAccounts` is on, the account address, the plan and the limits go to the hub; a token does not.
+- **THR-237.** Each tooltip ends with a "Provider terms" link to the dated BOT-038 row. The copy names no ban and does not say "risk".
+
+#### 4.19.5 Tooltip and confirmation copy
+
+The copy below is the brief's draft, kept as the text to ship unless a later ruling changes it.
+
+**Usage card, Claude Code.** "These limits come from Claude Code on your device, as it reports them while it runs. Claude plans are meant for one person's ordinary use."
+
+**Usage card, Codex.** "Codex reports these limits through its own interface, using the sign-in it has on your device. Your ChatGPT sign-in stays on this device. For scripted or CI work, OpenAI recommends an API key."
+
+**Usage card, Antigravity or Gemini CLI (no numbers).** "Google doesn't offer a supported way for other apps to read Antigravity or Gemini quota yet, so Anima.ing doesn't show it. Check it in Google's own app."
+
+**Meters, added line.** "Reported by Claude Code on this device." / "Reported by Codex on this device."
+
+**Picker, Claude Code.** "Anima.ing starts the Claude Code you installed, signed in with your own account. Claude plans are meant for one person's ordinary use. For heavy or unattended runs, Anthropic recommends an API key."
+
+**Picker, Codex.** "Anima.ing runs the Codex you installed, with your own sign-in. For scripted or unattended work, OpenAI recommends an API key. Don't start Codex runs from things other people can trigger, such as public issues."
+
+**Picker, Grok (no symbol).** "Anima.ing runs the official grok program with your own sign-in, through xAI's documented agent interface. Keep one sign-in to one person."
+
+**Picker, Antigravity or Gemini CLI, when listed.** "With a personal Google sign-in, Google supports Antigravity and Gemini CLI only in Google's own apps. To use Gemini here, set a Gemini API key, Vertex AI or Gemini Enterprise in the program on this machine."
+
+**Setting `sendAccounts`.** "When on, each device sends the account's email address, plan and limit levels to your hub, so the Usage page can group devices. Logins and tokens never leave the device. On a hub hosted by Anima.ing, these details are stored there."
+
+**Local relay switch, if shown.** "This sends the program's model requests, with its sign-in, through a relay on this computer. The relay keeps nothing. Providers don't document this setup for subscription sign-ins; an API key is the safer choice."
+
+**Reset credits (OD-THR64, when built).** "To show and use reset credits, Anima.ing reads Claude Code's saved sign-in on this device and uses it to ask Anthropic directly. Anthropic's terms restrict other apps from using a Claude sign-in this way. The sign-in stays on this device and isn't sent to your hub. To avoid this, use reset credits in Claude Code or on claude.ai instead."
+
+**In-app Codex sign-in (OD-THR62, when built).** "This signs Codex in to your ChatGPT account from inside Anima.ing. OpenAI documents this kind of sign-in as not meant for commercial or hosted services. Your tokens are saved only on this device. An API key set in Codex is the safer choice; running `codex login` on this machine also works."
+
+**Managed Claude sign-in.** "You finish signing in on Anthropic's own page. The one-time code you paste travels through your Anima.ing hub to Claude Code on this workspace and isn't saved on the way. Anthropic asks that Claude sign-ins complete in its own flow, so an Anthropic API key set on the workspace is the safer choice."
+
+**Managed Codex, device code (no symbol).** "Enter this code on OpenAI's own page. The code passes through your hub and isn't saved; Codex keeps the sign-in on this workspace."
+
+**Confirmation, Claude Code.** Title: "Use Claude Code on {device}?" Body: "Anima.ing will start Claude Code on this device with the account signed in here. Please confirm that: this is your own Claude account, and only you use it through Anima.ing; you'll use it within Anthropic's terms for your plan. Claude plans are meant for one person's ordinary use; for heavy or unattended runs, Anthropic recommends an API key. Anima.ing shows the limits Claude Code reports. If you use reset credits, Anima.ing also reads Claude Code's saved sign-in on this device to ask Anthropic for them; Anthropic's terms restrict other apps from doing that. The sign-in stays on this device." Link: "Anthropic's terms (checked {date})". Buttons: "Confirm" and "Not now".
+
+**Confirmation, Codex.** Title: "Use Codex on {device}?" Body: "Anima.ing will start Codex on this device with the account signed in here. Please confirm that: this is your own ChatGPT or OpenAI account, and only you use it through Anima.ing; you won't start Codex runs from things other people can trigger, such as public issues. If you sign Codex in from inside Anima.ing, note that OpenAI documents that kind of sign-in as not meant for commercial or hosted services; an API key, or `codex login` on this machine, is the safer choice. Your sign-in stays on this device." Link: "OpenAI's terms (checked {date})". Buttons: "Confirm" and "Not now".
+
+**Confirmation, Grok.** Title: "Use Grok on {device}?" Body: "Anima.ing will start the official grok program on this device with the account signed in here, through xAI's documented agent interface. Please confirm this is your own account and that only you use it." Link: "xAI's terms (checked {date})".
+
+**Confirmation, an agent with no terms row (BOT-037).** "Anima.ing hasn't checked this agent's terms. Please confirm it uses your own sign-in or key, and check the vendor's terms before you use it here." Link to the vendor's terms.
+
+**Confirmation, Antigravity or Gemini CLI (when listed, BOT-036).** "With a personal Google sign-in, Google supports these programs only in Google's own apps. Anima.ing will start this program only with a Gemini API key, Vertex AI or Gemini Enterprise set in it on this device. Please confirm that's how it's set up."
+
+#### 4.19.6 Open decisions (no ruling; not Decided)
+
+These three match positions that the Marketing Bot relayed on 2026-11-29. They are not first-hand in the planning session, so they are not recorded as a ruling (PLN-021). The recommendation of each matches the relayed position, unless the review found a strong reason against; for the first two, the 2026-11-29 terms reading is sharper, but it does not change the recommendation: keep the accepted risks, and disclose them in the copy above.
+
+- **OD-THR114.** OD-THR64 (R-353) is already decided: where the system is not macOS, Code reads the Claude Code sign-in token from its file and calls Anthropic with it, under the name of the Claude program, to show and use reset credits. The 2026-11-29 reading of Anthropic's public terms is sharper: "developers may not collect, store, or intermediate Claude.ai credentials or session tokens", and Anthropic "may do so without prior notice". Do you keep OD-THR64 as an accepted risk, with the reset-credits tooltip and the confirmation copy of this section? (yes/no). [NEEDS CLARIFICATION]. Recommendation: yes. The token stays on the device, goes to no log and to no hub, and the code still has a separate security read before it merges. The risk remains high.
+
+- **OD-THR115.** OD-THR62 (R-353) is already decided: the in-app ChatGPT sign-in for Codex is built as T3 Code has it; the tokens stay in a file at the machine; the hub store of Section 4.14 is not built. OpenAI's app-server page says app-server authentication "has never been permitted for commercial or hosted services", and names "Sign in with ChatGPT" as the route for those uses. That partner programme was not read in this pass. Do you keep OD-THR62 as an accepted risk, with the in-app sign-in tooltip and the confirmation copy of this section? (yes/no). [NEEDS CLARIFICATION]. Recommendation: yes. Still to measure: whether OpenAI accepts the sign-in from an application that is not named T3 Code. OD-THR117 still has to be decided before a public line about tokens is used.
+
+- **OD-THR116.** BOT-038 already requires a one-time confirmation per agent, in the audit log. Where does it appear? In the device's agent list (BOT-024) only, not as a different prompt at every thread start? (yes/no). [NEEDS CLARIFICATION]. Recommendation: yes. The list is the place. The first thread of that agent on that device still waits for Confirm: if the person starts one with no confirmation yet, the same dialog opens, with the same copy and the same audit entry.
+
+- **OD-THR117.** When a person signs Codex in from a client on a different device, may ChatGPT tokens pass the hub? (yes/no). [NEEDS CLARIFICATION]. Recommendation: no. Tokens stay on the target machine, in a file that only the user can read. Only a short-lived device code may pass the hub, as the managed flow already does, and it is not stored. Do not copy T3 Code's move of a whole ChatGPT sign-in through the client: in Anima that client path is the hub. This is not a relayed answer; the brief left it open.
+
+#### 4.19.7 ASCII wireframes
+
+The static HTML mockup is [provider-terms-warnings/index.html](../mockup/provider-terms-warnings/index.html).
+
+```
+Usage, by account (THR-225)
++--------------------------------------------------------------+
+| By account                                                   |
+| +----------------------------------------------------------+ |
+| | Claude Code  [!]  Pro          account a1b2  ·  just now | |
+| |  5-hour   =========-----  62%   resets in 1h 12m         | |
+| |  7-day    ==============--  81%                          | |
+| |  MacBook · 40%   Studio · 22%                            | |
+| +----------------------------------------------------------+ |
+| [!] "These limits come from Claude Code on your device..."   |
+|     Provider terms                                           |
++--------------------------------------------------------------+
+
+Thread meters (THR-226)
+  5-hour  [========--]  38% left
+  tip: 5-hour: 38% left
+       Reported by Claude Code on this device.
+
+Device, agent list (THR-233, THR-234)
++--------------------------------------------------------------+
+| Studio                                                       |
+| Claude Code    installed, signed in (subscription)  Confirm  |
+| Codex          installed, signed in (subscription)  Confirm  |
+| Grok           installed, signed in                  Confirm |
++----------------------------+                                 |
+| Use Claude Code on Studio? |                                 |
+| This is your own account,  |                                 |
+| and only you use it.       |                                 |
+|            [Not now] [Confirm]                               |
++----------------------------+                                 |
++--------------------------------------------------------------+
+
+Settings (THR-228)
+  Send account details to my hub    [on]  [!]
+  [!] "When on, each device sends the account's email..."
+```
+
+### 4.20 Game-style usage meter (proposed, 2026-11-29)
+
+Not approved. No R-nnn. Two choices that Anima Product Ideas relayed on 2026-11-29 are open decisions (OD-THR118 and OD-THR119), not rulings. The place of the look choice, which bears on R-128 / HMD-037, is HM-D32 in [hosted-mode.md](hosted-mode.md) Section 6.14. Nothing in this section is built until a ruling names a task (PLN-007).
+
+**Owner (PLN-004).** This section owns the Usage presentation: the professional default, the optional original styles, the Appearance setting, accessibility, and the rule that provider quota cards keep the cautions of Section 4.19. [hosted-mode.md](hosted-mode.md) remains the owner of hosted limits, of the "Your hub" card (HMD-017, HMD-018), and of the hosted first run (HMD-037). Those documents get the changes that Section 11 asks for. The brief's Serves mapping to row 4.24 holds for the Usage surfaces of THR-149. Neighbours are row 4.17 (hosted limits and the first run) and row 4.5 (on-machine models only, not model resale). Bundled model access has no priorities row and is not a product.
+
+**What was read.** The vault brief `Product/Ideas/Game-Style Usage Meter.md` at anima-bis `d00cc79`. The code and the plans on anima `origin/dev` `4ae44677e` (Provider Terms Warnings at `d62b87efa` is an ancestor). anima-cloud `main` `f24b4d2` was read only, for metering; it was not changed.
+
+#### 4.20.1 What metering exists today
+
+A health bar over a limit that is not measured would be fake. This section does not invent refill maths, and it does not show a bar for a quantity that has no reading.
+
+| Quantity | What exists at the commits above | Bar? |
+| --- | --- | --- |
+| Provider windows (Claude, Codex, and others) | The Usage account cards and the thread meters already show used share and reset times from the programs on the device (THR-149, AU-10 still in progress as an interim "By account" page). Anima.ing does not set those windows | Not part of the first Anima.ing-owned meter. Keep the professional cards and the cautions of THR-225 to THR-237. A game style must not hide them or imply that Anima.ing can refill or raise them |
+| Hosted compute (hub time and disk) | The private pool service counts running and asleep seconds of each hub, by size and plan, and can name the disk that a hub's quota counts (anima-cloud usage meter and ACL-050, `f24b4d2`). The client card "Your hub" (HMD-017) is **Not built**. The usage line (HMD-018) is **Not built**. HM-D2 (where the usage line sits) is open; hub memory is not measured. **Not verified** in this pass that the live pool is writing those logs, or that any client already displays them | A compute bar ships only when HMD-017 can show a real reading. Sleep versus always-on is a plan feature, not a spending bar, unless a numeric limit exists |
+| Hosted relay traffic | No code was found that counts relayed traffic per account, in anima `4ae44677e` or in anima-cloud `f24b4d2`. The GraphQL field for a DERP region names the path (direct or relayed), not the bytes. `route-proxy` counts bytes of an HTTP application relay, which is not the hosted link relay. The private-relay plan already recorded this gap | A relay bar is omitted until per-account relayed traffic is measured. That metering is not designed in this section. Continuous mid-month regen would be a pricing change and is not invented. A monthly reset, once a real allowance and a real count exist, may be skinned |
+| Bundled model access | Not a product. No priorities row | The bar is omitted until that product exists. No empty or invented model-health bar |
+
+#### 4.20.2 Scope, design and engineering
+
+**Scope.** An optional look over the Anima.ing-owned hosted limits that already exist, on the Usage surface (THR-149, and the "Your hub" figures of HMD-017 when they ship). The professional view is the default. One or two original optional styles. The look switch lives in Settings Appearance, beside the theme, the palette, the typeface and Reduce motion (UI-005, UI-032, UI-019, UI-020, MOT-043). The bar always keeps the numbers and the units. Colour is not the only cue. Reduce motion stops decorative regen motion.
+
+**Out of scope.** Potions and any new refill or price maths. A change to plan prices or to the hosted usage line (HM-D2 stays open). Designing per-account relay metering (a later plan; this section only omits the bar until it exists). Driving or restyling provider quotas as Anima.ing-owned health. Third-party names, characters, sounds or assets, in the product, in marketing or in this repository. The Compute Market. A look picker inside the hosted sign-in, unless a ruling amends HMD-037 (HM-D32).
+
+**Design.** Professional is the current Usage presentation (plain figures and bars, Dark / Graphite unless the person already chose otherwise). The optional styles have original names: "Blocky" and "Neon city". They reuse the design tokens (surfaces, text, status, space, type). They add no image or font from a third party. A style may change the chrome of Anima.ing-owned bars (shape, pattern, motion when Reduce motion is off). It may not hide numbers, units, cautions, or the professional copy of Section 4.19. When a style is on, provider quota cards stay professional, with their caution symbols.
+
+The look choice that Ideas relayed as "during onboarding" is not placed inside "Sign in". HM-D32 asks whether it is (A) one optional, skippable step after sign-in, which needs a ruling that amends HMD-037, or (B) a picker on the first visit to the dashboard or the Usage page, which needs no amendment. This document's recommendation, in HM-D32, is B. Settings Appearance always has the switch.
+
+**Accessibility.** Each bar shows the numeric value and the unit in text, in a tabular figure (UI-025) where the design tokens already do. Fill width carries the same fact as the number. A non-colour mark (a pattern on the fill, and a word such as "ok", "high" or "at the limit") carries the state so colour is not the only cue. Reduce motion (MOT-043, default System) stops pulses, shimmer and other decorative motion. OpenDyslexic and the operating-system text size stay readable on every style (UI-019, UI-020, TOK-020). Every style works in light and in dark, and with Graphite and Nord.
+
+**Blast radius.** The Usage page (AU-10 interim, then C8 / TH62 of this document); Settings Appearance; a first-visit or post-sign-in picker (HM-D32); no change to K1, K4 or K10 in this section unless a later metering plan needs one. Provider terms warnings (Section 4.19) stay in force. BOT-038 copy stays the source of truth on those cards. HMD-037 is unchanged unless HM-D32 is decided as A and a ruling amends it.
+
+**Engineering.** The skin is a presentation layer on the same data as HMD-017 and, later, per-account relay counts. It must not fork the Usage page from AU-10 / C8. If those bars are not yet present, the style still applies to Anima.ing-owned bars once they appear, and omitted bars stay omitted. Storing the look is a client setting, in the same place as the theme.
+
+#### 4.20.3 Requirements (not approved)
+
+- **THR-238.** The default look of Usage is the professional view. A game style is opt-in. [NEEDS CLARIFICATION]: OD-THR118 (regeneration is a skin, not a pricing change).
+- **THR-239.** Settings Appearance has a "Usage look" row with the values Professional (default), Blocky and Neon city. The names are original. No third-party name, character, sound or asset is used in the product, in marketing or in this repository.
+- **THR-240.** A game-style bar empties and refills only as the underlying limit already does. There are no potions and no new refill maths in this section.
+- **THR-241.** Every bar keeps the numeric value and the unit visible. Colour is not the only cue: the number, the fill width, a pattern on the fill, and a short state word carry the same fact.
+- **THR-242.** When Reduce motion is on, the bar has no pulse, shimmer or other decorative motion (MOT-043). OpenDyslexic and the operating-system text size remain readable on every style (UI-019, UI-020, TOK-020). Each style works in light and in dark, and with Graphite and Nord.
+- **THR-243.** Provider quota cards (Claude, Codex, and others) stay professional, with the caution symbols and the copy of THR-225 to THR-237, in every look. A game style must not hide those cautions or imply that Anima.ing can refill or raise a provider's window. Those windows are not part of the first Anima.ing-owned meter.
+- **THR-244.** A bundled-model bar is omitted until Anima.ing bundles model access as a product. No empty or invented model-health bar is shown.
+- **THR-245.** A bar is shown only for a quantity that has a real reading. A compute bar follows HMD-017 and Section 6.14 of [hosted-mode.md](hosted-mode.md). A relay bar follows HMD-089 there and is omitted until per-account relayed traffic is measured.
+- **THR-246.** The look choice is also offered once, as HM-D32 decides: either one optional step after sign-in, or a picker on the first visit to the dashboard or the Usage page. "Not now" or a skip keeps Professional. The person can change the look later in Settings. [NEEDS CLARIFICATION]: HM-D32.
+
+#### 4.20.4 Open decisions (no ruling; not Decided)
+
+These two match positions that Anima Product Ideas relayed on 2026-11-29 (Ideas recorded them as first-hand in its chat). They are not first-hand in the planning session, so they are not recorded as a ruling (PLN-021).
+
+- **OD-THR118.** Is regeneration only a skin over real limits, not a pricing change? (yes/no). [NEEDS CLARIFICATION]. Recommendation: yes. No potions and no new refill maths. The UI follows the limit that already exists.
+- **OD-THR119.** Is the first Anima.ing-owned meter hosted relay and hosted compute, plus bundled model access only if or when that product exists? (yes/no). [NEEDS CLARIFICATION]. Recommendation: yes. Provider windows stay off that meter (THR-243). Any bar whose quantity is not measured is omitted (THR-245).
+
+The place of the look choice is HM-D32 in [hosted-mode.md](hosted-mode.md), because it bears on HMD-037.
+
+#### 4.20.5 ASCII wireframes
+
+The static HTML mockup is [game-style-usage-meter/index.html](../mockup/game-style-usage-meter/index.html).
+
+```
+Usage, professional (default)
++--------------------------------------------------------------+
+| Usage look: Professional                                     |
+| Your plan                                                    |
+|  Hub time    41 h of this period           ok                |
+|  [============----------]  41 / 100 h                        |
+|  Relay traffic  (omitted: not measured yet)                  |
+| By account                                                   |
+|  Claude Code  [!]  Pro   62% of 5-hour   Provider terms      |
++--------------------------------------------------------------+
+
+Usage, Blocky (opt-in)
++--------------------------------------------------------------+
+| Usage look: Blocky                                           |
+| Your plan                                                    |
+|  Hub time  41 / 100 h  ok                                    |
+|  [#### #### #### .... ....]                                  |
+|  Claude Code  [!]  still a professional card with a caution  |
++--------------------------------------------------------------+
+
+Settings, Appearance
+  Theme          Dark / Light / System
+  Palette        Graphite / Nord
+  Usage look     Professional / Blocky / Neon city
+  Reduce motion  System / On / Off
+
+First Usage visit (HM-D32, recommendation B)
+  Choose a Usage look
+  Professional (default)    Blocky    Neon city
+  [Not now]  [Use this look]
+```
+
 ## 5. Requirements of stage 1a (the read side)
 
 - **THR-003.** the crate `agent-threads` must read the lines of one session file of Claude Code (`~/.claude/projects/<project>/<id>.jsonl`) or Codex (`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`) into a thread: the prompts the person typed, the replies, the reasoning, the tool calls with their results and the patch of an edit, the ends of the turns and the compaction marks, in the order of the file. Lines of a sub-agent and lines that the program wrote for itself are not entries. It is pure; it reads no file. It reads a Codex rollout in both forms that Codex writes: the `user_message` and `agent_message` events, and the newer `item_completed` items (`UserMessage`, `AgentMessage`, `CommandExecution`, `FileChange`). A script of the `exec` tool is one tool call named for the first tool it calls, with the command or the patch of that tool and the output of the script. The file is written by the agent, so its text is only read: nothing in it names a file that is read.
@@ -1925,6 +2187,54 @@ Out of scope of this section: a Simlock gateway as a source; the queue rules of 
 | TH149 | Phone reclaim: the daemon removes what the lease added (OD-THR84) and reports each item; the hub sets the phone to "Waiting for confirmation"; only the person's confirmation returns it to the pool; no confirmation, or a failed removal, leaves "Needs attention" (THR-170, THR-187). | TH138, TH148; OD-THR84 decided | Tests: an MCP tool or the holder token cannot confirm; an unconfirmed phone is never leased; the audit has the confirmation. `cargo test -p anima-hub --test it` and `cargo test -p anima-daemon --test it`. | Not started |
 | TH150 | Phone screen and input: Android through the platform tools in the format of THR-178; iPhone: record which tools give screen and input, then build what they allow; the panel names a missing action (THR-188). | TH142, TH148 | Tests with fake tools: input after the lapse is dropped; a ticket of an older generation is refused. A record names the iPhone tools and what was run; "Not verified" for anything not run. `cargo test -p anima-daemon --test it`. | Not started |
 
+### 6.12 Provider terms warnings (tasks TH155 to TH163)
+
+Nothing in this table is approved. No task starts until a ruling names it (PLN-007). OD-THR114 to OD-THR117 are open; they are not rulings. The Marketing Bot relayed positions for OD-THR114 to OD-THR116 on 2026-11-29; those positions are the recommendations, not decisions.
+
+Waves, once a ruling names the tasks: 0 (TH155, TH156, TH159: tooltips on surfaces that already exist, and the stale comments) → 1 (TH157, TH158, TH163: the confirmation, the managed sign-in tips, and the tests) → 2 (TH160, TH161, TH162: tooltips that ship with reset credits, the in-app Codex sign-in, and a local-relay switch, after the open decisions that they name).
+
+Always, for each task of this section: follow [AGENTS.md](../../AGENTS.md); work in a worktree from origin/dev; claim the task first (PLN-022); keep the build order of CMD-030; write "Not verified" for a step that was not run; run `bun run quality:register` and `bun run quality:documents` before a commit that changes a document; merge into `dev`, never `main`; do not copy a private vault fact into the public repository; keep LOG-007 in every audit entry and every log line; use only the tooltip and confirmation copy of Section 4.19.5, or a later ruling that changes that copy; name no ban and do not say "risk" in the copy that the person sees.
+
+Ask, before you do it: a change to BOT-020, BOT-021 or BOT-023 (that needs a ruling); any path that would put a provider token, a refresh token or a ChatGPT sign-in on the hub; a marketing public line about sign-ins; starting the build of reset credits or of the in-app Codex sign-in as part of these tooltip tasks (those features have their own tasks); a live call to a provider's usage endpoint with a login token.
+
+Never: force-push; push to `main`; write a password, a private key, an access token, an email address or the content of a session into an audit entry or a log (LOG-007, THR-149 point 7, THR-235); read a credential file in a task of wave 0 or wave 1 (the token-file read stays with OD-THR64 and its security review); claim that use is within every provider's terms; drive Antigravity or Gemini CLI on a consumer Google login (BOT-036).
+
+Out of scope of this section: the build of reset credits and of the in-app ChatGPT sign-in, except the tooltips; the hub store of Section 4.14; a marketing public line; a new live fetch of provider terms (BOT-038 still requires a check before each release); google-antigravity/antigravity-cli#1968 and OpenAI's "Sign in with ChatGPT" partner terms; the parked pool-hil-1 read.
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| TH155 | Client: the caution symbol and the tooltips of THR-225, THR-226 and THR-227 on the Usage account cards, the thread meters and the program picker. A Google card, if one is shown, has no quota numbers. Mockup [provider-terms-warnings/index.html](../mockup/provider-terms-warnings/index.html), frames 1 and 2. | A ruling that names this task | `bun run --cwd apps/client check` and `bun run --cwd apps/client test` pass. The symbol is beside the provider name. Each tooltip matches Section 4.19.5. The meters tip includes the "Reported by … on this device." line. Frames 1 and 2 of the mockup are compared and the record names the commit (PLN-019). | Not started |
+| TH156 | Settings: the row "Send account details to my hub" (`sendAccounts`) with the tooltip of THR-228. The default stays on. | A ruling that names this task | `bun run --cwd apps/client check` and `bun run --cwd apps/client test` pass. Turning the row off stops a new push of account details (a daemon test of `send_accounts`). The tooltip matches Section 4.19.5. Frame 4 of the mockup is compared. | Not started |
+| TH157 | The terms confirmation in the device's agent list (THR-233, THR-234) and the audit entry (THR-235). One confirmation per agent per device; the same dialog opens if the first thread starts with no confirmation; "Not now" starts no thread; the dialog returns when the terms row changes. | A ruling that names this task; OD-THR116 decided Yes, or a ruling that states a different place | `bun run --cwd apps/client check`, `bun run --cwd apps/client test`, and `cargo test -p anima-hub --test it` (or the crate that writes the audit) pass. A second visit after Confirm shows no dialog until the terms row changes. The audit entry has the person, the agent, the device, the date, the verdict, the answer and the time, and has no email, token, password or session content (LOG-007). Frame 3 of the mockup is compared. | Not started |
+| TH158 | The managed Claude sign-in tooltip and the managed Codex information tip (THR-232). | A ruling that names this task | `bun run --cwd apps/client check` and `bun run --cwd apps/client test` pass. The Claude flow shows the symbol and the copy of Section 4.19.5. The Codex device-code flow has the information tip and no symbol. Frame 6 of the mockup is compared. | Not started |
+| TH159 | Correct the stale comments at `crates/agent-threads/src/drive/account.rs:5-8` and `control/programs.rs:8-9` so they match the code and R-368 (THR-236). No behaviour change. | A ruling that names this task | `rg` over those files finds no claim that account facts never go to the hub. `cargo test -p agent-threads` passes. | Not started |
+| TH160 | The reset-credits tooltip of THR-230, on the credit count and the "Use a reset credit" action, shipped with the OD-THR64 feature. | The task that builds reset credits; OD-THR114 decided Yes, or a ruling that withdraws OD-THR64 (in which case this task is withdrawn) | The action is not shown without the tooltip. The tooltip matches Section 4.19.5. A test of the audit and the logs of that feature has no token (LOG-007). Frame 5 of the mockup is compared. | Not started |
+| TH161 | The in-app Codex sign-in tooltip of THR-231, shipped with the OD-THR62 feature. Tokens follow OD-THR117. | The task that builds the in-app sign-in; OD-THR115 decided Yes, or a ruling that withdraws OD-THR62 (in which case this task is withdrawn); OD-THR117 decided | The sign-in is not shown without the tooltip. The tooltip matches Section 4.19.5. Tests: tokens are written only to the machine file; a hub log and an audit entry of the flow have no token. If OD-THR117 is No, a test fails if a token appears on a hub request. Frame 5 of the mockup is compared. | Not started |
+| TH162 | The local-relay switch tooltip of THR-229, if that switch is shown. No switch is added here. | A switch for the per-thread provider address; a ruling that names this task | The switch is not shown without the tooltip. The tooltip matches Section 4.19.5. | Not started |
+| TH163 | Tests that lock the confirmation and LOG-007: once per agent per device; re-prompt on a terms-row change; first thread refused until Confirm; "Not now" writes the audit entry and starts no thread; the entry has no email, token, password or session content. | TH157 | `bun run --cwd apps/client test` and the hub or daemon audit tests named in TH157 pass. A fixture with an email or a token in the entry fails the test. | Not started |
+
+### 6.13 Game-style usage meter (tasks TH164 to TH168)
+
+Nothing in this table is approved. No task starts until a ruling names it (PLN-007). OD-THR118, OD-THR119 and HM-D32 are open; they are not rulings. Positions that Anima Product Ideas relayed on 2026-11-29 are the recommendations of OD-THR118 and OD-THR119, not decisions.
+
+Waves, once a ruling names the tasks: 0 (TH164, TH167: the Appearance row, the professional view and one original style, on Anima.ing-owned bars that already have a reading, plus the tests) → 1 (TH165: the second style; TH166: the first-visit or post-sign-in picker, after HM-D32) → 2 (TH168: a relay bar, only if per-account relayed traffic is then measured).
+
+Always, for each task of this section: follow [AGENTS.md](../../AGENTS.md); work in a worktree from origin/dev; claim the task first (PLN-022); write "Not verified" for a step that was not run; run `bun run quality:register` and `bun run quality:documents` before a commit that changes a document; merge into `dev`, never `main`; do not copy a private vault fact (a price, a cost, a funding or trademark fact) into the public repository; keep the numbers and the units visible; do not use colour as the only cue; honour Reduce motion; keep the cautions of Section 4.19 on provider cards; use only original names and assets (Professional, Blocky, Neon city); omit a bar that has no real reading.
+
+Ask, before you do it: a look step inside or immediately after the hosted sign-in while HM-D32 is open, or after it is decided as B; a change to HMD-037 (that needs a ruling); a new price, a potion, or new refill maths; showing a relay or model bar before its quantity is measured; a change to K1, K4 or K10 (CON-001).
+
+Never: force-push; push to `main`; use a third-party name, character, sound or asset; hide a provider caution; imply that Anima.ing can refill or raise a provider's quota; show a fake or empty health bar; invent mid-month relay regen.
+
+Out of scope of this section: potions; plan prices and the usage line of HM-D2; the design of per-account relay metering; the Compute Market; bundled model resale; implementing HMD-017 itself (owned by [hosted-mode.md](hosted-mode.md)).
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| TH164 | Settings Appearance: the "Usage look" row (THR-239). The professional view remains the default. The Blocky style applies only to Anima.ing-owned bars that have a real reading (THR-238, THR-240, THR-245). Provider cards stay professional with their cautions (THR-243). Accessibility of THR-241 and THR-242. Mockup [game-style-usage-meter/index.html](../mockup/game-style-usage-meter/index.html), frames 1, 2 and 4. | A ruling that names this task; OD-THR118 decided Yes, or a ruling that withdraws the skin | `bun run --cwd apps/client check` and `bun run --cwd apps/client test` pass. Professional is the default. Blocky does not hide numbers, units or cautions. Reduce motion stops decorative motion. A missing reading omits the bar. Frames 1, 2 and 4 are compared and the record names the commit (PLN-019). | Not started |
+| TH165 | The Neon city style (THR-239), with the same accessibility and caution rules. Mockup frame 3. | TH164 | The same checks as TH164, plus frame 3 compared. The style works in light and in dark, and with Graphite and Nord. | Not started |
+| TH166 | The one-time look picker (THR-246) in the place that HM-D32 names: the first dashboard or Usage visit (B), or one optional step after sign-in (A). "Not now" keeps Professional. Settings still has the row. | TH164; HM-D32 decided | `bun run --cwd apps/client check` and `bun run --cwd apps/client test` pass. The picker is not inside the hosted sign-in unless A was decided and a ruling has amended HMD-037. A second visit does not show the picker again. Frame 5 of the mockup is compared. | Not started |
+| TH167 | Tests that lock the rules: numbers and units stay visible; colour is not the only cue; Reduce motion stops decorative motion; provider cautions remain in every look; a bar with no reading is omitted; no third-party name appears in the UI copy. | TH164 | `bun run --cwd apps/client test` fails if any of those rules break. | Not started |
+| TH168 | A relay-traffic bar, as a skin over the real monthly count and reset, only when per-account relayed traffic is measured (HMD-089). | TH164; OD-THR119 decided Yes; a later plan that lands per-account relay metering; HMD-089 | The bar is absent until a real count exists. Once present, it follows the existing reset, shows numbers and units, and invents no mid-month regen. | Not started |
+
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
 - **THR-030.** An approval is bound to one request of one live process of one thread. The runner gives each request an ID, keeps the reference of the program, and writes both to its record, so that the ID is the same after a restart of the daemon while the holder keeps the process. It accepts one answer for an ID while that process lives; a second answer, an answer to an ID that it did not make, or an answer after the process ended is refused and logged (THR-044). "Allow for the session" sends to the program only a rule that the request itself offered; the runner writes no rule of its own and no file of the program.
@@ -2272,6 +2582,12 @@ Each row is one question for the operator with the options, the strength and the
 | OD-THR111 | Does the badge of a pull request on the row show its checks and its review (THR-220)? | (A) Yes. Strength: the person sees which thread has a failed check without opening it. Weakness: more reads of the forge, and the row differs from T3 Code. (B) No: the state of the pull request only, as T3 Code; the checks stay in the details card. | Open. Recommendation: A. |
 | OD-THR112 | Do you approve THR-221 (a contract for the screen of the agent tool) and THR-222 (wait for the screen)? From the remote access sweep of 2026-11-28. | (A) Yes, write both into TH133 and TH142 before they start. Strength: stops a tap on a screen that changed, and a second tap on a retry. Weakness: more rules for the first version. (B) Later, after the first version. | Open. Recommendation: A. |
 | OD-THR113 | Do you approve THR-223 (a request for a sign-in that the person answers) and THR-224 (the current action of the agent in the panel)? From the remote access sweep of 2026-11-28. | (A) Yes, both in the first version of the panel (TH68). Strength: an app that needs a sign-in does not stop the lease, and no secret reaches the agent. Weakness: one more input path for the security review (TH145). (B) THR-224 only. | Open. Recommendation: A, with THR-223 in the review of TH145. |
+| OD-THR114 | OD-THR64 (R-353) copies the Claude Code token-file read for reset credits, where the system is not macOS. The 2026-11-29 public terms say developers may not collect, store or intermediate Claude.ai credentials or session tokens, and that Anthropic may enforce without prior notice. Do you keep OD-THR64 as an accepted risk, with the tooltip and confirmation copy of Section 4.19? (yes/no) | Open. Recommendation: yes. The Marketing Bot relayed a keep on 2026-11-29; that is not a ruling. The token stays on the device, goes to no log and to no hub, and the code still has a separate security read before it merges. The risk remains high. [NEEDS CLARIFICATION] |
+| OD-THR115 | OD-THR62 (R-353) keeps the in-app ChatGPT sign-in for Codex, with tokens in a file at the machine and no hub store. OpenAI says app-server authentication has never been permitted for commercial or hosted services. Do you keep OD-THR62 as an accepted risk, with the tooltip and confirmation copy of Section 4.19? (yes/no) | Open. Recommendation: yes. The Marketing Bot relayed a keep on 2026-11-29; that is not a ruling. Still to measure: whether OpenAI accepts the sign-in from an application that is not named T3 Code. OD-THR117 must be decided before a public line about tokens is used. [NEEDS CLARIFICATION] |
+| OD-THR116 | BOT-038 already requires a one-time terms confirmation per agent, written to the audit log. Does it appear in the device's agent list (BOT-024) only, not as a different prompt at every thread start? (yes/no) | Open. Recommendation: yes. The Marketing Bot relayed "the device's agent list only" on 2026-11-29; that is not a ruling. The list is the place. The first thread still waits for Confirm: if the person starts one with no confirmation yet, the same dialog opens, with the same copy and the same audit entry. [NEEDS CLARIFICATION] |
+| OD-THR117 | When a person signs Codex in from a client on a different device, may ChatGPT tokens pass the hub? (yes/no) | Open. Recommendation: no. This was not a relayed answer. Tokens stay on the target machine. Only a short-lived device code may pass the hub, as the managed flow already does, and it is not stored. Do not copy T3 Code's token-through-client handoff. From the code at `bf4918e0b`, the in-app sign-in is not built and no token path to the hub was found. [NEEDS CLARIFICATION] |
+| OD-THR118 | Is regeneration only a skin over real limits, not a pricing change? (yes/no) | Open. Recommendation: yes. Anima Product Ideas relayed this position on 2026-11-29; that is not a ruling. No potions and no new refill maths. The UI follows the limit that already exists. [NEEDS CLARIFICATION] |
+| OD-THR119 | Is the first Anima.ing-owned meter hosted relay and hosted compute, plus bundled model access only if or when that product exists? (yes/no) | Open. Recommendation: yes. Ideas relayed "Meter both" on 2026-11-29; that is not a ruling. Provider windows stay off this meter (THR-243). A bar whose quantity is not measured is omitted (THR-245). [NEEDS CLARIFICATION] |
 
 | OD-THR14 | Do you approve the mockup [agent-threads/index.html](../mockup/agent-threads/index.html), frames 1 and 2, for stage 1a? | (A) Yes. (B) Changes. | **Decided** (R-296, the answer that he selected: "Approve (Recommended)"): the mockup frames 1 and 2 are approved. The list of the frames changes with OD-THR24 (a folded group "Earlier"). The recommendation before the answer: A |
 
@@ -2364,6 +2680,13 @@ Not made in this version; each needs the ruling named.
 | [mobile-plan.md](../plans/mobile-plan.md) MOB-085 | A pointer to THR-199: the phone opens a held session as a watcher, and Take over is the control that lets it type. | OD-THR96 (a yes changes OD-THR74 of R-432) |
 | [contracts/work-route.md](../../contracts/work-route.md) K10 Section 6.5 | An optional text of the person in the answer `decline` (THR-217; CON-001). | OD-THR108 |
 | [cli-mcp-plan.md](../plans/cli-mcp-plan.md) the CMD list | The option `--message` of `anima agents node answer` (THR-217). No new MCP tool. | OD-THR108 |
+| [bots.md](bots.md) BOT-038, BOT-024 | The confirmation of BOT-038 lives in the device's agent list (OD-THR116). The vendor terms table gets a "Reading usage and limits" column and a 2026-11-29 date from the brief's public sources. No ID moves out of bots.md. | OD-THR116; the owner of bots.md records the table |
+| [extensions-plan.md](../plans/extensions-plan.md) AIS-022, AU-10 | A pointer: the Usage account cards show the caution of THR-225. The `sendAccounts` setting gets a settings row (THR-228). AIS-022 itself is unchanged. | TH155, TH156 |
+| [cli-mcp-plan.md](../plans/cli-mcp-plan.md) managed provider sign-in | A pointer: the managed Claude sign-in shows the tooltip of THR-232; the managed Codex device-code flow is information only. The flow itself is unchanged. | TH158 |
+| [ownership.md](../plan/ownership.md); [priorities.md](../plan/priorities.md) row 4.24 | Provider terms warnings (THR-225 to THR-237, Section 4.19) are a concern of this document, proposed, not approved. | This version |
+| [shortened-answers.md](shortened-answers.md) SA6; [bots.md](bots.md) OD-BOT8 | A pointer only: if a per-thread local-relay switch is shown, it has the tooltip of THR-229. No rule changes. | TH162 |
+| [hosted-mode.md](hosted-mode.md) HMD-017, HMD-037, Section 6.14 | Hosted relay and compute are the first Anima.ing-owned meter (HMD-088 to HMD-091). The look choice is HM-D32, because it bears on HMD-037. No ID moves out of hosted-mode.md. | HM-D32; the owner of hosted-mode.md records the meter |
+| [ownership.md](../plan/ownership.md); [priorities.md](../plan/priorities.md) row 4.24 | The Usage look (THR-238 to THR-246, Section 4.20) is a concern of this document, proposed, not approved. | This version |
 
 ## 12. What could not be verified
 
@@ -2380,7 +2703,15 @@ Not made in this version; each needs the ruling named.
 - The agent multiplexer sweep (Section 4.17), checked on origin/dev `9491da4dd`: no agent program and no test was run. Not verified: which events `claude -p` with stream JSON gives for a task in the background (THR-190); whether `--replay-user-messages` and the priority `next` work in that mode at the installed version (THR-195); whether `codex app-server` sends the thread and turn events of a sub agent on the same connection (DEF-017, against THR-089, is read in the code only); which variables make each program bill a key of the API at the installed version (THR-209); what macOS tells a program of the same user about a kill for memory (THR-194); whether the user unit of systemd permits a slice and the freezer on each Linux of the fleet (THR-206, THR-208). The facts of the upstream projects come from the sweep at the commits named; this session ran no upstream code. The paths of the queue of OpenChamber and of the receipts of Cloudroom (THR-196) were not read again. The licence facts come from the sweep and were not checked again.
 - The Code-page items of the sweep (Section 4.18), checked on origin/dev `9491da4dd` and on T3 Code at `c6ca01b`: no program, no test and no notification was run. Not verified: whether `codex app-server` takes a reason with a decline (THR-217; the runner sends none); whether `tauri-plugin-notification` 2.8.1 gives a click on Linux (only its dependencies in `Cargo.lock` were read); whether T3 Code at `c6ca01b` has viewed marks or outdated comments (searched by file name only; a search of the text did not complete; THR-219); whether T3 Code sends a notification for a run that failed; the licence of the speech model that the dictation of T3 Code uses; the numbers of Paseo (from its own document, not measured here); whether the Git stage W1 builds the checkpoints of TH42 (the row says Not started, and TC7 says that the engine is in `dev`).
 
+
+- Provider terms warnings (Section 4.19). This planner pass did not re-fetch the public provider pages; the terms facts follow the brief at anima-bis `d3d9373`, checked 2026-11-29. Whether a future in-app ChatGPT sign-in, started from a client on a different device, would pass tokens through the hub is not verified in code: that sign-in is not built (`bf4918e0b`). OpenAI's "Sign in with ChatGPT" partner terms and google-antigravity/antigravity-cli#1968 were not read.
+
+
+- Game-style usage meter (Section 4.20). Per-account relayed traffic was not found in anima `4ae44677e` or anima-cloud `f24b4d2`. It is not verified that the live pool is writing the cloud usage log, or that any client already shows HMD-017. Bundled model access is not a product.
+
 ## 13. History
+- 2026-11-29, version 4.20. Section 4.20, Section 6.13, THR-238 to THR-246, tasks TH164 to TH168, and OD-THR118 and OD-THR119: a game-style usage meter, from the Planner brief `Product/Ideas/Game-Style Usage Meter.md` (anima-bis `d00cc79`). Proposed, not approved. No R-nnn. The place of the look choice is HM-D32 in hosted-mode.md (recommendation B). Mockup game-style-usage-meter/index.html.
+- 2026-11-29, version 4.18. Section 4.19, Section 6.12, THR-225 to THR-237, tasks TH155 to TH163, and OD-THR114 to OD-THR117: provider terms warnings, from the Planner brief `Product/Ideas/Provider Terms Warnings.md` (anima-bis `d3d9373`). Proposed, not approved. No R-nnn. OD-THR114 to OD-THR116 match positions the Marketing Bot relayed; they stay open. OD-THR117 recommends that cross-device Codex tokens do not pass the hub. Mockup provider-terms-warnings/index.html.
 
 - 2026-11-28, version 4.17. Section 4.16.5: THR-221 to THR-224 and OD-THR112 and OD-THR113, from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault). Not approved.
 - 2026-11-28, version 4.17. A note on THR-164 from the all-in-one sweep (evidence only).

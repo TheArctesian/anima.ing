@@ -17,7 +17,9 @@ use crate::{
     ids::{DeviceId, JobId},
 };
 
-use super::{Asker, Error, Job, NewJob, Queue, State, ended, hosting, queued, store, trail};
+use super::{
+    Asker, Error, Job, NewJob, Queue, State, Target, ended, hosting, queued, store, trail,
+};
 use store::application_files;
 
 const APPLY_SECONDS: u64 = 1800;
@@ -137,7 +139,7 @@ fn wanted(device: DeviceId, parameters: &ApplicationApply) -> Result<NewJob, Err
         os: Some(WorkOs::Linux),
         architecture: None,
         project: None,
-        repository: None,
+        target: Target::Host,
         parameters: serde_json::to_value(parameters).map_err(|_| Error::Unreadable)?,
         secrets,
         limits: Limits {

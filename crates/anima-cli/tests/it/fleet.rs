@@ -12,6 +12,7 @@ mod link;
 
 pub use link::device as link_device;
 mod maintenance;
+mod screen_sharing;
 mod sessions;
 mod sites;
 mod watches;

@@ -17,6 +17,7 @@ pub(super) const fn phase(item: Held, state: WorkState) -> WorkReport {
         state,
         log: None,
         result: None,
+        progress: None,
     }
 }
 
@@ -37,6 +38,7 @@ pub(super) fn terminal(
             cause: cause.map(str::to_owned),
             seconds,
             health: None,
+            model: None,
             cleanup: Cleanup {
                 isolation: "none".to_owned(),
                 checkout: "none".to_owned(),

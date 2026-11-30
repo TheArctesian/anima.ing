@@ -8,6 +8,7 @@ pub(super) mod error;
 mod filter;
 mod input;
 mod remote;
+pub mod screen_sharing;
 mod site;
 mod ssh;
 mod standing;

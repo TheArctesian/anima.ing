@@ -246,7 +246,12 @@ fn wire_job(job: &Job) -> Result<WorkJob, Error> {
         },
         limits: job.asked.limits,
         project: job.asked.project.map(Uuid::from),
-        repository: job.asked.repository.clone().ok_or(Error::Unreadable)?,
+        repository: job
+            .asked
+            .target
+            .repository()
+            .ok_or(Error::Unreadable)?
+            .clone(),
         secrets: job.asked.secrets.clone(),
         parameters: job.asked.parameters.clone(),
     })

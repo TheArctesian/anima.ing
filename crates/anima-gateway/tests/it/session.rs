@@ -218,6 +218,18 @@ async fn a_refused_sign_in_ends_the_session_as_unauthorized() {
 }
 
 #[tokio::test]
+async fn lvs_008_a_user_name_to_a_password_only_device_ends_the_session_as_forbidden() {
+    let device = Device::start(SignIn::Password { accepted: true }).await;
+    let (mut hub, served) = session(Settings::default());
+    let account = [("username", "ada"), ("password", "secret12")];
+    hub.open("vnc", values(device.address, &account))
+        .await
+        .expect("ready");
+    assert_eq!(hub.next_of("error").await.args[1], "771");
+    assert_eq!(served.await.expect("served"), Ended::UserNameNotUsed);
+}
+
+#[tokio::test]
 async fn a_device_that_is_not_there_ends_the_session_as_an_upstream_error() {
     let unused = std::net::TcpListener::bind("127.0.0.1:0")
         .expect("a port")

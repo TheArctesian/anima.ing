@@ -37,6 +37,13 @@ impl Step {
             retries: &[],
         }
     }
+
+    /// The step with `args` in place of its arguments.
+    #[cfg(target_os = "linux")]
+    pub(super) fn with_args(mut self, args: Vec<String>) -> Self {
+        self.args = args;
+        self
+    }
 }
 
 /// `Ok(false)` is a failure exit.

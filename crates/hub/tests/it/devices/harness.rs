@@ -15,7 +15,11 @@ use anima_hub::{
         devices::graphql::{
             Mutation as DeviceMutation, Query, checks_loader, credential_loader, device_loader,
             devices_by_site_loader, gpus_loader, rdp_credential_loader, readings_loader,
-            resolved_ip_loader, site_loader, status_loader, uptime_loader, vnc_credential_loader,
+            resolved_ip_loader,
+            screen_sharing::{
+                ScreenSharingMutation, screen_sharing_setup_loader, vnc_credential_source_loader,
+            },
+            site_loader, status_loader, uptime_loader, vnc_credential_loader,
             web_interface_suggestions_loader, web_interfaces_loader,
         },
         events::{Bus, ClientAddr, Operator},
@@ -35,7 +39,7 @@ use sqlx::PgPool;
 pub type TestSchema = Schema<Query, Mutation, EmptySubscription>;
 
 #[derive(Default, MergedObject)]
-pub struct Mutation(DeviceMutation, DeviceRemoval);
+pub struct Mutation(DeviceMutation, ScreenSharingMutation, DeviceRemoval);
 
 pub const OPERATOR_ID: &str = "0190a000-0000-7000-8000-000000000001";
 pub const CLIENT_ADDR: &str = "10.10.0.77";
@@ -92,6 +96,8 @@ fn builder(
         .data(credential_loader(pool.clone()))
         .data(rdp_credential_loader(pool.clone()))
         .data(vnc_credential_loader(pool.clone()))
+        .data(vnc_credential_source_loader(pool.clone()))
+        .data(screen_sharing_setup_loader(pool.clone()))
         .data(anima_hub::fleet::trust::graphql::server_certificate_loader(
             pool.clone(),
         ))

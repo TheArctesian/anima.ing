@@ -4,6 +4,7 @@ pub(super) mod admin;
 pub(super) mod application_files;
 pub(super) mod checkout;
 pub(super) mod hosting;
+mod job_row;
 mod logs;
 mod machines;
 pub(super) mod model_work;
@@ -12,11 +13,11 @@ pub(super) mod source_placement;
 pub(super) mod work_switch;
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{
-    Limits, StopReason, WorkArchitecture, WorkKind, WorkOs, WorkRepository, WorkType,
-};
+use daemon_core::model_work::names::Word as _;
+use daemon_core::wire::WorkType;
 use sqlx::PgConnection;
 
+use job_row::{JobRow, SELECT_JOB};
 pub(super) use logs::{append_log, log_of};
 pub(super) use machines::{add_fault, machine_locked, machines, save_machine, set_off_until};
 pub(super) use placements::{
@@ -26,53 +27,11 @@ pub(super) use placements::{
 
 use super::{
     Error,
-    model::{Job, NewJob, State},
+    model::{Job, Target},
 };
-use crate::ids::{DeviceId, JobId, ProjectId};
+use crate::ids::{DeviceId, JobId};
 
 const CLAIM_LOOKS_AT: i64 = 50;
-
-const SELECT_JOB: &str = "SELECT id, work_type, kind, os, architecture, project_id, forge, owner, \
-     name, parameters, secrets, limit_seconds, limit_idle_seconds, limit_memory_bytes, \
-     limit_disk_bytes, limit_orphan_seconds, state, attempt, lost, device_id, last_device_id, \
-     refused_by, lease_ends_at, claimed_at, stop_reason, reason, result, log_end, created_at, \
-     state_changed_at, ended_at, machine_id FROM jobs.jobs ";
-
-#[derive(sqlx::FromRow)]
-struct JobRow {
-    id: JobId,
-    work_type: String,
-    kind: String,
-    os: Option<String>,
-    architecture: Option<String>,
-    project_id: Option<ProjectId>,
-    forge: Option<String>,
-    owner: Option<String>,
-    name: Option<String>,
-    parameters: serde_json::Value,
-    secrets: Vec<String>,
-    limit_seconds: i64,
-    limit_idle_seconds: i64,
-    limit_memory_bytes: i64,
-    limit_disk_bytes: i64,
-    limit_orphan_seconds: i64,
-    state: String,
-    attempt: i32,
-    lost: i32,
-    device_id: Option<DeviceId>,
-    last_device_id: Option<DeviceId>,
-    refused_by: Vec<DeviceId>,
-    lease_ends_at: Option<DateTime<Utc>>,
-    claimed_at: Option<DateTime<Utc>>,
-    stop_reason: Option<String>,
-    reason: Option<String>,
-    result: Option<serde_json::Value>,
-    log_end: i64,
-    created_at: DateTime<Utc>,
-    state_changed_at: DateTime<Utc>,
-    ended_at: Option<DateTime<Utc>>,
-    machine_id: Option<DeviceId>,
-}
 
 pub(super) fn word<T: serde::Serialize>(value: &T) -> Result<String, Error> {
     match serde_json::to_value(value) {
@@ -94,79 +53,6 @@ pub(super) fn stored(value: u64) -> Result<i64, Error> {
     i64::try_from(value).map_err(|_| Error::Unreadable)
 }
 
-impl JobRow {
-    fn repository(&self) -> Result<Option<WorkRepository>, Error> {
-        match (&self.forge, &self.owner, &self.name) {
-            (Some(forge), Some(owner), Some(name)) => Ok(Some(WorkRepository {
-                forge: forge.clone(),
-                owner: owner.clone(),
-                name: name.clone(),
-            })),
-            (None, None, None) => Ok(None),
-            _ => Err(Error::Unreadable),
-        }
-    }
-
-    fn asked(&self) -> Result<NewJob, Error> {
-        Ok(NewJob {
-            work_type: read_word::<WorkType>(&self.work_type)?,
-            kind: read_word::<WorkKind>(&self.kind)?,
-            os: self.os.as_deref().map(read_word::<WorkOs>).transpose()?,
-            architecture: self
-                .architecture
-                .as_deref()
-                .map(read_word::<WorkArchitecture>)
-                .transpose()?,
-            project: self.project_id,
-            repository: self.repository()?,
-            parameters: self.parameters.clone(),
-            secrets: self.secrets.clone(),
-            limits: Limits {
-                seconds: count(self.limit_seconds)?,
-                idle_seconds: count(self.limit_idle_seconds)?,
-                memory_bytes: count(self.limit_memory_bytes)?,
-                disk_bytes: count(self.limit_disk_bytes)?,
-                orphan_seconds: count(self.limit_orphan_seconds)?,
-            },
-            machine: self.machine_id,
-        })
-    }
-}
-
-impl TryFrom<JobRow> for Job {
-    type Error = Error;
-
-    fn try_from(row: JobRow) -> Result<Self, Error> {
-        Ok(Self {
-            id: row.id,
-            asked: row.asked()?,
-            state: State::from_stored(&row.state).ok_or(Error::Unreadable)?,
-            attempt: u32::try_from(row.attempt).map_err(|_| Error::Unreadable)?,
-            lost: u8::try_from(row.lost).map_err(|_| Error::Unreadable)?,
-            holder: row.device_id,
-            last_device: row.last_device_id,
-            refused_by: row.refused_by,
-            lease_ends_at: row.lease_ends_at,
-            claimed_at: row.claimed_at,
-            stop: row
-                .stop_reason
-                .as_deref()
-                .map(read_word::<StopReason>)
-                .transpose()?,
-            reason: row.reason,
-            result: row
-                .result
-                .map(serde_json::from_value)
-                .transpose()
-                .map_err(|_| Error::Unreadable)?,
-            log_end: count(row.log_end)?,
-            created_at: row.created_at,
-            changed_at: row.state_changed_at,
-            ended_at: row.ended_at,
-        })
-    }
-}
-
 async fn jobs_where(
     conn: &mut PgConnection,
     condition: &str,
@@ -177,6 +63,30 @@ async fn jobs_where(
     let rows: Vec<JobRow> = sqlx::query_as(&sql)
         .bind(at)
         .bind(device)
+        .fetch_all(conn)
+        .await?;
+    rows.into_iter().map(Job::try_from).collect()
+}
+
+/// The jobs with these ids, unlocked.
+pub(super) async fn jobs_of(conn: &mut PgConnection, ids: &[JobId]) -> Result<Vec<Job>, Error> {
+    let sql = format!("{SELECT_JOB}WHERE id = ANY($1)");
+    let rows: Vec<JobRow> = sqlx::query_as(&sql).bind(ids).fetch_all(conn).await?;
+    rows.into_iter().map(Job::try_from).collect()
+}
+
+/// The newest job of `work_type` that each machine ended `done`.
+pub(super) async fn newest_done(
+    conn: &mut PgConnection,
+    work_type: WorkType,
+) -> Result<Vec<Job>, Error> {
+    let sql = format!(
+        "{SELECT_JOB}WHERE id IN (SELECT DISTINCT ON (machine_id) id FROM jobs.jobs \
+         WHERE work_type = $1 AND state = 'done' AND machine_id IS NOT NULL \
+         ORDER BY machine_id, ended_at DESC NULLS LAST)"
+    );
+    let rows: Vec<JobRow> = sqlx::query_as(&sql)
+        .bind(word(&work_type)?)
         .fetch_all(conn)
         .await?;
     rows.into_iter().map(Job::try_from).collect()
@@ -246,12 +156,18 @@ pub(super) async fn insert(
     host_api_key: Option<&str>,
 ) -> Result<(), Error> {
     let asked = &job.asked;
+    let (repository, actor) = match &asked.target {
+        Target::Repository(repository) => (Some(repository), None),
+        Target::Model { actor } => (None, Some(actor.as_str())),
+        Target::Host => (None, None),
+    };
     sqlx::query(
         "INSERT INTO jobs.jobs (id, work_type, kind, os, architecture, project_id, forge, owner, \
          name, parameters, secrets, limit_seconds, limit_idle_seconds, limit_memory_bytes, \
-         limit_disk_bytes, limit_orphan_seconds, state, created_at, state_changed_at, machine_id, host_api_key) \
+         limit_disk_bytes, limit_orphan_seconds, state, created_at, state_changed_at, machine_id, \
+         actor, host_api_key) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, \
-         $18, $18, $19, $20)",
+         $18, $18, $19, $20, $21)",
     )
     .bind(job.id)
     .bind(word(&asked.work_type)?)
@@ -259,9 +175,9 @@ pub(super) async fn insert(
     .bind(asked.os.as_ref().map(word).transpose()?)
     .bind(asked.architecture.as_ref().map(word).transpose()?)
     .bind(asked.project)
-    .bind(asked.repository.as_ref().map(|repo| repo.forge.as_str()))
-    .bind(asked.repository.as_ref().map(|repo| repo.owner.as_str()))
-    .bind(asked.repository.as_ref().map(|repo| repo.name.as_str()))
+    .bind(repository.map(|each| &each.forge))
+    .bind(repository.map(|each| &each.owner))
+    .bind(repository.map(|each| &each.name))
     .bind(&asked.parameters)
     .bind(&asked.secrets)
     .bind(stored(asked.limits.seconds)?)
@@ -272,6 +188,7 @@ pub(super) async fn insert(
     .bind(job.state.as_str())
     .bind(job.created_at)
     .bind(asked.machine)
+    .bind(actor)
     .bind(host_api_key)
     .execute(conn)
     .await?;
@@ -289,7 +206,7 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
         "UPDATE jobs.jobs SET state = $2, attempt = $3, lost = $4, device_id = $5, \
          last_device_id = $6, refused_by = $7, lease_ends_at = $8, claimed_at = $9, \
          stop_reason = $10, reason = $11, result = $12, log_end = $13, state_changed_at = $14, \
-         ended_at = $15 WHERE id = $1",
+         ended_at = $15, progress = $16 WHERE id = $1",
     )
     .bind(job.id)
     .bind(job.state.as_str())
@@ -306,6 +223,7 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
     .bind(stored(job.log_end)?)
     .bind(job.changed_at)
     .bind(job.ended_at)
+    .bind(job.progress.map(|progress| serde_json::json!(progress)))
     .execute(&mut *conn)
     .await?;
     if job.asked.work_type == WorkType::ApplicationApply && job.state.is_final() {
