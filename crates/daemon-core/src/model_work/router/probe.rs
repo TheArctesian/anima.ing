@@ -46,8 +46,7 @@ pub fn request(probe: Probe, copy: Uuid) -> Option<Value> {
     }
 }
 
-/// The answer is correct when the text of the first choice, after a reasoning block, ends with the number 5 as
-/// its last number.
+/// The answer is correct when the last number in the first choice, after a reasoning block, is the integer 5.
 #[must_use]
 pub fn answer_correct(answer: &[u8]) -> bool {
     let Ok(value) = serde_json::from_slice::<Value>(answer) else {
@@ -61,9 +60,23 @@ pub fn answer_correct(answer: &[u8]) -> bool {
 }
 
 fn last_number(text: &str) -> Option<u64> {
-    text.split(|c: char| !c.is_ascii_digit())
-        .rfind(|part| !part.is_empty())
-        .and_then(|part| part.parse().ok())
+    let end = text.rfind(|character: char| character.is_ascii_digit())? + 1;
+    let (through_number, after) = text.split_at(end);
+    let before = through_number.trim_end_matches(|character: char| character.is_ascii_digit());
+    let starts_number = before
+        .chars()
+        .next_back()
+        .is_none_or(|character| character.is_whitespace() || character == '=');
+    let ends_number = after.chars().next().is_none_or(|character| {
+        character.is_whitespace() || matches!(character, '.' | ',' | '!' | '?')
+    });
+    let follows_operator = before
+        .trim_end()
+        .ends_with(['+', '-', '−', '*', '×', '/', '⁄', '÷', '^', '%']);
+    if !starts_number || !ends_number || follows_operator {
+        return None;
+    }
+    through_number[before.len()..].parse().ok()
 }
 
 #[cfg(test)]
@@ -81,13 +94,28 @@ mod tests {
         for good in [
             "5",
             " 5\n",
+            "5.",
             "The answer is 5.",
             "2 + 3 = 5",
+            "2+3=5",
             "<think>2 and 3 make 6?</think>5",
         ] {
             assert!(answer_correct(&answer(good)), "{good}");
         }
-        for bad in ["", "five", "6", "5 or 6", "<think>5</think>six"] {
+        for bad in [
+            "",
+            "five",
+            "6",
+            "5 or 6",
+            "<think>5</think>six",
+            "-5",
+            "− 5",
+            "0.5",
+            "1/5",
+            "1 / 5",
+            "2 + 5",
+            "1e5",
+        ] {
             assert!(!answer_correct(&answer(bad)), "{bad}");
         }
         assert!(!answer_correct(b"not json"));

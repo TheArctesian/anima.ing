@@ -118,14 +118,17 @@ pub struct Mutation;
 
 #[Object(name = "LinkMutation")]
 impl Mutation {
-    /// An invite for a new device named `name`. Login or browser token only (D-23).
+    /// An invite for a new device. An empty `name` lets the device supply its own. Login or browser token only (D-23).
     #[graphql(guard = "Authenticated")]
     async fn create_link_invite(&self, ctx: &Context<'_>, name: String) -> Result<LinkInvite> {
         operator_only(ctx, "createLinkInvite")?;
         let control = control_of(ctx)?;
         let length = name.chars().count();
-        if length == 0 || length > NAME_CHARS || name.chars().any(char::is_control) {
-            return Err(invalid(&[FieldError::new("name", NAME_RULE)]));
+        if length > NAME_CHARS || name.chars().any(char::is_control) {
+            return Err(invalid(&[FieldError::new(
+                "name",
+                "Use up to 64 visible characters, or leave the name empty.",
+            )]));
         }
         // The answer holds a secret: no cache may keep it.
         ctx.insert_http_header("cache-control", "no-store");

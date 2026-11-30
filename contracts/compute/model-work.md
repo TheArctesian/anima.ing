@@ -3,7 +3,7 @@
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
 operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.8, 2026-11-23 (task L1-15,
-R-NEW-modelloading: Section 11.1, the loading, the memory and the pin,
+R-484: Section 11.1, the loading, the memory and the pin,
 after a design read and a security read by separate reviewers; the type `model_keep`; the members `reserveBytes`
 and `keep` of `model_load`; the cause `memory_busy`; the members `models` and `memory` of the runtime report;
 Sections 0, 3, 5, 10.1 and 13). Version 0.7,

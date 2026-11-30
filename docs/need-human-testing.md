@@ -56,6 +56,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-149 | Reporting after an iPad update and the phone Code tab | A physical iPad with an existing device row, another client, and a phone with the updated app | Open |
 | HT-183 | Check the Overview and device tabs for the Hub and Pop!_OS (M2-7) | iPad with a current build, and a linked Linux device with several metric types | Open |
 | HT-148 | Phone Devices, offline notice and Integrations fit the screen (M2-5) | An iPhone with a current build and a test hub | Open |
+| HT-221 | Compact Devices readings and invite enrollment on phones (M2-6) | Physical iPhone and Android test devices, current client and test hub with the updated link | Open |
 | HT-146 | A process that an agent detached cannot answer an approval (R-315, THR-031) | A Mac with `claude` signed in, the daemon of the branch `threads/peer-ancestry` with a test state folder; later the installed application | Open |
 | HT-176 | On Linux the person starts a thread and answers a request through the installed daemon, and an agent still cannot (DEF-015, R-315) | The Linux computer `pop-os` with `claude` signed in, and a build of the branch `fix/peer-environ-userns` installed as the user unit | Open |
 | HT-074 | Windows desktop account, link and remote sessions (WIN1) | Windows 11 VM, Anima account and a hub | Open |
@@ -79,10 +80,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-161 | A policy that stops a node ends its model servers within 60 seconds, and a machine that is off gets no ordinary model work (task L1-5) | A hub of this build with the hand-out of model work, and a daemon of this build in a test folder on `pop-os` | Open |
 | HT-162 | A real Hugging Face copy with remote code, or with a long chat template, is refused before a server starts, and a clean copy starts in vLLM with `--load-format safetensors` (SF-298) | A daemon of this build in a test folder on `pop-os` with an NVIDIA GPU and vLLM | Open |
 | HT-160 | A crash or a stall of the child fetch process is reported as `fetch_failed`, and a source that does not answer as `source_failed` (R-406) | A daemon of this build in a test folder on the Mac, and a network that a person can cut | Open |
-| HT-NEW-launcher | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
-| HT-NEW-modelpull | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
-| HT-NEW-modelloading | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
-| HT-NEW-modelvalidate | The validation of a real copy on `pop-os` and on the Mac: `anima model validate`, the list of combinations, a wrong answer, and a change of the runtime (L1-8) | A hub and a daemon of the branch `compute/l1-8` on both computers, one pulled GGUF text copy on each | Open |
+| HT-NEW-modelvalidate | The validation of a real copy on `pop-os` and on the Mac: `anima model validate`, the list of combinations, a wrong answer, and a change of the runtime (L1-8) | A hub and a daemon of the branch `compute/l1-8` on both computers, one pulled GGUF text copy and one confirmed installed `llama_server` release on each | Open |
+| HT-216 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-219 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
+| HT-218 | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
@@ -329,6 +330,13 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on an iPhone with a Dynamic Island. Check that the title and close button stay below the status bar.
 - Open a device with SSH and RDP off. Check that setup is inline and read the device metrics. In the list, check the OS and the readings that the hub sends.
 - Disconnect from the hub and check that all five tabs remain tappable. Reconnect and check that the GitHub description and buttons wrap in Settings.
+
+### HT-221: compact Devices readings and invite enrollment on phones (M2-6)
+
+- State: Open.
+- On a physical iPhone, scroll Devices and focus and dismiss Search. Check that the background continues behind the status bar and the navigation surface reaches the bottom. The tab icons must clear the home indicator.
+- Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
+- Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
 ### What a check on the hosted hub needs
 
@@ -5856,7 +5864,7 @@ installed daemon of the operator; set `ANIMA_DAEMON_HOME` to a new test folder.
    Expected: each row says Removing, then goes; the folders of each copy in `copies/` and `partial/` are gone, and the
    download process has ended (`pgrep -f __model-pull` gives nothing).
 
-### HT-NEW-modelfit: the fit of each variant on each machine, and the Library of Hosting > Models
+### HT-217: the fit of each variant on each machine, and the Library of Hosting > Models
 
 Built on the branch `compute/l1-20` (task L1-20; FIT-001, FIT-004, FIT-005, CAP-011): `Query.modelFits` in the hub
 (`crates/hub/src/fleet/compute/graphql/fits.rs`, over the estimate of `crates/hub/src/fleet/compute/placement/machine.rs`),
@@ -5886,19 +5894,19 @@ no test shows that a model that the page says fits does load and run in that mem
 5. Choose 32K, then Fits a machine.
    Expected: the badges change to the fits of step 2 for a 32K context; a model that fits no machine leaves the list.
 6. Press Pull on a variant that fits `pop-os`.
-   Expected: the copy appears in Hosting > Models in the group of `pop-os` with the state Waiting (HT-NEW-modelpull
+   Expected: the copy appears in Hosting > Models in the group of `pop-os` with the state Waiting (HT-219
    continues from there).
 7. Load a variant that the page says fits on the GPU of `pop-os`, at the context of step 4, in llama.cpp or Ollama on
    that machine.
    Expected: the model loads with all its layers on the GPU and does not run out of memory.
-8. With a copy loaded by a model server of `pop-os` (step 3 of HT-NEW-modelloading), open Hosting > Models.
+8. With a copy loaded by a model server of `pop-os` (step 3 of HT-218), open Hosting > Models.
    Expected: the row of the copy has a second line under its state, "In memory · unloads after 15 min with no use" (or
    the idle time that it has), and the buttons Pin and Remove; a copy that downloads has no Pin.
 9. Press Pin on that row, then Refresh after the next model report of `pop-os` (Find models asks for one).
    Expected: the line says "In memory · pin asked" and the button says Unpin at once; after the report the line says
    "In memory · pinned", and `anima model copies --device pop-os` shows the same pin in its column LOAD. Press Unpin.
    Expected: the same steps back to the idle time, which stays what it was.
-### HT-NEW-modelwiring: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
+### HT-220: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 ### HT-215: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 
 Built on the branch `compute/l1-6d` (task L1-6d of compute-plan.md; USE-004, CAG-002, CAG-003; SF-259, SF-294, SF-317;
@@ -5970,7 +5978,7 @@ cache only after the corrections of R-482 (umask 002) and of the shared store of
 
 Result: Open.
 
-### HT-NEW-modelloading: the loads, the idle time and the pin of real copies on `pop-os`
+### HT-218: the loads, the idle time and the pin of real copies on `pop-os`
 
 Built on the branch `compute/l1-15` (task L1-16 of compute-plan.md; FIT-020 to FIT-025; K11 Section 11.1): the rules of
 the memory in `crates/daemon-core/src/model_work/memory/` (the room for a load, the idle copies, the return of a
@@ -6018,8 +6026,13 @@ combinations` and their MCP tools. The tests use a scripted server on loopback a
 real `llama-server` with a real model, the check of the listener against a real server tree, or a real change of the
 runtime version.
 
+Use one confirmed installed release of `llama_server` at a time on each test node. The daemon reports the installed
+releases in `installed[]`. In K11 v0.8, `servers[]` has no release identity. A side-by-side upgrade
+can make the version and backend unknown to the hub and leave the earlier validation current. Multi-release
+evidence remains Open pending CON-001 acceptance of exact release identity for the server and the measurement.
+
 1. On `pop-os`, pull a small GGUF text copy (for example a Qwen3 of about 1 GB) and load it on a `llama_server` server
-   (as in HT-NEW-modelloading, steps 1 and 5). Run `anima model copies` until the copy is `downloaded` and its LOAD is
+   (as in HT-218, steps 1 and 5). Run `anima model copies` until the copy is `downloaded` and its LOAD is
    `READY`.
 2. Run `anima model validate <copy id>`.
    Expected: a job is printed; `anima model copies` shows `validating`, then `validated` within 2 minutes.
@@ -6030,10 +6043,19 @@ runtime version.
    Expected: refused at once with the message to load the copy first; no job.
 5. Read the log of the daemon for the job of step 2 (`journalctl --user -u anima-daemon.service`).
    Expected: the step and the code only; no prompt, no answer and no key.
-6. Install a different version of `llama_server`, start the server again with it, and send a `model_report`.
+6. Replace the one installed test release of `llama_server` with a different version. Start the server again with
+   it and send a `model_report`. Confirm that `installed[]` lists only the replacement release of `llama_server`.
    Expected: `anima model combinations` shows the copy as `downloaded` with `runtime_changed`.
 7. Repeat steps 1 to 3 on the Mac (backend `metal`).
    Expected: as on `pop-os`.
+
+Observed on 2026-11-29 on Framework (Linux CPU), with operator approval for this runtime and model pair.
+The prepared build `02b7d13d787f0d792f384b03790d8ae137ab82bd` (tree `07653152a524a89dabbb3c6540951a5e9b90081e`)
+used the verified `llama_server` b12613 CPU release, the pinned Qwen3-0.6B Q4_K_M GGUF, and a disposable
+loopback hub. The daemon enrolled, verified the copy and loaded it under supervision. Before the load, the
+CLI refused validation and the hub created no job. After the load, the hub recorded `VALIDATED` and
+`anima model combinations` showed b12613 CPU. The test environment was removed and cleanup was verified.
+The check remains Open for the Mac, NVIDIA and AMD GPU, runtime replacement and multi-release evidence.
 
 ### HT-177: AMD UMA graphics do not show a dedicated VRAM warning (MET-007)
 

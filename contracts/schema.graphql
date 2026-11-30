@@ -5015,7 +5015,7 @@ type Mutation {
   setCommitStatus(input: CommitStatusInput!): CommitStatus!
 
   # S6: the device link (FRN-009, OR-S6-3)
-  "An invite for a new device named name (1 to 64 visible characters). Shown once; it works once and expires (LNK-003). The response is no-store. Writes an audit entry without the invite (LOG-005, LOG-007). Login or browser token only (D-23)."
+  "An invite for a new device. An empty name lets the joining device supply its own. An explicit name has 1 to 64 visible characters. Shown once, works once and expires (LNK-003). The response is no-store. Writes an audit entry without the invite (LOG-005, LOG-007). Login or browser token only (D-23)."
   createLinkInvite(name: String!): LinkInvite!
   "Removes the device with this key from the link and closes its streams; returns how many it closed (LNK-004). NOT_FOUND when the link does not list the key. Writes an audit entry. Login or browser token only (D-23)."
   revokeLinkDevice(key: String!): Int!

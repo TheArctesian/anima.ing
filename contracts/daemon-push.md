@@ -824,7 +824,7 @@ Accept the K8 reporting amendment reviewed at `e2e07dce2`, after independent re-
 found no remaining blocking findings. This implements the already approved TH135/THR-172
 inventory scope; it adds no lease authority, provisioning, download, wipe or freshness policy.
 The separate K1 proposal in Section 10.3 is not accepted by this ruling. Real probe enablement
-still requires implementation review; synthetic implementation and tests may proceed.
+still requires implementation review; synthetic implementation and tests may proceed. (The log holds this ruling, copied on 2026-11-28: [rulings.md](../docs/rulings.md).)
 
 ### 10.1 Wire addition
 
@@ -982,7 +982,7 @@ freshness policy. The shared baseline changes when this branch lands in `dev`.
 Implementation may proceed in hub API, CLI and MCP order; the schema and callers
 are not implemented by this documentation ruling. Implementation review must verify
 all GraphQL errors before the existing error reader selects its first error, so mixed
-failures cannot trigger the compatibility retry.
+failures cannot trigger the compatibility retry. (The log holds this ruling, copied on 2026-11-28: [rulings.md](../docs/rulings.md).)
 
 The following additive SDL belongs in `contracts/schema.graphql` under TH133.
 

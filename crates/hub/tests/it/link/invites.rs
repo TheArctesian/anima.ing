@@ -68,13 +68,29 @@ async fn frn_009_a_name_the_link_refuses_is_a_validation_error_on_name(pool: PgP
 }
 
 #[sqlx::test(migrations = "./migrations")]
-async fn frn_009_a_name_over_64_characters_is_refused_before_the_link(pool: PgPool) {
+async fn frn_009_an_overlong_name_or_control_character_is_refused_before_the_link(pool: PgPool) {
     let link = FakeLink::start(|_| made());
     let (hub, token) = hub_over(&pool, &link).await;
 
-    for name in [String::new(), "x".repeat(65), "a\nb".to_owned()] {
+    for name in ["x".repeat(65), "a\nb".to_owned()] {
         let response = hub.post(Some(&token), CREATE, json!({ "n": name })).await;
         assert_eq!(code(&response), "VALIDATION", "{response}");
     }
     assert_eq!(link.changes(), Vec::<serde_json::Value>::new());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn m2_6_an_empty_invite_name_leaves_the_device_to_choose_its_name(pool: PgPool) {
+    let link = FakeLink::start(|_| made());
+    let (hub, token) = hub_over(&pool, &link).await;
+    let response = hub.post(Some(&token), CREATE, json!({ "n": "" })).await;
+
+    assert!(response["errors"].is_null(), "{response}");
+    assert_eq!(response["data"]["createLinkInvite"]["invite"], INVITE);
+    assert_eq!(
+        link.changes(),
+        [json!({ "verb": "invites.make", "args": { "name": "" } })]
+    );
+    let stored = written(&pool).await;
+    assert!(stored.contains("access Made a link invite for a device with an automatic name."));
 }
