@@ -289,6 +289,7 @@ that owns the area.
 | SF-334 | An API key can read a vault key offer and can replace or delete a sealed record. Medium | The sealed records (E0-6, K-E5 Section 3) | Open |
 | SF-337 | A reveal with a valid new code passes for a login token that was deleted during the request. Low | The sealed records (E0-6, K-E5 Section 3) | Open |
 | SF-333 | A login token with the declaration of an AI agent can change and grant operational keys. Low | The operational keys (E0-6, K-E5 Section 2.2) | Open |
+| SF-NEW-modelkeyreserved | The general operational-key API can change the hub-managed model key. Medium | The model key (L1-9, RTR-004, SEC-C-012) | Open (built) |
 | SF-354 | A connection that is open when its route is removed stays up. Medium | The routes of the hub (task H21) | Open |
 | SF-355 | A removed redirect keeps answering until the proxy reads its table again, or while it cannot. Low | The routes of the hub (task H21) | Open |
 | SF-179 | A program of the same user can listen at the socket of the link and get the daemon token and an enrolment code; on macOS this goes around the Keychain. Medium | The daemon on a computer of a person (task HM-T23) | Open |
@@ -3790,6 +3791,20 @@ What it is: Only the word of a child that exited with code 0 gives `source_faile
 The correction: None needed: the child could already write each word of its fixed list, so the exit-0 path adds no new power, and the cause carries no text of the child.
 
 State: Accepted as reviewed. Found by a separate reviewer on 2026-11-22 in `756d64aa6`.
+
+## The security review of the model key (task L1-9, 2026-11-29)
+
+### SF-NEW-modelkeyreserved: The general operational-key API can change the hub-managed model key. Medium
+
+Requirements: task L1-9 of [compute-plan.md](plans/compute-plan.md), RTR-004, SEC-C-003 and SEC-C-012.
+
+Where: `crates/hub/src/fleet/credentials/graphql.rs`, the operational-key store and the model-key domain.
+
+What it is: The general K1 operations take the name of the model key. A signed-in operator can use those operations instead of the hub generation, rotation and revoke rules of L1-9. A general grant can give a daemon access to the model key through K8.
+
+Built correction: The hub gives the managed row its own identity. The general create refuses the reserved name. General changes identify the row under the write lock and refuse the managed key. A legacy ordinary key with the same name stays under K-E5 and cannot become the model key. K8 fetch and current-version reports exclude the managed key.
+
+State: Open. Built in `cc2ef3e397a5b98bb0652e397a24209d8c40f57e`. Found by a separate security reviewer on 2026-11-29. Acceptance remains with the operator.
 
 ## The security review of the browser session of a hosted hub and of the trust in the gateway (task HM-T32, 2026-11-21)
 
