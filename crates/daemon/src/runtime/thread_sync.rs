@@ -1,5 +1,8 @@
 mod transcript;
 
+#[cfg(test)]
+mod tests;
+
 pub(crate) use transcript::enabled as transcripts_enabled;
 
 use std::{collections::BTreeMap, path::Path, time::Duration};
@@ -23,6 +26,11 @@ const REVISION: &str = "thread-summary-revision";
 
 pub(crate) use super::HubTarget as Target;
 
+struct Offered {
+    rows: Vec<ThreadSummary>,
+    requests: BTreeMap<Uuid, i64>,
+}
+
 pub(in crate::runtime) async fn publish(
     home: Home,
     events: mpsc::Sender<Event>,
@@ -31,7 +39,7 @@ pub(in crate::runtime) async fn publish(
 ) {
     let mut ticks = tokio::time::interval(Duration::from_secs(5));
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    let mut last: Option<Vec<ThreadSummary>> = None;
+    let mut last = None;
     let mut previous_policy = None;
     loop {
         ticks.tick().await;
@@ -68,14 +76,18 @@ pub(in crate::runtime) async fn publish(
         let priority = Store::at(&home)
             .publication_requests(target.device, &target.origin)
             .unwrap_or_default();
-        if let Some(batch) = revised(&home, rows, last.as_deref(), &priority) {
-            last = Some(batch.summaries.clone());
-            if !offer(&events, batch, &settings, priority).await {
+        if let Some(batch) = revised(&home, rows, last.as_ref(), &priority) {
+            let snapshot = Offered {
+                rows: batch.summaries.clone(),
+                requests: priority,
+            };
+            if !offer(&events, batch, &settings, &snapshot.requests).await {
                 return;
             }
+            last = Some(snapshot);
         }
-        if let Some(rows) = &last {
-            transcript::publish(&home, &target, rows, (&settings, &permitted)).await;
+        if let Some(snapshot) = &last {
+            transcript::publish(&home, &target, &snapshot.rows, (&settings, &permitted)).await;
         }
     }
 }
@@ -109,13 +121,13 @@ async fn offer(
     events: &mpsc::Sender<Event>,
     batch: ThreadSummaries,
     settings: &UsageSettings,
-    priority: BTreeMap<Uuid, i64>,
+    priority: &BTreeMap<Uuid, i64>,
 ) -> bool {
     events
         .send(Event::ThreadSummaries(Some((
             batch,
             settings.clone(),
-            priority.into_keys().collect(),
+            priority.keys().copied().collect(),
         ))))
         .await
         .is_ok()
@@ -156,16 +168,16 @@ fn summary(row: &ThreadRow, user: &Path, settings: &UsageSettings) -> Option<Thr
 fn revised(
     home: &Home,
     rows: Vec<ThreadSummary>,
-    last: Option<&[ThreadSummary]>,
+    last: Option<&Offered>,
     priority: &BTreeMap<Uuid, i64>,
 ) -> Option<ThreadSummaries> {
-    let old = last.unwrap_or_default();
+    let old = last.map_or(&[][..], |snapshot| snapshot.rows.as_slice());
     if last.is_some()
         && rows.len() == old.len()
         && rows
             .iter()
             .zip(old)
-            .all(|(row, old)| already_current(row, old, priority))
+            .all(|(row, old)| already_current(row, old, priority, last))
     {
         return None;
     }
@@ -181,7 +193,7 @@ fn revised(
             old.binary_search_by_key(&row.runner_id, |old| old.runner_id)
                 .ok()
                 .map(|at| &old[at])
-                .filter(|old| already_current(&row, old, priority))
+                .filter(|old| already_current(&row, old, priority, last))
                 .cloned()
                 .unwrap_or_else(|| ThreadSummary {
                     revision,
@@ -201,11 +213,13 @@ fn already_current(
     row: &ThreadSummary,
     old: &ThreadSummary,
     priority: &BTreeMap<Uuid, i64>,
+    last: Option<&Offered>,
 ) -> bool {
-    priority
-        .get(&row.runner_id)
-        .is_none_or(|minimum| old.revision >= *minimum)
-        && same(row, old)
+    priority.get(&row.runner_id).is_none_or(|minimum| {
+        // An ordinary summary may already have a newer revision than an unseen request.
+        last.is_some_and(|snapshot| snapshot.requests.get(&row.runner_id) == Some(minimum))
+            && old.revision >= *minimum
+    }) && same(row, old)
 }
 
 fn same(row: &ThreadSummary, old: &ThreadSummary) -> bool {
