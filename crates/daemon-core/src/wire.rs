@@ -52,7 +52,8 @@ pub use update::{
 pub use work::{
     ApplicationApply, ApplicationHealth, COMPOSE_FILE, Claim, Cleanup, ContainerAction,
     ContainerVerb, CopyOutcome, ENVIRONMENT_FILE, FileHash, FoundEntry, Free, Held, HostWork,
-    Lease, Limits, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState, Progress,
-    Reported, SecretRequest, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind,
-    WorkOs, WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
+    Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState,
+    Progress, Reported, SecretRequest, ServerLoads, StopOrder, StopReason, Switch,
+    WorkArchitecture, WorkJob, WorkKind, WorkOs, WorkReport, WorkRepository, WorkResult, WorkState,
+    WorkType,
 };

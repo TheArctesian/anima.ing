@@ -1900,6 +1900,51 @@ type FoundModel {
   readAt: DateTime!
 }
 
+"Whether a variant fits a machine (FIT-005). REDUCED_CONTEXT: only a smaller context fits (FIT-004). UNKNOWN: the model files do not give the layer shape (FIT-002)."
+enum ModelFitState {
+  FITS
+  REDUCED_CONTEXT
+  TOO_LARGE
+  UNKNOWN
+}
+
+"Where the weights of a model are: in the memory of the GPU (or the unified memory of Apple silicon), partly in the system memory, or in the system memory of a machine with no usable GPU."
+enum ModelPlacement {
+  GPU
+  PARTIAL
+  CPU
+}
+
+"The fit of one variant on one machine (FIT-001 to FIT-005; compute plan task L1-20). The sizes are bytes. placement, backend, contextTokens, neededBytes and usableBytes are null when state is UNKNOWN; largestContext is set only for REDUCED_CONTEXT."
+type ModelFit {
+  "The tag of the variant."
+  variant: String!
+  "name:tag, as a pull takes it."
+  address: String!
+  place: HostPlace!
+  state: ModelFitState!
+  placement: ModelPlacement
+  "cuda, rocm, metal, vulkan or cpu."
+  backend: String
+  contextTokens: Int
+  largestContext: Int
+  sizeBytes: Float!
+  "The weights, the KV cache and the overhead at the context of the estimate."
+  neededBytes: Float
+  "The share of the memory that the device policy gives to models (CAP-011)."
+  usableBytes: Float
+  "One sentence for a person."
+  reason: String!
+}
+
+"The machines and the context of modelFits. Null parts admit all machines and the default context."
+input ModelFitFilter {
+  "Only this machine."
+  deviceId: ID
+  "The tokens of context to estimate; the default is 8192, or the context of the model when it is smaller."
+  contextTokens: Int
+}
+
 "The progress of a pull that runs (PULL-007)."
 type PullProgress {
   bytes: Float!
@@ -1932,7 +1977,42 @@ type ModelCopy {
   progress: PullProgress
   "Why the copy failed, or why its removal failed: a fixed code (K11 Section 5) or a fixed sentence of the hub."
   reason: String
+  "The copy in the memory of its machine, from the last model report of the machine (K11 Section 11.1); null when that report did not list it as loaded."
+  load: ModelLoad
   createdAt: DateTime!
+}
+
+"Where a copy is in the memory of its machine (K11 Section 11.1)."
+enum ModelLoadState {
+  LOADING
+  READY
+  ACTIVE
+  UNLOADING
+}
+
+"A copy that a server of its machine holds, as the last model report of the machine gave it (L1-16)."
+type ModelLoad {
+  "The model server that holds the copy."
+  server: ID!
+  state: ModelLoadState!
+  "The memory that the machine reserved for the copy."
+  reservedBytes: Float!
+  "The machine unloads the copy after this many seconds with no use, unless it is pinned (FIT-022)."
+  idleSeconds: Int!
+  "A pinned copy stays loaded, and comes back when other work took its memory (FIT-023)."
+  pinned: Boolean!
+  "The seconds since its last use, rounded down to a minute; 0 while it is ACTIVE or LOADING."
+  usedSecondsAgo: Float!
+  "When the machine made the report."
+  readAt: DateTime!
+}
+
+"What a copy keeps on its machine (K11 Section 11.1)."
+input ModelKeepInput {
+  "A pinned copy stays loaded, and comes back when other work took its memory (FIT-023)."
+  pinned: Boolean!
+  "The seconds with no use before the machine unloads the copy, from 60 to 86400; 900 when not given (FIT-022)."
+  idleSeconds: Int
 }
 
 # The use of the AI agent programs (R-135; AIS-018 to AIS-024; K8 Section 4 agentUsage).
@@ -4525,6 +4605,9 @@ type Query {
   # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22).
   "Each model that a machine found where a different program keeps it (Ollama, LM Studio, the Hugging Face cache, a folder of the owner), from its last model report, with no copy that uses it (PULL-012), in the order of the machine and the name. Open to a read key."
   foundModels: [FoundModel!]!
+  # The fit of the model variants on the machines (FIT-001 to FIT-005; compute plan task L1-20).
+  "The fit of each variant of model (a name:tag gives one variant) on each machine that sent its hardware values, with the memory share of its device policy, in the order of the machine name and the variants. NOT_FOUND for an unknown model; VALIDATION for an unknown tag, a bad deviceId or a context of less than one token. Open to a read key."
+  modelFits(model: String!, filter: ModelFitFilter): [ModelFit!]!
 
   # The use of the AI agent programs (R-135; AIS-020, AIS-021, AIS-024)
   "The use of the AI agent programs (Claude Code, Codex) on the devices whose daemon sends it, summed by the dimensions of by over the UTC days of filter (default: the 30 days that end today), with an estimate of the cost from public list prices and each daemon's usage state. by empty: one row of everything. VALIDATION for a bad deviceId, repository or day, a first day after the last, more than 366 days, or more than 20000 groups before the rows are cut to 1000. Open to a read key."
@@ -4795,6 +4878,8 @@ type Mutation {
   pullModel(deviceId: ID!, model: String!): ModelCopy!
   "Removes the copy (PULL-009). A pull that waits in the queue stops and the copy goes (null). Else a running pull stops, the machine deletes the files, and the copy is REMOVING until that is done. NOT_FOUND for an unknown copy."
   removeModelCopy(id: ID!): ModelCopy
+  "Keeps the copy loaded on its machine for keep.idleSeconds after its last use, and pins it or ends its pin (FIT-022, FIT-023; K11 Section 11.1). Gives the job of the machine (a model_keep). VALIDATION on idleSeconds out of 60 to 86400, or on id for a copy that its machine does not have now. NOT_FOUND for an unknown copy."
+  keepModelCopy(id: ID!, keep: ModelKeepInput!): ID!
   # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22). An API key or an agent may ask, with its actor (R-326).
   "Asks the machine for its model state, so that its found models are read again (PULL-012). Gives the job; foundModels lists the models when it is done. NOT_FOUND for an unknown device; VALIDATION on deviceId for a machine that can never run it."
   findModels(deviceId: ID!): ID!

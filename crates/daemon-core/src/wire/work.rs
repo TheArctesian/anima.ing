@@ -17,7 +17,9 @@ mod claim;
 mod model;
 
 pub use claim::{Claim, Free, Held, Switch, WorkArchitecture, WorkOs};
-pub use model::{CopyOutcome, FileHash, FoundEntry, ModelOutcome, ModelState, Progress};
+pub use model::{
+    CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
+};
 
 /// The most bytes of the log part of one report (K10 Section 7).
 pub const MAX_LOG_PART_BYTES: usize = 64 * 1024;
@@ -42,13 +44,15 @@ pub enum WorkType {
     ModelLoad,
     ModelUnload,
     ModelMeasure,
+    /// The idle time and the pin of a copy (Section 11.1).
+    ModelKeep,
     ModelDrain,
     #[serde(other)]
     Unknown,
 }
 
-/// The eleven model work types, in the order of the table of the model work contract.
-pub const MODEL_TYPES: [WorkType; 11] = [
+/// The twelve model work types, in the order of the table of the model work contract.
+pub const MODEL_TYPES: [WorkType; 12] = [
     WorkType::ModelReport,
     WorkType::RuntimeInstall,
     WorkType::ModelPull,
@@ -59,6 +63,7 @@ pub const MODEL_TYPES: [WorkType; 11] = [
     WorkType::ModelLoad,
     WorkType::ModelUnload,
     WorkType::ModelMeasure,
+    WorkType::ModelKeep,
     WorkType::ModelDrain,
 ];
 
@@ -80,6 +85,7 @@ impl WorkType {
             Self::ModelLoad => "model_load",
             Self::ModelUnload => "model_unload",
             Self::ModelMeasure => "model_measure",
+            Self::ModelKeep => "model_keep",
             Self::ModelDrain => "model_drain",
             Self::Unknown => "unknown",
         }
