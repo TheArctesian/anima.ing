@@ -131,8 +131,12 @@ where
         }
         return super::vencrypt::open(hub, opening, device, settings).await;
     }
-    let Ok(method) = offered.method(opening.username.is_some(), opening.password.is_some()) else {
-        return Err(refuse(hub, status::UPSTREAM_ERROR, Ended::NoSignInMethod).await);
+    let method = match offered.method(opening.username.is_some(), opening.password.is_some()) {
+        Ok(method) => method,
+        Err(SignInError::UserNameNotUsed) => {
+            return Err(refuse(hub, status::CLIENT_FORBIDDEN, Ended::UserNameNotUsed).await);
+        }
+        Err(_) => return Err(refuse(hub, status::UPSTREAM_ERROR, Ended::NoSignInMethod).await),
     };
     ask_for_missing(hub, &mut opening, method.needs(), settings).await?;
     let text = |secret: &Option<Secret>| secret.as_ref().map_or("", Secret::expose).to_owned();

@@ -1,4 +1,4 @@
-//! The signed list of runtimes (R-347, R-NEW-launcherlist; contract K11 Section 9.1): the SHA-256
+//! The signed list of runtimes (R-347, R-480; contract K11 Section 9.1): the SHA-256
 //! of each runtime program that the launcher may run. The release workflow signs it with the
 //! updater key; the trusted comment names the file and the sequence of the list.
 

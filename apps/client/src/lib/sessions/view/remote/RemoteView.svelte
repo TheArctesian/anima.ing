@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
   import { isMobile } from '$lib/platform/mobile';
+  import type { OperatingSystem } from '$lib/hub/generated/graphql';
   import type { RemoteProtocol, SessionsApi } from '../../api';
   import type { SessionEnding } from '../../ending';
   import { receiveClipboard } from '../../tunnel/guacamole/input';
@@ -26,7 +27,8 @@
   type Client = SessionTunnel['client'];
 
   interface Props {
-    device: { readonly id: string; readonly name: string };
+    /** `os` picks the text of a refused Linux VNC password (LVS-009). */
+    device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem | undefined };
     protocol: RemoteProtocol;
     viewOnly?: boolean;
     onopenviewer?: ((button: HTMLElement) => void) | undefined;
@@ -54,7 +56,7 @@
     (display, events) => start(display, events),
     { endSession: (id) => api.endSession(id) },
     (ending) => onended?.(ending),
-    untrack(() => REMOTE_CONFLICT[protocol]),
+    untrack(() => ({ conflict: REMOTE_CONFLICT[protocol], target: { protocol, os: device.os } })),
   );
   let pane: RemotePane | undefined;
   /** The remote size the open tunnel started with, in device pixels. */

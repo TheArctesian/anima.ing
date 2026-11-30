@@ -31,7 +31,7 @@ pub fn protocol_line() -> String {
     format!("anima-model-launcher {PROTOCOL}")
 }
 
-/// The updater public key of the releases (R-NEW-launcherkey), as `plugins.updater.pubkey` of
+/// The updater public key of the releases (R-479), as `plugins.updater.pubkey` of
 /// `tauri.conf.json` holds it. A test keeps the two the same.
 pub const UPDATER_PUBLIC_KEY: &str = include_str!("../updater-public-key.txt");
 

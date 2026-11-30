@@ -7,7 +7,7 @@ mod change;
 mod compose_file;
 mod compute_policy;
 mod containers;
-mod daemon_need;
+mod daemon;
 mod metrics;
 pub mod model;
 mod os_update;
@@ -55,10 +55,12 @@ pub enum DeviceTool {
     Update,
     Delete,
     DaemonNeedSet,
+    ScreenSharingGet,
+    ScreenSharingSetUp,
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 31] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -88,6 +90,8 @@ impl DeviceTool {
         Self::Delete,
         Self::ComputePolicySet,
         Self::DaemonNeedSet,
+        Self::ScreenSharingGet,
+        Self::ScreenSharingSetUp,
     ];
 
     #[must_use]
@@ -97,7 +101,10 @@ impl DeviceTool {
             Self::Metrics => metrics::definition(),
             Self::CapabilityList => capabilities::definition(),
             Self::ComputePolicyList | Self::ComputePolicySet => compute_policy::definition_of(self),
-            Self::DaemonNeedSet => daemon_need::definition(),
+            Self::DaemonNeedSet => daemon::need::definition(),
+            Self::ScreenSharingGet | Self::ScreenSharingSetUp => {
+                daemon::screen_sharing::definition(self)
+            }
             Self::AgentUsage => agent_usage::definition(),
             Self::AgentSessions => agent_sessions::definition(),
             Self::ContainerList
@@ -131,7 +138,10 @@ impl DeviceTool {
             Self::ComputePolicyList | Self::ComputePolicySet => {
                 compute_policy::call(self, hub, arguments).await
             }
-            Self::DaemonNeedSet => daemon_need::set(hub, arguments).await,
+            Self::DaemonNeedSet => daemon::need::set(hub, arguments).await,
+            Self::ScreenSharingGet | Self::ScreenSharingSetUp => {
+                daemon::screen_sharing::call(self, hub, arguments).await
+            }
             Self::AgentUsage | Self::AgentSessions => self.agents(hub, arguments).await,
             other => other.hosting_or_change(hub, arguments).await,
         }

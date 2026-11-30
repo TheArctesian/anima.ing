@@ -10,6 +10,7 @@ use sqlx::PgPool;
 use super::{
     error::to_graphql,
     remote::{DeviceRdp, DeviceVnc},
+    screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
     standing::{
         BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
@@ -22,8 +23,8 @@ use crate::{
     fleet::{
         checks::{Check, UptimeWindow},
         devices::{
-            Distribution, Error, MetricsSource, Missing, OperatingSystem, SitesById,
-            TransferPolicy,
+            Distribution, Error, MetricsSource, Missing, OperatingSystem, ScreenSharingSetup,
+            SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
@@ -202,6 +203,14 @@ impl Device {
     }
 
     /// Lower-case `aa:bb:cc:dd:ee:ff` (RA-031).
+    /// The last screen-sharing setup the operator asked for; null when never asked (LVS-001).
+    async fn screen_sharing_setup(&self, ctx: &Context<'_>) -> Result<Option<ScreenSharingSetup>> {
+        schema_dependency::<DataLoader<ScreenSharingSetupOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(to_graphql)
+    }
+
     async fn mac_address(&self) -> Option<String> {
         self.mac_address.map(|mac| mac.to_string())
     }

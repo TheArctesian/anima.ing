@@ -152,10 +152,10 @@ in pkgs.testers.runNixOSTest {
     assert not wrong_entry["ok"] and "does not match the intended generation" in wrong_entry["error"]
     machine.succeed("test ! -e /run/anima-os/maintenance.json; cp /run/reviewed-candidate.conf " + candidate_entry + "; sha256sum -c /run/boot-before-cutover.sha256")
     cutover = "/persist/anima-applications/cutovers/0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e.json"
-    machine.succeed("install -d -m 0700 /persist/anima-applications/cutovers")
+    machine.succeed("install -d -m 0700 /persist/anima-applications /persist/anima-applications/cutovers")
     machine.succeed("umask 077; printf '%s' '{\"schema\":1,\"application\":\"0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e\"}' >" + cutover)
     denied = json.loads(machine.fail(prefix + "activate --review " + review))
-    assert not denied["ok"] and "cannot honor retained Hosting cutovers" in denied["error"]
+    assert not denied["ok"] and "cannot honor retained Hosting cutovers" in denied["error"], denied
     machine.succeed("sha256sum -c /run/boot-before-cutover.sha256; test ! -e /run/anima-os/maintenance.json")
     machine.succeed("rm " + cutover)
     status = json.loads(machine.succeed(prefix + "status"))
@@ -163,8 +163,8 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("cp /persist/anima-updates/state.json /run/staged-state.json; touch /persist/anima-admission/reservations/active")
     trial = "import json,pathlib; p=pathlib.Path('/persist/anima-updates/state.json'); s=json.loads(p.read_text()); s.update(phase='booting',system=str(pathlib.Path('/run/current-system').resolve())); p.write_text(json.dumps(s))"
     machine.succeed("python3 -c " + shlex.quote(trial))
-    retry = json.loads(machine.fail(prefix + "failure"))
-    assert not retry["ok"] and "reservations are active" in retry["error"]
+    denied_failure = json.loads(machine.fail(prefix + "failure"))
+    assert not denied_failure["ok"] and "reservations are active" in denied_failure["error"]
     machine.succeed("test ! -e /run/anima-os/maintenance.json; mv /run/staged-state.json /persist/anima-updates/state.json; rm /persist/anima-admission/reservations/active")
 
     def activation_window():

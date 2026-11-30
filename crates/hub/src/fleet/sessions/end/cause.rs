@@ -85,6 +85,9 @@ pub(in crate::fleet::sessions) enum Cause {
     HubShutdown,
     /// The client broke the tunnel's protocol (GW-011, K4 Section 8.4, R-039).
     InvalidInstruction,
+    /// The VNC server offers no sign-in that uses a user name, and the device record has one
+    /// (LVS-008).
+    VncUserNameNotUsed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,6 +112,7 @@ impl Cause {
             Self::Timeout => (4002, EndReason::Timeout, Severity::Info),
             Self::HubShutdown => (1001, EndReason::HubShutdown, Severity::Info),
             Self::InvalidInstruction => (1002, EndReason::ProtocolError, Severity::Warning),
+            Self::VncUserNameNotUsed => (1011, EndReason::VncUserNameNotUsed, Severity::Warning),
         };
         Ending {
             close_code,
@@ -127,7 +131,8 @@ impl Cause {
             | Self::ServerCertificateMismatch
             | Self::Timeout
             | Self::HubShutdown
-            | Self::InvalidInstruction => true,
+            | Self::InvalidInstruction
+            | Self::VncUserNameNotUsed => true,
         }
     }
 
@@ -167,6 +172,10 @@ impl Cause {
                 "The client sent an instruction the hub does not accept, so the hub closed the ",
                 " session."
             ),
+            Self::VncUserNameNotUsed => naming_the_protocol!(same
+                "This VNC server does not use a user name. Clear the user name, or use Turn on \
+                 screen sharing again."
+            ),
         }
     }
 }
@@ -197,6 +206,7 @@ impl From<EndReason> for Cause {
             EndReason::ProtocolError => Self::InvalidInstruction,
             EndReason::Timeout => Self::Timeout,
             EndReason::HubShutdown => Self::HubShutdown,
+            EndReason::VncUserNameNotUsed => Self::VncUserNameNotUsed,
         }
     }
 }

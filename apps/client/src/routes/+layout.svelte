@@ -10,6 +10,7 @@
   import { extensionsApi } from '$lib/extensions/api';
   import { ExtensionsStore, provideExtensions } from '$lib/extensions/store.svelte';
   import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
+  import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { installDaemonOnThisComputer } from '$lib/desktop/daemon/here';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { daemonHere, stateAfter } from '$lib/desktop/daemon/state.svelte';
@@ -133,6 +134,7 @@
     });
     const clock = createClock(DATA_AGE_REFRESH_MS);
     provideDesktopUpdates();
+    provideCommandLineAdoption();
     // A computer enrolled as a builder builds while the app runs (BLD-026).
     provideDesktopBuilder(hub);
     // Builds show only for a hub that can publish a release (PRO-038).

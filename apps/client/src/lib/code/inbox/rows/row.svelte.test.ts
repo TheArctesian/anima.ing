@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import type { InboxRow } from '../inbox';
 import Row from './Row.svelte';
@@ -10,10 +10,15 @@ const LISTED: ListedRow = { id: 't1', program: 'claude_code', title: 'Group the 
 
 let app: ReturnType<typeof mount> | undefined;
 
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); });
+});
+
 afterEach(async () => {
   if (app !== undefined) await unmount(app);
   app = undefined;
   document.body.innerHTML = '';
+  vi.unstubAllGlobals();
 });
 
 /** The text a screen reader takes for the row's button: its words, without what is `aria-hidden`. */

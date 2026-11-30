@@ -108,8 +108,8 @@ impl Pusher {
             let device = self.device;
             let hub = self.credential.hub.clone();
             let stamp = self.credential.token.hash().to_bytes();
-            let sent = sent.clone();
-            let receipt = receipt.clone();
+            let sent_copy = sent.clone();
+            let receipt_copy = receipt.clone();
             let stored = tokio::task::spawn_blocking(move || {
                 let current = crate::remote_code::delivery::Delivery::enrolled(&home).ok();
                 if !current.is_some_and(|delivery| {
@@ -117,17 +117,28 @@ impl Pusher {
                         && delivery.config().hub == hub
                         && delivery.credential_stamp() == stamp
                 }) {
-                    return false;
+                    return None;
                 }
-                Store::at(&home)
-                    .acknowledge_publication((device, &hub, stamp), &sent, &receipt)
-                    .is_ok()
+                let store = Store::at(&home);
+                store
+                    .acknowledge_publication((device, &hub, stamp), &sent_copy, &receipt_copy)
+                    .and_then(|()| store.publication_requests(device, &hub))
+                    .ok()
             })
             .await
-            .unwrap_or(false);
-            if !stored {
+            .ok()
+            .flatten();
+            let Some(waiting) = stored else {
                 return;
-            }
+            };
+            // A priority row whose launch intent the store did not accept stays pending, so
+            // the next push sends it again instead of losing the launch acknowledgement.
+            let mut settled = sent.clone();
+            settled
+                .summaries
+                .retain(|row| !waiting.contains_key(&row.runner_id));
+            self.thread_summaries.acknowledge(&settled, receipt);
+            return;
         }
         self.thread_summaries.acknowledge(sent, receipt);
     }

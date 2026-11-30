@@ -1,12 +1,24 @@
 ---
 kind: Plan
 state: In progress
-evidence: R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
+evidence: Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.7 (2026-11-29): Section 17 adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems"). They are not approved.
+
+Version 0.6 (2026-11-28): Section 7, "Monitoring reads", adds MCP-041 to MCP-043 and OD-MR1 and
+OD-MR2 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"), and Section 13 adds CMD-039, CMD-040, MCP-054, MCP-055 and OD-CMD1, from the mesh VPN sweep
+of 2026-11-28 (vault note "Ideas from Mesh VPN"). Section 14 adds CMD-041, MCP-044 to MCP-053 and OD-CMD2 to OD-CMD6, from the all-in-one sweep of 2026-11-28 (vault note "Ideas from All-in-One"). They are not approved.
+Version 0.6 (2026-11-28) also: Section 15 adds MCP-056 (a fixed form of the metrics tool for a line
+chart), CMD-042 (a command line that is older than its hub), two reserved names for functions of the design specification, and OD-MCP1, from the agent
+multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). None of them is
+approved.
+Version 0.6 (2026-11-28) also: Section 16 adds CMD-043 to CMD-045, MCP-057, MCP-058 and OD-CMD7 to OD-CMD10, from the remote access
+sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault). They are not approved.
 
 Version 0.5 (2026-11-22): MCP-033 to MCP-035 count a group that can write a part only when the
 group has a member other than the person and root, and check each link of a chain and the
@@ -156,6 +168,7 @@ read key; change commands with a write key).
 | `device` | `list`, `get`, `create`, `update` L, `delete` L, `wake`, `test`, `metrics` (`--watch`), `uptime`, `watch` |
 | `device credential` | `set ssh\|rdp\|vnc` L, `clear ssh\|rdp\|vnc` L |
 | `device trust` | `accept-host-key` L, `accept-certificate [--protocol rdp\|vnc]` L |
+| `device screen-sharing` | `set-up <device>` (`--wait`, `--timeout <seconds>`, default 120: read until the setup is no longer `PENDING`; exit 1 for `NO_SERVER` or `FAILED`, 7 when the daemon did not answer in time), `status <device>`: the daemon of a Linux device sets up its VNC server with a password that nobody types. No command prints the password ([linux-screen-sharing-plan.md](linux-screen-sharing-plan.md), LVS-010) |
 | `site` | `list`, `create`, `set-wake-relay` |
 | `tag` | `list` |
 | `check` | `list`, `get`, `create`, `update`, `delete`, `pause`, `resume`, `heartbeats`, `defaults get\|set`, `notifications set`, `watch` |
@@ -247,6 +260,9 @@ and interactive `anima code node login <device> <workspace> --generation <genera
 It shows transient Codex device challenges; `--provider claude` opens the Claude URL and reads a returned code with echo disabled. The reply uses the human-only `replyManagedCodeProviderLogin` mutation on the live session. Closing the command ends sign-in.
 There is no MCP tool: this opens an authentication session and returns a sign-in code
 (MCP-004, MCP-005). The Code app uses the same live flow and one-time reply. Real provider acceptance remains open.
+Pointer (2026-11-29): the managed Claude sign-in shows the caution and tooltip of THR-232 of
+[agent-threads.md](../proposals/agent-threads.md) Section 4.19 (proposed, not approved). The managed
+Codex device-code flow has an information tip and no symbol. The flow itself is unchanged.
 
 ## 7. MCP server
 
@@ -449,7 +465,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 
 | Set | Read | Change |
 | --- | --- | --- |
-| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list` (waits for R-335), `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (waits for R-335; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says) |
+| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list` (waits for R-335), `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (waits for R-335; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138) | |
@@ -529,6 +545,39 @@ and `anima_artifacts_list`, and the change tools `anima_job_start`, `anima_job_s
 exist, the server instructions must say when to give work to a different machine: this computer
 has no free memory, or a tool or a build target is absent. They must tell the agent to read
 `anima_capability_list` first.
+
+### Monitoring reads (not approved)
+
+These requirements come from the monitoring sweep of 2026-11-28 (vault note "Ideas from
+Monitoring"). They are not approved; OD-MR1 and OD-MR2 hold the decisions. The hub functions that
+they read are in Section 6 of the design specification (CHK-016, CHK-021, MET-040, NOT-009), also
+not approved.
+
+- **MCP-041.** A time in the past. Not approved (OD-MR1). `anima_device_metrics` must take `from`
+  and `to`, up to 90 days back (MET-040), in place of a range. For each series it gives the highest
+  value with its time, and for each bucket the average and the maximum. `anima_events_search` gets
+  a limit for a search of all devices, 200 entries, and gives `truncated: true` and the full count
+  when it cuts. `anima device metrics` and `anima event list` take the same (CMD-030). Today the tool
+  takes only `HOUR`, `DAY` or `WEEK` and gives no time of a peak
+  (`crates/anima-cli/src/mcp/tools/devices/metrics.rs`); `since` and paging of events are built
+  (`crates/anima-cli/src/mcp/tools/events.rs:58-59,108`). (Sweep idea 17. Source: Pulse
+  `docs/WHAT_HAPPENED_OVERNIGHT.md:36-118` at `rcourtman/Pulse@e6d4b3a`, MIT; the sweep read the
+  documentation, not the code.)
+- **MCP-042.** Alert notices. Not approved (OD-MR1). When an outage opens or closes (CHK-016), or a
+  metric alert fires or clears (NOT-009), `anima mcp` sends an MCP notification that holds the
+  identifiers only, no text. Each device is an MCP resource with its status. The tools stay read
+  tools, so MCP-005 and MCP-006 do not change. (Sweep bets pulse-rcourtman-08 and nezha-17.)
+- **MCP-043.** The values of a change. Not approved (OD-MR1). When a change tool is in the state
+  `ask` (MCP-013), the question to the person shows the current values, which the server reads
+  from the hub, beside the new values. It does not show values that the agent gives as current.
+  The person still answers in the client (MCP-005). Today the question shows each argument.
+  (Sweep bet openstatus-05. Source: OpenStatus `packages/services/src/agent-tools/types.ts:74-134`
+  (`loadBefore`) at `openstatusHQ/openstatus@31b8381`, AGPL-3.0, idea only.)
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-MR1 | Do you approve MCP-041 to MCP-043? | Yes. An agent then reads what happened in a past window, hears of an alert without a poll, and the person sees the real current value before a yes. | Open. |
+| OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Yes. It changes nothing and stores nothing. The hub sends the request, not a device, so MCP-006 does not apply. The address policy of the check type and the limits of INT-006 apply. | Open. |
 
 ## 8. The rule for new functions
 
@@ -1367,3 +1416,124 @@ database also at the other blanks. The entries of a folder that passes, other th
 ### Anima OS update controls (OS5-R1)
 
 `anima device os-update <device> [status|check|download|activate|rollback]` uses the authenticated Hub API. Activation and rollback require `--confirm-restart` and `--review-revision`. Use the selected action's revision from the device status. The MCP tool `anima_device_os_update` exposes status, check and download. The desktop and CLI own confirmation for restart actions.
+
+## 13. From the mesh VPN sweep (2026-11-28; not approved)
+
+The mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not
+approved. Each reads only, so it stays inside MCP-005 and MCP-006.
+
+- **CMD-039.** Not approved (OD-CMD1). `anima link why <device> <device>` and `anima vpn why <device> <device>` must list each reason why one device cannot reach the other: no grant, an expired key, a pause (LNK-010), a relay that is down, a device that is offline, a client that is too old (LNK-012). Each reason has a code from a fixed list, with Unknown for a code that the client does not know, and the repair in one line. The MCP tool `anima_link_why` gives the same answer. Source: openziti/ziti@10d219f `ziti/cmd/edge/policy_advisor.go:326-385` (Apache-2.0, port); firezone/firezone@eb27367 `rust/libs/connlib/tunnel-proto/src/messages/client.rs:150-156` (the list with `Unknown`; Apache-2.0, copy). The link has no access rules, so it has fewer reasons than the VPN.
+- **CMD-040.** Not approved (OD-CMD1). `anima link wait --timeout <seconds>` must wait until the hub answers through the link and exit with 0, or exit with a code of its own after the timeout. It reads the signal of LNK-028 ([one-click-plan.md](one-click/one-click-plan.md)). Source: tailscale/tailscale@1477913 `cmd/tailscale/cli/wait.go:23-75` (BSD-3-Clause, copy).
+- **MCP-054.** Not approved (OD-CMD1). A golden file must hold the name, the description and the input schema of each MCP tool. A test must fail when a tool changes and the file does not. Source: slackhq/nebula@12d7350 `command_surfaces_test.go:16-24` and `testdata/command_surfaces.golden` (MIT, copy the method). Today `tests/it/mcp/listing.rs` pins the 21 names of the read tools and their annotations, not the descriptions or the schemas. More evidence (all-in-one sweep): Higangssh/homebutler@9472276 `internal/contract/surface.go:1-16` and `testdata/surface.golden:1-30` (MIT, copy); a measured token budget of `tools/list` (ThinRemote cut its list from 27,600 to 8,000 tokens); and a test of the list of tools that are not exposed on purpose.
+- **MCP-055.** Not approved (OD-CMD1). A test must fail when an API operation is not an MCP tool and is not in a list of the operations that are not tools, with a reason, as CMD-031 does for the command line. Source: netbirdio/netbird@f9f6bc5 `management/internals/modules/mcpapi/openapi_test.go:97-100` (BSD-3-Clause, port).
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-CMD1 | Do you approve CMD-039, CMD-040, MCP-054 and MCP-055? | Yes. They read only. CMD-039 turns "it does not connect" into a sentence for a person and for an agent. |
+
+## 14. From the all-in-one sweep (2026-11-28; not approved)
+
+The all-in-one sweep of 2026-11-28 read twenty tools that manage machines and agents in their source (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not approved. MCP-004, MCP-005 and MCP-006 stay as they are: no requirement here lets a tool run a command, open a session or make a trust decision. Nothing here is legal advice.
+
+- **MCP-044.** Not approved (OD-CMD2). An agent key (INT-003, made for an AI agent) can list the operations that it may use, by name or by group, beside its read or write scope. The MCP server must list only a tool whose each operation the key permits, and only the devices in the reach of the key (MCP-003). A call of a tool that the key does not permit is refused with the name of the tool and the reason, and is audited (MCP-048). A device that an agent made with the key is in the reach of that key. The hub enforces the list; the local permissions of `crates/anima-cli/src/mcp/permissions.rs` are a second limit, not the first. Source: nezhahq/nezha@583b95c `model/api_token.go:13-111,133-150` (scopes by device and by verb; WTFPL, copy); fleetdm/fleet@99425786d `server/fleetmcp/routes.go:20-25,111-170` (each tool mapped to its API routes, and the other tools hidden; MIT, port). The reach of a key by a set of devices is idea 21 of the mesh VPN sweep. All-in-one sweep, idea 2. Today `ApiKey` has the scope READ or WRITE and the "made for" USER or AGENT (`contracts/schema.graphql:61-111`), and `ApiKeyInput` has no device or operation field.
+- **MCP-045.** Not approved (OD-CMD2). A grant of a tool keeps a hash of the description and of the input schema that the operator approved. A new version of the tool that only removes arguments or values keeps the grant; each other change needs a new approval. Source: 1Panel-dev/1Panel@f179365b8 `core/app/model/mcp.go:27-32`, `core/utils/mcp/contract.go:150-162,251` and `core/utils/mcp/authorization.go:19-95` (GPL-3.0, idea). A bet of the all-in-one sweep (1panel-06).
+- **MCP-046.** Not approved (OD-CMD3). `anima_device_get` and `anima_fleet_overview` must also return the note of the device (DEV-038 of the design specification), a flag "Do not touch" that the operator sets, and the monitoring mode (MW-005). A change tool refuses a device that has the flag. A read of events must say when it cut the list. The note is text of the operator and is marked as data (MCP-008). A tool that writes a note is an addition of Anima. Source: rcourtman/Pulse@e6d4b3a `docs/AGENT_SUBSTRATE.md:141-158` (the state of the operator for agents; MIT, idea). All-in-one sweep, idea 6. Today the device tools return the maintenance flag and the tags (`crates/anima-cli/src/mcp/`).
+- **MCP-047.** Not approved (OD-CMD4). Plan first for a change of many devices. A read tool `anima_fleet_resolve` takes a target that is exactly one of these: device identifiers, tags, or all, with a ceiling on the count. It returns the exact devices with their names, their current state and "already in that state". The change tool takes the same target and the count, and refuses when the set changed after the read. The question of MCP-013 names the devices by name, not by identifier. Source: the single target and the ceiling from everwas/everwas@2b05785 `server/src/everwas/mcp/tools_actions.py:39,42-113` and `server/src/everwas/services/jobs.py:59-80,118-158` (AGPL-3.0, "or later" not checked: idea); the read step from fleetdm/fleet@99425786d `server/fleetmcp/mcp_tools_queries.go:67-85` (MIT, port). The refusal of a set that changed is the design of Anima. All-in-one sweep, idea 7. It needs DEV-034 of the design specification first, and MCP-006 still forbids a command on a device. Today only the question of MCP-013 exists, with the raw arguments and no device names.
+- **MCP-048.** Not approved (OD-CMD3). The hub must audit each MCP call under the name of its key, also a call that the key or the permissions refused and a call that the person declined; the MCP server reports such a call to the hub. The entry has the tool, the cleaned arguments (MCP-013, MCP-026), the duration, the address, an outcome from a fixed list (done, refused, declined, failed) and a diagnostic identifier that the agent also gets and that one log line has. A call that changes something fails when its audit entry cannot be written. Source: nezhahq/nezha@583b95c `cmd/dashboard/controller/mcp_audit.go:15-80` and `model/mcp_audit.go:5-42` (the row; WTFPL, copy); the closed failure from 1Panel-dev/1Panel@f179365b8 `core/app/service/mcp_call_admission.go:18-20,52-110` (GPL-3.0, idea); the diagnostic identifier from runtipi/runtipi@881559a `packages/backend/src/modules/mcp/tool-registry.ts:10-16,42-61` (GPL-3.0, idea). Nezha keeps only a SHA-256 of the arguments; MCP-026 asks for the cleaned arguments, and MCP-048 keeps MCP-026. All-in-one sweep, idea 9. Today a call that reaches the hub is in the hash-chained audit log with the name of the key (`crates/hub/src/fleet/events/chain.rs`); a call that the MCP server refused or that the person declined is not. It extends task T12.
+- **MCP-049.** Not approved (OD-CMD4). One switch at the hub pauses each change by an agent: through an agent key, through an MCP call and through a thread of an agent. The hub reads the switch at each call. When the hub cannot read the switch, it takes the state as paused. Reads still work. While the switch is on, the client shows it beside the hub status (NAV-003). Source: openrmm-project/openrmm@daf2740 `internal/ai/autonomy.go:112-145` (AGPL-3.0-only, idea). All-in-one sweep, idea 13. Today MCP-020 turns off all changes in the local permissions of one client; no switch at the hub covers each path of an agent.
+- **MCP-050.** Not approved (OD-CMD3). The MCP server must read `clientInfo` of the `initialize` request and give the name and the version of the client to the hub with each call. The hub keeps the last 10 clients of each key in memory ("Claude Code, 2 minutes ago"). The name is what the client says: a label, not a proof. `anima mcp install --wait` (MCP-028) must wait until the hub sees the first call of that agent, and say so ("Claude Code made its first call"), or say after a time-out that no call came. Source: getumbrel/umbrel@1cd9cd6 `packages/umbreld/source/modules/mcp/mcp.ts:45-55,326-409` (PolyForm Noncommercial: idea only). All-in-one sweep, idea 17. It gives the client name of MCP-026 (task T12). Today no code reads `clientInfo`, and MCP-028 writes the configuration with no proof that the agent works.
+- **MCP-051.** Not approved (OD-CMD4). With the setting "Review what agents make", a check, a maintenance window or a notification rule that an agent makes is made Off, with the name of the agent, and the answer of the tool says that it waits for a review. The database refuses to turn on a row that no person reviewed. A proposal to change a row keeps the hash of the row that the agent read, and is old when the row changed. The person reviews in the client. Source: openrmm-project/openrmm@daf2740 `internal/ai/tools_config.go:20-38,102-113`, `011_ai_config_proposals.sql:17-38` (the check) and `038_edit_proposals.sql:1-27` (the hash) (AGPL-3.0-only, idea). All-in-one sweep, idea 22. It keeps MCP-005 and THR-031: an agent does not approve its own work. R-120 makes the tools automatic by default, so the setting is off by default unless a ruling changes R-120. Today `anima_check_create` makes a check that runs at once.
+- **MCP-052.** Not approved (OD-CMD5). Read-only device queries from a closed set: the programs, the services, the errors of the journal, the disk, the ports that listen, a restart that is needed and the installed software. Each is an MCP read tool and a part of a "System" tab of the device. The hub and the daemon both check each parameter against the closed set, and no command line runs (CAP-021 of [compute-plan.md](compute-plan.md)). Source: openrmm-project/openrmm@daf2740 `internal/protocol/devicequery.go:17-72` (AGPL-3.0-only, idea); the parsers and the allowlist from Termix-SSH/Plugin-AI@2fb205a `src/backend/tools/command-allowlist.ts:1-130` (Apache-2.0, port the parsers only). All-in-one sweep, idea 25. A typed parameter, for example the name of a unit for the journal, is more than the fixed probes of CAP-021, so it needs a ruling. Today the metrics and the containers are read, with no typed query; R-115 lists service discovery and a live log tail as later work.
+- **CMD-041.** Not approved (OD-CMD6). `anima job run --wait`, for the jobs of [jobs.md](../proposals/jobs.md), must wait for the end of the job, print its log, and exit with a code that follows the result. Ctrl+C stops the wait and not the job; a different command stops the job. Source: semaphoreui/semaphore@fd6562b `cli/cmd/client/exit.go:13-26,63-70,86-119` and `cli/cmd/client/waiter.go:44,273-275` (MIT, port). A bet of the all-in-one sweep (semaphore-ui-03).
+- **MCP-053.** Not approved (OD-CMD6). The release must build a desktop extension for Claude Desktop (`.mcpb`) that starts `anima mcp` with only the read tools on. `anima mcp install` must also write a short instruction file that names the Anima tools where each coding agent of 12.2 looks for one. Source: Higangssh/homebutler@9472276 `mcpb/manifest.json:1-46` and `scripts/build-mcpb.sh:1-13` (MIT, copy); fleetdm/fleet@99425786d `cmd/fleetctl/fleetctl/templates/new/AGENTS.md:1-12` (MIT, idea). A bet of the all-in-one sweep (homebutler-06, fleet-fleetdm-18).
+
+Idea 32 of the sweep, a golden file of the MCP surface, is MCP-054 (Section 13). It is not defined a second time here; its evidence from this sweep is in MCP-054.
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-CMD2 | Do you approve MCP-044 (the operations and the devices of an agent key, enforced by the hub) and MCP-045 (a grant keeps the hash of the tool that was approved)? | Yes. The safe default for an agent key is "these three machines, read only", and only the hub can enforce it. |
+| OD-CMD3 | Do you approve MCP-046 (the note and the flag "Do not touch" in the device reads), MCP-048 (the audit of refused and declined calls) and MCP-050 (the name of the agent client, and the proof of its first call)? | Yes. They read or record only. MCP-048 shows the entry that an operator wants most: a refused attempt. |
+| OD-CMD4 | Do you approve MCP-047 (plan first for a change of many devices), MCP-049 (one switch at the hub pauses each change of an agent) and MCP-051 (what an agent makes waits for a review, as a setting)? | Yes, MCP-049 first: it is one control in an incident in place of the revocation of each key, and it fails closed. |
+| OD-CMD5 | Do you want a ruling that permits typed parameters for the fixed reads of CAP-021, so that MCP-052 can be built? | Yes, for a closed list of parameters that the daemon checks. It gives an agent a real diagnosis with no command line (MCP-006 stays). |
+| OD-CMD6 | Do you approve CMD-041 (`anima job run --wait`) and MCP-053 (a desktop extension for Claude Desktop, and an instruction file for each agent)? | Yes. Both are small. MCP-053 makes the first setup of Claude Desktop one click. |
+## 15. Items from the agent multiplexer sweep (proposed, not approved)
+
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers).
+MCP-056 has no ruling (OD-MCP1). CMD-042 has no ruling (OD-68 of the design specification). The reserved names in 15.2 follow the open decisions of the design
+specification that own their functions; they add no tool before those decisions.
+
+### 15.1 Metrics in a form for a line chart
+
+- **MCP-056.** The result of `anima_device_metrics` must have a fixed form that a client can draw
+  as a line chart with no guess: a member `shape` with the version of the form (first `1`); for each
+  series, `kind`, `label`, the GPU index when there is one, and `unit` (for example `percent`,
+  `bytes` or `bytesPerSecond`); and, with `detail`, the points in the order of time, each with `at`
+  and `value`, at most 60 (as today). The command line takes the unit from the kind, so K1 does not
+  change. A change of the form raises `shape`. `anima device metrics --json` keeps the field names
+  of K1 (CMD-020) and does not get `shape` or `unit`. (Not approved: OD-MCP1.)
+
+Evidence. Today the tool gives, for each series, the last, lowest and highest value and the count
+of points, and with `detail` at most 60 points
+(`crates/anima-cli/src/mcp/tools/devices/metrics.rs:40-55`, `summary()` at lines 80-104). It reads
+the fields `kind`, `label`, `gpuIndex` and `points { at value min max }`
+(`crates/anima-cli/src/devices/metrics.graphql`). It gives no unit and no version of the form, so a
+client must know each kind to draw an axis. The drawing of such a chart in a thread of Code is a
+subject for [agent-threads.md](../proposals/agent-threads.md), not for this plan. Source: Claude
+Code draws charts from a tool result in a part that is not open source (its licence says "All
+rights reserved"). This is an idea only: no code and no form is copied from it.
+
+### 15.2 Reserved names (proposed, not built)
+
+- `anima device troubleshoot <device>` and the read tool `anima_device_troubleshoot`: the
+  connection troubleshooter, RA-056 to RA-059 of the design specification (OD-66). The tool gives
+  hop 4 only from the last check or session of the device: it opens no connection to the service
+  (MCP-006) and accepts no host key (MCP-005).
+- `anima device stay-awake <device> [never|mains|always]` and the change tool
+  `anima_stay_awake_set`: the setting of AWK-010 of the design specification (OD-61). The state of
+  the hold is in `anima device get` and in `anima_device_get` (AWK-013).
+
+### 15.3 A command line that is older than its hub
+
+- **CMD-042.** `anima` below the lowest client version that the hub gives (ROL-061 of
+  [daemon-and-hub-update-plan.md](daemon-and-hub-update-plan.md)) must print one line with the
+  lowest version and the way to update, and must not send the command. With `--json`, that line is
+  the message of the error of CMD-022. The desktop application shows the same state as UPD-015 of
+  the [design specification](../spec/design-spec.md) Section 3.9. (Not approved: OD-68 of the design
+  specification.)
+
+### 15.4 Open decisions
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-MCP1 | Does `anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? | Yes. It is a change of the MCP tool only, with no change of K1 and of the command line, and an agent or a client can then draw the series with no table of kinds. | Open. |
+
+## 16. From the remote access sweep (2026-11-28; not approved)
+
+The remote access sweep of 2026-11-28 read 19 tools in their source and 9 closed products in their documents (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`; checked against `origin/dev` at `3ff9f95ba`). Each requirement in this section is Not approved. The order of the build is CMD-030: the hub API, then the command, then the MCP tool.
+
+Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so that the plain `ssh`, `scp` and `rsync` work (idea 11 of the note). The hub holds the credential and checks the host key (INT-003), so that needs a new model of sign-in, a ruling and the security review.
+
+- **CMD-043.** Not approved (OD-CMD7). Session quality on the command line. `anima sessions list` must show the numbers of RA-067 (design specification) for each live session, and `anima sessions list --watch --json` must stream them. When a session ends, the hub keeps one summary: the length, the end reason and the mean of each number, with no content (RA-008). Source: apache/guacamole-server@bb1ba8e `src/libguac/user-handlers.c:120-150` (Apache-2.0, idea: the processing lag). Idea 28.
+- **MCP-057.** Not approved (OD-CMD7). The MCP tool that lists the sessions must also return the numbers of CMD-043. It stays a read tool, so MCP-006 holds. Today: the MCP session tools are List and End only (`crates/anima-cli/src/mcp/tools/sessions.rs:45`). Idea 28.
+- **CMD-044.** Not approved (OD-CMD8). Wait for a device. `anima device watch <device> --until up --timeout <seconds>` must end with exit code 0 when the device is Up, and with a different code at the timeout. `anima ssh <device> --wait <seconds>` waits in the same way and then connects. The wait stays in the command line; no MCP tool waits (MCP-006). Today: `device watch` streams and never ends by itself (`crates/anima-cli/src/devices/watch/status.rs`). Source: cloudflare/cloudflared@ead8b81 (Apache-2.0, idea: `cloudflared tunnel ready` gives an exit code for readiness only). Idea 34.
+- **MCP-058.** Not approved (OD-CMD9). A server with no sign-in. When `anima mcp` starts with no sign-in, it must serve one tool that returns only a text: why the other tools are missing, and the command that signs in. The tool does nothing more, so MCP-005 and MCP-006 hold. Today: `anima mcp` stops with a sentence about the sign-in (`crates/anima-cli/src/mcp/outcome.rs:112`). Source: the MCP server of RockDesk (proprietary; idea only; vault note "Ideas from RockDesk"). Idea 39.
+- **CMD-045.** Not approved (OD-CMD10). Ask a person. `anima ask "<question>"` sends the question to the signed-in phones and desktops of the operator, with Allow and Deny. The command waits, then ends with exit code 0 for Allow, 1 for Deny and 2 at the timeout. Only a person answers, so MCP-005 holds. It runs no command on a device. It must use the approval path of agent threads (R-429) and not make a second one. Source: the command `rds ask` of RockDesk (proprietary; idea only; vault idea rockdesk-09).
+
+### 16.1 Open decisions
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD7 | Do you approve CMD-043 and MCP-057 (session quality on the command line and in the MCP list of sessions)? From the remote access sweep of 2026-11-28. | Yes, after RA-067 of the design specification. An agent can then tell a slow link from a device that does not answer. | Open. |
+| OD-CMD8 | Do you approve CMD-044 (wait for a device, and connect when it is Up)? From the remote access sweep of 2026-11-28. | Yes. An agent needs a wait that ends, for example after Wake-on-LAN. | Open. |
+| OD-CMD9 | Do you approve MCP-058 (one tool that explains a missing sign-in)? From the remote access sweep of 2026-11-28. | Yes. The agent can then tell the person what to do, in place of a server that stopped. | Open. |
+| OD-CMD10 | Do you approve CMD-045 (`anima ask`: a yes or a no from a person)? From the remote access sweep of 2026-11-28. | Yes, on the approval path of agent threads only. | Open. |
+
+## 17. From the operating systems sweep (2026-11-29; not approved)
+
+- **MCP-059.** Not approved (OD-CMD11). One role table. Each hub method and each MCP tool must have one rule in one table, and a unit test must fail when a method or a tool has no rule, or when a rule has no method. Each entry point has its own allow list: a method for the web is not callable from MCP unless the table says so. Each MCP tool has an allow list of its output fields, applied before the redactor. Today the hub guard checks the token kind and the scope (`crates/hub/src/fleet/access/guard.rs:203-234`), read tokens cannot change state, and API keys have a list of 85 refused entries with tests; each MCP tool has Read, Write or Login access and the state allow, ask or off (`crates/anima-cli/src/mcp/catalogue.rs:20-40`, MCP-002). The rule for API keys is a deny list, so a new root field is permitted by default. Source: Talos Linux `siderolabs/talos@06f8d78a3:pkg/machinery/role/role.go:23-60` and `internal/app/machined/pkg/system/services/machined_test.go:37-60` (MPL-2.0, idea). Operating systems sweep, idea 32.
+
+### 17.1 Open decisions
+
+| ID | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD11 | Do you approve MCP-059 (one role table for each hub method and MCP tool, with a test that fails when a rule is missing)? From the operating systems sweep of 2026-11-29. | Yes. Today a new root field of the API-key rule is permitted by default; a test that fails closes that gap before more tools come. | Open. |

@@ -12,6 +12,7 @@ mod listing;
 mod models;
 mod permissions;
 mod reads;
+mod screen_sharing;
 mod secrets;
 pub mod session;
 mod text;
