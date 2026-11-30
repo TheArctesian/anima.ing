@@ -28,7 +28,7 @@ An operator can use both VNC and RDP to reach a Mac after installing only Anima.
 
 ### From the remote access sweep (2026-11-28; not approved)
 
-The remote access sweep of 2026-11-28 read the macOS hosts of Airhand and Sunshine in their source, and the documents of nine closed products (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`). Each item here is Not approved. Task MRDP-T1 is in progress and can take an item that the operator approves before MRDP-T2. Nobody tested these items on a Mac.
+The remote access sweep of 2026-11-28 read the macOS hosts of Airhand and Sunshine in their source, and the documents of nine closed products (the note "Ideas from Remote Access" of the business vault). Each item here is Not approved. Task MRDP-T1 is in progress and can take an item that the operator approves before MRDP-T2. Nobody tested these items on a Mac.
 
 **MRDP-006.** Not approved (OD-MRDP3). Capture that survives. When the ScreenCaptureKit stream stops, for example at a lock of the screen or a change of the displays, the host must make the stream again and tell the session (RA-070 of the design specification). While a session is active, the host must wake the display and hold an assertion against sleep. On a still screen the host must send a first frame at once. Today: `crates/anima-rdp-host/mac_capture.m` makes one stream with no delegate, and nothing holds the Mac awake for a capture. Source: sqlpxc/airhand@a608bb3 `client/src-tauri/src/host/capture/sck.rs:159` and `client/src-tauri/src/host/power.rs:23-40` (MIT, port); SunshineStream/Sunshine@738edb6 (GPL-3.0, port with the notices). Idea 15 of the note.
 

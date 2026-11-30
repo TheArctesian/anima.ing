@@ -1,6 +1,6 @@
 //! The loads of K11 Section 11.1 against a fake `llama-server` router on loopback: it answers `/models`,
 //! `/models/load`, `/models/unload` and `/metrics` as the real router does (the load and the unload end before the
-//! list shows them). A real router on `pop-os` is HT-NEW-modelloading.
+//! list shows them). A real router on `pop-os` is HT-218.
 
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt as _;
@@ -12,7 +12,6 @@ use anima_daemon::model::load::{Router, Routers, Shared, usable};
 use axum::extract::{Query, State};
 use axum::routing::{get, post};
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::memory::Memory;
 use daemon_core::model_work::memory::keep::Keep;
 use daemon_core::model_work::order::Parameters;
 use daemon_core::model_work::settings::ServerSettings;
@@ -21,11 +20,14 @@ use uuid::Uuid;
 
 use super::super::kit::folders;
 
+mod reservations;
+
 #[derive(Default)]
 struct Fake {
     /// The state of each copy: `loaded`, `unloaded`, or `failed` for a load that crashed.
     states: BTreeMap<String, &'static str>,
     crash_loads: bool,
+    lose_load_reply: bool,
     refuse_unloads: bool,
     loads: u32,
     unloads: u32,
@@ -59,6 +61,10 @@ async fn fake_router() -> (u16, Faked) {
             post(|State(fake): State<Faked>, body: String| async move {
                 let mut fake = fake.lock().expect("the fake");
                 fake.loads += 1;
+                if fake.lose_load_reply {
+                    fake.states.insert(model_of(&body), "loading");
+                    return axum::http::StatusCode::BAD_GATEWAY;
+                }
                 let state = if fake.crash_loads { "failed" } else { "loaded" };
                 fake.states.insert(model_of(&body), state);
                 axum::http::StatusCode::OK
@@ -168,81 +174,6 @@ impl Node {
             .join(format!("{copy}.json"));
         serde_json::from_slice(&std::fs::read(file).expect("the keep file")).expect("json")
     }
-}
-
-fn main_bytes() -> u64 {
-    usable(1.0).get(&Memory::Main).copied().unwrap_or(0)
-}
-
-#[tokio::test]
-async fn a_load_reserves_its_memory_and_a_load_with_no_room_changes_nothing() {
-    let node = node().await;
-    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
-    copy_in(node.root.path(), a);
-    copy_in(node.root.path(), b);
-    let most = main_bytes() / 10 * 6;
-    assert_eq!(node.load(a, Some(most), true).await, Ok(()));
-    assert_eq!(node.state(a), Some("loaded"));
-    let preset = std::fs::read_to_string(
-        folders(node.root.path())
-            .server(node.server)
-            .join("preset.ini"),
-    )
-    .expect("the preset");
-    assert!(preset.contains(&format!("[{a}]")), "{preset}");
-    let (models, memory) = node.report().await;
-    assert_eq!(models[0]["state"], json!("ready"));
-    assert_eq!(memory[0]["reservedBytes"], json!(most));
-
-    // A was used just now, so it cannot be taken: B is refused and A stays as it was.
-    assert_eq!(
-        node.load(b, Some(most), false).await,
-        Err(Cause::MemoryBusy)
-    );
-    assert_eq!(node.state(a), Some("loaded"));
-    assert_eq!(node.state(b), None, "no load was asked");
-    assert_eq!(node.report().await.0.len(), 1);
-    assert_eq!(
-        node.load(b, Some(main_bytes() + 1), false).await,
-        Err(Cause::MemoryShare)
-    );
-}
-
-#[tokio::test]
-async fn a_load_that_crashes_is_load_crash_and_holds_no_reservation() {
-    let node = node().await;
-    let a = Uuid::now_v7();
-    copy_in(node.root.path(), a);
-    node.fake.lock().expect("the fake").crash_loads = true;
-    assert_eq!(node.load(a, None, false).await, Err(Cause::LoadCrash));
-    let (models, memory) = node.report().await;
-    assert_eq!(models, Vec::<Value>::new());
-    assert_eq!(memory[0]["reservedBytes"], json!(0));
-    assert!(
-        node.fake.lock().expect("the fake").unloads >= 1,
-        "the router is asked to unload it"
-    );
-}
-
-#[tokio::test]
-async fn an_unload_that_the_router_does_not_confirm_keeps_the_reservation() {
-    let node = node().await;
-    let a = Uuid::now_v7();
-    copy_in(node.root.path(), a);
-    assert_eq!(node.load(a, None, false).await, Ok(()));
-    node.fake.lock().expect("the fake").refuse_unloads = true;
-    let unload = Parameters::Unload {
-        server: node.server,
-        copy: a,
-    };
-    assert_eq!(
-        node.shared.run_with(&unload, &node.routers).await,
-        Err(Cause::StartFailed)
-    );
-    assert_eq!(node.report().await.0[0]["state"], json!("ready"));
-    node.fake.lock().expect("the fake").refuse_unloads = false;
-    assert_eq!(node.shared.run_with(&unload, &node.routers).await, Ok(()));
-    assert_eq!(node.report().await.0, Vec::<Value>::new());
 }
 
 #[tokio::test]

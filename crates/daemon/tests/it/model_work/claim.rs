@@ -200,7 +200,7 @@ async fn a_long_adopt_keeps_its_lease_with_a_report_at_each_interval() {
 }
 
 /// K11 Section 11.1: a keep is for a copy on the node, the node writes it to a private file, and a load needs a
-/// server of the node that is ready. A load on a real router is HT-NEW-modelloading.
+/// server of the node that is ready. A load on a real router is HT-218.
 #[tokio::test]
 async fn a_keep_is_written_for_a_copy_of_the_node_and_a_load_needs_a_ready_server() {
     use std::os::unix::fs::PermissionsExt as _;

@@ -1,13 +1,21 @@
 use std::time::Duration;
 
+use axum::{Extension, extract::ConnectInfo};
 use futures_util::{SinkExt as _, StreamExt as _};
 use guac_protocol::Instruction;
-use tokio::{net::TcpStream, time::timeout};
+use hyper::{body::Incoming, server::conn::http1, service::service_fn};
+use hyper_util::rt::TokioIo;
+use tokio::{
+    io::{AsyncRead, AsyncWrite, DuplexStream, duplex},
+    net::TcpStream,
+    time::timeout,
+};
 use tokio_tungstenite::{
-    MaybeTlsStream, WebSocketStream, connect_async,
+    MaybeTlsStream, WebSocketStream, client_async, connect_async,
     tungstenite::{
         Error, Message,
         client::IntoClientRequest as _,
+        handshake::client::{Request, Response},
         http::StatusCode,
         protocol::{
             CloseFrame,
@@ -18,6 +26,9 @@ use tokio_tungstenite::{
         },
     },
 };
+use tower::ServiceExt as _;
+
+use super::{super::super::route::router, bench::Bench};
 
 const WAIT: Duration = Duration::from_secs(5);
 
@@ -28,30 +39,25 @@ pub(super) enum Received {
 }
 
 /// `seen` keeps every text message, so a test can check what never reached the client.
-pub(super) struct Socket {
-    stream: WebSocketStream<MaybeTlsStream<TcpStream>>,
+pub(super) struct Socket<S = MaybeTlsStream<TcpStream>> {
+    stream: WebSocketStream<S>,
     pub(super) seen: Vec<String>,
 }
 
-pub(super) async fn open_with(url: &str, subprotocol: bool) -> Result<Socket, StatusCode> {
+fn tunnel_request(url: &str, subprotocol: bool) -> Request {
     let mut request = url.into_client_request().unwrap();
     if subprotocol {
         request
             .headers_mut()
             .insert("Sec-WebSocket-Protocol", "guacamole".parse().unwrap());
     }
+    request
+}
+
+pub(super) async fn open_with(url: &str, subprotocol: bool) -> Result<Socket, StatusCode> {
+    let request = tunnel_request(url, subprotocol);
     match timeout(WAIT, connect_async(request)).await.unwrap() {
-        Ok((stream, response)) => {
-            assert_eq!(
-                response.headers()["Sec-WebSocket-Protocol"],
-                "guacamole",
-                "the hub echoes the subprotocol"
-            );
-            Ok(Socket {
-                stream,
-                seen: Vec::new(),
-            })
-        }
+        Ok((stream, response)) => Ok(Socket::accepted(stream, &response)),
         Err(Error::Http(response)) => {
             assert!(
                 response.body().as_ref().is_none_or(Vec::is_empty),
@@ -63,11 +69,43 @@ pub(super) async fn open_with(url: &str, subprotocol: bool) -> Result<Socket, St
     }
 }
 
+/// The real HTTP upgrade on a fixed-size pipe, independent of kernel socket buffering.
+pub(super) async fn open_bounded(bench: &Bench) -> Socket<DuplexStream> {
+    let (client, server) = duplex(2_048);
+    let app = router(bench.route.clone()).layer(Extension(ConnectInfo(bench.served)));
+    let service = service_fn(move |request: hyper::Request<Incoming>| app.clone().oneshot(request));
+    tokio::spawn(async move {
+        http1::Builder::new()
+            .serve_connection(TokioIo::new(server), service)
+            .with_upgrades()
+            .await
+            .unwrap();
+    });
+    let request = tunnel_request(&bench.url, true);
+    let (stream, response) = timeout(WAIT, client_async(request, client))
+        .await
+        .expect("the bounded client receives its handshake")
+        .expect("the bounded tunnel opens");
+    Socket::accepted(stream, &response)
+}
+
 pub(super) async fn open(url: &str) -> Socket {
     open_with(url, true).await.expect("the tunnel opens")
 }
 
-impl Socket {
+impl<S: AsyncRead + AsyncWrite + Unpin> Socket<S> {
+    fn accepted(stream: WebSocketStream<S>, response: &Response) -> Self {
+        assert_eq!(
+            response.headers()["Sec-WebSocket-Protocol"],
+            "guacamole",
+            "the hub echoes the subprotocol"
+        );
+        Self {
+            stream,
+            seen: Vec::new(),
+        }
+    }
+
     pub(super) async fn next(&mut self) -> Received {
         loop {
             let message = timeout(WAIT, self.stream.next()).await.expect("a message");
