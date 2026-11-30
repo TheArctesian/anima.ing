@@ -1,6 +1,8 @@
 //! The model key through K1: the hub makes the value, the operator reads, rotates and revokes it
 //! (L1-9, model-request Section 3.1, R-NEW-modelkeyoverlap).
 
+mod ownership;
+
 use axum::{body::Body, http::Request};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};

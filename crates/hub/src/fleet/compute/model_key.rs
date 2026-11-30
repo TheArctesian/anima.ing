@@ -18,13 +18,10 @@ pub use value::{BYTES, format};
 use crate::fleet::{
     credentials::{
         Secret, Vault,
-        operational::{self, Metadata, NewKey, OperationalKey, VersionState},
+        operational::{self, Metadata, OperationalKey, VersionState},
     },
     events::Trail,
 };
-
-/// The name of the operational key.
-pub const NAME: &str = "model-key";
 
 /// What the hub tells about the key; never the value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,7 +64,7 @@ impl ModelKey {
 /// # Errors
 /// [`Error::Key`] when the read fails.
 pub async fn show(db: &PgPool, now: DateTime<Utc>) -> Result<Option<ModelKey>, Error> {
-    let key = operational::key(db, NAME, now).await?;
+    let key = operational::model_key(db, now).await?;
     Ok(key.as_ref().and_then(ModelKey::of))
 }
 
@@ -81,10 +78,10 @@ pub async fn reveal(
     vault: &Vault,
     trail: Trail<'_>,
 ) -> Result<Revealed, Error> {
-    let mut found = operational::active_value(conn, vault, NAME).await?;
+    let mut found = operational::active_model_key_value(conn, vault).await?;
     if found.is_none() {
         make(conn, vault, &trail).await?;
-        found = operational::active_value(conn, vault, NAME).await?;
+        found = operational::active_model_key_value(conn, vault).await?;
     }
     let opened = found.ok_or(operational::Error::NoActiveVersion)?;
     trail
@@ -118,7 +115,7 @@ pub async fn revoke(
     vault: &Vault,
     trail: Trail<'_>,
 ) -> Result<ModelKey, Error> {
-    match operational::revoke(conn, NAME, trail.clone()).await {
+    match operational::revoke_model_key(conn, trail.clone()).await {
         Ok(_) | Err(operational::Error::UnknownKey | operational::Error::NoActiveVersion) => {}
         Err(error) => return Err(error.into()),
     }
@@ -135,17 +132,15 @@ async fn make(
     vault: &Vault,
     trail: &Trail<'_>,
 ) -> Result<OperationalKey, Error> {
-    let asked = (NAME, value::fresh()?, false);
-    match operational::rotate(conn, vault, asked, trail.clone()).await {
+    match operational::rotate_model_key(conn, vault, value::fresh()?, trail.clone()).await {
         Ok(ending) => Ok(ending.key),
-        Err(operational::Error::UnknownKey) => {
-            let new = NewKey {
-                name: NAME.to_owned(),
-                metadata: metadata(),
-                value: value::fresh()?,
-            };
-            Ok(operational::create(conn, vault, new, trail.clone()).await?)
-        }
+        Err(operational::Error::UnknownKey) => Ok(operational::create_model_key(
+            conn,
+            vault,
+            (metadata(), value::fresh()?),
+            trail.clone(),
+        )
+        .await?),
         Err(error) => Err(error.into()),
     }
 }

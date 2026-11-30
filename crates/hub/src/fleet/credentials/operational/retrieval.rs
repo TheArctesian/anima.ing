@@ -54,12 +54,11 @@ pub async fn fetch(
 ///
 /// # Errors
 /// `Sealing` when the stored value does not open, `Database`.
-pub async fn active_value(
+pub(crate) async fn active_model_key_value(
     conn: &mut sqlx::PgConnection,
     vault: &Vault,
-    name: &str,
 ) -> Result<Option<Opened>, Error> {
-    let Some(found) = store::active_sealed(conn, name).await? else {
+    let Some(found) = store::active_model_key(conn).await? else {
         return Ok(None);
     };
     let value = sealing::open(vault, found.version, &found.sealed).map_err(Error::Sealing)?;
@@ -71,7 +70,7 @@ pub async fn active_value(
 }
 
 /// No `Debug`: it holds the value.
-pub struct Opened {
+pub(crate) struct Opened {
     pub key: OperationalKeyId,
     pub version: i32,
     pub value: super::Secret,

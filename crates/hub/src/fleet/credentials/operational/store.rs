@@ -1,5 +1,5 @@
 //! The only SQL for the operational key tables (CQ-032; K-E5 Section 2). The sealed column is
-//! written once and read only by [`fetchable`] and [`active_sealed`]; no other statement selects it (LOG-007).
+//! written once and read only by [`fetchable`] and [`active_model_key`] (LOG-007).
 
 pub(super) mod consumers;
 pub(super) mod reads;
@@ -8,10 +8,12 @@ use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::model::{Metadata, VersionState};
+use super::{
+    MODEL_KEY_NAME,
+    identity::model_id,
+    model::{Metadata, VersionState},
+};
 use crate::ids::{DeviceId, OperationalKeyId, OperationalKeyVersionId};
-
-const NAME_KEY: &str = "operational_keys_name_key";
 
 pub(super) type Made<'a> = (DateTime<Utc>, &'a str);
 
@@ -25,7 +27,7 @@ pub(super) async fn insert_key(
     let done = sqlx::query(
         "INSERT INTO credentials.operational_keys (id, name, provider, purpose, instructions, \
          provider_link, rotation_days, expires_at, created_at, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING",
     )
     .bind(id)
     .bind(name)
@@ -38,29 +40,17 @@ pub(super) async fn insert_key(
     .bind(at)
     .bind(by)
     .execute(conn)
-    .await;
-    match done {
-        Ok(_) => Ok(true),
-        Err(error) if is_constraint(&error, NAME_KEY) => Ok(false),
-        Err(error) => Err(error),
-    }
-}
-
-fn is_constraint(error: &sqlx::Error, name: &str) -> bool {
-    error
-        .as_database_error()
-        .and_then(|database| database.constraint())
-        == Some(name)
+    .await?;
+    Ok(done.rows_affected() == 1)
 }
 
 /// Locked until the transaction ends, so two changes of one key run one after the other.
 pub(super) async fn lock_key(
     conn: &mut PgConnection,
     name: &str,
-) -> Result<Option<OperationalKeyId>, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT id FROM credentials.operational_keys \
-         WHERE name = $1 AND removed_at IS NULL FOR UPDATE",
+) -> Result<Option<(OperationalKeyId, Option<DateTime<Utc>>)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, removed_at FROM credentials.operational_keys WHERE name = $1 FOR UPDATE",
     )
     .bind(name)
     .fetch_optional(conn)
@@ -201,12 +191,13 @@ pub(super) async fn fetchable(
          JOIN credentials.operational_key_versions v ON v.key_id = k.id AND v.state = 'active' \
          JOIN credentials.operational_key_consumers c ON c.key_id = k.id AND c.device_id = $1 \
          WHERE k.name = $2 AND k.removed_at IS NULL \
-         AND (k.expires_at IS NULL OR k.expires_at > $3) \
+         AND (k.expires_at IS NULL OR k.expires_at > $3) AND k.id <> $4 \
          FOR SHARE OF k, c",
     )
     .bind(device)
     .bind(name)
     .bind(now)
+    .bind(model_id())
     .fetch_optional(conn)
     .await?;
     Ok(row.map(|(key, version, number, sealed)| Fetchable {
@@ -217,17 +208,17 @@ pub(super) async fn fetchable(
     }))
 }
 
-/// The active version of the key `name` for the operator, with no consumer (the model key).
-pub(super) async fn active_sealed(
+/// The active version of the hub-managed model key, with no K-E5 consumer.
+pub(super) async fn active_model_key(
     conn: &mut PgConnection,
-    name: &str,
 ) -> Result<Option<Fetchable>, sqlx::Error> {
     let row: Option<(OperationalKeyId, OperationalKeyVersionId, i32, Vec<u8>)> = sqlx::query_as(
         "SELECT k.id, v.id, v.number, v.sealed FROM credentials.operational_keys k \
          JOIN credentials.operational_key_versions v ON v.key_id = k.id AND v.state = 'active' \
-         WHERE k.name = $1 AND k.removed_at IS NULL FOR SHARE OF k",
+         WHERE k.id = $1 AND k.name = $2 AND k.removed_at IS NULL FOR SHARE OF k",
     )
-    .bind(name)
+    .bind(model_id())
+    .bind(MODEL_KEY_NAME)
     .fetch_optional(conn)
     .await?;
     Ok(row.map(|(key, version, number, sealed)| Fetchable {

@@ -3,9 +3,11 @@
 
 use serde_json::json;
 
-use super::NAME;
 use crate::{
-    fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
+    fleet::{
+        credentials::operational::MODEL_KEY_NAME,
+        events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
+    },
     ids::OperationalKeyId,
 };
 
@@ -17,6 +19,6 @@ pub(super) fn revealed(key: OperationalKeyId, version: i32) -> TrailEntry {
         message: format!("The model key, version {version}, was revealed to the operator."),
         action: AuditAction::Reveal,
         target: AuditTarget::OperationalKey(key),
-        change: json!({ "name": NAME, "version": version }),
+        change: json!({ "name": MODEL_KEY_NAME, "version": version }),
     }
 }

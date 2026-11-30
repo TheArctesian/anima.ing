@@ -128,6 +128,10 @@ This file holds no secret, no token, no key and no example value of a secret.
   makes each value: 32 bytes from the random source of the system, written as `anima-mk-` and 43 characters of
   base64url with no padding. The operator never types a value. The hub makes the first value at the first request
   for the key.
+- **Reserved name.** Use `anima model key` to read or change the model key. The general K1 operational-key
+  queries show its metadata. The general changes and K8 daemon retrieval refuse the hub-managed key.
+  The general create refuses the name `model-key`. If an older hub has an ordinary key with that name,
+  it stays an ordinary key under K-E5. Model-key changes report the name conflict, including after removal.
 - **The operator reads it.** `Query.modelKey` gives the version, the time at which it was made and
   `previousEndsAt` (below), and no value. `Mutation.revealModelKey` gives the value, only to the sign-in of an operator
   (never to an API key or an AI agent), and writes one audit entry with no value. `anima model key show` prints it, so

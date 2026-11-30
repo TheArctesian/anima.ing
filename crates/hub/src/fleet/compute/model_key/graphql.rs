@@ -59,6 +59,10 @@ impl From<Revealed> for ModelKeyValueView {
 /// rest. No message holds a value.
 fn refused(error: Error) -> GraphQlError {
     match error {
+        Error::Key(operational::Error::ModelKeyNameTaken) => coded(
+            "An existing operational key uses the reserved model key name.",
+            ErrorCode::Conflict,
+        ),
         Error::Key(operational::Error::NameTaken) => coded(
             "The model key is being made by another request. Try again.",
             ErrorCode::Conflict,
