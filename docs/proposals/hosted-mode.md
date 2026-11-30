@@ -610,7 +610,7 @@ During a move:  Relay  "Moving to the Anima.ing relay"  3 of 4 devices told
 
 Not approved. No R-nnn. This section owns the Anima.ing-owned quantities of the meter (hosted relay and hosted compute) and the tension with the hosted first run (HMD-037). The Usage look, the styles, accessibility and the provider-card rules are owned by [agent-threads.md](../proposals/agent-threads.md) Section 4.20 (row 4.24).
 
-**What was read.** The vault brief `Product/Ideas/Game-Style Usage Meter.md` at anima-bis `d00cc79`. anima `origin/dev` `4ae44677e`. anima-cloud `main` `f24b4d2` (read only).
+**What was read.** The vault brief “Game-Style Usage Meter”. anima `origin/dev` `4ae44677e`. anima-cloud `main` `f24b4d2` (read only).
 
 #### Metering, checked at those commits
 
