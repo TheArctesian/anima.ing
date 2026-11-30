@@ -13,6 +13,7 @@ vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 const NOW = new Date('2026-11-23T12:00:00Z');
 let app: ReturnType<typeof mount> | undefined;
 beforeEach(() => {
+  vi.setSystemTime(NOW);
   installAnimations();
   Element.prototype.getAnimations = () => [];
   localStorage.clear();
@@ -27,6 +28,7 @@ afterEach(async () => {
   app = undefined;
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 async function settle(): Promise<void> { flushSync(); await tick(); await tick(); flushSync(); }
 function thread(id: string): Thread {
