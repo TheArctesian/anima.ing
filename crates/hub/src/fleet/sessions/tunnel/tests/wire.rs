@@ -21,7 +21,10 @@ use std::time::Duration;
 
 use guac_protocol::{Decoder, Instruction};
 use sqlx::PgPool;
-use tokio::time::timeout;
+use tokio::{
+    io::{AsyncRead, AsyncWrite},
+    time::timeout,
+};
 use uuid::Uuid;
 
 use crate::fleet::sessions::tests::fixture as records;
@@ -47,7 +50,7 @@ async fn heard(guacd: &mut FakeGuacd) -> Instruction {
         .expect("guacd's connection is open")
 }
 
-async fn opened(client: &mut Socket) {
+async fn opened<S: AsyncRead + AsyncWrite + Unpin>(client: &mut Socket<S>) {
     let open = decoded(&client.text().await);
     assert_eq!(open.opcode, "");
     assert_eq!(open.args.len(), 1);
