@@ -56,6 +56,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-149 | Reporting after an iPad update and the phone Code tab | A physical iPad with an existing device row, another client, and a phone with the updated app | Open |
 | HT-183 | Check the Overview and device tabs for the Hub and Pop!_OS (M2-7) | iPad with a current build, and a linked Linux device with several metric types | Open |
 | HT-148 | Phone Devices, offline notice and Integrations fit the screen (M2-5) | An iPhone with a current build and a test hub | Open |
+| HT-221 | Compact Devices readings and invite enrollment on phones (M2-6) | Physical iPhone and Android test devices, current client and test hub with the updated link | Open |
 | HT-146 | A process that an agent detached cannot answer an approval (R-315, THR-031) | A Mac with `claude` signed in, the daemon of the branch `threads/peer-ancestry` with a test state folder; later the installed application | Open |
 | HT-176 | On Linux the person starts a thread and answers a request through the installed daemon, and an agent still cannot (DEF-015, R-315) | The Linux computer `pop-os` with `claude` signed in, and a build of the branch `fix/peer-environ-userns` installed as the user unit | Open |
 | HT-074 | Windows desktop account, link and remote sessions (WIN1) | Windows 11 VM, Anima account and a hub | Open |
@@ -328,6 +329,13 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on an iPhone with a Dynamic Island. Check that the title and close button stay below the status bar.
 - Open a device with SSH and RDP off. Check that setup is inline and read the device metrics. In the list, check the OS and the readings that the hub sends.
 - Disconnect from the hub and check that all five tabs remain tappable. Reconnect and check that the GitHub description and buttons wrap in Settings.
+
+### HT-221: compact Devices readings and invite enrollment on phones (M2-6)
+
+- State: Open.
+- On a physical iPhone, scroll Devices and focus and dismiss Search. Check that the background continues behind the status bar and the navigation surface reaches the bottom. The tab icons must clear the home indicator.
+- Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
+- Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
 ### What a check on the hosted hub needs
 
