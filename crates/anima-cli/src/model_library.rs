@@ -49,6 +49,10 @@ pub enum ModelCommand {
     Pin(crate::model_copies::KeepArgs),
     /// Unpin a copy: its machine unloads it after its idle seconds with no use.
     Unpin(crate::model_copies::KeepArgs),
+    /// Validate a loaded copy: its machine sends a fixed request and the hub records the answer.
+    Validate(crate::model_copies::ValidateArgs),
+    /// List the combinations of a variant, a runtime and a machine, with their state.
+    Combinations(crate::model_copies::CombinationsArgs),
 }
 
 impl ModelCommand {
@@ -80,6 +84,8 @@ impl ModelCommand {
             Self::Use(args) => args.run(invocation).await,
             Self::Pin(args) => args.run(invocation, true).await,
             Self::Unpin(args) => args.run(invocation, false).await,
+            Self::Validate(args) => args.run(invocation).await,
+            Self::Combinations(args) => args.run(invocation).await,
             Self::List(_)
             | Self::Show(_)
             | Self::Add(_)

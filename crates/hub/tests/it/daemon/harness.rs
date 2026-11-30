@@ -65,6 +65,9 @@ pub fn app(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
     )
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,
+    ))
+    .layer(axum::Extension(
+        anima_hub::fleet::compute::copies::runtimes::note as anima_hub::work::jobs::ReportNote,
     ));
     let edge = access::Edge::new(pool.clone(), bus, clock.clone());
     router(schema, pool.clone(), clock)

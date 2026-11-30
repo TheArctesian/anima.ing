@@ -27,7 +27,7 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{DaemonToken, RefusalCode, WorkReport};
-use serde::de::DeserializeOwned;
+use serde::{Deserialize, de::DeserializeOwned};
 
 use self::secret_route::serve as secret;
 use self::workspace_secret::serve as workspace_credential;
@@ -150,9 +150,10 @@ async fn report(State(state): State<DaemonState>, request: Request) -> Response 
     let artifacts = request.extensions().get::<ArtifactStore>().cloned();
     #[cfg(not(unix))]
     let artifacts = None;
+    let note = request.extensions().get::<jobs::ReportNote>().copied();
     let limit = state.deadlines.answer;
     within(limit, async move {
-        served!(state, request, Route::WorkReport, reported, artifacts)
+        served!(state, request, Route::WorkReport, reported, artifacts, note)
     })
     .await
 }
@@ -222,7 +223,12 @@ async fn claimed(
 async fn reported(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, client, artifacts): (Turn<IpAddr>, ClientAddr, Option<ArtifactStore>),
+    (address, client, artifacts, note): (
+        Turn<IpAddr>,
+        ClientAddr,
+        Option<ArtifactStore>,
+        Option<jobs::ReportNote>,
+    ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
@@ -239,8 +245,8 @@ async fn reported(
         Ok(None) => {}
         Err(error) => return Ok(remote_threads::response(&error)),
     }
-    let report: WorkReport =
-        serde_json::from_value(asked.body).map_err(|_| refused(RefusalCode::Malformed))?;
+    let report =
+        WorkReport::deserialize(&asked.body).map_err(|_| refused(RefusalCode::Malformed))?;
     #[cfg(unix)]
     let retained = artifact_retained(artifacts.as_ref(), device, &report).await;
     #[cfg(not(unix))]
@@ -260,6 +266,11 @@ async fn reported(
     )
     .await
     .map_err(failed)?;
+    if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
+        note(&mut tx, device, &asked.body, now)
+            .await
+            .map_err(failed)?;
+    }
     tx.commit().await.map_err(|error| failed(error.into()))?;
     match answer {
         Reporting::Reported(answer) => Ok(refusals::json(StatusCode::OK, &answer)),

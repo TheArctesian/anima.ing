@@ -191,6 +191,15 @@ impl Servers {
         }
     }
 
+    /// The port of server `id` when its tree listens on that port and on loopback only (Section 9): the check of
+    /// the listener right before a probe sends the server key.
+    pub async fn owned_port(&mut self, id: Uuid) -> Option<u16> {
+        let (running, port) = self.map.get_mut(&id)?.running.as_mut()?;
+        let port = *port;
+        let (verdict, listens) = verdict_of(running, port).await;
+        (verdict == Verdict::Loopback && listens).then_some(port)
+    }
+
     pub async fn stop_all(&mut self) {
         let ids: Vec<Uuid> = self.map.keys().copied().collect();
         for id in ids {

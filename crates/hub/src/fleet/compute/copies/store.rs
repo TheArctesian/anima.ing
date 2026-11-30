@@ -1,4 +1,4 @@
-//! All SQL on `compute.copies`: I/O only. Writes take the caller's connection, so the copy and
+//! All SQL on `compute.copies`, `compute.validations` and `compute.server_runtimes`: I/O only. Writes take the caller's connection, so the copy and
 //! its job are written in one transaction.
 
 use chrono::{DateTime, Utc};
@@ -8,7 +8,7 @@ use uuid::Uuid;
 use super::super::library::Format;
 use super::{
     Error,
-    model::{Copy, Origin},
+    model::{Copy, Origin, RuntimeRelease, ServerRuntime, Validation},
 };
 use crate::ids::{CopyId, DeviceId, JobId};
 
@@ -160,5 +160,138 @@ pub(super) async fn forget(conn: &mut PgConnection, id: CopyId) -> Result<(), Er
         .bind(id)
         .execute(conn)
         .await?;
+    Ok(())
+}
+
+/// Replaces the servers of the machine by those of its last model report.
+pub(super) async fn set_runtimes(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    servers: &[ServerRuntime],
+    now: DateTime<Utc>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM compute.server_runtimes WHERE device_id = $1")
+        .bind(device)
+        .execute(&mut *conn)
+        .await?;
+    for entry in servers {
+        let release = &entry.release;
+        sqlx::query(
+            "INSERT INTO compute.server_runtimes \
+             (device_id, server_id, runtime, version, backend, read_at) VALUES ($1, $2, $3, $4, $5, $6)",
+        )
+        .bind(device)
+        .bind(entry.server)
+        .bind(&release.runtime)
+        .bind(&release.version)
+        .bind(&release.backend)
+        .bind(now)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+struct RuntimeRow {
+    device_id: DeviceId,
+    server_id: Uuid,
+    runtime: String,
+    version: Option<String>,
+    backend: Option<String>,
+}
+
+/// The runtime of each server of each machine, from the last model report of the machine.
+pub(super) async fn runtimes(
+    db: impl PgExecutor<'_>,
+) -> Result<Vec<(DeviceId, ServerRuntime)>, Error> {
+    let rows: Vec<RuntimeRow> = sqlx::query_as(
+        "SELECT device_id, server_id, runtime, version, backend FROM compute.server_runtimes",
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let release = RuntimeRelease {
+                runtime: row.runtime,
+                version: row.version,
+                backend: row.backend,
+            };
+            (
+                row.device_id,
+                ServerRuntime {
+                    server: row.server_id,
+                    release,
+                },
+            )
+        })
+        .collect())
+}
+
+#[derive(sqlx::FromRow)]
+struct ValidationRow {
+    copy_id: CopyId,
+    pull_job_id: JobId,
+    job_id: JobId,
+    server_id: Uuid,
+    runtime: Option<String>,
+    version: Option<String>,
+    backend: Option<String>,
+    asked_at: DateTime<Utc>,
+}
+
+impl From<ValidationRow> for Validation {
+    fn from(row: ValidationRow) -> Self {
+        let release = row.runtime.map(|runtime| RuntimeRelease {
+            runtime,
+            version: row.version,
+            backend: row.backend,
+        });
+        Self {
+            copy: row.copy_id,
+            pull_job: row.pull_job_id,
+            job: row.job_id,
+            server: row.server_id,
+            release,
+            asked_at: row.asked_at,
+        }
+    }
+}
+
+/// The last validation of each copy.
+pub(super) async fn validations(db: impl PgExecutor<'_>) -> Result<Vec<Validation>, Error> {
+    let rows: Vec<ValidationRow> = sqlx::query_as(
+        "SELECT copy_id, pull_job_id, job_id, server_id, runtime, version, backend, asked_at \
+         FROM compute.validations",
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(Validation::from).collect())
+}
+
+/// Writes the validation of its copy in place of the one before.
+pub(super) async fn set_validation(
+    conn: &mut PgConnection,
+    validation: &Validation,
+) -> Result<(), Error> {
+    let release = validation.release.as_ref();
+    sqlx::query(
+        "INSERT INTO compute.validations \
+         (copy_id, pull_job_id, job_id, server_id, runtime, version, backend, asked_at) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
+         ON CONFLICT (copy_id) DO UPDATE SET pull_job_id = $2, job_id = $3, server_id = $4, \
+         runtime = $5, version = $6, backend = $7, asked_at = $8",
+    )
+    .bind(validation.copy)
+    .bind(validation.pull_job)
+    .bind(validation.job)
+    .bind(validation.server)
+    .bind(release.map(|release| &release.runtime))
+    .bind(release.and_then(|release| release.version.as_ref()))
+    .bind(release.and_then(|release| release.backend.as_ref()))
+    .bind(validation.asked_at)
+    .execute(conn)
+    .await?;
     Ok(())
 }

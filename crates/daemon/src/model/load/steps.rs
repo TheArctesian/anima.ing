@@ -8,6 +8,7 @@ use daemon_core::model_work::memory::keep::{Keep, Kept, MAX_FILES, reservation};
 use daemon_core::model_work::memory::returns::Displaced;
 use daemon_core::model_work::memory::room::{Load, Room, room};
 use daemon_core::model_work::memory::{GpuShare, Held, Memory, OnServer, llama_parts};
+use daemon_core::model_work::names::Runtime;
 use daemon_core::model_work::router::{Entry, Status, model_files, preset};
 use daemon_core::model_work::settings::{self, ServerSettings};
 use uuid::Uuid;
@@ -181,6 +182,13 @@ impl Loads {
     /// The copy as it would hold memory on `server`.
     pub(super) fn on_node(&self, ask: &Ask<'_>, keep: Keep, now: u64) -> Result<OnNode, Cause> {
         let (model, projector) = self.files_of(ask.copy)?;
+        // The routers of this version are each `llama_server` (RTC-005).
+        let folder = self
+            .folders
+            .models
+            .join("copies")
+            .join(ask.copy.to_string());
+        super::files::check(&folder, Runtime::LlamaServer)?;
         let files_bytes = crate::model::pull::bytes_of(&self.folders.models, ask.copy);
         let reserved = reservation(files_bytes, ask.reserve_bytes, 0);
         // TODO(L1-5): the GPUs of the inventory; with none, a load is all on main memory.

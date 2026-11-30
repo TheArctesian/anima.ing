@@ -10,16 +10,20 @@ pub mod loads;
 mod model;
 mod order;
 mod rules;
+#[cfg(test)]
+mod runtime_tests;
+pub mod runtimes;
 mod store;
 #[cfg(test)]
 mod tests;
+pub mod validation;
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::StopReason;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-pub use model::{Copy, CopyState, Origin, Status};
+pub use model::{Copy, CopyState, Origin, RuntimeRelease, Status};
 pub use order::actor_of;
 
 use super::library::{self, PullSource};
@@ -47,6 +51,12 @@ pub enum Error {
     /// The machine does not have the copy now: it waits, downloads, failed or is removed.
     #[error("the machine does not have the copy")]
     NotOnMachine(CopyState),
+    /// Only a `downloaded` or `validated` copy can be validated (K11 Section 11).
+    #[error("the copy cannot be validated now")]
+    NotValidatable(CopyState),
+    /// No server of the machine holds the copy ready, by its last model report (K11 Section 11.1).
+    #[error("no server holds the copy ready")]
+    NotLoaded,
     #[error("the work route refused the job: {0}")]
     Jobs(#[from] jobs::Error),
     #[error("database error")]
@@ -82,9 +92,11 @@ async fn jobs_of(
 pub async fn list(db: &PgPool) -> Result<Vec<Listed>, Error> {
     let mut conn = db.acquire().await?;
     let copies = store::all(&mut *conn).await?;
+    let checks = validation::Checks::read(&mut conn).await?;
     let ids: Vec<_> = copies
         .iter()
         .flat_map(|copy| std::iter::once(copy.pull_job).chain(copy.delete_job))
+        .chain(checks.jobs())
         .collect();
     let found = jobs::jobs_of(&mut conn, &ids).await?;
     let pick = |id| found.iter().find(|job| Some(job.id) == id);
@@ -92,6 +104,7 @@ pub async fn list(db: &PgPool) -> Result<Vec<Listed>, Error> {
         .into_iter()
         .filter_map(|copy| {
             let status = rules::status(pick(Some(copy.pull_job)), pick(copy.delete_job))?;
+            let status = checks.applied(&copy, status, &found);
             Some(Listed { copy, status })
         })
         .collect())
@@ -275,11 +288,22 @@ pub async fn remove(
     }
 }
 
-/// The copy with its state now; `None` when its removal is done.
+/// The copy with its state now, with its validation; `None` when its removal is done.
 ///
 /// # Errors
 /// `Database` or `Unreadable` when a record cannot be read.
 pub async fn listed(conn: &mut PgConnection, copy: Copy) -> Result<Option<Listed>, Error> {
     let (pull, delete) = jobs_of(conn, &copy).await?;
-    Ok(rules::status(pull.as_ref(), delete.as_ref()).map(|status| Listed { copy, status }))
+    let Some(status) = rules::status(pull.as_ref(), delete.as_ref()) else {
+        return Ok(None);
+    };
+    let checks = validation::Checks::read(conn).await?;
+    let ids: Vec<_> = checks
+        .of(&copy)
+        .map(|validation| validation.job)
+        .into_iter()
+        .collect();
+    let measures = jobs::jobs_of(conn, &ids).await?;
+    let status = checks.applied(&copy, status, &measures);
+    Ok(Some(Listed { copy, status }))
 }

@@ -12,20 +12,20 @@ use crate::daemon::harness::PVE_01;
 
 const FOUND: &str = "{ foundModels { found tool name format fileCount sizeBytes usable
     place { kind id name } } }";
-const FIND: &str = "mutation($deviceId: ID!) { findModels(deviceId: $deviceId) }";
+pub(super) const FIND: &str = "mutation($deviceId: ID!) { findModels(deviceId: $deviceId) }";
 const USE: &str = "mutation($deviceId: ID!, $found: String!) {
     useFoundModel(deviceId: $deviceId, found: $found) { id address origin state } }";
 const REMOVE: &str = "mutation($id: ID!) { removeModelCopy(id: $id) { id state } }";
 
-fn key(letter: char) -> String {
+pub(super) fn key(letter: char) -> String {
     letter.to_string().repeat(64)
 }
 
-fn cleanup() -> Value {
+pub(super) fn cleanup() -> Value {
     json!({ "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" })
 }
 
-fn adopted(copy: &Value) -> Value {
+pub(super) fn adopted(copy: &Value) -> Value {
     json!({ "result": { "outcome": "succeeded", "cause": null, "seconds": 2, "cleanup": cleanup(),
         "model": { "copy": copy, "copyState": "downloaded", "bytes": 100, "files": 1, "origin": "found",
             "fileHashes": [{ "sizeBytes": 100, "sha256": key('d') }] } } })
@@ -33,7 +33,7 @@ fn adopted(copy: &Value) -> Value {
 
 /// The result of a `model_report` that lists a GGUF model of Ollama, a safetensors model of
 /// Hugging Face, and an entry with a key that is not 64 hexadecimal characters.
-fn state() -> Value {
+pub(super) fn state() -> Value {
     let entry = |found: &str, tool: &str, name: &str, format: &str, usable: bool| {
         json!({ "found": found, "tool": tool, "name": name, "format": format,
             "files": 1, "bytes": 100, "usable": usable })
@@ -53,13 +53,13 @@ fn state() -> Value {
         "model": { "at": "2026-11-23T10:00:00Z", "settings": {}, "found": found } } })
 }
 
-async fn use_found(work: &Work, found: &str) -> Value {
+pub(super) async fn use_found(work: &Work, found: &str) -> Value {
     let variables = json!({ "deviceId": PVE_01, "found": found });
     work.daemons.operate(USE, variables).await
 }
 
 /// Claims the next item, checks its type, and reports it done with `last`.
-async fn finish(work: &Work, token: &str, work_type: &str, last: &Value) -> Value {
+pub(super) async fn finish(work: &Work, token: &str, work_type: &str, last: &Value) -> Value {
     let (status, item) = work.claim(token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::OK, "{item}");
     assert_eq!(item["type"], work_type);

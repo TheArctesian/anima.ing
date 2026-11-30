@@ -5,6 +5,7 @@
 //! whose section did not change, unloads a copy whose section changed, and removes a copy whose section is gone;
 //! so the daemon writes the sections of one server in one fixed order and changes a section only by a load.
 
+pub mod probe;
 #[cfg(test)]
 mod tests;
 
