@@ -22,10 +22,11 @@
     machines: ReadonlyMap<string, string>;
     connection: Connection;
     embedded?: boolean;
+    onhistory?: () => void;
     respond?: Snippet<[PendingRequest]>;
   }
 
-  const { api, remote, scope, id, machines, connection, embedded = false, respond }: Props = $props();
+  const { api, remote, scope, id, machines, connection, embedded = false, respond, onhistory }: Props = $props();
   let read = $state(() => api.snapshot(id));
   let failure = $state('');
   let staleSummary = $state(false);
@@ -97,9 +98,12 @@
   });
 </script>
 
-<section aria-labelledby="mobile-thread-title">
-  {#if !embedded}<nav aria-label="Code thread">
-    <a href={resolve('/code')}><CodeIcon name="chevron-left" size="md" /> Threads</a>
+<section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
+
+  {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
+    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
+    {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
+    <a href={resolve('/code')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
     {#if conversation.messages.length > 0}
       <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label="Jump to latest message">
         <CodeIcon name="arrow-down" size="md" />
@@ -116,12 +120,15 @@
       <button type="button" onclick={() => { failure = ''; read = () => api.snapshot(id); }}>Try again</button>
     {/if}
   {:else}
-    <header>
+    <header class="conversation-heading">
       <h1 id="mobile-thread-title">{threadTitle(summary.title)}</h1>
-      <div class="context">
-        <span>{machines.get(summary.deviceId) ?? 'Connected computer'}{summary.repository ? ` · ${summary.repository}` : ''} · {displayProgram}</span>
+      <details class="context"><summary>
+        <span>{displayProgram}</span>
         <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
-      </div>
+        <CodeIcon name="chevron-down" />
+      </summary>
+        <span>{machines.get(summary.deviceId) ?? 'Connected computer'}{summary.repository ? ` · ${summary.repository}` : ''} · {displayProgram}</span>
+      </details>
     </header>
 
     {#if staleSummary}
@@ -155,34 +162,42 @@
         </section>
       {/if}
     {/snippet}
+
+    {#snippet transcript()}
+      <div class="transcript">
+      {#if conversation.messages.length === 0}
+        <EmptyState title="No shared messages" line="New messages appear here when the computer shares this thread’s transcript." />
+      {:else}
+        <ol aria-label="Recent messages">
+          {#each conversation.messages as message (message.sequence)}
+            <li class:prompt={message.role === 'you'}>
+              <h2>{message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}</h2>
+              <Markdown text={message.text} />
+            </li>
+          {/each}
+        </ol>
+        <div class="latest" bind:this={latest}></div>
+      {/if}
+      </div>
+    {/snippet}
     {#if remote && scope}
       {#key scope}
-        <ThreadControls api={remote} {scope} thread={id} {connection}>
+        <ThreadControls api={remote} {scope} thread={id} {connection} {transcript}>
           {@render attention()}
         </ThreadControls>
       {/key}
     {:else}
-      {@render attention()}
-    {/if}
-
-    {#if conversation.messages.length === 0}
-      <EmptyState title="No shared messages" line="New messages appear here when the computer shares this thread’s transcript." />
-    {:else}
-      <ol aria-label="Recent messages">
-        {#each conversation.messages as message (message.sequence)}
-          <li class:prompt={message.role === 'you'}>
-            <h2>{message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}</h2>
-            <Markdown text={message.text} />
-          </li>
-        {/each}
-      </ol>
-      <div class="latest" bind:this={latest}></div>
+      <div class="conversation-history">{@render transcript()}{@render attention()}</div>
     {/if}
   {/if}
 </section>
 
 <style>
-  nav, .context, .reconnect {
+  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--space-8)); }
+  .conversation.embedded { block-size: auto; }
+  .transcript { min-inline-size: 0; font-size: var(--text-lg); }
+
+  nav, .reconnect {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -190,7 +205,10 @@
     gap: var(--space-2) var(--space-3);
   }
 
-  nav { margin-block-end: var(--space-3); }
+  nav { flex-wrap: nowrap; margin-block-end: var(--space-3); }
+  nav.with-heading { position: absolute; inset-inline: 0; inset-block-start: 0; margin-block-end: 0; }
+  nav a, nav .icon-button { inline-size: var(--target-min-touch); border-radius: var(--radius-pill); background: var(--surface-raised); }
+  nav a[aria-label="New thread"] { margin-inline-start: auto; }
 
   nav a, button {
     display: inline-flex;
@@ -204,10 +222,12 @@
 
   button {
     padding-inline: var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border: 0;
+    border-radius: var(--space-6);
     background: var(--surface-base);
   }
+
+  .icon-button { padding: 0; min-inline-size: var(--target-min-touch); }
 
   .jump {
     min-inline-size: var(--target-min-touch);
@@ -216,12 +236,12 @@
 
   header {
     padding-block-end: var(--space-4);
-    border-block-end: var(--border-thin) solid var(--border-subtle);
+
   }
 
   h1 {
     margin: 0 0 var(--space-2);
-    font-size: var(--text-2xl);
+    font-size: var(--text-lg);
     line-height: var(--leading-tight);
     overflow-wrap: anywhere;
   }
@@ -235,8 +255,8 @@
   .pending {
     margin-block-start: var(--space-4);
     padding: var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border: 0;
+    border-radius: var(--space-6);
     background: var(--status-degraded-wash);
   }
 
@@ -271,24 +291,32 @@
 
   ol {
     display: grid;
-    gap: var(--space-4);
-    margin: var(--space-4) 0 0;
+    gap: var(--space-6);
+    margin: var(--space-6) 0;
     padding: 0;
     list-style: none;
   }
 
   li {
     min-inline-size: 0;
-    padding: var(--space-3);
-    border: var(--border-thin) solid transparent;
-    border-radius: var(--radius-md);
+    padding: var(--space-2) 0;
+    border: 0;
+    border-radius: var(--space-6);
     overflow-wrap: anywhere;
   }
 
-  .latest { scroll-margin-block-end: var(--phone-bar-block-size, var(--space-8)); }
+  .latest { scroll-margin-block-end: var(--space-3); }
 
   .prompt {
-    border-color: var(--border-subtle);
+    box-sizing: border-box;
+    justify-self: end;
+    max-inline-size: 90%;
+    padding: var(--space-3) var(--space-4);
     background: var(--surface-base);
   }
+  .context summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-block-size: var(--target-min-touch); font-size: var(--text-xs); cursor: pointer; }
+  .context > span { display: block; padding-block: var(--space-2); }
+  .conversation-heading { min-block-size: var(--target-min-touch); margin-inline: calc(var(--target-min-touch) + var(--space-2)) calc(var(--target-min-touch) * 2 + var(--space-5)); padding-block-end: var(--space-4); }
+  .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-end: 0; }
+  .embedded .conversation-heading { margin-inline: 0; }
 </style>

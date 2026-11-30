@@ -13,6 +13,7 @@ mod push;
 mod refusals;
 mod renewal;
 mod routes;
+mod screen_sharing;
 mod stale;
 mod store;
 #[cfg(test)]

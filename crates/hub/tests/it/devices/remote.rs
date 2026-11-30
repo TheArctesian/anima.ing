@@ -3,6 +3,7 @@
 mod passwords;
 mod read_back;
 mod relay;
+mod screen_sharing;
 mod session_controls;
 
 use anima_hub::{

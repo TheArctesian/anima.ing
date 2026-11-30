@@ -32,11 +32,11 @@ use crate::{
 };
 
 /// pve-01 of the devices fixture.
-fn pve() -> DeviceId {
+pub(in crate::fleet::metrics::ingest) fn pve() -> DeviceId {
     "0190a000-0000-7000-8002-000000000001".parse().unwrap()
 }
 
-async fn database_now(pool: &PgPool) -> DateTime<Utc> {
+pub(in crate::fleet::metrics::ingest) async fn database_now(pool: &PgPool) -> DateTime<Utc> {
     let now: DateTime<Utc> = sqlx::query_scalar("SELECT pg_catalog.now()")
         .fetch_one(pool)
         .await
@@ -44,7 +44,12 @@ async fn database_now(pool: &PgPool) -> DateTime<Utc> {
     now.duration_trunc(TimeDelta::seconds(1)).unwrap()
 }
 
-async fn push(pool: &PgPool, now: DateTime<Utc>, token: &DaemonToken, batch: &Value) -> StatusCode {
+pub(in crate::fleet::metrics::ingest) async fn push(
+    pool: &PgPool,
+    now: DateTime<Utc>,
+    token: &DaemonToken,
+    batch: &Value,
+) -> StatusCode {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(now));
     let router = daemon_router_within(pool.clone(), Bus::new(16), clock, Deadlines::HUB);
     let mut request = Request::post("/daemon/v1/push")
@@ -57,11 +62,20 @@ async fn push(pool: &PgPool, now: DateTime<Utc>, token: &DaemonToken, batch: &Va
     router.oneshot(request).await.unwrap().status()
 }
 
-async fn enrolled_pve(pool: &PgPool, now: DateTime<Utc>, seed: u8) -> DaemonToken {
+pub(in crate::fleet::metrics::ingest) async fn enrolled_pve(
+    pool: &PgPool,
+    now: DateTime<Utc>,
+    seed: u8,
+) -> DaemonToken {
     enrolled(pool, pve(), now, seed).await
 }
 
-async fn enrolled(pool: &PgPool, device: DeviceId, now: DateTime<Utc>, seed: u8) -> DaemonToken {
+pub(in crate::fleet::metrics::ingest) async fn enrolled(
+    pool: &PgPool,
+    device: DeviceId,
+    now: DateTime<Utc>,
+    seed: u8,
+) -> DaemonToken {
     let code = EnrolmentCode::from_random([seed; 16]);
     let presented = EnrolmentCode::parse(code.expose()).unwrap();
     let mut conn = pool.acquire().await.unwrap();

@@ -13,7 +13,7 @@ const K1: RemoteDeviceFields = {
     resizeMethod: 'DISPLAY_UPDATE', audioOut: true, microphone: false, sharedDrive: false, credentialStored: true,
     serverCertificate: null,
   },
-  vnc: { serverCertificate: null, enabled: true, port: 5900, username: null, credentialStored: true },
+  vnc: { serverCertificate: null, enabled: true, port: 5900, username: null, credentialStored: true, credentialSource: null },
   macAddress: null,
   metricsSource: 'NONE',
   transfer: { upload: true, download: true, copy: true, paste: true },

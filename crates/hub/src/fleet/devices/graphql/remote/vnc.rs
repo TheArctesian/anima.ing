@@ -9,6 +9,7 @@ use async_graphql::{
 use sqlx::PgPool;
 
 use super::{credential_stored, passwords_stored};
+use crate::fleet::devices::graphql::screen_sharing::{VncCredentialSource, VncCredentialSourceOf};
 use crate::{
     api_errors::{internal, schema_dependency},
     fleet::{
@@ -69,6 +70,14 @@ impl DeviceVnc {
     /// True when the hub holds a VNC password for this device. Passwords are never returned.
     async fn credential_stored(&self, ctx: &Context<'_>) -> Result<bool> {
         credential_stored::<VncCredentialStored>(ctx, self.device, self.credential_stored).await
+    }
+
+    /// Who set the stored VNC password; null when none is stored (LVS-005).
+    async fn credential_source(&self, ctx: &Context<'_>) -> Result<Option<VncCredentialSource>> {
+        schema_dependency::<DataLoader<VncCredentialSourceOf>>(ctx)?
+            .load_one(self.device)
+            .await
+            .map_err(internal)
     }
 }
 

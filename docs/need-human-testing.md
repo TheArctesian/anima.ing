@@ -82,6 +82,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-launcher | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-NEW-modelpull | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-NEW-modelloading | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
+| HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
 | HT-119 | The cgroup of each model server on `pop-os`: a child that leaves its session is seen and ended, and a start with no delegated cgroup fails | `pop-os` with a daemon of this build in a test folder, run by its systemd user unit, which has `Delegate=yes` (R-334) | Passed |
@@ -2520,6 +2522,23 @@ Anima ran on a Linux computer (R-192); the repository has no record of a start o
 7. Start the first job of an old run again ("Re-run all jobs" on a run before the newest release). Expected:
    the summary says "nothing: the version ... is not more than the published ...", and nothing is built.
 
+Additional acceptance for the existing R7 and U2 scope:
+
+8. Record the Linux launch result separately from the installed-update result.
+   Follow "Manual, two AppImages" in [releases.md](procedures/releases.md#proof-that-the-updater-picks-the-newer-build-and-refuses-a-bad-one)
+   using disposable test signing and feed configuration. Record both versions,
+   source commits, artifact links and hashes. Expected: A installs and restarts as B;
+   an invalid signature leaves A running. This does not authorize changing the public feed.
+   A launch pass meets the R-192 launch check; it does not close R7's update check.
+9. After an authorized release publishes, check U2 for each `linux-x86_64` and
+   `darwin-universal` target. Retrieve the versioned `release-record.json`, its
+   signature and its named program files from the release host. Record the version,
+   source commit, artifact URLs and hashes. Verify the record signature with the
+   shipped public updater key and compare every file's size and SHA-256 with the
+   record (ROL-002 to ROL-005). Expected: both targets have signed records and matching
+   files from the recorded release. Packaging alone is not publication, and this
+   check does not establish U6 fleet installation or rollback.
+
 This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
@@ -2869,34 +2888,42 @@ Result: Open.
 
 ### HT-046: the iOS application from the release workflow to TestFlight (R-203; task B8i)
 
-Built: on the branch `release/ios-job`. The release workflow has the jobs `ios` (build and sign), `ios-upload`
-(send to App Store Connect) and `ios-record`, behind the variables `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`.
-The steps of the operator are in [releases.md](procedures/releases.md), "The iOS application: TestFlight".
+Two release paths have separate acceptance. The earlier `release.yml` path (B8i)
+uses `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; the branch `testflight.yml`
+path (M5-8) uses `ANIMA_TESTFLIGHT_DEV` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
+environment. Follow the current configuration in [releases.md](procedures/releases.md)
+and [mobile-build.md](procedures/setup/mobile-build.md), not the former two-environment
+setup. The archive script exists. M5-8 records signed internal build 0.8.40
+(900.3.22), from `30cd86683`, processed and assigned to Anima Internal. That is
+workflow evidence, not a Passed device check or proof of external availability.
 
-The tests read the rules of the jobs: the switches, which job holds which key, the build number. No job ran. The
-archive script `apps/desktop/src-tauri/ios-archive.sh` (task M5-4 of the mobile plan) does not exist, so no test
-built or signed the application, and nothing was sent to App Store Connect.
+Legacy release-workflow acceptance (B8i, only when exercising that path):
 
-1. Do steps 1 to 3 of "The iOS application: TestFlight". Expected: two environments for `main`, each with its
-   three secrets.
-2. When the archive script is on `main`: set `ANIMA_IOS_BUILD` and start a trial. Expected: the job `ios` passes
-   and the artifact `ios` holds `Anima.ipa`; no upload job runs.
-3. Set `ANIMA_PUBLIC_TESTFLIGHT` and push a change of the application to `main`. Expected: `ios-upload` passes;
-   App Store Connect shows a build with the version of the commit and the build number of its count (0.8.15
-   gives 815); `ios-record` passes.
-4. Install the build from TestFlight on an iPhone. Expected: the application starts and shows the same version.
-5. Push a change of a document only. Expected: the summary of the run says "nothing: no change of ios after the
-   published <version>", and no iOS job runs.
+1. With its documented configuration, run an authorized trial. Expected: `ios`
+   produces a signed IPA, and the trial uploads nothing.
+2. On an authorized application release with its upload switch enabled, inspect
+   `ios-upload` and `ios-record`. Expected: App Store Connect has the exact source
+   version and build number. Install it from TestFlight and confirm both on the phone.
+3. For a later document-only release, check the recorded decision. Expected: no
+   unnecessary iOS build/upload. Do not push to `main` solely to perform this check
+   without release-owner authorization.
 
-For the branch TestFlight workflow (M5-8), push a change to `dev` and follow the run.
-Expected: the signed build clears export compliance and appears as Testing in Anima Internal
-without a declaration or an assignment in App Store Connect. Install that build on an iPhone
-or iPad and confirm its version and build number.
+Current branch TestFlight acceptance (M5-8):
 
-For the public beta, follow the first `main` TestFlight run with the public group configured.
-Expected: the workflow assigns the build to the group that owns the public invite URL.
-After Apple approves it, open the TestFlight link from Downloads on the Anima website
-and install the build on an iPhone or iPad.
+1. Follow an authorized `dev` run with `ANIMA_TESTFLIGHT_DEV` enabled. Expected:
+   signing and export compliance pass and the build is assigned to Anima Internal.
+   Record source SHA, workflow/artifact link, version and build number.
+2. Install that exact build on a real iPhone or iPad. Expected: it starts and shows
+   the recorded version/build. Record device and observed result; successful Apple
+   processing alone does not pass this step.
+3. Before external delivery, confirm the existing R-158 prerequisites (M3 link
+   acceptance HT-025 and M3-4 account sign-in acceptance) in the owning mobile plan.
+   Internal operator builds do not wait for external delivery acceptance.
+4. Follow an authorized `main` run with `ANIMA_TESTFLIGHT_MAIN` and the external
+   group configured. Expected: the build is assigned to that group. After Apple
+   approves external testing, open the website's TestFlight invitation and install
+   that exact version on a real phone. Record approval, invite availability and
+   installation separately. Internal-group assignment does not prove these results.
 
 Result: Open.
 
@@ -5687,6 +5714,8 @@ The app-to-CLI handoff is implemented on `cli/account-signin`, including startup
    Expected: signed in, the token kind "adopted from the app"; no `anima auth login` was needed.
 2a. On the hosted hub, run `anima context list`, then `anima device list` with no `--hub`.
    Expected: the context `app` is current and names `http://127.0.0.1:` and the port of the link; the list of devices shows. Signing in to the app again (a new claim) keeps `anima` signed in.
+2b. On a test Mac that is signed in to the app, quit Anima, turn off its network connection, and reopen Anima. Open Settings > App and tools, then restore the network connection.
+   Expected: the Command line tool row reports that sign-in is waiting or retrying, and then reports that the command line is signed in. If the row reports failure after the retries, select Retry sign-in when the hub is connected. Run `anima auth status` and start a fresh coding-agent session that lists Anima's tools. Both use the hub from step 2a without another sign-in.
 3. Look at the shell profile.
    Expected: one line, marked as Anima's; signing in again adds no second line.
 4. Start a Full access thread and have it run `anima device list` and add a private route.
@@ -5756,7 +5785,7 @@ real program started from the application.
 
 Result: Open.
 
-### HT-NEW-launcher: the model launcher where AppArmor restricts user namespaces
+### HT-213: the model launcher where AppArmor restricts user namespaces
 
 Built on the branch `compute/l1-6c` (task L1-6c; R-327, R-347; contract K11 Section 9.1): the program
 `anima-model-launcher` (`crates/model-launcher`), its profile, the checks of the daemon
@@ -5794,7 +5823,7 @@ workflow, the launcher in the release files, and the dialog of the desktop appli
    Expected: the profile is unloaded (not in `profiles` any more), and both files and the folder
    `/usr/local/libexec/anima` are gone.
 
-### HT-NEW-modelpull: a pull of a real copy, its progress, and its removal
+### HT-214: a pull of a real copy, its progress, and its removal
 
 Built on the branch `compute/l1-7` (task L1-7; PULL-001 to PULL-011; contract K11 Sections 3, 7 and 10): the copy record
 and `pullModel`, `removeModelCopy` and `modelCopies` in the hub (`crates/hub/src/fleet/compute/copies/`), `anima model
@@ -5826,7 +5855,7 @@ installed daemon of the operator; set `ANIMA_DAEMON_HOME` to a new test folder.
    Expected: each row says Removing, then goes; the folders of each copy in `copies/` and `partial/` are gone, and the
    download process has ended (`pgrep -f __model-pull` gives nothing).
 
-### HT-NEW-modelwiring: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
+### HT-215: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 
 Built on the branch `compute/l1-6d` (task L1-6d of compute-plan.md; USE-004, CAG-002, CAG-003; SF-259, SF-294, SF-317;
 K10 Sections 3 and 4): the switch at the machine (`crates/daemon/src/work/switch.rs`, the file `work-switch` in the
@@ -5862,7 +5891,7 @@ systemd, the real hub, or a wait of an hour.
 
 Result: Open.
 
-### HT-NEW-foundmodels: the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are
+### HT-212: the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are
 
 Built on the branch `compute/l1-22` (task L1-22; PULL-012, R-444; contract K11 Sections 2.3, 8 and 10.2): in the daemon
 the walk of the fixed folders and of `modelFolders` (`crates/daemon/src/model/found/`), the list `found` of
@@ -5872,10 +5901,10 @@ the walk of the fixed folders and of `modelFolders` (`crates/daemon/src/model/fo
 `anima_model_use`; and Found on the machines in Hosting > Models (`apps/client/src/lib/model-copies/FoundList.svelte`).
 The tests use made folders of each program in a temporary folder and a fake hub. They do not read the real folders of
 Ollama, LM Studio or Hugging Face, the system folder of Ollama, or a model of several gigabytes. The running daemon
-claims model work from task L1-6d (branch `compute/l1-6d`; HT-NEW-modelwiring), so steps 2 to 6 wait for that branch on
+claims model work from task L1-6d (branch `compute/l1-6d`; HT-215), so steps 2 to 6 wait for that branch on
 `pop-os`; no server starts with a copy before task L1-8, so step 5 also waits for L1-8. A probe of the library of the daemon on the real folders of `pop-os` (2026-11-23)
 did the walk and `copy_adopt` of steps 2 and 3 with no hub: see the row of L1-22. It found the models of the Hugging Face
-cache only after the corrections of R-NEW-privategroup (umask 002) and of the shared store of Unsloth Studio.
+cache only after the corrections of R-482 (umask 002) and of the shared store of Unsloth Studio.
 
 1. On `pop-os`, note the models that `ollama list`, LM Studio and `ls ~/.cache/huggingface/hub` show, and the modification
    time of each of their folders (`stat -c %y`).
@@ -6630,6 +6659,19 @@ For the same build-lifecycle check, interrupt a confirmed artifact release after
 
 State: Open.
 
+2026-11-28 installed-device investigation: a completed end returned `Stopped`, which the remote
+receipt adapter did not recognize. An acknowledgement arriving after its 20-second local timeout
+was also discarded. The repair records a fully completed stop and retains the acknowledgement wait
+until the runner-owned caller answers or closes. Regressions reproduced both defects before repair.
+An agent-run signed Mac candidate against the hosted test hub completed a fresh launch, first prompt,
+follow-up prompt and exact-process end with terminal receipts; replaying the follow-up ID did not
+repeat its effect. The earlier disposable enrollment retains uncertain receipts and is not evidence
+of successful recovery. A further live check observed `threads_off` while the local switch stayed on: concurrent ordinary
+hub requests returned `UNAVAILABLE`, so the 30-second target advertisement expired. The daemon now
+serializes ordinary requests for the same credential across clients, includes the queue in each
+request deadline, and leaves command polling independent. A real HTTP regression reproduced the
+503 collision before repair. Physical-phone retry, credential renewal and reboot checks remain open.
+
 Use a signed Developer ID build, a disposable Mac and a test hub. Start with a fresh enrollment. Permit a test project and enable remote starts on the Mac.
 
 1. Start a thread from the hub. Check that one provider starts and that it receives the first prompt once.
@@ -6649,3 +6691,68 @@ Enroll through a test hub over HTTPS and permit a disposable project.
 2. Restart the supervised daemon worker. Confirm the original holder and provider stay alive. Send a second prompt and check one effect.
 3. Renew the credential through the test hub. Confirm a new command reaches the original provider and returns one receipt.
 4. Stop the system unit. Confirm the daemon, holder and provider exit. Revoke the test enrollment and remove its authority.
+
+## HT-208 — Mobile Code conversation layout
+
+State: Open.
+
+M2-8 of the mobile plan changes the Code inbox, start form, conversation and offered controls. Synthetic tests cover request identity, access choices, draft retention and refusal to send without an offer. They do not prove the installed phone keyboard, safe areas or VoiceOver/TalkBack.
+
+1. On an iPhone and Android signed build, open Code, then History. Find a conversation by title, then clear the search. The list stays inside the phone safe areas. Close History and confirm that you can use the bottom navigation.
+2. Start a new thread in a disposable permitted project. Type a prompt, choose the computer/folder/program and explicitly choose access. Close and reopen the Project sheet. The prompt and choices stay intact. Start stays disabled until all required choices are present. When the start is confirmed, tap Open thread. The conversation opens with History closed.
+3. Open a shared conversation. Read the replies, expand the computer details and use the composer below the transcript. With large text and the keyboard open, controls remain reachable without horizontal scrolling.
+4. Disconnect the phone while drafting. The draft stays visible and sending is unavailable until the computer offers it again. A pending send offers recovery of the same action, not a second automatic send.
+5. Review a live approval and its details. Only offered answers are available. When the computer offers to end the session, open Session controls and confirm that it asks before ending the session. A desk thread with no remote offer stays read-only.
+
+This layout check does not replace HT-201 or the daemon delivery checks.
+
+## HT-209 — Linux screen sharing with no typed password
+
+State: Open.
+
+LVS-T5 of the [Linux screen sharing plan](plans/linux-screen-sharing-plan.md). Tests cover the password
+format, the `krfbrc` encoding, the K8 Section 11 wire and the reason codes. They do not prove a real krfb,
+the portal grant or the app on a real Linux desktop. Needs LVS-T1 to LVS-T4 on the test hub.
+
+1. On a Linux desktop with krfb and an enrolled daemon, give the device record a VNC user name and a wrong
+   password. Open VNC in the app. The app says "This VNC server does not use a user name. Clear the user
+   name, or use Turn on screen sharing again." Nothing else is typed in any step that follows.
+2. On a krfb older than 24.02 (`dpkg-query -W krfb`), first run `crates/daemon/krfb/build-restore-plugin.sh`
+   once and confirm that it prints the path of the installed `pw.so` (LVS-D1). Then use Turn on screen
+   sharing. Within one push interval the setup shows as done, the device record has no
+   VNC user name, and `~/.config/krfbrc` holds a new obscured password. Open VNC: the desktop shows and
+   takes keyboard and mouse input. If the portal asks once to share the screen, allow it and note that.
+3. Restart `krfb.service`, then log out and back in. Open VNC again. No portal dialog appears.
+4. Change the krfb password by hand. Open VNC. The app says "The computer refused the VNC password. Use
+   Turn on screen sharing again to make a new one." Use it once and confirm VNC opens. Then change the
+   password by hand again and wait 15 minutes without using the button: the daemon sets a new password by
+   itself (LVS-006) and VNC opens.
+5. Run `anima` setup of screen sharing for the device from the CLI and through MCP. Neither output, the
+   hub log nor the daemon journal contains the password.
+6. On a Linux device without krfb, Turn on screen sharing shows the one-sentence install hint.
+7. From a LAN address outside the VPN, try port 5900. It is refused.
+
+## HT-211 — A model request from the Mac to pop-os through the link (L1-12)
+
+State: Open.
+
+Task L1-12 of the [compute plan](plans/compute-plan.md); the record is
+[peer-path-spike.md](research/compute/peer-path-spike.md). The gates and the run on `pop-os` prove the path on one
+machine only. They do not prove a direct path between two machines (NAT traversal) or its delay. The probe uses
+new keys for each run and opens no port of the hub.
+
+1. On `pop-os` and on the Mac, in a checkout of the branch `compute/l1-12` (or of `dev` after its merge), run
+   `cd link && go build -o peer-probe ./cmd/peer-probe`. Each build ends with no output.
+2. On the Mac, with both machines on one home network, run `./peer-probe caller`. It prints a caller key and
+   waits.
+3. On `pop-os`, run `./peer-probe node -admit KEY`, with the caller key of step 2 in place of `KEY`. It prints
+   "node address" and the address in one line, and waits.
+4. Paste that address into the Mac terminal and press Enter. The Mac prints the lines `cold`, `path`, `kept
+   stream`, `new stream each` and `bulk` within one minute. Expected: `path: direct` in the last `path` line.
+   Copy the output.
+5. Stop both with Ctrl-C. Do steps 2 to 4 again with `TS_DEBUG_ALWAYS_USE_DERP=true` before each command.
+   Expected: `path: relayed`.
+6. Put the Mac on a different network (for example a phone hotspot) and do steps 2 to 4 again. Note whether the
+   last `path` line says `direct` or `relayed`.
+7. Give the outputs of steps 4 to 6 to the session that owns L1-12. It writes them in Section 3 of the record
+   and gives the go or the no-go of the plan.

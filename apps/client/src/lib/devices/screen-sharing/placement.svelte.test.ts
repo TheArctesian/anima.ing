@@ -30,7 +30,7 @@ it('R-079: the panel is placed again when its text changes, so a long failure st
   calls.test.mockResolvedValue(answer(false));
   app = mount(ScreenSharingButton, {
     target: document.body,
-    props: { device: { id: 'd', name: 'Nas', host: '100.64.0.9', os: 'LINUX', vnc: { enabled: false } }, calls, onReady: vi.fn() },
+    props: { device: { id: 'd', name: 'Nas', host: '100.64.0.9', os: 'LINUX', metricsSource: 'SSH', vnc: { enabled: false } }, calls, onReady: vi.fn() },
   });
   flushSync();
   document.querySelector('button')?.click();

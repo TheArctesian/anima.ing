@@ -24,10 +24,15 @@ if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,
 
 writeFileSync(join(folder,'index.html'),readFileSync(join(folder,'index.html'),'utf8').replace('qrc:///qtwebchannel/qwebchannel.js','fixture.js'));
 const profile=mkdtempSync(join(tmpdir(),'anima-chromium-'));
-const child=Bun.spawn([process.env.ANIMA_TEST_CHROMIUM||'chromium','--headless','--disable-background-networking','--disable-component-update','--disable-sync','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--remote-allow-origins=*','--user-data-dir='+profile,'file://'+join(folder,'index.html')],{stdout:'ignore',stderr:'ignore'});
+const child=Bun.spawn([process.env.ANIMA_TEST_CHROMIUM||'chromium','--headless','--disable-background-networking','--disable-component-update','--disable-sync','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--remote-allow-origins=*','--user-data-dir='+profile,'file://'+join(folder,'index.html')],{stdout:Bun.file(join(out,'chromium-stdout.log')),stderr:Bun.file(join(out,'chromium-stderr.log'))});
 try{
- for(let i=0;i<100&&!existsSync(join(profile,'DevToolsActivePort'));i++)await Bun.sleep(50);
- const port=readFileSync(join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];
+ const portFile=join(profile,'DevToolsActivePort'),deadline=performance.now()+30_000;
+ while(!existsSync(portFile)&&child.exitCode===null&&performance.now()<deadline)await Bun.sleep(50);
+ if(!existsSync(portFile)){
+  const reason=child.exitCode===null?'startup exceeded 30 seconds':`exited with code ${child.exitCode}`;
+  throw Error(`Chromium ${reason} before exposing DevTools. See chromium-stdout.log and chromium-stderr.log in ${out}`);
+ }
+ const port=readFileSync(portFile,'utf8').split('\n')[0];
  let target;
  for(let i=0;i<100&&!target;i++){
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();

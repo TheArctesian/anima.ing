@@ -11,7 +11,7 @@ import type { SettingsSection } from '../tabs/tabs';
 /** What the detail bar reads from a device (DEV-020, D16). */
 export type HeaderDevice = Pick<
   DeviceDetail,
-  'id' | 'name' | 'status' | 'host' | 'ip' | 'os' | 'distribution' | 'accessWarnings' | 'webInterfaces'
+  'id' | 'name' | 'status' | 'host' | 'ip' | 'os' | 'distribution' | 'metricsSource' | 'accessWarnings' | 'webInterfaces'
 > &
   Partial<Pick<DeviceDetail, 'kind'>> & {
   readonly ssh: Pick<DeviceDetail['ssh'], 'enabled' | 'hostKey'>;

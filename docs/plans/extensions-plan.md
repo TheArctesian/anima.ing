@@ -637,6 +637,7 @@ This is not a password manager for websites. Use a dedicated password manager fo
 - **SCR-010.** When a project has a secret with the same name as a global secret, the project secret must be used for that project. `anima run` and the model gateway (MGW-004) obey this rule.
 - **SCR-011.** Each secret must have a secret handle of the form in the table above. A secret handle contains no value. The hub can show a secret handle in a list, in a log and in an MCP tool result.
 - **SCR-012.** `anima run` must replace each secret handle in the environment of the command with its value. It must not replace a secret handle in an argument, because other processes can read the arguments.
+- **SCR-012:** A note from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); the requirement does not change. Two details belong in `anima run` before it ships: a mask of each secret value in the output of the command, also when a value is split across two chunks (Termix-SSH/CLI@3d966b8 `src/commands/inject.ts:1-80`; Apache-2.0, port), and a list of names that a secret must not set, for example `LD_PRELOAD` and `NODE_OPTIONS` (openrmm-project/openrmm@daf2740 `docs/25-script-variables.md:47-62`; AGPL-3.0-only, idea).
 - **SCR-013.** `anima secrets read <secret handle>` must write the value alone on standard output as one line (CMD-020), so that the operator can pipe it. When standard output is a terminal, the command must refuse and must name the `--reveal` flag. With `--reveal`, it writes the value to the terminal.
 - **SCR-014.** When the operator changes a value, the next run, the next piped read and the next model gateway request must use the new value. No restart is necessary. Thus the operator rotates a key in one place.
 - **SCR-015.** The MCP tools of Secrets must return names, scopes, rotation status and secret handles only. No tool takes a value and no tool returns one (MCP-004). Thus an AI agent can put a secret handle in a command, and it does not see the value.
@@ -901,6 +902,8 @@ collector exist. Counts have no text, so they are Class C and need no vault.
   with its device. The page groups the devices that send the same account
   key under that account, with one shared bar for each limit window, and still shows the share of each device. A
   limit that no source gives stays empty.
+  Pointer (2026-11-29): the caution symbol on the Usage account cards, and the settings row for `sendAccounts`, are THR-225 and THR-228 of [agent-threads.md](../proposals/agent-threads.md) Section 4.19 (proposed, not approved). AIS-022 itself is unchanged.
+
 - **AIS-023.** The exclusions of AIS-008 apply to the counts. When the collector reads the same
   session (AIS-001), the hub must keep one session, not two.
 
@@ -1168,6 +1171,8 @@ This section is a proposal and is in its own document: [bots.md](../proposals/bo
 - **OBS-014.** The hub renders the page from a snapshot that the status domain writes at each state change and at least each minute. The public path reads only the snapshot, never the checks or the database.
 - **OBS-015.** Incidents. The operator writes an incident with a title, the components it affects, a state (Investigating, Identified, Monitoring, Resolved) and dated updates. When a component goes Down, the client can offer a draft. The hub never publishes an incident that the operator did not write or confirm. The page keeps 90 days of incidents.
 - **OBS-016.** Each change of a page, of an incident and of the public path is in the audit log (LOG-012 to LOG-020) with the actor kind.
+
+Sources for task OB1 (monitoring sweep of 2026-11-28, vault note "Ideas from Monitoring"; no requirement changes). Uptime Kuma (MIT), Gatus (Apache-2.0), Kener (MIT), Peekaping (MIT) and OpenStatus (AGPL-3.0 with no "or later" grant, idea only) have status pages, and the same five have badges. Details that OB1 can read before it writes the requirements again: upcoming maintenance shown before it starts (Uptime Kuma), an RSS feed (Uptime Kuma, Kener), display flags of each component that also filter its history (Gatus), a time zone for each page (Checkmate), and the order of the states in one day bar (Kener). The sweep refused third-party fonts, captchas and analytics on a page, as OBS-013 does.
 
 #### 4.17.3 Error tracking (XP-18)
 

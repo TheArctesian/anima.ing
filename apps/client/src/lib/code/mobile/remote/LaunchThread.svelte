@@ -9,6 +9,9 @@
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
   import { commandMessage, commandWaiting, confirmedThread, launchAcknowledgement, launchMessage, launchWaiting, remoteError } from './status';
+  import Modal from '$lib/forms/modal/Modal.svelte';
+  import PromptComposer from './PromptComposer.svelte';
+  import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import './controls.css';
 
   interface Props {
@@ -16,10 +19,10 @@
     scope: RecoveryScope;
     machines: ReadonlyMap<string, string>;
     connection: Connection;
-    close: () => void;
+    onhistory: () => void;
   }
 
-  const { api, scope, machines, connection, close }: Props = $props();
+  const { api, scope, machines, connection, onhistory }: Props = $props();
   const launch = untrack(() => followReceipt(
     (id) => api.launch(id),
     { waiting: launchWaiting, acknowledge: launchAcknowledgement },
@@ -29,9 +32,11 @@
   let selected = $state.raw<StartTarget | null>(null);
   let access = $state<Mode | ''>('');
   let prompt = $state('');
+  const accessLabel = $derived(access === 'ask' ? 'Supervised' : access === 'accept_edits' ? 'Accept edits' : access === 'plan' ? 'Plan' : access === 'full_access' ? 'Full access' : 'Choose access');
   let fetching = $state(false);
   let failure = $state('');
   let loaded = $state(false);
+  let choosing = $state(false);
   let first = $state.raw<CommandReceipt | null>(null);
   const thread = $derived(launch.receipt === null ? null : confirmedThread(launch.receipt));
   const locked = $derived(launch.blocked);
@@ -120,21 +125,41 @@
   });
 </script>
 
-<section class="remote-control" aria-labelledby="remote-launch-title">
-  <div class="remote-actions">
-    <h2 id="remote-launch-title">New thread</h2>
-    <FormButton size="lg" tone="ghost" onclick={close}>Close</FormButton>
-  </div>
+<section class="new-conversation" aria-labelledby="remote-launch-title">
+  <header class="chat-header">
+    <button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
+    <h1 id="remote-launch-title">Anima <span>Code</span></h1>
+    <button type="button" class="icon-button" aria-label="New thread" disabled={locked || launch.pending} onclick={differentThread}><CodeIcon name="square-pen" size="lg" /></button>
+  </header>
 
   {#if thread !== null}
     <p role="status">Thread started on the computer.</p>
     {#if first !== null}<p role="status">First prompt · {commandMessage(first)}</p>{/if}
-    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); close(); }}>Open thread</a>
+    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); }}>Open thread</a>
   {:else if launch.completed && launch.receipt !== null}
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>
   {:else}
-    <form onsubmit={start}>
+    <div class="welcome">
+      <h2>What can I help with?</h2>
+    </div>
+    <div class="project-context">
+      <button class="project-chip" type="button" aria-label="Project and access" onclick={() => { choosing = true; }}>
+        <CodeIcon name="monitor" size="md" /><span>{selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer'}</span>
+      </button>
+      <button class="project-chip" type="button" aria-label="Choose project" onclick={() => { choosing = true; }}>
+        <CodeIcon name="folder" size="md" /><span>{selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
+      </button>
+    </div>
+    <PromptComposer expanded placeholder="Describe a task or ask a question" bind:value={prompt} label="First prompt" action={launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
+      <button class="agent-chip" type="button" aria-label="Choose agent and access" onclick={() => { choosing = true; }}>
+        {selected === null ? 'Choose agent' : programName(selected.program)}<CodeIcon name="chevron-down" />
+      </button>
+      {#if access !== ''}<span class="access-label">{accessLabel}</span>{/if}
+    </PromptComposer>
+    <Modal open={choosing} title="Project & agent" onClose={() => { choosing = false; }} dismissible solid>
+      <div class="remote-control code-project setup-fields">
+
       <label>
         Computer, project folder and program
         <select bind:value={selected} disabled={locked || fetching || targets.length === 0} onchange={() => {
@@ -159,12 +184,12 @@
       {#if access === 'full_access'}
         <p class="remote-note">The agent can run commands without asking. Anima does not stop what it does with the computer’s tools.</p>
       {/if}
-      <label>First prompt <textarea rows="3" bind:value={prompt} disabled={locked}></textarea></label>
       <div class="remote-actions">
-        <FormButton size="lg" type="submit" tone="primary" disabled={!ready}>{launch.canReenter ? 'Resubmit start' : 'Start thread'}</FormButton>
+        <FormButton size="lg" disabled={selected === null || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>
         <FormButton size="lg" tone="ghost" disabled={locked || fetching} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
-    </form>
+      </div>
+    </Modal>
 
     {#if failure !== ''}
       <p role="status">{failure}</p>
@@ -197,3 +222,20 @@
     {/if}
   {/if}
 </section>
+
+<style>
+  .new-conversation { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; min-block-size: calc(100dvh - var(--phone-bar-block-size, 0px) - var(--safe-block-start, 0px) - var(--space-8)); }
+  .chat-header { display: flex; align-items: center; gap: var(--space-3); }
+  h1 { margin: 0 auto 0 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  h1 span { color: var(--text-secondary); font-weight: var(--weight-regular); }
+  .icon-button { display: grid; place-items: center; min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); border: 0; border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text); cursor: pointer; }
+  .welcome { display: grid; place-items: center; flex: 1; min-block-size: calc(var(--space-16) * 4); text-align: center; }
+  .welcome h2 { margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-medium); }
+  .project-chip { max-inline-size: 60%; padding-inline: var(--space-3); display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); border: 0; border-radius: var(--radius-pill); color: var(--text); background: var(--surface-raised); font: inherit; cursor: pointer; }
+  .project-context { display: flex; gap: var(--space-2); }
+  .project-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-base); color: var(--text); font: inherit; }
+  .access-label { display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
+  .setup-fields { margin: 0; padding: 0; border: 0; background: transparent; }
+  .new-conversation > p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+</style>

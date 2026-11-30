@@ -584,6 +584,7 @@ The body of every refusal is `{ "error": "<CODE>" }` and nothing else. It never 
 | 401 | `TOKEN_REFUSED` | The token is missing, malformed, unknown, expired or revoked, or the device's metrics source is no longer `daemon` (CR-18) | Stops pushing; keeps sampling and buffering; logs once; tries again every 10 minutes and after the token store changes |
 | 401 | `ENROLMENT_REFUSED` | Section 3 | `anima-daemon enrol` exits 1 with a fixed sentence |
 | 403 | `WRONG_DEVICE` | `device` is not the token's device | As `TOKEN_REFUSED` |
+| 409 | `STALE` | A screen-sharing report (Section 11) names a request that is not the device's open one, or has `request: null` without `set` | Drops that report |
 | 413 | `TOO_LARGE` | The body exceeds its limit | Drops that batch; sends smaller batches |
 | 404 | `NO_KEY` | A fetch (Section 9) names a key that does not exist, has no active version, or is not granted to the token's device: one answer for the three | Drops that fetch; asks again at the next answer that names the key |
 | 422 | `OUT_OF_RANGE` | A point's `at` is more than 1 hour before or more than 60 seconds after the hub's clock | Drops that batch |
@@ -1080,3 +1081,10 @@ SDKs. New-query null has the same output. Regression tests must cover exact unsu
 field fallback, new-hub populated/null snapshots, unchanged filters, and no fallback for
 auth, transport, unrelated or mixed failures. No upgrade requirement or broad retry is
 introduced.
+
+## 11. Screen sharing on Linux (LVS, R-475)
+
+Accepted by R-475 (operator, 2026-11-28; CON-001). The text of this section is Section "Interfaces",
+"K8 Section 11", of [linux-screen-sharing-plan.md](../docs/plans/linux-screen-sharing-plan.md), which owns
+LVS-001 to LVS-010. In short: the `screenSharing` member of `Accepted` asks the daemon to set up krfb, and
+`POST /daemon/v1/screen-sharing/vnc` gives the hub the outcome and, with `set`, the VNC password.

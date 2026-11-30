@@ -21,6 +21,7 @@ mod managed_code;
 pub mod peer;
 #[cfg(unix)]
 pub mod remote_code;
+mod turns;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
@@ -34,7 +35,7 @@ use std::time::Duration;
 use bytes::Bytes;
 use daemon_core::wire::{
     Batch, DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, FetchedKey, KeyFetch, PushAccepted,
-    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt,
+    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt, VncReport,
 };
 use reqwest::{Client, Url, redirect};
 use zeroize::Zeroizing;
@@ -82,6 +83,7 @@ struct Call<'a> {
 pub struct HubClient {
     http: Client,
     base: Url,
+    timeout: Duration,
     local: Option<Local>,
 }
 
@@ -109,6 +111,7 @@ impl HubClient {
         Ok(Self {
             http,
             base,
+            timeout: limit,
             local: None,
         })
     }
@@ -229,6 +232,18 @@ impl HubClient {
         self.post(call, |_, body| read_json(body)).await
     }
 
+    /// `POST /daemon/v1/screen-sharing/vnc` (K8 Section 11): `204` when the hub took the report.
+    pub async fn report_vnc(&self, token: &DaemonToken, report: &VncReport) -> Answer<()> {
+        let call = Call {
+            route: "daemon/v1/screen-sharing/vnc",
+            bearer: Some(token),
+            body: json(report),
+            response_limit: body::LIMIT,
+            ok: &[204],
+        };
+        self.post(call, |_, _| Some(())).await
+    }
+
     /// `POST /daemon/v1/renew` with the current token (K8 Section 5).
     pub async fn renew(&self, token: &DaemonToken) -> Answer<Renewed> {
         let call = Call {
@@ -246,11 +261,20 @@ impl HubClient {
         call: Call<'_>,
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
-        if let Some(local) = &self.local {
-            return local.post(call, read_ok).await;
-        }
-        let limit = call.response_limit + 1;
-        self.post_http(call, limit, read_ok).await
+        let exchange = async {
+            let _turn = match turns::for_call(&call) {
+                Some(turn) => Some(turn.lock_owned().await),
+                None => None,
+            };
+            if let Some(local) = &self.local {
+                return local.post(call, read_ok).await;
+            }
+            let limit = call.response_limit + 1;
+            self.post_http(call, limit, read_ok).await
+        };
+        tokio::time::timeout(self.timeout, exchange)
+            .await
+            .unwrap_or(Answer::Failed(Cause::Timeout))
     }
 
     async fn post_http<T>(
