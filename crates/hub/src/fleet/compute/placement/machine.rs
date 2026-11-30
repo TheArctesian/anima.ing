@@ -93,9 +93,18 @@ pub fn estimate(
         .filter(|_| gpu != BackendName::Metal);
     match (on_gpu.verdict, dedicated) {
         (FitVerdict::Fits { .. }, _) | (_, None) => Ok(on_gpu),
-        (_, Some(video)) => {
-            let both = video.saturating_add(hardware.system_memory_bytes);
-            Ok(answer(request(gpu, both), gpu, Placement::Partial)?)
+        (_, Some(_)) => {
+            let system = share_of(hardware.system_memory_bytes, machine.memory_share);
+            // System memory can hold weights. The KV cache and overhead must stay in video memory.
+            let offloadable_weights = system.min(on_gpu.request.weight_bytes);
+            let partial = FitRequest {
+                usable_bytes: on_gpu
+                    .request
+                    .usable_bytes
+                    .saturating_add(offloadable_weights),
+                ..on_gpu.request
+            };
+            Ok(answer(partial, gpu, Placement::Partial)?)
         }
     }
 }
