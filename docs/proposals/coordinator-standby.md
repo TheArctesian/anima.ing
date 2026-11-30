@@ -9,7 +9,7 @@ evidence: Direction decided (OD-W9). R-161 (operator, 2026-11-18: "B: park both"
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
 From: the planning session of 2026-11-12.
-Version: 2. Date: 2026-11-28. Version 2 adds FND-013 to FND-016 and OD-FND-5 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved and are not parked by R-161 until the operator decides OD-FND-5.
+Version: 2. Date: 2026-11-28. Version 2 adds FND-013 to FND-016 and OD-FND-5 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved and are not parked by R-161 until the operator decides OD-FND-5.
 Status: the header of this document holds the state (PLN-020). History: a proposal for a ruling. The operator decided its direction on 2026-11-12 (OD-W9, see
 "Decision"). The requirements below are not yet approved one by one.
 Parked (R-161, operator, 2026-11-18: "B: park both"): FND-001 to FND-005 and FND-008 to FND-012 are parked until after the hosted launch. FND-006 (R-141, task F1) and FND-007 are not part of the parking. The header keeps the state "Direction decided", because tasks F1 and F2 are not parked.

@@ -10,7 +10,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: the planning session of 2026-11-12. The operator agreed the form in a side chat: a job is
 a container image, models run on the machine directly, jobs call the model service.
-Version: 6. Date: 2026-11-28. Version 6 adds JOB-028 to JOB-034 and OD-JOB1 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved. Version 5 (2026-11-23).
+Version: 6. Date: 2026-11-28. Version 6 adds JOB-028 to JOB-034 and OD-JOB1 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved. Version 5 (2026-11-23).
 Status: the header of this document holds the state (PLN-020). History: Draft. The operator decided OD-W10 on 2026-11-12 (see "Decision").
 The routing requirements ROU-001 to ROU-016 are approved (R-440, task RT1). The USE and JOB requirements are not yet approved one by one. This ruling does not lift RT7. The decision of OD-W10 changes R-115. Version 2 adds
 JOB-011, a proposal that follows OD-W13. Version 3 adds
@@ -101,7 +101,7 @@ The tasks for the work route are W1 to W6 in "Tasks" of
 
 ### Rules from the all-in-one sweep (2026-11-28; not approved)
 
-From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Ten of the twenty tools run work on many machines. These rules are cheaper to write before the first job type ships. Each is Not approved (OD-JOB1).
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`). Ten of the twenty tools run work on many machines. These rules are cheaper to write before the first job type ships. Each is Not approved (OD-JOB1).
 
 - **JOB-028.** A run that did nothing (no target matched, an empty list of machines, no step ran)
   must end as "Did nothing", never as a success. Source: semaphoreui/semaphore@fd6562b
