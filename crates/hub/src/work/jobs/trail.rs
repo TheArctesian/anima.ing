@@ -4,13 +4,16 @@
 use std::net::{IpAddr, Ipv4Addr};
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::StopReason;
+use daemon_core::{
+    model_work::names::{Actor, Word},
+    wire::StopReason,
+};
 use serde_json::json;
 use sqlx::PgConnection;
 
 use super::{
     Asker, Error,
-    model::Job,
+    model::{Job, Target},
     reasons::{self, Decision},
 };
 use crate::{
@@ -46,13 +49,30 @@ async fn audit(
 
 fn described(job: &Job) -> serde_json::Value {
     let asked = &job.asked;
-    json!({
+    if asked.kind == daemon_core::wire::WorkKind::Host {
+        return json!({
+            "type": asked.work_type, "kind": asked.kind,
+            "device": asked.machine, "container": asked.parameters["container"],
+            "action": asked.parameters["action"],
+            "application": asked.parameters["application"],
+        });
+    }
+    let mut change = json!({
         "type": asked.work_type,
         "kind": asked.kind,
         "project": asked.project,
-        "repository": format!("{}/{}", asked.repository.owner, asked.repository.name),
         "secrets": asked.secrets,
-    })
+    });
+    let (member, value) = match &asked.target {
+        Target::Repository(repository) => (
+            "repository",
+            format!("{}/{}", repository.owner, repository.name),
+        ),
+        Target::Model { actor } => ("actor", actor.as_str().to_owned()),
+        Target::Host => return change,
+    };
+    change[member] = json!(value);
+    change
 }
 
 pub(super) async fn queued(
@@ -106,6 +126,71 @@ pub(super) async fn attempt_started(
     });
     let asker = (Operator::hub(), client);
     audit(conn, job, (AuditAction::Start, change), (asker, now)).await
+}
+
+pub(super) async fn host_started(
+    conn: &mut PgConnection,
+    job: &Job,
+    (device, client, now): (DeviceId, ClientAddr, DateTime<Utc>),
+) -> Result<(), Error> {
+    let change = json!({ "attempt": job.attempt, "device": device, "asked": described(job) });
+    audit(
+        conn,
+        job,
+        (AuditAction::Start, change),
+        ((Operator::hub(), client), now),
+    )
+    .await
+}
+
+pub(super) async fn model_started(
+    conn: &mut PgConnection,
+    job: &Job,
+    (device, actor): (DeviceId, Actor),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<(), Error> {
+    let change = json!({
+        "attempt": job.attempt,
+        "device": device,
+        "asked": {
+            "type": job.asked.work_type,
+            "kind": job.asked.kind,
+            "actor": actor.as_str(),
+            "machine": job.asked.machine,
+        },
+    });
+    audit(
+        conn,
+        job,
+        (AuditAction::Start, change),
+        ((Operator::hub(), client), now),
+    )
+    .await
+}
+
+pub(in crate::work) async fn secret_released(
+    conn: &mut PgConnection,
+    job: &Job,
+    (purpose, device): (&str, DeviceId),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<(), Error> {
+    let mut change = json!({
+        "attempt": job.attempt,
+        "device": device,
+        "purpose": purpose,
+    });
+    if job.asked.kind == daemon_core::wire::WorkKind::Host {
+        change["application"] = job.asked.parameters["application"].clone();
+    } else {
+        change["project"] = json!(job.asked.project);
+    }
+    audit(
+        conn,
+        job,
+        (AuditAction::Fetch, change),
+        ((Operator::hub(), client), now),
+    )
+    .await
 }
 
 pub(super) async fn attempt_ended(

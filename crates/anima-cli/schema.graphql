@@ -5,7 +5,9 @@
 # CON-002 (crates/hub/tests/it/contract.rs) keeps the hub's schema equal to it.
 # An addition marked @pending is ignored until the hub declares it; then the
 # programme orchestrator removes @pending (P2-002, P3-002, K7 / WP-17 E-2).
+# The remote Code operations implement the accepted TH30 amendment (R-460).
 # Conventions: contracts/conventions.md.
+# A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
 
 scalar DateTime # RFC 3339, UTC
@@ -321,12 +323,41 @@ type RdpSettings {
 }
 
 type VncSettings {
+  serverCertificate: ServerCertificate
   enabled: Boolean!
   "Default 5900."
   port: Int!
   "macOS Screen Sharing needs one."
   username: String
   credentialStored: Boolean!
+  "Who set the stored VNC password; null: no credential stored (LVS-005)."
+  credentialSource: VncCredentialSource
+}
+
+enum VncCredentialSource {
+  "An operator typed it."
+  OPERATOR
+  "The daemon of the device set it (LVS-005)."
+  DAEMON
+}
+
+enum ScreenSharingSetupState {
+  "The hub holds the request; the daemon has not answered yet."
+  PENDING
+  "The daemon set the VNC password of krfb and the hub stored it."
+  SET
+  "The computer has no krfb (LVS-002)."
+  NO_SERVER
+  "The daemon could not set the password."
+  FAILED
+}
+
+type ScreenSharingSetup {
+  state: ScreenSharingSetupState!
+  requestedAt: DateTime!
+  finishedAt: DateTime
+  "One sentence for the operator; never holds the password."
+  message: String
 }
 
 "What may leave or enter the device in a session (RA-032, RA-033). All default true."
@@ -356,6 +387,8 @@ type Device {
   ssh: SshSettings!
   rdp: RdpSettings!
   vnc: VncSettings!
+  "The last screen-sharing setup the operator asked for; null: never asked (LVS-001)."
+  screenSharingSetup: ScreenSharingSetup
   "Lower-case aa:bb:cc:dd:ee:ff (RA-031)."
   macAddress: String
   metricsSource: MetricsSource!
@@ -892,6 +925,8 @@ type Storage {
 # Tool inventory (operator, 2026-11-15, CAP-020 to CAP-031; ruling number to be assigned).
 "A device's capabilities: today the tool inventory its daemon last sent (CAP-020, CAP-026, CAP-030). Every text comes from the device."
 type DeviceCapabilities {
+  "Last reported mobile tooling; null when not reported. R-456."
+  mobileTools: MobileTools
   device: Device!
   "aarch64 or x86_64."
   architecture: String!
@@ -907,6 +942,58 @@ type DeviceCapabilities {
   foundAt: DateTime!
   "The hardware values its daemon last sent; null until it sends them (CAP-001 to CAP-005, CAP-032). R-165 permits this field of the optional K8 member `hardware`."
   hardware: Hardware
+}
+
+type MobileTools {
+  receivedAt: DateTime!
+  apple: AppleMobileTools!
+  android: AndroidMobileTools!
+}
+type AppleMobileTools {
+  simulatorRuntimes: SimulatorRuntimeInventory!
+  deviceTypes: SimulatorDeviceTypeInventory!
+}
+type AndroidMobileTools {
+  sdkPackages: AndroidSdkInventory!
+  emulator: AndroidEmulatorInventory!
+}
+enum MobileInventoryState {
+  READ
+  MISSING
+  UNSUPPORTED
+  TIMED_OUT
+  EXITED
+  INVALID_OUTPUT
+  TOO_LARGE
+  UNKNOWN
+}
+type SimulatorRuntimeInventory {
+  state: MobileInventoryState!
+  entries: [SimulatorRuntime!]
+}
+type SimulatorRuntime {
+  identifier: String!
+  version: String!
+  available: Boolean!
+}
+type SimulatorDeviceTypeInventory {
+  state: MobileInventoryState!
+  entries: [SimulatorDeviceType!]
+}
+type SimulatorDeviceType {
+  identifier: String!
+}
+type AndroidSdkInventory {
+  state: MobileInventoryState!
+  entries: [AndroidSdkPackage!]
+}
+type AndroidSdkPackage {
+  path: String!
+  revision: String!
+}
+type AndroidEmulatorInventory {
+  state: MobileInventoryState!
+  version: String
 }
 
 # The device policy of a compute node (CMP-002, CAP-010 to CAP-012). Waits for a ruling: R-335.
@@ -1103,10 +1190,55 @@ enum ComposeProjectState {
   UNKNOWN
 }
 
+input ApplicationApplyInput {
+  deviceId: ID!
+  applicationId: ID
+  composeFile: String!
+  environmentFile: String
+  pull: Boolean! = true
+  keepPrevious: Boolean! = true
+}
+
+type ApplicationApplyRequest {
+  id: ID!
+  applicationId: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  health: String
+}
+
+type ApplicationApplyTarget {
+  id: ID!
+  name: String!
+}
+
+enum ContainerActionVerb {
+  START
+  STOP
+  RESTART
+}
+
+input ContainerActionInput {
+  deviceId: ID!
+  containerId: String!
+  action: ContainerActionVerb!
+}
+
+type ContainerActionRequest {
+  id: ID!
+  state: String!
+  reason: String
+}
+
 "One container of a device (HOST-001). Every text is from the device."
 type Container {
   "The full identifier of Docker: 64 hexadecimal characters."
   id: String!
+  "The daemon recently advertised container actions on this device."
+  actionsAvailable: Boolean!
+  "A completed apply on the device matches the project and its Docker-reported Compose paths."
+  managedApplicationId: ID
   name: String!
   image: String!
   state: ContainerState!
@@ -1711,6 +1843,98 @@ type ModelAlias {
   model: String!
 }
 
+# The copies of the model variants on the machines (compute plan task L1-7; K11 Sections 7 and 11; PULL-001, PULL-007, PULL-009, PULL-011, CMP-006).
+"The kind of a place where a thing runs: a machine today, a cluster later (HOST-052)."
+enum HostPlaceKind {
+  MACHINE
+}
+
+"The place where a thing runs (HOST-052): its kind, its identifier and its name. For MACHINE, id is the device id."
+type HostPlace {
+  kind: HostPlaceKind!
+  id: ID!
+  name: String!
+}
+
+"Where a copy is. QUEUED waits for its machine; REMOVING waits for its copy_delete. The others are the states of K11 Section 11."
+enum ModelCopyState {
+  QUEUED
+  DOWNLOADING
+  DOWNLOADED
+  VALIDATING
+  VALIDATED
+  FAILED
+  REMOVING
+}
+
+"How a copy came to its machine: pulled from its source, or found where a different program keeps it and used there (K11 Section 2.3)."
+enum ModelCopyOrigin {
+  PULLED
+  FOUND
+}
+
+"The program that keeps a found model (K11 Section 8)."
+enum FoundModelTool {
+  OLLAMA
+  LM_STUDIO
+  HUGGINGFACE
+  "A folder that the owner of the machine named in modelFolders."
+  FOLDER
+}
+
+"A model that a machine found where a different program keeps it, with no copy that uses it (PULL-012, R-444)."
+type FoundModel {
+  "The key that the machine gave the model (K11 Section 2.3); never a path."
+  found: String!
+  "The machine that found it (HOST-052)."
+  place: HostPlace!
+  tool: FoundModelTool!
+  "The name that its tool shows."
+  name: String!
+  format: ModelFormat!
+  fileCount: Int!
+  sizeBytes: Float!
+  "Whether a machine can use it where it is: only a GGUF model in this version (MW-P10)."
+  usable: Boolean!
+  "When the machine ended the report that listed it."
+  readAt: DateTime!
+}
+
+"The progress of a pull that runs (PULL-007)."
+type PullProgress {
+  bytes: Float!
+  totalBytes: Float!
+  bytesPerSecond: Float!
+  "The seconds until the pull ends at this rate; null when the rate is 0."
+  secondsLeft: Float
+}
+
+"One copy of a variant on one place (CMP-006). Its state comes from the jobs of its pull and its removal."
+type ModelCopy {
+  id: ID!
+  "Where the copy is (HOST-052)."
+  place: HostPlace!
+  "name:tag (LIBM-006)."
+  address: String!
+  model: String!
+  tag: String!
+  format: ModelFormat!
+  quantisation: String!
+  "organisation/name on Hugging Face, at revision."
+  repository: String!
+  revision: String!
+  sizeBytes: Float!
+  fileCount: Int!
+  state: ModelCopyState!
+  "Pulled from its source, or found on the machine and used where it is (K11 Section 2.3)."
+  origin: ModelCopyOrigin!
+  "The progress of a pull that runs; null in each other state."
+  progress: PullProgress
+  "Why the copy failed, or why its removal failed: a fixed code (K11 Section 5) or a fixed sentence of the hub."
+  reason: String
+  createdAt: DateTime!
+}
+
 # The use of the AI agent programs (R-135; AIS-018 to AIS-024; K8 Section 4 agentUsage).
 "The AI agent program a session comes from (AIS-018)."
 enum AgentSource {
@@ -2118,6 +2342,8 @@ enum TokenKind {
   LOGIN
   BROWSER
   API_KEY
+  "The anima program with the token that the desktop app gave it (R-383)."
+  COMMAND_LINE
 }
 
 type Event {
@@ -2539,6 +2765,8 @@ enum SessionEndReason {
   HUB_SHUTDOWN
   "The RDP certificate differs from the accepted one (D-5)."
   SERVER_CERTIFICATE_MISMATCH
+  "The VNC server offers no sign-in that uses a user name, and the device record has one (LVS-008)."
+  VNC_USER_NAME_NOT_USED
 }
 
 type Session {
@@ -2626,6 +2854,8 @@ input StartSessionInput {
   deviceId: ID!
   protocol: Protocol!
   display: DisplayInput!
+  "Open an RDP or VNC session without control or data transfer."
+  viewOnly: Boolean
 }
 
 # ---------------------------------------------------------------- builds (WP-36, R-107)
@@ -2881,7 +3111,7 @@ type SourceAccount {
 input DawarichInput {
   "1 to 64 characters."
   label: String!
-  "https://host or https://host:port, with no path."
+  "https://host[:port] with no path, or http://host[:port] for a host whose every address is private or VPN (OD-E26)."
   baseUrl: String!
   apiKey: String!
 }
@@ -4124,7 +4354,97 @@ type AgentThreadSnapshot {
   lastSequence: String!
 }
 
+input ManagedCodeWorkspaceInput {
+  workspace: ID!
+  enabled: Boolean!
+}
+
+input ManagedCodeProviderLoginInput {
+  workspace: ID!
+  generation: String!
+  provider: String
+}
+
+input ManagedCodePreviewInput {
+  endpoint: ID!
+  workspace: ID!
+  generation: String!
+  port: Int!
+}
+
+input ManagedWorkspaceInput {
+  request: ID!
+  workspace: ID!
+  action: JSON!
+}
+
+input ManagedCodeInput {
+  request: ID!
+  workspace: ID!
+  generation: String!
+  action: JSON!
+}
+
+enum SourceBuildTarget {
+  LINUX_X86_64
+  LINUX_AARCH64
+}
+
+enum SourceBuildStrategy {
+  AUTO
+  DOCKERFILE
+  RAILPACK
+}
+
+input SourceBuildInput {
+  request: ID
+  repository: ID!
+  commit: String!
+  target: SourceBuildTarget!
+  strategy: SourceBuildStrategy! = AUTO
+  memoryMib: Int
+}
+
+type SourceBuild {
+  id: ID!
+  state: String!
+  attempt: Int!
+  reason: String
+}
+
+type ProjectBuildNode {
+  id: ID!
+  name: String!
+  target: SourceBuildTarget
+  privateCheckout: Boolean!
+}
+
+type ProjectBuildPlacement {
+  pinned: ProjectBuildNode
+  candidates: [ProjectBuildNode!]!
+}
+
 type Query {
+  "List work in descending creation order. First is from 1 to 100."
+  jobs(first: Int = 50, after: String, state: WorkJobState): WorkJobPage!
+  "Read one work item and the bounded tail of its log."
+  job(id: ID!): WorkJobDetail
+  "List remote Code start targets. Requires a person login, never an API key."
+  agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Read a remote Code launch receipt. Requires a person login, never an API key."
+  agentThreadLaunch(launch: ID!): AgentThreadLaunchReceipt!
+  "Read a remote Code control offer. Requires a person login, never an API key."
+  agentThreadControl(thread: ID!): AgentThreadControlView!
+  "Read a remote Code command receipt. Requires a person login, never an API key."
+  agentThreadCommand(command: ID!): AgentThreadCommandReceipt!
+  commandLineSessions(offset: Int! = 0): [CommandLineSession!]!
+
+  managedCodePreviews(device: ID!, workspace: ID!): [JSON!]!
+  managedCodeWorkspaces(device: ID!): [JSON!]!
+  managedNodeWorkspaces(device: ID!): JSON!
+  managedWorkspaceRequest(request: ID!): JSON
+  managedCodeCommand(request: ID!): JSON
+  deviceOsUpdate(deviceId: ID!): JSON!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
 
@@ -4178,6 +4498,10 @@ type Query {
   extensions: [Extension!]!
   sources: [Source!]!
   sourceAccounts(sourceKey: String): [SourceAccount!]!
+  "Lookup by build ID. Login or browser token only (D-23, R-100)."
+  sourceBuild(id: ID!): SourceBuild
+  "Read the current build pin and candidate nodes. Login or browser token only (D-23, R-100)."
+  projectBuildPlacement(project: ID!): ProjectBuildPlacement!
   "By name, then ID. leftOut false: the projects with at least one repository that is not left out. leftOut true: only the projects whose repositories are all left out. The two lists hold every project once. first is 1 to 200. CONFLICT while Projects is off."
   projects(leftOut: Boolean = false, first: Int = 50, after: String, browse: ProjectBrowse): ProjectConnection!
   "Any project, left out or not. Null when no project has this slug. CONFLICT while Projects is off."
@@ -4194,6 +4518,13 @@ type Query {
   # The device policy of a compute node (CMP-002, CAP-010 to CAP-012; compute plan task L1-5). Waits for a ruling: R-335.
   "The device policy of each device, by device name (byte order), with whether it takes model work now and why not. A device with no policy of its own has the defaults. Open to a read key."
   devicePolicies: [DevicePolicy!]!
+
+  # The copies of the model variants on the machines (PULL-001, PULL-009; compute plan task L1-7).
+  "Each copy that a machine has, pulls or removes, in the order of the machine, the model and the tag. Open to a read key."
+  modelCopies: [ModelCopy!]!
+  # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22).
+  "Each model that a machine found where a different program keeps it (Ollama, LM Studio, the Hugging Face cache, a folder of the owner), from its last model report, with no copy that uses it (PULL-012), in the order of the machine and the name. Open to a read key."
+  foundModels: [FoundModel!]!
 
   # The use of the AI agent programs (R-135; AIS-020, AIS-021, AIS-024)
   "The use of the AI agent programs (Claude Code, Codex) on the devices whose daemon sends it, summed by the dimensions of by over the UTC days of filter (default: the 30 days that end today), with an estimate of the cost from public list prices and each daemon's usage state. by empty: one row of everything. VALIDATION for a bad deviceId, repository or day, a first day after the last, more than 366 days, or more than 20000 groups before the rows are cut to 1000. Open to a read key."
@@ -4213,6 +4544,10 @@ type Query {
   agentSessions(filter: AgentUsageFilter, first: Int! = 50): AgentSessions!
   "The containers of a device, running or not, newest first (HOST-001). CONFLICT when the device has no SSH credential in Anima, SSH is off, no host key is accepted, or it has no docker command. UNAVAILABLE when the device or Docker does not answer. NOT_FOUND for an unknown device."
   containers(deviceId: ID!): [Container!]!
+  "The state of a queued container action. Null for an unknown action ID."
+  containerAction(id: ID!): ContainerActionRequest
+  applicationApply(id: ID!): ApplicationApplyRequest
+  applicationApplyTargets: [ApplicationApplyTarget!]!
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -4322,9 +4657,47 @@ type Query {
 }
 
 type Mutation {
+  "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
+  stopJob(id: ID!): Boolean!
+  "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
+  setDeviceWork(deviceId: ID!, on: Boolean!): Boolean!
+  "Person login only. Replace the project's complete list of at most 100 devices that may receive work that needs its secrets. Requires a person login, never an API key."
+  setProjectWorkDevices(projectId: ID!, deviceIds: [ID!]!): Boolean!
+  "Pin the project's unnamed work to one device. A null device ID removes the pin. Requires a person login, never an API key."
+  setProjectWorkMachine(projectId: ID!, deviceId: ID): Boolean!
+  "Exclude a device from work that names no device. Requires a person login, never an API key."
+  setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
+  "Start a remote Code thread. Requires a person login, never an API key."
+  startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
+  "Send a prompt to a remote Code thread. Requires a person login, never an API key."
+  sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
+  "Answer a request from a remote Code thread. Requires a person login, never an API key."
+  answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
+  "Stop a remote Code thread. Requires a person login, never an API key."
+  stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
+  claimCommandLineToken(claim: String!): RemoteAuthPayload!
+
+  revokeCommandLineSession(id: ID!): Boolean!
+
+  startCommandLineSignIn(computer: String!): CommandLineSignIn!
+  pollCommandLineSignIn(deviceCode: String!): CommandLineSignInState!
+  commandLineSignIn(userCode: String!): CommandLineSignInDetails
+  approveCommandLineSignIn(userCode: String!, approve: Boolean!): Boolean!
+
+  replyManagedCodeProviderLogin(session: ID!, code: String!): Boolean!
+  setManagedCodeWorkspaceEnabled(device: ID!, input: ManagedCodeWorkspaceInput!): Boolean!
+  managedCodePreviewHandoff(endpoint: ID!): JSON!
+  openManagedCodePreview(device: ID!, input: ManagedCodePreviewInput!): JSON!
+  closeManagedCodePreview(endpoint: ID!): Boolean!
+  queueManagedCodeCommand(device: ID!, input: ManagedCodeInput!): ID!
+  queueManagedWorkspaceRequest(device: ID!, input: ManagedWorkspaceInput!): ID!
+  requestDeviceOsUpdate(deviceId: ID!, input: OsUpdateRequest!): Boolean!
   login(input: LoginInput!): AuthPayload!
-  "Login or browser token only (D-23, R-100)."
+  "Login or browser token only (D-23, R-100), and a command-line token (R-383). The sign-out of the desktop app's login token also ends its command-line token, with an audit entry for each (R-383, SGN-NEW-linked)."
   logout: Boolean!
+  "A token of the kind COMMAND_LINE for the anima program on computer (its name: 1 to 64 characters, no control characters), linked to the login token of this request. It acts as the person (R-383) and ends with that token: its logout, its expiry, and its deletion. A device of a hosted hub that signs in again moves it to its new login token. A new one for the same login token ends the one before. The desktop app's login token only, with no agent declaration, never an API key: FORBIDDEN for each other token. The response is no-store. Writes an audit entry without the token (LOG-005, LOG-007)."
+  issueCommandLineToken(computer: String!): AuthPayload!
 
   createSite(name: String!, subnet: Cidr!): Site!
   createDevice(input: CreateDeviceInput!): Device!
@@ -4363,8 +4736,12 @@ type Mutation {
   setVncCredential(deviceId: ID!, credential: PasswordCredentialInput!): VncSettings!
   "Login or browser token only (D-23, R-100)."
   clearVncCredential(deviceId: ID!): VncSettings!
+  "Asks the device's daemon to set up krfb with a new VNC password (LVS-001, LVS-006). Linux devices with an enrolled daemon only; else VALIDATION. Sets vnc.enabled, port 5900, username null."
+  setUpScreenSharing(deviceId: ID!): ScreenSharingSetup!
   "The fingerprint must equal the one the hub saw, or CONFLICT. Login or browser token only (D-23, R-100)."
   acceptServerCertificate(deviceId: ID!, fingerprintSha256: String!): ServerCertificate!
+  "Accepts the fingerprint observed in the last VNC connection test. CONFLICT if it differs. Login or browser token only (D-23, R-100)."
+  acceptVncServerCertificate(deviceId: ID!, fingerprintSha256: String!): ServerCertificate!
   "A ticket for the files tunnel of a live SSH session (K4 §9). Login or browser token only (D-23, R-100)."
   openFiles(sessionId: ID!): SessionTicket!
   wakeDevice(deviceId: ID!): WakeResult!
@@ -4413,6 +4790,17 @@ type Mutation {
   "Replaces the device policy of a device. It sets no switch: the one switch \"takes work\" stays at the machine (USE-004, OD-C8). VALIDATION names the field out of range; NOT_FOUND for an unknown device. Login or browser token only (R-335), until a key permission for the device policy exists."
   setDevicePolicy(deviceId: ID!, input: DevicePolicyInput!): DevicePolicy!
 
+  # The copies of the model variants on the machines (PULL-001, PULL-009; compute plan task L1-7). An API key or an agent may ask, with its actor (R-326).
+  "Pulls the variant name:tag to the machine (PULL-001). VALIDATION on model for a name with no tag (with the tags of the model; PULL-002 waits for task L1-8), a tag that the model does not have, files that a machine refuses, or a copy that the machine has, pulls or removes; on deviceId for a machine that can never run it. NOT_FOUND for an unknown device or model. A copy that failed is pulled again."
+  pullModel(deviceId: ID!, model: String!): ModelCopy!
+  "Removes the copy (PULL-009). A pull that waits in the queue stops and the copy goes (null). Else a running pull stops, the machine deletes the files, and the copy is REMOVING until that is done. NOT_FOUND for an unknown copy."
+  removeModelCopy(id: ID!): ModelCopy
+  # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22). An API key or an agent may ask, with its actor (R-326).
+  "Asks the machine for its model state, so that its found models are read again (PULL-012). Gives the job; foundModels lists the models when it is done. NOT_FOUND for an unknown device; VALIDATION on deviceId for a machine that can never run it."
+  findModels(deviceId: ID!): ID!
+  "Uses a found model where it is (PULL-012, R-444): the machine reads each of its files and keeps their sizes and SHA-256, and checks them again at each load. VALIDATION on found for a key that is not 64 hexadecimal characters, on model for a model that is not GGUF or that a copy uses; NOT_FOUND for an unknown device, or a key that the last model report of the machine does not list. A found copy that failed is asked for again."
+  useFoundModel(deviceId: ID!, found: String!): ModelCopy!
+
   # Phase 3: builds (WP-36, R-107)
   "One queued job for each target; VALIDATION for a version that is not new (BLD-001, BLD-002). Login or browser token only (D-23, R-107)."
   createRelease(version: String!, commit: String!, targets: [BuildTarget!]!): Release!
@@ -4449,7 +4837,7 @@ type Mutation {
   setExtension(key: String!, on: Boolean!): [Extension!]!
   "Checks the key with GitHub before it stores it; UNAVAILABLE when GitHub cannot be reached, VALIDATION when GitHub refuses the key. The same App ID and installation ID again replaces the stored key and keeps the account and its records. Login or browser token only (D-23, R-100)."
   connectGithubApp(input: GithubAppInput!): SourceAccount!
-  "Login or browser token only (D-23, R-100). Connects a Dawarich server with an API key of its account (R-261; K-E1 Section 7b): the hub reads one point with the key before it stores it. VALIDATION on baseUrl for an address that is not https://host[:port] or that the hub does not connect to, on apiKey when the server refuses the key, on label; UNAVAILABLE when the server does not answer. The same address again replaces the stored key and keeps the account and its samples."
+  "Login or browser token only (D-23, R-100). Connects a Dawarich server with an API key of its account (R-261; K-E1 Section 7b): the hub reads one point with the key before it stores it. VALIDATION on baseUrl for an address that is not https://host[:port] or http://host[:port], that the hub does not connect to, or that is plain http to a host with an address that is not private or VPN (OD-E26), on apiKey when the server refuses the key, on label; UNAVAILABLE when the server does not answer. The same address again replaces the stored key and keeps the account and its samples."
   connectDawarich(input: DawarichInput!): SourceAccount!
   "Starts a sync now and returns at once. CONFLICT while the account is paused or no extension that uses it is on. A sync that already runs is not started twice."
   syncSourceAccount(id: ID!): SourceAccount!
@@ -4460,6 +4848,14 @@ type Mutation {
   leaveOutRepository(id: ID!): Project!
   "By the repository's ID. Its proposed resources come back, and its account is made due so its signs are read again on the next sync (PRO-002). No change when it is not left out. Returns its project. NOT_FOUND for an unknown ID; CONFLICT while Projects is off."
   restoreRepository(id: ID!): Project!
+  "Queue an immutable project revision. Login or browser token only (D-23, R-100)."
+  queueSourceBuild(input: SourceBuildInput!): SourceBuild!
+  "Select a node for this project's builds, or clear the pin with a null device. Login or browser token only (D-23, R-100)."
+  setProjectBuildPin(project: ID!, device: ID): ProjectBuildPlacement!
+  "Queue a start, stop or restart by full Docker ID on one named device."
+  queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
+  "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
+  queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."
@@ -4505,7 +4901,7 @@ type Mutation {
   setCommitStatus(input: CommitStatusInput!): CommitStatus!
 
   # S6: the device link (FRN-009, OR-S6-3)
-  "An invite for a new device named name (1 to 64 visible characters). Shown once; it works once and expires (LNK-003). The response is no-store. Writes an audit entry without the invite (LOG-005, LOG-007). Login or browser token only (D-23)."
+  "An invite for a new device. An empty name lets the joining device supply its own. An explicit name has 1 to 64 visible characters. Shown once, works once and expires (LNK-003). The response is no-store. Writes an audit entry without the invite (LOG-005, LOG-007). Login or browser token only (D-23)."
   createLinkInvite(name: String!): LinkInvite!
   "Removes the device with this key from the link and closes its streams; returns how many it closed (LNK-004). NOT_FOUND when the link does not list the key. Writes an audit entry. Login or browser token only (D-23)."
   revokeLinkDevice(key: String!): Int!
@@ -4623,6 +5019,7 @@ type Mutation {
 }
 
 type Subscription {
+  managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
 
   deviceStatusChanged(deviceId: ID): DeviceStatusChange!
@@ -4752,4 +5149,187 @@ input UpdateOperationalKeyInput {
   providerLink: String
   rotationDays: Int
   expiresAt: DateTime
+}
+
+enum OsUpdateAction {
+  CHECK
+  DOWNLOAD
+  ACTIVATE
+  ROLLBACK
+}
+
+input OsUpdateRequest {
+  action: OsUpdateAction!
+  confirmed: Boolean! = false
+  reviewRevision: String
+}
+
+# SGN-NEW-selfhosted: short-lived approval; the resulting remote session has no expiry (OD-E32).
+type CommandLineSignIn {
+  deviceCode: String!
+  userCode: String!
+  verificationUri: String!
+  expiresAt: DateTime!
+  interval: Int!
+}
+enum CommandLineSignInStatus { WAITING SLOW_DOWN DENIED EXPIRED APPROVED }
+type CommandLineSignInState {
+  status: CommandLineSignInStatus!
+  token: String
+  interval: Int!
+}
+type CommandLineSignInDetails {
+  computer: String!
+  address: String!
+  createdAt: DateTime!
+  expiresAt: DateTime!
+}
+
+type CommandLineSession {
+  id: ID!
+  computer: String!
+  createdAt: DateTime!
+  lastUsedAt: DateTime
+  expiresAt: DateTime
+  linked: Boolean!
+  current: Boolean!
+}
+
+type RemoteAuthPayload {
+  token: String!
+  expiresAt: DateTime
+  operator: Operator!
+}
+
+type AgentThreadStartTarget {
+  device: ID!
+  project: String!
+  folder: String!
+  program: AgentThreadLaunchProgram!
+  expiresAt: DateTime!
+}
+
+enum AgentThreadLaunchProgram { claude_code codex }
+enum AgentThreadAction { prompt answer stop }
+enum AgentThreadRequestKind { approval question }
+enum AgentThreadStopKind { interrupt end }
+enum AgentThreadDecision { allow_once allow_session decline }
+enum AgentThreadValueKind { choice free_text }
+enum AgentThreadBinding { waiting bound unavailable }
+enum AgentThreadLaunchState { queued claimed reconciling started refused failed stopped expired retired }
+enum AgentThreadCommandState { waiting delivered recorded refused expired retired }
+
+input AgentThreadStartInput {
+  launch: ID!
+  device: ID!
+  project: String!
+  folder: String!
+  program: AgentThreadLaunchProgram!
+  access: String!
+  prompt: String!
+}
+
+type AgentThreadLaunchReceipt {
+  launch: ID!
+  state: AgentThreadLaunchState!
+  cause: String
+  thread: ID
+  binding: AgentThreadBinding!
+  firstCommand: ID!
+}
+
+type AgentThreadCommandReceipt {
+  command: ID!
+  state: AgentThreadCommandState!
+  cause: String
+}
+
+type AgentThreadControlView { thread: ID!, offer: AgentThreadControlOffer }
+type AgentThreadControlOffer {
+  process: ID!
+  "Whole number from 1 through 2^53 - 1."
+  revision: Float!
+  actions: [AgentThreadAction!]!
+  stopTargets: [AgentThreadStopTarget!]!
+  requests: [AgentThreadRequestOffer!]!
+}
+
+type AgentThreadStopTarget { kind: AgentThreadStopKind!, process: ID!, turn: ID }
+type AgentThreadRule { selector: ID!, label: String! }
+type AgentThreadChoice { id: ID!, label: String! }
+type AgentThreadQuestion {
+  key: String!
+  text: String!
+  choices: [AgentThreadChoice!]!
+  many: Boolean!
+  freeText: Boolean!
+}
+type AgentThreadRequestOffer {
+  kind: AgentThreadRequestKind!
+  id: ID!
+  subject: String!
+  details: String
+  decisions: [AgentThreadDecision!]
+  rules: [AgentThreadRule!]
+  questions: [AgentThreadQuestion!]
+}
+
+input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
+input AgentThreadStopInput { command: ID!, thread: ID!, target: AgentThreadStopTargetInput! }
+input AgentThreadStopTargetInput { kind: AgentThreadStopKind!, process: ID!, turn: ID }
+
+input AgentThreadAnswerInput {
+  command: ID!
+  thread: ID!
+  process: ID!
+  revision: Float!
+  request: ID!
+  answer: AgentThreadAnswerPayload!
+}
+input AgentThreadAnswerPayload {
+  kind: AgentThreadRequestKind!
+  decision: AgentThreadDecision
+  selector: ID
+  answers: [AgentThreadQuestionAnswer!]
+}
+input AgentThreadQuestionAnswer { key: String!, values: [AgentThreadAnswerValue!]! }
+input AgentThreadAnswerValue { kind: AgentThreadValueKind!, id: ID, text: String }
+
+enum WorkJobState {
+  QUEUED
+  CLAIMED
+  PREPARING
+  RUNNING
+  FINISHING
+  DONE
+  FAILED
+  STOPPED
+}
+
+type WorkJob {
+  id: ID!
+  type: String!
+  kind: String!
+  projectId: ID
+  repository: String
+  state: WorkJobState!
+  attempt: Int!
+  deviceId: ID
+  createdAt: DateTime!
+  claimedAt: DateTime
+  changedAt: DateTime!
+  endedAt: DateTime
+  "Untrusted text. The hub's placement reason is one line of up to 2048 UTF-8 bytes."
+  placement: String
+}
+
+type WorkJobPage {
+  nodes: [WorkJob!]!
+  pageInfo: PageInfo!
+}
+
+type WorkJobDetail {
+  job: WorkJob!
+  "Untrusted text. Up to 65536 UTF-8 bytes from the end of the redacted job log."
+  log: String!
 }

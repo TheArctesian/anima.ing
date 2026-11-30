@@ -5,12 +5,13 @@
 /// key, registration and renewal fields, the Connect GitHub fields (PRJ-039, PRJ-041), and the
 /// file of a repository's code (PRJ-033, K-E1 Section 13.5), and the run controls, a workflow
 /// started by hand and a commit status (PRJ-034, PRJ-035, PRO-010), and merging pull requests (PRJ-033, PRO-013), and the changes of an operational key (R-147).
-pub(super) const D_23: [&str; 65] = [
+pub(super) const D_23: [&str; 85] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
     "signInBrowser",
     "logout",
+    "issueCommandLineToken",
     "startSession",
     "openFiles",
     "setSshCredential",
@@ -23,6 +24,7 @@ pub(super) const D_23: [&str; 65] = [
     "revokeDaemonToken",
     "acceptHostKey",
     "acceptServerCertificate",
+    "acceptVncServerCertificate",
     "acceptWebCertificate",
     "updateDevice",
     "deleteDevice",
@@ -48,6 +50,10 @@ pub(super) const D_23: [&str; 65] = [
     "cancelWorkflowRun",
     "dispatchWorkflow",
     "setCommitStatus",
+    "queueSourceBuild",
+    "sourceBuild",
+    "projectBuildPlacement",
+    "setProjectBuildPin",
     "mergePullRequest",
     "mergePullRequests",
     "createLinkInvite",
@@ -62,6 +68,7 @@ pub(super) const D_23: [&str; 65] = [
     "ungrantOperationalKey",
     "containerLog",
     "containerDetail",
+    "queueApplicationApply",
     "createLocationIngestToken",
     "connectDawarich",
     "addApplicationRoute",
@@ -74,4 +81,19 @@ pub(super) const D_23: [&str; 65] = [
     "setDevicePolicy",
     // What a daemon waits for: set by the app of its computer (R-364).
     "setDaemonNeed",
+    // TH30 remote Code, login only.
+    "agentThreadStartTargets",
+    "agentThreadLaunch",
+    "agentThreadControl",
+    "agentThreadCommand",
+    "startAgentThread",
+    "sendAgentThreadPrompt",
+    "answerAgentThreadRequest",
+    "stopAgentThread",
+    // The work queue changes, R-270 and SF-006.
+    "stopJob",
+    "setDeviceWork",
+    "setProjectWorkDevices",
+    "setProjectWorkMachine",
+    "setDeviceWorkExcluded",
 ];

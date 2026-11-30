@@ -4,10 +4,12 @@ mod agent_usage;
 mod batch;
 mod batteries;
 mod bodies;
+mod build_recipes;
 mod check;
 mod inventory;
 mod keys;
 mod refusal;
+mod screen_sharing;
 mod secrets;
 #[cfg(test)]
 mod tests;
@@ -15,6 +17,7 @@ mod thread_summaries;
 mod times;
 mod update;
 mod work;
+pub use build_recipes::{BuildRecipes, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT};
 
 pub use agent_usage::{BatchAccount, BatchAgentUsage, BatchLimit, BatchModel, BatchSessionDay};
 pub use batch::{
@@ -31,6 +34,9 @@ pub use keys::{
     PushAccepted, is_key_name, versions_fit,
 };
 pub use refusal::{Refusal, RefusalCode};
+pub use screen_sharing::{
+    ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport,
+};
 pub use secrets::{CODE_BYTES, CodeHash, DaemonToken, EnrolmentCode, TOKEN_BYTES, TokenHash};
 pub use thread_summaries::entries::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, MAX_THREAD_UPLOAD, ThreadEntry, ThreadUpload,
@@ -44,7 +50,9 @@ pub use update::{
     TryResult, UpdateInstruction, UpdateRequest, UpdateTry,
 };
 pub use work::{
-    Claim, Cleanup, Free, Held, Lease, Limits, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES, Reported,
-    SecretRequest, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs,
-    WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
+    ApplicationApply, ApplicationHealth, COMPOSE_FILE, Claim, Cleanup, ContainerAction,
+    ContainerVerb, CopyOutcome, ENVIRONMENT_FILE, FileHash, FoundEntry, Free, Held, HostWork,
+    Lease, Limits, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState, Progress,
+    Reported, SecretRequest, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind,
+    WorkOs, WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };

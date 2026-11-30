@@ -164,6 +164,13 @@ void graphql(`
       port
       username
       credentialStored
+      credentialSource
+      serverCertificate {
+        fingerprintSha256
+        subject
+        notAfter
+        firstSeenAt
+      }
     }
     transfer {
       upload

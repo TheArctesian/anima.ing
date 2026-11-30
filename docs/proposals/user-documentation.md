@@ -11,10 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Proposal: the user documentation of Anima.ing. The pages for each task and each concept, the generated references, a copy that an AI agent can read, and the site docs.anima.ing that publishes them |
-| Version | 3 |
-| Date | 2026-11-19 |
+| Version | 4 |
+| Date | 2026-11-28 |
 | Language | ASD-STE100 Simplified Technical English (STE). This rule applies to this proposal. It does not apply to the user pages in `docs/user/`, which use the plain style guide (R-207, OD-UD9) |
-| Status | The header of this document holds the state (PLN-020). History: Version 1 (Draft) was made from the idea `user-documentation` (PLN-018); that commit deleted the idea folder. Version 2 records R-207: the operator decided OD-UD1 to OD-UD13 first-hand. Two answers are against the recommendation: the docs site may use Vercel Web Analytics (OD-UD7), and the docs may describe the paid hosted option (OD-UD8). The idea `agent-readable-surface` is folded in (OD-UD10); this commit deletes its folder. The state is Direction decided. The requirements are not approved (task UD20). Version 3 records R-208: UDOC-050, the text of the docs about the free hosted hub. |
+| Status | The header of this document holds the state (PLN-020). History: Version 1 (Draft) was made from the idea `user-documentation` (PLN-018); that commit deleted the idea folder. Version 2 records R-207: the operator decided OD-UD1 to OD-UD13 first-hand. Two answers are against the recommendation: the docs site may use Vercel Web Analytics (OD-UD7), and the docs may describe the paid hosted option (OD-UD8). The idea `agent-readable-surface` is folded in (OD-UD10); this commit deletes its folder. The state is Direction decided. The requirements are not approved (task UD20). Version 3 records R-208: UDOC-050, the text of the docs about the free hosted hub. Version 4 (2026-11-28) adds a note on UDOC-031 from the remote access sweep of 2026-11-28 (evidence only; no requirement changes). |
 | Serves | Row 4.22 of [priorities.md](../plan/priorities.md): tier 1, after row 4.3 (R-207, OD-UD4) |
 | Related | [design-spec.md](../spec/design-spec.md) Section 3.12 (SITE-001 to SITE-012), Section 3.11 (INS); [cli-mcp-plan.md](../plans/cli-mcp-plan.md) (CMD, MCP); [agent-tools-as-extensions.md](agent-tools-as-extensions.md) (AXT-036, `llms.txt` of the catalogue pages); [hosted-mode.md](hosted-mode.md); the idea `agent-readable-surface`, folded in and deleted (R-207, OD-UD10) |
 | Identifiers | UDOC-001 to UDOC-050, OD-UD1 to OD-UD13 (decided, R-207), tasks UD0 to UD20 |
@@ -146,6 +146,7 @@ The list is a proposal. The source of each page is a guide that exists, or the c
 - **UDOC-030.** The `llms.txt` and `llms-full.txt` of `www.anima.ing` must point to `https://docs.anima.ing/llms.txt`. Owner of that change: `anima-site` and Section 3.12 (task UD16; R-207, OD-UD13). AXT-036 does not change.
 - **UDOC-031.** (R-207, OD-UD10.) This repository must hold one agent skill file for Anima.ing, `docs/user/agents/SKILL.md`. It tells an agent how to install the `anima` command, sign in, run `anima mcp`, and check the result. The page "The agent skill" publishes it.
 - **UDOC-032.** (R-207, OD-UD10.) The page "Install with an agent" must give one prompt that a person can paste into a coding agent. It names only install channels that are released (D2). Thus it does not name Homebrew or Cargo (R-151) before they are released. This answers the first question of the idea `agent-readable-surface` by D2; the operator did not answer it one by one.
+- **UDOC-031:** A source from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault, idea 39; UDOC-031 does not change). RockDesk ships an agent skill (its skill repository is MIT) with a block of rules "for agents" and a package for each agent. Its installer downloads with no checksum, so it is not a model for the install of UDOC-032.
 
 ### 6.6 The docs in the command line and MCP (CMD-030 order)
 

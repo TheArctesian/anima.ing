@@ -14,10 +14,11 @@ fn reads() -> Vec<Action> {
     let thread = Uuid::from_u128(7);
     let other = Uuid::from_u128(8);
     let text = || "words".to_owned();
-    vec![
+    let mut calls = vec![
         Action::List,
         Action::Watch,
         Action::Start {
+            provider_address: None,
             program: Program::Codex,
             folder: PathBuf::from("/work"),
             mode: Mode::Ask,
@@ -58,7 +59,18 @@ fn reads() -> Vec<Action> {
             hidden: true,
         },
         Action::Listings,
-    ]
+        Action::ManagedAttention,
+    ];
+    let mut start = calls[2].clone();
+    if let Action::Start { worktree, base, .. } = &mut start {
+        *worktree = false;
+        *base = None;
+    }
+    calls.push(Action::StartManaged {
+        thread,
+        start: Box::new(start),
+    });
+    calls
 }
 
 /// One of each call that changes a thread or how it is listed.
@@ -76,7 +88,17 @@ fn changes() -> Vec<Action> {
             before: 9,
             most: 3,
         },
+        Action::ManagedTranscript { thread, after: 9 },
         Action::Projects,
+        Action::CreateProject {
+            folder: PathBuf::from("/work/new"),
+            name: None,
+        },
+        Action::CloneProject {
+            folder: PathBuf::from("/work/clone"),
+            name: None,
+            url: "https://git.example.test/repo.git".to_owned(),
+        },
         Action::ChangeProject {
             change: ProjectChange::Remove {
                 folder: PathBuf::from("/work"),
@@ -155,6 +177,10 @@ fn files() -> Vec<Action> {
             thread,
             attachment: other,
         },
+        Action::GitRead(crate::git::read::Request {
+            repository: "app".to_owned(),
+            read: crate::git::read::Read::Status,
+        }),
         Action::Git {
             thread,
             repository: "app".to_owned(),
@@ -210,10 +236,16 @@ const fn kind(action: &Action) -> usize {
         Action::Version => 27,
         Action::Commands { .. } => 28,
         Action::Compact { .. } => 29,
+        Action::CreateProject { .. } => 30,
+        Action::StartManaged { .. } => 31,
+        Action::ManagedTranscript { .. } => 32,
+        Action::ManagedAttention => 33,
+        Action::CloneProject { .. } => 34,
+        Action::GitRead(_) => 35,
     }
 }
 
-const KINDS: usize = 30;
+const KINDS: usize = 36;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -240,19 +272,4 @@ fn th109_each_call_reads_back_from_its_frame() {
     );
 }
 
-#[test]
-fn th116_a_git_answer_reads_back_from_its_frame() {
-    let done = Reply::Done {
-        id: 42,
-        result: Outcome::Git {
-            result: GitOutcome::Reverted {
-                turn: 2,
-                undo: "b2".to_owned(),
-            },
-        },
-    };
-    let frame = serde_json::to_string(&done).expect("a frame");
-    let read: Reply =
-        serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
-    assert_eq!(read, done, "{frame}");
-}
+mod git;

@@ -7,7 +7,9 @@ pub mod documents;
 pub mod get;
 pub mod list;
 pub mod metrics;
+pub mod os_update;
 pub mod saved;
+pub mod screen_sharing;
 pub mod settings;
 pub mod test;
 pub mod trust;
@@ -21,6 +23,8 @@ use crate::invocation::Invocation;
 
 #[derive(Debug, clap::Subcommand)]
 pub enum DeviceCommand {
+    /// Check, stage, activate or roll back a signed Anima OS update.
+    OsUpdate(os_update::OsUpdateArgs),
     /// List devices, with filters and pages.
     List(list::ListArgs),
     /// Show one device by ID or exact name.
@@ -47,6 +51,9 @@ pub enum DeviceCommand {
     /// Accept a host key or certificate by its fingerprint.
     #[command(subcommand)]
     Trust(trust::TrustCommand),
+    /// Set up VNC on a Linux device with a password that nobody types, or show the setup.
+    #[command(subcommand)]
+    ScreenSharing(screen_sharing::ScreenSharingCommand),
 }
 
 impl DeviceCommand {
@@ -56,6 +63,17 @@ impl DeviceCommand {
     /// [`Failure`] for a refusal, an unknown device or a missing token.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Credential(command) => command.run(invocation).await,
+            Self::Trust(command) => command.run(invocation).await,
+            Self::ScreenSharing(command) => command.run(invocation).await,
+            other => other.run_record(invocation).await,
+        }
+    }
+
+    /// Runs a command on the device record, its state or its history.
+    async fn run_record(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::OsUpdate(args) => args.run(invocation).await,
             Self::List(args) => args.run(invocation).await,
             Self::Get(args) => args.run(invocation).await,
             Self::Create(args) => args.run(invocation).await,
@@ -66,8 +84,9 @@ impl DeviceCommand {
             Self::Metrics(args) => args.run(invocation).await,
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
-            Self::Credential(command) => command.run(invocation).await,
-            Self::Trust(command) => command.run(invocation).await,
+            Self::Credential(_) | Self::Trust(_) | Self::ScreenSharing(_) => {
+                unreachable!("run runs the access commands")
+            }
         }
     }
 }

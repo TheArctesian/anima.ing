@@ -11,6 +11,7 @@ use super::thread::{Step, Thread};
 
 fn row(program: Program) -> ThreadRow {
     ThreadRow {
+        provider_address: None,
         id: Uuid::nil(),
         program,
         folder: PathBuf::from("/w"),
@@ -85,6 +86,7 @@ const CLAUDE_DELTA: &str = r#"{"type":"stream_event","event":{"type":"content_bl
 
 mod accounts;
 mod commands;
+mod grok;
 mod kept;
 #[cfg(unix)]
 mod launcher;

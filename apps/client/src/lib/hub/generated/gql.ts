@@ -17,8 +17,13 @@ type Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n    }\n  }\n": typeof types.LoginDocument,
     "\n  mutation SignInBrowser($input: LoginInput!) {\n    signInBrowser(input: $input) {\n      expiresAt\n    }\n  }\n": typeof types.SignInBrowserDocument,
     "\n  mutation ClaimDeviceToken($claim: String!) {\n    claimDeviceToken(claim: $claim) {\n      token\n    }\n  }\n": typeof types.ClaimDeviceTokenDocument,
+    "\n  mutation IssueCommandLineToken($computer: String!) {\n    issueCommandLineToken(computer: $computer) {\n      token\n    }\n  }\n": typeof types.IssueCommandLineTokenDocument,
     "\n  mutation Logout {\n    logout\n  }\n": typeof types.LogoutDocument,
     "\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n": typeof types.MeDocument,
+    "\n  mutation CommandLineSignInDetails($userCode: String!) {\n    commandLineSignIn(userCode: $userCode) { computer address createdAt expiresAt }\n  }\n": typeof types.CommandLineSignInDetailsDocument,
+    "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n": typeof types.ApproveCommandLineSignInDocument,
+    "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n": typeof types.CommandLineSessionsDocument,
+    "\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n": typeof types.RevokeCommandLineSessionDocument,
     "\n  query AgentUsage($filter: AgentUsageFilter, $everything: AgentUsageFilter, $everyone: AgentUsageFilter) {\n    days: agentUsage(filter: $filter, by: [DAY, SOURCE, MODEL]) {\n      firstDay\n      lastDay\n      pricesAsOf\n      rows {\n        ...AgentUsageSums\n        source\n        model\n        day\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    models: agentUsage(filter: $filter, by: [SOURCE, MODEL]) {\n      rows {\n        ...AgentUsageSums\n        source\n        model\n      }\n    }\n    devices: agentUsage(filter: $filter, by: [DEVICE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    repositories: agentUsage(filter: $everything, by: [REPOSITORY]) {\n      rowsLeftOut\n      rows {\n        ...AgentUsageSums\n        repository\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    newest: agentUsage(filter: $everything, by: [REPOSITORY, DAY]) {\n      rows {\n        repository\n        day\n      }\n    }\n    shares: agentUsage(filter: $filter, by: [DEVICE, SOURCE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n        source\n      }\n    }\n    everyone: agentUsage(filter: $everyone, by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    sessions: agentSessions(filter: $filter, first: 50) {\n      sessionsLeftOut\n      sessions {\n        id\n        device {\n          id\n          name\n        }\n        source\n        model\n        repository\n        startedAt\n        lastUseAt\n        recent\n        prompts\n        toolCalls\n        inputTokens\n        outputTokens\n        cacheReadTokens\n        cacheWriteTokens\n        estimatedCostUsd\n        unpricedTokens\n      }\n    }\n  }\n": typeof types.AgentUsageDocument,
     "\n  fragment AgentUsageSums on AgentUsageRow {\n    sessions\n    prompts\n    toolCalls\n    inputTokens\n    outputTokens\n    cacheReadTokens\n    cacheWriteTokens\n    estimatedCostUsd\n    unpricedTokens\n  }\n": typeof types.AgentUsageSumsFragmentDoc,
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": typeof types.ApiKeysDocument,
@@ -62,8 +67,36 @@ type Documents = {
     "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.MobileThreadInboxDocument,
     "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSnapshotDocument,
+    "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSummaryRefreshDocument,
     "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n": typeof types.MobileThreadEntriesDocument,
-    "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
+    "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": typeof types.MobileLaunchReceiptFragmentDoc,
+    "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": typeof types.MobileCommandReceiptFragmentDoc,
+    "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": typeof types.MobileRemoteOperatorDocument,
+    "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.MobileRemoteTargetsDocument,
+    "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileRemoteLaunchDocument,
+    "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteCommandDocument,
+    "\n  query MobileRemoteControl($thread: ID!) {\n    agentThreadControl(thread: $thread) {\n      thread\n      offer {\n        process revision actions\n        stopTargets { kind process turn }\n        requests {\n          kind id subject details decisions rules { selector label }\n          questions { key text choices { id label } many freeText }\n        }\n      }\n    }\n  }\n": typeof types.MobileRemoteControlDocument,
+    "\n  mutation MobileRemoteStart($input: AgentThreadStartInput!) {\n    startAgentThread(input: $input) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileRemoteStartDocument,
+    "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemotePromptDocument,
+    "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteAnswerDocument,
+    "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteStopDocument,
+    "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": typeof types.CodeNodeWorkspacesDocument,
+    "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n": typeof types.CodeNodeEnableDocument,
+    "\n  mutation CodeNodeSubmit($device: ID!, $input: ManagedCodeInput!) {\n    queueManagedCodeCommand(device: $device, input: $input)\n  }\n": typeof types.CodeNodeSubmitDocument,
+    "\n  query CodeNodeReceipt($request: ID!) { managedCodeCommand(request: $request) }\n": typeof types.CodeNodeReceiptDocument,
+    "\n  query CodeNodePreviews($device: ID!, $workspace: ID!) { managedCodePreviews(device: $device, workspace: $workspace) }\n": typeof types.CodeNodePreviewsDocument,
+    "\n  mutation CodeNodeOpenPreview($device: ID!, $input: ManagedCodePreviewInput!) { openManagedCodePreview(device: $device, input: $input) }\n": typeof types.CodeNodeOpenPreviewDocument,
+    "\n  mutation CodeNodeClosePreview($endpoint: ID!) { closeManagedCodePreview(endpoint: $endpoint) }\n": typeof types.CodeNodeClosePreviewDocument,
+    "\n  mutation CodeNodePreviewHandoff($endpoint: ID!) { managedCodePreviewHandoff(endpoint: $endpoint) }\n": typeof types.CodeNodePreviewHandoffDocument,
+    "query CodeWorkspaceInventory($device: ID!) { managedNodeWorkspaces(device: $device) }": typeof types.CodeWorkspaceInventoryDocument,
+    "query CodeWorkspaceReceipt($request: ID!) { managedWorkspaceRequest(request: $request) }": typeof types.CodeWorkspaceReceiptDocument,
+    "mutation CodeWorkspaceSubmit($device: ID!, $input: ManagedWorkspaceInput!) { queueManagedWorkspaceRequest(device: $device, input: $input) }": typeof types.CodeWorkspaceSubmitDocument,
+    "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.CodeWorkspaceRepositoriesDocument,
+    "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": typeof types.CodeNodeProviderLoginDocument,
+    "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
+    "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
+    "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
+    "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
     "\n  query ContainerLog($deviceId: ID!, $containerId: String!, $lines: Int) {\n    containerLog(deviceId: $deviceId, containerId: $containerId, lines: $lines) {\n      lines {\n        at\n        text\n      }\n      cut\n    }\n  }\n": typeof types.ContainerLogDocument,
     "\n  query ContainerDetail($deviceId: ID!, $containerId: String!) {\n    containerDetail(deviceId: $deviceId, containerId: $containerId) {\n      id\n      name\n      image\n      imageId\n      command\n      workingDir\n      user\n      restartPolicy\n      state\n      exitCode\n      startedAt\n      finishedAt\n      restartCount\n      healthCheck {\n        test\n        intervalSeconds\n      }\n      health\n      failingStreak\n      lastHealthRun {\n        endedAt\n        exitCode\n      }\n      mounts {\n        type\n        name\n        source\n        destination\n        readOnly\n      }\n      networks {\n        network\n        ipv4\n        ipv6\n        gateway\n        macAddress\n      }\n      labels {\n        name\n        value\n      }\n      environmentNames\n      processes {\n        pid\n        user\n        command\n      }\n    }\n  }\n": typeof types.ContainerDetailDocument,
     "\n  query ContainerStorage($deviceId: ID!) {\n    containerStorage(deviceId: $deviceId) {\n      images {\n        id\n        repository\n        tag\n        size\n        sharedSize\n        uniqueSize\n        created\n        containerCount\n        containers\n      }\n      volumes {\n        name\n        driver\n        size\n        containerCount\n        containers\n      }\n      usage {\n        type\n        totalCount\n        activeCount\n        size\n        reclaimable\n      }\n    }\n  }\n": typeof types.ContainerStorageDocument,
@@ -74,7 +107,7 @@ type Documents = {
     "\n  query Tags {\n    tags\n  }\n": typeof types.TagsDocument,
     "\n  subscription DeviceStatusChanged {\n    deviceStatusChanged(deviceId: null) {\n      deviceId\n      status\n      at\n    }\n  }\n": typeof types.DeviceStatusChangedDocument,
     "\n  subscription CardReadingsAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      readings {\n        ...CardReadings\n      }\n    }\n  }\n": typeof types.CardReadingsAddedDocument,
-    "\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n": typeof types.DeviceDetailFieldsFragmentDoc,
+    "\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n      credentialSource\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n": typeof types.DeviceDetailFieldsFragmentDoc,
     "\n  fragment CardReadings on Readings {\n    at\n    cpuPercent\n    memoryPercent\n    diskPercent\n    diskMount\n    otherDrives\n    vramPercent\n    vramGpu {\n      index\n      name\n      vendor\n      hasVram\n    }\n  }\n": typeof types.CardReadingsFragmentDoc,
     "\n  query Device($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.DeviceDocument,
     "\n  query Sites {\n    sites {\n      id\n      name\n      subnet\n    }\n  }\n": typeof types.SitesDocument,
@@ -89,12 +122,18 @@ type Documents = {
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
+    "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": typeof types.SetUpScreenSharingDocument,
+    "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n": typeof types.ScreenSharingSetupOfDocument,
     "\n  query Events($filter: EventFilter, $first: Int, $after: String) {\n    events(filter: $filter, first: $first, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          at\n          severity\n          source\n          deviceId\n          deviceName\n          message\n        }\n      }\n    }\n  }\n": typeof types.EventsDocument,
     "\n  subscription EventAdded($minSeverity: Severity) {\n    eventAdded(minSeverity: $minSeverity) {\n      id\n      at\n      severity\n      source\n      deviceId\n      deviceName\n      message\n    }\n  }\n": typeof types.EventAddedDocument,
     "\n  query Extensions {\n    extensions {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.ExtensionsDocument,
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.SetExtensionDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": typeof types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.HostingMachinesDocument,
+    "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingQueueApplyDocument,
+    "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingApplyStatusDocument,
+    "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": typeof types.HostingApplyTargetsDocument,
+    "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
     "\n  mutation CreateLinkInvite($name: String!) {\n    createLinkInvite(name: $name) {\n      invite\n      expiresAt\n    }\n  }\n": typeof types.CreateLinkInviteDocument,
     "\n  mutation RevokeLinkDevice($key: String!) {\n    revokeLinkDevice(key: $key)\n  }\n": typeof types.RevokeLinkDeviceDocument,
@@ -106,6 +145,14 @@ type Documents = {
     "\n  mutation SetDaemonNeed($deviceId: ID!, $need: DaemonNeed) {\n    setDaemonNeed(deviceId: $deviceId, need: $need) {\n      id\n      daemonNeed\n    }\n  }\n": typeof types.SetDaemonNeedDocument,
     "\n  subscription BatteryChargesAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": typeof types.BatteryChargesAddedDocument,
     "\n  subscription ContainerSamplesAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": typeof types.ContainerSamplesAddedDocument,
+    "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    createdAt\n  }\n": typeof types.CopyFieldsFragmentDoc,
+    "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingModelCopiesDocument,
+    "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        sizeBytes\n      }\n    }\n  }\n": typeof types.ModelPullChoicesDocument,
+    "\n  mutation HostingPullModel($deviceId: ID!, $model: String!) {\n    pullModel(deviceId: $deviceId, model: $model) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingPullModelDocument,
+    "\n  mutation HostingRemoveModelCopy($id: ID!) {\n    removeModelCopy(id: $id) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingRemoveModelCopyDocument,
+    "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": typeof types.HostingFoundModelsDocument,
+    "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": typeof types.HostingFindModelsDocument,
+    "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingUseFoundModelDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": typeof types.DeliveryFieldsFragmentDoc,
     "\n  fragment NotificationChannelFields on NotificationChannel {\n    id\n    name\n    kind\n    onByDefault\n    settings {\n      __typename\n      ... on WebhookSettings {\n        origin\n        method\n        headerNames\n      }\n      ... on NtfySettings {\n        server\n        priority\n        tokenStored\n      }\n      ... on EmailSettings {\n        host\n        port\n        security\n        username\n        from\n        to\n        passwordStored\n      }\n      ... on AppriseSettings {\n        server\n        mode\n        tags\n      }\n    }\n    template {\n      title\n      body\n    }\n    lastDelivery {\n      ...DeliveryFields\n    }\n  }\n": typeof types.NotificationChannelFieldsFragmentDoc,
     "\n  fragment NotificationSettingsFields on NotificationSettings {\n    certificateDays\n    template {\n      title\n      body\n    }\n    placeholders\n  }\n": typeof types.NotificationSettingsFieldsFragmentDoc,
@@ -116,6 +163,8 @@ type Documents = {
     "\n  mutation DeleteNotificationChannel($id: ID!) {\n    deleteNotificationChannel(id: $id)\n  }\n": typeof types.DeleteNotificationChannelDocument,
     "\n  mutation SendTestNotification($id: ID!) {\n    sendTestNotification(id: $id) {\n      ...DeliveryFields\n    }\n  }\n": typeof types.SendTestNotificationDocument,
     "\n  mutation SetNotificationSettings($input: NotificationSettingsInput!) {\n    setNotificationSettings(input: $input) {\n      ...NotificationSettingsFields\n    }\n  }\n": typeof types.SetNotificationSettingsDocument,
+    "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n": typeof types.DeviceOsUpdateStatusDocument,
+    "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n": typeof types.DeviceOsUpdateRequestDocument,
     "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n": typeof types.ResourceFieldsFragmentDoc,
     "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": typeof types.ProjectFieldsFragmentDoc,
     "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ProjectsDocument,
@@ -123,6 +172,10 @@ type Documents = {
     "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": typeof types.LeaveOutRepositoryDocument,
     "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": typeof types.RestoreRepositoryDocument,
     "\n  mutation ConfirmProjectResource($id: ID!) {\n    confirmProjectResource(id: $id) {\n      ...ResourceFields\n    }\n  }\n": typeof types.ConfirmProjectResourceDocument,
+    "\n  mutation QueueProjectSourceBuild($input: SourceBuildInput!) {\n    queueSourceBuild(input: $input) { id state attempt reason }\n  }\n": typeof types.QueueProjectSourceBuildDocument,
+    "\n  query ProjectSourceBuildStatus($id: ID!) {\n    sourceBuild(id: $id) { id state attempt reason }\n  }\n": typeof types.ProjectSourceBuildStatusDocument,
+    "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": typeof types.ProjectBuildPlacementDocument,
+    "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": typeof types.SetProjectBuildPinDocument,
     "\n  query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {\n    codeDirectory(repository: $repository, ref: $ref, path: $path, fresh: $fresh) {\n      ref\n      path\n      entries {\n        name\n        path\n        kind\n        size\n      }\n      partial\n      read {\n        ...ForgeReadFields\n      }\n    }\n  }\n": typeof types.ForgeCodeDirectoryDocument,
     "\n  query ForgeCodeFile($repository: ID!, $ref: String, $path: String!) {\n    codeFile(repository: $repository, ref: $ref, path: $path) {\n      path\n      name\n      size\n      content\n      text\n      url\n    }\n  }\n": typeof types.ForgeCodeFileDocument,
     "\n  fragment ForgeReadFields on ForgeRead {\n    at\n    stale\n    problem\n  }\n": typeof types.ForgeReadFieldsFragmentDoc,
@@ -165,6 +218,7 @@ type Documents = {
     "\n  mutation AcceptHostKey($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptHostKey(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      algorithm\n      fingerprintSha256\n      firstSeenAt\n    }\n  }\n": typeof types.AcceptHostKeyDocument,
     "\n  mutation TestRemoteConnection($input: ConnectionTestInput!) {\n    testConnection(input: $input) {\n      reachable\n      authenticated\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n      hostKeyChanged\n      message\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n      certificateChanged\n      certificateMatched\n    }\n  }\n": typeof types.TestRemoteConnectionDocument,
     "\n  mutation AcceptServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n": typeof types.AcceptServerCertificateDocument,
+    "\n  mutation AcceptVncServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptVncServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n": typeof types.AcceptVncServerCertificateDocument,
     "\n  query DeviceTransfer($id: ID!) {\n    device(id: $id) {\n      transfer {\n        copy\n        paste\n      }\n    }\n  }\n": typeof types.DeviceTransferDocument,
     "\n  mutation SetRdpCredential($deviceId: ID!, $credential: PasswordCredentialInput!) {\n    setRdpCredential(deviceId: $deviceId, credential: $credential) {\n      credentialStored\n    }\n  }\n": typeof types.SetRdpCredentialDocument,
     "\n  mutation SetVncCredential($deviceId: ID!, $credential: PasswordCredentialInput!) {\n    setVncCredential(deviceId: $deviceId, credential: $credential) {\n      credentialStored\n    }\n  }\n": typeof types.SetVncCredentialDocument,
@@ -208,8 +262,13 @@ const documents: Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n    }\n  }\n": types.LoginDocument,
     "\n  mutation SignInBrowser($input: LoginInput!) {\n    signInBrowser(input: $input) {\n      expiresAt\n    }\n  }\n": types.SignInBrowserDocument,
     "\n  mutation ClaimDeviceToken($claim: String!) {\n    claimDeviceToken(claim: $claim) {\n      token\n    }\n  }\n": types.ClaimDeviceTokenDocument,
+    "\n  mutation IssueCommandLineToken($computer: String!) {\n    issueCommandLineToken(computer: $computer) {\n      token\n    }\n  }\n": types.IssueCommandLineTokenDocument,
     "\n  mutation Logout {\n    logout\n  }\n": types.LogoutDocument,
     "\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n": types.MeDocument,
+    "\n  mutation CommandLineSignInDetails($userCode: String!) {\n    commandLineSignIn(userCode: $userCode) { computer address createdAt expiresAt }\n  }\n": types.CommandLineSignInDetailsDocument,
+    "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n": types.ApproveCommandLineSignInDocument,
+    "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n": types.CommandLineSessionsDocument,
+    "\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n": types.RevokeCommandLineSessionDocument,
     "\n  query AgentUsage($filter: AgentUsageFilter, $everything: AgentUsageFilter, $everyone: AgentUsageFilter) {\n    days: agentUsage(filter: $filter, by: [DAY, SOURCE, MODEL]) {\n      firstDay\n      lastDay\n      pricesAsOf\n      rows {\n        ...AgentUsageSums\n        source\n        model\n        day\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    models: agentUsage(filter: $filter, by: [SOURCE, MODEL]) {\n      rows {\n        ...AgentUsageSums\n        source\n        model\n      }\n    }\n    devices: agentUsage(filter: $filter, by: [DEVICE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    repositories: agentUsage(filter: $everything, by: [REPOSITORY]) {\n      rowsLeftOut\n      rows {\n        ...AgentUsageSums\n        repository\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    newest: agentUsage(filter: $everything, by: [REPOSITORY, DAY]) {\n      rows {\n        repository\n        day\n      }\n    }\n    shares: agentUsage(filter: $filter, by: [DEVICE, SOURCE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n        source\n      }\n    }\n    everyone: agentUsage(filter: $everyone, by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    sessions: agentSessions(filter: $filter, first: 50) {\n      sessionsLeftOut\n      sessions {\n        id\n        device {\n          id\n          name\n        }\n        source\n        model\n        repository\n        startedAt\n        lastUseAt\n        recent\n        prompts\n        toolCalls\n        inputTokens\n        outputTokens\n        cacheReadTokens\n        cacheWriteTokens\n        estimatedCostUsd\n        unpricedTokens\n      }\n    }\n  }\n": types.AgentUsageDocument,
     "\n  fragment AgentUsageSums on AgentUsageRow {\n    sessions\n    prompts\n    toolCalls\n    inputTokens\n    outputTokens\n    cacheReadTokens\n    cacheWriteTokens\n    estimatedCostUsd\n    unpricedTokens\n  }\n": types.AgentUsageSumsFragmentDoc,
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": types.ApiKeysDocument,
@@ -253,8 +312,36 @@ const documents: Documents = {
     "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n": types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.MobileThreadInboxDocument,
     "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": types.MobileThreadSnapshotDocument,
+    "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": types.MobileThreadSummaryRefreshDocument,
     "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n": types.MobileThreadEntriesDocument,
-    "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
+    "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": types.MobileLaunchReceiptFragmentDoc,
+    "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": types.MobileCommandReceiptFragmentDoc,
+    "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": types.MobileRemoteOperatorDocument,
+    "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.MobileRemoteTargetsDocument,
+    "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": types.MobileRemoteLaunchDocument,
+    "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteCommandDocument,
+    "\n  query MobileRemoteControl($thread: ID!) {\n    agentThreadControl(thread: $thread) {\n      thread\n      offer {\n        process revision actions\n        stopTargets { kind process turn }\n        requests {\n          kind id subject details decisions rules { selector label }\n          questions { key text choices { id label } many freeText }\n        }\n      }\n    }\n  }\n": types.MobileRemoteControlDocument,
+    "\n  mutation MobileRemoteStart($input: AgentThreadStartInput!) {\n    startAgentThread(input: $input) { ...MobileLaunchReceipt }\n  }\n": types.MobileRemoteStartDocument,
+    "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemotePromptDocument,
+    "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteAnswerDocument,
+    "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteStopDocument,
+    "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": types.CodeNodeWorkspacesDocument,
+    "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n": types.CodeNodeEnableDocument,
+    "\n  mutation CodeNodeSubmit($device: ID!, $input: ManagedCodeInput!) {\n    queueManagedCodeCommand(device: $device, input: $input)\n  }\n": types.CodeNodeSubmitDocument,
+    "\n  query CodeNodeReceipt($request: ID!) { managedCodeCommand(request: $request) }\n": types.CodeNodeReceiptDocument,
+    "\n  query CodeNodePreviews($device: ID!, $workspace: ID!) { managedCodePreviews(device: $device, workspace: $workspace) }\n": types.CodeNodePreviewsDocument,
+    "\n  mutation CodeNodeOpenPreview($device: ID!, $input: ManagedCodePreviewInput!) { openManagedCodePreview(device: $device, input: $input) }\n": types.CodeNodeOpenPreviewDocument,
+    "\n  mutation CodeNodeClosePreview($endpoint: ID!) { closeManagedCodePreview(endpoint: $endpoint) }\n": types.CodeNodeClosePreviewDocument,
+    "\n  mutation CodeNodePreviewHandoff($endpoint: ID!) { managedCodePreviewHandoff(endpoint: $endpoint) }\n": types.CodeNodePreviewHandoffDocument,
+    "query CodeWorkspaceInventory($device: ID!) { managedNodeWorkspaces(device: $device) }": types.CodeWorkspaceInventoryDocument,
+    "query CodeWorkspaceReceipt($request: ID!) { managedWorkspaceRequest(request: $request) }": types.CodeWorkspaceReceiptDocument,
+    "mutation CodeWorkspaceSubmit($device: ID!, $input: ManagedWorkspaceInput!) { queueManagedWorkspaceRequest(device: $device, input: $input) }": types.CodeWorkspaceSubmitDocument,
+    "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.CodeWorkspaceRepositoriesDocument,
+    "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": types.CodeNodeProviderLoginDocument,
+    "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
+    "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
+    "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
+    "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
     "\n  query ContainerLog($deviceId: ID!, $containerId: String!, $lines: Int) {\n    containerLog(deviceId: $deviceId, containerId: $containerId, lines: $lines) {\n      lines {\n        at\n        text\n      }\n      cut\n    }\n  }\n": types.ContainerLogDocument,
     "\n  query ContainerDetail($deviceId: ID!, $containerId: String!) {\n    containerDetail(deviceId: $deviceId, containerId: $containerId) {\n      id\n      name\n      image\n      imageId\n      command\n      workingDir\n      user\n      restartPolicy\n      state\n      exitCode\n      startedAt\n      finishedAt\n      restartCount\n      healthCheck {\n        test\n        intervalSeconds\n      }\n      health\n      failingStreak\n      lastHealthRun {\n        endedAt\n        exitCode\n      }\n      mounts {\n        type\n        name\n        source\n        destination\n        readOnly\n      }\n      networks {\n        network\n        ipv4\n        ipv6\n        gateway\n        macAddress\n      }\n      labels {\n        name\n        value\n      }\n      environmentNames\n      processes {\n        pid\n        user\n        command\n      }\n    }\n  }\n": types.ContainerDetailDocument,
     "\n  query ContainerStorage($deviceId: ID!) {\n    containerStorage(deviceId: $deviceId) {\n      images {\n        id\n        repository\n        tag\n        size\n        sharedSize\n        uniqueSize\n        created\n        containerCount\n        containers\n      }\n      volumes {\n        name\n        driver\n        size\n        containerCount\n        containers\n      }\n      usage {\n        type\n        totalCount\n        activeCount\n        size\n        reclaimable\n      }\n    }\n  }\n": types.ContainerStorageDocument,
@@ -265,7 +352,7 @@ const documents: Documents = {
     "\n  query Tags {\n    tags\n  }\n": types.TagsDocument,
     "\n  subscription DeviceStatusChanged {\n    deviceStatusChanged(deviceId: null) {\n      deviceId\n      status\n      at\n    }\n  }\n": types.DeviceStatusChangedDocument,
     "\n  subscription CardReadingsAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      readings {\n        ...CardReadings\n      }\n    }\n  }\n": types.CardReadingsAddedDocument,
-    "\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n": types.DeviceDetailFieldsFragmentDoc,
+    "\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n      credentialSource\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n": types.DeviceDetailFieldsFragmentDoc,
     "\n  fragment CardReadings on Readings {\n    at\n    cpuPercent\n    memoryPercent\n    diskPercent\n    diskMount\n    otherDrives\n    vramPercent\n    vramGpu {\n      index\n      name\n      vendor\n      hasVram\n    }\n  }\n": types.CardReadingsFragmentDoc,
     "\n  query Device($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n    }\n  }\n": types.DeviceDocument,
     "\n  query Sites {\n    sites {\n      id\n      name\n      subnet\n    }\n  }\n": types.SitesDocument,
@@ -280,12 +367,18 @@ const documents: Documents = {
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
+    "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": types.SetUpScreenSharingDocument,
+    "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n": types.ScreenSharingSetupOfDocument,
     "\n  query Events($filter: EventFilter, $first: Int, $after: String) {\n    events(filter: $filter, first: $first, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          at\n          severity\n          source\n          deviceId\n          deviceName\n          message\n        }\n      }\n    }\n  }\n": types.EventsDocument,
     "\n  subscription EventAdded($minSeverity: Severity) {\n    eventAdded(minSeverity: $minSeverity) {\n      id\n      at\n      severity\n      source\n      deviceId\n      deviceName\n      message\n    }\n  }\n": types.EventAddedDocument,
     "\n  query Extensions {\n    extensions {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.ExtensionsDocument,
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.SetExtensionDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.HostingMachinesDocument,
+    "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": types.HostingQueueApplyDocument,
+    "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": types.HostingApplyStatusDocument,
+    "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": types.HostingApplyTargetsDocument,
+    "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": types.HostingCheckComposeDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
     "\n  mutation CreateLinkInvite($name: String!) {\n    createLinkInvite(name: $name) {\n      invite\n      expiresAt\n    }\n  }\n": types.CreateLinkInviteDocument,
     "\n  mutation RevokeLinkDevice($key: String!) {\n    revokeLinkDevice(key: $key)\n  }\n": types.RevokeLinkDeviceDocument,
@@ -297,6 +390,14 @@ const documents: Documents = {
     "\n  mutation SetDaemonNeed($deviceId: ID!, $need: DaemonNeed) {\n    setDaemonNeed(deviceId: $deviceId, need: $need) {\n      id\n      daemonNeed\n    }\n  }\n": types.SetDaemonNeedDocument,
     "\n  subscription BatteryChargesAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": types.BatteryChargesAddedDocument,
     "\n  subscription ContainerSamplesAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": types.ContainerSamplesAddedDocument,
+    "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    createdAt\n  }\n": types.CopyFieldsFragmentDoc,
+    "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n": types.HostingModelCopiesDocument,
+    "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        sizeBytes\n      }\n    }\n  }\n": types.ModelPullChoicesDocument,
+    "\n  mutation HostingPullModel($deviceId: ID!, $model: String!) {\n    pullModel(deviceId: $deviceId, model: $model) {\n      ...CopyFields\n    }\n  }\n": types.HostingPullModelDocument,
+    "\n  mutation HostingRemoveModelCopy($id: ID!) {\n    removeModelCopy(id: $id) {\n      ...CopyFields\n    }\n  }\n": types.HostingRemoveModelCopyDocument,
+    "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": types.HostingFoundModelsDocument,
+    "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": types.HostingFindModelsDocument,
+    "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": types.HostingUseFoundModelDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": types.DeliveryFieldsFragmentDoc,
     "\n  fragment NotificationChannelFields on NotificationChannel {\n    id\n    name\n    kind\n    onByDefault\n    settings {\n      __typename\n      ... on WebhookSettings {\n        origin\n        method\n        headerNames\n      }\n      ... on NtfySettings {\n        server\n        priority\n        tokenStored\n      }\n      ... on EmailSettings {\n        host\n        port\n        security\n        username\n        from\n        to\n        passwordStored\n      }\n      ... on AppriseSettings {\n        server\n        mode\n        tags\n      }\n    }\n    template {\n      title\n      body\n    }\n    lastDelivery {\n      ...DeliveryFields\n    }\n  }\n": types.NotificationChannelFieldsFragmentDoc,
     "\n  fragment NotificationSettingsFields on NotificationSettings {\n    certificateDays\n    template {\n      title\n      body\n    }\n    placeholders\n  }\n": types.NotificationSettingsFieldsFragmentDoc,
@@ -307,6 +408,8 @@ const documents: Documents = {
     "\n  mutation DeleteNotificationChannel($id: ID!) {\n    deleteNotificationChannel(id: $id)\n  }\n": types.DeleteNotificationChannelDocument,
     "\n  mutation SendTestNotification($id: ID!) {\n    sendTestNotification(id: $id) {\n      ...DeliveryFields\n    }\n  }\n": types.SendTestNotificationDocument,
     "\n  mutation SetNotificationSettings($input: NotificationSettingsInput!) {\n    setNotificationSettings(input: $input) {\n      ...NotificationSettingsFields\n    }\n  }\n": types.SetNotificationSettingsDocument,
+    "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n": types.DeviceOsUpdateStatusDocument,
+    "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n": types.DeviceOsUpdateRequestDocument,
     "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n": types.ResourceFieldsFragmentDoc,
     "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": types.ProjectFieldsFragmentDoc,
     "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ProjectsDocument,
@@ -314,6 +417,10 @@ const documents: Documents = {
     "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": types.LeaveOutRepositoryDocument,
     "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": types.RestoreRepositoryDocument,
     "\n  mutation ConfirmProjectResource($id: ID!) {\n    confirmProjectResource(id: $id) {\n      ...ResourceFields\n    }\n  }\n": types.ConfirmProjectResourceDocument,
+    "\n  mutation QueueProjectSourceBuild($input: SourceBuildInput!) {\n    queueSourceBuild(input: $input) { id state attempt reason }\n  }\n": types.QueueProjectSourceBuildDocument,
+    "\n  query ProjectSourceBuildStatus($id: ID!) {\n    sourceBuild(id: $id) { id state attempt reason }\n  }\n": types.ProjectSourceBuildStatusDocument,
+    "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": types.ProjectBuildPlacementDocument,
+    "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": types.SetProjectBuildPinDocument,
     "\n  query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {\n    codeDirectory(repository: $repository, ref: $ref, path: $path, fresh: $fresh) {\n      ref\n      path\n      entries {\n        name\n        path\n        kind\n        size\n      }\n      partial\n      read {\n        ...ForgeReadFields\n      }\n    }\n  }\n": types.ForgeCodeDirectoryDocument,
     "\n  query ForgeCodeFile($repository: ID!, $ref: String, $path: String!) {\n    codeFile(repository: $repository, ref: $ref, path: $path) {\n      path\n      name\n      size\n      content\n      text\n      url\n    }\n  }\n": types.ForgeCodeFileDocument,
     "\n  fragment ForgeReadFields on ForgeRead {\n    at\n    stale\n    problem\n  }\n": types.ForgeReadFieldsFragmentDoc,
@@ -356,6 +463,7 @@ const documents: Documents = {
     "\n  mutation AcceptHostKey($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptHostKey(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      algorithm\n      fingerprintSha256\n      firstSeenAt\n    }\n  }\n": types.AcceptHostKeyDocument,
     "\n  mutation TestRemoteConnection($input: ConnectionTestInput!) {\n    testConnection(input: $input) {\n      reachable\n      authenticated\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n      hostKeyChanged\n      message\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n      certificateChanged\n      certificateMatched\n    }\n  }\n": types.TestRemoteConnectionDocument,
     "\n  mutation AcceptServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n": types.AcceptServerCertificateDocument,
+    "\n  mutation AcceptVncServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptVncServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n": types.AcceptVncServerCertificateDocument,
     "\n  query DeviceTransfer($id: ID!) {\n    device(id: $id) {\n      transfer {\n        copy\n        paste\n      }\n    }\n  }\n": types.DeviceTransferDocument,
     "\n  mutation SetRdpCredential($deviceId: ID!, $credential: PasswordCredentialInput!) {\n    setRdpCredential(deviceId: $deviceId, credential: $credential) {\n      credentialStored\n    }\n  }\n": types.SetRdpCredentialDocument,
     "\n  mutation SetVncCredential($deviceId: ID!, $credential: PasswordCredentialInput!) {\n    setVncCredential(deviceId: $deviceId, credential: $credential) {\n      credentialStored\n    }\n  }\n": types.SetVncCredentialDocument,
@@ -425,11 +533,31 @@ export function graphql(source: "\n  mutation ClaimDeviceToken($claim: String!) 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation IssueCommandLineToken($computer: String!) {\n    issueCommandLineToken(computer: $computer) {\n      token\n    }\n  }\n"): (typeof documents)["\n  mutation IssueCommandLineToken($computer: String!) {\n    issueCommandLineToken(computer: $computer) {\n      token\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation Logout {\n    logout\n  }\n"): (typeof documents)["\n  mutation Logout {\n    logout\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CommandLineSignInDetails($userCode: String!) {\n    commandLineSignIn(userCode: $userCode) { computer address createdAt expiresAt }\n  }\n"): (typeof documents)["\n  mutation CommandLineSignInDetails($userCode: String!) {\n    commandLineSignIn(userCode: $userCode) { computer address createdAt expiresAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n"): (typeof documents)["\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n"): (typeof documents)["\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n"): (typeof documents)["\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -605,11 +733,123 @@ export function graphql(source: "\n  query MobileThreadSnapshot($id: ID!) {\n   
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n"): (typeof documents)["\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n"): (typeof documents)["\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n"];
+export function graphql(source: "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n"): (typeof documents)["\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n"): (typeof documents)["\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileRemoteOperator {\n    me { id }\n  }\n"): (typeof documents)["\n  query MobileRemoteOperator {\n    me { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"): (typeof documents)["\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n"): (typeof documents)["\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n"): (typeof documents)["\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileRemoteControl($thread: ID!) {\n    agentThreadControl(thread: $thread) {\n      thread\n      offer {\n        process revision actions\n        stopTargets { kind process turn }\n        requests {\n          kind id subject details decisions rules { selector label }\n          questions { key text choices { id label } many freeText }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query MobileRemoteControl($thread: ID!) {\n    agentThreadControl(thread: $thread) {\n      thread\n      offer {\n        process revision actions\n        stopTargets { kind process turn }\n        requests {\n          kind id subject details decisions rules { selector label }\n          questions { key text choices { id label } many freeText }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MobileRemoteStart($input: AgentThreadStartInput!) {\n    startAgentThread(input: $input) { ...MobileLaunchReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileRemoteStart($input: AgentThreadStartInput!) {\n    startAgentThread(input: $input) { ...MobileLaunchReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n"): (typeof documents)["\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n"): (typeof documents)["\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeNodeSubmit($device: ID!, $input: ManagedCodeInput!) {\n    queueManagedCodeCommand(device: $device, input: $input)\n  }\n"): (typeof documents)["\n  mutation CodeNodeSubmit($device: ID!, $input: ManagedCodeInput!) {\n    queueManagedCodeCommand(device: $device, input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeNodeReceipt($request: ID!) { managedCodeCommand(request: $request) }\n"): (typeof documents)["\n  query CodeNodeReceipt($request: ID!) { managedCodeCommand(request: $request) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeNodePreviews($device: ID!, $workspace: ID!) { managedCodePreviews(device: $device, workspace: $workspace) }\n"): (typeof documents)["\n  query CodeNodePreviews($device: ID!, $workspace: ID!) { managedCodePreviews(device: $device, workspace: $workspace) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeNodeOpenPreview($device: ID!, $input: ManagedCodePreviewInput!) { openManagedCodePreview(device: $device, input: $input) }\n"): (typeof documents)["\n  mutation CodeNodeOpenPreview($device: ID!, $input: ManagedCodePreviewInput!) { openManagedCodePreview(device: $device, input: $input) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeNodeClosePreview($endpoint: ID!) { closeManagedCodePreview(endpoint: $endpoint) }\n"): (typeof documents)["\n  mutation CodeNodeClosePreview($endpoint: ID!) { closeManagedCodePreview(endpoint: $endpoint) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeNodePreviewHandoff($endpoint: ID!) { managedCodePreviewHandoff(endpoint: $endpoint) }\n"): (typeof documents)["\n  mutation CodeNodePreviewHandoff($endpoint: ID!) { managedCodePreviewHandoff(endpoint: $endpoint) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query CodeWorkspaceInventory($device: ID!) { managedNodeWorkspaces(device: $device) }"): (typeof documents)["query CodeWorkspaceInventory($device: ID!) { managedNodeWorkspaces(device: $device) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query CodeWorkspaceReceipt($request: ID!) { managedWorkspaceRequest(request: $request) }"): (typeof documents)["query CodeWorkspaceReceipt($request: ID!) { managedWorkspaceRequest(request: $request) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeWorkspaceSubmit($device: ID!, $input: ManagedWorkspaceInput!) { queueManagedWorkspaceRequest(device: $device, input: $input) }"): (typeof documents)["mutation CodeWorkspaceSubmit($device: ID!, $input: ManagedWorkspaceInput!) { queueManagedWorkspaceRequest(device: $device, input: $input) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n"): (typeof documents)["\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }"): (typeof documents)["mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n"): (typeof documents)["\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n"): (typeof documents)["\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n"): (typeof documents)["\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -653,7 +893,7 @@ export function graphql(source: "\n  subscription CardReadingsAdded {\n    metri
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n"): (typeof documents)["\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n"];
+export function graphql(source: "\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n      credentialSource\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n"): (typeof documents)["\n  fragment DeviceDetailFields on Device {\n    id\n    name\n    host\n    ip\n    kind\n    os\n    distribution\n    tags\n    maintenance\n    status\n    site {\n      id\n      name\n    }\n    ssh {\n      enabled\n      port\n      username\n      auth\n      credentialStored\n      hostKey {\n        algorithm\n        fingerprintSha256\n        firstSeenAt\n      }\n    }\n    macAddress\n    metricsSource\n    metricsStale\n    daemonVersion\n    daemonNeed\n    sessionLimit\n    accessWarnings\n    rdp {\n      enabled\n      port\n      username\n      domain\n      security\n      ignoreCertificate\n      resizeMethod\n      audioOut\n      microphone\n      sharedDrive\n      credentialStored\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    vnc {\n      enabled\n      port\n      username\n      credentialStored\n      credentialSource\n      serverCertificate {\n        fingerprintSha256\n        subject\n        notAfter\n        firstSeenAt\n      }\n    }\n    transfer {\n      upload\n      download\n      copy\n      paste\n    }\n    webInterfaces {\n      ...WebInterfaceFields\n    }\n    webInterfaceSuggestions {\n      ...WebInterfaceSuggestionFields\n    }\n    day: uptime(window: DAY)\n    week: uptime(window: WEEK)\n    month: uptime(window: MONTH)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -713,6 +953,14 @@ export function graphql(source: "\n  mutation SetDevicePolicy($id: ID!, $input: 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n"): (typeof documents)["\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n"): (typeof documents)["\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query Events($filter: EventFilter, $first: Int, $after: String) {\n    events(filter: $filter, first: $first, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          at\n          severity\n          source\n          deviceId\n          deviceName\n          message\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query Events($filter: EventFilter, $first: Int, $after: String) {\n    events(filter: $filter, first: $first, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          at\n          severity\n          source\n          deviceId\n          deviceName\n          message\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -734,6 +982,22 @@ export function graphql(source: "\n  query HubKeptCounts($after: String) {\n    
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n"): (typeof documents)["\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n"): (typeof documents)["\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n"): (typeof documents)["\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n"): (typeof documents)["\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -781,6 +1045,38 @@ export function graphql(source: "\n  subscription ContainerSamplesAdded($deviceI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    createdAt\n  }\n"): (typeof documents)["\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    createdAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        sizeBytes\n      }\n    }\n  }\n"): (typeof documents)["\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        sizeBytes\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingPullModel($deviceId: ID!, $model: String!) {\n    pullModel(deviceId: $deviceId, model: $model) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingPullModel($deviceId: ID!, $model: String!) {\n    pullModel(deviceId: $deviceId, model: $model) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingRemoveModelCopy($id: ID!) {\n    removeModelCopy(id: $id) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingRemoveModelCopy($id: ID!) {\n    removeModelCopy(id: $id) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n"): (typeof documents)["\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n"): (typeof documents)["\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n"): (typeof documents)["\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -821,6 +1117,14 @@ export function graphql(source: "\n  mutation SetNotificationSettings($input: No
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n"): (typeof documents)["\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n"): (typeof documents)["\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n"): (typeof documents)["\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -846,6 +1150,22 @@ export function graphql(source: "\n  mutation RestoreRepository($id: ID!) {\n   
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation ConfirmProjectResource($id: ID!) {\n    confirmProjectResource(id: $id) {\n      ...ResourceFields\n    }\n  }\n"): (typeof documents)["\n  mutation ConfirmProjectResource($id: ID!) {\n    confirmProjectResource(id: $id) {\n      ...ResourceFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation QueueProjectSourceBuild($input: SourceBuildInput!) {\n    queueSourceBuild(input: $input) { id state attempt reason }\n  }\n"): (typeof documents)["\n  mutation QueueProjectSourceBuild($input: SourceBuildInput!) {\n    queueSourceBuild(input: $input) { id state attempt reason }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ProjectSourceBuildStatus($id: ID!) {\n    sourceBuild(id: $id) { id state attempt reason }\n  }\n"): (typeof documents)["\n  query ProjectSourceBuildStatus($id: ID!) {\n    sourceBuild(id: $id) { id state attempt reason }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n"): (typeof documents)["\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n"): (typeof documents)["\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1014,6 +1334,10 @@ export function graphql(source: "\n  mutation TestRemoteConnection($input: Conne
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AcceptServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AcceptVncServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptVncServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptVncServerCertificate($deviceId: ID!, $fingerprintSha256: String!) {\n    acceptVncServerCertificate(deviceId: $deviceId, fingerprintSha256: $fingerprintSha256) {\n      fingerprintSha256\n      subject\n      notAfter\n      firstSeenAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

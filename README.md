@@ -337,8 +337,14 @@ Useful workspace scripts: `bun run lint`, `bun run check`, `bun run test`.
 
 Read [AGENTS.md](AGENTS.md) and the design-spec sections for the area you touch before you change code. Cite requirement IDs (for example `CHK-011`) in commits and pull requests. Match the neighbouring code.
 
-This repository is the product. Issues and pull requests are welcome once you have run `bun run gates`.
+This repository is the product. Issues and pull requests are welcome once you have run `bun run gates`. Before we can merge your first pull request, you must agree to the [Contributor Licence Agreement](CLA.md); [CONTRIBUTING.md](CONTRIBUTING.md) tells you how.
 
 ## Licence
 
 Anima.ing is free software under the [GNU Affero General Public License, version 3 or any later version](LICENSE) (`AGPL-3.0-or-later`). If you run a changed version as a network service, you must offer its users the source of that version.
+
+The licence covers the code, not the name. "Anima", "Anima.ing" and the Anima logo are trademarks of Anima.ing LLC; as an additional term under section 7(e) of the licence, no right to use them is granted except as the [trademark policy](TRADEMARKS.md) permits. A fork that you share or host for other people must have a different name.
+
+For a licence under terms other than the AGPL, for example to change Anima without publishing your changes, write to stephen@anima.ing.
+
+Anima is built on many open-source projects. [CREDITS.md](CREDITS.md) thanks them and links to their licence notices.

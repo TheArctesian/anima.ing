@@ -12,6 +12,7 @@ use tempfile::TempDir;
 
 mod attach;
 mod connection;
+mod create_project;
 mod drafts;
 mod files;
 mod git;
@@ -19,6 +20,9 @@ mod holder_update;
 mod listing;
 mod models_projects;
 mod queue_frames;
+mod relay;
+#[cfg(target_os = "linux")]
+mod remote_code;
 mod requests;
 mod runner;
 mod start;
@@ -116,6 +120,7 @@ fn start(thread: &str, program: &str, args: &[&str]) -> Action {
         _ => program.to_owned(),
     };
     Action::Start {
+        relay: None,
         thread: thread.to_owned(),
         program,
         args: args.iter().map(|arg| (*arg).to_owned()).collect(),

@@ -1,10 +1,12 @@
-use agent_threads::control::{Action, Change, Outcome, Update};
-use agent_threads::drive::DriveEvent;
+use crate::runtime::thread_content::content;
+#[cfg(test)]
+use agent_threads::control::Change;
+use agent_threads::control::{Action, Outcome, Update};
 use daemon_core::wire::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, ThreadEntry, ThreadSummary, ThreadUpload,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::json;
 use uuid::Uuid;
 
 use super::{Target, runner};
@@ -71,7 +73,7 @@ async fn send_thread(
         return;
     };
     if journal.pending.len() < MAX_PENDING {
-        let updates = earlier(row.runner_id, journal.observed).await;
+        let updates = earlier(home, row.runner_id, journal.observed).await;
         if !authorized(home, policy) {
             return;
         }
@@ -103,8 +105,12 @@ async fn send_thread(
     }
 }
 
-async fn earlier(thread: Uuid, observed: u64) -> Vec<Update> {
-    let env = |name: &str| std::env::var(name).ok();
+async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
+    let env = |name: &str| {
+        (name == "ANIMA_DAEMON_HOME")
+            .then(|| home.dir().to_str().map(str::to_owned))
+            .flatten()
+    };
     let mut before = u64::MAX;
     let mut pages = Vec::new();
     while let Some(Outcome::Earlier { updates }) = runner::call(
@@ -151,42 +157,7 @@ impl Journal {
     }
 }
 
-fn content(change: Change) -> Option<Value> {
-    let value = match change {
-        Change::State { state, .. } => json!({"change": "state", "state": state}),
-        Change::Said {
-            event:
-                DriveEvent::Account { .. }
-                | DriveEvent::Reply { .. }
-                | DriveEvent::Models { .. }
-                | DriveEvent::Commands { .. },
-        } => return None,
-        other => serde_json::to_value(other).ok()?,
-    };
-    let mut value = value;
-    redact(&mut value);
-    if serde_json::to_vec(&value).ok()?.len() > MAX_THREAD_ENTRY {
-        return Some(json!({"change": "omitted", "reason": "entry_size"}));
-    }
-    Some(value)
-}
-
-fn redact(value: &mut Value) {
-    match value {
-        Value::String(text) => {
-            text.retain(|ch| ch != '\0');
-            *text = redaction::redact_document(text);
-        }
-        Value::Array(rows) => rows.iter_mut().for_each(redact),
-        Value::Object(fields) => {
-            fields.retain(|key, _| !key.contains('\0'));
-            fields.values_mut().for_each(redact);
-        }
-        _ => (),
-    }
-}
-
-fn enabled(home: &Home) -> bool {
+pub(crate) fn enabled(home: &Home) -> bool {
     private_file::read(&home.dir().join(SETTINGS))
         .ok()
         .flatten()

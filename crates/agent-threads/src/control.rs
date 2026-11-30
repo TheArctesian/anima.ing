@@ -3,12 +3,12 @@
 //!
 //! Pure: the frames and the place of the socket. The runner and the clients do the I/O.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::drive::{Answer, DriveEvent, Effort, Mode, Program, Request, Usage};
+use crate::drive::{Answer, DriveEvent, Effort, Mode, Program, Request};
 use crate::files::FoundPath;
 
 pub mod attach;
@@ -19,6 +19,7 @@ mod project;
 mod queue;
 mod refusal;
 mod shelf;
+mod thread;
 mod workspace;
 pub use limits::{Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
@@ -27,6 +28,7 @@ pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as p
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
 pub use refusal::Refusal;
 pub use shelf::{Activity, MOST_SNOOZE, Marks, SETTLE_AFTER, Shelf};
+pub use thread::{ProviderAddress, ThreadRow, folder};
 pub use workspace::{Workspace, WorkspaceKind};
 
 /// The most bytes of one frame of a client.
@@ -34,23 +36,6 @@ pub const MAX_FRAME: usize = 4 * 1024 * 1024;
 
 /// The name of the socket file in the folder of the threads of the daemon.
 pub const SOCKET: &str = "runner.sock";
-
-/// The folder of the threads of the daemon: `threads` below the folder of the daemon, which is
-/// `ANIMA_DAEMON_HOME`, else on macOS `~/Library/Application Support/anima-daemon`, else
-/// `$XDG_CONFIG_HOME/anima-daemon` or `~/.config/anima-daemon` (as `Home::locate` of the daemon).
-#[must_use]
-pub fn folder(env: impl Fn(&str) -> Option<String>, macos: bool) -> Option<PathBuf> {
-    let daemon = if let Some(set) = env("ANIMA_DAEMON_HOME") {
-        PathBuf::from(set)
-    } else if macos {
-        Path::new(&env("HOME")?).join("Library/Application Support/anima-daemon")
-    } else if let Some(config) = env("XDG_CONFIG_HOME").filter(|dir| !dir.is_empty()) {
-        Path::new(&config).join("anima-daemon")
-    } else {
-        Path::new(&env("HOME")?).join(".config/anima-daemon")
-    };
-    Some(daemon.join("threads"))
-}
 
 /// A call of a client, with an ID that the client chose. The action is beside the ID in one
 /// object, so no action has a field named `id` or `call`.
@@ -72,6 +57,8 @@ pub enum Action {
     /// `folder` is "No project": the runner makes a new empty folder for the thread.
     Start {
         program: Program,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        provider_address: Option<ProviderAddress>,
         folder: PathBuf,
         #[serde(default)]
         mode: Mode,
@@ -99,6 +86,10 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         base: Option<String>,
     },
+    /// An `AnimaOS` owner supplies a durable thread identity before dispatch. Only
+    /// the root-authenticated managed socket accepts this wrapper, and `start`
+    /// must be a direct Start without a new worktree.
+    StartManaged { thread: Uuid, start: Box<Action> },
     /// A prompt to a thread: to its running turn, or as a new turn, with the files that the
     /// person attached for it (TH111).
     Send {
@@ -153,8 +144,23 @@ pub enum Action {
         before: u64,
         most: usize,
     },
+    /// A bounded, redacted transcript projection for the root managed Code owner.
+    ManagedTranscript { thread: Uuid, after: u64 },
+    /// Count live threads waiting for a person in the managed workspace.
+    ManagedAttention,
     /// The projects of this computer (TH107).
     Projects,
+    /// Create and register a new local Git project (TH60A); only the person.
+    CreateProject {
+        folder: PathBuf,
+        name: Option<String>,
+    },
+    /// Clone an anonymous HTTPS remote into a new local folder (TH60B); only the person.
+    CloneProject {
+        folder: PathBuf,
+        name: Option<String>,
+        url: String,
+    },
     /// A change of the projects (TH107): only the person makes it.
     ChangeProject { change: ProjectChange },
     /// The files and folders of the working folder of a thread that match `query`, at most
@@ -220,8 +226,11 @@ pub enum Action {
     },
     /// Drops a file that did not go with a prompt yet (TH111).
     Unattach { thread: Uuid, attachment: Uuid },
+    /// Read a summary from the worktree of the socket peer's own live thread.
+    GitRead(crate::git::read::Request),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of
-    /// the runner does it.
+    /// the runner does it. The new tag requires retirement and complete review support.
+    #[serde(rename = "git_v2", alias = "git")]
     Git {
         thread: Uuid,
         repository: String,
@@ -244,6 +253,12 @@ pub enum Reply {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum Outcome {
+    ManagedTranscript {
+        snapshot: Box<crate::managed::Snapshot>,
+    },
+    ManagedAttention {
+        waiting_threads: usize,
+    },
     Ok,
     Started {
         thread: Uuid,
@@ -316,6 +331,10 @@ pub enum Outcome {
         #[serde(default)]
         more: bool,
     },
+    /// A peer-bound summary or a fixed refusal.
+    GitRead {
+        result: crate::git::read::Outcome,
+    },
     /// The answer of the Git engine to [`Action::Git`].
     Git {
         #[serde(flatten)]
@@ -345,45 +364,6 @@ pub enum RunState {
     Stopped,
     /// No source can tell the state (THR-086).
     Unknown,
-}
-
-/// One thread of the runner.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct ThreadRow {
-    pub id: Uuid,
-    pub program: Program,
-    pub folder: PathBuf,
-    pub mode: Mode,
-    pub model: Option<String>,
-    pub state: RunState,
-    /// The session ID of Claude Code or the thread ID of Codex, when the program named it.
-    pub session: Option<String>,
-    pub title: String,
-    pub started: chrono::DateTime<chrono::Utc>,
-    /// Why the thread stopped, in words for the person.
-    pub ended: Option<String>,
-    /// The requests that wait for the person.
-    pub open: Vec<Uuid>,
-    /// The prompts that wait for the turn to end, oldest first (TH109). In the memory of the
-    /// runner only: the record never holds them.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub queued: Vec<Queued>,
-    /// How the last turn ended, when one ended (TH109).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_turn: Option<LastTurn>,
-    /// The effort of the model, when the person chose one (TH110).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub effort: Option<Effort>,
-    /// The speed of the model, when the person chose one other than the standard (TH117).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub speed: Option<String>,
-    /// Where the thread works, read at its start (TH112).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workspace: Option<Workspace>,
-    /// The use of tokens that the program last said (TH112). It also comes live, as a
-    /// [`DriveEvent::Usage`]; the row keeps it for a client that comes later.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub usage: Option<Usage>,
 }
 
 /// One update of one thread, in the order the runner made them.

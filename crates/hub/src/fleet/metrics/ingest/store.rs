@@ -77,8 +77,9 @@ pub(super) async fn replace_token(
     .bind(device)
     .bind(token.to_bytes().as_slice())
     .bind(expires_at)
-    .execute(conn)
+    .execute(&mut *conn)
     .await?;
+    crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     Ok(needed.unwrap_or(false))
 }
 
@@ -153,8 +154,9 @@ pub(super) async fn revoke(conn: &mut PgConnection, device: DeviceId) -> Result<
         .await?;
     sqlx::query("DELETE FROM metrics.enrolments WHERE device_id = $1")
         .bind(device)
-        .execute(conn)
+        .execute(&mut *conn)
         .await?;
+    crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     Ok(deleted.rows_affected() > 0)
 }
 
@@ -170,16 +172,24 @@ pub(super) async fn lock_token(
     token: TokenHash,
     now: DateTime<Utc>,
 ) -> Result<bool, sqlx::Error> {
-    let found: Option<DeviceId> = sqlx::query_scalar(
-        "SELECT device_id FROM metrics.daemons
+    Ok(lock_token_until(conn, device, token, now).await?.is_some())
+}
+
+pub(super) async fn lock_token_until(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    token: TokenHash,
+    now: DateTime<Utc>,
+) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT expires_at FROM metrics.daemons
          WHERE device_id = $1 AND token_sha256 = $2 AND expires_at > $3 FOR UPDATE",
     )
     .bind(device)
     .bind(token.to_bytes().as_slice())
     .bind(now)
     .fetch_optional(conn)
-    .await?;
-    Ok(found.is_some())
+    .await
 }
 
 /// Clears the stale mark and the need (R-364); `None` when the token was revoked or replaced

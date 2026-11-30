@@ -13,6 +13,7 @@ impl HubClient {
             route: "work/v1/claim",
             bearer: Some(token),
             body: json(claim),
+            response_limit: super::body::LIMIT,
             ok: &[204, 200],
         };
         self.post(call, |status, body| {
@@ -30,8 +31,21 @@ impl HubClient {
             route: "work/v1/report",
             bearer: Some(token),
             body: json(report),
+            response_limit: super::body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
     }
 }
+
+#[cfg(target_os = "linux")]
+mod hosting;
+
+#[cfg(target_os = "linux")]
+pub use hosting::ApplicationStartError;
+
+#[cfg(target_os = "linux")]
+mod secrets;
+
+#[cfg(target_os = "linux")]
+pub(crate) use secrets::ReleasedSecret;

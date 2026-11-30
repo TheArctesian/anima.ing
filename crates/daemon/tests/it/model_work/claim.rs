@@ -1,15 +1,17 @@
 use anima_daemon::hub::{HubClient, TIMEOUT};
 use daemon_core::wire::DaemonToken;
-use serde_json::json;
+use serde_json::{Value, json};
+use uuid::Uuid;
 
-use super::kit::node;
+use super::found::{fixture, key_of, ollama, report};
+use super::kit::{assert_k10_states, node};
 use crate::fake_hub::{FakeHub, Reply};
 
-fn token() -> DaemonToken {
+pub(super) fn token() -> DaemonToken {
     DaemonToken::from_random([7; 32])
 }
 
-fn item(work_type: &str, parameters: &serde_json::Value) -> String {
+pub(super) fn item(work_type: &str, parameters: &serde_json::Value) -> String {
     json!({
         "id": "0192f6aa-0000-7000-8000-000000000009", "type": work_type, "kind": "model", "attempt": 1,
         "lease": { "until": "2026-11-20T10:01:30Z" },
@@ -34,6 +36,9 @@ async fn the_claim_names_only_the_built_model_types() {
             "model_report",
             "model_drain",
             "runtime_install",
+            "model_pull",
+            "copy_delete",
+            "copy_adopt",
             "server_start",
             "server_stop"
         ])
@@ -54,14 +59,12 @@ async fn work_outside_the_list_is_refused() {
     ] {
         let parameters = json!({ "server": "0192f6aa-0000-7000-8000-000000000001", "copy": "0192f6aa-0000-7000-8000-000000000002", "probe": "text_short" });
         hub.queue_claim(Reply::json(200, &item(work_type, &parameters)));
+        let before = hub.seen("report").len();
         node.cycle(&client, &token()).await.expect("a cycle");
-        let reports = hub.seen("report");
-        assert!(
-            reports
-                .iter()
-                .all(|report| report.body["state"] != json!("running"))
-        );
-        let report = &reports.last().expect("a report").body;
+        let reports = hub.seen("report").split_off(before);
+        assert_k10_states(reports.iter().map(|report| &report.body));
+        assert_eq!(reports.len(), 1, "{work_type}");
+        let report = &reports[0].body;
         assert_eq!(report["state"], json!("refused"), "{work_type}");
         assert_eq!(report["result"]["cause"], json!(cause), "{work_type}");
     }
@@ -76,12 +79,13 @@ async fn a_model_report_gives_the_state_and_the_settings() {
     hub.queue_claim(Reply::json(200, &item("model_report", &json!({}))));
     node.cycle(&client, &token()).await.expect("a cycle");
     let reports = hub.seen("report");
-    assert_eq!(reports[0].body["state"], json!("running"));
-    let model = &reports[1].body["result"]["model"];
-    assert_eq!(reports[1].body["state"], json!("succeeded"));
+    assert_k10_states(reports.iter().map(|report| &report.body));
+    let done = reports.last().expect("a report");
+    let model = &done.body["result"]["model"];
+    assert_eq!(done.body["state"], json!("done"));
     assert_eq!(model["settings"]["sandbox"], json!(false));
     assert_eq!(model["installed"], json!([]));
-    assert_eq!(reports[1].bearer.as_deref(), Some(token().expose()));
+    assert_eq!(done.bearer.as_deref(), Some(token().expose()));
 }
 
 #[tokio::test]
@@ -123,6 +127,70 @@ async fn cap_013_a_model_drain_succeeds_within_its_seconds_and_stops_no_server()
     node.cycle(&client, &token()).await.expect("a cycle");
     assert!(start.elapsed() <= std::time::Duration::from_secs(60));
     let reports = hub.seen("report");
-    assert_eq!(reports[0].body["state"], json!("running"));
-    assert_eq!(reports[1].body["state"], json!("succeeded"));
+    assert_k10_states(reports.iter().map(|report| &report.body));
+    assert_eq!(
+        reports.last().expect("a report").body["state"],
+        json!("done")
+    );
+}
+
+#[tokio::test]
+async fn pull_009_a_pulled_copy_is_downloaded_and_a_copy_delete_removes_it() {
+    let hub = FakeHub::start().await;
+    let client = HubClient::new(hub.url.clone(), TIMEOUT).expect("a client");
+    let root = tempfile::tempdir().expect("a folder");
+    let mut node = node(root.path());
+    let copy = "0192f6aa-0000-7000-8000-000000000003";
+    let folder = node.folders.models.join("copies").join(copy);
+    std::fs::create_dir_all(&folder).expect("the copy");
+    let file =
+        json!({ "name": "q4/Qwen3-8B-Q4_K_M.gguf", "sizeBytes": 5, "sha256": "b".repeat(64) });
+    let source = json!({ "organisation": "unsloth", "repository": "Qwen3-8B-GGUF", "revision": "a".repeat(40) });
+    let pull = json!({ "copy": copy, "variant": copy, "source": source, "format": "gguf", "files": [file], "gated": false });
+    hub.queue_claim(Reply::json(200, &item("model_pull", &pull)));
+    node.cycle(&client, &token()).await.expect("a cycle");
+    let pulled = hub.seen("report");
+    hub.queue_claim(Reply::json(
+        200,
+        &item("copy_delete", &json!({ "copy": copy })),
+    ));
+    node.cycle(&client, &token()).await.expect("a cycle");
+    let deleted = hub.seen("report").split_off(pulled.len());
+
+    assert_k10_states(pulled.iter().map(|report| &report.body));
+    let model = json!({ "copy": copy, "copyState": "downloaded", "bytes": 5, "files": 1 });
+    assert_eq!(
+        pulled.last().expect("a report").body["result"]["model"],
+        model
+    );
+    assert_k10_states(deleted.iter().map(|report| &report.body));
+    assert!(!folder.exists());
+}
+
+#[tokio::test]
+async fn a_long_adopt_keeps_its_lease_with_a_report_at_each_interval() {
+    let base = tempfile::tempdir().expect("temporary");
+    let (mut node, roots) = fixture(base.path());
+    ollama(&roots[0].path, &vec![7; 32 << 20]);
+    let found = report(&mut node).await;
+    let adopt = json!({ "copy": Uuid::now_v7(), "found": key_of(&found, "qwen3:8b") });
+    node.report_every = std::time::Duration::from_millis(2);
+    let hub = FakeHub::start().await;
+    let client = HubClient::new(hub.url.clone(), TIMEOUT).expect("a client");
+    hub.queue_claim(Reply::json(200, &item("copy_adopt", &adopt)));
+    node.cycle(&client, &token()).await.expect("a cycle");
+
+    let reports: Vec<Value> = hub
+        .seen("report")
+        .into_iter()
+        .map(|seen| seen.body)
+        .collect();
+    assert_k10_states(&reports);
+    let running = reports
+        .iter()
+        .filter(|body| body["state"] == "running")
+        .count();
+    assert!(running >= 2, "no report while the hash ran: {reports:?}");
+    assert!(reports.iter().all(|body| body.get("progress").is_none()));
+    assert_eq!(reports.last().expect("a report")["state"], "done");
 }

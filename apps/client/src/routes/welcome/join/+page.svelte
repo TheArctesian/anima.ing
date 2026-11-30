@@ -128,6 +128,7 @@
       {#if canPaste}<FormButton icon="carbon:paste" onclick={() => void pasteInvite()}>Paste</FormButton>{/if}
     </div>
     <p class="fine" id="invite-help">Scan the enrollment QR or paste the full invite. Then sign in to the hub.</p>
+    {#if fromDevices}<p class="fine">Joining replaces this device’s existing link, if it has one.</p>{/if}
     <textarea
       id="invite"
       rows="4"

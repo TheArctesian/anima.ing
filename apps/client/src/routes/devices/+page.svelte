@@ -19,11 +19,12 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { carryEnrollmentCode, enrollmentCode, takeEnrollmentCode } from '$lib/link/enrollment-code';
-  import QrReader from '$lib/qr/QrReader.svelte';
+  import AccessSetup from '$lib/link/ports/AccessSetup.svelte';
   import InviteMaker from '$lib/link/InviteMaker.svelte';
   import { createClock } from '$lib/nav/clock.svelte';
   import { isAndroid, isIPad, isMobile } from '$lib/platform/mobile';
   import { linkApi } from '$lib/link/api';
+  import QrReader from '$lib/qr/QrReader.svelte';
   import { useHub } from '$lib/hub/context';
   import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
   import { wakeApi } from '$lib/sessions/wake/api';
@@ -156,6 +157,8 @@
     void openWebInterface(sessions, webViewShell(), { device, webInterface, origin: button.getBoundingClientRect() });
   }
 </script>
+
+{#if platform.thisMachine}<AccessSetup automatic onSaved={() => { listVersion += 1; }} />{/if}
 
 <section>
   {#key listVersion}

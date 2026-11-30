@@ -9,8 +9,10 @@
   import { noticeParts } from './notice';
   import { draftProjects, headingOf } from './project';
   import ProjectPicker from './ProjectPicker.svelte';
+  import ProjectForm from '../add-project/ProjectForm.svelte';
+  import type { LocalProject } from '$lib/agent-threads/projects/projects';
   import AddProject from '../add-project/AddProject.svelte';
-  import { startFolder } from '../add-project/sources';
+  import { startFolder, type ProjectFormSource } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
   import type { ThreadDraft } from './thread-draft.svelte';
 
@@ -29,7 +31,12 @@
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
-  const known = $derived(draftProjects(projects, added));
+  let projectForm = $state<ProjectFormSource | null>(null);
+  let registered = $state<readonly LocalProject[]>([]);
+  let projectProblem = $state<string | null>(null);
+  let projectAsk = 0;
+  const saved = $derived([...projects, ...registered.filter((project) => !projects.some((known) => known.folder === project.folder)).map((project) => ({ ...project, count: 0 }))]);
+  const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
   const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels));
   const notice = $derived(draft.notice !== null && draft.notice.folder === draft.folder && draft.notice.lines.length > 0 ? draft.notice.lines : null);
@@ -53,7 +60,26 @@
 
   $effect(() => {
     untrack(loadModels);
+    untrack(loadProjects);
   });
+
+  async function loadProjects(): Promise<void> {
+    const ask = ++projectAsk;
+    const result = await live.call({ call: 'projects' });
+    if (ask !== projectAsk) return;
+    if (result.ok && result.outcome.outcome === 'projects') {
+      registered = result.outcome.projects;
+      projectProblem = null;
+    } else projectProblem = result.ok ? 'Saved projects could not be loaded.' : result.words;
+  }
+
+  function created(folder: string, projects: readonly LocalProject[]): void {
+    projectAsk += 1;
+    registered = projects;
+    projectProblem = null;
+    projectForm = null;
+    choose(folder);
+  }
 
   function choose(folder: string): void {
     if (!projects.some((project) => project.folder === folder)) added = folder;
@@ -96,6 +122,9 @@
       </p>
     </div>
     {/if}
+    {#if projectProblem !== null}
+      <p role="status">Saved projects are unavailable: {projectProblem} <button class="quiet" type="button" onclick={() => void loadProjects()}>Retry</button></p>
+    {/if}
     {#if notice !== null}
       <div class="notice" role="note" aria-label="What this folder runs by itself">
         {#each noticeParts(notice) as part, index (index)}
@@ -108,7 +137,8 @@
   </div>
 </div>
 
-<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} />
+<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { projectForm = source; }} />
+{#if projectForm !== null}<ProjectForm source={projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { projectForm = null; }} onCreated={created} />{/if}
 
 <style>
   /* The composer in the middle of the canvas, low when the window is short (T3: items-center, items-end under 34rem). */

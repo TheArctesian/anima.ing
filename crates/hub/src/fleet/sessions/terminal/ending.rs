@@ -47,6 +47,7 @@ pub(super) const fn ended(cause: Cause) -> End {
         | Cause::HostKeyMismatch
         | Cause::ServerCertificateMismatch
         | Cause::Timeout
-        | Cause::HubShutdown => End::worded(cause, cause.message()),
+        | Cause::HubShutdown
+        | Cause::VncUserNameNotUsed => End::worded(cause, cause.message()),
     }
 }

@@ -1,12 +1,17 @@
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::{
-    agents, capabilities, catalogue, checks, compute, containers, daemons, devices, link,
+    agents, capabilities, catalogue, checks, compute, containers, daemons, devices, jobs, link,
     maintenance, model_library, routes, sessions, sites, tags, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
 pub enum FleetCommand {
+    /// Work assigned by the hub.
+    Job {
+        #[command(subcommand)]
+        command: jobs::JobCommand,
+    },
     /// Devices (list, get, create, update, delete, wake, test, metrics, uptime, credential, trust).
     Device {
         #[command(subcommand)]
@@ -27,7 +32,7 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: web_interfaces::WebCommand,
     },
-    /// The model library (list, show, add, alias, source).
+    /// The model library (list, show, add, alias, source) and the copies on the machines (pull, remove, copies).
     Model {
         #[command(subcommand)]
         command: model_library::ModelCommand,
@@ -47,7 +52,8 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: compute::ComputeCommand,
     },
-    /// The AI agent programs on the devices (usage).
+    /// Code sessions on this computer and managed `AnimaOS` nodes.
+    #[command(name = "code", visible_alias = "agents")]
     Agents {
         #[command(subcommand)]
         command: agents::AgentCommand,
@@ -104,6 +110,7 @@ impl FleetCommand {
     )]
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Job { command } => command.run(invocation).await,
             Self::Device { command } => command.run(invocation).await,
             Self::Site { command } => command.run(invocation).await,
             Self::Tag { command } => command.run(invocation).await,

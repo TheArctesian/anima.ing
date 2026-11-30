@@ -266,21 +266,22 @@ code { font-family: var(--font-mono); font-size: .92em; }
 
 /* 5 device */
 .screen .setup-action { min-block-size: 44px; align-self: start; padding-inline: 8px; border: 0; background: transparent; color: var(--accent); font-size: 13px; }
-.devname { margin: 2px 0 8px; font-size: 24px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.device-section { margin: 0; padding-block: 16px 8px; border-top: 1px solid var(--border-subtle); font-size: 14px; font-weight: 500; }
+.devname { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .statline { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 14px; }
-.hostline { display: flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--text-secondary); font-size: 14px; }
-.figs { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; border-block: 1px solid var(--border-subtle); }
-.figs div { padding: 10px 0 10px 12px; border-left: 1px solid var(--border-subtle); }
+.hostline { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 14px; }
+.figs { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--border-subtle); }
+.figs div { padding: 8px 0 8px 12px; border-left: 1px solid var(--border-subtle); }
 .figs div:first-child { padding-left: 0; border-left: 0; }
-.figs small { display: block; color: var(--text-tertiary); font-size: 12px; }
-.figs b { font-size: 20px; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.beats { display: flex; gap: 2px; block-size: 22px; margin-top: 6px; }
+.figs small { display: block; color: var(--text-secondary); font-size: 14px; }
+.figs b { font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.beats { display: flex; gap: 2px; block-size: 12px; margin-top: 6px; }
 .beats i { flex: 1; background: var(--status-up); border-radius: 1px; opacity: .85; }
 .beats i.d { background: var(--status-degraded); opacity: 1; } .beats i.x { background: var(--status-down); opacity: 1; }
 .beatcap { display: flex; justify-content: space-between; margin-top: 10px; color: var(--text-tertiary); font-size: 12px; }
 .dtabs { position: relative; margin: 10px -20px 0; border-bottom: 1px solid var(--border-subtle); }
-.dtabs .in { display: flex; gap: 4px; padding-left: 12px; overflow: hidden; white-space: nowrap; }
-.dtabs span { display: grid; place-items: center; block-size: 46px; padding: 0 12px; color: var(--text-secondary); font-size: 15px; flex: none; }
+.dtabs .in { display: flex; gap: 4px; padding-inline: 8px; overflow: hidden; white-space: nowrap; }
+.dtabs span { display: grid; place-items: center; block-size: 44px; padding: 0 12px; color: var(--text-secondary); font-size: 14px; flex: none; }
 .dtabs span.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .dtabs::after { content: ""; position: absolute; inset: 0 0 1px auto; inline-size: 56px; background: linear-gradient(90deg, transparent, var(--surface-base)); }
 .chk { display: flex; align-items: center; gap: 12px; block-size: 46px; border-bottom: 1px solid var(--border-subtle); font-size: 15px; }
@@ -327,9 +328,25 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .ssh { background: var(--surface-sunken); }
 .ssh .body { padding-inline: 0; padding-bottom: 0; }
 .sesbar { display: flex; align-items: center; gap: 4px; block-size: 48px; padding: 0 6px; border-bottom: 1px solid var(--border-subtle); background: var(--surface-base); }
+.sesbar select { min-block-size: 44px; padding-inline: 6px; background-color: var(--surface-raised); color: var(--text); }
 .sesbar .t { flex: 1; min-inline-size: 0; line-height: 1.25; }
 .sesbar .t b { display: block; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sesbar .t small { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+/* 8: one bar under the remote display; the text field is part of it. The pointer keeps its size at each zoom. */
+.remote-bar { gap: 8px; margin-bottom: var(--sab); padding: 0 8px; border-bottom: 0; border-top: 1px solid var(--border-subtle); background: var(--surface-raised); }
+.remote-bar .btn { inline-size: auto; min-block-size: 44px; padding: 0 10px; }
+.remote-bar .entry { flex: 1; min-inline-size: 0; block-size: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-base); color: var(--text); font: inherit; font-size: 16px; }
+.remote-sample { position: relative; }
+.remote-sample.fitted { overflow: hidden; }
+.remote-sample.fitted .code-note { inline-size: 140%; }
+.remote-pad { flex: none; box-sizing: border-box; block-size: 160px; padding: 12px; }
+.remote-pad > div { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; block-size: 100%; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; text-align: center; }
+.remote-pad section { display: flex; flex-direction: column; align-items: center; gap: 8px; min-inline-size: 0; }
+.remote-pad .wheel { justify-self: center; box-sizing: border-box; inline-size: 40px; block-size: 96px; border: 1px solid var(--border-strong); border-radius: 999px; background: linear-gradient(to bottom, var(--surface-sunken), transparent 35%, transparent 65%, var(--surface-sunken)), repeating-linear-gradient(to bottom, var(--border-strong) 0 1px, transparent 1px 7px) 8px 0 / 22px 100% no-repeat, var(--surface-sunken); }
+.remote-pad b { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; font-size: 15px; }
+.remote-pad .cursor { inline-size: 24px; block-size: 24px; fill: currentColor; }
+.remote-pad p { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; }
+.remote-sample .pointer { position: absolute; inset-block-start: 58%; inset-inline-start: 62%; inline-size: 16px; block-size: 24px; overflow: visible; fill: #fff; stroke: #000; stroke-width: 1; stroke-linejoin: round; filter: drop-shadow(0 1px 1px var(--shadow)); }
 .term { flex: 1; min-block-size: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 12px; font: 400 13px/1.45 var(--font-mono); font-variant-ligatures: none; white-space: pre-wrap; word-break: break-all; color: var(--text); }
 .term .p { color: var(--status-up); } .term .r { color: var(--status-down-text); } .term .q { color: var(--text-tertiary); } .term .a { color: var(--accent); }
 .term .cur { display: inline-block; inline-size: 8px; block-size: 16px; background: var(--text); vertical-align: -3px; }
@@ -341,6 +358,25 @@ code { font-family: var(--font-mono); font-size: .92em; }
 
 a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
 @media (max-width: 480px) { .top h1 { font-size: 34px; } .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } .band header p { display: none; } }
+  .code-welcome { padding: 24px 0; }
+  .code-welcome h3 { font-size: 24px; font-weight: 500; margin: 0 0 8px; }
+  .code-welcome p { font-size: 14px; margin: 0 0 16px; color: var(--text-secondary); }
+  .code-user { margin-left: 24px; }
+  .code-reply { padding: 16px 0; font-size: 16px; line-height: 1.7; }
+  .code-chat { background: var(--surface-sunken); gap: 12px; }
+  .chat-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .chat-top button, .chat-chip { border: 0; background: transparent; color: var(--text); min-height: 44px; min-width: 44px; font: inherit; }
+  .chat-top b { min-width: 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.chat-top span { color: var(--text-secondary); font-weight: 400; }
+  .chat-welcome { flex: 1; display: grid; place-items: center; }.chat-welcome h3 { font-size: 24px; font-weight: 500; }
+  .chat-composer { padding: 12px; background: var(--surface-raised); border-radius: 24px; }
+  .chat-composer textarea { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; padding: 4px; min-height: 44px; resize: none; }
+  .chat-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .chat-send { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--text); color: var(--surface-sunken); font-size: 22px; }
+  .chat-context { display: flex; gap: 8px; }.chat-context .chat-chip, .chat-top button { border-radius: 24px; background: var(--surface-raised); padding-inline: 12px; }
+  .chat-composer.compact { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 32px; }.chat-composer.compact textarea { min-width: 0; flex: 1; }.chat-composer.compact button { flex: none; }
+  .chat-sheet { padding: 20px; border-radius: 24px; background: var(--surface-base); }
+  .chat-user { margin: 20px 0 20px 32px; padding: 16px; border-radius: 24px; background: var(--surface-base); }
+  .code-chat .btn, .code-chat input, .code-chat select { border-radius: 24px; }
 </style>
 </head>
 <body>
@@ -422,6 +458,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 <div class="wrap">
   <div class="top">
     <h1>Anima on a phone</h1>
+    <p><a href="../device-overview-v2/overview-redesign.html">Updated device Overview, compact identity, and phone tabs</a></p>
     <p>Mockups for approval. Frames are true size (390 × 844). Nothing is live.</p>
     <label class="safe-toggle" for="safe"><input type="checkbox" id="safe">Show safe areas</label>
   </div>
@@ -518,7 +555,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join enrollment">
         <h2>Add device</h2>
         <div class="stack"><button class="btn pri">Scan enrollment QR</button><button class="btn line">Enroll this iPhone</button><button class="btn line">Create an invite</button></div>
-        </div></div></div><figcaption><b>Device enrollment</b><span class="tag">dark, iOS</span><p>The plus button opens the scanner, local enrollment and invite creation. The name field on a new invite is optional.</p></figcaption></figure>
+        </div></div></div><figcaption><b>Device enrollment</b><span class="tag">dark, iOS</span><p>Scan opens the Join with an invite screen for review before the link changes. Enrolling this Android device starts memory and storage reporting while Anima is open. The name field on a new invite is optional.</p></figcaption></figure>
     </div>
   </section>
 
@@ -529,13 +566,16 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="navrow"><button class="back"><svg class="i"><use href="#i-left"/></svg>Devices</button><button class="iconbtn" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button></div>
         <h3 class="devname">proxmox-ve-cluster-node-03.lab.okita.internal</h3>
         <div class="statline"><span class="badge degraded">Degraded</span>CPU 93%</div>
-        <div class="hostline"><span class="mono">10.0.20.3</span><button class="iconbtn" aria-label="Copy address" style="margin-block:-6px"><svg class="i sm"><use href="#i-copy"/></svg></button></div>
+        <div class="hostline"><span class="mono">10.0.20.3</span><button class="iconbtn" aria-label="Copy address" ><svg class="i sm"><use href="#i-copy"/></svg></button></div>
         <div class="figs"><div><small>Uptime 24 h</small><b>99.9%</b></div><div><small>30 d</small><b>99.7%</b></div><div><small>Response</small><b>12 ms</b></div></div>
         <div class="beatcap"><span>Last 50 checks</span><span>now</span></div>
         <div class="beats" data-beats></div>
-        <div class="dtabs"><div class="in"><span class="on">Overview</span><span>Checks</span><span>Metrics</span><span>Events</span><span>Sessions</span><span>Settings</span></div></div>
+        <div class="dtabs"><div class="in"><span class="on">Overview</span><span>Checks</span><span>Containers</span><span>Sessions</span><span>Logs</span><span>Settings</span></div></div>
         <button class="setup-action">+ Set up RDP</button>
         <div class="scroll">
+          <h4 class="device-section">Metrics</h4>
+          <div class="chk"><span class="nm">CPU</span><span class="v">93%</span></div>
+          <h4 class="device-section">Checks</h4>
           <div class="chk"><i class="dot up"></i><span class="nm">Ping</span><span class="v">12 ms</span></div>
           <div class="chk"><i class="dot up"></i><span class="nm">SSH 22</span><span class="v">3 ms</span></div>
           <div class="chk"><i class="dot up"></i><span class="nm">Web 8006</span><span class="v">84 ms</span></div>
@@ -546,7 +586,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         </div>
         <div class="connect"><button class="btn pri"><svg class="i"><use href="#i-term"/></svg>SSH</button><button class="btn"><svg class="i"><use href="#i-screen"/></svg>VNC</button></div>
       </div></div>
-        <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines. Tabs scroll.</p></figcaption></figure>
+        <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines. Tabs scroll and Metrics leads the Overview.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="logs"><div class="body tabsroom">
         <div class="pagehead"><h3 class="display">Logs</h3><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>
@@ -571,6 +611,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>
             <div class="kv"><span>User name</span><span class="v"><span>okita</span></span></div>
             <div class="kv"><span>Two-factor</span><span class="v"><i class="dot up"></i><span>On</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
+            <div class="kv"><a href="/device">Command-line approval and sessions</a></div>
             <div class="kv"><span>Sign out</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
           <div class="set"><span class="cap">Hub</span>
@@ -603,27 +644,12 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
   </section>
 
   <section class="band">
-    <header><span class="n">6</span><h2>Code handoff</h2><p>MOB-010, TH50, TH51</p></header>
-    <div class="row">
-      <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom">
-        <div class="pagehead"><h3 class="display">Code</h3><button class="iconbtn fill" aria-label="Refresh threads">↻</button></div>
-        <div class="scroll">
-          <div class="code-row"><svg class="i sm"><use href="#i-code"/></svg><b>Fix checkout validation</b><span class="badge degraded">Needs you</span><small>Studio Mac · storefront · Codex</small><time>2 min</time></div>
-          <div class="code-row"><svg class="i sm"><use href="#i-code"/></svg><b>Review invoice retry</b><span class="badge up">Working</span><small>Build laptop · billing · Claude Code</small><time>14 min</time></div>
-        </div>
-      </div></div></div>
-      <figcaption><b>Thread inbox</b><span class="tag">dark, iOS</span><p>Open a thread by title. Each row shows the source computer and the latest state.</p></figcaption></figure>
-      <figure class="shot"><div class="phone gl android"><div class="screen" data-tabs="code"><div class="body tabsroom">
-        <div class="navrow"><button class="back"><svg class="i"><use href="#i-left"/></svg>Threads</button><button class="iconbtn fill" aria-label="Jump to latest message">↓</button></div>
-        <h3 class="devname">Fix checkout validation</h3>
-        <div class="statline"><span>Studio Mac · storefront · Codex</span><span class="badge degraded">Needs you</span></div>
-        <div class="scroll">
-          <div class="code-note approval"><b>Needs you</b><p>Command approval</p><p class="mono">bun test checkout</p><p>Open the thread on its computer to respond.</p></div>
-          <div class="code-note"><b>You</b><p>Check the required fields at checkout.</p></div>
-          <div class="code-note"><b>Codex</b><p>I updated the validation and am ready to run the checkout tests.</p></div>
-        </div>
-      </div></div></div>
-      <figcaption><b>Conversation</b><span class="tag">light, Android</span><p>Recent messages and the current request follow the thread as it runs on the computer.</p></figcaption></figure>
+    <header><span class="n">6</span><h2>Code conversations</h2><p>MOB-010, M2-8, TH50 to TH52</p></header><div class="row">
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History">☰</button><b>Anima <span>Code</span></b><button aria-label="New thread">↗</button></div><div class="chat-welcome"><h3>What can I help with?</h3></div><div class="chat-context"><button class="chat-chip">Computer</button><button class="chat-chip">Choose project</button></div><div class="chat-composer"><textarea aria-label="Message" rows="1" placeholder="Describe a task or ask a question"></textarea><div class="chat-tools"><button class="chat-chip">Choose agent⌄</button><button class="chat-send" aria-label="Send">↑</button></div></div></div></div></div><figcaption><b>New conversation</b><span class="tag">dark, iOS</span><p>The conversation canvas opens first. The Project control opens setup; access must be chosen explicitly before sending.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><b>History</b><button aria-label="Close history">×</button></div><button class="btn">New thread</button><input placeholder="Find a conversation" aria-label="Search loaded conversations"><p class="fine">Recent conversations</p><div class="code-row"><b>Fix checkout validation</b><span class="badge degraded">Needs you</span><small>Studio Mac · storefront · Codex</small></div><div class="code-row"><b>Review invoice retry</b><span class="badge up">Working</span><small>Build laptop · billing · Claude Code</small></div></div></div></div><figcaption><b>History</b><span class="tag">dark, iOS</span><p>History is a dismissible drawer. Pending launches offer Check previous start, preserving the original request identity.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-welcome"><h3>What can I help with?</h3></div><div class="chat-sheet"><div class="chat-top"><b>Project &amp; agent</b><button aria-label="Close">×</button></div><p><label>Computer, project folder and program<select><option>Studio Mac · /work/storefront · Codex</option></select></label></p><p><label>Requested access<select><option>Supervised</option></select></label></p><div class="btnrow"><button class="btn">Done</button><button class="btn ghost">Refresh targets</button></div></div></div></div></div><figcaption><b>Project sheet</b><span class="tag">dark, iOS</span><p>The bottom sheet uses the actual advertised computer, folder and program. Closing it keeps the draft. Full access remains an explicit choice with its warning.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History">☰</button><b>Fix checkout validation</b><button aria-label="New thread">↗</button><button aria-label="Jump to latest message">↓</button></div><details><summary>Codex · Needs you</summary><p>Studio Mac · storefront</p></details><div class="scroll"><div class="chat-user">Check the required fields at checkout.</div><div class="code-reply"><b>Codex</b><p>The validation is ready. May I run the checkout tests?</p></div><div class="chat-sheet"><b>Needs you</b><p class="mono">bun test checkout</p><div class="btnrow"><button class="btn">Allow once</button><button class="btn">Decline</button></div></div></div><button class="btn">Review request</button><div class="chat-composer compact"><button class="chat-chip" aria-label="Session controls">···</button><textarea aria-label="Message" rows="1" placeholder="Message"></textarea><button class="chat-send" aria-label="Send">↑</button></div></div></div></div><figcaption><b>Conversation</b><span class="tag">dark, iOS</span><p>Messages and approvals scroll independently above the composer. Review request reveals an offered approval. Stop the turn stays directly available when offered. Session controls appears when the computer offers to end the session and asks for confirmation.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History">☰</button><b>Fix checkout validation</b></div><p class="fine">Couldn’t refresh this thread. Showing the last known state.</p><div class="scroll"><div class="chat-user">Check the required fields.</div><div class="code-reply">The validation is ready.</div></div><div class="chat-composer compact"><textarea aria-label="Follow-up" rows="1">Keep the changes small.</textarea><div class="chat-tools"><small>Reconnecting · your draft stays here</small><button class="chat-send" disabled aria-label="Send">↑</button></div></div></div></div></div><figcaption><b>Connection recovery</b><span class="tag">dark, iOS</span><p>A dropped connection does not clear a draft or turn the agent state into a connection error. Pending writes use the same request recovery. A missing thread clears its transcript; desk threads without offers remain read-only.</p></figcaption></figure>
     </div>
   </section>
 
@@ -663,11 +689,11 @@ Failed with result 'exit-code'.
     <header><span class="n">8</span><h2>Remote desktop</h2><p>MOB-021, RA-050</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen ssh"><div class="body">
-        <div class="sesbar"><button class="btn">Keys</button><button class="btn">Fit</button><div class="t"><b>Test desktop</b><small>RDP</small></div></div>
-        <input class="entry" aria-label="Type on remote computer" placeholder="Type on remote computer">
-        <div class="remote-sample"><div class="code-note"><b>Desktop files</b><p>Documents</p><p>Downloads</p></div></div>
+        <div class="remote-sample fitted"><div class="code-note"><b>Desktop files</b><p>Documents</p><p>Downloads</p></div><svg class="pointer" viewBox="0 0 12 18" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0V15.5L3.9 11.8L6.6 17.9L8.9 16.9L6.3 10.9H11.6Z"/></svg></div>
+        <div class="remote-pad" aria-hidden="true"><div><section><b><svg class="cursor" viewBox="0 0 32 32"><path d="M23 28a1 1 0 0 1-.71-.29l-6.13-6.14l-3.33 5a1 1 0 0 1-1 .44a1 1 0 0 1-.81-.7l-6-20A1 1 0 0 1 6.29 5l20 6a1 1 0 0 1 .7.81a1 1 0 0 1-.44 1l-5 3.33l6.14 6.13a1 1 0 0 1 0 1.42l-4 4A1 1 0 0 1 23 28m0-2.41L25.59 23l-7.16-7.15l5.25-3.5L7.49 7.49l4.86 16.19l3.5-5.25Z"/></svg>Trackpad</b><p><span>Slide to move</span><span>Tap to click</span><span>Two-finger tap to right-click</span></p></section><i class="wheel"></i><section><b>Wheel</b><p><span>Roll to scroll</span></p></section></div></div>
+        <div class="sesbar remote-bar"><button class="iconbtn" aria-label="Back to app"><svg class="i"><use href="#i-left"/></svg></button><button class="btn">Keys</button><button class="btn">Fit</button><select aria-label="Displays"><option>All displays</option><option>Display 1</option><option>Display 2</option><option>Display 3</option></select><input class="entry" aria-label="Type on remote computer" placeholder="Type"></div>
       </div></div></div>
-      <figcaption><b>Remote desktop with touch</b><span class="tag">dark, iOS</span><p>Move the pointer with one finger. Pinch on the display, or use Fit to return to the original view. Tap the text field to open the keyboard.</p></figcaption></figure>
+      <figcaption><b>Remote desktop with touch</b><span class="tag">dark, iOS</span><p>On a phone, VNC and RDP use the whole screen inside the safe area, in portrait and in landscape; on iPad they keep a small margin. The app's navigation is hidden. One bar under the display holds Back, Keys, Fit, Displays and the text field, so the display keeps the height and the bar sits on the keyboard. A pointer of a fixed size shows where a tap clicks. Move it with one finger, anywhere: the room that the display leaves, under it in portrait and beside it in landscape, shows as a trackpad, so the thumb does not cover the screen. A wheel in the middle of the trackpad scrolls: roll it up or down with one finger, and the content follows the finger; a flick lets it coast. The display keeps the whole height of a landscape screen and the whole width of a portrait one, and grows until the trackpad is 160 px; the view follows the pointer to the parts at the sides. The screen is always bigger than the trackpad. Pinch to zoom and use Fit to reset the selected view. Tap the text field to open the keyboard.</p><p>View-only sessions keep Fit and the display controls. The trackpad, typing, clipboard, and remote Keys controls are unavailable.</p></figcaption></figure>
     </div>
   </section>
 

@@ -17,12 +17,12 @@ const NEEDS: Readonly<Record<System, Readonly<Record<number, string>>>> = {
   },
   linux: {
     22: 'Sets up SSH automatically. Your system may ask for administrator approval.',
-    3389: 'Needs an RDP server on this computer, such as xrdp. Included in Anima OS.',
-    5900: 'Needs a VNC server on this computer, such as the screen sharing of your desktop.',
+    3389: 'Sets up a private RDP server automatically on supported Linux desktops. Your system may ask for administrator approval.',
+    5900: 'Needs an existing VNC server that requires authentication before screen access. Anima cannot verify a login screen inside a VNC session.',
   },
   windows: {
     22: 'Sets up SSH automatically. Your system may ask for administrator approval.',
-    5900: 'Needs a VNC server on this computer.',
+    5900: 'Needs an existing VNC server that requires authentication before screen access.',
     3389: 'Needs Remote Desktop: Settings, System, Remote Desktop.',
   },
 };
@@ -39,8 +39,11 @@ export function systemOf(userAgent: string): System {
   return 'linux';
 }
 
-export function portRows(system: System, open: readonly number[]): readonly PortRow[] {
-  return Object.entries(NEEDS[system]).map(([port, needs]) => {
+export function portRows(system: System, open: readonly number[], macRdp = false): readonly PortRow[] {
+  const needs = system === 'mac' && macRdp
+    ? { ...NEEDS.mac, 3389: 'Anima asks for Screen Recording and Accessibility and gives you a dedicated RDP password.' }
+    : NEEDS[system];
+  return Object.entries(needs).map(([port, needs]) => {
     const number = Number(port);
     return { port: number, label: LABELS[number] ?? `Port ${port}`, needs, on: open.includes(number) };
   });

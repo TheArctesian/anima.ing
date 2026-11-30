@@ -6,9 +6,9 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::OwnedMutexGuard;
 
 use super::holder::{Shared, locked};
-use super::program::{self, Start};
+pub(super) mod start;
 use super::tree;
-use super::wire::{self, Action, Command, Event, Outcome, Refusal, Stream, ThreadKey};
+use super::wire::{self, Action, Command, Event, Outcome, Refusal, ThreadKey};
 
 /// Does `command` and gives its answer to the daemon. `turn` lets one command run at a time; a
 /// stop lets it go while it waits for the killed processes to be gone ([`super::stop::end`]).
@@ -54,23 +54,9 @@ async fn act(
     turn: &mut Option<OwnedMutexGuard<()>>,
 ) -> Outcome {
     match action {
-        Action::Hello { version } => hello(shared, version),
-        Action::Start {
-            thread,
-            program,
-            args,
-            env,
-            folder,
-        } => {
-            let env = marked(env, &thread);
-            let start = Start {
-                program: &program,
-                args: &args,
-                env: &env,
-                folder: &folder,
-            };
-            start_thread(shared, thread, &start).await
-        }
+        Action::Hello { version, git_reads } => hello(shared, version, git_reads),
+        action @ Action::Start { .. } => start::run(shared, action).await,
+        Action::RemoteCode { .. } => refused(Refusal::BadStart),
         Action::Write { thread, line } => write(shared, &thread, line),
         Action::CloseInput { thread } => {
             if close_input(shared, &thread) {
@@ -96,6 +82,7 @@ async fn act(
             super::stop::end(shared, &thread, false, turn.take()).await
         }
         Action::Stop { thread } => {
+            locked(shared).revoke_git_read(&thread);
             close_input(shared, &thread);
             super::stop::end(shared, &thread, true, turn.take()).await
         }
@@ -117,7 +104,7 @@ async fn act(
 
 /// The environment of a start with the mark of `thread` last, so that no value of the daemon
 /// takes its place (THR-049).
-fn marked(mut env: Vec<(String, String)>, thread: &ThreadKey) -> Vec<(String, String)> {
+pub(super) fn marked(mut env: Vec<(String, String)>, thread: &ThreadKey) -> Vec<(String, String)> {
     env.retain(|(name, _)| name != super::marker::MARK);
     env.push(super::marker::entry(thread));
     env
@@ -129,15 +116,17 @@ pub(super) fn refused(why: Refusal) -> Outcome {
 
 /// Answers with the version and the threads, then gives again each line the daemon did not
 /// confirm and each end it did not see.
-fn hello(shared: &Arc<Mutex<Shared>>, version: u32) -> Outcome {
+fn hello(shared: &Arc<Mutex<Shared>>, version: u32, git_reads: bool) -> Outcome {
     let Ok(mut state) = shared.lock() else {
         return Outcome::Ok;
     };
     state.draining = version != wire::VERSION;
+    let git_read_roots = state.git_read_hello(git_reads);
     state.send(&Event::Hello {
         version: wire::VERSION,
         threads: state.held(),
         build: wire::this_build(),
+        git_read_roots,
     });
     for (thread, slot) in &state.threads {
         for (first, lines) in slot.outbox.pending() {
@@ -160,59 +149,6 @@ fn hello(shared: &Arc<Mutex<Shared>>, version: u32) -> Outcome {
         }
     }
     Outcome::Ok
-}
-
-async fn start_thread(
-    shared: &Arc<Mutex<Shared>>,
-    thread: ThreadKey,
-    start: &Start<'_>,
-) -> Outcome {
-    {
-        let Ok(state) = shared.lock() else {
-            return refused(Refusal::StartFailed);
-        };
-        if state.draining || state.closing {
-            return refused(Refusal::Version);
-        }
-        if state.threads.contains_key(&thread) {
-            return refused(Refusal::ThreadExists);
-        }
-    }
-    if !start.fits() {
-        return refused(Refusal::BadStart);
-    }
-    let Ok(mut child) = start.spawn() else {
-        return refused(Refusal::StartFailed);
-    };
-    let Some(pid) = child.id() else {
-        return refused(Refusal::StartFailed);
-    };
-    let started = tree::started(pid).await;
-    let input = child.stdin.take().map(program::input);
-    let (Some(out), Some(err)) = (child.stdout.take(), child.stderr.take()) else {
-        return refused(Refusal::StartFailed);
-    };
-    if let Ok(mut state) = shared.lock() {
-        let slot = state.new_slot(pid, started, input);
-        state.threads.insert(thread.clone(), slot);
-        state.write_record();
-    }
-    let readers = [
-        tokio::spawn(program::read(
-            Arc::clone(shared),
-            thread.clone(),
-            Stream::Out,
-            out,
-        )),
-        tokio::spawn(program::read(
-            Arc::clone(shared),
-            thread.clone(),
-            Stream::Err,
-            err,
-        )),
-    ];
-    tokio::spawn(program::wait(Arc::clone(shared), thread, child, readers));
-    Outcome::Started { pid }
 }
 
 /// Closes the input of the program of `thread`; false when the holder does not know it.
@@ -240,6 +176,12 @@ fn write(shared: &Arc<Mutex<Shared>>, thread: &ThreadKey, mut line: String) -> O
     let Some(slot) = state.threads.get(thread) else {
         return refused(Refusal::UnknownThread);
     };
+    if let Some(lease) = &slot.relay {
+        line = match lease.input(line) {
+            Ok(line) => line,
+            Err(why) => return refused(why),
+        };
+    }
     match slot.input.as_ref().map(|input| input.try_send(line)) {
         Some(Ok(())) => Outcome::Ok,
         Some(Err(TrySendError::Full(_))) => refused(Refusal::InputFull),

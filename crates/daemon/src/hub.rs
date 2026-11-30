@@ -9,16 +9,25 @@
 //! its callers log at their own boundary, and never a code, a token or a body (LOG-007).
 
 pub mod answer;
+#[cfg(target_os = "linux")]
+mod artifact;
 pub mod body;
 pub mod enrolment;
+#[cfg(target_os = "linux")]
+pub(crate) mod handoffs;
 pub mod link_socket;
+mod managed_code;
 #[cfg(unix)]
 pub mod peer;
+#[cfg(unix)]
+pub mod remote_code;
+mod turns;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
 mod windows;
 pub mod work;
+mod workspaces;
 
 use std::path::Path;
 use std::time::Duration;
@@ -26,7 +35,7 @@ use std::time::Duration;
 use bytes::Bytes;
 use daemon_core::wire::{
     Batch, DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, FetchedKey, KeyFetch, PushAccepted,
-    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt,
+    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt, VncReport,
 };
 use reqwest::{Client, Url, redirect};
 use zeroize::Zeroizing;
@@ -67,12 +76,14 @@ struct Call<'a> {
     bearer: Option<&'a DaemonToken>,
     body: Zeroizing<Vec<u8>>,
     ok: &'static [u16],
+    response_limit: usize,
 }
 
 /// A client for one hub.
 pub struct HubClient {
     http: Client,
     base: Url,
+    timeout: Duration,
     local: Option<Local>,
 }
 
@@ -87,12 +98,20 @@ impl HubClient {
         let http = Client::builder()
             .redirect(redirect::Policy::none())
             .no_proxy()
-            .timeout(limit)
-            .build()
-            .map_err(|_| HubError::Build)?;
+            .timeout(limit);
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        let http = if let Some(pem) = crate::linux_role::hub_ca(&base) {
+            let certificate = reqwest::Certificate::from_pem(pem).map_err(|_| HubError::Build)?;
+            http.tls_built_in_root_certs(false)
+                .add_root_certificate(certificate)
+        } else {
+            http
+        };
+        let http = http.build().map_err(|_| HubError::Build)?;
         Ok(Self {
             http,
             base,
+            timeout: limit,
             local: None,
         })
     }
@@ -163,6 +182,7 @@ impl HubClient {
             route: "daemon/v1/enrol",
             bearer: None,
             body: json(&EnrolRequest { code }),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
@@ -174,6 +194,7 @@ impl HubClient {
             route: "daemon/v1/push",
             bearer: Some(token),
             body: json(batch),
+            response_limit: body::LIMIT,
             ok: &[204, 200],
         };
         // An `Accepted` that does not read is ignored; the batch is stored either way.
@@ -193,6 +214,7 @@ impl HubClient {
             route: "daemon/v1/threads/entries",
             bearer: Some(token),
             body: json(upload),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
@@ -204,9 +226,22 @@ impl HubClient {
             route: "daemon/v1/keys/fetch",
             bearer: Some(token),
             body: json(asked),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
+    }
+
+    /// `POST /daemon/v1/screen-sharing/vnc` (K8 Section 11): `204` when the hub took the report.
+    pub async fn report_vnc(&self, token: &DaemonToken, report: &VncReport) -> Answer<()> {
+        let call = Call {
+            route: "daemon/v1/screen-sharing/vnc",
+            bearer: Some(token),
+            body: json(report),
+            response_limit: body::LIMIT,
+            ok: &[204],
+        };
+        self.post(call, |_, _| Some(())).await
     }
 
     /// `POST /daemon/v1/renew` with the current token (K8 Section 5).
@@ -215,6 +250,7 @@ impl HubClient {
             route: "daemon/v1/renew",
             bearer: Some(token),
             body: json(&RenewRequest {}),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
@@ -225,9 +261,28 @@ impl HubClient {
         call: Call<'_>,
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
-        if let Some(local) = &self.local {
-            return local.post(call, read_ok).await;
-        }
+        let exchange = async {
+            let _turn = match turns::for_call(&call) {
+                Some(turn) => Some(turn.lock_owned().await),
+                None => None,
+            };
+            if let Some(local) = &self.local {
+                return local.post(call, read_ok).await;
+            }
+            let limit = call.response_limit + 1;
+            self.post_http(call, limit, read_ok).await
+        };
+        tokio::time::timeout(self.timeout, exchange)
+            .await
+            .unwrap_or(Answer::Failed(Cause::Timeout))
+    }
+
+    async fn post_http<T>(
+        &self,
+        call: Call<'_>,
+        limit: usize,
+        read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
+    ) -> Answer<T> {
         let Ok(url) = self.base.join(call.route) else {
             return Answer::Failed(Cause::Unreadable);
         };
@@ -248,13 +303,16 @@ impl HubClient {
             Err(error) => return Answer::Failed(cause(&error)),
         };
         let status = response.status().as_u16();
-        let mut bytes = Body::new();
+        let mut bytes = Body::bounded(limit);
         while !bytes.is_full() {
             match response.chunk().await {
                 Ok(Some(chunk)) => bytes.add(&chunk),
                 Ok(None) => break,
                 Err(error) => return Answer::Failed(cause(&error)),
             }
+        }
+        if bytes.is_full() {
+            return Answer::Failed(Cause::Unreadable);
         }
         if call.ok.contains(&status) {
             let read = read_ok(status, bytes.bytes());

@@ -6,9 +6,9 @@ use std::sync::Arc;
 use tauri::Manager;
 
 use crate::{
-    agent_runner, agent_threads, builder, cloud, command_line, daemon, hub_listener, keystore,
-    link, local_hub, mcp_agents, mcp_permissions, process_log, stay_awake, system_browser,
-    system_settings, this_machine, web_view,
+    agent_runner, agent_threads, builder, cloud, command_line, command_line_sign_in, daemon,
+    hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, stay_awake,
+    system_browser, system_settings, this_machine, web_view,
 };
 
 /// Starts the desktop application and returns when it ends.
@@ -24,6 +24,16 @@ pub fn run() {
     // Release desktop builds only: `tauri dev` never checks for or loads an update (UPD-001).
     #[cfg(not(debug_assertions))]
     let app = with_updater(app).plugin(tauri_plugin_process::init());
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    let app = app.on_window_event(|window, event| {
+        if window.label() == "main"
+            && link::rdp::running()
+            && let tauri::WindowEvent::CloseRequested { api, .. } = event
+        {
+            api.prevent_close();
+            let _ = window.hide();
+        }
+    });
     with_state(app)
         .invoke_handler(commands())
         .build(tauri::generate_context!())
@@ -71,6 +81,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         builder::upload::builder_upload,
         agent_threads::agent_threads_list,
         agent_threads::agent_thread_read,
+        agent_threads::watch::agent_threads_watch,
         agent_runner::agent_runner_call,
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
@@ -100,10 +111,14 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         link::link_status,
         link::link_leave,
         link::open_ports::link_ports,
+        link::access::link_access,
         hub_listener::hub_listener_check,
         command_line::command_line_read,
         command_line::command_line_install,
         command_line::command_line_remove,
+        command_line_sign_in::command_line_computer,
+        command_line_sign_in::command_line_adopt,
+        command_line_sign_in::command_line_sign_out,
         system_browser::system_browser_open,
         stay_awake::stay_awake_read,
         stay_awake::stay_awake_choose,
@@ -112,6 +127,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_remove,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
+        web_view::preview::web_view_preview_handoff,
+        web_view::forward::workspace_forward_start,
+        web_view::forward::workspace_forward_stop,
         web_view::commands::web_view_place,
         web_view::commands::web_view_show,
         web_view::commands::web_view_go,
@@ -125,7 +143,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
 /// Gives the application the state that its commands share, and what runs once at its start.
 fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     app.manage(web_view::Tabs::default())
+        .manage(web_view::forward::Forwards::default())
         .manage(agent_runner::Watching::default())
+        .manage(agent_threads::watch::Watching::default())
         .manage(cloud::Cloud::default())
         .manage(builder::Running::default())
         .manage(builder::Bundled::default())
@@ -139,6 +159,8 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
             stay_awake::start(app.handle());
             link::start(&app.state::<Arc<link::DeviceLink>>());
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            link::rdp::restore(&app.state::<link::Changing>());
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
             daemon::update_at_start(app.handle());
             Ok(())
@@ -148,7 +170,14 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
 /// No build step, agent run, device link or stay-awake hold outlives the app (BLD-026,
 /// MET-019, AWK-007, S6 2.6).
 fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
+    if matches!(event, tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == web_view::MAIN)
+    {
+        app.state::<agent_threads::watch::Watching>().stop();
+    }
     if matches!(event, tauri::RunEvent::Exit) {
+        app.state::<agent_threads::watch::Watching>().stop();
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        link::rdp::close();
         app.state::<builder::Running>().cancel();
         app.state::<daemon::Installing>().stop();
         app.state::<Arc<link::DeviceLink>>().stop();

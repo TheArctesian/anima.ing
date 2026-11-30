@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/TheArctesian/anima/link/devices"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/invites"
 	"github.com/TheArctesian/anima/link/tunnel"
@@ -21,6 +22,9 @@ var (
 
 // Join uses an invite to give the hub the device's public key (LNK-003), and returns the identity for the caller to save.
 func Join(ctx context.Context, invite invites.Invite, device identity.Device, name string) (identity.Device, error) {
+	if devices.ValidName(name) != nil {
+		name = ""
+	}
 	temporary, err := tunnel.NewDevice(tunnel.DeviceConfig{Key: invite.TemporaryKey(), Hub: invite.Hub})
 	if err != nil {
 		return identity.Device{}, err

@@ -77,7 +77,7 @@
         title={bar.tooltip}
         style:grid-column={slotOf(bar)}
       >
-        <span class="word"><Icon name={iconOf(bar)} size="sm" />{#if !phone}<span class="name">{WORDS[bar.key]}</span>{/if}</span>
+        <span class="word"><Icon name={iconOf(bar)} size="sm" /><span class="name">{WORDS[bar.key]}</span></span>
         <!-- A new value cross-fades over the old one in one cell; it never counts (MET-008, MOT-008). -->
         <span class="slot">
           {#key bar.text}<span class="value" transition:crossFade
@@ -158,6 +158,14 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: var(--space-1);
+  }
+
+  .phone .name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .phone .value {

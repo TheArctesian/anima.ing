@@ -10,7 +10,7 @@ use anima_hub::{
     config::Config,
     engine::{locations, reminders, sources},
     fleet::{
-        access, builds, checks,
+        access, agent_threads, builds, checks,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -19,7 +19,7 @@ use anima_hub::{
         vpn,
     },
     schema::Dependencies,
-    work::jobs,
+    work::{checkout, jobs},
 };
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -114,12 +114,18 @@ pub fn spawn(dependencies: &Dependencies, hosted: Hosted) -> Vec<tokio::task::Jo
 /// Starts the loops that watch the devices and send (R-072, SRC-021, VPN-008).
 fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
+    let source_schedule = sources::Scheduling::new(
+        (pool.clone(), bus.clone(), clock.clone()),
+        dependencies.vault.clone(),
+        dependencies.sources.clone(),
+    );
     let (probing, collecting, sending) = reaching(
         &dependencies.vault,
         &dependencies.policy,
         dependencies.config.tailscale_localapi.clone(),
     );
     let mut loops = vec![
+        tokio::spawn(remote_receipts(pool.clone())),
         checks::spawn_scheduler(pool.clone(), bus.clone(), clock.clone(), probing),
         metrics::spawn_collector(
             pool.clone(),
@@ -144,11 +150,8 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
             clock.clone(),
         ),
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
-        sources::spawn_scheduler(sources::Scheduling::new(
-            (pool.clone(), bus.clone(), clock.clone()),
-            dependencies.vault.clone(),
-            dependencies.sources.clone(),
-        )),
+        sources::spawn_scheduler(source_schedule.clone()),
+        checkout::spawn(source_schedule),
     ];
     let reading = vpn::Reading {
         pool: pool.clone(),
@@ -259,6 +262,22 @@ async fn job_leases(db: PgPool, bus: Bus, clock: Arc<dyn Clock>) {
         let queue = jobs::Queue { db: &db, bus: &bus };
         if jobs::end_lost(queue, clock.now()).await.is_err() {
             tracing::warn!(job = "job_leases", fault = "jobs", "scheduled job failed");
+        }
+    }
+}
+
+/// Closes expired remote receipts and publication deadlines (K10 Section 6.5).
+async fn remote_receipts(db: PgPool) {
+    let mut ticks = tokio::time::interval(jobs::LEASE_SWEEP);
+    ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        ticks.tick().await;
+        if agent_threads::sweep_remote(&db).await.is_err() {
+            tracing::warn!(
+                job = "remote_receipts",
+                fault = "agent_threads",
+                "scheduled job failed"
+            );
         }
     }
 }

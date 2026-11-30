@@ -194,6 +194,11 @@ jobs:
         env:
           CARGO_INCREMENTAL: "0"
         run: sh deploy/bin/macos-tests
+      - name: Test mobile inventory with synthetic tools only
+        run: |
+          set -eu
+          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
+          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
 
   rust-lint:
     needs: base
@@ -274,6 +279,12 @@ jobs:
     if: needs.base.outputs.rust == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # The hub unit and integration test binaries can exceed the hosted runner memory limit when compiled together.
+      CARGO_BUILD_JOBS: "1"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     permissions:
       contents: read
     steps:
@@ -305,10 +316,18 @@ jobs:
       - name: Run the gates rust-test, doctest and pinning
         env:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
+          NEXTEST_TEST_THREADS: "2"
         run: |
           set -eu
           unset DATABASE_URL
+          # The protected TH32 fixtures serve HTTPS on distinct loopback addresses in this disposable runner.
+          sudo -n sysctl -qw fs.suid_dumpable=0 net.ipv4.ip_unprivileged_port_start=0
           xvfb-run --auto-servernum bun quality/bin/gates.ts --group rust --gate rust-test,doctest,pinning
+      - name: Test mobile inventory with synthetic tools only
+        run: |
+          set -eu
+          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
+          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
 
   go:
     needs: base

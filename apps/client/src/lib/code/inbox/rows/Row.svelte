@@ -33,6 +33,7 @@
   }
 
   const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss }: Props = $props();
+  let actionsWidth = $state(0);
   const { row } = $derived(item);
   const title = $derived(shownTitle(row));
   const age = $derived(item.since === null ? '' : shortAge(item.since.getTime(), now.getTime()));
@@ -70,7 +71,7 @@
 </script>
 
 <!-- One thread of the inbox (02 sections 5.5 and 5.7). The row is one button; its hover actions sit beside it, not in it. -->
-<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} {oncontextmenu}>
+<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} style:--row-actions-width="{renaming ? 0 : actionsWidth}px" {oncontextmenu}>
   <svelte:element
     this={renaming ? 'div' : 'button'}
     class="main"
@@ -118,7 +119,7 @@
     {#if kind === 'card' && row.pinned}
       <span class="pin"><Tooltip text="Unpin thread"><button type="button" aria-label="Unpin thread" onclick={() => onAct('unpin')}><CodeIcon name="pin" /><CodeIcon name="pin-off" /></button></Tooltip></span>
     {/if}
-    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} />
+    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
   {/if}
 </li>
 
@@ -290,7 +291,7 @@
     flex: none;
     align-items: center;
     justify-content: flex-end;
-    min-inline-size: var(--space-8);
+    min-inline-size: max(var(--space-8), var(--row-actions-width));
     margin-inline-start: auto;
     font-size: var(--code-text-meta);
     font-variant-numeric: tabular-nums;
