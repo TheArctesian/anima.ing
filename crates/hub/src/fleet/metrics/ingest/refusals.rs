@@ -30,6 +30,7 @@ pub(super) enum Route {
     Workspaces,
     Renew,
     KeysFetch,
+    ScreenSharingReport,
     WorkClaim,
     WorkReport,
     WorkSecret,
@@ -49,6 +50,7 @@ impl Route {
             Self::ThreadUpload => "a daemon thread upload",
             Self::Renew => "a daemon token renewal",
             Self::KeysFetch => "a daemon key fetch",
+            Self::ScreenSharingReport => "a daemon screen-sharing report",
             Self::WorkClaim => "a claim of work",
             Self::WorkReport => "a report of work",
             #[cfg(unix)]

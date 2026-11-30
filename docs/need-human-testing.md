@@ -83,6 +83,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-modelpull | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-NEW-modelloading | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-NEW-modelvalidate | The validation of a real copy on `pop-os` and on the Mac: `anima model validate`, the list of combinations, a wrong answer, and a change of the runtime (L1-8) | A hub and a daemon of the branch `compute/l1-8` on both computers, one pulled GGUF text copy on each | Open |
+| HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
 | HT-119 | The cgroup of each model server on `pop-os`: a child that leaves its session is seen and ended, and a start with no delegated cgroup fails | `pop-os` with a daemon of this build in a test folder, run by its systemd user unit, which has `Delegate=yes` (R-334) | Passed |
@@ -5713,6 +5715,8 @@ The app-to-CLI handoff is implemented on `cli/account-signin`, including startup
    Expected: signed in, the token kind "adopted from the app"; no `anima auth login` was needed.
 2a. On the hosted hub, run `anima context list`, then `anima device list` with no `--hub`.
    Expected: the context `app` is current and names `http://127.0.0.1:` and the port of the link; the list of devices shows. Signing in to the app again (a new claim) keeps `anima` signed in.
+2b. On a test Mac that is signed in to the app, quit Anima, turn off its network connection, and reopen Anima. Open Settings > App and tools, then restore the network connection.
+   Expected: the Command line tool row reports that sign-in is waiting or retrying, and then reports that the command line is signed in. If the row reports failure after the retries, select Retry sign-in when the hub is connected. Run `anima auth status` and start a fresh coding-agent session that lists Anima's tools. Both use the hub from step 2a without another sign-in.
 3. Look at the shell profile.
    Expected: one line, marked as Anima's; signing in again adds no second line.
 4. Start a Full access thread and have it run `anima device list` and add a private route.
@@ -5782,7 +5786,7 @@ real program started from the application.
 
 Result: Open.
 
-### HT-NEW-launcher: the model launcher where AppArmor restricts user namespaces
+### HT-213: the model launcher where AppArmor restricts user namespaces
 
 Built on the branch `compute/l1-6c` (task L1-6c; R-327, R-347; contract K11 Section 9.1): the program
 `anima-model-launcher` (`crates/model-launcher`), its profile, the checks of the daemon
@@ -5820,7 +5824,7 @@ workflow, the launcher in the release files, and the dialog of the desktop appli
    Expected: the profile is unloaded (not in `profiles` any more), and both files and the folder
    `/usr/local/libexec/anima` are gone.
 
-### HT-NEW-modelpull: a pull of a real copy, its progress, and its removal
+### HT-214: a pull of a real copy, its progress, and its removal
 
 Built on the branch `compute/l1-7` (task L1-7; PULL-001 to PULL-011; contract K11 Sections 3, 7 and 10): the copy record
 and `pullModel`, `removeModelCopy` and `modelCopies` in the hub (`crates/hub/src/fleet/compute/copies/`), `anima model
@@ -5895,6 +5899,7 @@ no test shows that a model that the page says fits does load and run in that mem
    "In memory · pinned", and `anima model copies --device pop-os` shows the same pin in its column LOAD. Press Unpin.
    Expected: the same steps back to the idle time, which stays what it was.
 ### HT-NEW-modelwiring: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
+### HT-215: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 
 Built on the branch `compute/l1-6d` (task L1-6d of compute-plan.md; USE-004, CAG-002, CAG-003; SF-259, SF-294, SF-317;
 K10 Sections 3 and 4): the switch at the machine (`crates/daemon/src/work/switch.rs`, the file `work-switch` in the
@@ -5930,7 +5935,7 @@ systemd, the real hub, or a wait of an hour.
 
 Result: Open.
 
-### HT-NEW-foundmodels: the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are
+### HT-212: the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are
 
 Built on the branch `compute/l1-22` (task L1-22; PULL-012, R-444; contract K11 Sections 2.3, 8 and 10.2): in the daemon
 the walk of the fixed folders and of `modelFolders` (`crates/daemon/src/model/found/`), the list `found` of
@@ -5940,10 +5945,10 @@ the walk of the fixed folders and of `modelFolders` (`crates/daemon/src/model/fo
 `anima_model_use`; and Found on the machines in Hosting > Models (`apps/client/src/lib/model-copies/FoundList.svelte`).
 The tests use made folders of each program in a temporary folder and a fake hub. They do not read the real folders of
 Ollama, LM Studio or Hugging Face, the system folder of Ollama, or a model of several gigabytes. The running daemon
-claims model work from task L1-6d (branch `compute/l1-6d`; HT-NEW-modelwiring), so steps 2 to 6 wait for that branch on
+claims model work from task L1-6d (branch `compute/l1-6d`; HT-215), so steps 2 to 6 wait for that branch on
 `pop-os`; no server starts with a copy before task L1-8, so step 5 also waits for L1-8. A probe of the library of the daemon on the real folders of `pop-os` (2026-11-23)
 did the walk and `copy_adopt` of steps 2 and 3 with no hub: see the row of L1-22. It found the models of the Hugging Face
-cache only after the corrections of R-NEW-privategroup (umask 002) and of the shared store of Unsloth Studio.
+cache only after the corrections of R-482 (umask 002) and of the shared store of Unsloth Studio.
 
 1. On `pop-os`, note the models that `ollama list`, LM Studio and `ls ~/.cache/huggingface/hub` show, and the modification
    time of each of their folders (`stat -c %y`).

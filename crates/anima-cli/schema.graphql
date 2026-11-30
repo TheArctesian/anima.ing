@@ -330,6 +330,34 @@ type VncSettings {
   "macOS Screen Sharing needs one."
   username: String
   credentialStored: Boolean!
+  "Who set the stored VNC password; null: no credential stored (LVS-005)."
+  credentialSource: VncCredentialSource
+}
+
+enum VncCredentialSource {
+  "An operator typed it."
+  OPERATOR
+  "The daemon of the device set it (LVS-005)."
+  DAEMON
+}
+
+enum ScreenSharingSetupState {
+  "The hub holds the request; the daemon has not answered yet."
+  PENDING
+  "The daemon set the VNC password of krfb and the hub stored it."
+  SET
+  "The computer has no krfb (LVS-002)."
+  NO_SERVER
+  "The daemon could not set the password."
+  FAILED
+}
+
+type ScreenSharingSetup {
+  state: ScreenSharingSetupState!
+  requestedAt: DateTime!
+  finishedAt: DateTime
+  "One sentence for the operator; never holds the password."
+  message: String
 }
 
 "What may leave or enter the device in a session (RA-032, RA-033). All default true."
@@ -359,6 +387,8 @@ type Device {
   ssh: SshSettings!
   rdp: RdpSettings!
   vnc: VncSettings!
+  "The last screen-sharing setup the operator asked for; null: never asked (LVS-001)."
+  screenSharingSetup: ScreenSharingSetup
   "Lower-case aa:bb:cc:dd:ee:ff (RA-031)."
   macAddress: String
   metricsSource: MetricsSource!
@@ -2836,6 +2866,8 @@ enum SessionEndReason {
   HUB_SHUTDOWN
   "The RDP certificate differs from the accepted one (D-5)."
   SERVER_CERTIFICATE_MISMATCH
+  "The VNC server offers no sign-in that uses a user name, and the device record has one (LVS-008)."
+  VNC_USER_NAME_NOT_USED
 }
 
 type Session {
@@ -4811,6 +4843,8 @@ type Mutation {
   setVncCredential(deviceId: ID!, credential: PasswordCredentialInput!): VncSettings!
   "Login or browser token only (D-23, R-100)."
   clearVncCredential(deviceId: ID!): VncSettings!
+  "Asks the device's daemon to set up krfb with a new VNC password (LVS-001, LVS-006). Linux devices with an enrolled daemon only; else VALIDATION. Sets vnc.enabled, port 5900, username null."
+  setUpScreenSharing(deviceId: ID!): ScreenSharingSetup!
   "The fingerprint must equal the one the hub saw, or CONFLICT. Login or browser token only (D-23, R-100)."
   acceptServerCertificate(deviceId: ID!, fingerprintSha256: String!): ServerCertificate!
   "Accepts the fingerprint observed in the last VNC connection test. CONFLICT if it differs. Login or browser token only (D-23, R-100)."

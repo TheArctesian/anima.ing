@@ -65,12 +65,12 @@ it('HMD-073: the tile of the hub shows CPU and its memory as used of its limit, 
   expect(nas?.querySelectorAll('[role="meter"]')).toHaveLength(3);
 });
 
-it('HMD-046: the row of the hub offers no protocol and no set-up of screen sharing; a Linux row beside it does', async () => {
+it('HMD-046: the row of the hub offers no protocol and no set-up of screen sharing; a Linux row with a daemon beside it offers Turn on screen sharing (LVS-001)', async () => {
   const fake = await show(DEFAULT_QUERY);
   batch(fake, 0.8 * GIB);
   const [hub, nas] = [...document.querySelectorAll('tbody tr.device')];
   expect(labels(hub?.querySelector('.c-connect'))).toEqual([]);
-  expect(labels(nas?.querySelector('.c-connect'))).toContain('Set up screen sharing for Device nas');
+  expect(labels(nas?.querySelector('.c-connect'))).toContain('Turn on screen sharing for Device nas');
   expect(meterOf(hub, 'memory')?.textContent).toContain('0.8 of 2.0 GiB');
   expect(meterOf(hub, 'disk')).toBeNull();
 });

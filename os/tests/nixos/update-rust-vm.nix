@@ -152,10 +152,10 @@ in pkgs.testers.runNixOSTest {
     assert not wrong_entry["ok"] and "does not match the intended generation" in wrong_entry["error"]
     machine.succeed("test ! -e /run/anima-os/maintenance.json; cp /run/reviewed-candidate.conf " + candidate_entry + "; sha256sum -c /run/boot-before-cutover.sha256")
     cutover = "/persist/anima-applications/cutovers/0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e.json"
-    machine.succeed("install -d -m 0700 /persist/anima-applications/cutovers")
+    machine.succeed("install -d -m 0700 /persist/anima-applications /persist/anima-applications/cutovers")
     machine.succeed("umask 077; printf '%s' '{\"schema\":1,\"application\":\"0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e\"}' >" + cutover)
     denied = json.loads(machine.fail(prefix + "activate --review " + review))
-    assert not denied["ok"] and "cannot honor retained Hosting cutovers" in denied["error"]
+    assert not denied["ok"] and "cannot honor retained Hosting cutovers" in denied["error"], denied
     machine.succeed("sha256sum -c /run/boot-before-cutover.sha256; test ! -e /run/anima-os/maintenance.json")
     machine.succeed("rm " + cutover)
     status = json.loads(machine.succeed(prefix + "status"))

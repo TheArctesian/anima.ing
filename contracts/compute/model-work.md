@@ -2,17 +2,18 @@
 
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
-operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.8,
-2026-11-28 (version 0.8 takes R-NEW-foundstamp, OD-C30 (b): a load of a found copy reads a file again only when its
-size, device, inode or modification time is not that of the record; Section 2.3). Version 0.7, 2026-11-23 (task L1-15, R-NEW-modelloading: Section 11.1, the loading, the memory and the pin,
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.8, 2026-11-23 (task L1-15,
+R-NEW-modelloading: Section 11.1, the loading, the memory and the pin,
 after a design read and a security read by separate reviewers; the type `model_keep`; the members `reserveBytes`
 and `keep` of `model_load`; the cause `memory_busy`; the members `models` and `memory` of the runtime report;
-Sections 0, 3, 5, 10.1 and 13). Version 0.6,
+Sections 0, 3, 5, 10.1 and 13). Version 0.7,
+2026-11-28 (version 0.7 takes R-478, OD-C30 (b): a load of a found copy reads a file again only when its
+size, device, inode or modification time is not that of the record; Section 2.3). Version 0.6,
 2026-11-23 (version 0.6 takes R-443 and R-444, OD-C28 (b), PULL-012, task L1-22: the
 models that Ollama, LM Studio and the Hugging Face cache keep on the machine are found and used where they are, with
 no copy; the type `copy_adopt`; the check of each such file at each load; the causes `found_unknown`,
 `copy_changed` and `copy_missing`; Sections 1, 2, 2.3, 3, 5, 8, 10.1, 10.2, 11 and 13). Version 0.5,
-2026-11-23 (version 0.5 takes R-347, R-NEW-launcherkey and R-NEW-launcherlist: the root-owned model launcher of task
+2026-11-23 (version 0.5 takes R-347, R-479 and R-480: the root-owned model launcher of task
 L1-6c, the cause `runtime_not_signed`, the details `launcher_missing` and `launcher_outdated`, Sections 5 and 9;
 the launcher waits for its own security review before a merge). Version 0.4,
 2026-11-23 (version 0.4 takes R-387: a relative symbolic link to a regular file of the same archive
@@ -221,11 +222,11 @@ because a different program, and each user who can write its folder, can change 
 - **The check at each load.** Before each `model_load` and each `model_measure` of a found copy, the daemon
   opens each file of the record as the layout rules below say, and requires a regular file. When the size, the
   device and inode numbers and the modification time (with its nanoseconds) of the open file are those of the
-  record, the daemon does not read the file again (R-NEW-foundstamp, OD-C30). Else it requires that the size and the SHA-256,
+  record, the daemon does not read the file again (R-478, OD-C30). Else it requires that the size and the SHA-256,
   read again from byte 0, are those of the record; the record does not change, so the next load reads the file
   again. A file that is not there, or that is not a regular file, is `copy_missing`; a different size or SHA-256 is
   `copy_changed`. A program of the user who owns the file can write it and set its time back; the load does not
-  find that change, and the operator accepted it (R-NEW-foundstamp): that program can already change each file of the user. Each ends the item `failed` and sets
+  find that change, and the operator accepted it (R-478): that program can already change each file of the user. Each ends the item `failed` and sets
   the copy `failed` with that cause (Section 11). The daemon then gives the runtime the open descriptor that it
   checked (on Linux `/proc/self/fd/<n>` of the launcher, on macOS `/dev/fd/<n>`), never the path, so a rename or
   a replacement of the file after the check does not change what the runtime reads. A write into the same file
@@ -243,7 +244,7 @@ because a different program, and each user who can write its folder, can change 
   the private group of the user of the daemon, by the rule that `anima-daemon install` uses: the primary group of
   that user in `/etc/passwd`, with the name of the user, no other user and no other member in `/etc/group`, and each
   line of both files readable. A home folder
-  made with the umask 002 of Ubuntu and Pop!_OS is such a case (R-NEW-privategroup). Else it is not listed. A walk reads at most
+  made with the umask 002 of Ubuntu and Pop!_OS is such a case (R-482). Else it is not listed. A walk reads at most
   6 levels, 4096 entries in one folder and 256 found models.
 - **Never written.** The daemon never writes, renames, deletes, locks or changes the mode of a file or folder of
   Section 10.2, also not at `copy_delete`, at a `failed` state or at the end of a found model. It runs no file of

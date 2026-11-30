@@ -9,6 +9,7 @@ mod page;
 mod records;
 mod remote;
 mod rules;
+mod screen_sharing;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -17,10 +18,15 @@ mod warnings;
 
 use std::num::NonZeroU8;
 
+use daemon_core::wire::VncReport;
 use sqlx::{PgConnection, PgExecutor, PgPool};
+use uuid::Uuid;
 
 use crate::api_errors::field_names;
-use crate::fleet::events;
+use crate::fleet::{
+    credentials::{self, EnteredBy, PasswordKind, Secret, Vault},
+    events::{self, Trail},
+};
 use crate::ids::{DeviceId, SiteId};
 
 pub use hub_device::{LinkComputer, ensure_hub_device, ensure_link_computer};
@@ -31,6 +37,7 @@ pub use remote::{
     MetricsSource, RdpSecurity, RdpSettings, ResizeMethod, TransferPolicy, VncSettings,
 };
 pub use rules::FieldError;
+pub use screen_sharing::{SCREEN_SHARING_PORT, ScreenSharingSetup, SetupState};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {
@@ -58,6 +65,20 @@ pub enum Error {
     /// The audit entry or the event of the hub's own device.
     #[error("the audit entry cannot be written")]
     Trail(#[source] events::Error),
+    /// The credential store; its message names no secret (LOG-007).
+    #[error("the credential cannot be stored")]
+    Credential(#[source] credentials::Error),
+}
+
+/// What the hub did with a daemon's screen-sharing report (K8 Section 11).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScreenSharingReported {
+    /// Stored: the answer is `204`.
+    Taken,
+    /// The password is missing with `set`, or present without it (`MALFORMED`).
+    Malformed,
+    /// The request is not the device's open one (`409 STALE`).
+    Stale,
 }
 
 /// The device with this id, with its tags and SSH settings.
@@ -215,4 +236,58 @@ pub async fn configure_private_access(
         return store::automatic::configure(conn, device, access).await;
     }
     Ok(false)
+}
+
+/// The request ID of the device's pending screen-sharing setup, for the `screenSharing` member of
+/// `Accepted` (K8 Section 11).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn screen_sharing_asked<'e>(
+    db: impl PgExecutor<'e>,
+    device: DeviceId,
+) -> Result<Option<Uuid>, Error> {
+    store::screen_sharing::pending(db, device).await
+}
+
+/// Takes a daemon's report for its own `device` in one transaction (K8 Section 11; LVS-005,
+/// LVS-006): with `set`, stores the password as the device's VNC credential (source `Daemon`),
+/// turns VNC on at port 5900 with no user name, and finishes the request; writes one audit
+/// entry and one event that never hold the password (LOG-007).
+///
+/// # Errors
+/// `NotFound`, `Database`, `Credential` or `Trail`.
+pub async fn report_screen_sharing(
+    db: &PgPool,
+    vault: &Vault,
+    (device, report): (DeviceId, VncReport),
+    trail: Trail<'_>,
+) -> Result<ScreenSharingReported, Error> {
+    let now = trail.now;
+    let mut tx = db.begin().await?;
+    let open = store::screen_sharing::locked(&mut tx, device).await?;
+    let asked = (report.request, report.outcome, report.password.is_some());
+    let finish = match screen_sharing::judge(open.as_ref(), asked) {
+        Ok(finish) => finish,
+        Err(screen_sharing::Refused::Malformed) => return Ok(ScreenSharingReported::Malformed),
+        Err(screen_sharing::Refused::Stale) => return Ok(ScreenSharingReported::Stale),
+    };
+    let found = store::fetch(&mut *tx, device).await?;
+    if let Some(password) = report.password {
+        let secret = Secret::new(password.expose().as_bytes().to_vec());
+        drop(password);
+        let stored = (PasswordKind::Vnc, secret, EnteredBy::Daemon);
+        credentials::store_password_by(&mut tx, vault, (device, &found.host), stored)
+            .await
+            .map_err(Error::Credential)?;
+        store::screen_sharing::turn_on_vnc(&mut tx, device).await?;
+    }
+    if finish.finishes_row {
+        let finished = (finish.state, finish.message, now);
+        store::screen_sharing::finish(&mut tx, device, finished).await?;
+    }
+    let entry = graphql::trail::screen_sharing_reported(&found, (report.request, finish));
+    trail.write(&mut tx, entry).await.map_err(Error::Trail)?;
+    tx.commit().await?;
+    Ok(ScreenSharingReported::Taken)
 }

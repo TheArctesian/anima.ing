@@ -1,4 +1,5 @@
 import { devicesApi } from '$lib/devices/client';
+import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import { sessionsApi } from '$lib/sessions/api';
 import { webInterfacesApi } from '$lib/web-interfaces/api';
@@ -14,7 +15,7 @@ export interface DetailCalls {
 
 export function detailCalls(hub: Hub, detail: Detail, onDeleted: () => void): DetailCalls {
   const connections = sessionsApi(hub);
-  const settingsHub = { devices: devicesApi(hub), sessions: connections, webInterfaces: webInterfacesApi(hub) };
+  const settingsHub = { devices: devicesApi(hub), sessions: connections, webInterfaces: webInterfacesApi(hub), screenSharing: screenSharingCalls(hub) };
   return {
     settings: settingsCalls(detail.id, settingsHub, detail),
     onTest: connections.testConnection,

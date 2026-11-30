@@ -78,6 +78,7 @@ pub struct PushAccepted {
     #[serde(
         rename = "screenSharing",
         default,
+        deserialize_with = "super::screen_sharing::read_ask",
         skip_serializing_if = "Option::is_none"
     )]
     pub screen_sharing: Option<super::ScreenSharingAsk>,

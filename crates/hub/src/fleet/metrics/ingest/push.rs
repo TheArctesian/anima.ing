@@ -29,6 +29,7 @@ use super::{
     credential, keys,
     refusals::{self, Route},
     routes::{DaemonState, busy, client_of, read_body, unmounted},
+    screen_sharing,
     turns::Turn,
 };
 use crate::{
@@ -43,8 +44,9 @@ use samples::Rows;
 const BODY_LIMIT: usize = 512 * 1024;
 
 /// Takes a batch from the daemon of the bearer token: `204` once it is stored, `200` with
-/// `Accepted` when the batch had a `keys` member (K-E5 Section 2.1), or the first refusal of K8
-/// Section 6, written to the event log without the token.
+/// `Accepted` when the batch had a `keys` member (K-E5 Section 2.1) or the device has a pending
+/// screen-sharing setup (K8 Section 11), or the first refusal of K8 Section 6, written to the
+/// event log without the token.
 pub(super) async fn serve_push(state: DaemonState, request: Request) -> Response {
     let Some(client) = client_of(&request) else {
         return unmounted();
@@ -146,17 +148,16 @@ async fn answer(
     } else {
         None
     };
-    Ok(
-        (keys.is_some() || account_salt.is_some() || agent_threads.is_some()).then_some(
-            PushAccepted {
-                keys,
-                update: None,
-                account_salt,
-                agent_threads,
-                screen_sharing: None,
-            },
-        ),
-    )
+    // Each accepted push carries the open setup, also with no `keys` member (K8 Section 11).
+    let screen_sharing = screen_sharing::asked(state, device).await;
+    let accepted = PushAccepted {
+        keys,
+        update: None,
+        account_salt,
+        agent_threads,
+        screen_sharing,
+    };
+    Ok((accepted != PushAccepted::default()).then_some(accepted))
 }
 
 /// The account salt of the hub in standard base64, for the daemon to make the keys of its

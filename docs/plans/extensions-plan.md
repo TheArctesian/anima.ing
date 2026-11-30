@@ -902,6 +902,8 @@ collector exist. Counts have no text, so they are Class C and need no vault.
   with its device. The page groups the devices that send the same account
   key under that account, with one shared bar for each limit window, and still shows the share of each device. A
   limit that no source gives stays empty.
+  Pointer (2026-11-29): the caution symbol on the Usage account cards, and the settings row for `sendAccounts`, are THR-225 and THR-228 of [agent-threads.md](../proposals/agent-threads.md) Section 4.19 (proposed, not approved). AIS-022 itself is unchanged.
+
 - **AIS-023.** The exclusions of AIS-008 apply to the counts. When the collector reads the same
   session (AIS-001), the hub must keep one session, not two.
 

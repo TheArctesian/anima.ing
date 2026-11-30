@@ -95,6 +95,7 @@ pub struct Mutation(
     containers::graphql::Mutation,
     credentials::graphql::Mutation,
     devices::graphql::Mutation,
+    devices::graphql::screen_sharing::ScreenSharingMutation,
     DeviceRemoval,
     extensions::graphql::Mutation,
     link::graphql::Mutation,
@@ -289,6 +290,14 @@ fn with_devices_loaders(builder: Builder, pool: &PgPool, clock: &Arc<dyn Clock>)
         .data(devices::graphql::credential_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::rdp_credential_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::vnc_credential_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(
+            devices::graphql::screen_sharing::vnc_credential_source_loader(pool.clone())
+                .delay(BATCH_WINDOW),
+        )
+        .data(
+            devices::graphql::screen_sharing::screen_sharing_setup_loader(pool.clone())
+                .delay(BATCH_WINDOW),
+        )
         .data(devices::graphql::device_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::web_interfaces_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::web_interface_suggestions_loader(pool.clone()).delay(BATCH_WINDOW))
