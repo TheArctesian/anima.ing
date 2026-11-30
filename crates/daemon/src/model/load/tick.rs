@@ -79,6 +79,18 @@ impl Loads {
     /// is tried again at the next tick.
     pub async fn tick(&mut self, at: &At<'_>, permitted: bool, stop: &AtomicBool) {
         self.observe(at).await;
+        let pending: Vec<Uuid> = self
+            .copies
+            .values()
+            .filter(|copy| copy.held.state == OnServer::Unloading)
+            .map(|copy| copy.held.copy)
+            .collect();
+        for copy in pending {
+            if stop.load(Ordering::SeqCst) {
+                return;
+            }
+            self.clear_failed_load(at, copy, false).await;
+        }
         for copy in idle(&self.held(), at.now) {
             if stop.load(Ordering::SeqCst) {
                 return;

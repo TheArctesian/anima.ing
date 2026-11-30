@@ -134,8 +134,8 @@ impl Loads {
         let _ = self.save(copy);
     }
 
-    /// Loads `on_node` on its server, which the caller made room for. On each failure the daemon asks the router to
-    /// unload the copy and to read the preset without it, so that no copy holds memory with no reservation.
+    /// Loads `on_node` on its server, which the caller made room for. A failed load keeps its memory
+    /// reservation until the router confirms it no longer holds the copy.
     pub(super) async fn load_one(
         &mut self,
         at: &At<'_>,
@@ -167,15 +167,35 @@ impl Loads {
             }
             return Ok(());
         }
-        let _ = router.ask("/models/unload", copy).await;
-        self.copies.remove(&copy);
-        let _ = self.write_preset(server);
-        let _ = router.statuses(true).await;
+        self.clear_failed_load(at, copy, waited == Ok(Waited::Failed))
+            .await;
         Err(match waited {
             Ok(Waited::Failed) => Cause::LoadCrash,
             Ok(_) => Cause::StartFailed,
             Err(cause) => cause,
         })
+    }
+
+    /// Checks cleanup once. A later tick tries again while the router still has the copy or cannot answer.
+    pub(super) async fn clear_failed_load(&mut self, at: &At<'_>, copy: Uuid, unloaded: bool) {
+        let Some(on_node) = self.copies.get_mut(&copy) else {
+            return;
+        };
+        let Some(router) = at.routers.get(&on_node.server) else {
+            self.drop_copy(copy, false, at.now);
+            return;
+        };
+        on_node.held.state = OnServer::Unloading;
+        let _ = router.ask("/models/unload", copy).await;
+        let gone = |models: Vec<(Uuid, Status)>| {
+            !models
+                .into_iter()
+                .any(|(id, state)| id == copy && matches!(state, Status::Loaded | Status::Loading))
+        };
+        if unloaded || router.statuses(false).await.is_some_and(gone) {
+            self.drop_copy(copy, false, at.now);
+            let _ = router.statuses(true).await;
+        }
     }
 
     /// The copy as it would hold memory on `server`.

@@ -73,6 +73,7 @@ impl Router {
         };
         let text = self.get(path).await?;
         let answer: Value = serde_json::from_str(&text).ok()?;
+        answer.get("data")?.as_array()?;
         Some(statuses(&answer))
     }
 

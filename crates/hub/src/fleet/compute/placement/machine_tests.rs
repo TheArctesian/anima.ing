@@ -97,10 +97,31 @@ fn fit_005_a_model_larger_than_the_video_memory_is_partial_with_the_system_memor
         Some(24 * GIB),
         vec![backend(BackendName::Cuda, None)],
     );
-    let found = on(&pop, 100, 42_520_000_000, None);
+    let weight = 42_520_000_000;
+    let found = on(&pop, 100, weight, None);
     assert_eq!(found.placement, Placement::Partial);
-    assert_eq!(found.request.usable_bytes, 118 * GIB);
+    assert_eq!(found.request.usable_bytes, 24 * GIB + weight);
     assert!(matches!(found.verdict, FitVerdict::Fits { .. }));
+}
+
+#[test]
+fn fit_004_partial_context_is_limited_by_video_memory_and_total_memory() {
+    for (system, weight, context, used) in [(32, 8, 13_312, 12), (8, 6, 5_120, 8)] {
+        let hardware = machine(
+            system * GIB,
+            Some(8 * GIB),
+            vec![backend(BackendName::Cuda, None)],
+        );
+        let found = on(&hardware, 50, weight * GIB, Some(32_768));
+        assert_eq!(found.placement, Placement::Partial);
+        assert_eq!(
+            found.verdict,
+            FitVerdict::ReducedContext {
+                largest_context: context,
+                used_bytes: used * GIB,
+            }
+        );
+    }
 }
 
 #[test]
