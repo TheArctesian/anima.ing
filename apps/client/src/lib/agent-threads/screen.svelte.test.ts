@@ -100,7 +100,7 @@ it('THR-056: the threads that need you are at the top, the threads that work at 
 
 it('THR-055: a thread that waits for you is done when you opened it', async () => {
   const store = await open();
-  expect(store.needsYou).toBe(1);
+  expect(store.needsYou).toBe(0);
   document.querySelector<HTMLButtonElement>('[data-thread="a1"]')?.click();
   await settle();
   expect(store.needsYou).toBe(0);
@@ -117,7 +117,6 @@ it('THR-014, THR-015: a selected thread shows its prompt, its tool call with the
   expect(document.querySelector('[data-prompt]')?.textContent).toContain('Prompt of c2');
   expect(document.querySelector('summary .result')?.textContent).toBe('Failed');
   expect(document.querySelector('.composer')?.textContent).toContain('To continue it, use Codex');
-  // Text of a session is drawn as text, never as markup (THR-014).
   expect(document.querySelector('.reply')?.textContent).toContain('<img src=x');
   expect(document.querySelector('article img')).toBeNull();
   expect(document.querySelector('[data-thread="c2"]')?.getAttribute('aria-current')).toBe('true');

@@ -1,16 +1,14 @@
-//! What the program would do for one item: the files that it writes and the programs that it
-//! starts, each with its list of arguments (contract K10 Sections 6.4.1 and 6.4.5). A plan is
-//! a value. Nothing here writes a file or starts a program.
+//! What the program would do for one item, as a value (contract K10 Sections 6.4.1 and 6.4.5).
+mod version;
+
+pub use version::Version;
 
 /// The real paths that the program resolved at its start (Section 6.4.1). Each is absolute,
 /// with each link resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Paths {
-    /// The `docker` program.
     pub docker: String,
-    /// The Compose program.
     pub compose: String,
-    /// The Unix socket of the engine.
     pub socket: String,
     /// The configuration folder of the program for Docker, which only the user that the
     /// program runs as can write.
@@ -29,7 +27,6 @@ pub struct Command {
     pub arguments: Vec<String>,
     /// The whole environment of the program: it gets no other variable.
     pub environment: Vec<(String, String)>,
-    /// The working folder.
     pub folder: Option<String>,
 }
 
@@ -45,8 +42,6 @@ pub enum Step {
     Folder { path: String },
     /// Writes a file that only the user of the program can read, in place of an earlier one.
     Write { path: String, content: Vec<u8> },
-    /// Moves a file in place of an earlier one, when the source is there.
-    Move { from: String, to: String },
     /// Deletes a file, when it is there.
     Delete { path: String },
     /// Deletes a folder with all below it, when it is there, without following a link.
@@ -59,10 +54,16 @@ pub enum Step {
     /// Stops the plan unless `path` is a real folder directly below the real folder
     /// `below`, checked without following a link (SF-016).
     RealFolder { path: String, below: String },
+    /// Ensure a bind folder exists below the private application boundary.
+    BindFolder { path: String },
     /// Starts a program and waits for its end.
     Run(Command),
-    /// Starts a program and waits for its end. When it fails, the caller reports the failure
-    /// and does the next step: the plan does not stop.
+    /// Start with the proposed final form and record the private version on confirmed success.
+    ApplyVersion {
+        command: Command,
+        version: Box<Version>,
+    },
+    /// Starts a program and waits for its end; a failure is reported and the plan goes on.
     Attempt(Command),
 }
 
@@ -79,11 +80,6 @@ impl std::fmt::Debug for Step {
                 .field("path", path)
                 .field("content_bytes", &content.len())
                 .finish(),
-            Self::Move { from, to } => formatter
-                .debug_struct("Move")
-                .field("from", from)
-                .field("to", to)
-                .finish(),
             Self::Delete { path } => one_path(formatter, "Delete", path),
             Self::DeleteFolder { path } => one_path(formatter, "DeleteFolder", path),
             Self::DeleteFolderInEachCase { path } => {
@@ -96,18 +92,22 @@ impl std::fmt::Debug for Step {
                 .field("below", below)
                 .finish(),
             Self::Run(command) => formatter.debug_tuple("Run").field(command).finish(),
+            Self::BindFolder { path } => one_path(formatter, "BindFolder", path),
+            Self::ApplyVersion { command, version } => formatter
+                .debug_struct("ApplyVersion")
+                .field("command", command)
+                .field("version", version)
+                .finish(),
             Self::Attempt(command) => formatter.debug_tuple("Attempt").field(command).finish(),
         }
     }
 }
 
-/// The steps of one item.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Plan {
     pub steps: Vec<Step>,
 }
 
-/// One Compose project as a command names it.
 pub(crate) struct Project<'a> {
     pub name: &'a str,
     /// The working folder of Compose, which is also the folder of the project.
@@ -116,22 +116,14 @@ pub(crate) struct Project<'a> {
 }
 
 impl Paths {
-    /// The environment of each command: only what the program sets (SF-041, SF-042). The
-    /// two variables name the checked socket and the configuration folder a second time, for
-    /// a program that does not read the argument.
-    fn environment(&self) -> Vec<(String, String)> {
+    /// Only the socket and client configuration selected by the local owner.
+    pub(crate) fn environment(&self) -> Vec<(String, String)> {
         vec![
             ("DOCKER_HOST".to_owned(), format!("unix://{}", self.socket)),
             ("DOCKER_CONFIG".to_owned(), self.configuration.clone()),
         ]
     }
 
-    /// The first arguments of each command: the socket and the configuration folder.
-    ///
-    /// Not proven: that each version of the Compose program from the lowest that the program
-    /// knows takes `--config` and obeys `--host` before its verb. Part 2 of task H31 proves the
-    /// exact list of arguments with a real Compose program, the lowest and the current version,
-    /// before it does a plan.
     fn first_arguments(&self) -> Vec<String> {
         vec![
             "--host".to_owned(),
@@ -141,8 +133,7 @@ impl Paths {
         ]
     }
 
-    /// A command of the `docker` program. `operands` come after `--`, so that none is read
-    /// as an option.
+    /// `operands` come after `--`, so that none is read as an option.
     pub(crate) fn docker(&self, verbs: &[&str], operands: &[&str]) -> Command {
         let mut arguments = self.first_arguments();
         arguments.extend(verbs.iter().map(|verb| (*verb).to_owned()));
@@ -156,12 +147,13 @@ impl Paths {
         }
     }
 
-    /// A command of the Compose program, started directly at its real path, with the name of
-    /// the project and the path of each file as arguments.
     pub(crate) fn compose(&self, project: &Project<'_>, verbs: &[&str]) -> Command {
-        let mut arguments = self.first_arguments();
-        arguments.extend(["--project-name".to_owned(), project.name.to_owned()]);
-        arguments.extend(["--project-directory".to_owned(), project.folder.to_owned()]);
+        let mut arguments = vec![
+            "--project-name".to_owned(),
+            project.name.to_owned(),
+            "--project-directory".to_owned(),
+            project.folder.to_owned(),
+        ];
         for file in project.files {
             arguments.extend(["--file".to_owned(), file.clone()]);
         }
@@ -176,9 +168,7 @@ impl Paths {
 
     /// The folder of one application: `<root>/<UUID>`.
     pub(crate) fn application(&self, application: &str) -> Folders {
-        Folders {
-            application: format!("{}/{application}", self.root),
-        }
+        Folders::at(&self.root, application)
     }
 }
 
@@ -189,6 +179,12 @@ pub struct Folders {
 }
 
 impl Folders {
+    pub(crate) fn at(root: &str, application: &str) -> Self {
+        Self {
+            application: format!("{root}/{application}"),
+        }
+    }
+
     #[must_use]
     pub fn application(&self) -> &str {
         &self.application
@@ -206,11 +202,10 @@ impl Folders {
         format!("{}/binds", self.application)
     }
 
-    fn file(&self, name: &str) -> String {
+    pub(crate) fn file(&self, name: &str) -> String {
         format!("{}/files/{name}", self.application)
     }
 
-    /// The Compose file as it came.
     #[must_use]
     pub fn compose(&self) -> String {
         self.file("compose-as-it-came.yaml")
@@ -240,16 +235,13 @@ impl Folders {
         self.file("pulled.json")
     }
 
-    /// The Compose file as it came, the environment file and the digests of the version that
-    /// runs: the records of the current version.
+    /// The records of the current version.
     #[must_use]
     pub fn current(&self) -> [String; 3] {
         [self.compose(), self.environment(), self.digests()]
     }
 
-    /// The same three files of a new version before its start. A plan moves them in place of
-    /// [`Self::current`] only after the start did not fail, so that a failed start leaves the
-    /// records of the version before it and the kept version as they were.
+    /// The same three files of a new version; they replace [`Self::current`] only after its start did not fail.
     #[must_use]
     pub fn staged(&self) -> [String; 3] {
         [
@@ -259,7 +251,6 @@ impl Folders {
         ]
     }
 
-    /// The Compose file, the environment file and the digests of the kept version.
     #[must_use]
     pub fn kept(&self) -> [String; 3] {
         [

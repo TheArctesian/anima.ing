@@ -1,4 +1,5 @@
-//! A change of the model, the effort or the mode of a thread after its start (TH110). The row
+//! A change of the model, the effort, the speed or the mode of a thread after its start (TH110,
+//! TH117). The row
 //! says a change only when the program has it, so the person never sees a mode that the program
 //! does not run in. Pure.
 
@@ -8,6 +9,7 @@ use agent_threads::control::{Refusal, RunState};
 use agent_threads::drive::{ClaudeInput, DriveEvent, Effort, Mode, Model, ProgramRequestId};
 use serde::{Deserialize, Serialize};
 
+use super::super::accounts::STANDARD;
 use super::{Driver, Step, Thread, said};
 
 /// The first words of the ID of a control request of a change.
@@ -19,6 +21,9 @@ pub struct Changes {
     pub model: Option<Model>,
     pub effort: Option<Effort>,
     pub mode: Option<Mode>,
+    /// A speed of the model, or `default` (TH117). Codex only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<String>,
 }
 
 impl Changes {
@@ -28,6 +33,7 @@ impl Changes {
             model: later.model.or(self.model),
             effort: later.effort.or(self.effort),
             mode: later.mode.or(self.mode),
+            speed: later.speed.or(self.speed),
         }
     }
 }
@@ -37,7 +43,7 @@ impl Changes {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Asked {
     /// Claude Code: each control request by its ID, until Claude Code answers it.
-    claude: BTreeMap<String, Changes>,
+    pub(super) claude: BTreeMap<String, Changes>,
     /// Codex: the changes for the turns after the running one.
     codex: Option<Changes>,
     /// The number of the last control request of a change, kept in the record so that an ID is
@@ -59,6 +65,7 @@ impl Thread {
             return Err(Refusal::NotRunning);
         }
         match &self.driver {
+            Driver::Grok(_) => self.grok_changes(&changes),
             Driver::Codex(_) if changes.mode == Some(Mode::Plan) => Err(cannot(
                 "Codex has no plan mode that the runner can set: choose a different mode.",
             )),
@@ -70,8 +77,63 @@ impl Thread {
             Driver::Claude(_) if changes.effort.is_some() => Err(cannot(
                 "Claude Code cannot change the effort of a session that runs: start a new thread with the effort you want.",
             )),
+            Driver::Claude(_) if changes.speed.is_some() => {
+                Err(cannot("Claude Code has no speed that the runner can set."))
+            }
             Driver::Claude(_) => Ok(self.claude_lines(changes)),
         }
+    }
+
+    fn grok_changes(&mut self, changes: &Changes) -> Result<Vec<Step>, Refusal> {
+        let Driver::Grok(grok) = &self.driver else {
+            unreachable!()
+        };
+        if changes.mode.is_some() || changes.speed.is_some() {
+            return Err(cannot(
+                "Start a new Grok thread to change permissions; choose Grok Fast as a model.",
+            ));
+        }
+        if !grok.saved.ready || grok.saved.turn.is_some() || !self.asked.claude.is_empty() {
+            return Err(cannot(
+                "Wait for Grok to finish before changing its model or effort.",
+            ));
+        }
+        let Some(session) = grok.saved.session.clone() else {
+            return Err(Refusal::NotRunning);
+        };
+        let mut steps = Vec::new();
+        let parts = [
+            (
+                "model",
+                changes
+                    .model
+                    .as_ref()
+                    .map(|model| model.as_str().to_owned()),
+                Changes {
+                    model: changes.model.clone(),
+                    ..Changes::default()
+                },
+            ),
+            (
+                "reasoning_effort",
+                changes.effort.map(|effort| effort.as_str().to_owned()),
+                Changes {
+                    effort: changes.effort,
+                    ..Changes::default()
+                },
+            ),
+        ];
+        for (key, value, part) in parts {
+            if let Some(value) = value {
+                self.asked.last += 1;
+                let id = format!("grok-change-{}", self.asked.last);
+                steps.push(Step::Write(agent_threads::drive::grok::configure(
+                    &id, &session, key, &value,
+                )));
+                self.asked.claude.insert(id, part);
+            }
+        }
+        Ok(steps)
     }
 
     /// One control request for each part; Claude Code was measured to take them between two
@@ -113,6 +175,7 @@ impl Thread {
             return Vec::new();
         };
         codex.change(changes.model.clone(), changes.effort, changes.mode);
+        codex.change_speed(changes.speed.clone());
         self.note_changes(changes);
         vec![self.row_change()]
     }
@@ -132,12 +195,14 @@ impl Thread {
         }
         let what = if changes.model.is_some() {
             "model"
+        } else if changes.effort.is_some() {
+            "effort"
         } else {
             "mode"
         };
         vec![said(DriveEvent::Notice {
             text: format!(
-                "Claude Code did not change the {what} of the thread; it keeps the one it had."
+                "The program did not change the {what} of the thread; it keeps the one it had."
             ),
         })]
     }
@@ -151,6 +216,10 @@ impl Thread {
         }
         if let Some(mode) = changes.mode {
             self.row.mode = mode;
+        }
+        if let Some(speed) = changes.speed {
+            // The standard speed is no speed of the row: a start again sends none.
+            self.row.speed = Some(speed).filter(|speed| speed != STANDARD);
         }
     }
 }

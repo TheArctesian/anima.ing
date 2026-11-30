@@ -170,9 +170,7 @@
     bind:field
     projects={view.allProjects}
     chosen={view.projects}
-    onProjects={(next) => {
-      view.projects = next;
-    }}
+    onProjects={(next) => (view.projects = next)}
     {newOff}
     {onNew}
     {onFieldKey}

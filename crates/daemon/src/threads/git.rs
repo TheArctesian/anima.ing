@@ -19,6 +19,8 @@ pub mod changes;
 pub mod checkpoint;
 pub mod commit;
 pub mod place;
+mod read;
+pub use place::wired;
 pub mod project;
 pub mod push;
 pub mod revert;
@@ -37,26 +39,16 @@ use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 use uuid::Uuid;
 
 use place::{BadPlace, Home, Record, Worktree};
-use project::ProjectError;
 use push::pull_request;
 use run::hooks::{self, Access, AsThread};
 use run::{Git, GitError};
-
-impl From<ProjectError> for GitRefusal {
-    fn from(error: ProjectError) -> Self {
-        match error {
-            ProjectError::NotARepository => Self::NotARepository,
-            other => Self::Failed {
-                said: other.to_string(),
-            },
-        }
-    }
-}
 
 impl From<GitError> for GitRefusal {
     fn from(error: GitError) -> Self {
         match error {
             GitError::NotFound => Self::GitNotFound,
+            // Words of the runner itself, not of `git`: they are the reason as they are.
+            GitError::Failed { code: None, said } => Self::Failed { said },
             other => Self::Failed {
                 said: other.to_string(),
             },
@@ -68,6 +60,7 @@ impl From<BadPlace> for GitRefusal {
     fn from(bad: BadPlace) -> Self {
         match bad {
             BadPlace::NotOurWorktree | BadPlace::MainCheckout => Self::NoWorktree,
+            BadPlace::Expired => Self::Expired,
             BadPlace::Escapes | BadPlace::BadName | BadPlace::InARepository | BadPlace::KeptOut => {
                 Self::BadPath
             }
@@ -120,6 +113,7 @@ pub struct Engine {
 impl Engine {
     #[must_use]
     pub fn new(git: Git, home: Home) -> Self {
+        let git = git.with_records(home.records());
         Self {
             git,
             home,
@@ -129,10 +123,12 @@ impl Engine {
         }
     }
 
-    /// The runner says whether a thread of this computer runs in a folder that holds the
-    /// records ([`place::records::held_by`]): its agent can write them, and with them the
-    /// Git folder that the runner's `git` runs with. While it is so, each Git action of each
-    /// thread is refused (THR-050). Each clone of the engine sees the same answer.
+    /// The runner says whether a thread of this computer can write the records
+    /// ([`place::records::held_by_any`]), and with them the Git folder that the runner's `git`
+    /// runs with. While it is so, each Git action of each thread is refused (THR-050). The hold
+    /// must cover each thread in a sandbox; a thread in Full access has no sandbox and can write
+    /// them from any folder, which the operator's ruling of 2026-11-23 accepts. Each clone of
+    /// the engine sees the same answer.
     pub fn hold(&self, held: bool) {
         self.held.store(held, Ordering::SeqCst);
     }
@@ -140,18 +136,14 @@ impl Engine {
     /// Refuses while the records can be written by a thread, or are not a folder of this
     /// user alone any more.
     fn closed(&self) -> Result<(), GitRefusal> {
-        if self.held.load(Ordering::SeqCst) {
-            return Err(GitRefusal::RecordsHeld);
-        }
-        place::records::checked(self.home.records()).map_err(|bad| GitRefusal::Failed {
-            said: bad.to_string(),
-        })
+        place::records::open_for_actions(self.home.records(), self.held.load(Ordering::SeqCst))
     }
 
     /// This engine with the way to start a hook of a repository as the agent of a thread is
     /// started. Without it no hook of a repository runs.
     #[must_use]
-    pub fn with_hooks(mut self, as_thread: AsThread) -> Self {
+    pub fn with_launcher(mut self, as_thread: AsThread) -> Self {
+        self.git = self.git.with_thread(as_thread.clone());
         self.as_thread = Some(as_thread);
         self
     }
@@ -166,18 +158,6 @@ impl Engine {
         lock.lock_owned().await
     }
 
-    /// Makes or finds the worktree of a thread. The runner calls it when the person starts a
-    /// thread in a worktree; it is not an action of a client.
-    ///
-    /// # Errors
-    /// As [`worktree::make`].
-    pub async fn worktree(&self, plan: worktree::Plan<'_>) -> Result<worktree::Made, GitRefusal> {
-        self.closed()?;
-        // One worktree of a thread is made at a time, whatever its repository.
-        let _alone = self.alone(plan.thread, "").await;
-        worktree::make(&self.git, &self.home, plan).await
-    }
-
     /// Takes the checkpoint of a turn that ended. The runner calls it at each end of a turn.
     ///
     /// # Errors
@@ -186,6 +166,7 @@ impl Engine {
         self.closed()?;
         let _alone = self.alone(target.thread, target.repository).await;
         let _index = self.index(target).await;
+        self.closed()?;
         let worktree = self.home.worktree(target.thread, target.repository)?;
         let git = self.git.for_worktree(&worktree).await?;
         checkpoint::capture(&git, &worktree, turn).await?;
@@ -216,6 +197,9 @@ impl Engine {
         // Each use of the index of the runner waits for the one before it; a push lets go of
         // it before it speaks to the remote, so that the page can read while a push runs.
         let index = self.index(target).await;
+        if let Err(why) = self.closed() {
+            return GitOutcome::Refused { why };
+        }
         let done = match self.home.worktree(target.thread, target.repository) {
             Ok(worktree) if own_thread => match action {
                 GitAction::Push {
@@ -227,6 +211,11 @@ impl Engine {
                 action => self.act(caller, &worktree, action).await,
             },
             Ok(_) => Err(GitRefusal::NoWorktree),
+            // A worktree that is not whole is still removed, so that it holds nothing.
+            Err(_) if own_thread && action == GitAction::Remove && !caller.running => {
+                let of = (target.thread, target.repository);
+                worktree::remove_broken(&self.git, &self.home, of).await
+            }
             Err(bad) => Err(bad.into()),
         };
         done.unwrap_or_else(|why| GitOutcome::Refused { why })
@@ -254,7 +243,7 @@ impl Engine {
         trust::accepted(worktree, listed, hooks.as_ref())?;
         let ready = push::ready(git, worktree, listed, default_branch_allowed).await?;
         drop(index);
-        push::send(git, worktree, ready, hooks.as_ref()).await
+        push::send(git, worktree, (ready, listed), hooks.as_ref()).await
     }
 
     async fn act(
@@ -311,9 +300,10 @@ impl Engine {
             GitAction::PullRequest => GitOutcome::PullRequest(
                 pull_request::prepare(git, worktree, &listed().await?).await?,
             ),
-            GitAction::Remove => GitOutcome::Removed {
-                kept: Some(worktree::remove(&self.git, &self.home, worktree).await?),
+            GitAction::Forget { before } => GitOutcome::Checkpoints {
+                checkpoints: checkpoint::forget_before(git, worktree, before).await?,
             },
+            GitAction::Remove => worktree::remove(&self.git, &self.home, worktree).await?,
             GitAction::Trust { shown } => {
                 self.accepting(caller, (git, worktree), Some(&shown))
                     .await?

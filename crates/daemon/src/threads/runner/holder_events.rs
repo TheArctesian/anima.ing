@@ -3,6 +3,7 @@
 //! keeps its limit of output (THR-113).
 
 mod older;
+mod reconnect;
 mod refused;
 
 pub(super) use older::Standing;
@@ -29,7 +30,14 @@ impl Runner {
                 version,
                 threads,
                 build,
+                ..
             } => self.hello(version, threads, build.as_deref()).await,
+            Event::GitReadRoot { .. } => {}
+            Event::RemoteCode { frame } => {
+                if self.link.current_remote_peer().await {
+                    self.remote_holder(&frame).await;
+                }
+            }
             Event::Done { id, outcome } => self.done(id, outcome).await,
             Event::Lines {
                 thread,
@@ -86,7 +94,7 @@ impl Runner {
                 Some(Held {
                     exit: Some(exit), ..
                 }) => thread.exited(exit.code, exit.signal),
-                Some(_) => continue,
+                Some(_) => thread.recovered(),
             };
             // The link is new: a command that does not reach it is found by the loop.
             let _ = self.apply(id, steps).await;
@@ -119,9 +127,9 @@ impl Runner {
     async fn settle_starts(&mut self) {
         let starts: Vec<u64> = self
             .waits
-            .iter()
+            .for_holder(self.link.origin())
             .filter(|(_, waits)| matches!(waits, Waits::Start { .. }))
-            .map(|(command, _)| *command)
+            .map(|(command, _)| command)
             .collect();
         for command in starts {
             let Some(Waits::Start {
@@ -129,7 +137,7 @@ impl Runner {
                 back,
                 prompt,
                 files,
-            }) = self.waits.remove(&command)
+            }) = self.waits.take(command, self.link.origin())
             else {
                 continue;
             };
@@ -142,6 +150,8 @@ impl Runner {
             } else {
                 self.threads.remove(&thread);
                 self.attached.give_back(thread);
+                // The launcher lets go of the seat of the thread at once.
+                self.rights_now();
                 refused(Refusal::Holder)
             };
             self.answer_late(Some(&back), Some(thread), result);
@@ -175,7 +185,8 @@ impl Runner {
                 }
             };
             signed_out |= steps.iter().any(signed_out::not_logged_in);
-            if self.apply(id, steps).await.is_err() {
+            // A held-back line is not a lost link: the next lines are read.
+            if let Err(super::NotSent::LinkDown) = self.apply(id, steps).await {
                 break;
             }
         }
@@ -186,7 +197,8 @@ impl Runner {
         // The record holds the open requests before the holder drops their lines (THR-030); a
         // line that changed nothing of the record does not write it again.
         let after = self.threads.get(&id).map(Thread::record_key);
-        if after != before {
+        let marked = self.mark_started(id);
+        if after != before || marked {
             self.save();
         }
         self.command(Action::Ack {
@@ -220,11 +232,15 @@ impl Runner {
         let Some(thread) = self.threads.get_mut(&id) else {
             return;
         };
+        let relayed = thread.row.provider_address.is_some();
         let steps = match self.silence.ended(id) {
             Some(why) => thread.ended_because(why),
             None => thread.exited(exit.code, exit.signal),
         };
         let _ = self.apply(id, steps).await;
+        if relayed {
+            self.note(Kind::Relay, Some(id), "pass-through ended");
+        }
         self.save();
         self.command(Action::Forget {
             thread: key.to_owned(),
@@ -234,11 +250,15 @@ impl Runner {
 
     /// The answer of the holder to a command that a call waits for.
     async fn done(&mut self, command: u64, outcome: HolderOutcome) {
-        if self.quit_answered(command, &outcome) {
+        let origin = self.link.origin();
+        if self.waits.foreign(command, origin)
+            || self.unanswered.foreign(command, origin)
+            || self.quit_answered(command, &outcome)
+        {
             return;
         }
-        let sent = self.unanswered.remove(&command);
-        let Some(waits) = self.waits.remove(&command) else {
+        let sent = self.unanswered.take(command, origin);
+        let Some(waits) = self.waits.take(command, self.link.origin()) else {
             if let HolderOutcome::Refused { why } = outcome {
                 self.not_taken(sent, why);
             }

@@ -1,8 +1,4 @@
-//! `runtime_install` (Section 6, CAG-008): the release source of the configuration, a check of
-//! the free disk against the reserve, then the child fetch process ([`fetch::spawn`]), which
-//! downloads in a total time, verifies the SHA-256 before it opens the archive and unpacks into a
-//! new temporary folder; then the check of the program and one rename to
-//! `runtimes/<runtime>/<version>-<backend>/`. No shell, no install script, no package manager.
+//! `runtime_install` (Section 6, CAG-008): no shell, no install script, no package manager.
 
 use std::path::{Path, PathBuf};
 
@@ -16,22 +12,21 @@ use daemon_core::model_work::releases::{self, Release, SourceEntry, Sources};
 
 use super::{fetch, folders, unpack};
 
-/// The free disk that model work leaves to the machine (Section 7; default 10 GiB).
 pub const DEFAULT_RESERVE: u64 = 10 << 30;
 
-/// Where the machine is and what its operator configured.
+/// The start of the name of the folder of an install that is not complete.
+const UNPACKING: &str = ".unpack-";
+
 pub struct Place<'a> {
     pub folders: &'a Folders,
     pub sources: &'a Sources,
     pub os: &'a str,
     pub architecture: &'a str,
-    /// The disk reserve of the daemon configuration.
     pub reserve: u64,
     /// The daemon program, which runs the child fetch process.
     pub program: &'a Path,
 }
 
-/// What the unpack of one archive writes, and the reserve that it keeps.
 #[derive(Clone)]
 pub struct Target {
     pub folders: Folders,
@@ -40,20 +35,16 @@ pub struct Target {
     pub reserve: u64,
 }
 
-/// Whether `release` is installed: its folder holds the program of its entry as a regular file.
 #[must_use]
 pub fn installed(folders: &Folders, release: &Release, entry: &SourceEntry) -> bool {
     let program = folders.release(release).join(&entry.program);
     std::fs::symlink_metadata(program).is_ok_and(|meta| meta.is_file())
 }
 
-/// Whether the file system of `path` has `need` bytes free above `reserve`.
 fn fits(path: &Path, need: u64, reserve: u64) -> bool {
     folders::free_bytes(path).is_ok_and(|free| free >= need.saturating_add(reserve))
 }
 
-/// Installs `release`.
-///
 /// # Errors
 /// The cause of Section 5 for the first step that fails.
 pub async fn install(release: &Release, place: &Place<'_>) -> Result<(), Cause> {
@@ -84,7 +75,6 @@ pub async fn install(release: &Release, place: &Place<'_>) -> Result<(), Cause> 
         .map_err(|_| Cause::LimitDisk)?
 }
 
-/// The order of the child for `target`, unpacked into `into`.
 fn order(target: &Target, into: &Path) -> Result<FetchOrder, Cause> {
     let text = |path: &Path| path.to_str().map(str::to_owned).ok_or(Cause::LimitDisk);
     Ok(FetchOrder {
@@ -99,11 +89,10 @@ fn order(target: &Target, into: &Path) -> Result<FetchOrder, Cause> {
     })
 }
 
-/// Unpacks a verified `archive` in this process and renames its folder into place. Blocking.
+/// Unpacks a verified `archive` and renames its folder into place. Blocking.
 ///
 /// # Errors
-/// As [`unpack::unpack`]; `archive_rejected` when the archive has no program at the path of
-/// its entry.
+/// As [`unpack::unpack`]; `archive_rejected` when the archive has no program at its entry's path.
 pub fn place_archive(archive: std::fs::File, target: &Target) -> Result<(), Cause> {
     let temporary = unpack_folder(target)?;
     let parent: PathBuf = temporary.path().to_owned();
@@ -113,21 +102,61 @@ pub fn place_archive(archive: std::fs::File, target: &Target) -> Result<(), Caus
     settle(temporary, target)
 }
 
-/// A new empty folder below `runtimes/<runtime>/`, deleted when it is dropped.
 fn unpack_folder(target: &Target) -> Result<TempDir, Cause> {
+    use std::os::unix::fs::PermissionsExt as _;
     let runtime = target.release.runtime.as_str();
     folders::private_below(&target.folders.runtimes, Path::new(runtime))
         .map_err(|_| Cause::LimitDisk)?;
-    tempfile::Builder::new()
-        .prefix(".unpack-")
+    let temporary = tempfile::Builder::new()
+        .prefix(UNPACKING)
         .tempdir_in(target.folders.runtimes.join(runtime))
-        .map_err(|_| Cause::LimitDisk)
+        .map_err(|_| Cause::LimitDisk)?;
+    // The folder becomes `<version>-<backend>/`; its mode must not follow the umask (Section 6).
+    std::fs::set_permissions(temporary.path(), std::fs::Permissions::from_mode(0o755))
+        .map_err(|_| Cause::LimitDisk)?;
+    Ok(temporary)
 }
 
-/// Checks the program of the unpacked `temporary` folder and renames it into place. Blocking.
+/// Removes each folder of an install that an earlier run of the daemon left (SF-317); the daemon
+/// calls it once at start, before any claim. A link is not followed and not removed.
 ///
 /// # Errors
-/// `archive_rejected` when there is no program at the path of the entry.
+/// An I/O error of a folder of `runtimes`.
+pub fn clear_unpacks(runtimes: &Path) -> std::io::Result<usize> {
+    let mut cleared = 0;
+    for runtime in children(runtimes)? {
+        for entry in children(&runtime)? {
+            let name = entry.file_name().unwrap_or_default().to_string_lossy();
+            if name.starts_with(UNPACKING) && is_real_folder(&entry) {
+                std::fs::remove_dir_all(&entry)?;
+                cleared += 1;
+            }
+        }
+    }
+    Ok(cleared)
+}
+
+/// The real folders in `folder`: none when it is missing.
+fn children(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let entries = match std::fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+    let mut folders = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if is_real_folder(&path) {
+            folders.push(path);
+        }
+    }
+    Ok(folders)
+}
+
+fn is_real_folder(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
+}
+
 fn settle(temporary: TempDir, target: &Target) -> Result<(), Cause> {
     let program = temporary.path().join(&target.entry.program);
     if !std::fs::symlink_metadata(&program).is_ok_and(|meta| meta.is_file()) {
@@ -135,7 +164,6 @@ fn settle(temporary: TempDir, target: &Target) -> Result<(), Cause> {
     }
     std::fs::rename(temporary.path(), target.folders.release(&target.release))
         .map_err(|_| Cause::LimitDisk)?;
-    // The folder now has its final name; nothing is left for the guard to delete.
     let _ = temporary.keep();
     Ok(())
 }

@@ -1,6 +1,6 @@
 //! The `parameters` object of each model work type (Section 2): exactly the members of its row.
-//! Identifiers are UUIDs; a runtime, a backend, a format or a probe is a word of a fixed list.
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -12,27 +12,26 @@ use crate::model_work::names::{
 };
 use crate::model_work::releases::Release;
 use crate::model_work::settings::{self, ServerSettings};
-use crate::wire::WorkType;
+use crate::wire::WorkType::{self, ApplicationApply, Build, ContainerAction, Runner, Unknown};
 
 type Object = Map<String, Value>;
 
-/// The source of a pull: an organisation, a repository and a commit.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PullSource {
     pub organisation: String,
     pub repository: String,
     pub revision: String,
 }
 
-/// One file of a pull.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PullFile {
     pub name: String,
     pub size_bytes: u64,
     pub sha256: String,
 }
 
-/// The typed `parameters` of each type.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Parameters {
     Report,
@@ -47,6 +46,11 @@ pub enum Parameters {
     },
     CopyDelete {
         copy: Uuid,
+    },
+    /// `found` is a key of the walk, never a path (Section 2).
+    Adopt {
+        copy: Uuid,
+        found: String,
     },
     Start {
         server: Uuid,
@@ -194,7 +198,7 @@ fn pull(object: &Object, machine: &ModelMachine<'_>) -> Result<Parameters, Cause
         .collect::<Result<Vec<_>, _>>()?;
     let mut names: Vec<String> = files
         .iter()
-        .map(|file| file.name.to_ascii_lowercase())
+        .map(|file| files::flat_name(&file.name).to_ascii_lowercase())
         .collect();
     names.sort_unstable();
     names.dedup();
@@ -228,8 +232,19 @@ fn server_start(object: &Object, machine: &ModelMachine<'_>) -> Result<Parameter
     })
 }
 
-/// Reads the `parameters` of `work_type`.
-///
+fn adopt(object: &Object) -> Result<Parameters, Cause> {
+    exactly(object, &["copy", "found"])?;
+    let found = object
+        .get("found")
+        .and_then(Value::as_str)
+        .filter(|key| is_lower_hex(key, 64))
+        .ok_or(Cause::MemberUnknown)?;
+    Ok(Parameters::Adopt {
+        copy: uuid(object, "copy")?,
+        found: found.to_owned(),
+    })
+}
+
 /// # Errors
 /// The cause of the first member that does not hold.
 pub fn read(
@@ -254,6 +269,7 @@ pub fn read(
                 copy: uuid(object, "copy")?,
             })
         }
+        WorkType::CopyAdopt => adopt(object),
         WorkType::ServerStart => server_start(object, machine),
         WorkType::ServerStop => {
             exactly(object, &["server"])?;
@@ -293,6 +309,6 @@ pub fn read(
                 .ok_or(Cause::MemberUnknown)?;
             Ok(Parameters::Drain { seconds })
         }
-        WorkType::Build | WorkType::Runner | WorkType::Unknown => Err(Cause::TypeUnknown),
+        Build | Runner | ContainerAction | ApplicationApply | Unknown => Err(Cause::TypeUnknown),
     }
 }

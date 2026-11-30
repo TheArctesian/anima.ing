@@ -1,8 +1,4 @@
-//! The three presses through the real hub (PRJ-039, PRJ-041, CMD-030): `anima source connect
-//! github --no-browser` at a terminal prints the one-time link, the browser stand-in follows it
-//! through Create (the stub plays GitHub's conversion), the hub's poll finds the installation,
-//! the command ends with exit 0, and `anima source list` and `anima project list` show the
-//! account and the stub's repositories. The hub reads a loopback GitHub, never GitHub.
+//! `anima source connect github` through the real hub (PRJ-039, PRJ-041, CMD-030).
 
 use std::time::Duration;
 
@@ -26,9 +22,7 @@ const INSTALLATIONS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../providers/github/tests/fixtures/installations.json"
 ));
-const LINK_START: &str = "https://hub.anima.ing/connect/github?ticket=";
 
-/// GitHub's reply to the conversion of `CODE`: the App, its owner and a throwaway key.
 fn conversion(stub: &Stub) {
     let key = RsaPrivateKey::new(&mut OsRng, 2048).expect("a key");
     let pem = key.to_pkcs1_pem(LineEnding::LF).expect("PEM");
@@ -57,9 +51,8 @@ fn conversion(stub: &Stub) {
     );
 }
 
-/// The one-time link as the terminal printed it.
-fn link_on(screen: &str) -> String {
-    let at = screen.find(LINK_START).expect("the link on the screen");
+fn link_on(screen: &str, prefix: &str) -> String {
+    let at = screen.find(prefix).expect("the link on the screen");
     screen[at..]
         .split(|c: char| c.is_whitespace())
         .next()
@@ -92,9 +85,10 @@ async fn prj_039_the_command_connects_github_in_three_presses_and_the_projects_a
     terminal
         .expect("Open this link in your browser. It works once, for 5 minutes:")
         .await;
-    terminal.expect(LINK_START).await;
+    let link_start = format!("{}/connect/github?ticket=", hub.origin);
+    terminal.expect(&link_start).await;
     terminal.expect("\n").await;
-    let link = link_on(&terminal.screen());
+    let link = link_on(&terminal.screen(), &link_start);
     let mut browser = Browser::at(&hub.origin);
     let state = browser.open(&link).await;
     terminal
@@ -150,8 +144,6 @@ async fn prj_039_the_command_connects_github_in_three_presses_and_the_projects_a
     );
 }
 
-/// `openGithubConnect` for attempt `id` as the hub's own client sends it, with or without the
-/// agent declaration; the whole answer.
 async fn open_as(hub: &RealHub, token: &str, id: &str, agent: bool) -> Value {
     let body = json!({
         "query": "mutation($id: ID!) { openGithubConnect(id: $id) { expiresAt } }",
@@ -180,7 +172,7 @@ async fn prj_041_an_mcp_session_starts_an_attempt_as_an_agent_and_the_hub_refuse
     let started = session.call("anima_github_connect_start", json!({})).await;
     assert_eq!(started["isError"], false, "{started}");
     let result = &started["structuredContent"];
-    assert_eq!(result["link"], "https://hub.anima.ing/connect/github");
+    assert_eq!(result["link"], format!("{}/connect/github", hub.origin));
     let id = result["attempt"]["id"].as_str().expect("an id");
     assert!(!started.to_string().contains("ticket"), "{started}");
 

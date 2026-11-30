@@ -1,6 +1,7 @@
-//! `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` and
-//! `POST /daemon/v1/keys/fetch` (K8 Sections 1, 3 to 6; K-E5 Section 2.1); the push itself is
-//! answered in `push`, the fetch in `keys`.
+//! `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew`,
+//! `POST /daemon/v1/keys/fetch` and `POST /daemon/v1/screen-sharing/vnc` (K8 Sections 1, 3 to 6,
+//! 11; K-E5 Section 2.1); the push itself is answered in `push`, the fetch in `keys`, the
+//! screen-sharing report in `screen_sharing`.
 //!
 //! Signed out of GraphQL: the enrolment code in the body or the daemon token in the
 //! `Authorization` header is the only credential. A body is read only up to its limit, held in
@@ -28,9 +29,9 @@ use zeroize::Zeroizing;
 use super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential, enrolment, keys, push, random,
+    credential, enrolment, keys, managed_code, push, random,
     refusals::{self, Recorder, Refused, Route},
-    renewal,
+    renewal, screen_sharing,
     turns::{DAEMON_REQUESTS, Turn, Turns},
     work,
 };
@@ -131,8 +132,15 @@ fn routes(state: DaemonState) -> Router {
     Router::new()
         .route("/daemon/v1/enrol", post(enrol))
         .route("/daemon/v1/push", post(push))
+        .route(
+            "/daemon/v1/threads/entries",
+            post(push::thread_upload::serve),
+        )
+        .merge(managed_code::code_routes())
+        .merge(managed_code::workspace_routes())
         .route("/daemon/v1/renew", post(renew))
-        .route("/daemon/v1/keys/fetch", post(fetch_key))
+        .merge(keys::routes())
+        .merge(screen_sharing::routes())
         .merge(work::routes())
         .with_state(state)
 }
@@ -150,11 +158,6 @@ async fn push(State(state): State<DaemonState>, request: Request) -> Response {
 async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
     let limit = state.deadlines.answer;
     within(limit, serve_renew(state, request)).await
-}
-
-async fn fetch_key(State(state): State<DaemonState>, request: Request) -> Response {
-    let limit = state.deadlines.answer;
-    within(limit, keys::serve_fetch(state, request)).await
 }
 
 /// The answer, or `UNAVAILABLE` once `limit` has passed. Dropping the late answer rolls back

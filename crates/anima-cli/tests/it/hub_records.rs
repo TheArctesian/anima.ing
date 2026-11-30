@@ -1,5 +1,3 @@
-//! The nouns for what the hub keeps and decides: its records and settings.
-
 mod audit;
 mod builders;
 mod events;
@@ -7,6 +5,7 @@ mod extensions;
 mod forge;
 mod keys;
 mod notifications;
+mod operational_keys;
 mod projects;
 mod releases;
 mod retention;

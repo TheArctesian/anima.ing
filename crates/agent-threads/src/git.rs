@@ -3,6 +3,8 @@
 //!
 //! Pure: only the frames. The runner does the work (`anima-daemon`, `threads::git`).
 
+pub mod read;
+
 use serde::{Deserialize, Serialize};
 
 /// What a client asks about the worktree of one repository of a thread.
@@ -43,8 +45,11 @@ pub enum GitAction {
     /// Checks the branch and gives the page of the forge where the person opens the pull
     /// request. For the person only.
     PullRequest,
-    /// Saves the work to a private ref and removes the worktree. For the person only.
+    /// Saves a private ref and retires the original directory. For the person only.
     Remove,
+    /// Removes the checkpoints of the turns before `before`, to free the disk that they use.
+    /// The files of the worktree and the later checkpoints stay. For the person only.
+    Forget { before: u32 },
     /// The person read what changed in who a commit is from and where a push goes
     /// ([`Status::changed`]) and accepts it for a commit and a push. For the person only.
     Trust {
@@ -72,6 +77,7 @@ impl GitAction {
             self,
             Self::Revert { .. }
                 | Self::Remove
+                | Self::Forget { .. }
                 | Self::Commit { .. }
                 | Self::Push { .. }
                 | Self::Trust { .. }
@@ -118,6 +124,12 @@ pub enum GitOutcome {
     PullRequest(PullRequestPage),
     Removed {
         kept: Option<String>,
+        /// The complete retained directory, when the runner supports retirement.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        recovery: Option<std::path::PathBuf>,
+        /// The former worktree path, needed to resolve relative nested Git links.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        original: Option<std::path::PathBuf>,
     },
     Trusted,
     Refused {
@@ -171,9 +183,26 @@ pub enum GitRefusal {
     /// A thread of this computer runs in a folder that holds the records of Anima's Git, so
     /// its agent can write them. No Git action of any thread runs until that thread ends.
     RecordsHeld,
+    /// The worktree of the thread is there, but the system removed its checkpoints and its
+    /// record after a long time without use. The files of the worktree are as they were.
+    Expired,
+    /// Worktrees, checkpoints and the other Git actions of a thread are not built for Windows
+    /// yet (ruling of the operator).
+    NotOnWindows,
     Failed {
         said: String,
     },
+}
+
+/// What the runner does while it makes the worktree of a thread. The first worktree of a large
+/// repository takes long: the page shows the step, and the person can cancel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Preparing {
+    /// The history of the repository is copied and checked. Once for each project.
+    History,
+    /// The files of the worktree are written.
+    Files,
 }
 
 /// How a branch stands, as the details card shows it.
@@ -223,10 +252,10 @@ pub struct Changes {
     pub files: Vec<ChangedFile>,
     pub additions: u32,
     pub deletions: u32,
-    /// The patches were over the limit: the counts are whole, the patches are left out.
+    /// The complete patches could not be shown. The counts are still available.
     pub truncated: bool,
-    /// For [`Scope::Uncommitted`]: the snapshot of the files that these changes show, which a
-    /// [`GitAction::Commit`] names as `reviewed`.
+    /// For a person's complete, unfiltered [`Scope::Uncommitted`] view: the snapshot
+    /// that [`GitAction::Commit`] names as `reviewed`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<String>,
 }

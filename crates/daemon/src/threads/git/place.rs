@@ -5,11 +5,18 @@
 //! The checks of text are pure; [`Home::worktree`] reads the file system.
 
 pub mod chosen;
+pub mod disk;
+pub(super) mod lfs;
 pub mod own;
 pub mod records;
+mod registry;
+pub mod shared;
+pub mod walk;
+pub mod wired;
 
 use std::path::{Component, Path, PathBuf};
 
+use sha2::Digest as _;
 use uuid::Uuid;
 
 /// The prefix of the branch the runner makes for a thread.
@@ -29,6 +36,8 @@ pub enum BadPlace {
     MainCheckout,
     #[error("the name has a character that is not allowed")]
     BadName,
+    #[error("the worktree is there, but its record or its checkpoints are gone")]
+    Expired,
     #[error("the folder is inside a repository")]
     InARepository,
     #[error("the folder is inside a folder of Anima or one that an agent can write, or holds one")]
@@ -60,6 +69,8 @@ pub struct Record {
     pub common_dir: PathBuf,
     /// The Git folder of the runner for this worktree ([`own`]): the one its `git` runs with.
     pub own: PathBuf,
+    /// The checked copy of the history of the project ([`shared`]), which `own` borrows from.
+    pub shared: PathBuf,
     /// The branches the runner made for this thread: the only ones a commit or a push may move.
     pub branches: Vec<String>,
     /// Who a commit is from and where a push goes, as the person last accepted them
@@ -69,6 +80,9 @@ pub struct Record {
     /// What the work folder was when it was made; `None` where the system has no such number.
     #[serde(default)]
     pub folder_id: Option<super::run::folder::FolderId>,
+    /// Binds an interrupted orphan removal to a legacy record without a folder identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) orphan_removal: Option<Uuid>,
 }
 
 /// A worktree of a thread that passed each check: its real folder is below the home and is the
@@ -173,41 +187,49 @@ impl Home {
         Ok(self.records.join(thread).join(format!("{repository}.git")))
     }
 
-    fn record_file(&self, thread: Uuid, repository: &str) -> Result<PathBuf, BadPlace> {
+    /// The folder of what the runner keeps for each project: the checked copy of its history
+    /// and what the person accepted for it.
+    #[must_use]
+    pub fn projects(&self) -> PathBuf {
+        self.records.join("projects")
+    }
+
+    /// Where the checked copy of the history of the repository at `project` is.
+    #[must_use]
+    pub fn shared(&self, project: &Path) -> PathBuf {
+        let name = sha2::Sha256::digest(project.as_os_str().as_encoded_bytes());
+        let name = crate::model::fetch::hex(&name);
+        self.projects().join(format!("{name}.git"))
+    }
+
+    pub(super) fn record_file(&self, thread: Uuid, repository: &str) -> Result<PathBuf, BadPlace> {
         self.planned(thread, repository)?;
         let thread = thread.as_hyphenated().to_string();
         Ok(self.records.join(thread).join(format!("{repository}.json")))
     }
 
-    /// Writes the record of a worktree, in a folder and a file for the user alone.
-    ///
-    /// # Errors
-    /// A [`BadPlace`] for a bad name, or when the file cannot be written.
-    pub fn keep(&self, thread: Uuid, repository: &str, record: &Record) -> Result<(), BadPlace> {
-        let file = self.record_file(thread, repository)?;
-        let folder = file.parent().ok_or(BadPlace::Escapes)?;
-        private_folder(folder).map_err(|_| BadPlace::NotOurWorktree)?;
-        let text = serde_json::to_vec_pretty(record).map_err(|_| BadPlace::NotOurWorktree)?;
-        std::fs::write(&file, text).map_err(|_| BadPlace::NotOurWorktree)
-    }
-
-    /// Removes the record of a worktree that was removed.
-    pub fn forget(&self, thread: Uuid, repository: &str) {
-        if let Ok(file) = self.record_file(thread, repository) {
-            // A record that is gone already is the wanted state.
-            let _ = std::fs::remove_file(&file);
-            let _ = file.parent().map(std::fs::remove_dir);
-        }
-    }
-
-    /// The record of the worktree of `repository` of `thread`, as the runner wrote it.
-    ///
-    /// # Errors
-    /// [`BadPlace::NotOurWorktree`] when the runner made no such worktree.
-    pub fn recorded(&self, thread: Uuid, repository: &str) -> Result<Record, BadPlace> {
-        let file = self.record_file(thread, repository)?;
-        let text = std::fs::read(file).map_err(|_| BadPlace::NotOurWorktree)?;
-        serde_json::from_slice(&text).map_err(|_| BadPlace::NotOurWorktree)
+    /// The worktree of `repository` of `thread` for its removal alone, when it is not whole
+    /// any more (its `.git` file or its entry in the repository of the person is gone): the
+    /// record, the Git folder of the runner, and the folder at its planned place, which is
+    /// still the folder that the runner made. The `git` of the runner needs no more to save
+    /// the files.
+    #[must_use]
+    pub fn for_removal(&self, thread: Uuid, repository: &str) -> Option<Worktree> {
+        let record = self.recorded(thread, repository).ok()?;
+        let planned = Self::at(&record.home, &self.records)
+            .and_then(|home| home.planned(thread, repository))
+            .ok()?;
+        let real = std::fs::canonicalize(planned).ok()?;
+        let home = std::fs::canonicalize(&record.home).ok()?;
+        let same = record.folder_id.is_none()
+            || super::run::folder::FolderId::of(&real) == record.folder_id;
+        let ours = real == record.folder
+            && real.starts_with(&home)
+            && real != home
+            && same
+            && record.own == self.own(thread, repository).ok()?
+            && self.private_git_exists(&record.own).ok()?;
+        ours.then_some(Worktree { thread, record })
     }
 
     /// The worktree of `repository` of `thread`, after each check: the runner has a record of
@@ -218,7 +240,18 @@ impl Home {
     /// # Errors
     /// A [`BadPlace`] when a check fails.
     pub fn worktree(&self, thread: Uuid, repository: &str) -> Result<Worktree, BadPlace> {
-        let record = self.recorded(thread, repository)?;
+        let record = match self.recorded(thread, repository) {
+            Ok(record) => record,
+            Err(_) if self.planned(thread, repository)?.join(".git").is_file() => {
+                return Err(BadPlace::Expired);
+            }
+            Err(none) => return Err(none),
+        };
+        match self.private_git_exists(&record.own) {
+            Ok(true) => {}
+            Ok(false) => return Err(BadPlace::Expired),
+            Err(_) => return Err(BadPlace::NotOurWorktree),
+        }
         // Where the worktree was made, which is not the home of now after a change of it.
         let planned = Self::at(&record.home, &self.records)?.planned(thread, repository)?;
         let home = std::fs::canonicalize(&record.home).map_err(|_| BadPlace::NotOurWorktree)?;
@@ -237,7 +270,9 @@ impl Home {
         if !meta.is_file() || !ours || git_dir != record.git_dir {
             return Err(BadPlace::NotOurWorktree);
         }
-        if record.own != self.own(thread, repository)? || !record.own.is_dir() {
+        let ours = record.own == self.own(thread, repository)?
+            && record.shared == self.shared(&record.project);
+        if !ours {
             return Err(BadPlace::NotOurWorktree);
         }
         Ok(Worktree { thread, record })
@@ -257,7 +292,7 @@ pub fn private_folder(folder: &Path) -> std::io::Result<()> {
 }
 
 /// A path with only normal parts: no `..`, no `.`.
-fn plain(path: &Path) -> bool {
+pub(super) fn plain(path: &Path) -> bool {
     path.components().all(|part| {
         matches!(
             part,

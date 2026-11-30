@@ -6,13 +6,12 @@
 //! stale row whose tunnel went with the old process) writes the `session.end` audit entry and
 //! no event: the event log records what a tunnel did (K4 §5, D-13).
 //!
-//! An open tunnel ends through the end table (`cause`) and writes its end once (`record`).
-//!
 //! Each end this hub process writes is published on `Live`'s feed of changes once its
 //! transaction commits (RA-034).
 
 mod cause;
 mod record;
+mod removal;
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
@@ -38,6 +37,7 @@ pub(super) use cause::{
 #[cfg(test)]
 pub(super) use record::finish;
 pub(super) use record::{Records, Unfinished};
+pub(crate) use removal::DeviceSessions;
 
 /// Who ends a session, from where and when: what its `session.end` audit entry records.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -166,7 +166,6 @@ pub(super) async fn shut_down(db: &PgPool, live: &Live, now: DateTime<Utc>) -> R
     };
     let ends = tickets.into_iter().map(|ticket| (ticket, end)).collect();
     let ended = end_tickets(db, live, ends, now).await;
-    // Running out of time is not a failure: the next start's `close_stale` ends what is left.
     tokio::time::timeout(live.tunnel_end_wait(), closing.finished())
         .await
         .unwrap_or_default();
@@ -196,11 +195,10 @@ pub(super) async fn close_stale(db: &PgPool, now: DateTime<Utc>) -> Result<u64, 
     Ok(u64::try_from(stale.len()).unwrap_or(u64::MAX))
 }
 
-/// Ends the row with `OPERATOR` and its audit entry, in one transaction, then publishes it.
 async fn end_by_operator(
     db: &PgPool,
     live: &Live,
-    session: SessionId,
+    sessions: &[SessionId],
     by: &Actor,
 ) -> Result<(), Error> {
     let end = SessionEnd {
@@ -208,9 +206,12 @@ async fn end_by_operator(
         reason: EndReason::Operator,
     };
     let mut tx = db.begin().await?;
-    let ended = end_row(&mut tx, session, end, by).await?;
+    let mut ended = Vec::with_capacity(sessions.len());
+    for &session in sessions {
+        ended.extend(end_row(&mut tx, session, end, by).await?);
+    }
     tx.commit().await?;
-    if let Some(row) = ended {
+    for row in ended {
         live.publish_change(row);
     }
     Ok(())
@@ -235,19 +236,17 @@ pub(super) async fn end_session(
 ) -> Result<Session, Error> {
     match live.end_by(session, by) {
         live::Ending::Signalled(closing) => {
-            // Running out of time is not a failure: the row is returned as it stands either
-            // way, live if the tunnel is stuck.
             tokio::time::timeout(live.tunnel_end_wait(), closing.finished())
                 .await
                 .unwrap_or_default();
         }
         live::Ending::Withdrawn(ticket) => {
-            if let Err(error) = end_by_operator(db, live, session, by).await {
+            if let Err(error) = end_by_operator(db, live, &[session], by).await {
                 live.restore(vec![ticket]);
                 return Err(error);
             }
         }
-        live::Ending::Neither => end_by_operator(db, live, session, by).await?,
+        live::Ending::Neither => end_by_operator(db, live, &[session], by).await?,
     }
     current(db, session).await
 }

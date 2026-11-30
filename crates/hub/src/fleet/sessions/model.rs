@@ -102,11 +102,14 @@ pub enum EndReason {
     HubShutdown,
     /// The RDP certificate differs from the accepted one (SEC-007).
     ServerCertificateMismatch,
+    /// The VNC server offers no sign-in that uses a user name, and the device record has one
+    /// (LVS-008).
+    VncUserNameNotUsed,
 }
 
 impl EndReason {
     /// Every reason, in K1 order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Operator,
         Self::RemoteClosed,
         Self::GatewayError,
@@ -116,6 +119,7 @@ impl EndReason {
         Self::Timeout,
         Self::HubShutdown,
         Self::ServerCertificateMismatch,
+        Self::VncUserNameNotUsed,
     ];
 
     #[must_use]
@@ -130,6 +134,7 @@ impl EndReason {
             Self::Timeout => "timeout",
             Self::HubShutdown => "hub_shutdown",
             Self::ServerCertificateMismatch => "server_certificate_mismatch",
+            Self::VncUserNameNotUsed => "vnc_user_name_not_used",
         }
     }
 }

@@ -1,6 +1,5 @@
-//! `anima containers logs <device> <container>`: the last lines of the log of one container on
-//! standard output (HOST-001). A log can hold a secret, so the hub refuses an API key (D-23)
-//! and no MCP tool returns it (MCP-004).
+//! `anima containers logs` (HOST-001): a log can hold a secret, so the hub refuses an API key
+//! (D-23) and no MCP tool returns it (MCP-004).
 
 use super::documents::{ContainerLogRead, container_log_read};
 use super::list::fetch;
@@ -63,7 +62,7 @@ impl LogsArgs {
 }
 
 /// True for what the hub accepts as a container identifier: 12 to 64 lower-case hex digits.
-fn is_identifier(text: &str) -> bool {
+pub(super) fn is_identifier(text: &str) -> bool {
     (12..=64).contains(&text.len())
         && text
             .bytes()

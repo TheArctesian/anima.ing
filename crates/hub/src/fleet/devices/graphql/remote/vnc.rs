@@ -1,16 +1,24 @@
-//! A device's VNC settings as the GraphQL type K1 calls `VncSettings`, with whether the hub
-//! holds a password for it (RA-030, DEV-011, SEC-005, API-005).
+//! `VncSettings` and whether the hub holds its password (RA-030, DEV-011, SEC-005, API-005).
 
 use std::{collections::HashMap, sync::Arc};
 
-use async_graphql::{Context, Object, Result, dataloader::Loader};
+use async_graphql::{
+    Context, Object, Result,
+    dataloader::{DataLoader, Loader},
+};
 use sqlx::PgPool;
 
 use super::{credential_stored, passwords_stored};
+use crate::fleet::devices::graphql::screen_sharing::{VncCredentialSource, VncCredentialSourceOf};
 use crate::{
+    api_errors::{internal, schema_dependency},
     fleet::{
         credentials::{self, PasswordKind},
         devices::{Device, VncSettings},
+        trust::{
+            ServerCertificate,
+            graphql::{ServerCertificatesByDevice, VncCertificateKey},
+        },
     },
     ids::DeviceId,
 };
@@ -51,9 +59,25 @@ impl DeviceVnc {
         self.settings.username.as_deref()
     }
 
+    /// The independently accepted VNC TLS certificate, when configured.
+    async fn server_certificate(&self, ctx: &Context<'_>) -> Result<Option<ServerCertificate>> {
+        schema_dependency::<DataLoader<ServerCertificatesByDevice>>(ctx)?
+            .load_one(VncCertificateKey(self.device))
+            .await
+            .map_err(internal)
+    }
+
     /// True when the hub holds a VNC password for this device. Passwords are never returned.
     async fn credential_stored(&self, ctx: &Context<'_>) -> Result<bool> {
         credential_stored::<VncCredentialStored>(ctx, self.device, self.credential_stored).await
+    }
+
+    /// Who set the stored VNC password; null when none is stored (LVS-005).
+    async fn credential_source(&self, ctx: &Context<'_>) -> Result<Option<VncCredentialSource>> {
+        schema_dependency::<DataLoader<VncCredentialSourceOf>>(ctx)?
+            .load_one(self.device)
+            .await
+            .map_err(internal)
     }
 }
 

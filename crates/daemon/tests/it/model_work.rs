@@ -1,12 +1,11 @@
-//! Model work at the machine (task L1-6): a scripted hub, archives made in the test, and a
-//! scripted runtime (a Perl program that listens as the test tells it). Each file is written
-//! below a temporary folder.
-
 mod claim;
 mod fetch;
 mod files;
+mod found;
+mod found_store;
 mod install;
-mod kit;
-mod servers;
+pub mod kit;
+mod pull;
+pub mod servers;
 mod tree;
 mod zip;

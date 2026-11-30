@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HubStatus } from '$lib/hub/hub';
-import { AGENT_USAGE, DEVICES, SETTINGS, hubName, isActive, statusLabel, unreachableBanner } from './nav';
+import { AGENT_USAGE, DEVICES, HOSTING, hubName, isActive, SETTINGS, statusLabel, unreachableBanner } from './nav';
 
 const NOW = new Date('2026-11-04T10:00:00Z');
 const status = (connection: HubStatus['connection'], lastContactAt: Date | null = null): HubStatus => ({
@@ -24,6 +24,12 @@ describe('navigation view logic', () => {
     expect(isActive(SETTINGS, '/devices')).toBe(false);
   });
 
+  it('HSE-001: Hosting is active on each of its sections', () => {
+    expect(isActive(HOSTING, '/hosting')).toBe(true);
+    expect(isActive(HOSTING, '/hosting/routes')).toBe(true);
+    expect(isActive(SETTINGS, '/hosting/routes')).toBe(false);
+  });
+
   it('AIS-020: Agent usage is active on its page, which is two segments deep', () => {
     expect(isActive(AGENT_USAGE, '/agents/usage')).toBe(true);
     expect(isActive(AGENT_USAGE, '/agents')).toBe(false);
@@ -39,8 +45,11 @@ describe('navigation view logic', () => {
     });
   });
 
-  it('NET-004, R-222: for a hosted hub the banner names the network of the computer, not a VPN', () => {
-    expect(unreachableBanner(status('unreachable', null), 'http://127.0.0.1:4810', NOW, true)?.advice).toBe("Check this computer's network");
+  it('NET-004, R-222: for a hosted hub the banner names who hosts it, not its port, and the network of the computer, not a VPN', () => {
+    expect(unreachableBanner(status('unreachable', null), 'http://127.0.0.1:4810', NOW, true)).toMatchObject({
+      origin: 'Hosted by Anima.ing',
+      advice: "Check this computer's network",
+    });
   });
 
   it('R-224: the bar names a hosted hub by who hosts it, and each other hub by its host', () => {

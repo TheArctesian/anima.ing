@@ -11,6 +11,7 @@ use super::thread::{Step, Thread};
 
 fn row(program: Program) -> ThreadRow {
     ThreadRow {
+        provider_address: None,
         id: Uuid::nil(),
         program,
         folder: PathBuf::from("/w"),
@@ -25,6 +26,7 @@ fn row(program: Program) -> ThreadRow {
         queued: Vec::new(),
         last_turn: None,
         effort: None,
+        speed: None,
         workspace: None,
         usage: None,
     }
@@ -83,7 +85,12 @@ const CLAUDE_ASK: &str = r#"{"type":"control_request","request_id":"r-1","reques
 const CLAUDE_DELTA: &str = r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"hi"}}}"#;
 
 mod accounts;
+mod commands;
+mod grok;
 mod kept;
+#[cfg(unix)]
+mod launcher;
+mod profile;
 mod queue;
 mod restart;
 mod settings;

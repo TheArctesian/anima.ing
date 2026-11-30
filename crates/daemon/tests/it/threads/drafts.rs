@@ -10,15 +10,19 @@ use super::runner::{Kit, change};
 
 fn start(kit: &Kit, draft: Uuid, attachments: Vec<Uuid>) -> Action {
     Action::Start {
+        provider_address: None,
         program: Program::ClaudeCode,
         folder: kit.path("work"),
         mode: Mode::FullAccess,
         model: None,
         effort: None,
+        speed: None,
         prompt: "look".to_owned(),
         program_path: None,
         draft: Some(draft),
         attachments,
+        worktree: false,
+        base: None,
     }
 }
 
@@ -60,7 +64,7 @@ async fn th111_a_file_of_the_draft_goes_with_the_first_prompt_of_the_start_that_
     let shown = client
         .until(|reply| matches!(change(reply), Some(Change::Prompt { text, .. }) if text == "look"))
         .await;
-    let Outcome::Started { thread } = client.done(call).await else {
+    let Outcome::Started { thread, .. } = client.done(call).await else {
         panic!("the thread started");
     };
     let Some(Change::Prompt { files, .. }) = change(&shown) else {
@@ -92,7 +96,7 @@ async fn th111_the_id_of_a_thread_is_never_a_key_of_a_draft() {
     let mut client = kit.client().await;
     client.call(Action::Watch).await;
     let call = client.call(start(&kit, Uuid::now_v7(), Vec::new())).await;
-    let Outcome::Started { thread } = client.done(call).await else {
+    let Outcome::Started { thread, .. } = client.done(call).await else {
         panic!("the thread started");
     };
     let taken = client.call(draft_file(thread, b"a")).await;

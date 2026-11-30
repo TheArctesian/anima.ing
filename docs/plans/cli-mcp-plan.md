@@ -1,12 +1,28 @@
 ---
 kind: Plan
 state: In progress
-evidence: The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
+evidence: Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.7 (2026-11-29): Section 17 adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems"). They are not approved.
+
+Version 0.6 (2026-11-28): Section 7, "Monitoring reads", adds MCP-041 to MCP-043 and OD-MR1 and
+OD-MR2 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"), and Section 13 adds CMD-039, CMD-040, MCP-054, MCP-055 and OD-CMD1, from the mesh VPN sweep
+of 2026-11-28 (vault note "Ideas from Mesh VPN"). Section 14 adds CMD-041, MCP-044 to MCP-053 and OD-CMD2 to OD-CMD6, from the all-in-one sweep of 2026-11-28 (vault note "Ideas from All-in-One"). They are not approved.
+Version 0.6 (2026-11-28) also: Section 15 adds MCP-056 (a fixed form of the metrics tool for a line
+chart), CMD-042 (a command line that is older than its hub), two reserved names for functions of the design specification, and OD-MCP1, from the agent
+multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). None of them is
+approved.
+Version 0.6 (2026-11-28) also: Section 16 adds CMD-043 to CMD-045, MCP-057, MCP-058 and OD-CMD7 to OD-CMD10, from the remote access
+sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault). They are not approved.
+
+Version 0.5 (2026-11-22): MCP-033 to MCP-035 count a group that can write a part only when the
+group has a member other than the person and root, and check each link of a chain and the
+interpreter of a script (R-442, 12.8).
 
 Version 0.4 (2026-11-19): Section 12 adds `anima mcp install`, which puts the entry `anima` into the
 configuration of each coding agent on this computer, and its control in the Settings section "MCP"
@@ -82,8 +98,12 @@ The hub has two tokens that a program can hold (design specification INT-003):
 | Login token (user name, password, authenticator code; 30 days) | All operations | The operator at a terminal |
 | API key (`anima_…`, read or write, expiry at most one year) | Not: sessions, files, credentials, trust decisions, device change or delete, retention, builds, VPN keys, API keys | Scripts and coding agents |
 
-- **CMD-010.** `anima auth login` asks for the user name, the password and the authenticator code
-  at the terminal. It must not accept the password as an argument.
+- **CMD-010.** `anima auth login` signs in by a one-time code, as `gh auth login` does
+  (R-381; SGN-NEW-ask to SGN-NEW-status of Section 3b of
+  [vault.md](../../contracts/extensions/vault.md)): it asks whether the hub is hosted by Anima.ing or
+  self-hosted, shows a code and the address of a page, and waits while the person approves the
+  code in the app or a browser. It never asks for a password or an authenticator code. With the app
+  on the computer the app signs `anima` in, and nobody runs it.
 - **CMD-011.** `anima auth login --with-token` reads an API key from standard input.
 - **CMD-012.** The token is kept in the operating system key store (service `ing.anima.cli`,
   account: the hub origin). On Linux with no key store it is a file with mode `0600`, as the agent
@@ -94,6 +114,13 @@ The hub has two tokens that a program can hold (design specification INT-003):
   an error message (LOG-007, SEC-009).
 - **CMD-015.** A context is a name for one hub origin. `anima context add|use|list|remove`. The
   configuration file (`$XDG_CONFIG_HOME/anima/config.json`) holds contexts and no secret.
+- **One sign-in (R-383, R-382; design in Section 3b of
+  [vault.md](../../contracts/extensions/vault.md)).** The app signs `anima` in with a linked token of
+  the kind `command_line`: `anima auth adopt --hub <origin> -` reads it from standard input
+  (SGN-NEW-adopt). Signing out of the app signs `anima` out. `anima auth login` stays for a computer
+  with no app. In a thread, `ANIMA_TOKEN` holds a token of the kind `thread` (SGN-NEW-thread), and
+  `anima` sends the agent declaration (LOG-016) with each request that uses it. The limits of
+  Section 7 stay limits of the MCP server; the command has no limits of its own for an agent.
 
 ## 5. Output and behaviour
 
@@ -140,7 +167,8 @@ read key; change commands with a write key).
 | `context` | `list`, `add`, `use`, `remove` |
 | `device` | `list`, `get`, `create`, `update` L, `delete` L, `wake`, `test`, `metrics` (`--watch`), `uptime`, `watch` |
 | `device credential` | `set ssh\|rdp\|vnc` L, `clear ssh\|rdp\|vnc` L |
-| `device trust` | `accept-host-key` L, `accept-certificate` L |
+| `device trust` | `accept-host-key` L, `accept-certificate [--protocol rdp\|vnc]` L |
+| `device screen-sharing` | `set-up <device>` (`--wait`, `--timeout <seconds>`, default 120: read until the setup is no longer `PENDING`; exit 1 for `NO_SERVER` or `FAILED`, 7 when the daemon did not answer in time), `status <device>`: the daemon of a Linux device sets up its VNC server with a password that nobody types. No command prints the password ([linux-screen-sharing-plan.md](linux-screen-sharing-plan.md), LVS-010) |
 | `site` | `list`, `create`, `set-wake-relay` |
 | `tag` | `list` |
 | `check` | `list`, `get`, `create`, `update`, `delete`, `pause`, `resume`, `heartbeats`, `defaults get\|set`, `notifications set`, `watch` |
@@ -172,7 +200,7 @@ read key; change commands with a write key).
 | `pr` | `list <repo>` (`--state open\|closed\|all`, `--checks`; `pullRequests`; table: number, title, author, branches, draft, can merge, checks), `get <repo> <n>` (`--comments`; `pullRequest`, `issueComments`), `merge <repo> <n>...` L (`--method merge\|squash\|rebase`, required; `--sha`, required with one number whenever no question is asked: with `--yes`, `--no-input` or off a terminal; `--allow-failing-checks` and `--fork <owner/name>`, one number only; `--yes`. One number: `mergePullRequest`; 2 to 20: `mergePullRequests`, never one from a fork. It reads each pull request fresh. For one number it shows title, head, fork, merge state, checks and method, and sends the head it showed or the `--sha` given, which must equal the head it read. For several it shows each number, head (seven digits) and title, asks once and sends the heads it read; with `--yes` no one is asked, so those heads were read a moment before and confirmed by no one (the hub refuses any head that moved after the read). What it shows goes to standard error before the question, with `--json` too; each field from GitHub stays on its own line. One line for each result; exit 1 when any of several is not `MERGED` or `ALREADY_MERGED`) |
 | `issue` | `list <repo>` (`--state`; `issues`), `get <repo> <n>` (`--comments`; `issue`, `issueComments`), `create <repo>` (`--title`, `--body-file <path\|->`, `--label`; `createIssue`), `comment <repo> <n>` (`--body-file <path\|->`; `addIssueComment`), `close <repo> <n>` (`--reason completed\|not-planned`) and `reopen <repo> <n>` (`setIssueOpen`). No confirmation; the body is never printed back |
 | `workflow` | `list <repo>` (`workflows`), `start <repo> <workflow id\|path>` L (`--branch`, `--input name=value` repeated, at most 25, `--yes`; `dispatchWorkflow`; the question names the inputs, never their values, and no output or refusal shows a value), `runs <repo>` (`--branch`, `--status`, `--jobs`; `workflowRuns`; table with the commit), `run <repo> <run>` (`workflowRun`, with its jobs), `rerun <repo> <run>` L (`--failed`, `--yes`; `rerunWorkflowRun`, or `rerunFailedWorkflowJobs` with `--failed`), `cancel <repo> <run>` L (`--yes`; `cancelWorkflowRun`) |
-| `code` | `ls <repo> [path]` (`--ref`; `codeDirectory`; table: kind, size, name), `show <repo> <path>` L (`--ref`; `codeFile`: the text on standard output, cleaned of control characters when it is a terminal; `BINARY` or `TOO_LARGE` is `FAILED`, exit 1, with the GitHub link) |
+| `forge code` | `ls <repo> [path]` (`--ref`; `codeDirectory`; table: kind, size, name), `show <repo> <path>` L (`--ref`; `codeFile`: the text on standard output, cleaned of control characters when it is a terminal; `BINARY` or `TOO_LARGE` is `FAILED`, exit 1, with the GitHub link) |
 | `repo` | `commits <repo>` (`--ref`, `--checks`; `commits`), `branches <repo>` (`branches`), `releases <repo>` (`repositoryReleases`), `status set <repo> <sha>` L (`--state pending\|success\|failure\|error`, `--context anima/...`, `--description`, `--url`; `setCommitStatus`; no confirmation: the hub fences the context to `anima/`) |
 | `key` | `list` L, `create` L (`--for user\|agent`, required, LOG-015), `revoke` L |
 | `api` | Send a GraphQL document from a file or standard input |
@@ -213,7 +241,33 @@ Not in the command line, with the reason:
 - The operator password and the authenticator setup: they stay on the hub host
   (`anima-hub operator`).
 
+Managed AnimaOS Code previews use `anima code node preview list|create|close`
+for human-owned grant metadata and access changes. The dedicated browser/native
+handoff is app-only because it returns a one-use session credential. No MCP tool
+creates, revokes or launches these sessions (MCP-004, MCP-005); private session
+listing requires the owning human principal. The additive protocol and exact
+commands are in [managed-code.md](../../contracts/managed-code.md).
+
+Managed workspace lifecycle is available to the person through
+`anima code node workspace list|status|prepare|start|stop|reconcile`. The lifecycle
+GraphQL fields are human-only and have no MCP tools: execution allocation and
+termination are trust decisions (MCP-005), and their private lifecycle records
+remain scoped to the same owner. Non-authorizing Code workspace discovery keeps
+its existing MCP tool. See [managed-code.md](../../contracts/managed-code.md).
+
+Managed provider sign-in uses the human-only `managedCodeProviderLogin` subscription
+and interactive `anima code node login <device> <workspace> --generation <generation>`.
+It shows transient Codex device challenges; `--provider claude` opens the Claude URL and reads a returned code with echo disabled. The reply uses the human-only `replyManagedCodeProviderLogin` mutation on the live session. Closing the command ends sign-in.
+There is no MCP tool: this opens an authentication session and returns a sign-in code
+(MCP-004, MCP-005). The Code app uses the same live flow and one-time reply. Real provider acceptance remains open.
+Pointer (2026-11-29): the managed Claude sign-in shows the caution and tooltip of THR-232 of
+[agent-threads.md](../proposals/agent-threads.md) Section 4.19 (proposed, not approved). The managed
+Codex device-code flow has an information tip and no symbol. The flow itself is unchanged.
+
 ## 7. MCP server
+
+For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602-the-git-stage-tc7-what-is-ruled-what-is-built-and-the-steps-that-connect-it) owns the three agent Git reads and their acceptance (R-473). Apply MCP-004, MCP-008, MCP-009 and MCP-017 to the runner's typed projections and fixed errors. Keep the existing MCP tool policy on the stdio path. The runner must prove which live thread owns the socket peer before returning its repository summary.
+
 
 - **MCP-001.** `anima mcp` is an MCP server on standard input and output. It uses the same
   context and token as the command line. A remote HTTP server is not planned: it needs OAuth and
@@ -242,7 +296,28 @@ Not in the command line, with the reason:
   (R-243, "Multiplexer Q2: automatic for all work."): a tool may start work of a fixed type, or an
   agent run, on the machine that routing picks (ROU-001 to ROU-014 of
   [jobs.md](../proposals/jobs.md)). R-244 (OD-ROU1) adds routed sessions and command lines
-  (ROU-015, ROU-016). Not approved; no effect before the security review RT7.
+  (ROU-015, ROU-016). R-440 approves ROU-001 to ROU-016. The exception still has no
+  effect before the security review RT7. The mechanism is the draft
+  [routed-command-lines.md](../proposals/routed-command-lines.md); no requirement of
+  that document is approved. The texts of K1 and K10 change only with task RT2 and
+  its own acceptance (CON-001).
+  Exception (R-435, OD-AXT42, AXT-096 of
+  [agent-tools-as-extensions.md](../proposals/agent-tools-as-extensions.md) Section 6.12): a
+  grant of the operator may let a named agent start a file transfer on a device the grant
+  names. The transfer writes only to the inbox of AXT-092, or reads only from that inbox. The
+  tool must not carry file bytes in its arguments or its result. The hub may open a
+  short-lived SSH session only for the files tunnel (AXT-093). Each transfer is audited
+  (path and size, no content, LOG-007). A size limit applies (OD-AXT45). The exact grant
+  scope is OD-AXT44. An API key must not call `openFiles` (INT-003 is not lifted). Against
+  the recommendation. Not approved; no effect before the security review AX63 and the
+  approval of AXT-090 to AXT-102.
+  Exception (R-439, OD-THR77, THR-177 and THR-180 of
+  [agent-threads.md](../proposals/agent-threads.md) Section 4.16): the holder of a device lease
+  (the caller's hub token, OD-THR78) may use `anima_device_open` on the one device of that
+  lease: read the screen, tap, swipe, type, press a key or a button, and install an app from the
+  thread's own worktree. The tool has no device selector and no command line. It must not
+  confirm the wipe of a phone (THR-187). Each start, end and install is audited (THR-174).
+  No effect before the security review TH145 passes with no High finding open.
 - **MCP-007.** A tool that deletes takes `confirm`, which must be the name of the thing.
 - **MCP-008.** Text that comes from a device or a check (names, log lines, messages) is data. Each
   result gives it in named fields with a length limit, and the server instructions tell the agent
@@ -390,7 +465,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 
 | Set | Read | Change |
 | --- | --- | --- |
-| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list` (waits for R-335), `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (waits for R-335; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says) |
+| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list` (waits for R-335), `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (waits for R-335; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138) | |
@@ -405,7 +480,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 | `timeline` | `anima_timeline_list` | |
 | `records` | `anima_record_links_list`, `anima_files_list`, `anima_extractions_list`, `anima_locations_list`, `anima_location_context`, `anima_reminders_list`, `anima_reminder_get`, `anima_reminder_firings` | `anima_location_import`, `anima_reminder_add`, `anima_reminder_set`, `anima_reminder_remove`, `anima_reminder_set_enabled`, `anima_reminder_test`, `anima_reminder_snooze`, `anima_reminder_ack`. The three `anima location token` commands have no tool: an ingest token is a secret (K-E4 Section 13). `anima source connect dawarich` has no tool: it takes the API key of the server (R-261). `anima_record_link_add`, `anima_record_link_remove`, `anima_file_remove`, `anima_file_archive_add`, `anima_file_archive_remove`, `anima_extraction_propose`, `anima_extraction_confirm`, `anima_extraction_reject`. `anima file upload` and `anima file download` have no tool: a tool does not carry the bytes of a file (K-E4 Section 13) |
 | `sources` | `anima_sources_overview` (declarations, accounts and their last runs; covers `Query.sources` and `Query.sourceAccounts`) | `anima_source_account_sync`, `anima_source_account_set_paused`, `anima_source_account_remove` L (`confirm` must equal the account label, MCP-007), `anima_github_connect_start` L, `anima_github_connect_cancel` L, and the read tool `anima_github_connect_state` (any token; phase, failure, message, `appSlug`, `ownerLogin`, `installUrl`, `appSettingsUrl`, and the account id, label and health). The start tool returns `{ attempt: { id, phase, expiresAt }, link }` where `link` is the fixed `https://<hub>/connect/github`: no state, no ticket, no attempt id. Alone it does nothing until a signed-in operator presses Continue. The start tool's description tells the agent to give the link to the operator and not to open it. `appSlug`, `ownerLogin` and the label go through `mcp/untrusted.rs` (operator, 2026-11-14; ruling number to be assigned) |
-| `projects` | `anima_projects_search`, `anima_project_get` | `anima_repository_set_left_out` (one tool, `leftOut: bool`), `anima_project_resource_confirm` |
+| `projects` | `anima_projects_search` (with `group` and `ungrouped`), `anima_project_get`, `anima_project_groups_list` (PRO-059) | `anima_repository_set_left_out` (one tool, `leftOut: bool`), `anima_project_resource_confirm`, `anima_project_group_create`, `anima_project_group_rename`, `anima_project_group_delete`, `anima_projects_set_group` (PRO-060 to PRO-063) |
 | `repositories` (operator, 2026-11-14; ruling number to be assigned; PRJ-027 to PRJ-035, OD-E14) | `anima_pull_requests_list` (`pullRequests`; `detail: true` adds mergeability and checks), `anima_pull_request_get` (`pullRequest`, `issueComments`), `anima_issues_list` (`issues`), `anima_issue_get` (`issue`, `issueComments`), `anima_workflows_list` (`workflows`), `anima_workflow_runs_list` (`workflowRuns`), `anima_workflow_run_get` (`workflowRun`, with jobs), `anima_commits_list` (`commits`), `anima_branches_list` (`branches`), `anima_repository_releases_list` (`repositoryReleases`), `anima_code_directory_list` (`codeDirectory`; names only) | `anima_issue_create` (`createIssue`), `anima_issue_comment_add` (`addIssueComment`), `anima_issue_set_open` (`setIssueOpen`). A write key may call them; they return the issue or the comment without its body. The other GitHub changes have no tool (below) |
 
 Fields with no MCP tool, with the reason (MCP-004): `Mutation.connectGithubApp` takes a secret (`GithubAppInput.privateKey`); `Subscription.sourceAccountChanged` is a subscription, and no subscription has a tool; `Mutation.openGithubConnect` returns a ONE-TIME link that opens the connection in a browser, and a tool may not return one (the hub also refuses it, FORBIDDEN, for a request that declares an agent); `Subscription.githubConnectChanged` is a subscription (operator, 2026-11-14; ruling number to be assigned); `Query.codeFile` returns the content of a file (operator, 2026-11-14; ruling number to be assigned). `Mutation.mergePullRequest` and `Mutation.mergePullRequests`: a merge is a trust decision (MCP-005), and the hub refuses every API key for them; `Mutation.rerunWorkflowRun`, `Mutation.rerunFailedWorkflowJobs` and `Mutation.dispatchWorkflow` run code with the repository's secrets, `Mutation.cancelWorkflowRun` stops a run, and `Mutation.setCommitStatus` can satisfy a required check and open a merge; the hub refuses every API key for each (operator, 2026-11-14; ruling number to be assigned). The command line has all seven, behind a confirmation. Text from GitHub (names, descriptions, paths) goes through `mcp/untrusted.rs` as named, length-limited fields (MCP-008).
@@ -440,6 +515,16 @@ and it reaches no machine. No tool returns the details of a container
 (`containerDetail`, HOST-017): the command, the labels and the health-check command can hold a
 secret as the environment can (MCP-004), so the root is closed to every API key and only
 `anima containers inspect` reads it.
+`anima_application_apply_status` and `anima_application_apply_targets` (read, tool set
+`devices`) give a managed Compose apply's state and devices ready to accept applies.
+`Mutation.queueApplicationApply` has no MCP tool (CMD-030, K10 Section 6.4.12).
+It accepts operator-authored Compose and environment files, which can hold secrets.
+The operator submits them through Hosting or `anima containers apply` with a login.
+`Query.projectBuildPlacement` and `Mutation.setProjectBuildPin` require an
+operator login and have no MCP tool. A project pin authorizes the named
+node to receive private repository credentials (MCP-005, K10 Section 3).
+The operator uses `anima project build placement`, `pin`, or `unpin`, or
+the Projects build panel.
 `anima_capability_list` (read, tool set `devices`) gives the tool inventory of each device
 (CAP-030, CAP-031). `anima_agents_usage` (read, tool set `devices`) gives the use of the AI agent programs on each
 device with the estimate of its cost and each daemon's state (R-135; AIS-020, AIS-021, AIS-024); it takes
@@ -448,6 +533,11 @@ and returns no secret, and the model, repository and device names are named fiel
 that the daemons counted, the newest use first, with the same limits (AIS-025, AIS-026). `anima snapshot` has no tool: it changes no hub state and acts on a folder of
 the computer that runs `anima mcp`, and an agent with a shell can run the command.
 
+The source-build commands `anima project build download` and `anima project build inspect-image`
+use the private HTTP routes of [K10](../../contracts/work-route.md#inspect-the-image-of-a-completed-source-build).
+These routes require an operator login. They form the private handoff to a separately authorized
+Hosting operation.
+
 Reserved tools, proposed and not built (jobs proposal JOB-012 to JOB-027):
 the read tools `anima_job_status`, `anima_job_log`, `anima_jobs_list`
 and `anima_artifacts_list`, and the change tools `anima_job_start`, `anima_job_stop` and
@@ -455,6 +545,39 @@ and `anima_artifacts_list`, and the change tools `anima_job_start`, `anima_job_s
 exist, the server instructions must say when to give work to a different machine: this computer
 has no free memory, or a tool or a build target is absent. They must tell the agent to read
 `anima_capability_list` first.
+
+### Monitoring reads (not approved)
+
+These requirements come from the monitoring sweep of 2026-11-28 (vault note "Ideas from
+Monitoring"). They are not approved; OD-MR1 and OD-MR2 hold the decisions. The hub functions that
+they read are in Section 6 of the design specification (CHK-016, CHK-021, MET-040, NOT-009), also
+not approved.
+
+- **MCP-041.** A time in the past. Not approved (OD-MR1). `anima_device_metrics` must take `from`
+  and `to`, up to 90 days back (MET-040), in place of a range. For each series it gives the highest
+  value with its time, and for each bucket the average and the maximum. `anima_events_search` gets
+  a limit for a search of all devices, 200 entries, and gives `truncated: true` and the full count
+  when it cuts. `anima device metrics` and `anima event list` take the same (CMD-030). Today the tool
+  takes only `HOUR`, `DAY` or `WEEK` and gives no time of a peak
+  (`crates/anima-cli/src/mcp/tools/devices/metrics.rs`); `since` and paging of events are built
+  (`crates/anima-cli/src/mcp/tools/events.rs:58-59,108`). (Sweep idea 17. Source: Pulse
+  `docs/WHAT_HAPPENED_OVERNIGHT.md:36-118` at `rcourtman/Pulse@e6d4b3a`, MIT; the sweep read the
+  documentation, not the code.)
+- **MCP-042.** Alert notices. Not approved (OD-MR1). When an outage opens or closes (CHK-016), or a
+  metric alert fires or clears (NOT-009), `anima mcp` sends an MCP notification that holds the
+  identifiers only, no text. Each device is an MCP resource with its status. The tools stay read
+  tools, so MCP-005 and MCP-006 do not change. (Sweep bets pulse-rcourtman-08 and nezha-17.)
+- **MCP-043.** The values of a change. Not approved (OD-MR1). When a change tool is in the state
+  `ask` (MCP-013), the question to the person shows the current values, which the server reads
+  from the hub, beside the new values. It does not show values that the agent gives as current.
+  The person still answers in the client (MCP-005). Today the question shows each argument.
+  (Sweep bet openstatus-05. Source: OpenStatus `packages/services/src/agent-tools/types.ts:74-134`
+  (`loadBefore`) at `openstatusHQ/openstatus@31b8381`, AGPL-3.0, idea only.)
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-MR1 | Do you approve MCP-041 to MCP-043? | Yes. An agent then reads what happened in a past window, hears of an alert without a poll, and the person sees the real current value before a yes. | Open. |
+| OD-MR2 | If CHK-021 (test a check once) is approved, is its tool `anima_check_test` a read tool, `allow` by default (MCP-024)? | Yes. It changes nothing and stores nothing. The hub sends the request, not a device, so MCP-006 does not apply. The address policy of the check type and the limits of INT-006 apply. | Open. |
 
 ## 8. The rule for new functions
 
@@ -601,6 +724,10 @@ The state of each task is in the table (PLN-006). T1 to T10 are Done: each commi
 | T11 | R-120, the library and the command: the built-in state of the change tools is `allow`, and the switch "Ask before destructive actions" (MCP-024, MCP-025) in `permissions show\|set\|reset` | Opus | security | Not started | — |
 | T12 | R-120, the audit: each destructive call that runs without a question is in the hub's audit log with the tool, the cleaned arguments and the MCP client name (MCP-026) | Opus | security | Not started | — |
 | T13 | R-120, the desktop Settings panel: the switch "Ask before destructive actions", off for a new user (MCP-025), on the library of T11 | Sonnet |  | Not started | — |
+| T14 | R-383, the command: `anima auth adopt --hub <origin> -` (the token on standard input, checked with `me`, stored as CMD-012 says), `anima auth logout --hub <origin>` called by the app, and the agent declaration with each request that uses a thread token from `ANIMA_TOKEN` (K-E5 Section 3b) | Opus | security (E0-6 T9) | In progress (2026-11-23) on `engine/e0-6-t8-hub-tokens` with E0-6 T8: `anima auth adopt --hub <origin> -` is built (the token on standard input only, refused from a terminal and for an API key, checked with `me`, stored as CMD-012 says; the hub becomes the context `app` and the current context, so that the link address of a hosted hub, `http://127.0.0.1:<port>`, is the hub of the command line), and the error of the hosted gateway (HOSTED_ADDRESS) sends the person to the app. No MCP tool: it takes a token (Section 7). `anima auth logout` of an adopted token revokes only that token. Not built: the agent declaration of a thread token (with TH114). Waits: the command line alone on a hosted hub (HM-T40, the hosted part of T16, the command line that runs `anima-link` itself). | — |
+| T15 | R-382, the desktop app: on each hub, at the sign-in, put `anima` on `PATH` with no click (the checks of INS-002 to INS-009 stay), write the line of `PATH` into the profile of the login shell (zsh, bash or fish) one time, marked as Anima's, never when it is there and never into a link to a place outside the home folder, and name the file; then get the command-line token and run `anima auth adopt`; at the sign-out run `anima auth logout`. After U14 of [daemon-and-hub-update-plan.md](daemon-and-hub-update-plan.md), which changes the same start of the app (`+layout.svelte`) | Opus | security (E0-6 T9) | Not started. Needs T14 and E0-6 T8 | — |
+| T16 | R-381, the command: `anima auth login` by a one-time code (`--hosted`, `--hub`, `--web`, `--clipboard`, `--with-token` for an API key; `--no-input` and `--json` as CMD-020 and CMD-023 say), `anima auth status` and `anima auth logout` in the shape of `gh` (SGN-NEW-ask to SGN-NEW-status); the prompt for a password and a code goes | Opus | security (E0-6 T9) | In progress: browser login, hosted login, API-key input, session listing and revoke implemented; validation and separate security review running. Clipboard and richer status metadata remain outside this initial repair. | — |
+| T17 | R-381, the client: the page `/device` of the hub and the same screen in the app: the code, the computer, the address, the time and the plain words of SGN-NEW-approve, then Approve or Deny; the list of sign-ins with revoke | Sonnet | security (E0-6 T9) | In progress: approval page and session revocation implemented; validation and separate security review running. | — |
 
 ### Tasks of R-120 (T11 to T13)
 
@@ -1035,17 +1162,32 @@ library (CMD-030: the command line first).
 - **MCP-033.** The entry starts `anima` by an absolute path with the one argument `mcp`. The path is
   the program that runs the command, or the value of `--command`. The command refuses a path that is
   not absolute, that is not a regular file that can be run, or whose file or folder a different user
-  can write. The entry holds no environment variable, no token, no key and no hub address: `anima mcp`
+  can write. It checks each symbolic link on the way to the file, the file, and each folder above
+  them. A different user can write a part when a user other than the person and root owns it, when
+  each user can write it, or when its group can write it and that group has a member other than the
+  person and root: a name in the list of members of the group, or an account whose own (primary)
+  group it is. A group whose members cannot be read counts, and so does each group of a computer
+  that also takes accounts or groups from a directory service, but the private group of an account.
+  A part of root that root's group or, on
+  macOS, the group `admin` can write counts as root's (R-442). The entry holds no environment variable, no token, no key and no hub address: `anima mcp`
   uses the context and the sign-in that the `anima` command already holds (MCP-002).
 - **MCP-034.** The command must refuse a configuration file, and change nothing of it, when: the file
   or a folder of its path below the home folder is a symbolic link; the file is not a regular file; a
-  different user owns it or can write it or its folder; it is larger than 1 MiB; or it cannot be read
+  different user owns it or can write it or its folder (a group counts as MCP-033 says); it is larger than 1 MiB; or it cannot be read
   as its format (MCP-030). It says which agent and why, goes on with the other agents, and ends with a
-  failure. It never follows a path that the file itself names.
+  failure. It never follows a path that the file itself names. When a different user can write the
+  file or its folder, it also names who and gives the member that the person can add themselves.
 - **MCP-035.** Where an agent has its own command to add and remove a server at user scope (12.2), the
   command runs that program with a fixed list of arguments and no shell. It runs the program that
   `PATH` gives, by its absolute path, and prints that path in the list of MCP-029. It passes no
-  secret. It does not read or parse the agent's file.
+  secret. It does not read or parse the agent's file. The program gets the check of MCP-033, and so
+  does the interpreter that a script names on its first line; for `env`, each folder of `PATH` that
+  `env` looks in until it finds the program; an option of `env` or a `PATH=` that changes which
+  program `env` finds fails the check. The program runs with only the folders of `PATH` in which no
+  user other than the person and root can replace a program or make one (the sticky bit does not
+  stop that); `env` looks only there. A program that fails
+  the check is not run: the list names who can change it and gives the command that the person can
+  run themselves.
 - **MCP-036.** `uninstall` removes only an entry that is `set_up`: one that starts the `anima` of
   MCP-033. An entry `anima` that is `different` was not made by this program, or was changed by a
   person: `uninstall` leaves it and says so, unless `--force` is given. The objects that held the
@@ -1105,7 +1247,8 @@ The command writes the configuration of other programs, and its entry makes thos
    MCP-034: a size limit, a depth limit, no path taken from the file.)
 2. Symbolic links: a file or a folder of the path that points elsewhere (MCP-034), and the window
    between the check and the rename (MCP-031: the rename replaces the name and follows no link).
-3. A configuration in a shared folder: a folder or a file that a different user can write (MCP-034).
+3. A configuration in a shared folder: a folder or a file that a different user can write (MCP-034;
+   who counts as a different user: 12.8).
 4. The `anima` of the entry: a fixed absolute path that no different user can replace (MCP-033); what
    an agent starts when that file is later removed or replaced by an update.
 5. The own command of an agent (MCP-035): which program runs, with which arguments, and what a
@@ -1131,7 +1274,7 @@ decides differently.
 | MI2 | The agents of 12.2, their states (MCP-027) and `anima mcp agents`, `install`, `uninstall` with `--agent`, `--dry-run`, `--command`, `--force` (MCP-028, MCP-029, MCP-033, MCP-035, MCP-036), with tests against a temporary home folder (MCP-040) | In progress | `37d557ea` and `5b10f6a6` on the branch `mcp/install`: built and tested against a temporary home folder; not tried with a real agent (HT-062); reviewed (12.6) |
 | MI3 | The mockup of the part "Coding agents" in [docs/mockup](../mockup/README.md) and on the screens canvas (PLN-019) | In progress | The mockup [mcp-agents/index.html](../mockup/mcp-agents/index.html) is drawn and is on the screens canvas; the operator did not see it |
 | MI4 | The shell commands of the desktop application and the part "Coding agents" of the Settings section (MCP-039) | In progress | `3ed276d2` on the branch `mcp/install`: built, with tests of the client part and of the answer of the shell. Not seen: the part is in the desktop application only, and no desktop build was made. The shell commands were not in the review of 12.6 |
-| MI5 | The security review of 12.3 by a reviewer that did not write the code; its findings and the corrections, before the merge | In progress | The review of the command line part is done and its corrections are `5b10f6a6` (12.6). The review of the Settings part (MI4) is done (12.7); its corrections are on the branch `mcp/settings-review`. Two findings are open (12.7, rows 2 and 5) |
+| MI5 | The security review of 12.3 by a reviewer that did not write the code; its findings and the corrections, before the merge | In progress | The review of the command line part is done and its corrections are `5b10f6a6` (12.6). The review of the Settings part (MI4) is done (12.7); its corrections are on the branch `mcp/settings-review`. Two findings are open (12.7, rows 2 and 5). The exact group check (R-442) is on the branch `cli/mcp-install-exact-group`, with its own review (12.8) |
 | MI6 | The entry HT-062: each agent of 12.2 on a real Mac and a real Linux computer | Not started | |
 
 ### 12.6 The security review of the command line part (2026-11-19)
@@ -1178,3 +1321,219 @@ done (branch `mcp/settings-review`):
 | 5 | Low. The shell did not enforce the list that the page showed: no agent named meant each agent, and the page could ask to force | Partly: the command of the shell now refuses a change that names no agent or asks to force. Open: the shell does not compare the state that the page showed with the state at the change |
 | 6 | Low. Two changes at the same time could race on the own program of an agent | Corrected: one read or change at a time |
 
+### 12.8 The exact group check (2026-11-22)
+
+`anima mcp agents` on the operator's Mac said of Claude Code and Codex "not changed: its program is
+in a folder that a different user can change". Both are installed with Homebrew: `/opt/homebrew/bin`
+and `/opt/homebrew/Caskroom` belong to him, with the group `admin` and mode 0775, and the group
+`admin` of that Mac has only root and him. The check counted each group write bit as a different
+user unless the group was the private group of the person (the number of the group is the number
+of the user). R-442 changes that rule for the program of an agent, for `anima` and for
+the configuration files.
+
+What the check reads, before and after:
+
+| Part | Before | After |
+| --- | --- | --- |
+| A group that can write a part | Counts, unless the group's number is the person's number, or the group is root's | Counts only when the group has a member other than the person and root: on Linux a name in the list of members of each entry of `getent group` with its number, or an account of `getent passwd` whose own group it is; on macOS a name of the group's record, the account of each member that the record names by identifier, or an account whose `PrimaryGroupID` it is (`dscl`). A name with no account counts. Each group is read once for each listing |
+| A group whose members cannot be read | Not read | Counts: no group entry, a failed or slow (10 s) program, more than 16 MiB, a line that cannot be read, a computer whose `/etc/nsswitch.conf` names a source other than `files` and `systemd` for `passwd`, `group` or `initgroups`, or names one of them twice (the private group of an account is read all the same); and on macOS a search path in use that names a directory other than the local one, a group whose members the system calculates (`everyone`, `localaccounts` and five others), a record with no list of members or with a different group number, a nested group, or a member identifier of no local account |
+| A part of root that root's group, or on macOS the group `admin`, can write | Fixed | Fixed, as before (12.7, row 1) |
+| A different owner (not the person or root), a write bit for each user | Counts | Counts, as before |
+| The program on `PATH` and what it links to | The path and the folders above it, and the real file and the folders above it | Each link of the chain, also a link inside a link, the real file, and the folders above each of them |
+| A script | Not read | The interpreter of its first line, and for `env` each folder of `PATH` that `env` looks in until it finds the program, and that program: the first file of that name that the person can run, and each entry of that name before it, in the folders of `PATH` that the program runs with; up to four scripts that start one another. An interpreter that is not a file that the person can run, a script that cannot be read, a line with a blank other than a space or a tab or with a control character, on Linux more than one word after `env` without `-S`, an option of `env` other than `-S` and `-v`, a `PATH=`, a quote, an escape or a variable before the program, and a program that `env` does not find count as not known |
+| The `PATH` that the program runs with | The `PATH` of the caller | Only the folders in which no user other than the person and root can replace a program or make one, also with the sticky bit, as absolute paths (a relative folder is read from the home folder); a folder that is not there counts by the nearest folder above it. The others are left out, not refused (as the folders under `/var/run` that macOS puts on each login `PATH`). With no folder left, the program is not run |
+| The programs that read the members | | `/usr/bin/dscl` and `getent` from a fixed path, only when no user but root can change them, with no environment but `LC_ALL=C`. A program, also an agent's, that runs past its time is stopped, and its output is not waited for past the limit |
+
+When the check refuses, the row says which part, who can change it (the owner, each user, the group
+and its other member, or a group whose members could not be read) and what the person can do
+themselves: the command of the agent's own program, or the member to add to the file.
+
+What it does not cover: a group administrator or a group password of `/etc/gshadow`, which only
+root can read and set, and a member of the private group of the person that a directory service
+gives and `getent` does not list; a library or a module that a program loads when it runs, and an
+entry of a folder of `PATH` that passes the check other than the program that `env` runs (as a link
+to a program of a different user that the agent starts by name); on
+Linux, a program that does not start although the person can run it (its loader is not there, or
+a network file system fails), after which `env` goes on to the next entry of the name, which is not
+read; access lists on Linux and macOS; a part that changes
+between the check and the run. The account database is read with no time limit of its own
+(`getgrgid`, `getpwuid`); a program that a stopped agent's program started (as the native program
+that the `codex` of npm starts) is not stopped.
+
+A reviewer that did not write the code read the change (`b10e185f`) and changed no file. It found
+nothing High. It found sound: each source of a member that fails, or a text that cannot be read, gives
+unread; the programs that read the members are root's, run with no shell and no environment; the
+chain of links covers each case of the check before; nothing that the check of 12.6 and 12.7 refused
+is accepted outside the ruling; the messages carry no text of a file and no control character; the
+Windows check is the same as before. Its findings and what was done:
+
+| # | Finding | Done |
+| --- | --- | --- |
+| 1 | Medium. A directory service need not list each member: SSSD with `ignore_group_members` or without enumeration, winbind without nested groups, and on macOS Active Directory, whose accounts can have a local own group | Corrected: on a computer that takes accounts or groups from a source other than its files and systemd (Linux), or from a directory other than the local one (macOS), each group counts as unread. Each entry of a group number is read |
+| 2 | Medium. On macOS, the members by identifier were compared with the names only by count: a name listed twice hid a different member by identifier | Corrected: each identifier is named by its local account; one of no local account gives unread |
+| 3 | Medium. A folder with the sticky bit that each user can write was fixed on the `PATH` that `env` searches: a different user can make the program there | Corrected: each folder that `env` looks in is checked for who can make an entry in it, also with the sticky bit |
+| 4 | Low. The search of `env` stopped at a file that the person cannot run; `env` goes on to the next folder | Corrected: the program is the first file that the person can run (`access`), and each entry of the name before it is checked |
+| 5 | Low. `env -i` searches folders of its own; a quote or a variable that `env -S` reads changes the name; a program that is not found was accepted | Corrected: each of these counts as not known |
+| 6 | Low. A script that the person cannot read counted as no script, but the system can start it | Corrected: it counts as not known |
+| 7 | Low. Names are split at spaces and colons, and an account is found by its name: a name with a space, or a directory account with the name of the person, could hide a member | Answered: only root or the administrator of a directory can make such a name, and a directory now gives unread (row 1) |
+| 8 | Low. The time limit did not stop a program that a stopped program started and that held its output: `anima mcp agents` and Settings could wait | Corrected: the output is not waited for past the limit. A program that the stopped program started is not stopped (second review, row 6) |
+| 9 | Low. The agent ran with the whole `PATH`, but only the folders up to the interpreter were checked | Answered: a check of each folder of `PATH` refused each agent on macOS (second review, row 1). A program that the agent starts by name is not covered, as a library that it loads |
+| 10 | Low. The message tells the person to run, by hand, a program that a different user can change | Answered: the task asks for that command; the message first names who can change it, so that the person decides |
+| 11 | Low. On Linux, a member of the group 0 is not root, so a part of root that the group 0 can write could be read | Answered: kept by the ruling, as 12.7, row 1 |
+
+The same reviewer then read the corrections (`aa6c5f02`). It found each of the eleven rows corrected or
+answered, and these new findings:
+
+| # | Finding | Done |
+| --- | --- | --- |
+| 1 | High. The check of each folder of `PATH` (row 9) refused Claude Code and Codex of Homebrew on each Mac: macOS puts folders under `/var/run/com.apple.security.cryptexd` on each login `PATH`; they are not there, and `/private/var/run` belongs to root with the group `daemon` (mode 0775), whose member is the account `daemon` | Corrected: only the folders that `env` looks in, up to the program that it runs, are checked. Shown on the operator's Mac with a temporary home folder: Claude Code and Codex are `not set up`, with the command that `install` runs |
+| 2 | Medium. RHEL names `sss` in `nsswitch.conf` also with no directory, and gives a user with a private group the mask 002: each group, also the private group of the person, was unread, which the check of 12.6 accepted | Corrected: the private group of an account (the number and the name of the account, and its own group) is read also when a directory service gives accounts |
+| 3 | Low. macOS: the search policy of the custom path was read, not the search path in use | Corrected: `SearchPath` is read |
+| 4 | Low. A line of `nsswitch.conf` that comes again counts, and `initgroups` was not read | Corrected: a database named twice, or `initgroups` with a different source, gives unread |
+| 5 | Low. Only the interpreter of the first entry with an execute bit was followed | Corrected with row 4 above: the entry that the person can run is followed |
+| 6 | Low. A process group of its own keeps Ctrl-C from the agent's program, and stops a helper of a program that ended | Corrected: no process group of its own; the output is not waited for past the limit. A program that ended but left its output open past the limit still counts as failed, which is the safe reading |
+
+A different reviewer, new to the change, then read only those corrections (`39f9e533`). It found
+nothing High, found the check of each folder that `env` looks in sound, and found these:
+
+| # | Finding | Done |
+| --- | --- | --- |
+| 1 | Medium. The private group of a different account was read with a directory service: without enumeration, `getent` does not list that account, so the group of a directory user `bob` had no member | Corrected: the account whose private group it is counts as a member, found by its number |
+| 2 | Medium. With only the folders that `env` looks in checked, the agent's program ran with the whole `PATH`: a program that it or a server that it starts (`npx`, `uvx`) finds by name came from a folder that was not checked | Corrected: the program runs with only the folders of `PATH` that pass the check, and `env` is read over the same folders. A folder that a different user can write is left out, not refused |
+| 3 | Low. `env` goes on to the next folder when the program that it found does not start (its interpreter cannot be run, or is a folder), to an entry that was not read | Corrected: each interpreter must be a file that the person can run, so `env` stops at the program that was read. The loader of Linux is not read (the limits above) |
+| 4 | Low. The kernel splits the first line only at spaces and tabs, and Linux gives `env` the rest of the line as one word: a line of Windows (`\r`) or `node --flag` made `env` look for a different name | Corrected: such a line counts as not known |
+| 5 | Low. glibc also reads `passwd files sss`, with a blank in place of the colon | Corrected: such a line counts |
+| 6 | Low. The account database has no time limit of its own; a program that a stopped program started lives on | Answered: written in the limits above |
+
+The same reviewer read those corrections (`fa677281`): nothing High or Medium, each finding fixed or
+answered. Its new findings, each Low, were corrected in the next commit: a relative or empty folder of
+`PATH` was given to the program as it was, so a program in a different folder found a different one
+(now absolute; with no folder the program is not run); a dangling link of the name after the program
+that `env` runs refused the agent (the check now stops at that program); glibc ends the name of a
+database also at the other blanks. The entries of a folder that passes, other than the program that
+`env` runs, are not read (the limits above).
+
+### Anima OS update controls (OS5-R1)
+
+`anima device os-update <device> [status|check|download|activate|rollback]` uses the authenticated Hub API. Activation and rollback require `--confirm-restart` and `--review-revision`. Use the selected action's revision from the device status. The MCP tool `anima_device_os_update` exposes status, check and download. The desktop and CLI own confirmation for restart actions.
+
+## 13. From the mesh VPN sweep (2026-11-28; not approved)
+
+The mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault, `Market/Competitors/Analysis/Ideas from Mesh VPN.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not
+approved. Each reads only, so it stays inside MCP-005 and MCP-006.
+
+- **CMD-039.** Not approved (OD-CMD1). `anima link why <device> <device>` and `anima vpn why <device> <device>` must list each reason why one device cannot reach the other: no grant, an expired key, a pause (LNK-010), a relay that is down, a device that is offline, a client that is too old (LNK-012). Each reason has a code from a fixed list, with Unknown for a code that the client does not know, and the repair in one line. The MCP tool `anima_link_why` gives the same answer. Source: openziti/ziti@10d219f `ziti/cmd/edge/policy_advisor.go:326-385` (Apache-2.0, port); firezone/firezone@eb27367 `rust/libs/connlib/tunnel-proto/src/messages/client.rs:150-156` (the list with `Unknown`; Apache-2.0, copy). The link has no access rules, so it has fewer reasons than the VPN.
+- **CMD-040.** Not approved (OD-CMD1). `anima link wait --timeout <seconds>` must wait until the hub answers through the link and exit with 0, or exit with a code of its own after the timeout. It reads the signal of LNK-028 ([one-click-plan.md](one-click/one-click-plan.md)). Source: tailscale/tailscale@1477913 `cmd/tailscale/cli/wait.go:23-75` (BSD-3-Clause, copy).
+- **MCP-054.** Not approved (OD-CMD1). A golden file must hold the name, the description and the input schema of each MCP tool. A test must fail when a tool changes and the file does not. Source: slackhq/nebula@12d7350 `command_surfaces_test.go:16-24` and `testdata/command_surfaces.golden` (MIT, copy the method). Today `tests/it/mcp/listing.rs` pins the 21 names of the read tools and their annotations, not the descriptions or the schemas. More evidence (all-in-one sweep): Higangssh/homebutler@9472276 `internal/contract/surface.go:1-16` and `testdata/surface.golden:1-30` (MIT, copy); a measured token budget of `tools/list` (ThinRemote cut its list from 27,600 to 8,000 tokens); and a test of the list of tools that are not exposed on purpose.
+- **MCP-055.** Not approved (OD-CMD1). A test must fail when an API operation is not an MCP tool and is not in a list of the operations that are not tools, with a reason, as CMD-031 does for the command line. Source: netbirdio/netbird@f9f6bc5 `management/internals/modules/mcpapi/openapi_test.go:97-100` (BSD-3-Clause, port).
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-CMD1 | Do you approve CMD-039, CMD-040, MCP-054 and MCP-055? | Yes. They read only. CMD-039 turns "it does not connect" into a sentence for a person and for an agent. |
+
+## 14. From the all-in-one sweep (2026-11-28; not approved)
+
+The all-in-one sweep of 2026-11-28 read twenty tools that manage machines and agents in their source (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Each requirement in this section is Not approved. MCP-004, MCP-005 and MCP-006 stay as they are: no requirement here lets a tool run a command, open a session or make a trust decision. Nothing here is legal advice.
+
+- **MCP-044.** Not approved (OD-CMD2). An agent key (INT-003, made for an AI agent) can list the operations that it may use, by name or by group, beside its read or write scope. The MCP server must list only a tool whose each operation the key permits, and only the devices in the reach of the key (MCP-003). A call of a tool that the key does not permit is refused with the name of the tool and the reason, and is audited (MCP-048). A device that an agent made with the key is in the reach of that key. The hub enforces the list; the local permissions of `crates/anima-cli/src/mcp/permissions.rs` are a second limit, not the first. Source: nezhahq/nezha@583b95c `model/api_token.go:13-111,133-150` (scopes by device and by verb; WTFPL, copy); fleetdm/fleet@99425786d `server/fleetmcp/routes.go:20-25,111-170` (each tool mapped to its API routes, and the other tools hidden; MIT, port). The reach of a key by a set of devices is idea 21 of the mesh VPN sweep. All-in-one sweep, idea 2. Today `ApiKey` has the scope READ or WRITE and the "made for" USER or AGENT (`contracts/schema.graphql:61-111`), and `ApiKeyInput` has no device or operation field.
+- **MCP-045.** Not approved (OD-CMD2). A grant of a tool keeps a hash of the description and of the input schema that the operator approved. A new version of the tool that only removes arguments or values keeps the grant; each other change needs a new approval. Source: 1Panel-dev/1Panel@f179365b8 `core/app/model/mcp.go:27-32`, `core/utils/mcp/contract.go:150-162,251` and `core/utils/mcp/authorization.go:19-95` (GPL-3.0, idea). A bet of the all-in-one sweep (1panel-06).
+- **MCP-046.** Not approved (OD-CMD3). `anima_device_get` and `anima_fleet_overview` must also return the note of the device (DEV-038 of the design specification), a flag "Do not touch" that the operator sets, and the monitoring mode (MW-005). A change tool refuses a device that has the flag. A read of events must say when it cut the list. The note is text of the operator and is marked as data (MCP-008). A tool that writes a note is an addition of Anima. Source: rcourtman/Pulse@e6d4b3a `docs/AGENT_SUBSTRATE.md:141-158` (the state of the operator for agents; MIT, idea). All-in-one sweep, idea 6. Today the device tools return the maintenance flag and the tags (`crates/anima-cli/src/mcp/`).
+- **MCP-047.** Not approved (OD-CMD4). Plan first for a change of many devices. A read tool `anima_fleet_resolve` takes a target that is exactly one of these: device identifiers, tags, or all, with a ceiling on the count. It returns the exact devices with their names, their current state and "already in that state". The change tool takes the same target and the count, and refuses when the set changed after the read. The question of MCP-013 names the devices by name, not by identifier. Source: the single target and the ceiling from everwas/everwas@2b05785 `server/src/everwas/mcp/tools_actions.py:39,42-113` and `server/src/everwas/services/jobs.py:59-80,118-158` (AGPL-3.0, "or later" not checked: idea); the read step from fleetdm/fleet@99425786d `server/fleetmcp/mcp_tools_queries.go:67-85` (MIT, port). The refusal of a set that changed is the design of Anima. All-in-one sweep, idea 7. It needs DEV-034 of the design specification first, and MCP-006 still forbids a command on a device. Today only the question of MCP-013 exists, with the raw arguments and no device names.
+- **MCP-048.** Not approved (OD-CMD3). The hub must audit each MCP call under the name of its key, also a call that the key or the permissions refused and a call that the person declined; the MCP server reports such a call to the hub. The entry has the tool, the cleaned arguments (MCP-013, MCP-026), the duration, the address, an outcome from a fixed list (done, refused, declined, failed) and a diagnostic identifier that the agent also gets and that one log line has. A call that changes something fails when its audit entry cannot be written. Source: nezhahq/nezha@583b95c `cmd/dashboard/controller/mcp_audit.go:15-80` and `model/mcp_audit.go:5-42` (the row; WTFPL, copy); the closed failure from 1Panel-dev/1Panel@f179365b8 `core/app/service/mcp_call_admission.go:18-20,52-110` (GPL-3.0, idea); the diagnostic identifier from runtipi/runtipi@881559a `packages/backend/src/modules/mcp/tool-registry.ts:10-16,42-61` (GPL-3.0, idea). Nezha keeps only a SHA-256 of the arguments; MCP-026 asks for the cleaned arguments, and MCP-048 keeps MCP-026. All-in-one sweep, idea 9. Today a call that reaches the hub is in the hash-chained audit log with the name of the key (`crates/hub/src/fleet/events/chain.rs`); a call that the MCP server refused or that the person declined is not. It extends task T12.
+- **MCP-049.** Not approved (OD-CMD4). One switch at the hub pauses each change by an agent: through an agent key, through an MCP call and through a thread of an agent. The hub reads the switch at each call. When the hub cannot read the switch, it takes the state as paused. Reads still work. While the switch is on, the client shows it beside the hub status (NAV-003). Source: openrmm-project/openrmm@daf2740 `internal/ai/autonomy.go:112-145` (AGPL-3.0-only, idea). All-in-one sweep, idea 13. Today MCP-020 turns off all changes in the local permissions of one client; no switch at the hub covers each path of an agent.
+- **MCP-050.** Not approved (OD-CMD3). The MCP server must read `clientInfo` of the `initialize` request and give the name and the version of the client to the hub with each call. The hub keeps the last 10 clients of each key in memory ("Claude Code, 2 minutes ago"). The name is what the client says: a label, not a proof. `anima mcp install --wait` (MCP-028) must wait until the hub sees the first call of that agent, and say so ("Claude Code made its first call"), or say after a time-out that no call came. Source: getumbrel/umbrel@1cd9cd6 `packages/umbreld/source/modules/mcp/mcp.ts:45-55,326-409` (PolyForm Noncommercial: idea only). All-in-one sweep, idea 17. It gives the client name of MCP-026 (task T12). Today no code reads `clientInfo`, and MCP-028 writes the configuration with no proof that the agent works.
+- **MCP-051.** Not approved (OD-CMD4). With the setting "Review what agents make", a check, a maintenance window or a notification rule that an agent makes is made Off, with the name of the agent, and the answer of the tool says that it waits for a review. The database refuses to turn on a row that no person reviewed. A proposal to change a row keeps the hash of the row that the agent read, and is old when the row changed. The person reviews in the client. Source: openrmm-project/openrmm@daf2740 `internal/ai/tools_config.go:20-38,102-113`, `011_ai_config_proposals.sql:17-38` (the check) and `038_edit_proposals.sql:1-27` (the hash) (AGPL-3.0-only, idea). All-in-one sweep, idea 22. It keeps MCP-005 and THR-031: an agent does not approve its own work. R-120 makes the tools automatic by default, so the setting is off by default unless a ruling changes R-120. Today `anima_check_create` makes a check that runs at once.
+- **MCP-052.** Not approved (OD-CMD5). Read-only device queries from a closed set: the programs, the services, the errors of the journal, the disk, the ports that listen, a restart that is needed and the installed software. Each is an MCP read tool and a part of a "System" tab of the device. The hub and the daemon both check each parameter against the closed set, and no command line runs (CAP-021 of [compute-plan.md](compute-plan.md)). Source: openrmm-project/openrmm@daf2740 `internal/protocol/devicequery.go:17-72` (AGPL-3.0-only, idea); the parsers and the allowlist from Termix-SSH/Plugin-AI@2fb205a `src/backend/tools/command-allowlist.ts:1-130` (Apache-2.0, port the parsers only). All-in-one sweep, idea 25. A typed parameter, for example the name of a unit for the journal, is more than the fixed probes of CAP-021, so it needs a ruling. Today the metrics and the containers are read, with no typed query; R-115 lists service discovery and a live log tail as later work.
+- **CMD-041.** Not approved (OD-CMD6). `anima job run --wait`, for the jobs of [jobs.md](../proposals/jobs.md), must wait for the end of the job, print its log, and exit with a code that follows the result. Ctrl+C stops the wait and not the job; a different command stops the job. Source: semaphoreui/semaphore@fd6562b `cli/cmd/client/exit.go:13-26,63-70,86-119` and `cli/cmd/client/waiter.go:44,273-275` (MIT, port). A bet of the all-in-one sweep (semaphore-ui-03).
+- **MCP-053.** Not approved (OD-CMD6). The release must build a desktop extension for Claude Desktop (`.mcpb`) that starts `anima mcp` with only the read tools on. `anima mcp install` must also write a short instruction file that names the Anima tools where each coding agent of 12.2 looks for one. Source: Higangssh/homebutler@9472276 `mcpb/manifest.json:1-46` and `scripts/build-mcpb.sh:1-13` (MIT, copy); fleetdm/fleet@99425786d `cmd/fleetctl/fleetctl/templates/new/AGENTS.md:1-12` (MIT, idea). A bet of the all-in-one sweep (homebutler-06, fleet-fleetdm-18).
+
+Idea 32 of the sweep, a golden file of the MCP surface, is MCP-054 (Section 13). It is not defined a second time here; its evidence from this sweep is in MCP-054.
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-CMD2 | Do you approve MCP-044 (the operations and the devices of an agent key, enforced by the hub) and MCP-045 (a grant keeps the hash of the tool that was approved)? | Yes. The safe default for an agent key is "these three machines, read only", and only the hub can enforce it. |
+| OD-CMD3 | Do you approve MCP-046 (the note and the flag "Do not touch" in the device reads), MCP-048 (the audit of refused and declined calls) and MCP-050 (the name of the agent client, and the proof of its first call)? | Yes. They read or record only. MCP-048 shows the entry that an operator wants most: a refused attempt. |
+| OD-CMD4 | Do you approve MCP-047 (plan first for a change of many devices), MCP-049 (one switch at the hub pauses each change of an agent) and MCP-051 (what an agent makes waits for a review, as a setting)? | Yes, MCP-049 first: it is one control in an incident in place of the revocation of each key, and it fails closed. |
+| OD-CMD5 | Do you want a ruling that permits typed parameters for the fixed reads of CAP-021, so that MCP-052 can be built? | Yes, for a closed list of parameters that the daemon checks. It gives an agent a real diagnosis with no command line (MCP-006 stays). |
+| OD-CMD6 | Do you approve CMD-041 (`anima job run --wait`) and MCP-053 (a desktop extension for Claude Desktop, and an instruction file for each agent)? | Yes. Both are small. MCP-053 makes the first setup of Claude Desktop one click. |
+## 15. Items from the agent multiplexer sweep (proposed, not approved)
+
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers).
+MCP-056 has no ruling (OD-MCP1). CMD-042 has no ruling (OD-68 of the design specification). The reserved names in 15.2 follow the open decisions of the design
+specification that own their functions; they add no tool before those decisions.
+
+### 15.1 Metrics in a form for a line chart
+
+- **MCP-056.** The result of `anima_device_metrics` must have a fixed form that a client can draw
+  as a line chart with no guess: a member `shape` with the version of the form (first `1`); for each
+  series, `kind`, `label`, the GPU index when there is one, and `unit` (for example `percent`,
+  `bytes` or `bytesPerSecond`); and, with `detail`, the points in the order of time, each with `at`
+  and `value`, at most 60 (as today). The command line takes the unit from the kind, so K1 does not
+  change. A change of the form raises `shape`. `anima device metrics --json` keeps the field names
+  of K1 (CMD-020) and does not get `shape` or `unit`. (Not approved: OD-MCP1.)
+
+Evidence. Today the tool gives, for each series, the last, lowest and highest value and the count
+of points, and with `detail` at most 60 points
+(`crates/anima-cli/src/mcp/tools/devices/metrics.rs:40-55`, `summary()` at lines 80-104). It reads
+the fields `kind`, `label`, `gpuIndex` and `points { at value min max }`
+(`crates/anima-cli/src/devices/metrics.graphql`). It gives no unit and no version of the form, so a
+client must know each kind to draw an axis. The drawing of such a chart in a thread of Code is a
+subject for [agent-threads.md](../proposals/agent-threads.md), not for this plan. Source: Claude
+Code draws charts from a tool result in a part that is not open source (its licence says "All
+rights reserved"). This is an idea only: no code and no form is copied from it.
+
+### 15.2 Reserved names (proposed, not built)
+
+- `anima device troubleshoot <device>` and the read tool `anima_device_troubleshoot`: the
+  connection troubleshooter, RA-056 to RA-059 of the design specification (OD-66). The tool gives
+  hop 4 only from the last check or session of the device: it opens no connection to the service
+  (MCP-006) and accepts no host key (MCP-005).
+- `anima device stay-awake <device> [never|mains|always]` and the change tool
+  `anima_stay_awake_set`: the setting of AWK-010 of the design specification (OD-61). The state of
+  the hold is in `anima device get` and in `anima_device_get` (AWK-013).
+
+### 15.3 A command line that is older than its hub
+
+- **CMD-042.** `anima` below the lowest client version that the hub gives (ROL-061 of
+  [daemon-and-hub-update-plan.md](daemon-and-hub-update-plan.md)) must print one line with the
+  lowest version and the way to update, and must not send the command. With `--json`, that line is
+  the message of the error of CMD-022. The desktop application shows the same state as UPD-015 of
+  the [design specification](../spec/design-spec.md) Section 3.9. (Not approved: OD-68 of the design
+  specification.)
+
+### 15.4 Open decisions
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-MCP1 | Does `anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? | Yes. It is a change of the MCP tool only, with no change of K1 and of the command line, and an agent or a client can then draw the series with no table of kinds. | Open. |
+
+## 16. From the remote access sweep (2026-11-28; not approved)
+
+The remote access sweep of 2026-11-28 read 19 tools in their source and 9 closed products in their documents (the note "Ideas from Remote Access" of the business vault, `Market/Competitors/Analysis/Ideas from Remote Access.md`; checked against `origin/dev` at `3ff9f95ba`). Each requirement in this section is Not approved. The order of the build is CMD-030: the hub API, then the command, then the MCP tool.
+
+Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so that the plain `ssh`, `scp` and `rsync` work (idea 11 of the note). The hub holds the credential and checks the host key (INT-003), so that needs a new model of sign-in, a ruling and the security review.
+
+- **CMD-043.** Not approved (OD-CMD7). Session quality on the command line. `anima sessions list` must show the numbers of RA-067 (design specification) for each live session, and `anima sessions list --watch --json` must stream them. When a session ends, the hub keeps one summary: the length, the end reason and the mean of each number, with no content (RA-008). Source: apache/guacamole-server@bb1ba8e `src/libguac/user-handlers.c:120-150` (Apache-2.0, idea: the processing lag). Idea 28.
+- **MCP-057.** Not approved (OD-CMD7). The MCP tool that lists the sessions must also return the numbers of CMD-043. It stays a read tool, so MCP-006 holds. Today: the MCP session tools are List and End only (`crates/anima-cli/src/mcp/tools/sessions.rs:45`). Idea 28.
+- **CMD-044.** Not approved (OD-CMD8). Wait for a device. `anima device watch <device> --until up --timeout <seconds>` must end with exit code 0 when the device is Up, and with a different code at the timeout. `anima ssh <device> --wait <seconds>` waits in the same way and then connects. The wait stays in the command line; no MCP tool waits (MCP-006). Today: `device watch` streams and never ends by itself (`crates/anima-cli/src/devices/watch/status.rs`). Source: cloudflare/cloudflared@ead8b81 (Apache-2.0, idea: `cloudflared tunnel ready` gives an exit code for readiness only). Idea 34.
+- **MCP-058.** Not approved (OD-CMD9). A server with no sign-in. When `anima mcp` starts with no sign-in, it must serve one tool that returns only a text: why the other tools are missing, and the command that signs in. The tool does nothing more, so MCP-005 and MCP-006 hold. Today: `anima mcp` stops with a sentence about the sign-in (`crates/anima-cli/src/mcp/outcome.rs:112`). Source: the MCP server of RockDesk (proprietary; idea only; vault note "Ideas from RockDesk"). Idea 39.
+- **CMD-045.** Not approved (OD-CMD10). Ask a person. `anima ask "<question>"` sends the question to the signed-in phones and desktops of the operator, with Allow and Deny. The command waits, then ends with exit code 0 for Allow, 1 for Deny and 2 at the timeout. Only a person answers, so MCP-005 holds. It runs no command on a device. It must use the approval path of agent threads (R-429) and not make a second one. Source: the command `rds ask` of RockDesk (proprietary; idea only; vault idea rockdesk-09).
+
+### 16.1 Open decisions
+
+| Id | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD7 | Do you approve CMD-043 and MCP-057 (session quality on the command line and in the MCP list of sessions)? From the remote access sweep of 2026-11-28. | Yes, after RA-067 of the design specification. An agent can then tell a slow link from a device that does not answer. | Open. |
+| OD-CMD8 | Do you approve CMD-044 (wait for a device, and connect when it is Up)? From the remote access sweep of 2026-11-28. | Yes. An agent needs a wait that ends, for example after Wake-on-LAN. | Open. |
+| OD-CMD9 | Do you approve MCP-058 (one tool that explains a missing sign-in)? From the remote access sweep of 2026-11-28. | Yes. The agent can then tell the person what to do, in place of a server that stopped. | Open. |
+| OD-CMD10 | Do you approve CMD-045 (`anima ask`: a yes or a no from a person)? From the remote access sweep of 2026-11-28. | Yes, on the approval path of agent threads only. | Open. |
+
+## 17. From the operating systems sweep (2026-11-29; not approved)
+
+- **MCP-059.** Not approved (OD-CMD11). One role table. Each hub method and each MCP tool must have one rule in one table, and a unit test must fail when a method or a tool has no rule, or when a rule has no method. Each entry point has its own allow list: a method for the web is not callable from MCP unless the table says so. Each MCP tool has an allow list of its output fields, applied before the redactor. Today the hub guard checks the token kind and the scope (`crates/hub/src/fleet/access/guard.rs:203-234`), read tokens cannot change state, and API keys have a list of 85 refused entries with tests; each MCP tool has Read, Write or Login access and the state allow, ask or off (`crates/anima-cli/src/mcp/catalogue.rs:20-40`, MCP-002). The rule for API keys is a deny list, so a new root field is permitted by default. Source: Talos Linux `siderolabs/talos@06f8d78a3:pkg/machinery/role/role.go:23-60` and `internal/app/machined/pkg/system/services/machined_test.go:37-60` (MPL-2.0, idea). Operating systems sweep, idea 32.
+
+### 17.1 Open decisions
+
+| ID | Question | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CMD11 | Do you approve MCP-059 (one role table for each hub method and MCP tool, with a test that fails when a rule is missing)? From the operating systems sweep of 2026-11-29. | Yes. Today a new root field of the API-key rule is permitted by default; a test that fails closes that gap before more tools come. | Open. |

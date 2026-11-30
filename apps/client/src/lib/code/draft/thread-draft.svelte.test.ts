@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
-import { chosen, draftCatalogue, FIRST_CHOICE } from './choice';
+import { chosen, draftCatalogue, FIRST_CHOICE, MODELS_WAITING } from './choice';
 import { noticeParts } from './notice';
 import { addedFolder, draftProjects, headingOf } from './project';
 import { ThreadDraft } from './thread-draft.svelte';
@@ -23,14 +23,27 @@ function runner(...answers: CallResult[]): { calls: Action[]; call: (action: Act
 const NOTHING: CallResult = { ok: true, outcome: { outcome: 'folder', notice: [] } };
 const STARTED: CallResult = { ok: true, outcome: { outcome: 'started', thread: 'th-9' } };
 
+it('sends the selected Grok model and only its reported effort through the draft', async () => {
+  const draft = new ThreadDraft('/work/grok');
+  const { calls, call } = runner(NOTHING, STARTED);
+  const models = { state: 'listed', lists: { grok: [{ id: 'grok-future', label: 'Future Grok', efforts: ['low', 'high'], defaultEffort: null }] } } as const;
+  const engine = draft.engine(call, () => undefined, models);
+  await engine.choose({ ...engine.choice, provider: 'grok', model: 'grok-future', effort: 'low', mode: 'approval-required' });
+  const selected = draft.engine(call, () => undefined, models);
+  await selected.send(MESSAGE);
+  expect(calls.at(-1)).toMatchObject({ call: 'start', program: 'grok', model: 'grok-future', effort: 'low', mode: 'ask' });
+  const { catalogue } = draftCatalogue({ ...FIRST_CHOICE, program: 'grok', model: 'grok-future' }, models);
+  expect(catalogue.models.find((model) => model.id === 'grok-future')?.efforts.map((effort) => effort.id)).toEqual(['low', 'high']);
+});
+
 describe('ThreadDraft', () => {
   it('starts the thread at the first send with the folder, the picked choice and the prompt', async () => {
     const draft = new ThreadDraft('/work/anima');
     const { calls, call } = runner(NOTHING, STARTED);
     const started: string[] = [];
-    const engine = draft.engine(call, (id) => started.push(id), { codex: [{ id: 'gpt-5', label: 'GPT-5', efforts: ['low', 'high'], defaultEffort: null }] });
+    const engine = draft.engine(call, (id) => started.push(id), { state: 'listed', lists: { codex: [{ id: 'gpt-5', label: 'GPT-5', efforts: ['low', 'high'], defaultEffort: null }] } });
     await engine.choose({ ...engine.choice, provider: 'codex', model: 'gpt-5', effort: 'high', mode: 'approval-required' });
-    const outcome = await draft.engine(call, (id) => started.push(id), {}).send(MESSAGE);
+    const outcome = await draft.engine(call, (id) => started.push(id), MODELS_WAITING).send(MESSAGE);
     expect(outcome).toEqual({ ok: true });
     expect(calls).toEqual([
       { call: 'folder', folder: '/work/anima' },
@@ -42,19 +55,29 @@ describe('ThreadDraft', () => {
   it('shows what the folder runs by itself and starts only at the next send', async () => {
     const draft = new ThreadDraft('/work/anima');
     const { calls, call } = runner({ ok: true, outcome: { outcome: 'folder', notice: ['Claude Code runs these hooks:', 'npm test'] } }, STARTED);
-    const engine = draft.engine(call, () => undefined, {});
+    const engine = draft.engine(call, () => undefined, MODELS_WAITING);
     expect((await engine.send(MESSAGE)).ok).toBe(false);
     expect(draft.notice?.lines).toEqual(['Claude Code runs these hooks:', 'npm test']);
     expect(await engine.send(MESSAGE)).toEqual({ ok: true });
     expect(calls.map((each) => each.call)).toEqual(['folder', 'start']);
   });
 
-  it('asks for a project, and reads the folder again after a refused start', async () => {
+  it('starts a draft with no project in a scratch folder of the runner, and one with a project in its folder', async () => {
     const none = new ThreadDraft(null);
-    expect(await none.engine(runner().call, () => undefined, {}).send(MESSAGE)).toEqual({ ok: false, words: expect.stringContaining('Choose a project') as string });
+    const scratch = runner(STARTED);
+    expect(none.scratch).toBe(true);
+    expect(await none.engine(scratch.call, () => undefined, MODELS_WAITING).send(MESSAGE)).toEqual({ ok: true });
+    expect(scratch.calls).toEqual([expect.objectContaining({ call: 'start', folder: '' })]);
+    none.inFolder('/work/anima');
+    expect(none.scratch).toBe(false);
+    none.withoutProject();
+    expect([none.folder, none.scratch]).toEqual([null, true]);
+  });
+
+  it('reads the folder again after a refused start', async () => {
     const draft = new ThreadDraft('/work/anima');
     const { calls, call } = runner(NOTHING, { ok: false, words: 'Over the limit.' }, NOTHING, STARTED);
-    const engine = draft.engine(call, () => undefined, {});
+    const engine = draft.engine(call, () => undefined, MODELS_WAITING);
     expect(await engine.send(MESSAGE)).toEqual({ ok: false, words: 'Over the limit.' });
     expect(await engine.send(MESSAGE)).toEqual({ ok: true });
     expect(calls.map((each) => each.call)).toEqual(['folder', 'start', 'folder', 'start']);
@@ -62,18 +85,35 @@ describe('ThreadDraft', () => {
 
   it('takes no file before the thread has started', async () => {
     const draft = new ThreadDraft('/work/anima');
-    const engine = draft.engine(runner().call, () => undefined, {});
+    const engine = draft.engine(runner().call, () => undefined, MODELS_WAITING);
     expect(engine.attach.can).toBe(false);
     expect((await engine.send({ prompt: 'x', attachments: [{ id: 'a' } as never] })).ok).toBe(false);
   });
 });
 
 describe('the draft choice', () => {
-  it('offers both programs, each with its listed models or its default model', () => {
-    const { catalogue, choice } = draftCatalogue(FIRST_CHOICE, { codex: [{ id: 'gpt-5', label: 'GPT-5', efforts: ['low'], defaultEffort: null }] });
-    expect(catalogue.providers.map((each) => each.id)).toEqual(['claude_code', 'codex']);
-    expect(catalogue.models.map((each) => `${each.provider}:${each.id}`)).toEqual(['claude_code:default', 'codex:gpt-5']);
+  it('offers programs by their marks, each with its default and then its listed models', () => {
+    const { catalogue, choice } = draftCatalogue(FIRST_CHOICE, { state: 'listed', lists: { codex: [{ id: 'gpt-5', label: 'GPT-5', efforts: ['low', 'minimal'], defaultEffort: null }] } });
+    expect(catalogue.providers.map((each) => `${each.name}:${each.icon}`)).toEqual(['Claude Code:claude', 'Codex:openai', 'Grok:grok']);
+    expect(catalogue.models.map((each) => each.label)).toEqual(['Claude Code default', 'Codex default', 'GPT-5', 'Grok default']);
+    expect(catalogue.models.find((each) => each.id === 'gpt-5')?.efforts.map((each) => each.id)).toEqual(['low']);
+    expect(catalogue.models.every((each) => each.subLabel === undefined)).toBe(true);
+    expect(catalogue.notice).toEqual({ words: 'Claude Code and Grok listed no models.', failed: false });
     expect(choice).toMatchObject({ provider: 'claude_code', model: 'default', mode: 'full-access' });
+  });
+
+  it("a program's default takes the efforts its models list, but Ultra, which only a named model takes", () => {
+    const efforts = draftCatalogue(FIRST_CHOICE, MODELS_WAITING).catalogue.models.map((each) => `${each.provider}: ${each.efforts.map((one) => one.label).join(', ')}`);
+    expect(efforts).toEqual(['claude_code: Low, Medium, High, Extra High, Max', 'codex: Low, Medium, High, Extra High, Max', 'grok: ']);
+  });
+
+  it('says on a line of its own why the default stands alone, never in a row, and offers to ask again on a failure', () => {
+    const notice = (models: Parameters<typeof draftCatalogue>[1]) => draftCatalogue(FIRST_CHOICE, models).catalogue.notice;
+    expect(notice(MODELS_WAITING)).toEqual({ words: 'Models load when the programs answer.', failed: false });
+    expect(notice({ state: 'failed', words: 'The runner is not running.' })).toEqual({ words: 'Models could not load: The runner is not running.', failed: true });
+    const listed = { id: 'm', label: 'M', efforts: [], defaultEffort: null };
+    expect(notice({ state: 'listed', lists: { claude_code: [listed], codex: [listed], grok: [listed] } })).toBeUndefined();
+    expect(draftCatalogue(FIRST_CHOICE, MODELS_WAITING).catalogue.models.every((each) => each.subLabel === undefined)).toBe(true);
   });
 
   it('keeps the default access when a draft in plan mode moves to Codex, which has none', () => {
@@ -94,7 +134,7 @@ describe('the draft project', () => {
   it('takes an absolute folder for a new project and lists it once', () => {
     expect(addedFolder(' /work/site/ ')).toEqual({ ok: true, folder: '/work/site' });
     expect(addedFolder('site').ok).toBe(false);
-    const known = [{ folder: '/work/anima', name: 'anima', count: 2 }, { folder: null, name: 'No folder', count: 1 }];
+    const known = [{ folder: '/work/anima', name: 'anima', count: 2 }, { folder: null, name: 'No folder', count: 1 }, { folder: '/h/Anima Scratch', name: 'No project', count: 3 }];
     expect(draftProjects(known, '/work/site').map((each) => each.folder)).toEqual(['/work/anima', '/work/site']);
     expect(draftProjects(known, '/work/anima')).toHaveLength(1);
   });

@@ -1,19 +1,16 @@
-//! Stored rows and their mapping to the output types.
-
 use chrono::{DateTime, Utc};
 use daemon_core::{
     hardware::{
         Backend, BackendName, BackendReason, Hardware, PowerSource, ThermalState, UsableMemory,
         UsableSource,
     },
-    inventory::{Architecture, Inventory, Os, Reason, Tool, ToolName, Verdict},
     readings::{self, Drive, DriveKind},
 };
 
 use crate::{
     fleet::metrics::{
         Battery, Error, Gpu, GpuVendor, MetricKind, MetricPoint, MetricSeries,
-        capabilities::Capabilities, gpu_label::chart_label, latest::Latest,
+        gpu_label::chart_label, latest::Latest,
     },
     ids::{DeviceId, MetricSeriesId},
 };
@@ -31,8 +28,7 @@ pub(super) struct ChartRow {
     max: f64,
 }
 
-/// The series of rows ordered by series then time: one `MetricSeries` per run of rows of the
-/// same series.
+/// Expects rows ordered by series then time.
 pub(super) fn chart_of(rows: Vec<ChartRow>) -> Result<Vec<MetricSeries>, Error> {
     let mut charts: Vec<(MetricSeriesId, MetricSeries)> = Vec::new();
     for row in rows {
@@ -172,58 +168,6 @@ impl TryFrom<BatteryRow> for Battery {
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct InventoryRow {
-    device_id: DeviceId,
-    architecture: String,
-    os: String,
-    os_version: String,
-    found_at: DateTime<Utc>,
-    tool_names: Vec<String>,
-    tool_versions: Vec<Option<String>>,
-    tool_reasons: Vec<Option<String>>,
-    build_targets: Vec<String>,
-}
-
-impl TryFrom<InventoryRow> for Capabilities {
-    type Error = Error;
-
-    /// The tools in name order; one of a name this version does not know is left out, and a
-    /// reason it does not know reads as `failed`.
-    fn try_from(row: InventoryRow) -> Result<Self, Error> {
-        let mut tools: Vec<Tool> = row
-            .tool_names
-            .iter()
-            .zip(row.tool_versions)
-            .zip(row.tool_reasons)
-            .filter_map(|((name, version), reason)| {
-                let verdict = match version {
-                    Some(version) => Verdict::Usable(version),
-                    None => Verdict::NotUsable(Reason::parse(reason.as_deref().unwrap_or(""))),
-                };
-                Some(Tool {
-                    name: ToolName::parse(name)?,
-                    verdict,
-                })
-            })
-            .collect();
-        tools.sort_by_key(|tool| tool.name);
-        let inventory = Inventory {
-            architecture: Architecture::parse(&row.architecture).ok_or(Error::Unreadable)?,
-            os: Os::parse(&row.os).ok_or(Error::Unreadable)?,
-            os_version: row.os_version,
-            tools,
-            build_targets: row.build_targets,
-        };
-        Ok(Self {
-            device: row.device_id,
-            inventory,
-            found_at: row.found_at,
-            hardware: None,
-        })
-    }
-}
-
-#[derive(sqlx::FromRow)]
 pub(super) struct HardwareRow {
     device_id: DeviceId,
     system_memory_bytes: i64,
@@ -242,8 +186,7 @@ pub(super) struct HardwareRow {
 }
 
 impl HardwareRow {
-    /// The device, its values and when they were stored. A backend of a name this version does
-    /// not know is left out; a source, state or reason it does not know reads as unknown.
+    /// An unknown backend name is left out; an unknown source, state or reason reads as unknown.
     pub(super) fn into_entry(self) -> Result<(DeviceId, (Hardware, DateTime<Utc>)), Error> {
         let bytes = |value: i64| u64::try_from(value).map_err(|_| Error::Unreadable);
         let optional = |value: Option<i64>| value.map(bytes).transpose();

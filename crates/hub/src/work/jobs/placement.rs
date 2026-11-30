@@ -1,17 +1,17 @@
-//! Which job a machine gets, and why (PRO-051, USE-003, USE-007; ROU-004 to ROU-007, R-259):
-//! pure functions of the queue, of what the machine said in its claim and of what the hub
-//! knows of the machines. The time is a parameter (CQ-021).
+//! Which job a machine gets, and why (PRO-051, USE-003, USE-007; ROU-004 to ROU-007, R-259).
 
 use std::collections::HashMap;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::wire::{Claim, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{
+    Claim, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT, Switch, WorkArchitecture, WorkKind,
+    WorkOs, WorkType,
+};
 
 use super::model::{Job, Machine};
 use crate::ids::{DeviceId, ProjectId};
 
-/// Jobs that a machine may refuse or lose in [`FAULT_WINDOW`] before the hub gives it no work
-/// for [`OFF_FOR`] (K10 Section 11, SF-011).
+/// Faults in [`FAULT_WINDOW`] before a machine gets no work for [`OFF_FOR`] (K10 Section 11).
 pub(super) const MOST_FAULTS: usize = 5;
 pub(super) const FAULT_WINDOW: TimeDelta = TimeDelta::hours(1);
 pub(super) const OFF_FOR: TimeDelta = TimeDelta::hours(1);
@@ -21,9 +21,9 @@ pub(super) const HOLD: TimeDelta = TimeDelta::seconds(20);
 /// The most age of the last claim of a machine that a job can wait for.
 pub(super) const FRESH: TimeDelta = TimeDelta::seconds(30);
 
-/// What a machine said that it is and has, in a claim.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Offer {
+    pub build_recipes: Option<daemon_core::wire::BuildRecipes>,
     pub device: DeviceId,
     pub types: Vec<WorkType>,
     pub kinds: Vec<WorkKind>,
@@ -38,6 +38,7 @@ pub struct Offer {
 impl Offer {
     pub(super) fn of(claim: &Claim, machine: &Machine) -> Self {
         Self {
+            build_recipes: claim.build_recipes.clone(),
             device: machine.device,
             types: claim.types.clone(),
             kinds: claim.kinds.clone(),
@@ -50,18 +51,16 @@ impl Offer {
     }
 }
 
-/// The decision of the placement for one job and one machine: it fits, or the one requirement
-/// that failed first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Verdict {
     Fits,
     Type,
+    Recipe,
     Kind,
     Os,
     Architecture,
     Memory,
     Disk,
-    /// The machine refused this job before (K10 Section 5).
     RefusedBefore,
     /// The job, or the pin of its project, names a different machine (ROU-006).
     NamesOther,
@@ -72,9 +71,10 @@ pub enum Verdict {
 }
 
 impl Verdict {
-    pub(super) const ALL: [Self; 11] = [
+    pub(super) const ALL: [Self; 12] = [
         Self::Fits,
         Self::Type,
+        Self::Recipe,
         Self::Kind,
         Self::Os,
         Self::Architecture,
@@ -92,6 +92,7 @@ impl Verdict {
         match self {
             Self::Fits => "fits",
             Self::Type => "type",
+            Self::Recipe => "recipe",
             Self::Kind => "kind",
             Self::Os => "os",
             Self::Architecture => "architecture",
@@ -109,52 +110,57 @@ impl Verdict {
     }
 }
 
-/// What a claim is decided against, but the queue and the machine that asks.
 pub(super) struct Around<'a> {
-    /// The machine that the operator pinned for a project.
     pub pins: &'a HashMap<ProjectId, DeviceId>,
-    /// The other machines that asked for work a short time ago and can take a job.
     pub others: &'a [Offer],
     pub now: DateTime<Utc>,
 }
 
-/// Whether the hub gives `machine` no work at `now`: the operator set it off, or its hour with
-/// no work has not ended (`WORK_OFF`).
 pub(super) fn is_off(machine: &Machine, now: DateTime<Utc>) -> bool {
     machine.off_by_operator || machine.off_until.is_some_and(|until| now < until)
 }
 
-/// The end of the hour with no work for a machine with `faults` jobs refused or lost in the
-/// last hour; `None` below the limit.
 pub(super) fn off_until(faults: usize, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
     (faults >= MOST_FAULTS).then(|| now + OFF_FOR)
 }
 
-/// Whether a claim can get a job at all: the switch at the machine is on, the machine is
-/// clean and it has a free slot (K10 Section 4).
+/// Whether a claim can get a job at all (K10 Section 4).
 pub(super) fn can_take(claim: &Claim) -> bool {
     claim.switch == Switch::On && !claim.unclean && claim.free.slots >= 1
 }
 
-/// The one machine that may get `job`: the machine that the job names, or else the machine
-/// that the operator pinned for its project (ROU-006).
+/// The job's own machine comes before its project's pin (ROU-006).
 pub(super) fn named(job: &Job, pins: &HashMap<ProjectId, DeviceId>) -> Option<DeviceId> {
     let pinned = || job.asked.project.and_then(|project| pins.get(&project));
+    if needs_private_checkout(&job.asked) {
+        return pinned().copied();
+    }
     job.asked.machine.or_else(|| pinned().copied())
 }
 
-/// Whether the machine of `offer` can run `job`, with no look at a different machine: the name
-/// or the exclusion, the type, the kind, the operating system, the architecture, the memory and
-/// the disk, and that it did not refuse the job before.
+pub(super) fn needs_private_checkout(asked: &super::NewJob) -> bool {
+    asked.work_type == WorkType::Build
+        && asked.parameters["recipe"] == "source_image_v1"
+        && asked
+            .secrets
+            .iter()
+            .any(|purpose| purpose == REPOSITORY_TOKEN)
+}
+
+/// Whether the machine of `offer` can run `job`, with no look at a different machine.
 pub(super) fn alone(job: &Job, named: Option<DeviceId>, offer: &Offer) -> Verdict {
     let asked = &job.asked;
     let checks = [
         (
-            named.is_none_or(|device| device == offer.device),
+            named.map_or_else(
+                || !needs_private_checkout(asked),
+                |device| device == offer.device,
+            ),
             Verdict::NamesOther,
         ),
         (named.is_some() || !offer.excluded, Verdict::Excluded),
         (offer.types.contains(&asked.work_type), Verdict::Type),
+        (recipe_fits(job, offer), Verdict::Recipe),
         (offer.kinds.contains(&asked.kind), Verdict::Kind),
         (asked.os.is_none_or(|os| Some(os) == offer.os), Verdict::Os),
         (
@@ -179,9 +185,7 @@ pub(super) fn alone(job: &Job, named: Option<DeviceId>, offer: &Offer) -> Verdic
         .unwrap_or(Verdict::Fits)
 }
 
-/// The decision for `job` and the machine of `offer`. The free memory is a tie-break only: for
-/// [`HOLD`] after the job came into the queue, a machine that fits does not get it when a
-/// different machine that fits said that it has more free memory (R-259, ROU-002).
+/// Free memory is a tie-break only, for [`HOLD`] after the job was queued (R-259, ROU-002).
 pub(super) fn verdict(job: &Job, offer: &Offer, around: &Around<'_>) -> Verdict {
     let named = named(job, around.pins);
     let own = alone(job, named, offer);
@@ -197,9 +201,7 @@ pub(super) fn verdict(job: &Job, offer: &Offer, around: &Around<'_>) -> Verdict 
     own
 }
 
-/// The job of `queued` (oldest first) that the machine gets, by the verdict of each: the oldest
-/// that fits and that this machine did not hold last, or else the oldest that fits (USE-007: a
-/// job that a machine lost goes to a different machine when one asks first).
+/// A job that a machine lost goes to a different machine when one asks first (USE-007).
 pub(super) fn choose<'a>(
     queued: &'a [Job],
     verdicts: &[Verdict],
@@ -218,9 +220,7 @@ pub(super) fn choose<'a>(
         .or(Some(first))
 }
 
-/// Why the machine that a new job names can never run it, from what its last claim said; `None`
-/// when it can, or when only its free memory or disk is too small now, which can change
-/// (ROU-006, JOB-014). `known` is `None` for a machine that never asked this hub for work.
+/// `None` also when only free memory or disk is too small now, which can change (ROU-006, JOB-014).
 pub(super) fn never_fits(
     job: &Job,
     known: Option<(&Machine, &Offer)>,
@@ -229,6 +229,11 @@ pub(super) fn never_fits(
     let Some((machine, offer)) = known else {
         return Some(Unfit::NeverAsked);
     };
+    // A machine sends its model claims apart from its job claims, so its last claim says nothing
+    // of a model item; the claim checks the switch, the type and the policy (K11 Section 3, R-474).
+    if job.asked.kind == WorkKind::Model {
+        return None;
+    }
     if machine.switch == Switch::Off || is_off(machine, now) {
         return Some(Unfit::TakesNoWork);
     }
@@ -242,12 +247,27 @@ pub(super) fn never_fits(
     fixed.contains(&found).then_some(Unfit::Requirement(found))
 }
 
-/// Why a named machine can never run a job.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unfit {
-    /// The machine never asked this hub for work.
     NeverAsked,
-    /// The switch at the machine or in the hub is off.
     TakesNoWork,
     Requirement(Verdict),
+}
+
+pub(super) fn recipe_fits(job: &Job, offer: &Offer) -> bool {
+    if job.asked.work_type != WorkType::Build {
+        return true;
+    }
+    job.asked.parameters["recipe"]
+        .as_str()
+        .is_some_and(|recipe| {
+            offer
+                .build_recipes
+                .as_ref()
+                .map_or(recipe == "desktop_release", |recipes| {
+                    recipes.supports(recipe)
+                        && (!needs_private_checkout(&job.asked)
+                            || recipes.supports(SOURCE_IMAGE_PRIVATE_CHECKOUT))
+                })
+        })
 }

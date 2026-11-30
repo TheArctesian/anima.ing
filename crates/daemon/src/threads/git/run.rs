@@ -3,10 +3,13 @@
 //!
 //! I/O: this is the only place of the Git stage that starts a process.
 
+mod capture;
 mod fixed;
 pub mod folder;
 pub mod hooks;
 mod one;
+mod output;
+mod records;
 pub mod said;
 pub mod settings;
 
@@ -14,8 +17,6 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
-
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 pub(super) use fixed::{fixed_configuration, fixed_environment};
 use folder::FolderId;
@@ -94,6 +95,15 @@ pub struct Git {
     signs: bool,
     /// A push to a folder of this computer is allowed; only the tests have such a remote.
     local_remotes: bool,
+    /// The bytes that the checked copy of a project can hold besides three times its first
+    /// size (`place::shared`).
+    copy_room: u64,
+    /// The bytes that the Git folder of the runner for one worktree can hold
+    /// (`place::own::within`).
+    own_room: u64,
+    /// How a program is started with the rights of a thread ([`hooks::AsThread`]): the only
+    /// way the repository of the person is read.
+    as_thread: Option<hooks::AsThread>,
     /// The work folder of [`Git::for_worktree`] with what it was when the worktree was made:
     /// a folder that was put in its place gets no run.
     folder: Option<(PathBuf, FolderId)>,
@@ -101,6 +111,7 @@ pub struct Git {
     /// ([`Git::for_worktree`]): with them `git` reads no `.git` file of the worktree and
     /// nothing of the Git folder of the person but its objects.
     bound: Vec<(&'static str, OsString)>,
+    records: Option<PathBuf>,
 }
 
 impl Git {
@@ -132,8 +143,12 @@ impl Git {
             hooks_off: Vec::new(),
             signs: false,
             local_remotes: false,
+            copy_room: super::place::shared::ROOM,
+            own_room: super::place::own::ROOM,
+            as_thread: None,
             folder: None,
             bound: Vec::new(),
+            records: None,
         })
     }
 
@@ -157,6 +172,60 @@ impl Git {
         Ok(quiet)
     }
 
+    /// This `git` with a different size that the copy of a project can always have (a
+    /// setting of the person; the tests use a small one).
+    #[must_use]
+    pub const fn with_copy_room(mut self, bytes: u64) -> Self {
+        self.copy_room = bytes;
+        self
+    }
+
+    /// This `git` with a different size for the checkpoints of one thread (a setting of the
+    /// person; the tests use a small one).
+    #[must_use]
+    pub const fn with_own_room(mut self, bytes: u64) -> Self {
+        self.own_room = bytes;
+        self
+    }
+
+    /// This `git` saves the work of a worktree that is removed: no size holds it back, and
+    /// each file of the worktree is taken, also in a repository inside it.
+    #[must_use]
+    pub const fn removing(&self) -> bool {
+        self.own_room == u64::MAX
+    }
+
+    /// The bytes that the checkpoints of one thread can use.
+    #[must_use]
+    pub const fn own_room(&self) -> u64 {
+        self.own_room
+    }
+
+    /// The bytes that the copy of a project can always have.
+    #[must_use]
+    pub const fn copy_room(&self) -> u64 {
+        self.copy_room
+    }
+
+    /// This `git` with the way to start a program as the agent of a thread is started.
+    #[must_use]
+    pub fn with_thread(mut self, as_thread: hooks::AsThread) -> Self {
+        self.as_thread = Some(as_thread);
+        self
+    }
+
+    /// How a program is started with the rights of a thread, when the runner gave a way.
+    #[must_use]
+    pub const fn as_thread(&self) -> Option<&hooks::AsThread> {
+        self.as_thread.as_ref()
+    }
+
+    /// The `git` program of this computer.
+    #[must_use]
+    pub fn program(&self) -> &Path {
+        &self.program
+    }
+
     /// A push to a folder of this computer is allowed (only in the tests).
     #[must_use]
     pub const fn local_remotes(&self) -> bool {
@@ -176,6 +245,15 @@ impl Git {
     pub(super) fn with_local_remotes(mut self) -> Self {
         self.local_remotes = true;
         self
+    }
+
+    /// This `git` held to no worktree and no Git folder: to make a new Git folder of the runner.
+    #[must_use]
+    pub fn unbound(&self) -> Self {
+        let mut free = self.clone();
+        free.bound = Vec::new();
+        free.folder = None;
+        free
     }
 
     /// This `git` with the Git folder of the runner at `own` and no work folder, for the
@@ -207,76 +285,6 @@ impl Git {
         held.quiet_in(&record.folder).await
     }
 
-    /// Runs `git` and gives what it wrote to standard output.
-    ///
-    /// # Errors
-    /// A [`GitError`] when `git` did not start, did not end in time, wrote too much, or ended
-    /// with a code that is not 0.
-    pub async fn output(&self, run: Run<'_>) -> Result<Vec<u8>, GitError> {
-        let (code, out, said) = self.finished(run).await?;
-        if code == Some(0) {
-            Ok(out)
-        } else {
-            Err(GitError::Failed { code, said })
-        }
-    }
-
-    /// As [`Git::output`], as text with the last line end removed.
-    ///
-    /// # Errors
-    /// As [`Git::output`].
-    pub async fn text(&self, run: Run<'_>) -> Result<String, GitError> {
-        let out = self.output(run).await?;
-        Ok(String::from_utf8_lossy(&out).trim_end().to_owned())
-    }
-
-    /// Runs `git` for a question whose answer is its exit code: 0 is yes, 1 is no.
-    ///
-    /// # Errors
-    /// A [`GitError`] for each other code and each failure of the run.
-    pub async fn yes(&self, run: Run<'_>) -> Result<bool, GitError> {
-        match self.finished(run).await? {
-            (Some(0), ..) => Ok(true),
-            (Some(1), ..) => Ok(false),
-            (code, _, said) => Err(GitError::Failed { code, said }),
-        }
-    }
-
-    async fn finished(&self, run: Run<'_>) -> Result<(Option<i32>, Vec<u8>, String), GitError> {
-        // Directly before the run: the work folder is still the one that the runner made, not
-        // a folder or a link that an agent put in its place (P12).
-        if let Some((folder, made)) = &self.folder
-            && FolderId::of(folder) != Some(*made)
-        {
-            return Err(GitError::Replaced);
-        }
-        let mut child = self.command(&run).spawn().map_err(GitError::Start)?;
-        let group = child.id();
-        let input = child.stdin.take().zip(run.input);
-        let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
-        let work = async {
-            let write = async {
-                if let Some((mut pipe, bytes)) = input {
-                    // A `git` that ends before it read all of the input is told by its code.
-                    let _ = pipe.write_all(&bytes).await;
-                }
-            };
-            let ((), out, said) = tokio::join!(write, held(stdout), held(stderr));
-            let status = child.wait().await.map_err(GitError::Start)?;
-            Ok::<_, GitError>((status.code(), out, said))
-        };
-        let done = tokio::time::timeout(run.time, work).await;
-        let whole = matches!(&done, Ok(Ok((_, Some(_), _))));
-        if !whole {
-            // A hook or a helper that `git` started ends with it, not only `git` itself.
-            end_group(group);
-        }
-        let (code, out, said) = done.map_err(|_| GitError::TimedOut(run.time.as_secs()))??;
-        let out = out.ok_or(GitError::TooLarge)?;
-        let said = String::from_utf8_lossy(&said.unwrap_or_default()).into_owned();
-        Ok((code, out, said::without_credentials(&said)))
-    }
-
     /// The process of one run, in a process group of its own.
     fn command(&self, run: &Run<'_>) -> tokio::process::Command {
         let mut command = tokio::process::Command::new(&self.program);
@@ -304,61 +312,10 @@ impl Git {
     }
 }
 
-/// Ends each process of the group of a run that did not end well by itself.
-#[cfg(unix)]
-fn end_group(group: Option<u32>) {
-    let pid = group
-        .and_then(|pid| i32::try_from(pid).ok())
-        .and_then(rustix::process::Pid::from_raw);
-    if let Some(pid) = pid {
-        // A group that ended already has nothing to end.
-        let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
-    }
-}
-
-/// On Windows `kill_on_drop` ends `git`; a process group is a thing of Unix.
-#[cfg(not(unix))]
-const fn end_group(_group: Option<u32>) {}
-
 impl Git {
     /// The names of the environment that reach `git`, for the tests.
     #[cfg(test)]
     pub(super) fn env_names(&self) -> Vec<OsString> {
         self.env.iter().map(|(name, _)| name.clone()).collect()
     }
-
-    /// The configuration a run gets through its environment, which wins over each file and
-    /// can name a key with any character in it: each hook of the configuration, off, for a
-    /// run of the runner itself; no push to a folder of this computer for the person.
-    fn overrides(&self, run: &Run<'_>) -> Vec<(String, String)> {
-        let asked = run.asked;
-        let mut set = match asked {
-            Asked::Runner => self.hooks_off.clone(),
-            Asked::Person => Vec::new(),
-        };
-        if asked == Asked::Person && !self.local_remotes {
-            // A push to a folder runs the hooks of that folder, which nothing here turns off.
-            set.push(("protocol.file.allow".to_owned(), "never".to_owned()));
-        }
-        set.extend(run.settings.iter().cloned());
-        let mut env = vec![("GIT_CONFIG_COUNT".to_owned(), set.len().to_string())];
-        for (at, (name, value)) in set.iter().enumerate() {
-            env.push((format!("GIT_CONFIG_KEY_{at}"), name.clone()));
-            env.push((format!("GIT_CONFIG_VALUE_{at}"), value.clone()));
-        }
-        env
-    }
-}
-
-/// Reads a pipe to its end; `None` when it gave more than [`MAX_OUTPUT`].
-async fn held(pipe: Option<impl tokio::io::AsyncRead + Unpin>) -> Option<Vec<u8>> {
-    let mut kept = Vec::new();
-    let Some(pipe) = pipe else {
-        return Some(kept);
-    };
-    let limit = u64::try_from(MAX_OUTPUT).unwrap_or(u64::MAX);
-    let mut pipe = pipe.take(limit.saturating_add(1));
-    // A pipe that fails gives what it gave so far; the exit code tells the rest.
-    let _ = pipe.read_to_end(&mut kept).await;
-    (kept.len() <= MAX_OUTPUT).then_some(kept)
 }

@@ -1,3 +1,4 @@
+import GrokMark from './GrokMark.svelte';
 import AlarmClock from '@lucide/svelte/icons/alarm-clock';
 import AlarmClockOff from '@lucide/svelte/icons/alarm-clock-off';
 import ArrowDown from '@lucide/svelte/icons/arrow-down';
@@ -106,6 +107,7 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import Square from '@lucide/svelte/icons/square';
 import SquareArrowOutUpRight from '@lucide/svelte/icons/square-arrow-out-up-right';
+import Star from '@lucide/svelte/icons/star';
 import SquareMenu from '@lucide/svelte/icons/square-menu';
 import SquarePen from '@lucide/svelte/icons/square-pen';
 import SquareSplitHorizontal from '@lucide/svelte/icons/square-split-horizontal';
@@ -140,7 +142,13 @@ import RotateCw from '@lucide/svelte/icons/rotate-cw';
  * licence in `LICENSE-Lucide.txt`). This is the one list of icons to redraw in Anima's own set later: add an icon here,
  * never import Lucide elsewhere (the lint refuses it).
  */
+import ClaudeMark from './ClaudeMark.svelte';
+import OpenAiMark from './OpenAiMark.svelte';
+
 export const CODE_ICONS = {
+  claude: ClaudeMark,
+  openai: OpenAiMark,
+  grok: GrokMark,
   'rows-3': Rows3,
   'columns-2': Columns2,
   'pilcrow': Pilcrow,
@@ -259,6 +267,7 @@ export const CODE_ICONS = {
   sparkles: Sparkles,
   square: Square,
   'square-arrow-out-up-right': SquareArrowOutUpRight,
+  star: Star,
   'square-menu': SquareMenu,
   'square-pen': SquarePen,
   'square-split-horizontal': SquareSplitHorizontal,

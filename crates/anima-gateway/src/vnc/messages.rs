@@ -1,37 +1,49 @@
-//! The server's messages after sign-in (RFC 6143 Section 7.6), read from a buffer of
-//! received bytes. Nothing is decoded here: a message is cut into its parts and checked
-//! against the limits, so the gateway never waits for more bytes than a device may send.
+//! The server's messages after sign-in (RFC 6143 Section 7.6), cut and checked against the limits.
 
 use crate::screen::{Area, MAX_SIDE};
 
 use super::Malformed;
+use super::layout::{self, APPLE_LAYOUT, EXTENDED_SIZE, MAX_DISPLAYS, Monitor};
 
 /// The bytes of one pixel as the gateway asks for it (`requests::pixel_format`).
 pub(super) const PIXEL_BYTES: usize = 4;
-/// The longest clipboard text taken from a device. A longer one is skipped, not an error:
-/// the operator may copy a large text on the device for another purpose.
+/// A longer clipboard text is skipped, not an error: the operator may copy it for another purpose.
 pub(super) const LONGEST_CUT_TEXT: usize = 1 << 20;
 const RAW: i32 = 0;
 const COPY_RECT: i32 = 1;
 const ZLIB: i32 = 6;
 const ZRLE: i32 = 16;
 const DESKTOP_SIZE: i32 = -223;
+/// The pointer's shape (RFC 6143 Section 7.8.1). A device that may send it does not draw its pointer
+/// into the screen, where an old pointer stays until that part of the screen changes.
+const CURSOR: i32 = -239;
 /// The encodings the gateway asks for, most wanted first.
-pub(super) const ENCODINGS: [i32; 5] = [ZRLE, ZLIB, COPY_RECT, RAW, DESKTOP_SIZE];
+pub(super) const ENCODINGS: [i32; 7] = [
+    ZRLE,
+    ZLIB,
+    COPY_RECT,
+    RAW,
+    EXTENDED_SIZE,
+    DESKTOP_SIZE,
+    CURSOR,
+];
 
-/// How one rectangle's pixels arrive.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Body<'a> {
-    /// Four bytes for each pixel.
     Raw(&'a [u8]),
     /// The pixels are on the screen already, at this corner.
-    CopyFrom { x: usize, y: usize },
+    CopyFrom {
+        x: usize,
+        y: usize,
+    },
     /// Raw pixels through the session's zlib stream.
     Zlib(&'a [u8]),
     /// ZRLE tiles through the session's ZRLE zlib stream.
     Zrle(&'a [u8]),
     /// No pixels: the screen now has the rectangle's width and height.
     NewSize,
+    Layout(Vec<Monitor>),
+    Ignored,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -40,7 +52,6 @@ pub(super) struct Rect<'a> {
     pub(super) body: Body<'a>,
 }
 
-/// How a message from the device begins.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Start<'a> {
     /// An update of this many rectangles, which follow one by one ([`rect`]).
@@ -56,9 +67,7 @@ pub(super) enum Start<'a> {
     },
 }
 
-/// Why reading stopped.
 enum Stop {
-    /// The buffer ends inside the message.
     Incomplete,
     Malformed(Malformed),
 }
@@ -69,7 +78,6 @@ impl From<Malformed> for Stop {
     }
 }
 
-/// The unread end of the buffer.
 struct Unread<'a>(&'a [u8]);
 
 impl<'a> Unread<'a> {
@@ -90,7 +98,6 @@ impl<'a> Unread<'a> {
     }
 }
 
-/// Reads one thing from `buffer`; `None` when the buffer does not hold all of it yet.
 fn whole<'a, T>(
     buffer: &'a [u8],
     read: impl FnOnce(&mut Unread<'a>) -> Result<T, Stop>,
@@ -103,13 +110,10 @@ fn whole<'a, T>(
     }
 }
 
-/// The start of the message at the front of `buffer`, and its length in bytes. An update
-/// is read rectangle by rectangle, so the gateway never holds more than one rectangle of
-/// a device's bytes.
+/// The start of the message at the front of `buffer` and its length; an update is read by rectangle.
 ///
 /// # Errors
-/// [`Malformed`] when the bytes cannot be a message the gateway asked for. The session
-/// then ends: the stream cannot be read further.
+/// [`Malformed`] when the bytes cannot be a message the gateway asked for.
 pub(super) fn start(buffer: &[u8]) -> Result<Option<(Start<'_>, usize)>, Malformed> {
     whole(buffer, |unread| match unread.take(1)?[0] {
         0 => {
@@ -131,8 +135,7 @@ pub(super) fn start(buffer: &[u8]) -> Result<Option<(Start<'_>, usize)>, Malform
     })
 }
 
-/// The rectangle at the front of `buffer`, for a screen of `size`, and its length in
-/// bytes. A rectangle outside the screen is refused before its pixels are waited for.
+/// The rectangle at the front of `buffer` and its length; one outside `size` is refused at once.
 ///
 /// # Errors
 /// [`Malformed`], as [`start`].
@@ -148,6 +151,9 @@ pub(super) fn rect(
             height: unread.u16()?,
         };
         let encoding = unread.u32()?.cast_signed();
+        if encoding == EXTENDED_SIZE || encoding == APPLE_LAYOUT {
+            return layout_rect(unread, encoding, area);
+        }
         if encoding == DESKTOP_SIZE {
             if !(1..=MAX_SIDE).contains(&area.width) || !(1..=MAX_SIDE).contains(&area.height) {
                 return Err(Malformed::BadSize.into());
@@ -157,6 +163,9 @@ pub(super) fn rect(
                 body: Body::NewSize,
             });
         }
+        if encoding == CURSOR {
+            return cursor_rect(unread, area, size);
+        }
         if area.x + area.width > size.0 || area.y + area.height > size.1 {
             return Err(Malformed::OutsideScreen.into());
         }
@@ -165,7 +174,59 @@ pub(super) fn rect(
     })
 }
 
-/// The body of a rectangle of `pixels` pixels in `encoding`.
+/// A pointer shape is read and dropped: the client draws its own pointer, as for an RDP device. Its
+/// corner is the hot spot, not a place on the screen, so only its size is checked.
+fn cursor_rect(
+    unread: &mut Unread<'_>,
+    area: Area,
+    size: (usize, usize),
+) -> Result<Rect<'static>, Stop> {
+    if area.width > size.0 || area.height > size.1 {
+        return Err(Malformed::LargePointer.into());
+    }
+    // The pixels, then a mask with one bit for each pixel and each row padded to a whole byte.
+    unread.take(area.width * area.height * PIXEL_BYTES + area.width.div_ceil(8) * area.height)?;
+    Ok(Rect {
+        area,
+        body: Body::Ignored,
+    })
+}
+
+fn layout_rect(unread: &mut Unread<'_>, encoding: i32, area: Area) -> Result<Rect<'static>, Stop> {
+    let ignored = Rect {
+        area: Area {
+            width: 0,
+            height: 0,
+            ..area
+        },
+        body: Body::Ignored,
+    };
+    let (area, monitors) = if encoding == APPLE_LAYOUT {
+        let length = unread.u16()?;
+        if length > 20 + 56 * MAX_DISPLAYS {
+            return Err(Malformed::TooManyBytes.into());
+        }
+        let Some(layout) = layout::apple(unread.take(length)?) else {
+            return Ok(ignored);
+        };
+        layout
+    } else {
+        let count = usize::from(unread.take(4)?[0]);
+        let records = unread.take(16 * count)?;
+        if area.y != 0 || count > MAX_DISPLAYS {
+            return Ok(ignored);
+        }
+        (area, layout::extended(records, area))
+    };
+    if !(1..=MAX_SIDE).contains(&area.width) || !(1..=MAX_SIDE).contains(&area.height) {
+        return Err(Malformed::BadSize.into());
+    }
+    Ok(Rect {
+        area,
+        body: Body::Layout(monitors),
+    })
+}
+
 fn pixel_body<'a>(unread: &mut Unread<'a>, encoding: i32, pixels: usize) -> Result<Body<'a>, Stop> {
     match encoding {
         RAW => Ok(Body::Raw(unread.take(pixels * PIXEL_BYTES)?)),

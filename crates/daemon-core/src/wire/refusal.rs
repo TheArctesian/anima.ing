@@ -34,6 +34,9 @@ pub enum RefusalCode {
     /// The hub does not tell that version to this device, or does not hold that release for
     /// that target (K8 Section 8.3).
     NoRelease,
+    /// A screen-sharing report names a request that is not the device's open one (K8
+    /// Section 11).
+    Stale,
 }
 
 /// A refusal body, `{ "error": "<CODE>" }`, and nothing else: it never echoes the request.
@@ -50,7 +53,7 @@ impl RefusalCode {
             Self::Malformed => 400,
             Self::TokenRefused | Self::EnrolmentRefused => 401,
             Self::WrongDevice | Self::WorkOff => 403,
-            Self::NotHolder | Self::SecretRefused => 409,
+            Self::NotHolder | Self::SecretRefused | Self::Stale => 409,
             Self::TooLarge => 413,
             Self::OutOfRange => 422,
             Self::NoKey | Self::NoRelease => 404,
@@ -58,7 +61,6 @@ impl RefusalCode {
         }
     }
 
-    /// The code as the body spells it, for the event log.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -74,12 +76,12 @@ impl RefusalCode {
             Self::WorkOff => "WORK_OFF",
             Self::SecretRefused => "SECRET_REFUSED",
             Self::NoRelease => "NO_RELEASE",
+            Self::Stale => "STALE",
         }
     }
 
-    /// Whether the daemon drops a batch the hub refused with this code, rather than keep its
-    /// points to send again: a batch that is malformed, too large or out of range never
-    /// becomes acceptable (K8 Section 6).
+    /// Whether the daemon drops a batch refused with this code: it never becomes acceptable (K8
+    /// Section 6).
     #[must_use]
     pub const fn drops_batch(self) -> bool {
         matches!(self, Self::Malformed | Self::TooLarge | Self::OutOfRange)

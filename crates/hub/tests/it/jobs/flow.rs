@@ -48,7 +48,6 @@ async fn k10_4_a_machine_claims_the_oldest_job_and_holds_it_by_its_lease(pool: P
     let (held, _) = work.job(first.id).await;
     assert_eq!(held.state, State::Claimed);
 
-    // One slot: while it holds the job and names it, it gets no second one.
     let holds = json!([{ "id": job["id"], "attempt": 1 }]);
     let (status, _) = work.claim(&token, &claim_of(PVE_01, &holds)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
@@ -73,7 +72,6 @@ async fn k10_7_the_reports_of_the_holder_take_a_job_to_its_end_with_its_log(pool
     let sent = running["log"]["text"].as_str().unwrap().len();
     assert_eq!(answer["logEnd"].as_u64(), Some(sent as u64));
 
-    // A part that does not start at the end of the log is dropped, and the answer says the end.
     let mut again = report_of(&job, "running");
     again["log"] = json!({ "from": 0, "text": "step 1 again\n" });
     let (status, answer) = work.report(&token, &again).await;
@@ -100,7 +98,6 @@ async fn k10_7_the_reports_of_the_holder_take_a_job_to_its_end_with_its_log(pool
     );
     assert!(!log.contains("again"));
 
-    // The job ended: one more report is not from a holder.
     let (status, refusal) = work.report(&token, &report_of(&job, "done")).await;
     assert_eq!(
         (status, refusal),
@@ -172,7 +169,6 @@ async fn sf_011_a_claim_that_does_not_name_a_held_job_ends_that_attempt_with_no_
     let queued = work.enqueue(build()).await;
     work.claim(&token, &claim_of(PVE_01, &json!([]))).await;
 
-    // The answer was lost: the machine claims again and names no job.
     let (status, job) = work.claim(&token, &claim_of(PVE_01, &json!([]))).await;
 
     assert_eq!(status, StatusCode::OK, "{job}");
@@ -225,5 +221,59 @@ async fn sf_011_an_attempt_that_reports_with_no_end_is_ended_at_its_limit(pool: 
     assert_eq!(
         (ended.state, ended.reason.as_deref()),
         (State::Stopped, Some("expired"))
+    );
+}
+
+#[cfg(unix)]
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn source_build_placement_requires_an_explicit_recipe_capability(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let legacy = work.daemons.token_for(PVE_01).await;
+    let capable = work.daemons.token_for(DOCKER_HOST).await;
+    let mut source = build();
+    source.parameters["recipe"] = json!("source_image_v1");
+    source.parameters["target"] = json!("linux-aarch64");
+    source.parameters.as_object_mut().unwrap().remove("version");
+    source.parameters["strategy"] = json!("auto");
+    source.os = None;
+    source.architecture = None;
+    let queued = work.enqueue(source).await;
+    let mut old_claim = claim_of(PVE_01, &json!([]));
+    old_claim["free"]["memoryBytes"] = json!(16_u64 << 30);
+    assert_eq!(
+        work.claim(&legacy, &old_claim).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(work.job(queued.id).await.0.state, State::Queued);
+    let mut claim = claim_of(DOCKER_HOST, &json!([]));
+    claim["buildRecipes"] = json!(["source_image_v1", "source_image_v1"]);
+    assert_eq!(
+        work.claim(&capable, &claim).await.0,
+        StatusCode::BAD_REQUEST
+    );
+    claim["buildRecipes"] = json!([]);
+    assert_eq!(work.claim(&capable, &claim).await.0, StatusCode::NO_CONTENT);
+    claim["buildRecipes"] = json!(["source_image_v1"]);
+    assert_eq!(
+        work.claim(&capable, &claim).await.0,
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert_eq!(work.job(queued.id).await.0.state, State::Queued);
+    let mut work = work;
+    let directory = tempfile::tempdir().unwrap();
+    let store =
+        anima_hub::work::artifacts::Store::open(&directory.path().join("artifacts"), 6, 1).unwrap();
+    work.daemons = work.daemons.with_artifact_storage(store);
+    assert_eq!(work.claim(&capable, &claim).await.0, StatusCode::NO_CONTENT);
+    claim["architecture"] = json!("aarch64");
+    let (status, assigned) = work.claim(&capable, &claim).await;
+    assert_eq!(status, StatusCode::OK, "{assigned}");
+    assert_eq!(id_of(&assigned), queued.id);
+    assert_eq!(
+        work.job(queued.id).await.0.holder,
+        Some(DOCKER_HOST.parse().unwrap())
     );
 }

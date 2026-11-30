@@ -1,9 +1,7 @@
-//! The plan of an `application_apply` (K10 Sections 6.4.4 to 6.4.6).
-
 use super::{COMPOSE, ENVIRONMENT, digests, plan, prepare};
 use crate::{
     Refusal, Step,
-    tests::{DIGEST, FILES, FIRST, PROJECT, World, commands},
+    tests::{DIGEST, FILES, PROJECT, World, commands},
     work::apply::{Planned, planned, sha256},
 };
 
@@ -22,7 +20,6 @@ fn k10_6_4_4_a_service_with_no_digest_of_its_pull_is_never_started() {
         planned(&prepared, &wrong, &facts).err(),
         Some(Refusal::NoDigest)
     );
-    // An image that the file names by a digest is started by that digest only.
     let other = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
     let by_digest = COMPOSE.replacen("postgres:17", &format!("postgres@{other}"), 1);
     let prepared = prepare(&world, &by_digest).expect("the files pass");
@@ -46,7 +43,7 @@ fn k10_6_4_5_the_plan_writes_the_files_below_files_and_makes_each_folder_of_bind
         .steps
         .iter()
         .filter_map(|step| match step {
-            Step::Folder { path } => Some(path.as_str()),
+            Step::Folder { path } | Step::BindFolder { path } => Some(path.as_str()),
             _ => None,
         })
         .collect();
@@ -67,28 +64,18 @@ fn k10_6_4_5_the_plan_writes_the_files_below_files_and_makes_each_folder_of_bind
             _ => None,
         })
     };
-    // The records of the new version are written under staged names before the start.
-    assert_eq!(
-        written("new-compose-as-it-came.yaml").as_deref(),
-        Some(COMPOSE.as_bytes())
-    );
-    assert_eq!(
-        written("new-environment-of-the-application").as_deref(),
-        Some(ENVIRONMENT.as_bytes())
-    );
-    assert_eq!(written("compose-as-it-came.yaml"), None);
-    let form = written("final-form.json").expect("the final form");
-    assert_eq!(planned.final_form_sha256, sha256(&form));
-    assert!(
-        written("new-digests.json").is_some_and(|text| text.starts_with(b"[{\"service\":\"app\""))
-    );
+    let version = version(&planned);
+    assert_eq!(version.folders.files(), FILES);
+    assert_eq!(version.compose, COMPOSE.as_bytes());
+    assert_eq!(version.environment, ENVIRONMENT.as_bytes());
+    assert_eq!(planned.final_form_sha256, sha256(&version.final_form));
+    assert!(version.digests.starts_with(b"[{\"service\":\"app\""));
     let pulled =
         String::from_utf8(written("pulled.json").expect("the pulled images")).expect("text");
     assert_eq!(
         pulled,
         format!("[\"example/tracks@{DIGEST}\",\"postgres@{DIGEST}\"]\n")
     );
-    // Each path of a step is below the folder of the application, and none is `.env`.
     for step in &planned.plan.steps {
         if let Step::Write { path, .. } | Step::Folder { path } = step {
             assert!(
@@ -108,10 +95,9 @@ fn k10_6_4_4_the_project_starts_from_the_final_form_only() {
     assert_eq!(commands.len(), 1);
     let up = commands[0];
     assert_eq!(up.program, "/usr/libexec/docker/cli-plugins/docker-compose");
-    assert_eq!(up.arguments[..4], FIRST);
     let final_form = format!("{FILES}/final-form.json");
     assert_eq!(
-        up.arguments[4..],
+        up.arguments,
         [
             "--project-name",
             PROJECT,
@@ -128,7 +114,6 @@ fn k10_6_4_4_the_project_starts_from_the_final_form_only() {
         ]
     );
     assert_eq!(up.folder.as_deref(), Some(FILES));
-    // The environment file is never an argument, and no variable of it is in the environment.
     assert!(
         !up.arguments
             .iter()
@@ -140,17 +125,15 @@ fn k10_6_4_4_the_project_starts_from_the_final_form_only() {
         .map(|(name, _)| name.as_str())
         .collect();
     assert_eq!(names, ["DOCKER_HOST", "DOCKER_CONFIG"]);
-    // Directly before the start: `files/` holds no `.env`, and each folder of `binds/` is real.
     let last = steps
         .iter()
-        .position(|step| matches!(step, Step::Run(_)))
+        .position(|step| matches!(step, Step::ApplyVersion { .. }))
         .expect("a start");
     let binds = FILES.replace("/files", "/binds");
     assert_eq!(
         steps[last - 1],
-        Step::RealFolder {
-            path: format!("{binds}/config"),
-            below: binds.clone()
+        Step::BindFolder {
+            path: format!("{binds}/config")
         }
     );
     assert!(matches!(&steps[last - 2], Step::RealFolder { path, .. } if *path == binds));
@@ -162,105 +145,26 @@ fn k10_6_4_4_the_project_starts_from_the_final_form_only() {
     );
 }
 
-#[test]
-fn k10_6_4_6_the_records_say_the_new_version_runs_only_after_its_start() {
-    let world = World::new();
-    let planned = plan(&world, true);
-    let steps = &planned.plan.steps;
-    let start = steps
+fn version(planned: &Planned) -> &crate::plan::Version {
+    planned
+        .plan
+        .steps
         .iter()
-        .position(|step| matches!(step, Step::Run(_)))
-        .expect("a start");
-    let moved: Vec<(&str, &str)> = steps[start..]
-        .iter()
-        .filter_map(|step| match step {
-            Step::Move { from, to } => Some((from.as_str(), to.as_str())),
+        .find_map(|step| match step {
+            Step::ApplyVersion { version, .. } => Some(version.as_ref()),
             _ => None,
         })
-        .collect();
-    let file = |name: &str| format!("{FILES}/{name}");
-    let names = [
-        "compose-as-it-came.yaml",
-        "environment-of-the-application",
-        "digests.json",
-    ];
-    // First the current version becomes the kept one, then the staged one the current one.
-    let mut expected: Vec<(String, String)> = names
-        .iter()
-        .map(|name| (file(name), file(&format!("kept-{name}"))))
-        .collect();
-    expected.extend(
-        names
-            .iter()
-            .map(|name| (file(&format!("new-{name}")), file(name))),
-    );
-    let expected: Vec<(&str, &str)> = expected
-        .iter()
-        .map(|(from, to)| (from.as_str(), to.as_str()))
-        .collect();
-    assert_eq!(moved, expected);
-    // No step before the start writes or moves a record of the current or the kept version.
-    for step in &steps[..start] {
-        if let Step::Write { path, .. } | Step::Move { to: path, .. } = step {
-            assert!(
-                names
-                    .iter()
-                    .all(|name| !path.ends_with(&format!("/{name}"))),
-                "{path}"
-            );
-        }
-    }
+        .expect("one application version")
 }
 
 #[test]
-fn k10_6_4_6_keep_1_keeps_the_version_before_this_apply_and_keep_0_keeps_none() {
+fn k10_6_4_6_keep_1_preserves_an_existing_version() {
     let mut world = World::new();
-    let moves = |planned: &Planned| {
-        let moved = |step: &Step| matches!(step, Step::Move { from, to } if from.starts_with(FILES) && to.contains("/files/kept-"));
-        planned.plan.steps.iter().filter(|step| moved(step)).count()
-    };
-    let deletes = |planned: &Planned| {
-        let deleted =
-            |step: &Step| matches!(step, Step::Delete { path } if path.contains("/files/kept-"));
-        planned
-            .plan
-            .steps
-            .iter()
-            .filter(|step| deleted(step))
-            .count()
-    };
-    let kept = plan(&world, true);
-    assert_eq!((moves(&kept), deletes(&kept)), (3, 0));
-    // The kept version is replaced only after the start: a failed start keeps it.
-    let start = kept
-        .plan
-        .steps
-        .iter()
-        .position(|step| matches!(step, Step::Run(_)));
-    let first_move = kept
-        .plan
-        .steps
-        .iter()
-        .position(|step| matches!(step, Step::Move { .. }));
-    assert!(start < first_move);
-    let none = plan(&world, false);
-    let start = none
-        .plan
-        .steps
-        .iter()
-        .position(|step| matches!(step, Step::Run(_)));
-    let first_delete = none
-        .plan
-        .steps
-        .iter()
-        .position(|step| matches!(step, Step::Delete { .. }));
-    assert!(start < first_delete);
-    assert_eq!((moves(&none), deletes(&none)), (0, 3));
-    // The first install has no version to keep.
+    assert!(version(&plan(&world, true)).keep_previous);
+    assert!(!version(&plan(&world, false)).keep_previous);
     world.records.applications.clear();
     world.inventory.containers.remove(0);
-    let first = plan(&world, true);
-    assert_eq!((moves(&first), deletes(&first)), (0, 3));
+    assert!(!version(&plan(&world, true)).keep_previous);
 }
 
 #[test]
@@ -279,7 +183,6 @@ fn k10_6_4_6_the_plan_checks_the_project_again_after_the_pulls() {
         Some(Refusal::NameTaken)
     );
     world.inventory.containers[0].folder = Some(FILES.to_owned());
-    // `busy` means a different item runs; the item itself does not count.
     world.busy = true;
     assert_eq!(
         planned(&prepared, &digests(), &world.facts()).err(),

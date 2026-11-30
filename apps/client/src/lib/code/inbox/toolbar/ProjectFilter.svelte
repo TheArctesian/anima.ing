@@ -45,7 +45,6 @@
     if (event.key === 'ArrowDown') at = at >= last ? 0 : at + 1;
     else if (event.key === 'ArrowUp') at = at <= 0 ? last : at - 1;
     else if (event.key === 'Enter') choose(at, event.shiftKey, true);
-    // Tab and Escape close it and give focus back to the trigger, so it never stays open behind the focus (09 finding 18).
     else if (event.key === 'Escape' || event.key === 'Tab') close(true);
     else return;
     event.preventDefault();
@@ -145,6 +144,7 @@
       {/each}
     </ul>
     {#if shown.length === 0}<p class="none">No matching projects.</p>{/if}
+
   </div>
 {/if}
 
@@ -186,6 +186,8 @@
   .pair :global(.code-icon + .code-icon) {
     margin-inline-start: calc(var(--space-1) * -1.5);
   }
+
+
 
   .panel {
     position: fixed;

@@ -1,5 +1,6 @@
 /** The threads that the runner drives beside the threads read from session files: one list, one row each (THR-056). Pure. */
 
+import type { Listing } from '../listing/listing';
 import type { Tail, ThreadRow } from '../thread';
 import type { RunState } from './run';
 import type { LiveThread } from './timeline';
@@ -29,11 +30,18 @@ export function liveRow(thread: LiveThread): ThreadRow {
   };
 }
 
-/**
- * The rows of the list: each driven thread, then each session file that is not one of them. The session of a driven
- * thread is also a file of its program (Claude Code takes the ID of the thread as its session), so that file is left out.
- */
+/** Driven threads first; a driven thread's own session file is left out, as Claude Code takes the thread's ID as its session. */
 export function mergedRows(files: readonly ThreadRow[], live: readonly LiveThread[]): readonly ThreadRow[] {
   const driven = new Set(live.flatMap((thread) => [thread.row.id, ...(thread.row.session === null ? [] : [thread.row.session])]));
   return [...live.map(liveRow), ...files.filter((row) => !driven.has(row.id))];
+}
+
+/** The runner's threads and the session IDs it recorded when it started them. */
+export function startedThreadIds(listings: Iterable<Listing>, threads: Iterable<LiveThread>): ReadonlySet<string> {
+  const ids = new Set([...listings].filter((listing) => listing.startedByAnima).map((listing) => listing.thread));
+  for (const { row } of threads) {
+    ids.add(row.id);
+    if (row.session !== null) ids.add(row.session);
+  }
+  return ids;
 }

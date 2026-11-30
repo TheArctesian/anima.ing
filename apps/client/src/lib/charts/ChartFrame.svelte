@@ -10,27 +10,30 @@
     /** The text of a value label; without it the labels keep their place but show nothing (a skeleton's open axis). */
     format?: (value: number) => string;
     threshold?: number;
-    /** Whether `span` is in milliseconds and gets time labels. */
     timeAxis: boolean;
-    /** Shown when there is more than one series, so colour is never the only cue. */
+    quiet?: boolean;
     legend: readonly { readonly label: string; readonly colour: SeriesColour }[];
-    /** The text alternative; the plot is then an image with this label. Without it the whole frame is hidden (a skeleton). */
     label?: string;
-    /** Drawn over the grid, in a box of the plot's size. */
     children?: Snippet;
   }
 
-  const { span, scale, format, threshold, timeAxis, legend, label, children }: Props = $props();
-  const values = $derived(valueTicks(scale));
+  const { span, scale, format, threshold, timeAxis, quiet = false, legend, label, children }: Props = $props();
+  const values = $derived.by(() => {
+    const ticks = valueTicks(scale);
+    if (!quiet) return ticks;
+    const spaced = ticks.filter((_tick, index) => index % 2 === 0);
+    if (format === undefined) return spaced;
+    return [...new Map(spaced.map((tick) => [format(tick.value), tick])).values()];
+  });
   const thresholdAt = $derived(thresholdY(scale, threshold));
   // The zone is read here, at the edge; the tick rule takes it as a parameter.
   const localOffset = (at: number) => -new Date(at).getTimezoneOffset() * 60_000;
-  const times = $derived(timeAxis ? timeTicks(span, localOffset) : []);
+  const times = $derived(timeAxis ? timeTicks(span, localOffset, quiet ? 4 : undefined) : []);
   const percentOf = (part: number, whole: number) => `${String((part / whole) * 100)}%`;
 </script>
 
-<!-- The box, grid, axes and legend; only `children` differs between a chart and its skeleton (MOT-007). -->
-<div class="frame" aria-hidden={label === undefined ? 'true' : undefined}>
+<!-- Only `children` differs between a chart and its skeleton (MOT-007). -->
+<div class="frame" class:quiet aria-hidden={label === undefined ? 'true' : undefined}>
   <div class="values" aria-hidden="true">
     {#each values as tick (tick.value)}
       <span style:inset-block-start={percentOf(tick.y, PLOT.height)}>{format?.(tick.value) ?? ''}</span>
@@ -71,11 +74,10 @@
 </div>
 
 <style>
-  /* Every size comes from tokens and none from the data: the chart and its skeleton are one box (MOT-007). */
   .frame {
     display: grid;
     /* The value column fits the longest axis label, "1023.9 KiB/s", in the axis font. */
-    grid-template-columns: calc(var(--space-16) + var(--space-6)) minmax(0, 1fr);
+    grid-template-columns: var(--chart-value-gutter, calc(var(--space-16) + var(--space-6))) minmax(0, 1fr);
     column-gap: var(--space-2);
     row-gap: var(--space-1);
     padding-block-start: var(--space-2);
@@ -100,7 +102,7 @@
   .plot {
     position: relative;
     grid-column: 2;
-    block-size: calc(var(--space-16) * 2);
+    block-size: var(--chart-plot-height, calc(var(--space-16) * 2));
     overflow: hidden;
   }
 
@@ -122,6 +124,15 @@
 
   .threshold {
     stroke: var(--chart-threshold);
+  }
+
+  .quiet .grid {
+    opacity: var(--opacity-disabled);
+  }
+
+  .quiet .threshold {
+    opacity: var(--opacity-disabled);
+    stroke-dasharray: var(--space-1) var(--space-1);
   }
 
   .times {

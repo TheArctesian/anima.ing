@@ -1,4 +1,5 @@
-//! The call `send`: a prompt to a thread, with the files that the person attached for it (TH111).
+//! The call `send`: a prompt to a thread, with the files that the person attached for it (TH111)
+//! and the skills that the person chose for it (TH117).
 
 use agent_threads::control::{Action, Outcome, Queued, Refusal};
 use agent_threads::drive::Prompt;
@@ -17,7 +18,7 @@ const MOST_LINE_BYTES: usize = 24 * 1024 * 1024;
 
 /// Who sends a prompt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Sender {
+pub(in crate::threads::runner) enum Sender {
     /// The person, from a client.
     Person,
     /// A process of an agent: its prompt does not start a stopped queue (TH109), and it cannot
@@ -62,7 +63,7 @@ impl SentPrompt {
 
 impl Runner {
     /// A prompt. The client gets its answer when the holder took the line.
-    pub(super) async fn send(
+    pub(in crate::threads::runner) async fn send(
         &mut self,
         action: Action,
         back: Caller,
@@ -73,14 +74,21 @@ impl Runner {
             thread: id,
             text,
             attachments,
+            skills,
         } = action
         else {
             return Err(Refusal::BadValue);
         };
-        if !person && !attachments.is_empty() {
+        let has_more = !attachments.is_empty() || !skills.is_empty();
+        if !person && has_more {
             return Err(Refusal::FromAnAgent);
         }
-        let prompt = self.prompt_of(id, text, &attachments)?;
+        self.threads
+            .get(&id)
+            .ok_or(Refusal::UnknownThread)?
+            .takes(&skills)?;
+        let mut prompt = self.prompt_of(id, text, &attachments)?;
+        prompt.skills = skills;
         let (lines, counted) = match self.lines_for(id, &prompt, person) {
             Ok(went) => went,
             Err(why) => {
@@ -107,7 +115,7 @@ impl Runner {
                     },
                     counted,
                 });
-                self.waits.insert(command, waits);
+                self.waits.insert(command, self.link.origin(), waits);
                 Ok(())
             }
             // A Codex prompt that waits in the thread for its ID: it is the thread's now.
@@ -128,7 +136,11 @@ impl Runner {
         thread.can_take_a_prompt()?;
         let program = thread.program();
         let attachments = self.attached.take(id, files, program)?;
-        let prompt = Prompt { text, attachments };
+        let prompt = Prompt {
+            text,
+            attachments,
+            skills: Vec::new(),
+        };
         // The text is written twice escaped at worst: in the line, and in the frame to the holder.
         let inline: usize = prompt
             .attachments
@@ -194,7 +206,12 @@ impl Runner {
             return Outcome::Refused { why };
         }
         self.note(Kind::Prompt, Some(id), "sent");
-        let _ = self.apply(id, Thread::sent(shown)).await;
+        let steps = self
+            .threads
+            .get_mut(&id)
+            .map_or_else(Vec::new, |thread| thread.sent_to(shown));
+        let _ = self.apply(id, steps).await;
+        self.save();
         Outcome::Ok
     }
 

@@ -1,13 +1,26 @@
-# Model work: the work types of the model service, the copies and the runtime report
+# K11 — Model work: the work types of the model service, the copies and the runtime report
 
-Status: **Draft, waits for a ruling (R-344) and the security review (SEC-C-012).** Version 0.3,
+Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
+SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.7,
+2026-11-28 (version 0.7 takes R-478, OD-C30 (b): a load of a found copy reads a file again only when its
+size, device, inode or modification time is not that of the record; Section 2.3). Version 0.6,
+2026-11-23 (version 0.6 takes R-443 and R-444, OD-C28 (b), PULL-012, task L1-22: the
+models that Ollama, LM Studio and the Hugging Face cache keep on the machine are found and used where they are, with
+no copy; the type `copy_adopt`; the check of each such file at each load; the causes `found_unknown`,
+`copy_changed` and `copy_missing`; Sections 1, 2, 2.3, 3, 5, 8, 10.1, 10.2, 11 and 13). Version 0.5,
+2026-11-23 (version 0.5 takes R-347, R-479 and R-480: the root-owned model launcher of task
+L1-6c, the cause `runtime_not_signed`, the details `launcher_missing` and `launcher_outdated`, Sections 5 and 9;
+the launcher waits for its own security review before a merge). Version 0.4,
+2026-11-23 (version 0.4 takes R-387: a relative symbolic link to a regular file of the same archive
+is unpacked as a copy of that file, Section 6). Version 0.3,
 2026-11-20 (version 0.3 takes the answers of the operator to OD-C22 to OD-C25: R-346,
 R-339, R-342, R-326; each stricter form is a setting at the machine,
 Section 10.1. Version 0.1, 2026-11-20, was the text of the first security read; version 0.2 has the corrections of
 its 14 plain findings, and the safe default of its 4 findings that wait for the operator, marked "until the
 operator decides"; [security-findings.md](../../docs/security-findings.md), the section of the model work).
-This contract has no K number: no ruling gave one. Task L1-3 of [compute-plan.md](../../docs/plans/compute-plan.md) Section 12.4. No code may be built
-from this text before the ruling (CON-001, AGT-004). Change it only through a programme ruling.
+R-344 gives this contract the number K11. The security review SEC-C-012 (a separate reviewer, 2026-11-22) tightened the text inside what R-344 permits (the operator's relayed direction: no new ruling); its findings are SF-357 to SF-365. R-379 (operator, 2026-11-22) sets no network block on a model server by default (Sections 4 and 9; SF-300 accepted). Task L1-3 of [compute-plan.md](../../docs/plans/compute-plan.md) Section 12.4. Code may be built from this text
+(R-344; CON-001, AGT-004). Change it only through a programme ruling.
 
 Requirements: CAG-002 to CAG-006, CAG-008, CAG-009, PULL-004 to PULL-011, RTC-002 to RTC-006, SEC-C-001,
 SEC-C-003, SEC-C-007 to SEC-C-010 of the compute plan; USE-004 to USE-009 of [jobs.md](../../docs/proposals/jobs.md);
@@ -25,16 +38,15 @@ This file holds no secret, no token, no key and no example value of a secret.
   the pattern of `agent_install` (R-153) would need without K10. It adds the model work types to the fixed list of
   K10, with a new kind `model`. K10 Section 13, point W1-P5, says: "Each is one more type of the fixed list, added
   with a ruling." R-344 is that ruling.
-- **Changes to K10 that wait for R-344.** The text of this contract is the change. K10 itself is not
-  edited before the ruling. The changes are: the list of work types of K10 Section 1 and Section 6 gets the ten
-  types of Section 2 below; the kind `model` (Section 1 below); the purpose `hf_token` of K10 Section 8
+- **Changes to K10 that R-344 permits.** The text of this contract is the change. The changes are: the list of work types of K10 Section 1 and Section 6 gets the eleven
+  types of Section 2 below (`copy_adopt` by R-444); the kind `model` (Section 1 below); the purpose `hf_token` of K10 Section 8
   (Section 7 below); the causes of refusal of Section 5 below; the order of the claim (Section 3 below).
-- **Changes to K8 that wait for R-344.** The optional member `runtimes` of the `Batch` of K8 Section 4
+- **Changes to K8 that R-344 permits.** The optional member `runtimes` of the `Batch` of K8 Section 4
   (Section 8 below). It is an optional member, so it needs no `/daemon/v2/` (K8 Section 1).
-- **A change of the design specification that waits for R-344.** MET-020 says that the daemon connects
+- **A change of the design specification that R-344 permits.** MET-020 says that the daemon connects
   only to the hub and sends no request to a TCP port of its own computer. A pull (PULL-004), a runtime install
-  (CAG-008) and a measure or a validation (PULL-011) need more. Section 4 gives the rule; open point MW-P1 asks
-  the operator for the text.
+  (CAG-008) and a measure or a validation (PULL-011) need more. Section 4 gives the rule; MET-020 has the
+  exception in its text (R-344).
 - **What this contract does not hold.** The model request and its address (task L1-10, `model-request.md`); the
   wait policy, the pin and the readiness of a request (task L1-15); the device policy itself (task L1-5); the
   library and the choice of a variant (tasks L1-4 and L1-7); the model key (task L1-9).
@@ -48,7 +60,9 @@ This file holds no secret, no token, no key and no example value of a secret.
 | Runtime | A model server program of a fixed list in the daemon: `llama_server`, `mlx_lm`, `vllm`. The list grows only with a new version of this contract. |
 | Server | One running process of a runtime, with its own loopback port. A node can have more than one (RTC-002). |
 | Variant | A set of model files in one format and one quantisation (LIBM-002). |
-| Copy | The files of one variant on one node, in the model cache. |
+| Copy | The files of one variant on one node, in the model cache; or a found copy. |
+| Found model | A model file, or the set of files of one model, that a different program keeps on the node: Ollama, LM Studio, the Hugging Face cache, or a folder that the owner of the machine names (Section 10.2). Anima did not write it and does not own it. |
+| Found copy | A copy whose files are those of a found model, used where they are, with no second file (`copy_adopt`, Section 2.3; OD-C28 (b)). |
 | Owned flag | A flag of a runtime that only the daemon sets (SEC-C-007). |
 
 ## 2. The work types (CAG-003)
@@ -67,7 +81,8 @@ a command, an argument, a flag or an environment variable.
 | `model_report` | `{}` | Sends the full model state of the node as the result: runtimes and versions, copies and their states, servers (Section 8). Changes nothing. |
 | `runtime_install` | `{ "runtime": "llama_server", "version": "b8100", "backend": "metal" }` | Installs that runtime from its release source in the daemon configuration (Section 6). |
 | `model_pull` | `{ "copy": "<uuid>", "variant": "<uuid>", "source": { "organisation": "unsloth", "repository": "Qwen3-8B-GGUF", "revision": "<40 hexadecimal characters>" }, "format": "gguf", "files": [ { "name": "Qwen3-8B-Q4_K_M.gguf", "sizeBytes": 5027783488, "sha256": "<64 hexadecimal characters>" } ], "gated": false }` | Downloads the files to the model cache and verifies them (Section 7). |
-| `copy_delete` | `{ "copy": "<uuid>" }` | Unloads the copy if a server has it, then deletes its folder in the model cache (PULL-009). |
+| `copy_delete` | `{ "copy": "<uuid>" }` | Unloads the copy if a server has it, then deletes its folder in the model cache (PULL-009). For a found copy it deletes only the record of Section 2.3; it never writes, moves or deletes a file of the found model. |
+| `copy_adopt` | `{ "copy": "<uuid>", "found": "<64 hexadecimal characters>" }` | Makes the found model with that key a found copy: reads each of its files, records the size and the SHA-256 of each, and uses the files where they are (Section 2.3; PULL-012). |
 | `server_start` | `{ "server": "<uuid>", "runtime": "llama_server", "version": "b8100", "backend": "metal", "settings": { … } }` | Starts one server of an installed runtime on loopback and checks the listener (Section 9). |
 | `server_stop` | `{ "server": "<uuid>" }` | Stops the server: it asks it to end, waits at most 10 seconds, then ends the process. |
 | `model_load` | `{ "server": "<uuid>", "copy": "<uuid>", "settings": { … } }` | Loads a copy on a server. For a runtime that cannot unload (vLLM), the daemon stops and starts the process with the new copy (RTC-004). llama-server runs in router mode and loads with no restart (RTC-005). |
@@ -79,10 +94,22 @@ a command, an argument, a flag or an environment variable.
   `llama_server`, `b` and digits). `backend` is `metal`, `cuda`, `rocm`, `vulkan` or `cpu`.
 - `source.organisation` and `source.repository` have only the characters that Hugging Face permits for a name:
   letters, digits, `-`, `_` and `.`, at most 96 characters, not `.` or `..`. `revision` is a commit of the
-  repository, never a branch name: a branch can change after the hub read its file list.
-- `files[].name` is a path inside the repository: segments of the characters above and `/`, no segment `.` or
-  `..`, no leading `/`, at most 256 characters, at most 64 files. `sizeBytes` is above 0. The daemon makes each
+  repository, never a branch name: a branch can change after the hub read its file list. It is exactly 40
+  lower-case hexadecimal characters (`0-9`, `a-f`); each other value is refused (`member_unknown`)
+  (SEC-C-012, SF-359).
+- `files[].name` is a flat file name at the root of the repository, or one sub-folder and a flat file name
+  joined by one `/` (R-408: the GGUF repositories of Unsloth and others keep one folder for each
+  quantisation). The name has exactly 0 or 1 `/`. Each part has 1 or more characters, is neither `.` nor `..`,
+  and is a flat name: only the characters above, no `/`, no `..`, no `%`, no control character, no character
+  outside ASCII (SF-362), and no name that Windows reserves (Section 2.2); the file part is permitted by the
+  list of Section 2.2 for the format; at most 256 characters in all (both parts and the `/`), at most 64 files
+  (SF-380). The daemon flattens each file on write into
+  `copies/<copy>/` under its file part. Two names whose flattened names are equal when they are in lower case are
+  refused, never overwritten (as in the unpack of Section 6) (SEC-C-012, SF-359). `sizeBytes` is above 0. The daemon makes each
   address from a fixed pattern (Section 7).
+- `found` is the key of a found model, as the daemon gave it in `found` of `model_report` (Section 8): exactly
+  64 lower-case hexadecimal characters; each other value is refused (`member_unknown`). It is not a path, and the
+  daemon never reads a path from it: it finds the model again with its own walk of the folders of Section 10.2.
 - `probe` is a word of a fixed list in the daemon. Today: `text_short` (one fixed prompt, a fixed answer check)
   and `vision_short` (one fixed image in the daemon program). The hub sends no prompt.
 
@@ -111,7 +138,9 @@ The values that the daemon sets:
 - Host: `127.0.0.1` only (RTC-006, SEC-C-001). Never `0.0.0.0`, `::` or a name.
 - Port: a free port that the daemon selects from the range in its configuration, default 41000 to 41999.
 - API key: a random key of 32 bytes that the daemon makes for each start, gives to the process in its
-  environment (never on its command line), and holds in memory only. It is not the model key of L1-9.
+  environment (never on its command line), and holds in memory only. It is not the model key of L1-9. The key protects a server only against other users of
+  the machine and against browser pages; a process of the same user can read the environment of the runtime, so
+  the key is no limit against such a process (SEC-C-012, SF-365).
 - Parallel slots: from the memory share of the device policy and the fit estimate of the copy, by a pure function
   in `daemon-core`.
 - Remote code: off. For vLLM the daemon passes no `--trust-remote-code` and sets the refusal of remote code in
@@ -141,16 +170,80 @@ daemon, and the daemon refuses each other file of `files` (`file_type`) before i
 | `gguf` | `*.gguf` |
 | `safetensors`, `mlx` | `*.safetensors`, `*.safetensors.index.json`, `config.json`, `generation_config.json`, `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, `*.model` (a SentencePiece file), `chat_template.jinja`, `preprocessor_config.json` |
 
-- Each `.bin`, `.pt`, `.pth`, `.pkl`, `.py`, `.npz`, `.ckpt` and `.h5` file is refused (`file_type`), also when
-  its name is in a sub-folder.
+- Each `.bin`, `.pt`, `.pth`, `.pkl`, `.py`, `.npz`, `.ckpt` and `.h5` file is refused (`file_type`). A name in more than
+  one sub-folder is refused (Section 2, R-408).
+- A name that Windows reserves is refused in either part (`file_type`): `CON`, `PRN`, `AUX`, `NUL`, `COM1` to
+  `COM9` and `LPT1` to `LPT9`, in any case, with or without an extension (`nul.gguf`, `Com1.json`); a part that
+  ends in a dot or a space; a part with `:` (SF-382).
 - Before a load, the daemon reads `config.json` and `tokenizer_config.json` of the copy with a JSON parser. It
   refuses the copy (`remote_code`) when one of them has the member `auto_map` or `custom_pipelines`, or names a
-  class that is not in the list of the runtime.
+  class that is not in the list of the runtime. A file refused for another reason, such as a chat template over
+  64 KiB, a JSON file that does not parse or is not an object, or a file over its size cap, is `file_rejected`
+  (R-407).
 - A chat template comes only from `tokenizer_config.json`, `chat_template.jinja` or the GGUF metadata of the
   copy, and is at most 64 KiB. The daemon gives no template of the hub and no template file from outside the
   copy. The runtime renders it in its own sandboxed Jinja form; a runtime version that renders a template with
   no such sandbox is not in the list of release sources. The runtime and its parsers still read files that the
   hub chose, so the isolation of Section 9 is the limit for a fault of a parser.
+
+### 2.3 A file that Anima does not own: the found copy (PULL-012, R-444)
+
+The operator decided that a model that is already on the machine is used where it is, as Unsloth Studio does
+(OD-C28 (b)). The checks of Section 7 hold for a file that the daemon wrote; they do not hold for such a file,
+because a different program, and each user who can write its folder, can change or delete it. Thus:
+
+- **Formats.** A found model is GGUF only in this version: one `.gguf` file, or the parts of one split GGUF
+  (`<name>-00001-of-0000N.gguf` to `-0000N-of-0000N`), and at most one projector file: the layer of Ollama
+  (`application/vnd.ollama.image.projector`, also GGUF), or the file `mmproj*.gguf` of the same folder when that
+  folder has exactly one. A projector file is never a found model alone; the one projector of a folder is the last
+  file of each model of that folder. A found model of safetensors is listed with
+  `usable` false and cannot be adopted (open point MW-P10). The file names follow Section 2.2 (`*.gguf`) and
+  the length and character rules of Section 2, applied to the name of each file as the daemon reads it.
+- **The key.** The daemon gives each found model a key: the SHA-256, in lower-case hexadecimal, of the tool word,
+  a zero byte, and the location of the model in that folder (the host, namespace, model and tag of the Ollama
+  manifest; the repository folder, the commit and the first file of the Hugging Face cache, since one commit can
+  hold several quantisations; or the path of the first file below the folder). The key is stable while
+  the model stays where it is. The hub only stores it and sends it back.
+- **`copy_adopt`.** In `preparing` the daemon walks the folders of Section 10.2 again and finds the model with
+  the key (else `found_unknown`). It checks the layout of each file (below), reads each file from byte 0, and
+  computes its size and SHA-256. Where the program names a file by its SHA-256 (a blob of Ollama,
+  `sha256-<hex>`, and a blob of the Hugging Face cache whose name has 64 hexadecimal characters), a different
+  value is refused (`checksum`). It writes the record of the copy to `<model-state>/found/<copy>.json` (mode
+  0600, with `openat` and `O_EXCL`; Section 10): the tool word, the key, the absolute folder of Section 10.2 (a
+  load refuses it, `copy_missing`, when the walk no longer reads that folder), and for each file its location, its size,
+  its SHA-256, its device and inode numbers and its modification time with its nanoseconds. The result is that of a pull
+  (`copyState` `downloaded`, `bytes`, `files`), with `origin` `found`. The copy is `downloaded`, not
+  `validated`: only `model_measure` validates it (PULL-011).
+- **The check at each load.** Before each `model_load` and each `model_measure` of a found copy, the daemon
+  opens each file of the record as the layout rules below say, and requires a regular file. When the size, the
+  device and inode numbers and the modification time (with its nanoseconds) of the open file are those of the
+  record, the daemon does not read the file again (R-478, OD-C30). Else it requires that the size and the SHA-256,
+  read again from byte 0, are those of the record; the record does not change, so the next load reads the file
+  again. A file that is not there, or that is not a regular file, is `copy_missing`; a different size or SHA-256 is
+  `copy_changed`. A program of the user who owns the file can write it and set its time back; the load does not
+  find that change, and the operator accepted it (R-478): that program can already change each file of the user. Each ends the item `failed` and sets
+  the copy `failed` with that cause (Section 11). The daemon then gives the runtime the open descriptor that it
+  checked (on Linux `/proc/self/fd/<n>` of the launcher, on macOS `/dev/fd/<n>`), never the path, so a rename or
+  a replacement of the file after the check does not change what the runtime reads. A write into the same file
+  after the check can still reach the runtime: that file belongs to a user of the machine, as the files of
+  `partial/` do (Section 7, R-346), and the operator accepted it (R-444; Section 13).
+- **The layout rules.** The daemon opens each folder and file of Section 10.2 relative to an open handle, with
+  `O_NOFOLLOW`, `O_NONBLOCK` and no write access. It follows a symbolic link only in the Hugging Face cache, and
+  only a link of `snapshots/<commit>/` whose text is `../../blobs/<name>` with a flat name, read with
+  `readlinkat` and opened relative to the `blobs` folder of the same repository folder. When that blob is itself a
+  link, it follows it only when its text is `../../blobs/<xx>/<name>`, with a name of 64 lower-case hexadecimal
+  characters that starts with `<xx>`, and opens it relative to the folder of Section 10.2: the shared store
+  `blobs/<xx>/` of the cache, where the downloader of Unsloth Studio keeps each large file once (R-443). It follows
+  no other link. Each file and folder it uses must belong to the user of the daemon, to root, or to the owner of the
+  folder of Section 10.2 it is in, and no other user may write it. Its group may write it only when that group is
+  the private group of the user of the daemon, by the rule that `anima-daemon install` uses: the primary group of
+  that user in `/etc/passwd`, with the name of the user, no other user and no other member in `/etc/group`, and each
+  line of both files readable. A home folder
+  made with the umask 002 of Ubuntu and Pop!_OS is such a case (R-482). Else it is not listed. A walk reads at most
+  6 levels, 4096 entries in one folder and 256 found models.
+- **Never written.** The daemon never writes, renames, deletes, locks or changes the mode of a file or folder of
+  Section 10.2, also not at `copy_delete`, at a `failed` state or at the end of a found model. It runs no file of
+  such a folder: it gives a GGUF file to a runtime as data, as for a pulled copy.
 
 ## 3. How the daemon asks and reports (CAG-002, CAG-003)
 
@@ -158,23 +251,28 @@ daemon, and the daemon refuses each other file of `files` (`file_type`) before i
   and `/work/v1/secret`, with the daemon token of K8 Section 2. The daemon asks; the hub never opens a
   connection to a machine. The daemon listens on no port for work (MET-020, USE-005). The model servers listen on
   loopback for model requests; that is the model address of task L1-10, not a route for work.
-- A daemon token alone permits no model work (CAG-002). The hub gives a model item only to a device that takes
-  work (CMP-002, USE-004) and whose device policy permits it now (CAP-010 to CAP-012). The machine checks the
-  switch and the policy again before each item (K10 Section 3: `switch_off`, `policy`). `server_stop`,
-  `model_unload`, `model_drain`, `copy_delete` and `model_report` are never refused for `policy` or `switch_off`:
-  they only reduce the work of the machine.
-- **Who may ask (R-326).** The hub makes each of the ten types for an API key or an AI agent,
+- A daemon token alone permits no model work (CAG-002). The hub gives ordinary model work only when the local
+  work switch is on and the device policy permits it (CAP-010 to CAP-012). The daemon checks the switch and
+  policy again before each item. `model_drain`, `server_stop`, `model_unload`, `copy_delete` and
+  `model_report` are exempt from the `switch_off` and `policy` refusals. With local work off, the hub can
+  hand out those five only on a mixed thread/model claim with `threads:on` which advertises `model` in
+  `kinds` and the item's type in `types` (OD-C29, R-474). This can delete a model copy. Returning 204 when all
+  three local switches are off and applying the hub's manual or cooldown WORK_OFF block remain K10 rules.
+  The exceptions preserve actor, target, authentication, and lease checks.
+- **Who may ask (R-326).** The hub makes each of the eleven types for an API key or an AI agent,
   with the MCP state of its tool, as R-153 does for `agent_install`. Each model item has the member `actor`:
   `User`, `Agent` or `Hub` (LOG-012). The setting `agentTypes` at the machine (Section 10.1) lists the types
-  that the machine takes from an item whose `actor` is `Agent`; by default it has the ten types. The daemon
+  that the machine takes from an item whose `actor` is `Agent`; by default it has the eleven types. The daemon
   refuses another (`actor_not_permitted`). The hub writes `actor`, so the setting limits an honest hub only.
-- The `Claim` gets `model` in `kinds` and the ten types in `types` when the daemon has the model function. The
-  model function is on when the switch is on; there is no second switch (OD-C8).
+- The `Claim` gets `model` in `kinds` and the eleven types in `types` when the daemon has the model function. There is no second
+  model switch (OD-C8). With work off, a mixed thread/model claim may advertise the five exceptions above.
 - Model items do not use the job slot of K10 (`free.slots` counts jobs). The hub counts its own leases: one
-  machine has at most one model item that changes the machine (`runtime_install`, `model_pull`, `copy_delete`,
-  `server_start`, `server_stop`, `model_load`, `model_unload`) and one `model_measure` at a time. A `model_report`
-  and a `model_drain` are not counted. One claim gets at most one item. The order: `model_drain`, `server_stop`,
-  `model_unload`, then each other model item the oldest first, then a job.
+  machine has at most one model item that changes the machine (`runtime_install`, `model_pull`, `copy_adopt`,
+  `copy_delete`, `server_start`, `server_stop`, `model_load`, `model_unload`) and one `model_measure` at a time. A `model_report`
+  and a `model_drain` are not counted. One claim gets at most one item. K10 Section 6.5 orders a mixed claim (OD-C29, R-474).
+  Container stops and other container items keep their existing priority, followed by `model_drain`,
+  `server_stop`, `model_unload`, other eligible model work oldest first, then the oldest eligible build,
+  runner job or thread launch.
 - A model item has the states, the reports, the lease, the stop and the refusals of K10 Section 7 and Section 11.
   `preparing` is the check of the item and of the disk; `running` is the step; `finishing` is the clean-up of
   partial files. A `model_pull` holds its lease by its reports, each 15 seconds.
@@ -185,6 +283,10 @@ daemon, and the daemon refuses each other file of `files` (`file_type`) before i
 { "outcome": "succeeded", "cause": null, "seconds": 412,
   "model": { "copy": "<uuid>", "copyState": "downloaded", "bytes": 5027783488, "files": 1 } }
 ```
+
+- The result of `copy_adopt` also has `"origin": "found"` in `model` and, for each file, its size and its SHA-256
+  in the order of the record (`"fileHashes": [ { "sizeBytes": 5027783488, "sha256": "<64 hexadecimal characters>" } ]`),
+  so that the hub knows the copy as the daemon checked it. It holds no file name and no path.
 
 - The log of a model item holds only the lines of the daemon: the step, the sizes, the codes. It never holds the
   output of a runtime, a prompt, an answer or an image (SEC-C-010, LOG-007), and never a token (Section 7).
@@ -200,7 +302,7 @@ daemon, and the daemon refuses each other file of `files` (`file_type`) before i
 | Hugging Face | The fetch process (below) | HTTPS only, to `huggingface.co` and the file hosts that the daemon holds in a fixed list. It follows a redirect only to a host of that list. |
 | Release source of a runtime | The fetch process | HTTPS only, to the address of the daemon configuration (Section 6). Redirects only to a host of the fixed list for that runtime. |
 | A model server | The probe process (below) | `http://127.0.0.1:<port>` of a server that the daemon started, for `model_measure` and the check of a start only. Before each request it confirms that the listener of that port belongs to the process tree of that server (Section 9). |
-| Each other address | A runtime | None. A runtime makes no outgoing connection: its environment (Section 2.1) turns off each fetch of Hugging Face and each report of use, it gets no media address, and the isolation of Section 9 refuses the network outside loopback where the system can do it. |
+| Each other address | A runtime | No block by default (R-379; SF-300 accepted). The daemon does not stop an outgoing connection of a runtime. What it does: the server listens on loopback only (Section 2.1; a LAN switch of the operator is not in this version); the environment of Section 2.1 is cleaned, holds no token, and sets the offline and no-telemetry variables, which a runtime can ignore; only GGUF and safetensors files load, with the `remote_code` refusal (Section 2.2); media only as a `data:` URL. The isolation of Section 9 (`sandbox`, off by default) refuses the network outside loopback where the system can do it. |
 
 Rules of the fetch process (both sources):
 
@@ -209,19 +311,22 @@ Rules of the fetch process (both sources):
 - No proxy. No `http`. No redirect to `http`, to an address written as an IP address, or to a host outside the
   list. At most 5 redirects.
 - The hosts of Hugging Face are a fixed list in the daemon program: `huggingface.co`, `cdn-lfs.hf.co`,
-  `cdn-lfs-us-1.hf.co`, `cas-bridge.xethub.hf.co`. A change of that set comes with a release of the daemon.
+  `cdn-lfs-us-1.hf.co`, `cas-bridge.xethub.hf.co`, `us.aws.cdn.hf.co`. A change of that set comes with a release of
+  the daemon. (`us.aws.cdn.hf.co`: on 2026-11-23 a `/resolve/` request of each repository that was tried from `pop-os`
+  went there, to `xet-bridge-us/`; the hosts of the other regions are not known yet.)
 - It reads at most `sizeBytes` of a file, and at most the `sizeBytes` of a release source entry (Section 6).
 
 The fetch process and the probe process are child processes of the daemon, made from the same program file with a
 fixed mode. They get no daemon token, no hub origin and no proxy variable. They take their instruction on their
 standard input as JSON from the daemon, and give back fixed codes and numbers. The part of the daemon that speaks
-to the hub makes no other connection. This follows K10 point W1-P1. MET-020 must get this exception in its text
-(open point MW-P1).
+to the hub makes no other connection. This follows K10 point W1-P1. MET-020 has this exception in its text
+(MW-P1, R-344).
 
-**For task L1-6 only (R-336).** The build of task L1-6 downloads a runtime archive in the daemon
-process, with a client of its own that holds no token, no hub origin and no proxy, and verifies the SHA-256 before it
-opens the archive. This is permitted for `runtime_install` of task L1-6 only. The child fetch process of this section
-is built before task L1-7 (task L1-6b of the compute plan), and task L1-7 does not start without it.
+The limit of this separation (SEC-C-012, SF-361): the fetch process and the probe process run as the user
+of the daemon, with each file right of that user. "No daemon token" means that the daemon does not give them the
+token; a fault in such a process can still read the daemon folder, the configuration and the token from disk.
+The separation keeps the token out of their memory and their environment, not out of their reach. (The earlier
+exception of R-336 for task L1-6 is removed: the child fetch process is built, task L1-6b; SF-364.)
 
 ## 5. What the daemon checks, and the causes of a refusal
 
@@ -238,7 +343,8 @@ the causes of K10 Section 5, and these:
 | `source_not_permitted` | The organisation is not in the approved list of the machine (Section 7) |
 | `copy_unknown` | The copy, the server or the variant is not on this node |
 | `copy_not_ready` | `model_load` or `model_measure` names a copy that is not `downloaded` or `validated` |
-| `remote_code` | The copy needs remote code to load (SEC-C-008) |
+| `remote_code` | The copy needs remote code to load: `auto_map`, `custom_pipelines`, or a class that is not on the list of the runtime (SEC-C-008) |
+| `file_rejected` | A file of the copy is refused for a reason that is not remote code: a chat template over 64 KiB, a JSON file that does not parse or is not an object, a file that a content check finds too large (Section 2.2; R-407; a downloaded size that differs from `sizeBytes` is `size`, SF-383). Not retryable with the same copy; the operator and the actor see it |
 | `disk_share` | The copy does not fit in the disk share of the device policy after the removal that the hub permitted (PULL-008) |
 | `memory_share` | The load does not fit in the memory share of the device policy |
 | `file_type` | `files` names a file that the format does not permit (Section 2.2) |
@@ -246,17 +352,26 @@ the causes of K10 Section 5, and these:
 | `runtime_too_old` | The version is lower than the lowest version of that runtime that the daemon program holds |
 | `actor_not_permitted` | `actor` is `Agent` and the setting `agentTypes` does not name the type |
 | `revision_too_new` | The commit of the source is newer than the lowest age that the machine holds (Section 7) |
+| `found_unknown` | `copy_adopt` names a key that the walk of Section 10.2 does not find now, or a found model that is not `usable` (Section 2.3) |
 
-Causes after `preparing`, reported with the state `failed`: `checksum` (a SHA-256 is different), `size` (a file is
-larger than `sizeBytes`), `source_failed` (the source refused or did not answer after the retries), `listener`
+Causes after `preparing`, reported with the state `failed`: `checksum` (a SHA-256 is different), `size` (the downloaded size of a file
+differs from the `sizeBytes` that the order gave; a file over the cap of a content check of Section 2.2 is
+`file_rejected` instead; SF-383), `source_failed` (the source refused or did not answer after the retries), `fetch_failed` (the child fetch
+process of Section 4 itself failed: a stall past its deadline, an end by a signal, an exit with a code that is not 0,
+or a reply that is not one of its fixed words; it carries no detail of the child; retryable; R-406), `listener`
 (Section 9), `isolation_failed` (the daemon cannot make the isolation of Section 9), `limit_memory` (Section 9),
 `load_crash` (the server ended while it loaded a copy), `hash_mismatch` (Section 7), `start_failed` (the server did not become ready in 120 seconds), `probe_failed` (the fixed request got
 no correct answer), `limit_disk`, `program_mismatch` (the SHA-256 of a runtime file), `archive_rejected` (a
 `runtime_install` whose archive breaks a rule of the unpack of Section 6, or has no server program at the path of its
 release source entry; R-328), `containment_failed` (Linux: the tree of the server cannot be contained,
-Section 9; R-331). A `containment_failed` result also has the member `detail`, one of `no_delegation`,
-`no_nsdelegate`, `cgroup_join_failed`, `backstop_failed`, `parent_gone`, `userns_denied`, `exec_failed`. The launcher
-gives each of its steps its own exit code (120 to 124) and writes that code to a failure file in the folder of the
+Section 9; R-331), `runtime_not_signed` (Linux, only where the model launcher of Section 9 is used: the SHA-256 of the
+runtime program is on no valid signed list of runtimes; R-347), `copy_changed` (a file of a found copy has a
+different size or SHA-256 than its record, Section 2.3), `copy_missing` (a file of a found copy is not there or is
+not a regular file, Section 2.3). A `containment_failed` result also has the member `detail`, one of `no_delegation`,
+`no_nsdelegate`, `cgroup_join_failed`, `backstop_failed`, `parent_gone`, `userns_denied`, `exec_failed`,
+`launcher_missing` (the model launcher is used and it, or its profile, is not installed), `launcher_outdated` (the
+model launcher gives a different protocol number). The launcher
+gives each of its steps its own exit code (120 to 124; 125 for `runtime_not_signed`) and writes that code to a failure file in the folder of the
 server before it exits; the daemon takes an exit code as the launcher's only when that file holds it.
 
 ## 6. The install of a runtime (CAG-008)
@@ -266,17 +381,29 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
   writes it at the machine. The hub cannot write it. A daemon release has a default file of entries that the
   release signs (K8 Section 8); a value of the operator replaces a default entry.
 - Each entry also has `sizeBytes`, the largest size of the archive. The fetch process reads no more.
+- An entry with no SHA-256 is refused (`runtime_not_configured`), in the default file and in the value of the
+  operator. The pinned SHA-256 is the control of the archive; the list of hosts of a release source (for
+  GitHub, a broad list) is not (SEC-C-012, SF-363).
 - The archive is a `.tar.gz` (or `.tgz`) or a `.zip`, by the end of the path of its address; another form is
   `runtime_not_configured` (R-329). Each rule of the unpack below applies to both forms in the same way;
-  a `.zip` entry that is a symbolic link, or that is encrypted, is refused, and the declared size of an entry
-  counts in the limit before a byte is read. A break of a rule fails the item with `archive_rejected`.
+  a `.zip` entry that is encrypted is refused, a `.zip` entry is a symbolic link when its Unix type bits say so
+  (its bytes are the target, at most 4096 bytes), and the declared size of an entry counts in the limit before a
+  byte is read. A break of a rule fails the item with `archive_rejected`.
 - The daemon downloads the archive with the fetch process and verifies the SHA-256 before it opens the archive.
   It unpacks it into a new temporary folder, then renames that folder to `runtimes/<runtime>/<version>-<backend>/`
-  of its runtime folder (Section 10). It accepts only regular files and folders: it refuses an entry that is a
-  symbolic link, a hard link, a device, a FIFO, an absolute path or a path with `..`, and two entries whose names
-  are equal when they are in lower case. It sets the mode of each folder and of each program file to 0755 and of
+  of its runtime folder (Section 10). It accepts only regular files, folders and the symbolic links of the next
+  item: it refuses an entry that is a hard link, a device, a FIFO, an absolute path or a path with `..`, an entry
+  whose name has a character outside ASCII (two names can be equal after Unicode normalisation on APFS; SEC-C-012,
+  SF-362), and two entries whose names are equal when they are in lower case. It sets the mode of each folder and of each program file to 0755 and of
   each other file to 0644; it clears each setuid, setgid and sticky bit. It stops at 8 GiB of unpacked bytes or at
   50,000 entries (`limit_disk`).
+- A symbolic link is accepted only when its target is relative and names, from the folder of the link, a regular
+  file of the same archive, directly or through other such links (at most 8 steps). `..` in a target is accepted
+  only while the path stays in the archive. The daemon writes a copy of that file in the place of the link, with
+  the mode of that file, after the last entry; the folder of the runtime holds no link. The bytes of each copy
+  count in the limit of 8 GiB. A link that is absolute, that leaves the archive, that names a folder or nothing,
+  or that is in a loop is refused (R-387). Reason: each upstream `llama.cpp` release for Linux holds
+  such links (`libllama.so -> libllama.so.1`).
 - The daemon program holds the lowest version of each runtime that it accepts, and a list of versions with a
   published advisory (SEC-C-005). It refuses a lower version (`runtime_too_old`) and a listed version
   (`runtime_advisory`). Only a signed release of the daemon (K8 Section 8) changes the two lists; the
@@ -293,7 +420,11 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
 - **The source.** The daemon downloads each file directly from Hugging Face to its model cache. The files do not
   go through the hub (PULL-004). The address is
   `https://huggingface.co/<organisation>/<repository>/resolve/<revision>/<file>`, made by the fetch process from
-  the parameters; each part is encoded as a path segment.
+  the parameters; each part is encoded as a path segment. For a name in a sub-folder, the folder and the file
+  are each encoded as a path segment, with a literal `/` between them, never `%2F` (SF-381). `revision` and each file name are checked by the
+  rules of Section 2 before the address is made. The daemon writes each file, flattened to its file part, with
+  `openat` relative to the folder of the copy, a folder of mode 0700, with `O_NOFOLLOW` and `O_EXCL`, so a name
+  never leaves that folder and never opens a file that is there (SEC-C-012, SF-359, R-408).
 - **The approved organisations.** The hub holds the approved list (LIBM-003). The machine holds its own list too,
   and refuses a pull from an organisation that is not in it (`source_not_permitted`). By R-342, the default list of the machine (the setting `organisations`, Section 10.1) is `unsloth`,
   `mlx-community` and the publishers that the release of the daemon names; the owner of the machine changes it
@@ -315,6 +446,11 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
   `Range` request. A part is 16 MiB. The SHA-256 state is kept with each complete part, so the daemon does not
   read the file again. When the source answers 200 in place of 206, the daemon starts that file again from 0.
   The partial folder survives a restart of the daemon; the next `model_pull` of the same copy continues it.
+  The files of `partial/` belong to the user of the daemon, and a runtime runs as that user (R-346), so their
+  bytes can change between two parts. Thus, before the move to `copies/`, the daemon reads the whole file again
+  and computes its SHA-256 from byte 0; only that value counts for the check. (A build that holds each partial
+  file open through one descriptor for the whole life of the pull, and never opens it again by name, may skip
+  the second read for a pull with no restart.) (SEC-C-012, SF-357.)
   The bytes of `partial/` count in the disk share and in `cacheBytes`. The daemon deletes a partial copy that no
   pull touched for 7 days, and at `copy_delete` of that copy. It holds at most 4 partial copies; a fifth pull
   is refused (`disk_share`).
@@ -323,6 +459,9 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
   operator which copy to remove. The daemon never removes a copy by itself: only `copy_delete` removes one.
   While the pull runs, the daemon stops it (`limit_disk`) when the free disk drops below the reserve of the
   daemon configuration (default 10 GiB).
+- **A found copy is not pulled.** `copy_adopt` (Section 2.3) makes a copy from files that are already on the
+  machine. This section does not apply to it; the disk share does not count its bytes, because Anima did not
+  write them.
 - **The copy is downloaded, not validated (PULL-011).** A pull that succeeds makes the state `downloaded`. Only
   `model_measure` with a correct answer makes `validated` (Section 11).
 - **The token of a gated repository (PULL-010, SEC-C-003).** When `gated` is true, `secrets` of the item is
@@ -330,9 +469,14 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
   the token from the key vault of E0-6 (K-E5) when the holder asks for it, and not before. The daemon asks for it
   in `preparing`, gives it to the fetch process on its standard input, and to no other process. It writes it to
   no file, no log, no command line and no environment variable. The operator must give a fine-grained token of
-  Hugging Face with read access to gated repositories only; the hub says so where he enters it. The fetch process sends it only in the
-  `Authorization` header of a request to `huggingface.co`, and drops it at a redirect to a different host. The
-  Rust types that hold it implement neither `Debug`, `Display` nor `Clone`, and wipe on drop. The hub writes
+  Hugging Face with read access to gated repositories only; the hub says so where he enters it. The fetch
+  process sends it only when `gated` is true, only in the `Authorization` header, only to the host
+  `huggingface.co`, and only on a `/resolve/` request; it drops it at a redirect to each other host. A test shows
+  that the header is not sent on the redirect from `huggingface.co` to `cas-bridge.xethub.hf.co`; the code strips
+  it itself and does not depend on the default of an HTTP library (SF-303). In the order, `hf_token` is a type of
+  its own: it wipes its bytes on drop, implements neither `Debug`, `Display` nor `Clone`, and is never serialised
+  back into a message or a report. The fetch process is not dumpable: it sets `PR_SET_DUMPABLE` to 0 (Linux) and
+  `RLIMIT_CORE` to 0 before it reads the token (SEC-C-012, SF-360). The hub writes
   each release to the audit log without the value (K10 Section 8). No command, MCP tool or query gives it
   (MCP-004).
 - **The key vault on dev.** The operational keys of K-E5 Section 2 are built on `dev` and wait for the human
@@ -412,6 +556,27 @@ of the batches between.
   and 64 copies.
 - A hub that does not know the member ignores it (K8 Section 1).
 - `model_report` gives the same object as its `result.model`, for the hub to read the whole state at once.
+- Each entry of `copies` has `origin`: `pulled` or `found` (Section 2.3). A found copy does not count in
+  `cacheBytes`.
+- Only `result.model` of `model_report` has the list `found` (PULL-012), never the push batch: the walk of
+  Section 10.2 reads many folders, so the daemon does it only when the hub asks. When the setting `findModels` is
+  `false`, the list is empty.
+
+```json
+"found": [
+  { "found": "<64 hexadecimal characters>", "tool": "ollama", "name": "qwen3:8b", "format": "gguf",
+    "files": 1, "bytes": 5225376047, "usable": true }
+]
+```
+
+- `tool` is `ollama`, `lm_studio`, `huggingface` or `folder` (a folder of `modelFolders`). `name` is the name that
+  the tool shows: the Ollama name and tag (`qwen3:8b`, `hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M`), the organisation and
+  repository of the Hugging Face cache with the file part (`unsloth/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf`), the
+  publisher, repository and file of LM Studio, or the path below the folder of `modelFolders`. It is text from
+  the device: at most 256 bytes of letters, digits, `-`, `_`, `.`, `:`, `/` and `+`; another name is not listed.
+  The hub shows it as text only and never sends it back.
+- At most 256 entries. `bytes` is the sum of the sizes of the files. A found model that is a found copy already
+  is still listed, so that the hub can match the two by `found`.
 
 ## 9. Start, the isolation, the loopback check and the supervision (SEC-C-001, CAG-005)
 
@@ -423,8 +588,12 @@ of the batches between.
   it is installed. The runtime can read its runtime folder and its copies, write only its temporary folder,
   and listen and connect only on loopback. It cannot read the daemon folder (the token and the configuration),
   the home folder of the user or the other folders of the daemon. When the daemon cannot make the isolation, the
-  start fails (`isolation_failed`); there is no start with less isolation. With the setting off, the environment
-  and the flags of Section 2.1 still apply, and the loopback check below is the only control of the network.
+  start fails (`isolation_failed`); there is no start with less isolation. With the setting off (the default),
+  nothing blocks an outgoing connection of a runtime (R-379; SF-300 accepted). What stays required:
+  the listener on loopback only (a LAN switch of the operator is not in this version), the cleaned environment
+  with no token and with the offline and no-telemetry variables, only GGUF and safetensors with the
+  `remote_code` refusal (Section 2.2), and the loopback check below for the listeners. The isolation stays a
+  setting that the owner of the machine can set on.
 
 - **The tree of a server, and what the loopback check binds (R-331).** Without the sandbox, the
   loopback check below constrains an honest runtime only: a runtime that is not honest can make outgoing
@@ -438,8 +607,8 @@ of the batches between.
     the cgroup of the daemon or move a process out of its cgroup. When the namespaces cannot be made, the start
     fails (`containment_failed`), with no fallback. On a system that restricts user namespaces with AppArmor
     (`kernel.apparmor_restrict_unprivileged_userns=1`, the default of Ubuntu 24.04 and later and its family), each
-    start fails with the detail `userns_denied` until the AppArmor profile of task L1-6c is installed
-    (R-327); that is the expected result, not a fault. At each poll the main process, while it runs, must be in the
+    start of the daemon program as the launcher fails with the detail `userns_denied` (R-327). There the
+    daemon uses the model launcher instead (Section 9.1). At each poll the main process, while it runs, must be in the
     cgroup of its server; when it is not, the server ends with `listener`. The loopback check
     reads the sockets of each process of `cgroup.procs` of the cgroup of the server and of each cgroup below it, in
     the network tables of each network namespace that a
@@ -498,6 +667,31 @@ of the batches between.
 - On a stop of the daemon, the daemon stops each server. At its start it starts no server by itself; the hub
   sends `server_start` again from its record. See open point MW-P5.
 
+## 9.1 The model launcher (task L1-6c; R-327, R-347)
+
+- **Where it is used.** On Linux, when AppArmor is on (`/sys/module/apparmor/parameters/enabled` is `Y`) and
+  `/proc/sys/kernel/apparmor_restrict_unprivileged_userns` is `1`. Elsewhere the daemon program is the launcher, as
+  Section 9 says, and nothing of this section applies.
+- **The program.** `/usr/local/libexec/anima/anima-model-launcher`: owner root, mode 0755, in folders that root owns
+  and that no other user can write. The AppArmor profile `anima-model-launcher` attaches to that path and allows
+  `userns`; each program that the launcher runs goes to the profile `anima-model-runtime`, which does not allow it.
+  The launcher takes the path of the signed list and of its signature, then the arguments of `__model-launch`. It
+  does the steps of Section 9 with the same exit codes. Before it makes the namespaces it opens the runtime program
+  (no symbolic link, a regular file only), checks the signature of the list with the updater public key that is
+  built into it, requires an entry of the list with the SHA-256 of the open file, and else exits with 125. It runs the
+  open file, not its path. `--protocol` writes `anima-model-launcher <n>`.
+- **The checks of the daemon at a start.** The launcher path is a regular file of owner root that no group or other
+  user can write, its folders follow the same rule, and the profile is loaded; else `containment_failed` with
+  `launcher_missing`. `--protocol` gives the number of the daemon; else `launcher_outdated`. The program is on the
+  kept list; else `runtime_not_signed`.
+- **The signed list.** `runtime-list.json`: `sequence` (an integer) and `runtimes`, each entry with `runtime`,
+  `version`, `backend`, `os`, `architecture`, `program` and `sha256` (of the program file after the unpack). The
+  signature is a minisign signature of the updater key whose trusted comment names `file:runtime-list.json` and
+  `version:<sequence>`. The daemon downloads the pair from `https://releases.anima.ing/runtimes/` when it starts and
+  each 24 hours, keeps a pair only when the signature holds and the sequence is not lower than the kept one
+  (`<model-state>/runtime-list.json` and `.sig`, mode 0600), and uses the kept pair offline. With no kept pair, each
+  start where the launcher is used fails with `runtime_not_signed`.
+
 ## 10. The folders that model work writes (CAG-009, MET-002)
 
 Model work writes only in these folders, and below them. It changes nothing else on the machine: no system
@@ -522,8 +716,7 @@ setting, no file of a user, no package, no service unit.
   folder (`openat`, `renameat`, `unlinkat`), with `O_NOFOLLOW`. `copy_delete` and each clean-up follow no
   symbolic link.
 - MET-002 gets one more exception, which R-165 decided (OD-C9): "the daemon does the model work of the fixed list
-  of CAG-003, and with it changes only its own folders (CAG-009)". The text of MET-002 changes with
-  R-344.
+  of CAG-003, and with it changes only its own folders (CAG-009)". The text of MET-002 has it (R-344).
 
 ### 10.1 Settings at the machine
 
@@ -537,10 +730,30 @@ stricter value is permitted; the defaults are the answers of the operator.
 | `secondHash` | `false` (R-339) | `true`: Section 7, the hash of Hugging Face |
 | `revisionAgeDays` | `0` (R-339) | Days, for example 7: Section 7 |
 | `organisations` | `unsloth`, `mlx-community`, the publishers of the release (R-342) | A shorter list |
-| `agentTypes` | The ten types (R-326) | A shorter list, for example `model_report`, `server_stop`, `model_unload`, `model_drain` |
+| `agentTypes` | The eleven types (R-326) | A shorter list, for example `model_report`, `server_stop`, `model_unload`, `model_drain` |
+| `findModels` | `true` (R-443) | `false`: no folder of Section 10.2 is read, `found` is empty, and `copy_adopt` is refused (`found_unknown`) |
+| `modelFolders` | Empty | At most 16 absolute folders that the owner of the machine adds (R-444: "the operator can add other folders"); Section 10.2. This is the one setting whose change permits more, and only the owner of the machine makes it |
 
 The daemon reports the values in `model_report`, so the hub can show them. The plain controls (Section 2.2, the
 hash of the hub, Sections 4, 6 and 10) are not settings.
+
+### 10.2 The folders that model work reads and never writes (PULL-012, R-444)
+
+Model work reads these folders, to find the models of Section 2.3, when the setting `findModels` is `true`. It
+never writes in them (Section 2.3). The folders below a home folder are those of the user of the daemon; a
+daemon of the system unit reads only the Ollama folder of the system and `modelFolders`.
+
+| Tool | Folders (each that exists) | What a found model is |
+| --- | --- | --- |
+| `ollama` | `~/.ollama/models/`; on Linux also `/usr/share/ollama/.ollama/models/` (the service of the Ollama installer) | A manifest below `manifests/` (at most 4 levels: host, namespace, model, tag) that names one layer of the type `application/vnd.ollama.image.model`, a file `blobs/sha256-<hex>` |
+| `huggingface` | `~/.cache/huggingface/hub/` (the cache of `huggingface_hub`, which Unsloth Studio and the Hugging Face tools use) | A folder `models--<organisation>--<repository>/snapshots/<commit>/` with GGUF files, each a link to `../../blobs/<name>`, which can link once more to the shared store `blobs/<xx>/<name>` of the cache (Section 2.3) |
+| `lm_studio` | `~/.lmstudio/models/` and `~/.cache/lm-studio/models/` | A GGUF file at `<publisher>/<repository>/<file>` |
+| `folder` | Each folder of `modelFolders` (Section 10.1) | A GGUF file at most 3 levels below the folder |
+
+- The daemon reads no environment variable for these folders (`OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`): a
+  service does not have the environment of a terminal. The owner of the machine names such a folder in
+  `modelFolders`; the human check of task L1-22 measures where each tool keeps its models on `pop-os`.
+- A model that two folders list is two found models, with two keys.
 
 ## 11. The states of a copy (CMP-006, PULL-011)
 
@@ -554,6 +767,10 @@ The daemon keeps the state of each copy in its state folder. The hub keeps the r
                            ▼                               ▼
                          failed ◄──────────────────────── failed
             copy_delete from each state ──► (none)
+
+            copy_adopt (Section 2.3)
+(none) ─────────────────────────────► downloaded
+            a check at a load: copy_changed or copy_missing ──► failed
 ```
 
 - `downloading`: the files are in `partial/`. `downloaded`: each file is verified and the copy was not validated
@@ -561,6 +778,10 @@ The daemon keeps the state of each copy in its state folder. The hub keeps the r
   runtime and this hardware. `failed`: the copy cannot be used; `cause` says why. A `model_pull` of a `failed`
   copy starts it again.
 - A `validated` copy goes back to `downloaded` when the runtime version or the backend that validated it changes.
+- A found copy has the same states. It has no `downloading`: `copy_adopt` makes it `downloaded` when each file is
+  read and recorded. A found copy that is `failed` with `copy_changed` or `copy_missing` is never checked again by
+  itself; a new `copy_adopt` of the same key, with a new copy, records the files as they are now. Its record in
+  `<model-state>/found/` is the state that the daemon keeps.
 - **Hook for task L1-15 (not defined here).** The states `loading`, `loaded` and `active` of a copy on a server,
   and the change between them, are for the contract of loading and readiness (task L1-15, FIT-020 to FIT-026).
   This version reports only `loaded` (the list `servers[].loaded` of Section 8). L1-15 adds its states as members
@@ -570,7 +791,7 @@ The daemon keeps the state of each copy in its state folder. The hub keeps the r
 
 | Point | Question | Proposal |
 | --- | --- | --- |
-| MW-P1 | MET-020 permits the daemon only the hub. A pull, an install and a measure need Hugging Face, a release host and loopback | A child fetch process and a child probe process, with no token and fixed hosts (Section 4); MET-020 gets that exception in its text with R-344 |
+| MW-P1 | MET-020 permits the daemon only the hub. A pull, an install and a measure need Hugging Face, a release host and loopback | A child fetch process and a child probe process, with no token and fixed hosts (Section 4); Decided (R-344): MET-020 has that exception in its text |
 | MW-P7 | The SHA-256 comes from the hub (F4) | Decided (R-339): the hub hash only; `secondHash` and `revisionAgeDays` are settings at the machine, off |
 | MW-P8 | Is `mlx-community` in the default list? (F5) | Decided (R-342): yes; `organisations` is a setting at the machine |
 | MW-P9 | A runtime runs with the rights of the user of the daemon (F2) | Decided (R-346): no required isolation; `sandbox` is a setting at the machine, off |
@@ -578,6 +799,7 @@ The daemon keeps the state of each copy in its state folder. The hub keeps the r
 | MW-P3 | Is the runtime report a member of the push batch or a report of the work route? | The push batch (Section 8) |
 | MW-P4 | How is an archive of `mlx_lm` or `vllm` with its Python environment made and signed? | Anima builds it with the release (task L1-6 decides the recipe); until then only `llama_server` from its upstream releases |
 | MW-P5 | Does the daemon start its servers again by itself after its own restart? | No: the hub sends `server_start` again, so that the machine runs nothing that the hub does not know |
+| MW-P10 | A found model of safetensors (a folder of the Hugging Face cache for vLLM or MLX) | Not in this version: it is listed with `usable` false. A runtime reads a folder, not one descriptor, so the check at each load of Section 2.3 does not bind what it reads. A later version can make a folder of links in the model cache, checked at each load |
 | MW-P6 | Can an AI agent through an API key make a model item? (F15) | Decided (R-326): each type; `agentTypes` is a setting at the machine |
 
 ## 13. What a person who controls the hub can do with this contract
@@ -587,6 +809,9 @@ machine holds; download files of the permitted types from an approved organisati
 also `mlx-community`), at a commit of their choice and with their own hash (R-339), and fill the disk
 share; load such a file in a runtime, whose parser can have faults (SEC-C-009), with the rights of the user of
 the daemon when `sandbox` is off (R-346), and so take that account; use memory and power
-within the device policy; stop each model server. The person cannot name a command, a flag that the daemon owns,
-an address, a path or a host outside the lists of the machine. The security review (SEC-C-012) reads this
+within the device policy; stop each model server; make a found model a found copy and load it, which reads a
+file that a different program or a user of the machine put there and can change (Section 2.3; the operator
+accepted this, R-444); learn the names and sizes of the found models. The person cannot name a command, a flag that the daemon owns,
+an address, a path or a host outside the lists of the machine, and cannot make the daemon read a folder that is
+not in Section 10.2 or write in one that is. The security review (SEC-C-012) reads this
 section.

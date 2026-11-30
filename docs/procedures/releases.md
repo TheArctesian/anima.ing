@@ -21,7 +21,9 @@ On the first path a release starts only from the Builds view (BLD-001, UPD-007).
 target and upload the unsigned files to the R2 bucket `anima-releases`. The hub checks them, signs
 the updater file with the updater key it holds, writes `<file>.sig` beside it and then
 `https://releases.anima.ing/<target>-<arch>/latest.json` (BLD-064 to BLD-067, R-117). Installed apps read
-that feed. The hub side, its R2 credentials and the bucket setup are in
+that feed. After a Builds publish, the hub prunes the files and updater signatures of older
+Builds jobs for that target, keeping the 3 newest and any version a live feed names (BLD-086).
+The hub side, its R2 credentials and the bucket setup are in
 [deploy/README.md](../../deploy/README.md).
 
 The old GitHub release workflow was removed by R-114; the file `.github/workflows/release.yml` of
@@ -383,7 +385,7 @@ Built, and never run with a switch on. A release of the desktop application can 
 | `tap` | `Formula/anima.rb` in `TheArctesian/homebrew-anima`: `brew install thearctesian/anima/anima` | `HOMEBREW_TAP_DEPLOY_KEY`, `release-tap` |
 | `crate` | The crate `anima-cli` on crates.io, with the version of the release | `CARGO_REGISTRY_TOKEN`, `release-crate` |
 
-The job `cli`, with no secret, makes the files first: each `anima` is the program inside the application that the same run built (the macOS one has its Developer ID signature), and the job starts the Linux program to see that it runs alone. A trial runs `cli` and none of the three jobs above.
+The job `cli`, with no secret, makes the files first: each `anima` is the program inside the application that the same run built (the macOS one has its Developer ID signature), and the job starts the Linux program to see that it runs alone. A trial runs `cli` and none of the three jobs above. Each archive also carries the licence files of `deploy/release/licences.txt` beside `anima`, and the formula installs them in its prefix (`LICENSE`, and the `NOTICE` and `LICENSE-APACHE` of `crates/shortening`, whose Apache-2.0 parts need them in each copy); the bundles that the release workflow and the Windows trial build carry them under `licences/` (task B8k). The bundles of the Builds view carry them too (`bundle_settings` of `builder/carried.rs`).
 
 **The switch of its own.** The three jobs run only while `ANIMA_PUBLIC_RELEASES` and a second variable, `ANIMA_PUBLIC_CLI`, are both `on`. The second does not exist today. So the first release of the desktop application does not depend on these jobs, and the desktop jobs never wait for them.
 
@@ -434,8 +436,10 @@ What is not known until the first run: if the Linux program starts on a computer
 The branch workflow [TestFlight](../../.github/workflows/testflight.yml) runs on a push to
 `dev` or `main`. Once the workflow is on `main`, GitHub enables manual dispatch and
 the scheduled check. The check runs every 20 minutes and dispatches any new `dev`
-revision that the merge train pushed with GitHub's workflow token. Each build gets a unique number from the workflow run sequence. The iOS release version still comes
-from the first-parent history of `main`.
+revision that the merge train pushed with GitHub's workflow token. Each build gets a
+unique number from the workflow run sequence. Public builds take their version from
+the first-parent history of `main`. Internal builds use the same number with a minimum
+version of 0.8.40, which sorts above the old manual build 0.8.39.
 The job uses GitHub's `xcode-27` image and checks for iOS SDK 27 or later before
 building. The generated project targets iOS 17, which meets Apple's minimum deployment
 target of iOS 15 for uploads from April 2027.
@@ -457,7 +461,10 @@ Keep automatic distribution off for Anima Internal. Xcode marks `dev` uploads as
 TestFlight Internal Only. The signed archive carries the export exemption recorded for
 build 900.0.4. Review that declaration before releasing changes that affect the app's
 encryption or its linked libraries. After processing, the workflow checks Apple's recorded
-build audience and testing status, then adds the build to Anima Internal. The `main` job
+build audience and testing status, then adds the build to Anima Internal. When it
+publishes the newest internal build, it keeps that build and one rollback in the group.
+Older internal iOS builds are removed from the group and can be added back in App Store
+Connect before they expire. The `main` job
 looks up the external group by the public invite URL used on the Anima website. It assigns the processed build, enables automatic tester notification and
 submits it for Beta App Review when Apple requires it. The operator supplies the app's beta review
 contact, sign-in instructions and export compliance answers in App Store Connect.
@@ -609,6 +616,8 @@ The rules of the workflow file have a test too: `bun test deploy/test/release-wo
 2. A feed whose version differs from the running one is offered. With `allowDowngrades: true` an
    older feed is offered too, which is how a rollback installs. The hub refuses to write an older
    feed (BLD-069), so a rollback is a manual write of an older `latest.json` to the bucket.
+   Pause Builds publishing during a manual rollback and confirm that the target version's files
+   and signature are still in the bucket before you write its feed (BLD-086).
 3. The plugin downloads the file and verifies its minisign signature with `plugins.updater.pubkey`
    before it installs anything (UPD-002). With `requireSignedVersion` the signature must also name
    the announced version in its trusted comment.

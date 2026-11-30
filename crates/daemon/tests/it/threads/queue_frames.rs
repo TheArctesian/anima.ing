@@ -15,18 +15,22 @@ async fn th109_each_call_of_the_queue_is_read_and_answered_through_the_socket() 
     let mut client = kit.client().await;
     let start = client
         .call(Action::Start {
+            provider_address: None,
             program: Program::ClaudeCode,
             folder: kit.path("work"),
             mode: Mode::FullAccess,
             model: None,
             effort: None,
+            speed: None,
             prompt: "first".to_owned(),
             program_path: None,
             draft: None,
             attachments: Vec::new(),
+            worktree: false,
+            base: None,
         })
         .await;
-    let Outcome::Started { thread } = client.done(start).await else {
+    let Outcome::Started { thread, .. } = client.done(start).await else {
         panic!("the thread started");
     };
     // The made Claude Code waits for an answer, so a queued prompt waits too.

@@ -1,5 +1,5 @@
-//! The addresses a device web view may load (D-3, D-6, WEB-007): only `http` and `https`, and
-//! `https` only where the platform can pin a certificate. Pure: no I/O.
+//! Only `http` and `https`, and `https` only where the platform can pin a certificate (D-3, D-6,
+//! WEB-007).
 
 use tauri::Url;
 
@@ -8,24 +8,48 @@ use super::{Fingerprint, Pin, PinnedOrigin, WebViewError};
 /// The longest address accepted, as the client's own bound.
 const URL_MAX: usize = 8192;
 
-/// Whether `url` is a web address: `http` or `https`, nothing else.
 pub fn is_web(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https")
 }
 
-/// Whether a device web view may go to `url`: `http`, or `https` where the platform can pin
-/// (D-6). The navigation filter, asked for every frame and every new-window request, so a
-/// page cannot take its view to an `https` address the view could not pin.
+/// Asked for every frame and every new-window request, so a page cannot take its view to an
+/// `https` address the view could not pin (D-6).
 pub fn may_load(url: &Url, pinning: bool) -> bool {
     is_web(url) && (url.scheme() == "http" || pinning)
 }
 
-/// An `http` or `https` address with a host and no user name or password.
+/// A preview uses its own HTTPS origin for every navigation and new-window request.
+pub fn may_navigate(url: &Url, pinning: bool, preview_origin: Option<&url::Origin>) -> bool {
+    may_load(url, pinning)
+        && preview_origin.is_none_or(|origin| {
+            url.origin() == *origin && url.username().is_empty() && url.password().is_none()
+        })
+}
+
+pub fn require_preview_url(
+    url: &Url,
+    endpoint: uuid::Uuid,
+    path: &str,
+) -> Result<(), WebViewError> {
+    let label = endpoint.simple().to_string();
+    let host = url.host_str().and_then(|host| host.split_once('.'));
+    if endpoint.is_nil()
+        || url.scheme() != "https"
+        || url.path() != path
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !host.is_some_and(|(first, suffix)| first == label && !suffix.is_empty())
+    {
+        return Err(WebViewError::Arguments);
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebUrl(Url);
 
 impl WebUrl {
-    /// Checks an address from the client. The error names the rule broken, never the text.
+    /// The error names the rule broken, never the text.
     pub fn parse(text: &str) -> Result<Self, WebViewError> {
         if text.len() > URL_MAX {
             return Err(WebViewError::Url);
@@ -51,27 +75,22 @@ impl WebUrl {
         &self.0
     }
 
-    /// The normalised address, as the URL parser writes it.
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }
 }
 
-/// How a web view opens an address, by the D-6 rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Embedding {
-    /// `http`: no certificate, nothing to pin.
     Plain,
-    /// `https` on a platform that pins: the origin a pin belongs to, and the pin if the
-    /// operator has accepted one.
     Pinned {
         origin: PinnedOrigin,
         pin: Option<Pin>,
     },
 }
 
-/// Decides whether `url` may be embedded. `https` needs a platform that pins (otherwise the
-/// client opens the system browser); a pin needs `https`.
+/// `https` needs a platform that pins (otherwise the client opens the system browser); a pin needs
+/// `https`.
 pub fn embedding(
     url: &WebUrl,
     pin: Option<Fingerprint>,

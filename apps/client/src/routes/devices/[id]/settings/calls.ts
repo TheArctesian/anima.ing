@@ -2,8 +2,10 @@ import type { DeviceDetail } from '$lib/devices/api';
 import type { devicesApi } from '$lib/devices/client';
 import type { WebInterfaceCalls } from '$lib/devices/form/web/WebInterfaces.svelte';
 import type { DeviceFormValues } from '$lib/devices/form/values';
+import { askDaemon, type DaemonAnswer, type DaemonWatch } from '$lib/devices/screen-sharing/daemon';
+import type { ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
 import type { HubResult } from '$lib/hub/hub';
-import type { SessionsApi } from '$lib/sessions/api';
+import type { RemoteProtocol, SessionsApi } from '$lib/sessions/api';
 import type { webInterfacesApi } from '$lib/web-interfaces/api';
 import { saveDevice, type DeviceSaveCalls } from '../save';
 import {
@@ -15,7 +17,6 @@ import {
   withWebInterface,
 } from './changes';
 
-/** The domain clients the Settings tab calls; the route passes `devicesApi`, `sessionsApi` and `webInterfacesApi` of its hub. */
 export interface SettingsHub {
   readonly devices: Pick<
     ReturnType<typeof devicesApi>,
@@ -23,22 +24,24 @@ export interface SettingsHub {
   >;
   readonly sessions: Pick<SessionsApi, 'acceptHostKey' | 'acceptServerCertificate' | 'setCredential'>;
   readonly webInterfaces: ReturnType<typeof webInterfacesApi>;
+  readonly screenSharing: Pick<ScreenSharingCalls, 'setUp' | 'setupOf' | 'device' | 'after' | 'intervalMs'>;
 }
 
-/** The device the page shows; it is read again when each answer arrives, so a late answer changes the latest device. */
+/** Read again when each answer arrives, so a late answer changes the latest device. */
 export interface ShownDevice {
   readonly device: DeviceDetail | null;
   setDevice: (next: DeviceDetail) => void;
 }
 
-/** Every hub call the Settings tab makes; each one that succeeds puts what the hub stored into the shown device. */
 export interface SettingsCalls {
   onSave: (values: DeviceFormValues) => Promise<HubResult<unknown>>;
   onAcceptHostKey: (fingerprint: string) => Promise<HubResult<unknown>>;
-  onAcceptServerCertificate: (fingerprint: string) => Promise<HubResult<unknown>>;
+  onAcceptServerCertificate: (fingerprint: string, protocol?: RemoteProtocol) => Promise<HubResult<unknown>>;
   onClearCredential: () => Promise<HubResult<unknown>>;
   onClearRdpCredential: () => Promise<HubResult<unknown>>;
   onClearVncCredential: () => Promise<HubResult<unknown>>;
+  /** Asks the device's daemon for a new VNC password, then shows the device the hub stored (LVS-006). */
+  onNewVncPassword: (watch: DaemonWatch) => Promise<DaemonAnswer>;
   webInterfaces: WebInterfaceCalls;
 }
 
@@ -52,10 +55,7 @@ function saveCalls(hub: SettingsHub): DeviceSaveCalls {
   };
 }
 
-/**
- * The Settings tab's calls for device `id` (WEB-001, WEB-002, DEV-011, SEC-007, D17). A save, even a half-failed one,
- * puts what the hub stored into the shown device, so the next change is built on it.
- */
+/** WEB-001, WEB-002, DEV-011, SEC-007, D17: a save, even a half-failed one, puts what the hub stored into the shown device. */
 export function settingsCalls(id: string, hub: SettingsHub, shown: ShownDevice): SettingsCalls {
   async function patched<T>(pending: Promise<HubResult<T>>, change: (device: DeviceDetail, value: T) => DeviceDetail): Promise<HubResult<T>> {
     const result = await pending;
@@ -72,7 +72,8 @@ export function settingsCalls(id: string, hub: SettingsHub, shown: ShownDevice):
     },
     onAcceptHostKey: (fingerprint) =>
       patched(hub.sessions.acceptHostKey(id, fingerprint), (device, hostKey) => ({ ...device, ssh: { ...device.ssh, hostKey } })),
-    onAcceptServerCertificate: (fingerprint) => patched(hub.sessions.acceptServerCertificate(id, fingerprint), withServerCertificate),
+    onAcceptServerCertificate: (fingerprint, protocol = 'RDP') =>
+      patched(hub.sessions.acceptServerCertificate(id, fingerprint, protocol), (device, certificate) => withServerCertificate(device, certificate, protocol)),
     onClearCredential: () =>
       patched(hub.devices.clearSshCredential(id), (device, stored) => ({
         ...device,
@@ -80,6 +81,13 @@ export function settingsCalls(id: string, hub: SettingsHub, shown: ShownDevice):
       })),
     onClearRdpCredential: () => patched(hub.devices.clearRdpCredential(id), (device, stored) => withRdpStored(device, stored.credentialStored)),
     onClearVncCredential: () => patched(hub.devices.clearVncCredential(id), (device, stored) => withVncStored(device, stored.credentialStored)),
+    onNewVncPassword: async (watch) => {
+      const answer = await askDaemon(hub.screenSharing, id, watch);
+      if (answer.kind !== 'set') return answer;
+      const read = await hub.screenSharing.device(id);
+      if (read.ok && read.value !== null && watch.current()) shown.setDevice(read.value);
+      return answer;
+    },
     webInterfaces: {
       onCreate: (input) => patched(hub.webInterfaces.create(id, input), withWebInterface),
       onUpdate: (webId, input) => patched(hub.webInterfaces.update(webId, input), withWebInterface),

@@ -1,10 +1,7 @@
-//! What the placement reads and writes in schema `jobs`: what each machine said in its last
-//! claim, the pins and the exclusions of the operator, and the last decision for each job.
-
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::Claim;
+use daemon_core::wire::{Claim, WorkType};
 use sqlx::PgConnection;
 
 use super::{count, read_word, stored, word};
@@ -21,30 +18,39 @@ fn words<T: serde::Serialize>(all: &[T]) -> Result<Vec<String>, Error> {
     all.iter().map(word).collect()
 }
 
-/// The words that this hub knows; a word of a newer daemon is dropped, so it fits no job.
+/// A word of a newer daemon is dropped, so it fits no job.
 fn known<T: serde::de::DeserializeOwned>(all: &[String]) -> Vec<T> {
     all.iter().filter_map(|text| read_word(text).ok()).collect()
 }
 
-/// Writes what the machine `name` said in its claim at `now`, for the claims of the others.
 pub(in crate::work::jobs) async fn save_said(
     conn: &mut PgConnection,
     (device, name): (DeviceId, &str),
     claim: &Claim,
 ) -> Result<(), Error> {
+    let types: Vec<_> = claim
+        .types
+        .iter()
+        .copied()
+        .filter(|kind| {
+            !matches!(kind, WorkType::ContainerAction | WorkType::ApplicationApply)
+                || crate::work::jobs::hosting::can_take(claim)
+        })
+        .collect();
     sqlx::query(
         "UPDATE jobs.machines SET name = $2, types = $3, kinds = $4, os = $5, architecture = $6, \
-         free_slots = $7, free_memory_bytes = $8, free_disk_bytes = $9 WHERE device_id = $1",
+         free_slots = $7, free_memory_bytes = $8, free_disk_bytes = $9, build_recipes = $10 WHERE device_id = $1",
     )
     .bind(device)
     .bind(name)
-    .bind(words(&claim.types)?)
+    .bind(words(&types)?)
     .bind(words(&claim.kinds)?)
     .bind(word(&claim.os)?)
     .bind(word(&claim.architecture)?)
     .bind(i64::from(claim.free.slots))
     .bind(stored(claim.free.memory_bytes)?)
     .bind(stored(claim.free.disk_bytes)?)
+    .bind(serde_json::to_value(&claim.build_recipes).map_err(|_| Error::Unreadable)?)
     .execute(conn)
     .await?;
     Ok(())
@@ -59,12 +65,14 @@ type OfferRow = (
     i64,
     i64,
     bool,
+    serde_json::Value,
 );
 
 fn offer(
-    (device, types, kinds, os, architecture, memory, disk, excluded): OfferRow,
+    (device, types, kinds, os, architecture, memory, disk, excluded, recipes): OfferRow,
 ) -> Result<Offer, Error> {
     Ok(Offer {
+        build_recipes: serde_json::from_value(recipes).map_err(|_| Error::Unreadable)?,
         device,
         types: known(&types),
         kinds: known(&kinds),
@@ -77,9 +85,9 @@ fn offer(
 }
 
 const SELECT_OFFER: &str = "SELECT device_id, types, kinds, os, architecture, free_memory_bytes, \
-     free_disk_bytes, excluded FROM jobs.machines ";
+     free_disk_bytes, excluded, build_recipes FROM jobs.machines ";
 
-/// What the last claim of the machine said; `None` before its first claim.
+/// `None` before the machine's first claim.
 pub(in crate::work::jobs) async fn offer_of(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -92,8 +100,6 @@ pub(in crate::work::jobs) async fn offer_of(
     row.map(offer).transpose()
 }
 
-/// The machines but `device` whose last claim is not older than `since` and that can take a
-/// job at `now`: the two switches are on, the machine is clean and it has a free slot.
 pub(in crate::work::jobs) async fn others_asking(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -113,7 +119,6 @@ pub(in crate::work::jobs) async fn others_asking(
     rows.into_iter().map(offer).collect()
 }
 
-/// The machine that the operator pinned for each project.
 pub(in crate::work::jobs) async fn pins(
     conn: &mut PgConnection,
 ) -> Result<HashMap<ProjectId, DeviceId>, Error> {
@@ -124,26 +129,30 @@ pub(in crate::work::jobs) async fn pins(
     Ok(rows.into_iter().collect())
 }
 
-/// Pins `device` for the project. Returns false when there is no such device: nothing is
-/// written then.
+/// `false` when there is no such device; nothing is written then.
 pub(in crate::work::jobs) async fn pin(
     conn: &mut PgConnection,
     project: ProjectId,
     device: DeviceId,
-) -> Result<bool, Error> {
-    let done = sqlx::query(
-        "INSERT INTO jobs.project_machines (project_id, device_id) \
-         SELECT $1, id FROM devices.devices WHERE id = $2 \
-         ON CONFLICT (project_id) DO UPDATE SET device_id = $2",
+) -> Result<Option<bool>, Error> {
+    let (exists, changed): (bool, bool) = sqlx::query_as(
+        "WITH target AS (SELECT id FROM devices.devices WHERE id=$2),
+         changed AS (
+            INSERT INTO jobs.project_machines AS pins (project_id, device_id)
+            SELECT $1,id FROM target
+            ON CONFLICT (project_id) DO UPDATE SET device_id=EXCLUDED.device_id
+                WHERE pins.device_id IS DISTINCT FROM EXCLUDED.device_id
+            RETURNING device_id
+         )
+         SELECT EXISTS(SELECT 1 FROM target), EXISTS(SELECT 1 FROM changed)",
     )
     .bind(project)
     .bind(device)
-    .execute(conn)
+    .fetch_one(conn)
     .await?;
-    Ok(done.rows_affected() == 1)
+    Ok(exists.then_some(changed))
 }
 
-/// Removes the pin of the project and returns the machine that was pinned.
 pub(in crate::work::jobs) async fn unpin(
     conn: &mut PgConnection,
     project: ProjectId,
@@ -157,7 +166,7 @@ pub(in crate::work::jobs) async fn unpin(
     Ok(old.map(|(device,)| device))
 }
 
-/// Sets the exclusion of the machine. Returns false for a machine that never asked for work.
+/// `false` for a machine that never asked for work.
 pub(in crate::work::jobs) async fn set_excluded(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -171,8 +180,8 @@ pub(in crate::work::jobs) async fn set_excluded(
     Ok(done.rows_affected() == 1)
 }
 
-/// Writes the decision of the machine of `offer` for each job at `now`. A decision that did not
-/// change is written again only after 1 minute, so that a machine that asks often writes little.
+/// An unchanged decision is written again only after 1 minute, so a machine that asks often
+/// writes little.
 pub(in crate::work::jobs) async fn save_decisions(
     conn: &mut PgConnection,
     (offer, machine): (&Offer, &str),
@@ -206,7 +215,6 @@ pub(in crate::work::jobs) async fn save_decisions(
 
 type DecisionRow = (DeviceId, String, String, i64, i64, DateTime<Utc>);
 
-/// The last decision of each machine for the job, the newest first.
 pub(in crate::work::jobs) async fn decisions_of(
     conn: &mut PgConnection,
     job: JobId,

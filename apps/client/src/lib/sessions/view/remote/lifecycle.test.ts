@@ -169,6 +169,15 @@ describe('ended panel and Reconnect (RA-007)', () => {
     expect(reasonOf(target)).toBe('The device refused the sign-in, or no credential is stored.');
   });
 
+  it('LVS-009: a refused password on a Linux VNC session says to make a new one', async () => {
+    const { target } = show('VNC', { id: 'device-1', name: 'desk', os: 'LINUX' });
+    const socket = await connectRemote();
+    socket.gatewayError(0x0301);
+    socket.closeWith(1000);
+    await settle();
+    expect(reasonOf(target)).toBe('The computer refused the VNC password. Use Turn on screen sharing again to make a new one.');
+  });
+
   it('RA-007: Reconnect asks for one new ticket and opens a new tunnel with a new token in the same pane', async () => {
     const { target, calls } = show('VNC');
     const first = await connectRemote();

@@ -7,11 +7,16 @@
         "title": "Anima.ing",
         "width": 1280,
         "height": 800,
-        "minWidth": 960,
-        "minHeight": 600,
         "backgroundThrottling": "disabled",
         "decorations": false
       }
     ]
+  },
+  "bundle": {
+    "resources": {
+      "../../../LICENSE": "licences/LICENSE",
+      "../../../crates/shortening/NOTICE": "licences/NOTICE",
+      "../../../crates/shortening/LICENSE-APACHE": "licences/LICENSE-APACHE"
+    }
   }
 }

@@ -5,7 +5,7 @@
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import QuietLabel from '$lib/page/QuietLabel.svelte';
   import { EARLIER_KEY, orderedThreads, STATE_MARKS, type Seen, type StatedRow } from '../state';
-  import { ago, folderName, programName, type Program, type ThreadRow } from '../thread';
+  import { ago, folderName, programName, shownTitle, type Program, type ThreadRow } from '../thread';
 
   type Choice = 'all' | Program;
 
@@ -34,6 +34,7 @@
     { value: 'all', label: 'All' },
     { value: 'claude_code', label: 'Claude Code' },
     { value: 'codex', label: 'Codex' },
+    { value: 'grok', label: 'Grok' },
   ];
   /** While the pointer is on the list a row keeps its place; a search or a choice of a program applies at once (5.7.3, Reorder). */
   const held = new HeldOrder<StatedRow>(
@@ -91,7 +92,7 @@
         {@const mark = STATE_MARKS[item.device.state]}
         <li {@attach track(item.key)}>
           <button type="button" class="row" aria-current={row.id === chosen ? 'true' : undefined} data-thread={row.id} data-state={item.device.state} onclick={() => { onChoose(row.id); }}>
-            <span class="title"><span class="words">{row.title ?? 'Untitled thread'}</span></span>
+            <span class="title"><span class="words">{shownTitle(row)}</span></span>
             <span class="facts">
               <span class="state" title={mark.detail}><Icon name={mark.icon} size="sm" />{mark.words}</span>
               <span>{programName(row.program)}</span>

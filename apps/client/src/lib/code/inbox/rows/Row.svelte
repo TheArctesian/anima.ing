@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { programName } from '$lib/agent-threads/thread';
+  import { shownTitle } from '$lib/agent-threads/thread';
   import type { Anchor } from '$lib/overlay/helptip/placement';
   import CodeIcon from '../../icons/CodeIcon.svelte';
+  import ProgramMark from '../../icons/ProgramMark.svelte';
   import StatusMark from '../../status/StatusMark.svelte';
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
@@ -32,12 +33,15 @@
   }
 
   const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss }: Props = $props();
+  let actionsWidth = $state(0);
   const { row } = $derived(item);
-  const title = $derived(row.title ?? 'Untitled thread');
+  const title = $derived(shownTitle(row));
   const age = $derived(item.since === null ? '' : shortAge(item.since.getTime(), now.getTime()));
   /** The time left until a snoozed thread wakes, as T3 Code writes it: "now", "45m", "3h", "2d" (08 inbox 7). */
   const wakes = $derived(item.wakes === null ? '' : shortAge(now.getTime(), item.wakes.getTime()));
-  const meta = $derived(kind === 'card' && row.branch !== null);
+  /** A branch by its name; "HEAD", a checkout on no branch, says nothing and is not shown. */
+  const branch = $derived(row.branch === null || row.branch === 'HEAD' ? null : row.branch);
+  const meta = $derived(kind === 'card' && branch !== null);
   /** What the slot shows, in words: the slot itself is hidden while the row has focus, so the name keeps this copy (09 finding 5). */
   const said = $derived(kind === 'slim' && shelf === 'snoozed' ? (wakes === 'now' ? 'Wakes now' : `Wakes in ${wakes}`) : item.status !== null && (kind === 'card' || item.status === 'woke') ? STATUS_LOOKS[item.status].label : age);
 
@@ -67,7 +71,7 @@
 </script>
 
 <!-- One thread of the inbox (02 sections 5.5 and 5.7). The row is one button; its hover actions sit beside it, not in it. -->
-<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} {oncontextmenu}>
+<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} style:--row-actions-width="{renaming ? 0 : actionsWidth}px" {oncontextmenu}>
   <svelte:element
     this={renaming ? 'div' : 'button'}
     class="main"
@@ -91,12 +95,12 @@
       </span>
       <span class="line two">
         <RowTitle {title} {renaming} {onRename} />
-        {#if !meta}<span class="program">{programName(row.program)}</span>{/if}
+        {#if !meta}<span class="program"><ProgramMark program={row.program} /></span>{/if}
       </span>
       {#if meta}
         <span class="line three">
-          <CodeIcon name="git-branch" /><span class="branch">{row.branch}</span>
-          <span class="program">{programName(row.program)}</span>
+          <CodeIcon name="git-branch" /><span class="branch">{branch}</span>
+          <span class="program"><ProgramMark program={row.program} /></span>
         </span>
       {/if}
     {:else}
@@ -115,7 +119,7 @@
     {#if kind === 'card' && row.pinned}
       <span class="pin"><Tooltip text="Unpin thread"><button type="button" aria-label="Unpin thread" onclick={() => onAct('unpin')}><CodeIcon name="pin" /><CodeIcon name="pin-off" /></button></Tooltip></span>
     {/if}
-    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} />
+    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
   {/if}
 </li>
 
@@ -280,12 +284,14 @@
     font-size: var(--code-text-meta);
   }
 
+  /* The status or the age fades as the hover actions take its place, as T3's time label does. */
   .slot {
+    transition: opacity var(--spring-snappy);
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: flex-end;
-    min-inline-size: var(--space-8);
+    min-inline-size: max(var(--space-8), var(--row-actions-width));
     margin-inline-start: auto;
     font-size: var(--code-text-meta);
     font-variant-numeric: tabular-nums;

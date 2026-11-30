@@ -5,32 +5,41 @@ use std::path::PathBuf;
 
 use uuid::Uuid;
 
-use super::{Action, Call, ListingChange, ProjectChange};
-use crate::drive::{Answer, Mode, Program};
+use super::{Action, Call, ListingChange, Outcome, ProjectChange, Reply};
+use crate::drive::{Answer, ChosenSkill, Mode, Program};
+use crate::git::{GitAction, GitOutcome, Scope};
 
 /// One of each call that reads, or that starts or drives a thread.
 fn reads() -> Vec<Action> {
     let thread = Uuid::from_u128(7);
     let other = Uuid::from_u128(8);
     let text = || "words".to_owned();
-    vec![
+    let mut calls = vec![
         Action::List,
         Action::Watch,
         Action::Start {
+            provider_address: None,
             program: Program::Codex,
             folder: PathBuf::from("/work"),
             mode: Mode::Ask,
             model: None,
             effort: None,
+            speed: Some("fast".to_owned()),
             prompt: text(),
             program_path: None,
             draft: None,
             attachments: Vec::new(),
+            worktree: true,
+            base: Some("main".to_owned()),
         },
         Action::Send {
             thread,
             text: text(),
             attachments: vec![other],
+            skills: vec![ChosenSkill {
+                name: "review".to_owned(),
+                path: "/s/SKILL.md".to_owned(),
+            }],
         },
         Action::Answer {
             thread,
@@ -41,6 +50,7 @@ fn reads() -> Vec<Action> {
         Action::Stop { thread },
         Action::RaiseLimit,
         Action::Accounts,
+        Action::Version,
         Action::Folder {
             folder: PathBuf::from("/work"),
         },
@@ -49,7 +59,18 @@ fn reads() -> Vec<Action> {
             hidden: true,
         },
         Action::Listings,
-    ]
+        Action::ManagedAttention,
+    ];
+    let mut start = calls[2].clone();
+    if let Action::Start { worktree, base, .. } = &mut start {
+        *worktree = false;
+        *base = None;
+    }
+    calls.push(Action::StartManaged {
+        thread,
+        start: Box::new(start),
+    });
+    calls
 }
 
 /// One of each call that changes a thread or how it is listed.
@@ -62,13 +83,22 @@ fn changes() -> Vec<Action> {
             thread,
             change: ListingChange::Remove,
         },
-        Action::Models,
         Action::Earlier {
             thread,
             before: 9,
             most: 3,
         },
+        Action::ManagedTranscript { thread, after: 9 },
         Action::Projects,
+        Action::CreateProject {
+            folder: PathBuf::from("/work/new"),
+            name: None,
+        },
+        Action::CloneProject {
+            folder: PathBuf::from("/work/clone"),
+            name: None,
+            url: "https://git.example.test/repo.git".to_owned(),
+        },
         Action::ChangeProject {
             change: ProjectChange::Remove {
                 folder: PathBuf::from("/work"),
@@ -101,7 +131,27 @@ fn changes() -> Vec<Action> {
             model: Some("m".to_owned()),
             effort: None,
             mode: Some(Mode::Ask),
+            speed: None,
         },
+    ]
+}
+
+/// One of each call of the lists of the composer (TH117).
+fn lists() -> Vec<Action> {
+    let thread = Uuid::from_u128(7);
+    vec![
+        Action::Models,
+        Action::Commands {
+            thread: Some(thread),
+            program: None,
+            folder: None,
+        },
+        Action::Commands {
+            thread: None,
+            program: Some(Program::Codex),
+            folder: Some(PathBuf::from("/work")),
+        },
+        Action::Compact { thread },
     ]
 }
 
@@ -126,6 +176,28 @@ fn files() -> Vec<Action> {
         Action::Unattach {
             thread,
             attachment: other,
+        },
+        Action::GitRead(crate::git::read::Request {
+            repository: "app".to_owned(),
+            read: crate::git::read::Read::Status,
+        }),
+        Action::Git {
+            thread,
+            repository: "app".to_owned(),
+            action: GitAction::Changes {
+                scope: Scope::Turn { turn: 3 },
+                ignore_whitespace: true,
+            },
+        },
+        Action::Git {
+            thread,
+            repository: "app".to_owned(),
+            action: GitAction::Commit {
+                message: "words".to_owned(),
+                reviewed: "a1".to_owned(),
+                files: Some(vec!["src/a.rs".to_owned()]),
+                new_branch: None,
+            },
         },
     ]
 }
@@ -160,15 +232,30 @@ const fn kind(action: &Action) -> usize {
         Action::AttachMore { .. } => 23,
         Action::Unattach { .. } => 24,
         Action::Folders { .. } => 25,
+        Action::Git { .. } => 26,
+        Action::Version => 27,
+        Action::Commands { .. } => 28,
+        Action::Compact { .. } => 29,
+        Action::CreateProject { .. } => 30,
+        Action::StartManaged { .. } => 31,
+        Action::ManagedTranscript { .. } => 32,
+        Action::ManagedAttention => 33,
+        Action::CloneProject { .. } => 34,
+        Action::GitRead(_) => 35,
     }
 }
 
-const KINDS: usize = 26;
+const KINDS: usize = 36;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
     let mut named = [false; KINDS];
-    for action in reads().into_iter().chain(changes()).chain(files()) {
+    for action in reads()
+        .into_iter()
+        .chain(changes())
+        .chain(lists())
+        .chain(files())
+    {
         named[kind(&action)] = true;
         let call = Call {
             id: 42,
@@ -184,3 +271,5 @@ fn th109_each_call_reads_back_from_its_frame() {
         "each kind of call is in a list"
     );
 }
+
+mod git;

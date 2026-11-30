@@ -1,12 +1,9 @@
-/**
- * The frames of the local socket of the thread runner (TH14, THR-128), as the desktop shell passes them: the threads that
- * the daemon of this computer runs, their updates, and the calls that drive them. Each frame crosses a process
- * boundary, so each field is checked; a frame that does not read is left out.
- */
+/** Frames of the thread runner's local socket (TH14, THR-128); each crosses a process boundary, so each field is checked. */
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
+import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
 import { usageFrom, workspaceFrom, type RunUsage, type RunWorkspace } from './details';
-import { filesFrom, type FoundFile } from './files';
+import { folderOutcomeFrom, type FolderOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
@@ -14,10 +11,9 @@ import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './qu
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
 export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
-export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
-/** A thread that the runner started. */
 export interface RunRow {
   readonly id: string;
   readonly program: Program;
@@ -35,9 +31,7 @@ export interface RunRow {
   readonly open: readonly string[];
   /** The prompts that wait for the turn to end, oldest first (TH109). */
   readonly queued?: readonly QueuedPrompt[];
-  /** How the last turn ended, when one ended (TH109). */
   readonly lastTurn?: LastTurn | null;
-  /** The effort of the model, when the person chose one (TH110). */
   readonly effort?: Effort | null;
   /** Where the thread works, and the use of tokens that the program last said (TH112). */
   readonly workspace?: RunWorkspace | null;
@@ -86,7 +80,6 @@ export interface Update {
   readonly change: Change;
 }
 
-/** Why the runner did not do a call. */
 export type Refusal = (typeof REFUSALS)[number];
 
 export interface Limits {
@@ -96,18 +89,16 @@ export interface Limits {
 }
 
 export type Outcome =
+  | ProjectsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
   | { readonly outcome: 'threads'; readonly threads: readonly RunRow[]; readonly holder?: string }
   | { readonly outcome: 'limits'; readonly limits: Limits }
   | { readonly outcome: 'stopped'; readonly allEnded: boolean }
-  /** How the person lists each thread that has a listing (TH46). */
   | { readonly outcome: 'listings'; readonly listings: readonly Listing[] }
-  /** What the project files of a folder make the program do with no question (THR-046); empty when nothing. */
-  | { readonly outcome: 'folder'; readonly notice: readonly string[] }
-  /** The files and folders of the folder of a thread, the best match first; `more` when more matched (TH108). */
-  | { readonly outcome: 'files'; readonly paths: readonly FoundFile[]; readonly more: boolean }
+  /** A folder's notice (THR-046), the files of a thread's folder (TH108), or the folders in a folder (TH113). */
+  | FolderOutcome
   /** The models that each program named at the start of its newest thread (TH104). */
   | { readonly outcome: 'models'; readonly models: ModelLists }
   | Attached
@@ -123,8 +114,8 @@ export type Answer =
   | { readonly answer: 'deny'; readonly message: string }
   | { readonly answer: 'choose'; readonly answers: readonly (readonly [string, string])[] };
 
-/** A call to the runner, in the form of its socket. */
 export type Action =
+  | ProjectAction
   | { readonly call: 'list' }
   | {
       readonly call: 'start';
@@ -145,6 +136,8 @@ export type Action =
   | { readonly call: 'stop'; readonly thread: string }
   | { readonly call: 'raise_limit' }
   | { readonly call: 'folder'; readonly folder: string }
+  /** The folders in an absolute folder, to choose a project by browsing (TH113); hidden ones only with `hidden`. */
+  | { readonly call: 'folders'; readonly folder: string; readonly hidden?: boolean }
   | { readonly call: 'listings' }
   | { readonly call: 'change_listing'; readonly thread: string; readonly change: ListingChange }
   /** The `@` list of the composer (TH108): at most `most` paths that match `query`; `most` is 1 to 200. */
@@ -158,12 +151,12 @@ export type Action =
   /** The model, the effort or the mode of a thread from its next turn (TH110): only the person. */
   | { readonly call: 'set'; readonly thread: string; readonly model?: string; readonly effort?: Effort; readonly mode?: Mode };
 
-const PROGRAMS: readonly string[] = ['claude_code', 'codex'];
+const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const STATES: readonly string[] = ['starting', 'working', 'needs_you', 'idle', 'stopped', 'unknown'];
 const MODES: readonly string[] = ['full_access', 'accept_edits', 'ask', 'plan'];
 const KINDS: readonly string[] = ['command', 'file_change', 'tool', 'question'];
-const REFUSALS = ['unknown_thread', 'folder_not_permitted', 'program_not_found', 'program_does_not_answer', 'bad_value', 'request_gone', 'answer_does_not_fit', 'not_running', 'holder', 'from_an_agent', 'running', 'over_limit', 'queue_full', 'cannot_change', 'too_large', 'cannot_attach'] as const;
-const EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max'];
+const REFUSALS = ['unknown_thread', 'folder_not_permitted', 'program_not_found', 'program_does_not_answer', 'bad_value', 'request_gone', 'answer_does_not_fit', 'not_running', 'holder', 'from_an_agent', 'running', 'over_limit', 'queue_full', 'cannot_change', 'too_large', 'cannot_attach', 'cannot_create_project'] as const;
+const EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 
 type Fields = Record<string, unknown>;
 
@@ -183,7 +176,6 @@ function strings(value: unknown): readonly string[] | null {
   return Array.isArray(value) && value.every((each) => typeof each === 'string') ? (value as string[]) : null;
 }
 
-/** A row of the runner, or `null` when it does not read. */
 export function runRowFrom(value: unknown): RunRow | null {
   if (!isRecord(value)) return null;
   const id = str(value.id);
@@ -287,7 +279,6 @@ function changeFrom(value: Fields): Change | null {
   }
 }
 
-/** One update of the runner, or `null` for a frame that does not read or a change the page does not draw. */
 export function updateFrom(value: unknown): Update | null {
   if (!isRecord(value)) return null;
   const thread = str(value.thread);
@@ -317,16 +308,6 @@ function refusedFrom(value: unknown): Outcome | null {
   return { outcome: 'refused', why, ...(said === null ? {} : { said }), ...(answered.length === 0 ? {} : { answered }) };
 }
 
-/** The notice of a folder (THR-046), or the files of the folder of a thread (TH108). */
-function folderFrom(value: Fields): Outcome | null {
-  if (value.outcome === 'files') {
-    const paths = filesFrom(value.paths);
-    return paths === null ? null : { outcome: 'files', paths, more: value.more === true };
-  }
-  return Array.isArray(value.notice) && value.notice.every((line) => typeof line === 'string') ? { outcome: 'folder', notice: value.notice as string[] } : null;
-}
-
-/** The listings of the threads, or the models of each program. */
 function listsFrom(value: Fields): Outcome | null {
   if (value.outcome === 'models') {
     const models = modelListsFrom(value.models);
@@ -336,14 +317,19 @@ function listsFrom(value: Fields): Outcome | null {
   return listings === null ? null : { outcome: 'listings', listings };
 }
 
-/** The result of a call, or `null` when it does not read. */
+function startedFrom(thread: unknown): Outcome | null {
+  return typeof thread === 'string' ? { outcome: 'started', thread } : null;
+}
+
 export function outcomeFrom(value: unknown): Outcome | null {
   if (!isRecord(value)) return null;
   switch (value.outcome) {
+    case 'projects':
+      return projectsFrom(value.projects);
     case 'ok':
       return { outcome: 'ok' };
     case 'started':
-      return typeof value.thread === 'string' ? { outcome: 'started', thread: value.thread } : null;
+      return startedFrom(value.thread);
     case 'threads':
       return threadsFrom(value.threads, value.holder);
     case 'limits':
@@ -351,8 +337,9 @@ export function outcomeFrom(value: unknown): Outcome | null {
     case 'stopped':
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'folder':
+    case 'folders':
     case 'files':
-      return folderFrom(value);
+      return folderOutcomeFrom(value);
     case 'listings':
     case 'models':
       return listsFrom(value);

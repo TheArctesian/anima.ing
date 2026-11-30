@@ -6,6 +6,7 @@
   import { forgetHubAddress } from '$lib/desktop/address';
   import { leaveDaemonOnThisComputer } from '$lib/desktop/daemon/leave';
   import { signOut } from '$lib/access/sign-out';
+  import { signOutCommandLine } from '$lib/desktop/command-line/sign-in';
   import { clearAccessToken } from '$lib/desktop/token';
   import { useHub } from '$lib/hub/context';
   import { press } from '$lib/motion/roles/press';
@@ -37,7 +38,14 @@
     // The daemon of a hosted hub leaves this computer first, while the token can still revoke it there (HMD-056).
     const daemon = await leaveDaemonOnThisComputer(hub);
     // `signOut` returns fixed sentences and does not throw; its own messages are shown whole, as SignOutRow shows them.
-    const kept = await signOut({ api, address: hub.address, desktop: true, clearToken: clearAccessToken, forgetCopy: forgetRecentCopy });
+    const kept = await signOut({
+      api,
+      address: hub.address,
+      desktop: true,
+      clearToken: clearAccessToken,
+      forgetCopy: forgetRecentCopy,
+      signOutCommandLine,
+    });
     if (kept === null) forgetHubAddress(localStorage, hub.address.origin);
     // A sentence of what stays keeps the page, so that it is read; the next press goes on.
     if (kept === null && daemon === null) loadClientAt(WELCOME_PATH);
@@ -53,7 +61,7 @@
   {/snippet}
   <!-- aria-disabled, not disabled: a busy button keeps focus and its width (MOT-007). -->
   <button type="button" tabindex="0" aria-disabled={busy} aria-busy={busy} onclick={test} {@attach press()}>Test connection</button>
-  <button type="button" tabindex="0" aria-disabled={busy} aria-busy={busy} onclick={change} {@attach press()}>Change hub</button>
+  <button type="button" tabindex="0" aria-disabled={busy} aria-busy={busy} onclick={change} {@attach press()}>Sign out and change hub</button>
   {#snippet message()}
     <!-- Always mounted with one line reserved, as in SignOutRow, so a result moves nothing (MOT-007). -->
     <p role="status" class="status">{status}</p>

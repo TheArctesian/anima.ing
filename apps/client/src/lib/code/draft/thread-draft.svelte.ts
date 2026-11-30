@@ -1,11 +1,10 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
-import type { ModelLists } from '$lib/agent-threads/live/models';
 import type { Action } from '$lib/agent-threads/live/run';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
 import type { MentionSources } from '../composer/mentions/sources';
-import { chosen, draftCatalogue, FIRST_CHOICE, type DraftChoice } from './choice';
+import { chosen, draftCatalogue, FIRST_CHOICE, type DraftChoice, type DraftModels } from './choice';
 
 /** What a folder's own project files make the program do with no question (THR-046), as read for that folder. */
 export interface FolderNotice {
@@ -38,16 +37,45 @@ const refused = (words: string) => (): Promise<Outcome> => Promise.resolve({ ok:
  */
 export class ThreadDraft {
   folder = $state<string | null>(null);
+  /**
+   * No project (T3 Code's scratch draft): the runner starts the thread in a folder of its own under `~/Anima Scratch`
+   * (`start` with an empty folder, THR-041). A draft with no folder starts so; choosing a project ends it.
+   */
+  scratch = $state(false);
   choice = $state<DraftChoice>(FIRST_CHOICE);
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
 
   constructor(folder: string | null) {
     this.folder = folder;
+    this.scratch = folder === null;
   }
 
-  /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread. */
-  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, lists: ModelLists): ComposerEngine {
+  /** The draft starts in `folder`, a project of this computer. */
+  inFolder(folder: string): void {
+    this.folder = folder;
+    this.scratch = false;
+  }
+
+  /** The draft starts with no project, in a scratch folder the runner makes. */
+  /** The "Add project" palette is open over the draft. */
+  adding = $state(false);
+  /** The prompt of the send that is starting the thread: the page shows it at once, with the program at work. */
+  sent = $state<{ readonly text: string; readonly at: Date } | null>(null);
+
+  /** Opens the "Add project" palette (T3's Sources); the draft is kept. */
+  addProject(): this {
+    this.adding = true;
+    return this;
+  }
+
+  withoutProject(): void {
+    this.folder = null;
+    this.scratch = true;
+  }
+
+  /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
+  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, retry?: () => void): ComposerEngine {
     return {
       phase: 'idle',
       ended: null,
@@ -63,7 +91,8 @@ export class ThreadDraft {
       unqueue: refused(NO_QUEUE),
       sendQueued: refused(NO_QUEUE),
       pick: CAN,
-      ...draftCatalogue(this.choice, lists),
+      ...draftCatalogue(this.choice, models),
+      ...(retry === undefined ? {} : { askModels: retry }),
       choose: (next) => {
         this.choice = chosen(this.choice, next);
         return Promise.resolve({ ok: true });
@@ -77,16 +106,20 @@ export class ThreadDraft {
    * the next send starts (OD-THR21: project settings are honoured, with a notice).
    */
   async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
-    const folder = this.folder;
+    const folder = this.scratch ? '' : this.folder;
     if (folder === null) return { ok: false, words: NO_FOLDER };
-    if (this.notice?.folder !== folder) {
+    // A scratch folder is new and empty: it has no project files to read.
+    if (folder !== '' && this.notice?.folder !== folder) {
       const read = await call({ call: 'folder', folder });
       const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
       this.notice = { folder, lines };
       if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
     }
     const { program, model, effort, mode } = this.choice;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
+    this.sent = { text: prompt, at: new Date() };
     const result = await call({ call: 'start', program, folder, mode, model, effort, prompt });
+    if (!result.ok || result.outcome.outcome !== 'started') this.sent = null;
     if (!result.ok) {
       // The files can change before the next send: it reads them again.
       this.notice = null;

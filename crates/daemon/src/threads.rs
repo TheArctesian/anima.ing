@@ -9,10 +9,12 @@
 pub mod commands;
 pub mod git;
 pub mod holder;
+pub mod holder_channel;
 pub mod link;
 pub mod marker;
 pub mod notice;
 pub mod outbox;
+pub mod priority;
 pub mod program;
 pub mod record;
 pub mod runner;

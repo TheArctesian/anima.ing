@@ -71,6 +71,7 @@ impl Runner {
             thread: id,
             text: text.clone(),
             attachments: Vec::new(),
+            skills: Vec::new(),
         };
         let went = self.send(send, back, Sender::Queue(queued)).await;
         if went.is_err() {
@@ -88,7 +89,8 @@ impl Runner {
     ) {
         if let Some(line) = line {
             let prompt = SentPrompt::queued(thread, queued);
-            self.waits.insert(line, Waits::Send(prompt));
+            self.waits
+                .insert(line, self.link.origin(), Waits::Send(prompt));
         }
     }
 
@@ -111,7 +113,8 @@ impl Runner {
 
     async fn queue_steps(&mut self, id: Uuid, steps: Vec<Step>, word: &'static str) -> Outcome {
         self.note(Kind::Prompt, Some(id), word);
-        if self.apply(id, steps).await.is_err() {
+        // A queued prompt whose turn was held back waits again first: the change itself went.
+        if let Err(super::super::NotSent::LinkDown) = self.apply(id, steps).await {
             return refused(Refusal::Holder);
         }
         Outcome::Ok

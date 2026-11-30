@@ -1,6 +1,5 @@
-//! All SQL on schema `builds`: I/O only (CQ-032). Ids and time come in as parameters. Writes
-//! take the caller's connection, so a change commits with its audit entry or event. Jobs are
-//! here; releases, builders and logs are in the submodules.
+//! All SQL on schema `builds` (CQ-032). Writes take the caller's connection, so a change commits
+//! with its audit entry or event.
 
 mod builders;
 mod logs;
@@ -18,8 +17,8 @@ pub(super) use logs::{
 };
 pub(super) use publishing::{
     extend_upload_expiry, feed_of, feed_sent, files_of, hand_to_publisher, handed_over, hold,
-    is_published, is_publishing, mark_feed_sent, next_publishable, publish_attempt,
-    published_versions, set_written, still_held,
+    is_published, is_publishing, mark_feed_sent, mark_removed, next_publishable, publish_attempt,
+    published_versions, set_written, still_held, unremoved_published,
 };
 pub(super) use releases::{built, insert_release, jobs_of, lock_releases, releases_after};
 
@@ -173,8 +172,7 @@ pub(super) async fn insert_job(conn: &mut PgConnection, job: &BuildJob) -> Resul
     Ok(())
 }
 
-/// Writes every field of the job that a change can touch. A job that left `uploading` is no
-/// longer the publisher's (D-25).
+/// A job that leaves `uploading` is no longer the publisher's (D-25).
 pub(super) async fn save(conn: &mut PgConnection, job: &BuildJob) -> Result<(), Error> {
     sqlx::query(
         "UPDATE builds.jobs SET state = $2, failure_reason = $3, attempts = $4, builder_id = $5, \

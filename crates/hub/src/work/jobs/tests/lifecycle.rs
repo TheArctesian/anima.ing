@@ -15,12 +15,14 @@ fn report(state: WorkState) -> WorkReport {
         outcome: "succeeded".to_owned(),
         cause: None,
         seconds: 12,
+        health: None,
         cleanup: Cleanup {
             isolation: "deleted".to_owned(),
             checkout: "deleted".to_owned(),
             secrets: "deleted".to_owned(),
             keychain: "none".to_owned(),
         },
+        model: None,
     });
     WorkReport {
         id: JOB.parse().unwrap(),
@@ -28,10 +30,10 @@ fn report(state: WorkState) -> WorkReport {
         state,
         log: None,
         result,
+        progress: None,
     }
 }
 
-/// The job after each state of `states` was reported in turn, 10 seconds apart.
 fn after(job: &Job, states: &[WorkState]) -> Job {
     let mut job = job.clone();
     for (step, state) in states.iter().enumerate() {

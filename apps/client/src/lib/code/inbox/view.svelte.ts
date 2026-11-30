@@ -1,9 +1,10 @@
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { narrowed } from '$lib/agent-threads/thread';
 import type { InboxEngine } from './engine';
-import { arranged, inOrder, inProjects, projectsOf, type InboxRow, type ShelfKey } from './inbox';
+import { arranged, inOrder, inProjects, projectsOf, shownRows, type InboxRow, type ShelfKey } from './inbox';
 import { kept, NO_SELECTION, type Selection } from './selection';
 
+const NO_PROJECTS: ReadonlySet<string | null> = new Set();
 const SHELVES: readonly ShelfKey[] = ['working', 'snoozed', 'settled'];
 
 function shelfKey(key: ShelfKey): string {
@@ -25,8 +26,7 @@ function storedShelves(storage: Pick<Storage, 'getItem'> | null): ReadonlySet<Sh
  */
 export class InboxView {
   search = $state('');
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each change, never changed in place
-  projects = $state<ReadonlySet<string | null>>(new Set());
+  projects = $state(NO_PROJECTS);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each change, never changed in place
   shelves = $state<ReadonlySet<ShelfKey>>(new Set());
   #selection = $state<Selection>(NO_SELECTION);
@@ -58,9 +58,11 @@ export class InboxView {
     }
     return prompts;
   });
-  readonly allProjects = $derived(projectsOf(this.rows));
+  readonly codeRows = $derived.by(() => shownRows(this.rows, this.engine.started));
+  readonly shown = $derived(this.codeRows);
+  readonly allProjects = $derived(projectsOf(this.shown));
   readonly parts = $derived.by(() =>
-    arranged(inProjects(this.rows, this.projects), { now: this.moment, seen: this.store.seen, marks: this.engine.marks, prompted: this.prompted }),
+    arranged(inProjects(this.shown, this.projects), { now: this.moment, seen: this.store.seen, marks: this.engine.marks, started: this.engine.started, prompted: this.prompted }),
   );
 
   /** The rows in the order of the list; a search shows its hits in place of the list (02 section 5.10). */
@@ -107,4 +109,5 @@ export class InboxView {
       // The shelf still opens; only the next start forgets it.
     }
   }
+
 }

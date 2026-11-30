@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CERTIFICATE, fakeHub } from '../../fake/hub.fixture';
 import { installBrowserFakes } from '../view.fixture.svelte';
-import type { SessionsApi } from '../../api';
+import type { RemoteProtocol, SessionsApi } from '../../api';
 import CertificateModal from './CertificateModal.svelte';
 import { PROBLEM } from './certificate';
 
@@ -18,20 +18,19 @@ afterEach(async () => {
   document.body.innerHTML = '';
 });
 
-/** Let the fake hub's answers arrive, then flush Svelte's updates. */
 async function settle() {
   for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
   flushSync();
 }
 
-/** The modal over a fake hub whose device's accepted certificate is an old one; `api` replaces calls. */
-async function showModal(api: Partial<SessionsApi> = {}) {
+async function showModal(api: Partial<SessionsApi> = {}, protocol: RemoteProtocol = 'RDP') {
   const fake = fakeHub({ acceptedFingerprint: 'sha256:old' });
   const heard = { closed: 0, accepted: 0 };
   const component = mount(CertificateModal, {
     target: document.body,
     props: {
       device: { id: 'device-1', name: 'desk' },
+      protocol,
       api: { ...fake.api, ...api },
       onclose: () => (heard.closed += 1),
       onaccepted: () => (heard.accepted += 1),
@@ -46,6 +45,30 @@ const dialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]')
 const shown = (field: string) => dialog()?.querySelector(`[data-${field}]`)?.textContent;
 const button = (name: string) =>
   [...(dialog()?.querySelectorAll('button') ?? [])].find((candidate) => candidate.textContent.trim() === name);
+
+describe('VNC certificate protocol selection', () => {
+  it('VNC reads and accepts only the selected protocol identity', async () => {
+    const reads: unknown[] = [];
+    const approvals: unknown[] = [];
+    const { heard } = await showModal({
+      testConnection: (input) => {
+        reads.push(input);
+        return Promise.resolve({ ok: true, value: { reachable: true, authenticated: false, hostKey: null, hostKeyChanged: false, message: null, serverCertificate: CERTIFICATE, certificateChanged: true, certificateMatched: false } });
+      },
+      acceptServerCertificate: (...args) => {
+        approvals.push(args);
+        return Promise.resolve({ ok: true, value: CERTIFICATE });
+      },
+    }, 'VNC');
+    expect(reads).toEqual([{ deviceId: 'device-1', protocol: 'VNC' }]);
+    expect(dialog()?.textContent).toContain('different VNC server certificate');
+    button('Accept new certificate')?.click();
+    await settle();
+    expect(approvals).toEqual([['device-1', CERTIFICATE.fingerprintSha256, 'VNC']]);
+    expect(heard.accepted).toBe(1);
+  });
+
+});
 
 describe('certificate modal (SEC-007, K4 §3)', () => {
   it('SEC-007: reads the new certificate with an RDP connection test and shows its fingerprint, subject and end', async () => {
@@ -169,14 +192,12 @@ describe('certificate modal scrim and keys (SEC-007)', () => {
 });
 
 describe('MOT-007, MV-004: the modal keeps its layout while it reads', () => {
-  /** What lies above the actions, as tag and label: rows that appear later would push the buttons down. */
   const layout = () => {
     const surface = dialog()?.querySelector('.content');
     const above = [...(surface?.children ?? [])].filter((element) => !element.classList.contains('actions'));
     const rows = [...(surface?.querySelectorAll('dl > *') ?? [])].map((row) => `${row.tagName}:${row.tagName === 'DT' ? row.textContent : ''}`);
     return { above: above.map((element) => element.tagName), rows };
   };
-  /** Each row's hidden copy of the longest value it can show, which sets the row's height in both states. */
   const reservesOf = () =>
     [...(dialog()?.querySelectorAll('dd > [data-reserve]') ?? [])].map((reserve) => ({
       hidden: reserve.getAttribute('aria-hidden') === 'true',
@@ -218,7 +239,6 @@ describe('MOT-007, MV-004: the modal keeps its layout while it reads', () => {
 });
 
 describe('certificate modal outcomes (CR-3, SEC-007)', () => {
-  /** A connection test answer as the hub gives it for one outcome of the RDP read. */
   const answered = (over: Partial<{ message: string | null; reachable: boolean; certificateChanged: boolean; certificateMatched: boolean; serverCertificate: typeof CERTIFICATE | null }>) => ({
     testConnection: () =>
       Promise.resolve({

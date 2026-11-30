@@ -1,6 +1,3 @@
-//! One run of `anima`: its environment, its global flags, and from them the hub, the token
-//! and the output. Commands take an [`Invocation`] and ask it for what they need.
-
 use std::path::Path;
 
 use serde::Serialize;
@@ -91,6 +88,11 @@ impl Invocation {
     /// [`Failure::Config`] when it cannot be read.
     pub fn config(&self) -> Result<Config, Failure> {
         Ok(Config::load(self.config_dir()?)?)
+    }
+
+    #[must_use]
+    pub fn explicit_hub(&self) -> bool {
+        self.globals.hub.is_some()
     }
 
     /// The hub this run talks to (CMD-013).

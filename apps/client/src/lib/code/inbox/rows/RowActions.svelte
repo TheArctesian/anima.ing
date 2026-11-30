@@ -19,9 +19,11 @@
     onAct: (action: RowAction) => void;
     /** Opens the row's whole menu under the button: the keyboard way to the menu that right-click opens (09 finding 6). */
     onMenu: (anchor: Anchor) => void;
+    /** The row reserves this width even while the actions are hidden. */
+    width: number;
   }
 
-  const { kind, shelf, snoozes, woke, marksOff, onAct, onMenu, onDismiss }: Props = $props();
+  let { kind, shelf, snoozes, woke, marksOff, onAct, onMenu, onDismiss, width = $bindable() }: Props = $props();
 
   interface Act {
     readonly action: RowAction;
@@ -44,7 +46,7 @@
   });
 </script>
 
-<span class="acts {kind}">
+<span class="acts {kind}" bind:clientWidth={width}>
   {#each acts as act (act.action)}
     {@const off = act.mark && marksOff !== null}
     <Tooltip text={off ? `${act.label}: ${marksOff ?? ''}` : act.label}>
@@ -90,12 +92,14 @@
     inset-inline-end: var(--code-row-pad-inline);
     display: flex;
     align-items: center;
+    inline-size: max-content;
   }
 
   /* Hidden at rest but Woke, which stays in sight and can be pressed, as in T3 Code. */
   .acts > :global(.anchor:not(:has(.woke))) {
     opacity: 0;
     pointer-events: none;
+    transition: opacity var(--spring-snappy);
   }
 
   .card {

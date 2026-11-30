@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { adoptionMessage, useCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { press } from '$lib/motion/roles/press';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { canRemove, describeCommandLine, installTarget, profileAdvice } from './command-line';
@@ -17,6 +18,7 @@
     void tool.load();
   });
 
+  const adoption = useCommandLineAdoption();
   const windows = /Windows NT/.test(navigator.userAgent);
 
   const target = $derived(installTarget(tool.status));
@@ -35,7 +37,6 @@
   }
 </script>
 
-<!-- The `anima` program the app carries, on the PATH through a link (macOS) or a launcher (Linux) (INS-004 to INS-006). -->
 <SettingRow label="Command line tool">
   {#snippet hint()}
     <p class="hint state" aria-live="polite">
@@ -44,6 +45,7 @@
         {:else}Install anima at <strong>{tool.confirming.path}</strong>?{/if}
       {:else}
         {describeCommandLine(tool.status)}
+        {#if adoption !== undefined}<br />{adoptionMessage[adoption.phase]}{/if}
       {/if}
     </p>
     {#if windows}
@@ -62,6 +64,11 @@
     </button>
     <button type="button" onclick={() => void cancel()} {@attach press()}>Cancel</button>
   {:else}
+    {#if adoption?.phase === 'failed'}
+      <button type="button" onclick={() => { adoption.retry += 1; }} {@attach press()}>
+        Retry sign-in
+      </button>
+    {/if}
     <button type="button" bind:this={installButton} disabled={target === null || tool.busy} onclick={() => void ask()} {@attach press()}>
       Install
     </button>
@@ -104,7 +111,6 @@
     background: var(--surface-hover);
   }
 
-  /* As FormButton: a control that cannot be pressed must not look like one that can. */
   button:disabled {
     color: var(--text-secondary);
     opacity: var(--opacity-disabled);

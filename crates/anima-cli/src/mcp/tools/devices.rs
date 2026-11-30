@@ -1,21 +1,18 @@
-//! The `devices` tool set: the fleet, devices, their metrics and capabilities, the use of their
-//! AI agent programs and their single sessions, their containers, the text of a Compose file, the
-//! catalogue of applications, sites, wake, what a daemon waits for, and the changes.
-
 mod agent_sessions;
 mod agent_usage;
+mod application_apply;
 mod applications;
 mod capabilities;
 mod change;
 mod compose_file;
 mod compute_policy;
 mod containers;
-mod daemon_need;
+mod daemon;
 mod metrics;
 pub mod models;
+mod os_update;
 mod read;
-/// The public names of applications (task H21): its own tool set, kept with the other
-/// application tools of a device.
+/// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
 use applications::catalogue_entries;
@@ -29,6 +26,7 @@ use crate::mcp::outcome::ToolError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeviceTool {
+    OsUpdate,
     FleetOverview,
     Search,
     Get,
@@ -42,6 +40,10 @@ pub enum DeviceTool {
     ContainerStorage,
     ContainerNetworks,
     ContainerUpdates,
+    ContainerAction,
+    ContainerActionStatus,
+    ApplicationApplyStatus,
+    ApplicationApplyTargets,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -53,10 +55,13 @@ pub enum DeviceTool {
     Update,
     Delete,
     DaemonNeedSet,
+    ScreenSharingGet,
+    ScreenSharingSetUp,
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 31] = [
+        Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
         Self::Get,
@@ -69,6 +74,10 @@ impl DeviceTool {
         Self::ContainerStorage,
         Self::ContainerNetworks,
         Self::ContainerUpdates,
+        Self::ContainerAction,
+        Self::ContainerActionStatus,
+        Self::ApplicationApplyStatus,
+        Self::ApplicationApplyTargets,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -81,21 +90,32 @@ impl DeviceTool {
         Self::Delete,
         Self::ComputePolicySet,
         Self::DaemonNeedSet,
+        Self::ScreenSharingGet,
+        Self::ScreenSharingSetUp,
     ];
 
     #[must_use]
     pub fn definition(self) -> Definition {
         match self {
+            Self::OsUpdate => os_update::definition(),
             Self::Metrics => metrics::definition(),
             Self::CapabilityList => capabilities::definition(),
             Self::ComputePolicyList | Self::ComputePolicySet => compute_policy::definition_of(self),
-            Self::DaemonNeedSet => daemon_need::definition(),
+            Self::DaemonNeedSet => daemon::need::definition(),
+            Self::ScreenSharingGet | Self::ScreenSharingSetUp => {
+                daemon::screen_sharing::definition(self)
+            }
             Self::AgentUsage => agent_usage::definition(),
             Self::AgentSessions => agent_sessions::definition(),
             Self::ContainerList
             | Self::ContainerStorage
             | Self::ContainerNetworks
-            | Self::ContainerUpdates => containers::definition_of(self),
+            | Self::ContainerUpdates
+            | Self::ContainerAction
+            | Self::ContainerActionStatus => containers::definition_of(self),
+            Self::ApplicationApplyStatus | Self::ApplicationApplyTargets => {
+                application_apply::definition_of(self)
+            }
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList | Self::CatalogueShow | Self::CatalogueInstall => {
                 catalogue_entries::definition_of(self)
@@ -105,12 +125,11 @@ impl DeviceTool {
         }
     }
 
-    /// Runs the tool.
-    ///
     /// # Errors
     /// [`ToolError`] for wrong arguments or the hub's refusal.
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
+            Self::OsUpdate => os_update::call(hub, arguments).await,
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,
             Self::Get => read::get(hub, arguments).await,
@@ -119,12 +138,30 @@ impl DeviceTool {
             Self::ComputePolicyList | Self::ComputePolicySet => {
                 compute_policy::call(self, hub, arguments).await
             }
-            Self::DaemonNeedSet => daemon_need::set(hub, arguments).await,
+            Self::DaemonNeedSet => daemon::need::set(hub, arguments).await,
+            Self::ScreenSharingGet | Self::ScreenSharingSetUp => {
+                daemon::screen_sharing::call(self, hub, arguments).await
+            }
             Self::AgentUsage | Self::AgentSessions => self.agents(hub, arguments).await,
+            other => other.hosting_or_change(hub, arguments).await,
+        }
+    }
+
+    async fn hosting_or_change(
+        self,
+        hub: &Hub,
+        arguments: Option<JsonObject>,
+    ) -> Result<Value, ToolError> {
+        match self {
             Self::ContainerList
             | Self::ContainerStorage
             | Self::ContainerNetworks
-            | Self::ContainerUpdates => containers::call(self, hub, arguments).await,
+            | Self::ContainerUpdates
+            | Self::ContainerAction
+            | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
+            Self::ApplicationApplyStatus | Self::ApplicationApplyTargets => {
+                application_apply::call(self, hub, arguments).await
+            }
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }
@@ -135,7 +172,6 @@ impl DeviceTool {
         }
     }
 
-    /// Runs a tool of the use of the AI agent programs: the sums, or the single sessions.
     async fn agents(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         if matches!(self, Self::AgentSessions) {
             agent_sessions::sessions(hub, arguments).await

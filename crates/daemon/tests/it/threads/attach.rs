@@ -35,18 +35,22 @@ async fn idle_thread(kit: &Kit, client: &mut Client) -> Uuid {
     client.call(Action::Watch).await;
     let start = client
         .call(Action::Start {
+            provider_address: None,
             program: Program::ClaudeCode,
             folder: kit.path("work"),
             mode: Mode::FullAccess,
             model: None,
             effort: None,
+            speed: None,
             prompt: "first".to_owned(),
             program_path: None,
             draft: None,
             attachments: Vec::new(),
+            worktree: false,
+            base: None,
         })
         .await;
-    let Outcome::Started { thread } = client.done(start).await else {
+    let Outcome::Started { thread, .. } = client.done(start).await else {
         panic!("the thread started");
     };
     client.until(state_is(RunState::Idle)).await;
@@ -159,6 +163,7 @@ async fn th111_an_image_goes_inside_the_line_and_a_file_goes_by_its_path() {
             thread,
             text: "look".to_owned(),
             attachments: vec![image, notes],
+            skills: Vec::new(),
         })
         .await;
     // The prompt is shown when the holder took its line, before the call is answered.
@@ -190,6 +195,7 @@ async fn th111_an_image_goes_inside_the_line_and_a_file_goes_by_its_path() {
             thread,
             text: "again".to_owned(),
             attachments: vec![notes],
+            skills: Vec::new(),
         })
         .await;
     assert!(

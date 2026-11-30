@@ -32,7 +32,7 @@ const K1: RemoteDeviceFields = {
     credentialStored: true,
     serverCertificate: { fingerprintSha256: 'AA:BB', subject: 'CN=desk', notAfter: '2027-01-02T00:00:00Z', firstSeenAt: '2026-11-04T09:00:00Z' },
   },
-  vnc: { enabled: true, port: 5900, username: null, credentialStored: true },
+  vnc: { serverCertificate: null, enabled: true, port: 5900, username: null, credentialStored: true, credentialSource: null },
   macAddress: null,
   metricsSource: 'NONE',
   transfer: { upload: true, download: true, copy: true, paste: true },
@@ -40,7 +40,6 @@ const K1: RemoteDeviceFields = {
 };
 const WITH_K1: DeviceFields = { ...SAVED, ...K1 };
 
-/** The disclosure button of `label`; its text starts with an icon. */
 function disclosure(label: string): HTMLButtonElement {
   const found = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent.includes(label));
   if (!found) throw new Error(`no disclosure ${label}`);

@@ -1,9 +1,6 @@
 import type { Refusal } from './run';
 
-/**
- * The sentence of the operator at the soft limit (THR-114), the same words as `anima agents start` and the runner.
- * Kept word for word.
- */
+/** The soft-limit sentence (THR-114), word for word the same as `anima agents start` and the runner. */
 export const OVER_LIMIT = 'You are over the recommended guidance and at risk of cyberpsychosis from running this many sessions. Do you want to raise the limit?';
 
 /** A refusal of the runner in words for the person; the same words as `anima agents`. */
@@ -23,5 +20,6 @@ export const REFUSAL_WORDS: Readonly<Record<Refusal, string>> = {
   queue_full: 'That thread has 20 queued prompts: send or drop one first.',
   cannot_change: 'The program of that thread cannot change that after its start.',
   too_large: 'That file is too large to send with the prompt.',
+  cannot_create_project: 'The project could not be created. Check the location and try again.',
   cannot_attach: 'That file cannot go with the prompt.',
 };

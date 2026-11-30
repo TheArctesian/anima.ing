@@ -1,5 +1,3 @@
-//! A device's updates arrive on the screen copy, and a device cannot break the gateway.
-
 mod limits;
 pub(crate) mod rfb;
 mod sign_in;
@@ -23,7 +21,7 @@ pub(crate) fn screen() -> Screen {
     Screen::new(SIZE.0, SIZE.1).expect("a valid size")
 }
 
-/// A picture of `colours` colours in bands and blocks, so tiles have runs and several colours.
+/// Bands and blocks, so tiles have runs and several colours.
 fn picture(area: Area, colours: usize) -> Vec<u8> {
     (0..area.width * area.height)
         .flat_map(|pixel| {
@@ -38,6 +36,42 @@ pub(crate) fn received(bytes: &[u8]) -> Result<(Screen, Vec<Event>), Malformed> 
     let mut screen = screen();
     let events = Device::default().receive(bytes, &mut screen)?;
     Ok((screen, events))
+}
+
+#[test]
+fn apple_layout_uses_the_backing_pixel_bounds_of_an_offset_monitor() {
+    let mut message = vec![0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+    message.extend(0x451_i32.to_be_bytes());
+    let mut layout = [0_u8; 76];
+    layout[0..2].copy_from_slice(&5_u16.to_be_bytes());
+    layout[6..8].copy_from_slice(&140_u16.to_be_bytes());
+    layout[8..10].copy_from_slice(&80_u16.to_be_bytes());
+    layout[10..14].copy_from_slice(&u32::MAX.to_be_bytes());
+    layout[18..20].copy_from_slice(&1_u16.to_be_bytes());
+    layout[36..40].copy_from_slice(&12_u32.to_be_bytes());
+    for (offset, edge) in [(48, 10_u16), (50, 50), (52, 70), (54, 130)] {
+        layout[offset..offset + 2].copy_from_slice(&edge.to_be_bytes());
+    }
+    message.extend(76_u16.to_be_bytes());
+    message.extend(layout);
+    let (screen, events) = received(&message).expect("Apple layout");
+    assert_eq!((screen.width(), screen.height()), (140, 80));
+    let area = Area {
+        x: 50,
+        y: 10,
+        width: 80,
+        height: 60,
+    };
+    assert_eq!(
+        events,
+        [
+            Event::Displays {
+                monitors: vec![anima_gateway::vnc::Monitor { id: 12, area }],
+                resized: true,
+            },
+            Event::Updated
+        ]
+    );
 }
 
 #[test]
@@ -57,6 +91,31 @@ fn raw_pixels_arrive_with_their_colours_in_order() {
         .copied()
         .collect();
     assert_eq!(drawn, [255, 0, 0, 0, 0, 255]);
+    assert_eq!(events, [Event::Updated]);
+}
+
+#[test]
+fn a_pointer_shape_leaves_the_screen_as_it_is() {
+    let area = Area {
+        x: 140,
+        y: 80,
+        width: 2,
+        height: 1,
+    };
+    // A hot spot near the edge, with a shape that would pass the edge if it were a place on the screen.
+    let update = rfb::update(&[
+        rfb::cursor(19, 23, (148, 88)),
+        rfb::raw(area, &[255, 0, 0, 0, 0, 255]),
+    ]);
+    let (screen, events) = received(&update).expect("read");
+    let drawn: Vec<u8> = screen
+        .rows(area)
+        .expect("inside")
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(drawn, [255, 0, 0, 0, 0, 255]);
+    assert_eq!(whole(&screen).iter().filter(|&&part| part != 0).count(), 2);
     assert_eq!(events, [Event::Updated]);
 }
 
@@ -141,7 +200,6 @@ fn a_copied_rectangle_and_a_new_size_are_followed() {
         .collect();
     assert_eq!(copied, source);
 
-    // A new size and pixels for it in one update.
     let update = rfb::update(&[
         rfb::desktop_size(20, 10),
         rfb::raw(small, &picture(small, 3)),
@@ -178,7 +236,6 @@ fn input_goes_to_the_device_with_guacamoles_numbers() {
 }
 
 proptest! {
-    /// The same bytes in pieces of any size give the same screen and events.
     #[test]
     fn bytes_may_arrive_in_any_pieces(cuts in prop::collection::vec(1..400usize, 1..40)) {
         let rgb = picture(ALL, 16);
@@ -204,7 +261,6 @@ proptest! {
         prop_assert_eq!(events, expected_events);
     }
 
-    /// No bytes from a device make the gateway panic, and the screen stays a valid size.
     #[test]
     fn no_bytes_break_the_gateway(
         pieces in prop::collection::vec(prop::collection::vec(any::<u8>(), 0..200), 0..20),

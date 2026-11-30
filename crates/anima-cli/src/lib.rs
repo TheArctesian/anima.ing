@@ -1,5 +1,4 @@
-//! `anima`, the command line for an Anima hub (docs/plans/cli-mcp-plan.md). One folder for each
-//! operator noun (CMD-002); `hub` is the only network code (CMD-003).
+//! `anima`, the command line for an Anima hub (docs/plans/cli-mcp-plan.md; CMD-002, CMD-003).
 
 pub mod agents;
 pub mod api;
@@ -26,14 +25,17 @@ pub mod hub;
 pub mod input;
 pub mod invocation;
 pub mod issues;
+pub mod jobs;
 pub mod keys;
 pub mod link;
 pub mod locations;
 pub mod maintenance;
 pub mod mcp;
+pub mod model_copies;
 pub mod model_library;
 pub mod notifications;
 pub mod one_time_secret;
+pub mod operational_keys;
 pub mod output;
 pub mod paging;
 pub mod places;
@@ -50,6 +52,7 @@ pub mod retention;
 pub mod routes;
 pub mod sealed_records;
 pub mod sessions;
+pub mod shortening;
 pub mod sites;
 pub mod snapshot;
 pub mod sources;

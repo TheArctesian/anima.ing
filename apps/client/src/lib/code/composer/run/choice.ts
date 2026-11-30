@@ -1,6 +1,7 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Effort, Mode, RunRow } from '$lib/agent-threads/live/run';
 import { programName } from '$lib/agent-threads/thread';
+import { PROGRAM_ICONS } from '../../icons/program';
 import { CAN, cannot } from '../draft';
 import { PERMISSION_MODES, type Catalogue, type Choice, type EffortLevel, type PermissionMode } from '../picker/catalogue';
 
@@ -38,7 +39,7 @@ export interface ProgramModel {
 /** The id of each mode of a run in the picker's list of permissions. */
 export const MODE_IDS: Readonly<Record<Mode, string>> = { ask: 'approval-required', accept_edits: 'auto-accept-edits', full_access: 'full-access', plan: 'plan' };
 /** The word of each effort, as the picker shows it. */
-export const EFFORT_WORDS: Readonly<Record<Effort, string>> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
+export const EFFORT_WORDS: Readonly<Record<Effort, string>> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
 const EFFORTS = Object.keys(EFFORT_WORDS) as Effort[];
 
 const NO_AUTO = 'The runner has no such mode.';
@@ -47,32 +48,56 @@ const NO_PLAN = 'Codex has no plan mode.';
 /** The runner's own fourth mode, which T3 Code's four do not have (03 A.4.1): the program plans and changes nothing. */
 const PLAN_MODE: PermissionMode = { id: 'plan', label: 'Plan', description: 'Plan the work; change no file and run no command.', icon: 'eye', can: CAN };
 
-const level = (effort: Effort): EffortLevel => ({ id: effort, label: EFFORT_WORDS[effort] });
+/** A level as the picker lists it; the one the model starts with carries the "Default" tag. */
+export const level = (effort: Effort, preset?: string | null): EffortLevel => ({ id: effort, label: EFFORT_WORDS[effort], ...(effort === preset ? { isDefault: true } : {}) });
+
+/** T3 Code's heading of the levels: both programs call their effort reasoning. */
+export const EFFORT_HEAD = 'Reasoning';
 
 /** The modes as the picker lists them. Where they can be changed, one that the runner or the program lacks says so. */
 function modesOf(row: Row, changes: boolean): readonly PermissionMode[] {
   if (!changes) return [...PERMISSION_MODES, PLAN_MODE];
   const known = new Set(Object.values(MODE_IDS));
+  if (row.program === 'grok') return PERMISSION_MODES.map((mode) => ({ ...mode, can: cannot('Start a new Grok thread to change permissions.') }));
   const offered = PERMISSION_MODES.map((mode) => (known.has(mode.id) ? mode : { ...mode, can: cannot(NO_AUTO) }));
   return [...offered, row.program === 'codex' ? { ...PLAN_MODE, can: cannot(NO_PLAN) } : PLAN_MODE];
 }
 
 /**
  * The efforts of a model. Claude Code takes no change of the effort after the start: only the one it runs with is
- * listed. For Codex they are the ones its model names, or each one when the runner gave no list.
+ * listed. For Codex they are the ones its model names, or each one when the runner gave no list, but Ultra: the runner
+ * takes it only for a model that lists it.
  */
-function effortsOf(row: Row, changes: boolean, named?: readonly string[]): readonly EffortLevel[] {
-  if (!changes || row.program !== 'codex') return row.effort === undefined || row.effort === null ? [] : [level(row.effort)];
-  return named === undefined ? EFFORTS.map(level) : EFFORTS.filter((effort) => named.includes(effort)).map(level);
+function effortsOf(row: Row, changes: boolean, named?: ProgramModel): readonly EffortLevel[] {
+  if (!changes || row.program === 'claude_code') return row.effort === undefined || row.effort === null ? [] : [level(row.effort)];
+  if (row.program === 'grok' && named === undefined) return [];
+  return named === undefined ? EFFORTS.filter((effort) => effort !== 'ultra').map((effort) => level(effort)) : EFFORTS.filter((effort) => named.efforts.includes(effort)).map((effort) => level(effort, named.defaultEffort));
+}
+
+/** A name's words as an id: "Opus 5.5" is "opus-5-5". */
+const slug = (words: string): string => words.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * The name of the chat's model for the person: the runner's name for it ("Opus 5.5" for `claude-opus-5-5`, whose list
+ * names it `opus`), else an id with a version made readable ("claude-opus-5-5" is "Opus 5.5"); any other id as it is. Pure.
+ */
+export function modelLabel(id: string, listed: readonly ProgramModel[]): string {
+  const same = listed.find((model) => model.id === id) ?? listed.find((model) => model.id !== 'default' && (slug(id) === slug(model.label) || slug(id).endsWith(`-${slug(model.label)}`)));
+  if (same !== undefined) return same.label;
+  const words = id.replace(/^(claude|gpt|gemini|grok)-/i, '').replace(/-\d{8}$/, '').split('-');
+  const name = words.filter((word) => !/^\d+$/.test(word));
+  const version = words.filter((word) => /^\d+$/.test(word)).join('.');
+  if (name.length === 0 || version === '') return id;
+  return [...name.map((word) => word.charAt(0).toUpperCase() + word.slice(1)), version].join(' ');
 }
 
 /** The rows of the picker: the program's own models where the runner knows them, with the chat's model among them. */
 function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): Catalogue['models'] {
   const current = row.model ?? 'default';
-  const blank = { provider: row.program, favourite: false, can: CAN, speeds: [], toggles: [] } as const;
-  const own = { ...blank, id: current, label: row.model ?? 'Default model', efforts: effortsOf(row, changes) };
+  const blank = { provider: row.program, favourite: false, can: CAN, speeds: [], toggles: [], effortLabel: EFFORT_HEAD } as const;
+  const own = { ...blank, id: current, label: row.model === null || row.model === undefined ? 'Default model' : modelLabel(row.model, listed), efforts: effortsOf(row, changes) };
   if (!changes || listed.length === 0) return [own];
-  const rows = listed.map((model) => ({ ...blank, id: model.id, label: model.label, efforts: effortsOf(row, changes, model.efforts) }));
+  const rows = listed.map((model) => ({ ...blank, id: model.id, label: model.label, efforts: effortsOf(row, changes, model) }));
   return rows.some((model) => model.id === current) ? rows : [own, ...rows];
 }
 
@@ -83,7 +108,7 @@ function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): 
 export function catalogueOf(row: Row, changes: boolean, listed: readonly ProgramModel[] = []): { catalogue: Catalogue; choice: Choice } {
   return {
     catalogue: {
-      providers: [{ id: row.program, name: programName(row.program), icon: 'bot', can: CAN }],
+      providers: [{ id: row.program, name: programName(row.program), icon: PROGRAM_ICONS[row.program], can: CAN }],
       models: modelsOf(row, changes, listed),
       modes: modesOf(row, changes),
     },

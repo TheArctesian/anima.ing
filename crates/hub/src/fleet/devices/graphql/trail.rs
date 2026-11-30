@@ -1,12 +1,10 @@
-//! What a device mutation leaves behind: one event and one audit entry, written in the
-//! mutation's own transaction (LOG-004, LOG-005, LOG-007).
-//!
-//! The messages and the `change` objects are built by pure functions from the stored rows and the
-//! validated input. They hold names, hosts and settings, never a secret.
+//! A device mutation's event and audit entry, written in its transaction; they never hold a
+//! secret (LOG-004, LOG-005, LOG-007).
 
 use std::num::NonZeroU8;
 
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 use super::credential_input::CredentialKind;
 use crate::fleet::{
@@ -14,6 +12,7 @@ use crate::fleet::{
     devices::{
         RdpSettings, TransferPolicy, VncSettings,
         model::{Device, DeviceChange, NewDevice, Site, SshSettings},
+        screen_sharing::{Finish, SCREEN_SHARING_PORT},
     },
     events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
 };
@@ -102,7 +101,6 @@ pub(in crate::fleet::devices) fn device_added(
     }
 }
 
-/// Only the fields the operator sent appear in `change`.
 pub(super) fn device_updated(device: &Device, change: &DeviceChange) -> TrailEntry {
     let mut fields = serde_json::Map::new();
     let mut put = |key: &str, value: Option<Value>| {
@@ -120,7 +118,6 @@ pub(super) fn device_updated(device: &Device, change: &DeviceChange) -> TrailEnt
     put("ssh", change.ssh.as_ref().map(ssh_json));
     put("rdp", change.remote.rdp.as_ref().map(rdp_json));
     put("vnc", change.remote.vnc.as_ref().map(vnc_json));
-    // A cleared address is recorded as null.
     put(
         "macAddress",
         change
@@ -136,7 +133,6 @@ pub(super) fn device_updated(device: &Device, change: &DeviceChange) -> TrailEnt
             .map(|source| json!(source.as_str())),
     );
     put("transfer", change.remote.transfer.map(transfer_json));
-    // A cleared limit is recorded as null.
     put(
         "sessionLimit",
         change
@@ -172,8 +168,7 @@ pub(super) fn device_deleted(device: &Device) -> TrailEntry {
     }
 }
 
-/// Names the kind of secret and whether the key is encrypted, never the secret. The flag is
-/// called `encrypted` because the audit log hides the value of any key that names a passphrase.
+/// Never the secret; `encrypted`, because the audit log hides any key that names a passphrase.
 pub(super) fn credential_set(device: &Device, kind: CredentialKind) -> TrailEntry {
     let change = match kind {
         CredentialKind::Password => json!({ "kind": "password" }),
@@ -261,5 +256,50 @@ pub(super) fn wake_relay_changed(site: &Site, relay: Option<&Device>) -> TrailEn
         action: AuditAction::Update,
         target: AuditTarget::Site(site.id),
         change: json!({ "wakeRelay": change }),
+    }
+}
+
+/// The operator asked the device's daemon to set up screen sharing (LVS-001, LVS-006).
+pub(super) fn screen_sharing_requested(device: &Device, request: Uuid) -> TrailEntry {
+    TrailEntry {
+        source: Source::Device,
+        severity: Severity::Info,
+        device: Some((device.id, device.name.clone())),
+        message: format!("Device {} screen sharing setup requested.", device.name),
+        action: AuditAction::Update,
+        target: AuditTarget::Device(device.id),
+        change: json!({
+            "screenSharing": { "request": request.to_string(), "state": "pending" },
+            "vnc": { "enabled": true, "port": SCREEN_SHARING_PORT, "username": null },
+        }),
+    }
+}
+
+/// The daemon's report of a setup (K8 Section 11): the state only, never the password (LOG-007).
+pub(in crate::fleet::devices) fn screen_sharing_reported(
+    device: &Device,
+    (request, finish): (Option<Uuid>, Finish),
+) -> TrailEntry {
+    let (severity, target) = if finish.stores_password {
+        (Severity::Info, AuditTarget::Credential(device.id))
+    } else {
+        (Severity::Warning, AuditTarget::Device(device.id))
+    };
+    TrailEntry {
+        source: Source::Device,
+        severity,
+        device: Some((device.id, device.name.clone())),
+        message: format!("Device {}: {}", device.name, finish.message),
+        action: AuditAction::Update,
+        target,
+        change: json!({
+            "screenSharing": {
+                "request": request.map(|request| request.to_string()),
+                "state": finish.state.as_str(),
+            },
+            "protocol": "vnc",
+            "kind": if finish.stores_password { Some("password") } else { None },
+            "source": "daemon",
+        }),
     }
 }

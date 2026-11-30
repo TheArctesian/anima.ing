@@ -14,11 +14,23 @@
 //! the test). A process that the runner started itself (the ask for a version, the login shell)
 //! is not the person: its program is a file that an agent can change.
 //!
+//! On Linux a systemd user unit with a mount option (`ProtectHome=`, `PrivateTmp=`) puts the
+//! runner in a user namespace of its own, and from there the environment of each process outside
+//! it cannot be read. Each process below the holder is in that namespace or in one that it made:
+//! a process cannot enter a namespace above its own. So a client in a namespace above the runner's
+//! is not below the holder and did not take the mark from it; it goes on to the check of its
+//! group. A client that the runner cannot read for any other reason is still of an agent.
+//!
 //! Known limit: this makes a call of an agent harder, not impossible. A process of an agent with
 //! full access can ask any program of the person outside the group to make the call (launchd,
 //! systemd, cron, a terminal by its script interface, a `tmux` server, `ssh` to this computer).
 //! On Linux it can also move itself to a different control group of the user, as systemd gives
 //! the user the groups below `user@.service`.
+
+// The feature `test-person` makes the process that started the runner the person, for the
+// integration tests only: a release build must never have it.
+#[cfg(all(feature = "test-person", not(debug_assertions)))]
+compile_error!("the feature test-person is for the tests of the daemon, never for a release build");
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -39,7 +51,12 @@ pub async fn of_an_agent(pid: Option<i32>, holder_dir: &Path) -> bool {
     else {
         return true;
     };
-    if crate::threads::marker::mark_of(pid).await != Some(false) {
+    let mark = crate::threads::marker::mark_of(pid).await;
+    #[cfg(all(feature = "test-person", unix))]
+    if pid == std::os::unix::process::parent_id() {
+        return started_the_runner(pid, mark, holder_dir).await;
+    }
+    if mark == Some(true) || (mark.is_none() && !above_the_runner(pid).await) {
         return true;
     }
     let Some(table) = commands().await else {
@@ -58,12 +75,88 @@ pub async fn of_an_agent(pid: Option<i32>, holder_dir: &Path) -> bool {
     else {
         return true;
     };
-    match origin(pid).await {
+    let theirs = origin(pid).await;
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    if crate::linux_role::task_supervised() {
+        return theirs.is_none_or(|group| supervised_agent(&table, pid, me, group == *mine));
+    }
+    match theirs {
         Some(theirs) if theirs != *mine => false,
         // The line is read from the table of this call: a process that took the ID of a
         // parent that ended is not above the runner now.
         Some(_) => !comes_from(&table, pid, me, &line_of(&table, me, mine).await),
         None => true,
+    }
+}
+
+/// The supervisor starts both the runner and the holder. Its other descendants and clients
+/// still in its service group cannot speak as the person, even after losing their mark.
+#[cfg(any(test, all(target_os = "linux", target_pointer_width = "64")))]
+fn supervised_agent(table: &Commands, pid: u32, me: u32, same_group: bool) -> bool {
+    if pid == me {
+        return false;
+    }
+    let Some(&(supervisor, _)) = table.get(&me) else {
+        return true;
+    };
+    if supervisor <= 1 || same_group {
+        return true;
+    }
+    let mut at = pid;
+    for _ in 0..64 {
+        let Some(&(parent, _)) = table.get(&at) else {
+            return true;
+        };
+        if parent == supervisor {
+            return true;
+        }
+        if parent <= 1 {
+            return false;
+        }
+        at = parent;
+    }
+    true
+}
+
+/// The process that started the runner, with the feature `test-person` (the integration
+/// tests): it is the person, though a read of it fails, unless it is of an agent by what can be
+/// read (the mark of a thread, a place below the holder).
+#[cfg(all(feature = "test-person", unix))]
+async fn started_the_runner(pid: u32, mark: Option<bool>, holder_dir: &Path) -> bool {
+    let below = commands()
+        .await
+        .is_some_and(|table| below_the_holder(&table, pid, &holder_mark(holder_dir)));
+    mark == Some(true) || below
+}
+
+/// Whether the user namespace of the process `pid` holds a user ID that the namespace of the
+/// runner does not have: the system writes such an ID in `uid_map` as 4294967295. A namespace of
+/// the runner, or one below it, holds only IDs of the runner's, so such a process is not of the
+/// holder. False when the map cannot be read, and where the system has no user namespaces.
+#[cfg_attr(
+    not(target_os = "linux"),
+    expect(
+        clippy::unused_async,
+        reason = "only Linux reads the map; the callers await it on every system"
+    )
+)]
+async fn above_the_runner(pid: u32) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        let read = tokio::fs::read_to_string(format!("/proc/{pid}/uid_map"));
+        tokio::time::timeout(ORIGIN_WAIT, read)
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .is_some_and(|map| {
+                map.lines()
+                    .any(|line| line.split_whitespace().nth(1) == Some("4294967295"))
+            })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = pid;
+        false
     }
 }
 
@@ -209,130 +302,4 @@ pub fn below_the_holder(table: &Commands, pid: u32, holder_mark: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn thr_049_the_coalition_is_read_from_launchd() {
-        let text = "pid/7 = {\n\ttype = pid\n\tresource coalition = {\n\t\tID = 87540\n\t\ttype = resource\n\t}\n\tjetsam coalition = {\n\t\tID = 87541\n\t}\n}\n";
-        assert_eq!(coalition(text).as_deref(), Some("87540"));
-        assert_eq!(coalition("pid/7 = {\n}\n"), None);
-    }
-
-    #[test]
-    fn thr_049_a_client_comes_from_the_runner_only_through_its_parents() {
-        let rows = table(
-            " 9 1 test\n 10 9 runner\n 11 9 anima agents approve\n 12 1 detached\n 13 12 child\n \
-             14 10 claude --version\n 15 14 anima agents approve\n",
-        );
-        let line = BTreeSet::from([9, 10]);
-        assert!(comes_from(&rows, 11, 10, &line), "started by the test");
-        assert!(comes_from(&rows, 10, 10, &line), "the runner itself");
-        assert!(
-            !comes_from(&rows, 13, 10, &line),
-            "the first process of the system ends the walk"
-        );
-        assert!(
-            !comes_from(&rows, 15, 10, &line),
-            "a program that the runner started is not the person"
-        );
-    }
-
-    #[test]
-    fn thr_049_a_process_below_the_holder_is_of_an_agent_and_a_terminal_is_not() {
-        let rows = table(
-            "  1 0 /sbin/launchd\n 50 1 /Applications/Terminal\n 51 50 -zsh\n 52 51 anima agents approve x y\n \
-             60 1 /u/anima-daemon run\n 61 60 /u/anima-daemon holder /s/threads\n 62 61 claude -p\n \
-             63 62 /bin/bash -c anima agents approve a b\n 64 63 anima agents approve a b\n",
-        );
-        let mark = holder_mark(Path::new("/s/threads"));
-        assert!(below_the_holder(&rows, 64, &mark));
-        assert!(below_the_holder(&rows, 62, &mark));
-        assert!(!below_the_holder(&rows, 52, &mark));
-        assert!(
-            !below_the_holder(&rows, 61, &mark),
-            "the holder is not below itself"
-        );
-        assert!(!below_the_holder(&rows, 99, &mark), "an unknown process");
-    }
-
-    #[tokio::test]
-    async fn thr_049_a_client_that_cannot_be_read_is_taken_for_an_agent() {
-        let dir = Path::new("/no/such/threads");
-        assert!(of_an_agent(None, dir).await, "no process ID");
-        assert!(of_an_agent(Some(0), dir).await, "process ID 0");
-        let mut child = std::process::Command::new("/usr/bin/true")
-            .spawn()
-            .expect("a child");
-        let gone = child.id();
-        child.wait().expect("it ended");
-        assert!(
-            of_an_agent(i32::try_from(gone).ok(), dir).await,
-            "a process that ended before it was read"
-        );
-        if std::env::var_os(crate::threads::marker::MARK).is_none() {
-            let me = i32::try_from(std::process::id()).ok();
-            assert!(!of_an_agent(me, dir).await, "this test is not an agent");
-        }
-    }
-
-    /// A process of an agent that left the tree of the holder (a new session, then a second
-    /// start, so that its parent is the first process of the system) and its mark (a new
-    /// environment): its parent and its environment no longer show what it is.
-    #[tokio::test]
-    async fn thr_049_a_process_that_left_the_holder_and_its_mark_is_still_of_an_agent() {
-        let dir = tempfile::tempdir().expect("a folder");
-        let pid_file = dir.path().join("pid");
-        let holder_dir = dir.path().join("threads");
-        let left = "use POSIX; my ($exe, $file) = @ARGV; \
-                    if (fork() == 0) { POSIX::setsid(); if (fork() == 0) { \
-                    open(my $h, '>', $file) or die; print $h $$; close $h; %ENV = (HOME => '/'); \
-                    exec {$exe} $exe, '--ignored', '--exact', \
-                    'threads::runner::peer::tests::thr_049_a_process_that_stays'; } exit 0; } \
-                    sleep 60;";
-        let exe = std::env::current_exe().expect("the test program");
-        let mut holder = std::process::Command::new("perl")
-            .arg("-e")
-            .arg(left)
-            .arg(&exe)
-            .arg(&pid_file)
-            .arg("holder")
-            .arg(&holder_dir)
-            .spawn()
-            .expect("a made holder");
-        let mut left_pid = None;
-        for _ in 0..100 {
-            if let Some(pid) = std::fs::read_to_string(&pid_file)
-                .ok()
-                .and_then(|text| text.trim().parse::<i32>().ok())
-            {
-                left_pid = Some(pid);
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        }
-        let left_pid = left_pid.expect("the process that left");
-        // Its parent is now the first process of the system (or the nearest that adopts).
-        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-        let seen = u32::try_from(left_pid).expect("a process ID");
-        let table = commands().await.expect("the table");
-        let group = origin(seen).await;
-        let agent = of_an_agent(Some(left_pid), &holder_dir).await;
-        let _ = holder.kill();
-        let _ = holder.wait();
-        if let Some(pid) = rustix::process::Pid::from_raw(left_pid) {
-            let _ = rustix::process::kill_process(pid, rustix::process::Signal::KILL);
-        }
-        assert!(table.contains_key(&seen), "the process that left is alive");
-        if GROUPS_KNOWN {
-            assert_eq!(group, origin(std::process::id()).await, "it kept the group");
-        }
-        assert!(agent, "a process of an agent passed for the person");
-    }
-
-    #[test]
-    #[ignore = "the process that the test above starts; it only waits"]
-    fn thr_049_a_process_that_stays() {
-        std::thread::sleep(std::time::Duration::from_secs(30));
-    }
-}
+mod tests;

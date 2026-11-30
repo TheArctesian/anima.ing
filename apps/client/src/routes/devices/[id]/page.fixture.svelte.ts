@@ -45,7 +45,7 @@ export function device(change: Partial<DeviceDetail> = {}, ssh: Partial<DeviceDe
       credentialStored: false,
       serverCertificate: null,
     },
-    vnc: { enabled: false, port: 5900, username: null, credentialStored: false },
+    vnc: { serverCertificate: null, enabled: false, port: 5900, username: null, credentialStored: false, credentialSource: null },
     transfer: { upload: true, download: true, copy: true, paste: true },
     day: 0.9995,
     week: 0.99,
@@ -94,7 +94,6 @@ export function event(id: string, deviceId: string | null, message: string): Log
   return { id, at: '2026-11-04T10:00:00Z', severity: 'INFO', source: 'CHECK', deviceId, deviceName: 'nas', message };
 }
 
-/** The hub answers for a page of this device with one check. */
 export function answers(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     Device: { device: device() },

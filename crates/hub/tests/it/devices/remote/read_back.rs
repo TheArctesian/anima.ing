@@ -1,6 +1,4 @@
-//! The remote access fields of K1 `Device` read back through GraphQL, the access warnings
-//! (RA-020), the batched RDP and VNC `credentialStored` (API-005) and the RDP server
-//! certificate accepted for a device (SEC-007).
+//! Remote access fields of K1 `Device` through GraphQL (RA-020, API-005, SEC-007).
 
 use std::sync::{Arc, atomic::Ordering};
 
@@ -68,6 +66,15 @@ fn warnings(device: &Value) -> Vec<&str> {
 }
 
 fixture_test! {
+    async fn pinned_vnc_removes_only_the_unencrypted_warning(pool: PgPool) {
+        accept_certificate(&pool).await;
+        update(&pool, PVE_01, json!({"rdp": full_rdp(), "vnc": {"enabled": true}})).await;
+        assert_eq!(warnings(&read(&pool, PVE_01).await), ["IGNORED_CERTIFICATE", "UNENCRYPTED_VNC"]);
+        sqlx::query("insert into trust.vnc_server_certificates (device_id, fingerprint_sha256, first_seen_at, accepted_by) select device_id, fingerprint_sha256, first_seen_at, accepted_by from trust.server_certificates where device_id = $1::text::uuid")
+            .bind(PVE_01).execute(&pool).await.unwrap();
+        assert_eq!(warnings(&read(&pool, PVE_01).await), ["IGNORED_CERTIFICATE"]);
+    }
+
     async fn ra_030_a_new_device_reads_back_the_k1_defaults(pool: PgPool) {
         let query = CREATE.replace("{ id }", &format!("{{ id {FIELDS} }}"));
         let input = json!({ "siteId": HOME, "name": "win-01", "host": "10.10.0.60" });
@@ -154,8 +161,7 @@ fixture_test! {
 
         assert_eq!(stored(&few), (vec!["pve-01"], vec!["docker-host"], 13));
         assert_eq!(stored(&many), (vec!["pve-01"], vec!["docker-host"], 163));
-        // The page, its count, one batch for RDP and one for VNC. One lookup per device costs
-        // at least 26 statements on this data.
+        // One batch per protocol; a per-device lookup costs at least 26 statements.
         assert!(
             few_statements <= 12 && many_statements <= 12,
             "{few_statements} statements for 13 devices, {many_statements} for 163"

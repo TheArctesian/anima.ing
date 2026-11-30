@@ -1,12 +1,17 @@
 //! Hub configuration, parsed from a map of environment variables (no process env, no files).
 
 use std::collections::BTreeMap;
-use std::ffi::OsString;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
+mod artifacts;
+mod environment;
+pub use environment::collect_env;
 mod link;
+pub use artifacts::{ArtifactRegistry, ArtifactStorage};
 mod origin;
+mod previews;
+pub use previews::PreviewOrigins;
 mod own_daemon;
 mod paths;
 use paths::{optional_path, optional_root, optional_socket, remote_drive_path};
@@ -75,6 +80,8 @@ pub struct Config {
     /// The origin clients use, in canonical form (see `origin`). Compared byte-for-byte with a
     /// browser's `Origin` header (D-3).
     pub public_origin: String,
+    /// Dedicated wildcard HTTPS origin for isolated workspace previews; absent disables browser launches.
+    pub preview_origins: Option<PreviewOrigins>,
     /// Whether `ANIMA_PUBLIC_ORIGIN` was given. Without it the origin is the default, which is
     /// right only for a hub that a browser reaches at that address (HMD-070).
     pub public_origin_given: bool,
@@ -88,6 +95,7 @@ pub struct Config {
     /// The folder of the sealed file pieces (K-E4 Section 9, FIL-001). `None`: the hub has no
     /// file store.
     pub files_dir: Option<PathBuf>,
+    pub artifact_storage: Option<ArtifactStorage>,
     /// The public names of applications (task H21); off by default.
     pub routes: Routes,
 }
@@ -104,6 +112,12 @@ impl Config {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(
+        "private artifacts require a Unix host, a dedicated directory and positive quota and reserve bytes"
+    )]
+    ArtifactStorage,
+    #[error("artifact registry publication requires artifact storage, an origin and a repository")]
+    ArtifactRegistry,
     #[error("{variable} is set but empty")]
     Empty { variable: &'static str },
     #[error("{LISTEN}={value:?} is not a socket address")]
@@ -156,6 +170,13 @@ pub enum Error {
     LinkControlAlone,
     #[error("{} {}", link::HOSTED_CLOUD_KEY_FILE, link::HOSTED_RULE)]
     HostedWithoutLink,
+    /// A hosted hub with no networks to refuse reaches the hubs of other accounts and the host
+    /// of the pool (R-030, R-129).
+    #[error(
+        "{} needs {PROBE_DENY}: a hosted hub refuses the networks of its pool",
+        link::HOSTED_CLOUD_KEY_FILE
+    )]
+    HostedWithoutProbeDeny,
     #[error("{variable} is not valid")]
     Routes { variable: &'static str },
     #[error("{} {}", own_daemon::OWN_DAEMON_SOCKET, own_daemon::OWN_DAEMON_RULE)]
@@ -226,6 +247,18 @@ fn permitted_networks(
 }
 
 /// Comma-separated CIDR networks from `variable`.
+/// The networks that the hub never reaches; empty by default, but never on a hosted hub.
+fn probe_deny(env: &BTreeMap<String, String>, hosted: bool) -> Result<Vec<ipnet::IpNet>, Error> {
+    let denied = match env.get(PROBE_DENY).map(String::as_str) {
+        None | Some("") => Vec::new(),
+        Some(text) => networks(PROBE_DENY, text)?,
+    };
+    if hosted && denied.is_empty() {
+        return Err(Error::HostedWithoutProbeDeny);
+    }
+    Ok(denied)
+}
+
 fn networks(variable: &'static str, text: &str) -> Result<Vec<ipnet::IpNet>, Error> {
     text.split(',')
         .map(|entry| {
@@ -240,31 +273,6 @@ fn networks(variable: &'static str, text: &str) -> Result<Vec<ipnet::IpNet>, Err
             })
         })
         .collect()
-}
-
-/// Collect process variables into a map. A non-unicode `ANIMA_*` name or value is an error;
-/// other non-unicode variables are skipped.
-///
-/// # Errors
-/// Returns [`Error::NotUnicode`] naming the offending `ANIMA_*` variable.
-pub fn collect_env(
-    vars: impl IntoIterator<Item = (OsString, OsString)>,
-) -> Result<BTreeMap<String, String>, Error> {
-    let mut env = BTreeMap::new();
-    for (name, value) in vars {
-        let ours = name.as_encoded_bytes().starts_with(b"ANIMA_");
-        match (name.into_string(), value.into_string()) {
-            (Ok(name), Ok(value)) => {
-                env.insert(name, value);
-            }
-            (name, _) if ours => {
-                let name = name.unwrap_or_else(|raw| raw.to_string_lossy().into_owned());
-                return Err(Error::NotUnicode { name });
-            }
-            _ => {}
-        }
-    }
-    Ok(env)
 }
 
 /// The release settings alone, for the `anima-hub release` commands, which need no other
@@ -292,6 +300,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
     let link_socket = link::socket(env, listen)?;
     let link_control = link::control(env, link_socket.is_some())?;
     let hosted_cloud_key_file = link::hosted(env, link_control.is_some())?;
+    let probe_deny = probe_deny(env, hosted_cloud_key_file.is_some())?;
     Ok(Config {
         listen,
         database_url_file: value(env, DATABASE_URL_FILE, "/run/secrets/database_url")?.into(),
@@ -311,10 +320,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         own_daemon: own_daemon::own_daemon(env, hosted_cloud_key_file.is_some())?,
         hosted_cloud_key_file,
         link_socket,
-        probe_deny: match env.get(PROBE_DENY).map(String::as_str) {
-            None | Some("") => Vec::new(),
-            Some(text) => networks(PROBE_DENY, text)?,
-        },
+        probe_deny,
         log: value(env, LOG, "info")?.to_owned(),
         tls_cert_file,
         tls_key_file,
@@ -322,11 +328,19 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
             PUBLIC_ORIGIN,
             value(env, PUBLIC_ORIGIN, "https://hub.anima.ing")?,
         )?,
+        preview_origins: match value(env, "ANIMA_PREVIEW_ORIGIN", "")? {
+            "" => None,
+            text => Some(PreviewOrigins::parse(
+                text,
+                value(env, PUBLIC_ORIGIN, "https://hub.anima.ing")?,
+            )?),
+        },
         public_origin_given: env.contains_key(PUBLIC_ORIGIN),
         web_root: optional_root(env, WEB_ROOT)?,
         releases: releases::from_env(env)?,
         data_key_dir: optional_root(env, DATA_KEY_DIR)?,
         files_dir: optional_root(env, FILES_DIR)?,
+        artifact_storage: artifacts::from_env(env)?,
         routes: routes::from_env(env)?,
     })
 }

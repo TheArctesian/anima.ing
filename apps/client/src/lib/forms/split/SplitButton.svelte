@@ -8,21 +8,20 @@
   import { nextIndex, type SplitChoice } from './split';
 
   interface Props {
-    /** The main action's words, and its icon (UI-026). */
+    /** The main action's words (UI-026). */
     label: string;
     /** The main button's accessible name when its words alone are too short: "SSH to nas" for "SSH". */
     mainLabel?: string | undefined;
     icon?: IconName | undefined;
-    /** The other ways to do it, in the menu behind the chevron. */
     choices: readonly SplitChoice[];
-    /** Named for assistive technology: "More ways to connect to web-1". */
     menuLabel: string;
+    menuText?: string;
     tone?: 'primary' | 'secondary';
     onMain: (button: HTMLElement) => void;
     onChoose: (choice: SplitChoice, button: HTMLElement) => void;
   }
 
-  const { label, mainLabel, icon, choices, menuLabel, tone = 'secondary', onMain, onChoose }: Props = $props();
+  const { label, mainLabel, icon, choices, menuLabel, menuText, tone = 'secondary', onMain, onChoose }: Props = $props();
   const id = $props.id();
   let open = $state(false);
   let root: HTMLElement | undefined;
@@ -66,7 +65,6 @@
     items[next]?.focus();
   }
 
-  /** A press outside closes the menu. */
   function onOutside(event: PointerEvent): void {
     if (open && root !== undefined && event.target instanceof Node && !root.contains(event.target)) open = false;
   }
@@ -74,14 +72,14 @@
 
 <svelte:document onpointerdown={onOutside} />
 
-<!-- A split button (UR-7, D16): the usual action, and a chevron for the other ways to do it. -->
+<!-- UR-7, D16 -->
 <span class="split {tone}" bind:this={root}>
   <button type="button" class="main" tabindex="0" aria-label={mainLabel} onclick={(event) => { onMain(event.currentTarget); }} {@attach press()}>
     {#if icon !== undefined}<Icon name={icon} size="sm" />{/if}{label}
   </button>
   <button
     type="button"
-    class="chevron"
+    class="chevron" class:labelled={menuText !== undefined}
     tabindex="0"
     aria-label={menuLabel}
     aria-haspopup="menu"
@@ -95,7 +93,7 @@
     onkeydown={onChevronKey}
     {@attach press()}
   >
-    <Icon name="carbon:chevron-down" size="sm" />
+    {menuText ?? ''}<Icon name="carbon:chevron-down" size="sm" />
   </button>
   {#if open}
     <div class="menu" id="{id}-menu" role="menu" aria-label={menuLabel} tabindex="-1" onkeydown={onMenuKey} transition:popover={{ from: chevron }} {@attach place}>
@@ -143,6 +141,12 @@
     border-end-end-radius: var(--radius-md);
   }
 
+  .chevron.labelled {
+    inline-size: auto;
+    padding-inline: var(--space-2);
+    white-space: nowrap;
+  }
+
   .main:hover,
   .chevron:hover {
     background: var(--surface-overlay);
@@ -159,6 +163,14 @@
   .primary .chevron:hover {
     background: var(--accent-hover);
   }
+
+  .primary .chevron.labelled {
+    border-inline-start-color: var(--border-subtle);
+    background: var(--surface-raised);
+    color: var(--text);
+  }
+
+  .primary .chevron.labelled:hover { background: var(--surface-overlay); }
 
   .main:focus-visible,
   .chevron:focus-visible,

@@ -1,5 +1,4 @@
-//! Exit codes (CMD-021), JSON errors (CMD-022), `--no-input` (CMD-023) and the rule that no
-//! output ever holds the token (CMD-014).
+//! Exit codes (CMD-021), JSON errors (CMD-022), `--no-input` (CMD-023) and the token (CMD-014).
 
 use serde_json::json;
 
@@ -113,17 +112,9 @@ async fn cmd_021_a_hub_that_does_not_answer_is_exit_7() {
 #[tokio::test]
 async fn cmd_023_no_input_fails_with_exit_2_and_names_the_flag() {
     let anima = Anima::new();
-    let run = anima
-        .run(&[
-            "auth",
-            "login",
-            "--no-input",
-            "--hub",
-            "https://hub.example",
-        ])
-        .await;
+    let run = anima.run(&["auth", "login", "--no-input"]).await;
     assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--with-token"), "{}", run.stderr);
+    assert!(run.stderr.contains("--hosted"), "{}", run.stderr);
 
     let added = anima
         .run(&["context", "add", "home", "https://home.example"])
@@ -160,7 +151,6 @@ async fn cmd_021_wrong_usage_is_exit_2_and_json_when_asked() {
     );
 }
 
-/// Every path that prints, success and failure, table and JSON: the token is in none.
 #[tokio::test]
 async fn cmd_014_the_token_never_appears_in_any_output() {
     let hub = FakeHub::start().await;

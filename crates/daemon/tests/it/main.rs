@@ -1,6 +1,5 @@
-//! The daemon against a real local HTTP server standing in for the hub (K8). The origin is a
-//! parameter, so the tests use plain `http` on 127.0.0.1; the https-only rule is proved by the
-//! origin parser's own tests. The tests that keep a token use the Linux token file.
+//! The daemon against a local HTTP server standing in for the hub (K8).
+//! The tests that keep a token use the Linux token file.
 
 #[cfg(target_os = "linux")]
 mod announcements;
@@ -11,6 +10,8 @@ mod fake_hub;
 mod kit;
 #[cfg(target_os = "linux")]
 mod log;
+#[cfg(target_os = "linux")]
+mod model_wiring;
 #[cfg(unix)]
 mod model_work;
 #[cfg(target_os = "linux")]
@@ -30,3 +31,6 @@ mod token_store;
 mod transport;
 #[cfg(unix)]
 mod units;
+
+#[cfg(all(unix, feature = "mobile-inventory"))]
+mod mobile_inventory;

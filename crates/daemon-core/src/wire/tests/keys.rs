@@ -1,6 +1,3 @@
-//! The operational keys on the wire: the `keys` member of a batch, `Accepted`, and the fetched
-//! value (K-E5 Section 2.1, R-147, LOG-007).
-
 use std::fmt::{Debug, Display};
 
 use proptest::prelude::*;
@@ -9,11 +6,13 @@ use zeroize::Zeroizing;
 
 use super::{assert_malformed, checked};
 use crate::wire::{
-    BatchKeys, FetchedKey, KeyValue, KeyVersion, MAX_KEYS, PushAccepted, is_key_name,
+    BatchKeys, FetchedKey, KeyValue, KeyVersion, MAX_KEYS, PushAccepted, ScreenSharingAsk,
+    VncOutcome, VncPassword, VncReport, is_key_name,
 };
 
 assert_not_impl_any!(KeyValue: Debug, Display, Clone, PartialEq);
 assert_not_impl_any!(FetchedKey: Debug, Display, Clone);
+assert_not_impl_any!(VncPassword: Debug, Display, Clone);
 
 fn held(name: &str, version: u32) -> KeyVersion {
     KeyVersion {
@@ -55,6 +54,46 @@ fn r_147_accepted_reads_with_or_without_keys_and_ignores_other_members() {
 }
 
 #[test]
+fn lvs_005_a_screen_sharing_member_of_the_wrong_shape_keeps_the_rest_of_accepted() {
+    let id = "0190a000-0000-7000-8000-0000000000aa";
+    let asked: PushAccepted =
+        serde_json::from_str(&format!(r#"{{"screenSharing":{{"setUp":"{id}"}}}}"#)).unwrap();
+    let set_up = id.parse().unwrap();
+    assert_eq!(asked.screen_sharing, Some(ScreenSharingAsk { set_up }));
+    for member in [r#""x""#, r#"{"setUp":7}"#, "null", "[]"] {
+        let text = format!(r#"{{"keys":{{"current":[]}},"screenSharing":{member}}}"#);
+        let told: PushAccepted = serde_json::from_str(&text).unwrap();
+        assert_eq!(told.screen_sharing, None, "{member}");
+        assert!(told.keys.is_some(), "{member}");
+    }
+}
+
+#[test]
+fn lvs_005_a_vnc_report_carries_a_password_of_1_to_8_printable_characters_only() {
+    let device = "0190a000-0000-7000-8002-000000000001";
+    let report = |password: &str| {
+        serde_json::from_str::<VncReport>(&format!(
+            r#"{{"device":"{device}","request":null,"outcome":"set","password":"{password}"}}"#
+        ))
+    };
+    let read = report("k7Qz2pXw").unwrap();
+    assert_eq!(read.outcome, VncOutcome::Set);
+    assert_eq!(
+        read.password.as_ref().map(VncPassword::expose),
+        Some("k7Qz2pXw")
+    );
+    for refused in ["", "nine-char", "tab\there"] {
+        let error = report(refused).err().unwrap().to_string();
+        assert!(
+            refused.is_empty() || !error.contains(refused),
+            "LOG-007: {error}"
+        );
+    }
+    let written = serde_json::to_string(&read).unwrap();
+    assert!(written.contains(r#""password":"k7Qz2pXw""#));
+}
+
+#[test]
 fn r_147_a_fetched_value_crosses_as_base64_and_reads_back_whole() {
     let value = KeyValue::new(Zeroizing::new(vec![0, 255, b'"', b'\n'])).unwrap();
     let fetched = FetchedKey {
@@ -85,8 +124,6 @@ fn r_147_a_value_must_have_1_to_16384_bytes() {
 }
 
 proptest! {
-    /// Any text is either a value or nothing; reading never panics, and a value read back
-    /// writes the same base64.
     #[test]
     fn r_147_reading_any_text_as_a_value_never_panics(text in "\\PC{0,64}") {
         if let Some(value) = KeyValue::from_base64(&text) {
@@ -94,7 +131,6 @@ proptest! {
         }
     }
 
-    /// The name rule and the length: every accepted name has 1 to 80 bytes.
     #[test]
     fn r_147_a_key_name_has_its_one_form(text in "[a-zA-Z0-9_./ -]{0,90}") {
         if is_key_name(&text) {

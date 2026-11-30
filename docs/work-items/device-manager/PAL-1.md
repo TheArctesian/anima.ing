@@ -8,8 +8,8 @@ Progress: the index [README.md](../README.md) holds the state of this item (PLN-
 | Kind | Work item |
 | Owner | [design-spec.md](../../spec/design-spec.md) Section 5.3 (NAV-011) |
 | Serves | Work plan Section 4, tier 0 (finish the device manager) |
-| Version | 1.0 |
-| Date | 2026-11-19 |
+| Version | 1.1 |
+| Date | 2026-11-28 |
 | Origin | The operator, 2026-11-19 (R-224: "A: all, with the jump field"), and R-115, which took NAV-011 |
 
 ## Reason
@@ -40,10 +40,15 @@ The ruling R-224 approves the field. It does not give the words of these four po
 | OD-PAL2 | What does the palette show when nothing is found? | One line, "Nothing found for "<text>"", and no other row. The text that was typed stays. Escape closes the palette. |
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. |
+| OD-PAL5 | Does the palette also offer the other actions of a device, the recent connections, the sections of Settings by key words, and a sheet of the shortcuts on `?`? (all-in-one sweep, 2026-11-28) | Yes, after T4. The sheet of shortcuts is from RemotePower (`?`; MIT). |
 
 If the operator accepts the four recommendations, the design specification gets this requirement, with the number of that ruling:
 
 > **NAV-015.** The navigation bar must show a control "Search or jump to" above the page items, with the shortcut of NAV-011 beside its words. The control opens the command palette of NAV-011 and does not search by itself. In the bar that is collapsed to icons the control is one icon button with the same accessible name. The phone layout has no such control. Before a letter is typed, the palette shows the pages and then the devices that need a look, at most 8 rows. When nothing is found, the palette shows one line that says so with the typed text, and keeps the text.
+
+## Sources (version 1.1, all-in-one sweep of 2026-11-28)
+
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`; checked against `origin/dev` at `9491da4dd`). Eight of its twenty tools have a palette. Fleet has a tested one whose rules fit T3 and T4: pages of a picker with a device search, a best match in tiers, Backspace and Escape go back one page, and only the modifier key of the platform. Source: fleetdm/fleet@99425786d `frontend/components/CommandPalette/CommandPalette.tsx:304-397` and `helpers.ts:22-127`, with tests (MIT; React, so port the rules, not the code). Fleet searches the devices on its server; with the 200 devices of DEV-001 the search of the client is enough.
 
 ## Tasks
 

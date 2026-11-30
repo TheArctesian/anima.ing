@@ -1,6 +1,8 @@
 //! The calls of the runner to one `codex app-server` (THR-021, TH10 Section 3): the start of the
 //! server and of its thread, then a turn for each prompt. Pure: it gives the lines to write.
 
+mod row;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -16,7 +18,11 @@ use serde_json::Value;
 enum Call {
     Initialize,
     ThreadStart,
-    TurnStart,
+    /// A `turn/start`; `leaves` when its policy takes the place of the profile that keeps the
+    /// folder of Anima (THR-041), which holds only once Codex takes the turn.
+    TurnStart {
+        leaves: bool,
+    },
     Other,
 }
 
@@ -32,6 +38,8 @@ pub struct Codex {
     mode: Mode,
     model: Option<Model>,
     effort: Option<Effort>,
+    /// The speed that each turn carries, as the effort (TH117).
+    speed: Option<String>,
     next: i64,
     calls: BTreeMap<i64, Call>,
     /// The ID of the thread of Codex, from its answer to `thread/start`.
@@ -54,6 +62,11 @@ pub struct Codex {
 pub struct Changed {
     pub model: Option<Model>,
     pub mode: Option<Mode>,
+    /// The profile that keeps the folder of Anima read-only is still in force (THR-041). An
+    /// older record has no answer: then the next turn sends its policy, which is never wider
+    /// than the mode of the thread, where leaving it out could leave a wider one in force.
+    #[serde(default)]
+    pub keeps: bool,
 }
 
 impl Codex {
@@ -67,6 +80,7 @@ impl Codex {
             mode,
             model,
             effort,
+            speed: None,
             next: 1,
             calls: BTreeMap::new(),
             thread: None,
@@ -92,8 +106,8 @@ impl Codex {
     pub fn known(mut self, thread: Option<String>, turn: Option<String>, changed: Changed) -> Self {
         self.thread = thread;
         self.turn = turn;
-        // A changed mode may have sent a policy of its own, which took the place of the profile.
-        self.keeps = self.keeps && changed.mode.is_none();
+        // The record says whether a turn took the place of the profile; it can only narrow.
+        self.keeps = self.keeps && changed.keeps;
         self.changed = changed;
         self.next = 1_000_000;
         self
@@ -129,16 +143,44 @@ impl Codex {
                 prompt,
             )];
         }
-        self.calls.insert(id, Call::TurnStart);
+        // While a turn that leaves the profile waits for its answer, the profile may be gone:
+        // this turn sends its policy too, never counting on the profile.
+        let keeps = self.keeps && !self.leaving();
+        let sends_policy = self
+            .changed
+            .mode
+            .is_some_and(|mode| !(keeps && mode.folder_sandbox()));
+        // A policy takes the place of the profile, for good, once Codex takes the turn.
+        let leaves = self.keeps && sends_policy;
+        self.calls.insert(id, Call::TurnStart { leaves });
         let turn = TurnSettings {
             model: self.changed.model.as_ref(),
             effort: self.effort,
+            speed: self.speed.as_deref(),
             mode: self.changed.mode,
-            keeps: self.keeps,
+            keeps,
         };
-        // Each policy but that of the folder takes the place of the profile, for good.
-        self.keeps = self.keeps && self.changed.mode.is_none_or(Mode::folder_sandbox);
         vec![CodexInput::turn_start(id, &thread, prompt, &turn)]
+    }
+
+    /// Asks for the skills of the folder again (TH117).
+    pub fn skills_again(&mut self) -> String {
+        let id = self.call(Call::Other);
+        CodexInput::skills_list(id, &self.folder)
+    }
+
+    /// Compacts the context of the thread (TH117); `None` before Codex named its thread.
+    pub fn compact(&mut self) -> Option<String> {
+        let thread = self.thread.clone()?;
+        let id = self.call(Call::Other);
+        Some(CodexInput::thread_compact(id, &thread))
+    }
+
+    /// The speed of the next turns (TH117); `None` keeps the one they have.
+    pub fn change_speed(&mut self, speed: Option<String>) {
+        if speed.is_some() {
+            self.speed = speed;
+        }
     }
 
     /// The model, the effort or the mode of the next turns (TH110). A turn that runs keeps its own.
@@ -157,7 +199,12 @@ impl Codex {
     /// What the person changed, for the record.
     #[must_use]
     pub fn changed(&self) -> Changed {
-        self.changed.clone()
+        Changed {
+            // A turn that leaves the profile and waits may be taken while the runner is down:
+            // the record never counts on the profile then.
+            keeps: self.keeps && !self.leaving(),
+            ..self.changed.clone()
+        }
     }
 
     /// Why Codex refused the last `turn/start`, once: that turn never runs, so it ended as failed.
@@ -170,7 +217,7 @@ impl Codex {
     pub fn turn_starting(&self) -> bool {
         self.calls
             .values()
-            .any(|call| matches!(call, Call::TurnStart))
+            .any(|call| matches!(call, Call::TurnStart { .. }))
     }
 
     /// Whether a prompt now goes into the running turn (`turn/steer`) and ends with it, not as a
@@ -182,6 +229,7 @@ impl Codex {
 
     /// A turn started; Codex names it.
     pub fn turn_started(&mut self, turn: Option<String>) {
+        self.taken();
         if turn.is_some() {
             self.turn = turn;
         }
@@ -190,9 +238,33 @@ impl Codex {
     /// The running turn ended: a `turn/start` that waits for its answer started it, so nothing
     /// waits for that answer any more.
     pub fn turn_ended(&mut self) {
+        self.taken();
         self.ended = self.turn.take();
         self.calls
-            .retain(|_, call| !matches!(call, Call::TurnStart));
+            .retain(|_, call| !matches!(call, Call::TurnStart { .. }));
+    }
+
+    /// Codex took the `turn/start` that waits: when its policy leaves the profile, the profile
+    /// is gone (THR-041).
+    fn taken(&mut self) {
+        if self.leaving() {
+            self.keeps = false;
+        }
+    }
+
+    /// The ID of `line` when it is a `turn/start` whose policy leaves the profile.
+    #[must_use]
+    pub fn leaving_line(&self, line: &str) -> Option<i64> {
+        let id = serde_json::from_str::<Value>(line).ok()?["id"].as_i64()?;
+        matches!(self.calls.get(&id), Some(Call::TurnStart { leaves: true })).then_some(id)
+    }
+
+    /// A `turn/start` whose policy leaves the profile waits for its answer.
+    #[must_use]
+    pub fn leaving(&self) -> bool {
+        self.calls
+            .values()
+            .any(|call| matches!(call, Call::TurnStart { leaves: true }))
     }
 
     /// `turn/interrupt` for the running turn, if one runs.
@@ -222,7 +294,7 @@ impl Codex {
                 Call::Initialize | Call::ThreadStart => {
                     Err(format!("Codex did not start its thread: {message}"))
                 }
-                Call::TurnStart => {
+                Call::TurnStart { .. } => {
                     self.refused_turn = Some(message.to_owned());
                     Ok(Vec::new())
                 }
@@ -235,6 +307,7 @@ impl Codex {
                 let account = self.call(Call::Other);
                 let limits = self.call(Call::Other);
                 let models = self.call(Call::Other);
+                let skills = self.call(Call::Other);
                 Ok(vec![
                     CodexInput::initialized(),
                     CodexInput::thread_start(
@@ -250,6 +323,7 @@ impl Codex {
                     CodexInput::account_read(account),
                     CodexInput::account_limits_read(limits),
                     CodexInput::model_list(models),
+                    CodexInput::skills_list(skills, &self.folder),
                 ])
             }
             Call::ThreadStart => {
@@ -263,7 +337,8 @@ impl Codex {
                     .flat_map(|prompt| self.prompt(prompt))
                     .collect())
             }
-            Call::TurnStart => {
+            Call::TurnStart { leaves } => {
+                self.keeps = self.keeps && !leaves;
                 if let Some(turn) = result["turn"]["id"].as_str()
                     && self.ended.as_deref() != Some(turn)
                 {

@@ -1,9 +1,5 @@
-//! The connection test for RDP and VNC (DEV-013, SEC-007): whether the device answers on the
-//! protocol's port, and for RDP the server certificate, kept for `acceptServerCertificate`.
-//!
-//! The hub never signs in during an RDP or VNC test: no credential, given or stored, leaves
-//! the hub. RDP stops after the TLS handshake, before `CredSSP`; VNC after the version banner,
-//! before the security handshake.
+//! The connection test for RDP and VNC (DEV-013, SEC-007). No credential leaves the hub:
+//! RDP stops before `CredSSP`; VNC stops before Plain authentication.
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -12,7 +8,7 @@ use super::{
     rdp::{Reply, read_server_certificate},
     reach::ReadError,
     ssh_test::{ConnectionTest, refused_host},
-    vnc::read_banner,
+    vnc::read_certificate,
     x224::{PROTOCOL_RDP, TLS_PROTOCOLS},
 };
 use crate::{
@@ -20,20 +16,21 @@ use crate::{
         devices::RdpSecurity,
         sessions::{Desktop, Error, find_device, live::Live},
         ssh::{Target, probe::PROBE_TIMEOUT},
-        trust::{self, Endpoint, Observation, PresentedCertificate, ServerCertificate},
+        trust::{
+            self, CertificateProtocol, Endpoint, Observation, PresentedCertificate,
+            ServerCertificate,
+        },
     },
     ids::DeviceId,
 };
 
-/// The port and, for RDP, the security to test with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::fleet::sessions) enum DesktopSettings {
     Rdp { port: u16, security: RdpSecurity },
     Vnc { port: u16 },
 }
 
-/// What to test: a saved device with its saved settings, or the form's values. No
-/// certificate can be accepted for unsaved values yet, so any certificate read is new.
+/// No certificate can be accepted for unsaved values, so any certificate read is new.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::fleet::sessions) enum DesktopSubject {
     Device {
@@ -69,20 +66,18 @@ pub(in crate::fleet::sessions) const TIMED_OUT: &str =
 pub(in crate::fleet::sessions) const NOT_RDP: &str = "The device did not answer as an RDP server.";
 pub(in crate::fleet::sessions) const NOT_VNC: &str = "The device did not answer as a VNC server.";
 
-/// What an RDP read found, once a certificate is recorded.
 enum Seen {
     Certificate(Observation<PresentedCertificate>),
     Standard,
     Refused,
 }
 
-/// Tests `subject` at `at`. A certificate the server presents is kept 15 minutes for
-/// `acceptServerCertificate`, whether or not the device ignores certificates.
+/// A presented certificate is kept 15 minutes for `acceptServerCertificate`, whether or not
+/// the device ignores certificates.
 ///
 /// # Errors
-/// `NotFound` for an unknown device; `Validation` on `host` when it resolves to a refused
-/// address (R-032); `Database` or `Devices` when a dependency fails. A device that cannot be
-/// reached is a result, not an error.
+/// `NotFound` for an unknown device; `Validation` on `host` for a refused address (R-032);
+/// `Database` or `Devices` when a dependency fails. An unreachable device is a result.
 pub(in crate::fleet::sessions) async fn test_desktop(
     db: &PgPool,
     live: &Live,
@@ -103,7 +98,7 @@ pub(in crate::fleet::sessions) async fn test_desktop(
                 Reply::Certificate(certificate, _) => {
                     let endpoint = Endpoint::new(&host, port);
                     Seen::Certificate(live.sightings().observe_certificate(
-                        endpoint,
+                        (endpoint, CertificateProtocol::Rdp),
                         certificate,
                         at,
                     ))
@@ -114,7 +109,17 @@ pub(in crate::fleet::sessions) async fn test_desktop(
             rdp_outcome(accepted.as_ref(), seen)
         }
         DesktopSettings::Vnc { port } => {
-            vnc_outcome(read_banner(target(live, &host, port), PROBE_TIMEOUT).await)
+            let read = read_certificate(target(live, &host, port), PROBE_TIMEOUT).await;
+            let seen = read.map(|certificate| {
+                certificate.map(|certificate| {
+                    live.sightings().observe_certificate(
+                        (Endpoint::new(&host, port), CertificateProtocol::Vnc),
+                        certificate,
+                        at,
+                    )
+                })
+            });
+            vnc_outcome(accepted.as_ref(), seen)
         }
     }
 }
@@ -127,7 +132,6 @@ fn target<'a>(live: &'a Live, host: &'a str, port: u16) -> Target<'a> {
     }
 }
 
-/// The host, the settings and, for a saved device tested with RDP, its accepted certificate.
 async fn plan(
     db: &PgPool,
     subject: DesktopSubject,
@@ -151,12 +155,11 @@ async fn plan(
             DesktopSettings::Vnc {
                 port: device.vnc.port,
             },
-            None,
+            trust::vnc_server_certificates(db, &[id]).await?.remove(&id),
         ),
     })
 }
 
-/// A device that answered, signed in to by nobody.
 fn reached(message: &'static str) -> ConnectionTest {
     ConnectionTest {
         reachable: true,
@@ -170,8 +173,7 @@ fn reached(message: &'static str) -> ConnectionTest {
     }
 }
 
-/// The result for a read that failed, with `unexpected` for a reply of another protocol; a
-/// refused target is the operator's `Validation` error on `host` (R-032).
+/// A refused target is the operator's `Validation` error on `host` (R-032).
 fn unreached(
     read: Result<ConnectionTest, ReadError>,
     unexpected: &'static str,
@@ -191,9 +193,6 @@ fn unreached(
     })
 }
 
-/// `serverCertificate` is set when none is accepted (`certificateChanged` false) or the server
-/// presented another (`certificateChanged` true), and null when it presented the accepted one,
-/// the only case `certificateMatched` is true.
 fn rdp_outcome(
     accepted: Option<&ServerCertificate>,
     seen: Result<Seen, ReadError>,
@@ -201,33 +200,50 @@ fn rdp_outcome(
     let read = seen.map(|seen| match seen {
         Seen::Standard => reached(STANDARD_ONLY),
         Seen::Refused => reached(NEGOTIATION_REFUSED),
-        Seen::Certificate(seen) => {
-            let seen = ServerCertificate::from(seen);
-            match accepted {
-                Some(accepted) if accepted.fingerprint_sha256 == seen.fingerprint_sha256 => {
-                    ConnectionTest {
-                        certificate_matched: true,
-                        ..reached(ACCEPTED_CERTIFICATE)
-                    }
-                }
-                accepted => ConnectionTest {
-                    server_certificate: Some(seen),
-                    certificate_changed: accepted.is_some(),
-                    ..reached(if accepted.is_some() {
-                        CHANGED_CERTIFICATE
-                    } else {
-                        NEW_CERTIFICATE
-                    })
-                },
-            }
-        }
+        Seen::Certificate(seen) => certificate_outcome(accepted, seen),
     });
     unreached(read, NOT_RDP)
 }
 
-/// The VNC result: a banner is an answer, nothing more; VNC has no certificate.
-fn vnc_outcome(read: Result<(), ReadError>) -> Result<ConnectionTest, Error> {
-    unreached(read.map(|()| reached(VNC_ANSWERED)), NOT_VNC)
+fn certificate_outcome(
+    accepted: Option<&ServerCertificate>,
+    seen: Observation<PresentedCertificate>,
+) -> ConnectionTest {
+    let seen = ServerCertificate::from(seen);
+    if accepted.is_some_and(|accepted| accepted.fingerprint_sha256 == seen.fingerprint_sha256) {
+        return ConnectionTest {
+            certificate_matched: true,
+            ..reached(ACCEPTED_CERTIFICATE)
+        };
+    }
+    ConnectionTest {
+        server_certificate: Some(seen),
+        certificate_changed: accepted.is_some(),
+        ..reached(if accepted.is_some() {
+            CHANGED_CERTIFICATE
+        } else {
+            NEW_CERTIFICATE
+        })
+    }
+}
+
+fn vnc_outcome(
+    accepted: Option<&ServerCertificate>,
+    read: Result<Option<Observation<PresentedCertificate>>, ReadError>,
+) -> Result<ConnectionTest, Error> {
+    let read = read.map(|seen| {
+        seen.map_or_else(
+            || reached(VNC_ANSWERED),
+            |seen| certificate_outcome(accepted, seen),
+        )
+    });
+    // A TLS failure is a reachable VNC peer, never a successful identity match.
+    if matches!(read, Err(ReadError::Tls)) {
+        return Ok(reached(
+            "The device answered on VNC but did not complete a supported TLS handshake.",
+        ));
+    }
+    unreached(read, NOT_VNC)
 }
 
 #[cfg(test)]
@@ -251,8 +267,7 @@ mod tests {
         }
     }
 
-    /// `certificateMatched` is true only for a certificate equal to the pin: a null
-    /// `serverCertificate` alone (standard security, a refusal, no TLS) proves nothing.
+    /// A null `serverCertificate` alone (standard security, a refusal, no TLS) proves nothing.
     #[test]
     fn sec_007_only_the_accepted_certificate_is_matched() {
         let accepted = ServerCertificate::from(observed(b"accepted"));
@@ -285,17 +300,17 @@ mod tests {
     }
 
     #[test]
-    fn sec_007_a_vnc_test_never_matches_a_certificate() {
+    fn sec_007_a_vnc_banner_without_tls_never_matches_a_certificate() {
         let cases = [
-            ("answered", Ok(())),
+            ("answered", Ok(None)),
             ("unreachable", Err(ReadError::Unreachable)),
         ];
         for (case, read) in cases {
-            let test = vnc_outcome(read).unwrap_or_else(|_| panic!("{case}"));
+            let test = vnc_outcome(None, read).unwrap_or_else(|_| panic!("{case}"));
             assert!(!test.certificate_matched, "{case}");
         }
         assert_eq!(
-            vnc_outcome(Ok(())).map(|test| test.message).ok(),
+            vnc_outcome(None, Ok(None)).map(|test| test.message).ok(),
             Some(VNC_ANSWERED)
         );
     }

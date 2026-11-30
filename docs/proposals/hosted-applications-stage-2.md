@@ -1,18 +1,18 @@
 ---
 kind: Proposal, with a task table
 state: Direction decided
-evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-HOST-12 as recommended. Approved: HOST-027, HOST-028, HOST-031 (no change of the file), HOST-037, HOST-039 and HOST-041, and HOST-008 of the plan; HOST-009 of the plan is replaced (R-213). Section 4 is the text of the container work types (R-209). A security review read its first form (SF-015 to SF-033); R-226 to R-233 decide the eight findings that needed the operator, and R-228 changes R-210: no profile `full`. A second read found the second form corrected only in part (SF-034 to SF-048); R-234 to R-238 decide its five points, and R-246 decides the design for a Mac (the applications program runs as the owner of Docker). Section 4 of version 4 is the third form. A third read by a separate reviewer (2026-11-19) says of the third form: no finding remains that the owner has not decided; the open points are changes of the text (SF-049 to SF-069). Section 4 of version 5 has those changes. The owner of `contracts/work-route.md` reviews the text when it is put in that file. It is the contract only when `contracts/work-route.md` has it as version 0.4; no code of a container work type on a machine is built before that. Not approved: HOST-026, HOST-029, HOST-030, HOST-032 to HOST-036, HOST-038, HOST-040, HOST-042 and HOST-043; Section 9 says what each waits for. The approved requirements and the tasks that the rulings name are in the task table of hosted-applications-plan.md. Version 5 (2026-11-19). Version 6 (2026-11-19): Section 10 is the proposed exception of R-247 for an entry that holds the socket of the engine; it is not in the contract and waits for a security review and for OD-HOST-28. Version 7 (2026-11-20): R-302, R-300 and R-301 give stage 3 its direction (HOST-046 to HOST-048); Section 12 is the design of the routing on the hub, Section 13 the recipe format of the catalogue, Section 14 the design of the PostgreSQL entry. Version 8 (2026-11-20): Section 13 has the fields and the codes of a database (`kind`, `server`, `database`), and Section 14.6 says what task H24 built and where it differs from the design. Version 9 (2026-11-22): Section 10.1 is the second form of the exception of R-247 after a read by a separate reviewer (SF-339 to SF-353), and Section 10.5 has three more questions for the operator (OD-HOST-31 to OD-HOST-33); no reviewer has read the second form.
+evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-HOST-12 as recommended. R-445 (operator, 2026-11-23) approves HOST-030 and HOST-032 to HOST-036 (OD-HOST-13). Approved: HOST-027, HOST-028, HOST-031 (no change of the file), HOST-037, HOST-039 and HOST-041, and HOST-008 of the plan; HOST-009 of the plan is replaced (R-213). Section 4 is the text of the container work types (R-209). A security review read its first form (SF-015 to SF-033); R-226 to R-233 decide the eight findings that needed the operator, and R-228 changes R-210: no profile `full`. A second read found the second form corrected only in part (SF-034 to SF-048); R-234 to R-238 decide its five points, and R-246 decides the design for a Mac (the applications program runs as the owner of Docker). Section 4 of version 4 is the third form. A third read by a separate reviewer (2026-11-19) says of the third form: no finding remains that the owner has not decided; the open points are changes of the text (SF-049 to SF-069). Section 4 of version 5 has those changes. The owner of `contracts/work-route.md` reviews the text when it is put in that file. It is the contract only when `contracts/work-route.md` has it as version 0.4; no code of a container work type on a machine is built before that. Not approved: HOST-026, HOST-029, HOST-038, HOST-040, HOST-042 and HOST-043; Section 9 says what each waits for. The approved requirements and the tasks that the rulings name are in the task table of hosted-applications-plan.md. Version 5 (2026-11-19). Version 6 (2026-11-19): Section 10 is the proposed exception of R-247 for an entry that holds the socket of the engine; it is not in the contract and waits for a security review and for OD-HOST-28. Version 7 (2026-11-20): R-302, R-300 and R-301 give stage 3 its direction (HOST-046 to HOST-048); Section 12 is the design of the routing on the hub, Section 13 the recipe format of the catalogue, Section 14 the design of the PostgreSQL entry. Version 8 (2026-11-20): Section 13 has the fields and the codes of a database (`kind`, `server`, `database`), and Section 14.6 says what task H24 built and where it differs from the design. Version 9 (2026-11-22): Section 10.1 is the second form of the exception of R-247 after a read by a separate reviewer (SF-339 to SF-353), and Section 10.5 has three more questions for the operator (OD-HOST-31 to OD-HOST-33); no reviewer has read the second form. Version 10 (2026-11-22): Section 13.10 records the proposed ARTEX first-party recipe (HOST-053 of the plan). Version 11 (2026-11-22): R-433 decides OD-HOST-59 to OD-HOST-64; HOST-053 has its direction.
 ---
 
 # Proposal: hosted applications, stage 2 and the stage after it
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 4. Date: 2026-11-19. Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 5. Date: 2026-11-28. Version 5 adds HOST-054, HOST-055 and OD-HOST-65 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
-Identifiers: HOST-026 to HOST-050; open decisions OD-HOST-5 to OD-HOST-12; tasks H14 to H27.
+Identifiers: HOST-026 to HOST-050, HOST-054 and HOST-055; open decisions OD-HOST-5 to OD-HOST-12 and OD-HOST-65; tasks H14 to H27.
 
 ## 1. What this document is for
 
@@ -631,6 +631,25 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
   fields.
 - **HOST-036.** The result of each item of container work is on the page of the application, with
   its time and its actor, and a failed install or update makes a notification (NOT-001).
+- **HOST-054.** Not approved (OD-HOST-65). Before an update, Anima must copy the data folders and
+  the environment file of the application, and keep the two newest copies. It pulls the new images
+  while the old version runs, and changes the version only then. When the wait for health of
+  HOST-033 fails, Anima offers the earlier images (HOST-032) together with a restore of the copy of
+  the data, and says what each brings back. It runs neither by itself (ETH-004, HOST-033). Source:
+  runtipi/runtipi@881559a `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:85-263`
+  and `packages/backend/src/modules/backups/backup.manager.ts:113-125,364-380` (GPL-3.0, "or later"
+  not checked: idea); YunoHost/yunohost@1b8ab68b1 `src/app.py:910-955,1018-1030` (AGPL-3.0, idea).
+  All-in-one sweep, idea 11. Task H19 brings back images, not data, and no task brings back data
+  from a copy. The automatic rollback of Runtipi and the automatic restore of 1Panel are left out
+  (ETH-004).
+- **HOST-055.** Not approved (OD-HOST-65). An application that was stopped before an update stays
+  stopped after it. The operator can skip a version: the mark of the new version goes, and a bulk
+  update leaves the application out until a newer version comes. Before an update, Anima shows the
+  notes of each version between the installed version and the new one. Source: the stopped
+  application that started again after an update, getumbrel/umbrel@1cd9cd6
+  `packages/umbreld/source/modules/apps/app.ts:2442-2477` and its issue 2317 (PolyForm
+  Noncommercial: idea only); YunoHost/yunohost@1b8ab68b1 `src/utils/app_utils.py:376-440` for the
+  notes (AGPL-3.0, idea). All-in-one sweep, idea 11.
 
 ### 5.2 The tasks of stage 2 that exist
 
@@ -751,6 +770,7 @@ each case. The text below the table is the question as it was put to him, with i
 | OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | A (R-214): the Compose file first; a build from source later. |
 | OD-HOST-11 | Does a catalogue ship with the product? | A (R-215): a small list that is tested, and the lists by address. |
 | OD-HOST-12 | Are databases a kind of their own? | A (R-216): yes, in stage 3, PostgreSQL first. |
+| OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Open.** Recommendation: yes, with task H19. An earlier image does not undo a migration of the data. |
 
 ### OD-HOST-5: the work route contract and the container work types
 
@@ -875,13 +895,13 @@ review of Section 4, your decisions on its findings, task W3, and the daemon par
 | HOST-027: the switch "Manage applications" at the machine | Approved (R-210) | Its code waits for version 0.4 and for task W4 |
 | HOST-028: the profile of a machine for a Compose file | Approved (R-210, as R-228 changed it: no profile `full`) | The rules are Section 4.5. The rules as a pure function are task H28 |
 | HOST-029: the files of an application are plain files in one folder | Not approved | The review of Section 4 (its Section 6.4.4) |
-| HOST-030: Anima shows where the file of a project is | Not approved as a function of its own | R-211 names task H15, the read that task H16 needs. The approval of HOST-030 as a thing that the operator sees is one question for him |
+| HOST-030: Anima shows where the file of a project is | Approved (R-445) | Task H15: the hub part is built; the part that the operator sees |
 | HOST-031: manage an adopted project in place | Approved (R-211), with no change of its file | Version 0.4 of the contract, task H5 |
-| HOST-032: the way back to the earlier images | Not approved | A question for the operator |
-| HOST-033: the wait for health after an install or an update | Not approved | A question for the operator |
-| HOST-034: the containers of all machines in one list | Not approved | A question for the operator. No answer of 2026-11-19 covers it |
-| HOST-035: the limits of memory and processor as fields | Not approved | A question for the operator |
-| HOST-036: the result of each item on the page of the application | Not approved | A question for the operator |
+| HOST-032: the way back to the earlier images | Approved (R-445) | Task H19, after task H6; a security review of the final diff |
+| HOST-033: the wait for health after an install or an update | Approved (R-445) | Task H19, after task H6; a security review of the final diff |
+| HOST-034: the containers of all machines in one list | Approved (R-445) | Task H18 |
+| HOST-035: the limits of memory and processor as fields | Approved (R-445) | The editor of HOST-022 (task H11) |
+| HOST-036: the result of each item on the page of the application | Approved (R-445) | Task H20, after task H6 and task W6 |
 | HOST-037: the reverse proxy | Approved for stage 3 (R-213); on the hub only (R-302) | The design of Section 12 and its review; the trial of two programs |
 | HOST-038: domain names and certificates | Not approved; the direction is decided (R-302 asks for the design) | Section 12 and its review, then a question for the operator |
 | HOST-039: the Compose file from a repository | Approved for stage 3 (R-214) | Task H6 |
@@ -897,9 +917,7 @@ review of Section 4, your decisions on its findings, task W3, and the daemon par
 | HOST-049: the images of LinuxServer.io as the base of the catalogue | Not approved; the direction is decided (R-319) | Section 15, its security read, OD-HOST-50 to OD-HOST-53 |
 | HOST-050: the hub as the proxy manager, with streams | Not approved; the direction is decided (R-319) | Section 16, its security read, OD-HOST-46 to OD-HOST-49 |
 
-One question remains for the operator from this table: "Do you approve HOST-030 and HOST-032 to
-HOST-036 for stage 2?" It is decision OD-HOST-13 of
-[hosted-applications-plan.md](../plans/hosted-applications-plan.md).
+The question of this table, "Do you approve HOST-030 and HOST-032 to HOST-036 for stage 2?", was decision OD-HOST-13 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-445 (operator, 2026-11-23) approves all six.
 
 ## 10. A proposed exception to the rules of a file: an entry that may hold the socket of the engine (R-247; withdrawn)
 
@@ -1678,6 +1696,12 @@ An entry with a refused mark is not listed until a rule permits its mark.
 
 Not proposed: Watchtower, because it updates images by itself (ETH-004, HOST-044); a VPN server
 such as WireGuard, because it needs a capability of the kernel that no mark names.
+
+ARTEX (https://github.com/BaaRai/ARTEX) is not in this list of thirty and is not an image of
+LinuxServer.io. It is a first-party recipe (HOST-053 of
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md); direction decided, R-433;
+OD-HOST-59 to OD-HOST-64 decided). The format is this section. The requirement is not approved
+as a whole.
 
 ## 14. The PostgreSQL entry (R-216, R-301, task H24)
 

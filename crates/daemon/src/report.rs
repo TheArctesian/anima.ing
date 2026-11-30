@@ -1,5 +1,4 @@
-//! The daemon's log lines, in one place: what happened, by code or cause, never a token, a
-//! code or a body (LOG-007). Called from the I/O edge only.
+//! The daemon's log lines: what happened, by code or cause, never a token, a code or a body (LOG-007).
 
 pub mod log_file;
 
@@ -60,8 +59,6 @@ pub fn renewal_waits() {
     );
 }
 
-/// The save of a renewed token failed after a save of it that waited, which may have stored it
-/// (R-322): the token is kept and tried again, and no other renewal is asked for meanwhile.
 pub fn renewal_unsure(error: &TokenStoreError) {
     tracing::error!(%error, "the renewed token could not be stored; keeping it and the current one, and trying again");
 }
@@ -85,7 +82,6 @@ pub fn running(device: uuid::Uuid) {
     tracing::info!(%device, "the daemon is running");
 }
 
-/// Once at start: whether the daemon reads the session files of the AI agent programs.
 pub fn agent_usage(state: UsageState) {
     tracing::info!(state = state.as_str(), "agent usage counts");
 }
@@ -103,8 +99,6 @@ pub fn stopping() {
     tracing::info!("the daemon is stopping");
 }
 
-/// Logs why sampling ended before the daemon was told to stop: its task panicked, or it
-/// returned (the channel to the pusher closed).
 pub fn sampling_ended(ended: &Result<(), tokio::task::JoinError>) {
     if ended.is_err() {
         sampling_panicked();
@@ -121,8 +115,7 @@ fn sampling_returned() {
     tracing::error!("sampling stopped before the daemon was told to stop");
 }
 
-/// An old link origin that did not move: the daemon sends through `socket`, to a peer that passes
-/// the check, and asks the socket of the move again each minute (R-317).
+/// An old link origin that did not move; the move is asked for again each minute (R-317).
 #[cfg(unix)]
 pub fn old_origin_waits(socket: &std::path::Path) {
     tracing::warn!(
@@ -141,30 +134,68 @@ pub fn move_failed(error: &crate::runtime::old_origin::MoveError) {
     tracing::error!(%error, "the old link origin could not move; trying again at the next start");
 }
 
-/// Once, when the log file cannot be opened: the log goes to standard error.
 pub fn log_file_refused(error: &std::io::Error) {
     tracing::error!(%error, "the log file could not be opened; logging to standard error");
 }
 
-/// Once, when the first read of the token waits for the person in the Keychain: the daemon
-/// keeps running without its token and reads again (R-322).
+/// Once, when the first read of the token waits for the Keychain (R-322).
 pub fn keychain_waits() {
     tracing::warn!(
         "this computer's daemon needs you to allow it in the Keychain: click Always Allow in the window of macOS; it reads the token again every 30 s, after 10 minutes every 5 minutes"
     );
 }
 
-/// The read of the token answered after it waited for the person.
 pub fn keychain_answered() {
     tracing::info!("the Keychain answered the read of the token");
 }
 
-/// The file that tells the app that the daemon waits could not be written or deleted.
 pub fn keychain_mark_refused(error: &std::io::Error) {
     tracing::warn!(%error, "the mark of the wait for the Keychain could not be changed");
 }
 
-/// The run ended on an error; the service manager starts the daemon again.
 pub fn run_ended(error: &dyn std::error::Error) {
     tracing::error!(%error, "the daemon stopped on an error");
+}
+
+pub fn servers_swept(ended: usize) {
+    if ended > 0 {
+        tracing::info!(ended, "ended the model servers of an earlier run");
+    }
+}
+
+pub fn unpacks_cleared(cleared: usize) {
+    if cleared > 0 {
+        tracing::info!(cleared, "removed runtime installs that an earlier run left");
+    }
+}
+
+pub fn model_folder_failed(error: &std::io::Error) {
+    tracing::warn!(%error, "a folder of model work");
+}
+
+pub fn model_work_off(error: &dyn std::error::Error) {
+    tracing::warn!(%error, "this daemon takes no model work");
+}
+
+pub fn model_work_ended(error: &tokio::task::JoinError) {
+    tracing::error!(%error, "the model work loop ended");
+}
+
+pub fn switch_unreadable(error: &crate::config::private_file::PrivateFileError) {
+    tracing::warn!(%error, "the switch file does not read, so the switch is off");
+}
+
+pub fn claim_failed(cause: Cause) {
+    tracing::warn!(%cause, "a claim of model work failed");
+}
+
+pub fn unit_older(file: &std::path::Path) {
+    tracing::warn!(
+        file = %file.display(),
+        "the unit file is older than this daemon; run `anima-daemon install` again (with --system and sudo for the system unit)"
+    );
+}
+
+pub fn unit_refresh_failed(error: &dyn std::error::Error) {
+    tracing::warn!(%error, "the unit file was not refreshed");
 }

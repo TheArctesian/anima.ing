@@ -1,15 +1,12 @@
 //! `POST /daemon/v1/push` (K8 Sections 4 and 6; MET-015, MET-017, MET-018).
-//!
-//! The checks run in K8's order and stop at the first refusal: the bearer, before the body is
-//! read; the size; the JSON; the device; the shape; the times. The bearer check includes the
-//! device's metrics source: once the operator switches it away from `daemon`, the daemon's role
-//! is over and its pushes are `TOKEN_REFUSED` (package ruling, WP-54 T3b). The body is held in a
-//! buffer wiped on drop and never logged; a parse error is dropped unread, since its text may
-//! quote the body (LOG-007). The token is looked up by its hash only and never reaches an
-//! event, a log or an answer.
+//! The checks run in K8's order, the bearer before the body is read, and stop at the first refusal.
+//! A device whose metrics source is not `daemon` refuses the token (WP-54 T3b).
+//! The body is wiped on drop and never logged; a parse error, which may quote it, is dropped
+//! unread; the token is matched by hash and never reaches an event, a log or an answer (LOG-007).
 
 mod batch;
 mod samples;
+pub(super) mod thread_upload;
 
 use std::net::IpAddr;
 
@@ -24,7 +21,7 @@ use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use daemon_core::{
     readings::Drive,
-    wire::{Batch, KeyVersion, PushAccepted, RefusalCode},
+    wire::{Batch, KeyVersion, PushAccepted, RefusalCode, ThreadSummariesReceipt},
 };
 
 use super::{
@@ -32,6 +29,7 @@ use super::{
     credential, keys,
     refusals::{self, Route},
     routes::{DaemonState, busy, client_of, read_body, unmounted},
+    screen_sharing,
     turns::Turn,
 };
 use crate::{
@@ -46,8 +44,9 @@ use samples::Rows;
 const BODY_LIMIT: usize = 512 * 1024;
 
 /// Takes a batch from the daemon of the bearer token: `204` once it is stored, `200` with
-/// `Accepted` when the batch had a `keys` member (K-E5 Section 2.1), or the first refusal of K8
-/// Section 6, written to the event log without the token.
+/// `Accepted` when the batch had a `keys` member (K-E5 Section 2.1) or the device has a pending
+/// screen-sharing setup (K8 Section 11), or the first refusal of K8 Section 6, written to the
+/// event log without the token.
 pub(super) async fn serve_push(state: DaemonState, request: Request) -> Response {
     let Some(client) = client_of(&request) else {
         return unmounted();
@@ -77,8 +76,7 @@ async fn push(
 ) -> Result<Option<PushAccepted>, Stop> {
     let token =
         credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
-    // One push per device at a time: a second one would wait for the device row holding a
-    // connection (MET-017). The body arrives under this turn only.
+    // One push per device at a time, and the body is read only under this turn (MET-017).
     let Admitted {
         device,
         name,
@@ -114,30 +112,34 @@ async fn push(
         hardware: accepted.hardware.as_ref(),
         daemon_version: daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
+        agent_threads: accepted.agent_threads.as_ref(),
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
-        Ok(Written::Kept(kept)) => {
+        Ok(Written::Kept(kept, receipt)) => {
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            answer(state, device, (held, wants_salt), now).await
+            answer(state, device, (held, wants_salt, receipt), now).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
         Err(error) => Err(Stop::Failed(error)),
     }
 }
 
-/// The `200` answer of a stored batch: the keys the daemon holds when it listed them, and the
-/// account salt when it listed its accounts; `None` (`204`) when it listed neither.
+/// The optional members of the answer to a stored batch.
 async fn answer(
     state: &DaemonState,
     device: DeviceId,
-    (held, wants_salt): (Option<Vec<KeyVersion>>, bool),
+    (held, wants_salt, agent_threads): (
+        Option<Vec<KeyVersion>>,
+        bool,
+        Option<ThreadSummariesReceipt>,
+    ),
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
-    let told = match held {
+    let keys = match held {
         Some(held) => keys::current(state, device, &held, now).await,
         None => None,
     };
@@ -146,13 +148,16 @@ async fn answer(
     } else {
         None
     };
-    Ok(
-        (told.is_some() || account_salt.is_some()).then_some(PushAccepted {
-            keys: told,
-            update: None,
-            account_salt,
-        }),
-    )
+    // Each accepted push carries the open setup, also with no `keys` member (K8 Section 11).
+    let screen_sharing = screen_sharing::asked(state, device).await;
+    let accepted = PushAccepted {
+        keys,
+        update: None,
+        account_salt,
+        agent_threads,
+        screen_sharing,
+    };
+    Ok((accepted != PushAccepted::default()).then_some(accepted))
 }
 
 /// The account salt of the hub in standard base64, for the daemon to make the keys of its

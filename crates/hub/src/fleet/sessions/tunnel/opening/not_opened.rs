@@ -1,5 +1,3 @@
-//! Why the tunnel did not open, and what the operator is told about it.
-
 use guac_protocol::DecodeError;
 
 use super::super::arguments::BadConnectValue;
@@ -8,8 +6,7 @@ use crate::fleet::{
     sessions::{self, Protocol, connection_test::ReadError},
 };
 
-/// Why the tunnel did not open. The messages are for the process log; none holds a value,
-/// an address, guacd's text or the token (LOG-007).
+/// Process-log messages hold no value, address, guacd text or token (LOG-007).
 #[derive(Debug, thiserror::Error)]
 pub(in crate::fleet::sessions::tunnel) enum NotOpened {
     #[error("the ticket is for a protocol the Guacamole tunnel does not serve")]
@@ -26,14 +23,13 @@ pub(in crate::fleet::sessions::tunnel) enum NotOpened {
     RefusedTarget,
     #[error("the device did not answer in time after the Wake-on-LAN packet")]
     NotAwake,
-    #[error("the device's RDP server certificate could not be read")]
+    #[error("the device's server certificate could not be read")]
     CertificateUnread(#[source] ReadError),
     #[error("the device offers only standard RDP security, so it has no certificate")]
     StandardOnly,
     #[error("the device refused the RDP security the hub asked for to read its certificate")]
     SecurityRefused,
-    /// The stored password was entered for another host than the device's host now; guacd was
-    /// never reached (SEC-011).
+    /// Refused before guacd is reached (SEC-011).
     #[error("the stored password was entered for another host of the device")]
     CredentialMoved,
     #[error(transparent)]
@@ -59,8 +55,7 @@ pub(in crate::fleet::sessions::tunnel) enum NotOpened {
 }
 
 impl NotOpened {
-    /// The event message for a `protocol` session: what the operator can do about it, with
-    /// no detail from guacd.
+    /// The operator's event message; it holds no detail from guacd.
     pub(in crate::fleet::sessions::tunnel) const fn message(
         &self,
         protocol: Protocol,
@@ -122,17 +117,16 @@ impl NotOpened {
     }
 }
 
-/// The event message for a server certificate the hub could not read from the device.
 const fn unread_message(error: ReadError) -> &'static str {
     match error {
         ReadError::Unexpected => {
-            "The device did not answer as an RDP server when the hub checked its server \
+            "The device did not provide the expected protocol response when the hub checked its server \
              certificate."
         }
         ReadError::Tls => {
             "The device did not complete a TLS handshake when the hub checked its server \
              certificate."
         }
-        _ => "The hub could not reach the device's RDP port to check its server certificate.",
+        _ => "The hub could not reach the device's session port to check its server certificate.",
     }
 }

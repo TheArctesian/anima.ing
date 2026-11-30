@@ -1,10 +1,10 @@
-//! The capabilities of each device: its tool inventory and its hardware values, as its daemon
-//! last sent them (CAP-001 to CAP-005, CAP-020 to CAP-032). Pure: which inventories a filter
-//! keeps, and their join with the devices in device-name order.
+//! Device capabilities as the daemon last sent them (CAP-001 to CAP-005, CAP-020 to CAP-032).
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
+
+mod mobile;
 
 use async_graphql::{Enum, Object, SimpleObject};
 use chrono::{DateTime, Utc};
@@ -139,6 +139,14 @@ impl From<&Tool> for FoundTool {
 
 #[Object]
 impl DeviceCapabilities {
+    async fn mobile_tools(&self) -> Option<mobile::MobileTools> {
+        self.capabilities
+            .inventory
+            .mobile_tools
+            .as_ref()
+            .map(|found| mobile::MobileTools::of(found, self.capabilities.found_at))
+    }
+
     async fn device(&self) -> &Device {
         &self.device
     }

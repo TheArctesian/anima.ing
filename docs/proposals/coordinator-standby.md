@@ -9,6 +9,7 @@ evidence: Direction decided (OD-W9). R-161 (operator, 2026-11-18: "B: park both"
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
 From: the planning session of 2026-11-12.
+Version: 2. Date: 2026-11-28. Version 2 adds FND-013 to FND-016 and OD-FND-5 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault, `Market/Competitors/Analysis/Ideas from All-in-One.md`); they are not approved and are not parked by R-161 until the operator decides OD-FND-5.
 Status: the header of this document holds the state (PLN-020). History: a proposal for a ruling. The operator decided its direction on 2026-11-12 (OD-W9, see
 "Decision"). The requirements below are not yet approved one by one.
 Parked (R-161, operator, 2026-11-18: "B: park both"): FND-001 to FND-005 and FND-008 to FND-012 are parked until after the hosted launch. FND-006 (R-141, task F1) and FND-007 are not part of the parking. The header keeps the state "Direction decided", because tasks F1 and F2 are not parked.
@@ -96,6 +97,30 @@ because a hosted hub keeps its database in the pool (R-130).
 - **FND-006.** The operator must be able to restore a daily backup on a new machine and continue
   (VPS-006). This is the procedure to move the coordinator. It does not depend on the standbys
   and can be built first.
+- **FND-013.** Not approved (OD-FND-5). The client must have a screen for the backups of a hub
+  that the operator runs: a schedule, an encrypted copy to an S3-compatible store or to SFTP that
+  the operator chooses, the size of each part, and a notice when no backup ran for 24 hours. The
+  key of the copy is not in the copy. Source: nezhahq/nezha@583b95c `pkg/backup/restore.go:44-100`
+  (WTFPL, port); the notice from Umbrel (umbrel-07; PolyForm Noncommercial: idea only). All-in-one
+  sweep, idea 12. Today `deploy/backup/` has `backup.sh`, `restore.sh`, `restore-check.sh` and
+  `offsite.sh` on a systemd timer (task F1), and the client has no screen. The pool backs up a
+  hosted hub (HMD-014), not this screen.
+- **FND-014.** Not approved (OD-FND-5). A restore must have two steps. The first step lists what
+  the restore undoes (for example, devices and checks that were deleted after the backup come
+  back) and makes a backup of the current state. The second step restores. A new hub can start
+  from a restore at its first run. Source: nezhahq/admin-frontend@87f65c2
+  `src/components/backup/restore-dialog.tsx:132-216` (WTFPL, port). All-in-one sweep, idea 12.
+- **FND-015.** Not approved (OD-FND-5). A restore must revoke each API key and each sign-in before
+  the restored hub answers, so that a key that was revoked after the backup cannot come back. The
+  operator signs in again and makes new keys. Source: getumbrel/umbrel@1cd9cd6
+  `packages/umbreld/source/index.ts:317-325,385-399` and `modules/auth/auth.ts:192-195` (PolyForm
+  Noncommercial: idea only). A bet of the all-in-one sweep (umbrel-05).
+- **FND-016.** Not approved (OD-FND-5). A gate must restore a backup of each release on a new,
+  empty setup of the shipped layout, as the proof of task F1 does. A drill can start the newest
+  backup as a second hub on its own network, ask for a health answer and record the result; a hub
+  with no drill shows "Never drilled". Source: Higangssh/homebutler@9472276
+  `internal/backup/drill.go:19-60,324-453` and `internal/backup/drillrecord.go:32-60` (MIT, port).
+  A bet of the all-in-one sweep (homebutler-11).
 
 ### Clients
 
@@ -170,6 +195,7 @@ The operator will use only the hosted version (R-130). This changes FND-006:
 | OD-FND-3 | The standby copies (FND-001 to FND-005, FND-008 to FND-012): build them, or defer them now that the hub is hosted? | Defer. A hosted hub keeps its database in the pool; a standby at a home needs the database and its key outside the pool. | Decided (R-157, operator, 2026-11-18): deferred, not approved. |
 | OD-FND-4 | The read-only copy in the application (FND-007): build it now for the application on a computer? | Yes. It is the part that helps when a hosted hub does not answer. | Decided (R-157, operator, 2026-11-18): yes, task F2. |
 | OD-FND-2 | Is FND-006 now only the procedure for a person who runs a hub on a server: one document from the scripts that exist, tested by a restore on a new, empty setup in Docker, with no change to the VPS (task F1)? | Yes. | Decided (R-141, operator, 2026-11-17): yes. |
+| OD-FND-5 | Do you approve FND-015 and FND-016 now, and FND-013 and FND-014 after the hosted launch? From the all-in-one sweep of 2026-11-28. | Yes. FND-015 and FND-016 make the restore of FND-006 safe and proved. The screen is for a hub that the operator runs, and R-161 puts such work after the hosted launch. | **Open.** |
 
 ## Tasks
 

@@ -19,6 +19,16 @@ impl Thread {
         for event in events {
             steps.extend(self.event(event, text, new_id));
         }
+        if let Driver::Grok(grok) = &mut self.driver {
+            steps.extend(
+                std::mem::take(&mut grok.writes)
+                    .into_iter()
+                    .map(Step::Write),
+            );
+            if grok.failed {
+                steps.push(Step::EndProgram);
+            }
+        }
         // A new use of tokens goes to the clients with the row when no turn runs: the change of
         // the state at the end of a turn carries the use of that turn, and Codex says it many
         // times within a turn (TH112).
@@ -47,6 +57,10 @@ impl Thread {
             DriveEvent::Reply { id, ok, result } => self.reply(&id, ok, &result),
             DriveEvent::Account { facts } => vec![Step::Account(facts)],
             DriveEvent::Models { models } => vec![Step::Models(models)],
+            DriveEvent::Commands { lists } => {
+                self.lists = Some(lists);
+                Vec::new()
+            }
             // A line that could wait for an answer stops the turn (THR-046: fail closed). The
             // open requests stay: only an answer, a stop by the person or the end of the process
             // closes one (THR-087).
@@ -64,7 +78,9 @@ impl Thread {
                 // servers up) before it works on a prompt.
                 let mark = match self.driver {
                     Driver::Codex(_) => matches!(other, DriveEvent::TurnStarted { .. }),
-                    Driver::Claude(_) => matches!(other, DriveEvent::Session { .. }),
+                    Driver::Claude(_) | Driver::Grok(_) => {
+                        matches!(other, DriveEvent::Session { .. })
+                    }
                 };
                 self.track(&other);
                 let mut steps: Vec<Step> = mark.then_some(Step::Mark).into_iter().collect();
@@ -100,6 +116,36 @@ impl Thread {
             }
             _ => {}
         }
+    }
+
+    /// The line of a turn that leaves the profile of the folder of Anima did not go, because the
+    /// record could not say so first (THR-041): the turn ends as one that Codex refused, so
+    /// nothing waits for it and the profile stays.
+    pub fn held_back(&mut self, line: &str) -> Vec<Step> {
+        if self.grok_prompt(line) {
+            self.not_sent(true);
+            self.stall();
+            let mut steps = vec![said(DriveEvent::Notice {
+                text: "Anima could not write its record, so the Grok prompt did not go. Make room on the disk, then send again.".into(),
+            })];
+            steps.extend(self.state_change());
+            return steps;
+        }
+        let Driver::Codex(codex) = &mut self.driver else {
+            return Vec::new();
+        };
+        let Some(number) = codex.leaving_line(line) else {
+            return Vec::new();
+        };
+        // Codex never saw the line: its call ends as a refused one, with no lines to write.
+        let _ = codex.reply(number, false, &serde_json::json!({}));
+        let _ = codex.refused_turn();
+        self.turn_ended(agent_threads::drive::TurnOutcome::Failed);
+        vec![said(DriveEvent::Notice {
+            text: "Anima could not write its record, so this turn, which leaves the sandbox of \
+                   the folder, did not go. Make room on the disk, then send again."
+                .to_owned(),
+        })]
     }
 
     fn reply(&mut self, id: &ProgramRequestId, ok: bool, result: &serde_json::Value) -> Vec<Step> {

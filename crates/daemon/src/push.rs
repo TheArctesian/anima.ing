@@ -4,11 +4,17 @@
 //! logs the changes of state (never a token or a body, LOG-007).
 
 pub mod accounts;
+mod batch;
+mod inventory;
 pub mod pacing;
 pub mod renewal;
 mod renewing;
+#[cfg(target_os = "linux")]
+mod screen_sharing;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
+#[cfg(unix)]
+mod thread_summaries;
 pub mod unstored;
 pub mod usage;
 
@@ -18,8 +24,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, Batch, BatchBattery, BatchDrive, BatchGpu, BatchInventory, PushAccepted,
-    RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, PushAccepted, RefusalCode,
 };
 use uuid::Uuid;
 
@@ -54,19 +59,30 @@ pub enum Event {
     Hardware(Hardware),
     /// The daemon's agent usage state and the session days that changed (AIS-019).
     AgentUsage(UsageReport),
+    #[cfg(unix)]
+    ThreadSummaries(
+        Option<(
+            daemon_core::wire::ThreadSummaries,
+            crate::config::agent_usage::UsageSettings,
+            std::collections::BTreeSet<Uuid>,
+        )>,
+    ),
 }
 
 /// Everything the pusher keeps between pushes.
 pub struct Pusher {
-    hub: HubClient,
+    hub: std::sync::Arc<HubClient>,
     device: Uuid,
     credential: Credential,
     store: TokenStore,
     backlog: Backlog,
     /// The GPUs, drives, batteries and inventory waiting to ride along with the next batch.
     announced: Announcements,
+    inventory_deferred: bool,
     /// The agent usage waiting for the hub, a part of it in each batch.
     usage: UsageBacklog,
+    #[cfg(unix)]
+    thread_summaries: thread_summaries::Pending,
     backoff: Backoff,
     /// The largest batch to try; smaller after `TOO_LARGE`.
     limit: usize,
@@ -77,6 +93,9 @@ pub struct Pusher {
     spread: fn() -> f64,
     /// The operational key cache; `None` for a pusher that keeps none and sends no `keys`.
     keys: Option<Keeper>,
+    /// The screen-sharing setup of krfb (K8 Section 11); `None` for a pusher that does none.
+    #[cfg(target_os = "linux")]
+    screen_sharing: Option<crate::screen_sharing::ScreenSharing>,
     /// A renewed token whose save waits for the person in the Keychain; not used until stored.
     unstored: Option<Unstored>,
     /// The daemon's folder, where [`MARK`](crate::keychain_wait::MARK) tells the app that a
@@ -90,22 +109,37 @@ impl Pusher {
     #[must_use]
     pub fn new(hub: HubClient, device: Uuid, credential: Credential, store: TokenStore) -> Self {
         Self {
-            hub,
+            hub: std::sync::Arc::new(hub),
             device,
             credential,
             store,
             backlog: Backlog::new(),
             announced: Announcements::default(),
+            inventory_deferred: false,
             usage: UsageBacklog::default(),
+            #[cfg(unix)]
+            thread_summaries: thread_summaries::Pending::default(),
             backoff: Backoff::default(),
             limit: BATCH_POINTS,
             stopped_until: None,
             renewal_tried: None,
             spread: os_spread,
             keys: None,
+            #[cfg(target_os = "linux")]
+            screen_sharing: None,
             unstored: None,
             marks: None,
             marked: false,
+        }
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
+        crate::runtime::HubTarget {
+            hub: self.hub.clone(),
+            device: self.device,
+            origin: self.credential.hub.clone(),
+            tokens: self.store.clone(),
         }
     }
 
@@ -146,6 +180,8 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::AgentUsage(report) => self.usage.take(report),
+            #[cfg(unix)]
+            Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
         }
     }
 
@@ -176,7 +212,7 @@ impl Pusher {
             self.backlog.drop_stale(now);
             let waiting = self.backlog.batch().points().len();
             if waiting == 0 {
-                return RHYTHM;
+                return self.send_inventory(now).await;
             }
             match self.send(waiting.min(self.limit), now).await {
                 Round::Sent => {}
@@ -193,25 +229,27 @@ impl Pusher {
             let Some(receipt) = outgoing.receipt() else {
                 return Round::Sent;
             };
-            let announced = Announcements {
-                agent_usage: self.usage.outgoing(),
-                ..self.announced.clone()
+            let mut batch = self.batch(count);
+            let deferred_inventory = inventory::defer(&mut batch);
+            self.inventory_deferred = deferred_inventory;
+            let answer = if inventory::fits(&batch) {
+                self.hub.push(&self.credential.token, &batch).await
+            } else {
+                Answer::Refused(RefusalCode::TooLarge)
             };
-            let mut batch =
-                Batch::new(self.device, outgoing.points(), announced).from_daemon(VERSION);
-            if let Some(keys) = &self.keys {
-                batch = batch.with_keys(keys.held());
-            }
-            let answer = self.hub.push(&self.credential.token, &batch).await;
             match pacing::action(&answer) {
                 Action::Remove => {
                     self.backlog.remove_through(receipt);
-                    self.announced = Announcements::default();
+                    self.clear_announcements(deferred_inventory);
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
                     if let Answer::Accepted(Some(accepted)) = answer {
                         self.usage.take_salt(accepted.account_salt.as_deref());
+                        #[cfg(unix)]
+                        self.accept_thread_summaries(&batch, &accepted).await;
+                        #[cfg(target_os = "linux")]
+                        self.follow_screen_sharing(&accepted, now).await;
                         self.follow_keys(accepted, now).await;
                     }
                     return Round::Sent;
@@ -224,7 +262,7 @@ impl Pusher {
                     // MALFORMED clears the lists, so a correct one in a batch refused for its
                     // points also waits for the next discovery or change.
                     if code == RefusalCode::Malformed {
-                        self.announced = Announcements::default();
+                        self.clear_announcements(deferred_inventory);
                         self.usage.done();
                     }
                     return Round::Sent;

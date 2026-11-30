@@ -2,9 +2,9 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
-import ContainersPanel from '$lib/containers/ContainersPanel.svelte';
-import { ContainersStore } from '$lib/containers/store.svelte';
 import { installAnimations } from '$lib/forms/animations.fixture';
+import CatalogueView from './CatalogueView.svelte';
+import { CatalogueStore } from './store.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -34,10 +34,9 @@ async function settle(): Promise<void> {
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === label);
 
 async function openCatalogue(): Promise<void> {
-  const store = new ContainersStore(calls);
-  app = mount(ContainersPanel, { target: document.body, props: { store } });
-  flushSync();
-  button('Catalogue')?.click();
+  const store = new CatalogueStore(calls);
+  app = mount(CatalogueView, { target: document.body, props: { store } });
+  await store.open();
   await settle();
 }
 
@@ -110,7 +109,7 @@ it('H38: the install button is present and refused with the reason of the hub; a
   await openCatalogue();
   row('PostgreSQL')?.click();
   flushSync();
-  const install = button('Install on this device');
+  const install = button('Install');
   expect(install?.getAttribute('aria-disabled')).toBe('true');
   const reason = document.getElementById(install?.getAttribute('aria-describedby') ?? '');
   expect(reason?.textContent).toContain('task H6');
@@ -135,7 +134,7 @@ it('H39: an empty catalogue says what the catalogue is and reads it again on Che
   };
   await openCatalogue();
   expect(document.body.textContent).toContain('No apps to install yet');
-  expect(document.body.textContent).toContain('The catalogue shows the apps that Anima can install on this device.');
+  expect(document.body.textContent).toContain('The catalogue shows the apps that Anima can install on a machine.');
   button('Check again')?.click();
   await settle();
   expect(calls.entriesAsked).toBe(2);
