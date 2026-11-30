@@ -741,6 +741,16 @@ token backported to krfb 23.08) for a computer whose krfb has no restore token; 
 for a later ruling. Under CON-001 this ruling adds to K1 and K8 the fields, the route and the gateway status that the
 Section "Interfaces" of the plan gives; K8 Section 11 holds the wire.
 
+## R-539 — A rotated model key works for one more hour; a revoked one ends at once
+
+Operator, 2026-11-28, first-hand in the session of task L1-9 (OD-C32, RTR-004, SEC-C-003, CON-001): asked what a caller
+that still sends the old model key sees after a rotation, with the three options of the row OD-C32, the operator chose
+"(b) One hour overlap". This decides OD-C32 as (b). After `anima model key rotate`, each model address accepts the old
+key and the new key until one hour after the rotation, then refuses the old key with `key_wrong`; an answer to a
+request with the old key has the header `Anima-Key-Ends`. A model address that starts in that hour accepts only the
+new key. `anima model key revoke` ends the key at once, with no overlap. This is an exception to the rule of R-147 (no
+overlap of the versions of an operational key) for the model key only. As the row said, the ruling permits task L1-9
+to write this text into Sections 3 and 11 of [model-request.md](../contracts/compute/model-request.md).
 - **R-477 (operator, 2026-11-29, first-hand in the session that compared Orchard with Anima; the quoted words are the operator's; PLN-007, PLN-018, PLN-021).** Anima OS on iPhones and iPads through Orchard. The agent gave three options: A, the daemon on Omarchy A as an ordinary Linux device; B, Anima OS built as an Orchard distribution; C, wait. The operator said: "B write up plan for it and put balena postmaker and nixos apple silicon into the competitors for operating systems as well as proxmox and opennas etc". The direction is B. [anima-os-orchard.md](proposals/anima-os-orchard.md) holds the proposal. This ruling approves no requirement of AOR-001 to AOR-019, authorizes no task of OR1 to OR9 and no experiment of FO1 to FO6, and does not change the selected first-version families of [spare-computer-os.md](proposals/spare-computer-os.md) (OD-AOR1).
 ## R-478 — A load of a found copy reads a file again only when its stamp changed
 

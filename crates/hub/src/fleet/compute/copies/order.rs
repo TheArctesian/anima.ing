@@ -1,4 +1,4 @@
-//! The model items of a copy: `model_pull`, `copy_adopt`, `copy_delete`, `model_keep` and `model_report` for one machine (K11 Sections 2
+//! The model items of a copy: `model_pull`, `copy_adopt`, `copy_delete`, `model_keep`, `model_measure` and `model_report` for one machine (K11 Sections 2
 //! and 7). The hub checks the files by the rules of the machine before it asks, so a pull
 //! that a machine would refuse for its files is refused here first.
 
@@ -168,6 +168,16 @@ pub fn keep(copy: CopyId, keep: Keep, (machine, actor): (DeviceId, Actor)) -> Ne
         "keep": { "idleSeconds": keep.idle_seconds, "pinned": keep.pinned },
     });
     model_job(WorkType::ModelKeep, (machine, actor), parameters)
+}
+
+/// The `model_measure` of `copy` on `server` of `machine` with the fixed `probe` of the daemon (PULL-011).
+#[must_use]
+pub fn measure(
+    (copy, server, probe): (CopyId, uuid::Uuid, &str),
+    (machine, actor): (DeviceId, Actor),
+) -> NewJob {
+    let parameters = json!({ "server": server, "copy": copy, "probe": probe });
+    model_job(WorkType::ModelMeasure, (machine, actor), parameters)
 }
 
 /// The `model_report` of `machine` (K11 Section 8): it changes nothing.

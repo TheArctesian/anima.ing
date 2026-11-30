@@ -1,5 +1,6 @@
 #[cfg(unix)]
 mod loads;
+mod measure;
 
 use anima_daemon::hub::{HubClient, TIMEOUT};
 use daemon_core::wire::DaemonToken;
@@ -46,7 +47,8 @@ async fn the_claim_names_only_the_built_model_types() {
             "server_stop",
             "model_load",
             "model_unload",
-            "model_keep"
+            "model_keep",
+            "model_measure"
         ])
     );
     assert!(hub.seen("report").is_empty());
@@ -58,11 +60,7 @@ async fn work_outside_the_list_is_refused() {
     let client = HubClient::new(hub.url.clone(), TIMEOUT).expect("a client");
     let root = tempfile::tempdir().expect("a folder");
     let mut node = node(root.path());
-    for (work_type, cause) in [
-        ("build", "type_unknown"),
-        ("shell", "type_unknown"),
-        ("model_measure", "type_unknown"),
-    ] {
+    for (work_type, cause) in [("build", "type_unknown"), ("shell", "type_unknown")] {
         let parameters = json!({ "server": "0192f6aa-0000-7000-8000-000000000001", "copy": "0192f6aa-0000-7000-8000-000000000002", "probe": "text_short" });
         hub.queue_claim(Reply::json(200, &item(work_type, &parameters)));
         let before = hub.seen("report").len();

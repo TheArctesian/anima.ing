@@ -32,7 +32,7 @@ pub const PRESET: &str = "preset.ini";
 
 mod start;
 
-pub const BUILT: [WorkType; 11] = [
+pub const BUILT: [WorkType; 12] = [
     WorkType::ModelReport,
     WorkType::ModelDrain,
     WorkType::RuntimeInstall,
@@ -44,6 +44,7 @@ pub const BUILT: [WorkType; 11] = [
     WorkType::ModelLoad,
     WorkType::ModelUnload,
     WorkType::ModelKeep,
+    WorkType::ModelMeasure,
 ];
 
 pub struct Node {
@@ -171,6 +172,15 @@ impl Node {
         super::pull::delete(&self.folders.models, copy)
     }
 
+    async fn stop_server(&self, server: Uuid) -> Result<Option<Value>, Cause> {
+        self.loads.for_order().await.server_stopped(server);
+        if self.servers.lock().await.stop(server).await {
+            Ok(None)
+        } else {
+            Err(Cause::CopyUnknown)
+        }
+    }
+
     /// # Errors
     /// The cause of Section 5 of the step.
     pub async fn run(&mut self, order: &Order) -> Result<Option<Value>, Cause> {
@@ -206,14 +216,20 @@ impl Node {
             }
             Parameters::Pull { .. } => super::pull::pull(&order.parameters, &self.cache()).await,
             Parameters::CopyDelete { copy } => self.delete_copy(*copy).await,
-            Parameters::Stop { server } => {
-                self.loads.for_order().await.server_stopped(*server);
-                if self.servers.lock().await.stop(*server).await {
-                    Ok(None)
-                } else {
-                    Err(Cause::CopyUnknown)
-                }
+            Parameters::Measure {
+                server,
+                copy,
+                probe,
+            } => {
+                let ask = super::load::measure::Measure {
+                    server: *server,
+                    copy: *copy,
+                    probe: *probe,
+                };
+                let measured = self.loads.measure(&self.servers, &self.launcher, ask);
+                measured.await.map(Some)
             }
+            Parameters::Stop { server } => self.stop_server(*server).await,
             _ => Err(Cause::TypeUnknown),
         }
     }
@@ -247,7 +263,6 @@ impl Node {
         let body = match order::check(&item, &machine) {
             Checked::Drop => return Ok(None),
             Checked::Refuse { id, attempt, cause } => refused(id, attempt, cause),
-            // TODO(L1-8): `model_measure`, which this build does not do yet.
             Checked::Start(order) if !BUILT.contains(&order.work_type) => {
                 refused(order.id, order.attempt, Cause::TypeUnknown)
             }

@@ -5,8 +5,11 @@
 //! One lock holds all of it, so the node does one load at a time on all its memories (stricter than one load at a
 //! time on each memory). A `model_load` that waits sets `waiting`, and a return that runs gives way.
 
+pub mod files;
 mod kept;
+pub mod measure;
 mod orders;
+pub mod probe;
 pub mod router;
 mod steps;
 mod tick;

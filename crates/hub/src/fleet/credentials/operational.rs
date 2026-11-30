@@ -5,6 +5,8 @@
 //! daemon. No metadata, audit entry, event, error text or `Debug` output holds a value (LOG-007).
 //! Each change writes its rows, one audit entry and one event in the caller's transaction.
 
+mod creation;
+mod identity;
 mod lifecycle;
 mod model;
 mod removed_device;
@@ -20,8 +22,11 @@ mod tests;
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
 
+pub(crate) use creation::create_model_key;
+pub use creation::{NewKey, create};
 pub use model::{Consumer, Due, Ending, Grant, Metadata, OperationalKey, Version, VersionState};
 pub use removed_device::forget_device;
+pub(crate) use retrieval::active_model_key_value;
 pub use retrieval::{current_for, fetch, record_held};
 pub use rules::{NAME_RULE, Problem, WORKLOAD_RULE};
 
@@ -30,11 +35,14 @@ use crate::{
     fleet::events::{self, Trail},
     ids::OperationalKeyId,
 };
+use identity::{KeyName, model_id};
 use store::{
     NewVersion,
     consumers::{self, Granted},
     reads,
 };
+
+pub(crate) const MODEL_KEY_NAME: &str = "model-key";
 
 /// Messages are fixed text: no value, no name and no SQL (LOG-007).
 #[derive(Debug, thiserror::Error)]
@@ -49,6 +57,8 @@ pub enum Error {
     Invalid(Vec<Problem>),
     #[error("an operational key has this name already")]
     NameTaken,
+    #[error("an operational key already uses the reserved model key name")]
+    ModelKeyNameTaken,
     #[error("no operational key has this name")]
     UnknownKey,
     #[error("the device does not exist")]
@@ -60,13 +70,6 @@ pub enum Error {
     Expired,
     #[error("the key has no active version")]
     NoActiveVersion,
-}
-
-/// No `Debug`: it holds the value.
-pub struct NewKey {
-    pub name: String,
-    pub metadata: Metadata,
-    pub value: Secret,
 }
 
 /// # Errors
@@ -87,36 +90,14 @@ pub async fn key(
     Ok(reads::keys(&mut conn, Some(name), now).await?.pop())
 }
 
-/// # Errors
-/// `Invalid`, `NameTaken` (a removed key keeps its name), `Sealing`, `Database`, `Trail`.
-pub async fn create(
-    conn: &mut PgConnection,
-    vault: &Vault,
-    new: NewKey,
-    trail: Trail<'_>,
-) -> Result<OperationalKey, Error> {
-    let mut problems = Vec::new();
-    if !rules::is_name(&new.name) {
-        problems.push(Problem {
-            field: "name",
-            message: NAME_RULE,
-        });
+pub(crate) async fn model_key(
+    db: &PgPool,
+    now: DateTime<Utc>,
+) -> Result<Option<OperationalKey>, Error> {
+    match key(db, MODEL_KEY_NAME, now).await? {
+        Some(key) if key.id != model_id() => Err(Error::ModelKeyNameTaken),
+        model => Ok(model),
     }
-    problems.extend(rules::problems(&new.metadata));
-    problems.extend(rules::value_problem(new.value.expose().len()));
-    if !problems.is_empty() {
-        return Err(Error::Invalid(problems));
-    }
-    let (now, by) = (trail.now, trail.operator().to_string());
-    let id: OperationalKeyId = store::new_id();
-    if !store::insert_key(conn, (id, &new.name), &new.metadata, (now, &by)).await? {
-        return Err(Error::NameTaken);
-    }
-    add_version(conn, vault, (id, new.value, false), (now, &by)).await?;
-    trail
-        .write(conn, trail::created(id, &new.name, &new.metadata))
-        .await?;
-    read_back(conn, &new.name, now).await
 }
 
 /// # Errors
@@ -153,10 +134,35 @@ pub async fn rotate(
     (name, value, rotated_at_provider): (&str, Secret, bool),
     trail: Trail<'_>,
 ) -> Result<Ending, Error> {
+    rotate_key(
+        conn,
+        vault,
+        (KeyName::Entered(name), value, rotated_at_provider),
+        trail,
+    )
+    .await
+}
+
+pub(crate) async fn rotate_model_key(
+    conn: &mut PgConnection,
+    vault: &Vault,
+    value: Secret,
+    trail: Trail<'_>,
+) -> Result<Ending, Error> {
+    rotate_key(conn, vault, (KeyName::Model, value, false), trail).await
+}
+
+async fn rotate_key(
+    conn: &mut PgConnection,
+    vault: &Vault,
+    (key, value, rotated_at_provider): (KeyName<'_>, Secret, bool),
+    trail: Trail<'_>,
+) -> Result<Ending, Error> {
     if let Some(problem) = rules::value_problem(value.expose().len()) {
         return Err(Error::Invalid(vec![problem]));
     }
-    let id = locked(conn, name).await?;
+    let id = key.lock(conn).await?;
+    let name = key.text();
     let (now, by) = (trail.now, trail.operator().to_string());
     store::settle_expired(conn, Some(id), now).await?;
     if store::is_expired(conn, id, now).await? {
@@ -176,7 +182,23 @@ pub async fn revoke(
     name: &str,
     trail: Trail<'_>,
 ) -> Result<Ending, Error> {
-    let id = locked(conn, name).await?;
+    revoke_key(conn, KeyName::Entered(name), trail).await
+}
+
+pub(crate) async fn revoke_model_key(
+    conn: &mut PgConnection,
+    trail: Trail<'_>,
+) -> Result<Ending, Error> {
+    revoke_key(conn, KeyName::Model, trail).await
+}
+
+async fn revoke_key(
+    conn: &mut PgConnection,
+    key: KeyName<'_>,
+    trail: Trail<'_>,
+) -> Result<Ending, Error> {
+    let id = key.lock(conn).await?;
+    let name = key.text();
     let now = trail.now;
     store::settle_expired(conn, Some(id), now).await?;
     let ended = store::end_active(conn, id, (VersionState::Revoked, now)).await?;
@@ -274,7 +296,7 @@ fn workload_fits(workload: &str) -> Result<(), Error> {
 }
 
 async fn locked(conn: &mut PgConnection, name: &str) -> Result<OperationalKeyId, Error> {
-    store::lock_key(conn, name).await?.ok_or(Error::UnknownKey)
+    KeyName::Entered(name).lock(conn).await
 }
 
 async fn read_back(

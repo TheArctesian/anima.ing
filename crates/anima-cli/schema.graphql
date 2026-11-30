@@ -2007,6 +2007,27 @@ type ModelLoad {
   readAt: DateTime!
 }
 
+"A variant on the hardware of one machine with the runtime that validated it, or that validates it now (RTC-007, CMP-006)."
+type ModelCombination {
+  "The copy of the variant on the machine."
+  copyId: ID!
+  "The address of the variant, name:tag."
+  variant: String!
+  model: String!
+  deviceId: ID!
+  deviceName: String!
+  "The runtime of the server that validated the copy: llama_server, mlx_lm or vllm; null when the hub did not know it."
+  runtime: String
+  "The version of that runtime; null when the machine has more than one installed release of it."
+  version: String
+  "metal, cuda, rocm, vulkan or cpu; null when the hub does not know it."
+  backend: String
+  "VALIDATING, VALIDATED, or DOWNLOADED after a failure or a change of the runtime (K11 Section 11)."
+  state: ModelCopyState!
+  "When the machine reported the correct answer; null until then and after a failure."
+  validatedAt: DateTime
+}
+
 "What a copy keeps on its machine (K11 Section 11.1)."
 input ModelKeepInput {
   "A pinned copy stays loaded, and comes back when other work took its memory (FIT-023)."
@@ -4605,6 +4626,9 @@ type Query {
   # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22).
   "Each model that a machine found where a different program keeps it (Ollama, LM Studio, the Hugging Face cache, a folder of the owner), from its last model report, with no copy that uses it (PULL-012), in the order of the machine and the name. Open to a read key."
   foundModels: [FoundModel!]!
+  # The validated combinations of a variant, a runtime and a machine (RTC-007, CMP-006; compute plan task L1-8).
+  "Each combination of a variant, a runtime and a machine that a validation was asked for, with its state (RTC-007), in the order of the machine, the model and the tag. A copy validated on a runtime version or backend that its server no longer runs is DOWNLOADED. Open to a read key."
+  modelCombinations: [ModelCombination!]!
   # The fit of the model variants on the machines (FIT-001 to FIT-005; compute plan task L1-20).
   "The fit of each variant of model (a name:tag gives one variant) on each machine that sent its hardware values, with the memory share of its device policy, in the order of the machine name and the variants. NOT_FOUND for an unknown model; VALIDATION for an unknown tag, a bad deviceId or a context of less than one token. Open to a read key."
   modelFits(model: String!, filter: ModelFitFilter): [ModelFit!]!
@@ -4737,6 +4761,8 @@ type Query {
   operationalKeys: [OperationalKey!]!
   "Null when no operational key that is not removed has this name."
   operationalKey(name: String!): OperationalKey
+  "The active version of the model key (model-request Section 3.1). Null when the hub has not made it yet. No value."
+  modelKey: ModelKey
 }
 
 type Mutation {
@@ -4880,6 +4906,9 @@ type Mutation {
   removeModelCopy(id: ID!): ModelCopy
   "Keeps the copy loaded on its machine for keep.idleSeconds after its last use, and pins it or ends its pin (FIT-022, FIT-023; K11 Section 11.1). Gives the job of the machine (a model_keep). VALIDATION on idleSeconds out of 60 to 86400, or on id for a copy that its machine does not have now. NOT_FOUND for an unknown copy."
   keepModelCopy(id: ID!, keep: ModelKeepInput!): ID!
+  # The validation of a copy (CMP-006, PULL-011; compute plan task L1-8). An API key or an agent may ask, with its actor (R-326).
+  "Validates the copy on the server of its machine that holds it ready: a model_measure with a fixed request of the machine (PULL-011, CMP-006). The copy is VALIDATING until the machine reports, then VALIDATED, or DOWNLOADED with the cause (probe_failed, start_failed). VALIDATION on id for a copy that is not downloaded or validated, or that no server of its machine holds ready (load the copy first). NOT_FOUND for an unknown copy."
+  validateModelCopy(id: ID!): ModelCopy!
   # The models that a machine finds where a different program keeps them (PULL-012, R-444; compute plan task L1-22). An API key or an agent may ask, with its actor (R-326).
   "Asks the machine for its model state, so that its found models are read again (PULL-012). Gives the job; foundModels lists the models when it is done. NOT_FOUND for an unknown device; VALIDATION on deviceId for a machine that can never run it."
   findModels(deviceId: ID!): ID!
@@ -5087,6 +5116,12 @@ type Mutation {
   grantOperationalKey(name: String!, device: ID!, workload: String!): OperationalKey!
   "Ends a grant; the daemon drops the key at its next report. NOT_FOUND when there is no such grant. Login or browser token only (D-23, R-147)."
   ungrantOperationalKey(name: String!, device: ID!, workload: String!): OperationalKey!
+  "Gives the value of the model key, and makes the first one when there is none. One audit entry, with no value. Login or browser token only, never an AI agent (D-23, model-request Section 3.1)."
+  revealModelKey: ModelKeyValue!
+  "Makes a new value with the next version number; the old version works for one more hour (previousEndsAt). Login or browser token only (D-23, model-request Section 3.1)."
+  rotateModelKey: ModelKey!
+  "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
+  revokeModelKey: ModelKey!
 
   # The catalogue (HOST-047, R-234; task H38)
   "Asks for the install of an entry of the catalogue on a device. The answer is a refusal with a fixed reason until task H6 exists (INSTALL_NOT_BUILT); an entry with the mark ENGINE_SOCKET is never installed (R-247). Before that reason: a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50). No machine is reached, nothing is kept and no audit entry is written. VALIDATION for a deviceId that is not an ID of a device. Open to a write API key and an AI agent (R-234)."
@@ -5417,4 +5452,20 @@ type WorkJobDetail {
   job: WorkJob!
   "Untrusted text. Up to 65536 UTF-8 bytes from the end of the redacted job log."
   log: String!
+}
+
+# The model key (model-request Section 3.1, task L1-9, R-539). The hub makes each value.
+
+"The active version of the model key. No field holds its value."
+type ModelKey {
+  version: Int!
+  createdAt: DateTime!
+  "When the version before this one stops working: one hour after a rotation. Null after a revoke or for the first version."
+  previousEndsAt: DateTime
+}
+
+"The one answer that holds the value of the model key: `anima-mk-` and 43 characters of base64url."
+type ModelKeyValue {
+  version: Int!
+  value: String!
 }
