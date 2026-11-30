@@ -753,3 +753,21 @@ size, its device and inode numbers and its modification time with its nanosecond
 the record. The operator accepts that a program of the user who owns the file can write the file and set its time
 back, and the load does not find that change. Such a program can already change each file of that user. This ruling
 amends [K11 Section 2.3](../contracts/compute/model-work.md#23-a-file-that-anima-does-not-own-the-found-copy-pull-012-r-444).
+## R-NEW-chatmode — The Chat page is a Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in a side session of the session "Level 1 model service" (R-196, R-389, task L1-21,
+Section 8.1 of [compute-plan.md](plans/compute-plan.md)): asked how the work on Anima Code overlaps the full chat page, the
+operator answered "idk if it's worth writing duplicate stuff like this could hahave a chat and a code /work mode like
+claude code", and then "go aehad" to the proposal of one page with two modes. This is a direction, not an approval of
+requirements: the Chat page of L1-21 and Section 8.1 is a mode of the Code page, with the composer, the thread view, the
+list of conversations, the model picker and the approval cards of Code, and not a second page with its own copies of
+them. CHAT-008 to CHAT-045 stay proposed; the operator approves them with OD-C31 (task CH0).
+
+## R-NEW-chatapproval — CHAT-008 to CHAT-045 are approved as the Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in the same side session (OD-C31, task CH0, PLN-007): asked whether CHAT-008 to
+CHAT-045 are approved as the Chat mode of the Code page (R-NEW-chatmode) with the tasks CH1 to CH20, with the options
+(a) all, in the two stages of R-197, (b) stage 1 only and (c) not yet, the operator chose "(a) Approve all". This
+decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
+8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
+the security review CH15 before the tools.
