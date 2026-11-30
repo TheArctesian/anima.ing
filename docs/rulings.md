@@ -1704,3 +1704,21 @@ does (INT-006). A refusal is audited at most once a minute for each identity (as
 a person sets or removes a lock (D-23). `anima` and `anima mcp` show the message after a fixed sentence that says not
 to retry. The lock changes K1 and K2 under CON-001; the text of that change is written and reviewed with the task.
 Owner: a new task row (PLN-013).
+## R-538 — The Chat page is a Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in a side session of the session "Level 1 model service" (R-196, R-389, task L1-21,
+Section 8.1 of [compute-plan.md](plans/compute-plan.md)): asked how the work on Anima Code overlaps the full chat page, the
+operator answered "idk if it's worth writing duplicate stuff like this could hahave a chat and a code /work mode like
+claude code", and then "go aehad" to the proposal of one page with two modes. This is a direction, not an approval of
+requirements: the Chat page of L1-21 and Section 8.1 is a mode of the Code page, with the composer, the thread view, the
+list of conversations, the model picker and the approval cards of Code, and not a second page with its own copies of
+them. CHAT-008 to CHAT-045 stay proposed; the operator approves them with OD-C31 (task CH0).
+
+## R-537 — CHAT-008 to CHAT-045 are approved as the Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in the same side session (OD-C31, task CH0, PLN-007): asked whether CHAT-008 to
+CHAT-045 are approved as the Chat mode of the Code page (R-538) with the tasks CH1 to CH20, with the options
+(a) all, in the two stages of R-197, (b) stage 1 only and (c) not yet, the operator chose "(a) Approve all". This
+decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
+8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
+the security review CH15 before the tools.
