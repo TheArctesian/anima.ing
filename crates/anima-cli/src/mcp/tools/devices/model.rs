@@ -1,4 +1,4 @@
-//! SEL-005, PULL-001, PULL-007, PULL-009, PULL-012, CMD-030; the server cleans and caps each string from
+//! SEL-005, PULL-001, PULL-007, PULL-009, PULL-012, FIT-005, CMD-030; the server cleans and caps each string from
 //! Hugging Face (MCP-008). A pull and a removal are open to an API key; the hub records the
 //! actor (R-326).
 
@@ -18,6 +18,10 @@ use crate::model_copies::documents::{ModelCopyRemove, ModelPull, model_copy_remo
 use crate::model_copies::found;
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
+mod memory;
+
+use memory::{fit, fit_definition, keep, keep_definition};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelTool {
     List,
@@ -28,6 +32,8 @@ pub enum ModelTool {
     Found,
     Find,
     Use,
+    Fit,
+    Keep,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -79,7 +85,7 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::List,
         Self::Show,
         Self::Copies,
@@ -88,6 +94,8 @@ impl ModelTool {
         Self::Found,
         Self::Find,
         Self::Use,
+        Self::Fit,
+        Self::Keep,
     ];
 
     #[must_use]
@@ -146,7 +154,9 @@ impl ModelTool {
                 "object",
                 "What is left of the copy; null when gone.",
             )]),
+            Self::Keep => keep_definition(),
             Self::Found | Self::Find | Self::Use => self.found_definition(),
+            Self::Fit => fit_definition(),
         }
     }
 
@@ -201,6 +211,8 @@ impl ModelTool {
             Self::Found => found(hub, arguments).await,
             Self::Find => find(hub, arguments).await,
             Self::Use => use_found(hub, arguments).await,
+            Self::Fit => fit(hub, arguments).await,
+            Self::Keep => keep(hub, arguments).await,
         }
     }
 }
