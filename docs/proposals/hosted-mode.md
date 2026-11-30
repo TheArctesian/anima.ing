@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Approved
-evidence: Approved: R-163 (operator, 2026-11-18) approves HMD-001 to HMD-036, and each of HMD-037 to HMD-041 and HMD-043 to HMD-050 has its ruling; approved does not mean built. The move of this document to `docs/plans/` (PLN-018, stage 3) is not done yet: it changes the links in 15 code files and in `contracts/schema.graphql`, so it needs the full gates and a commit of its own. Direction decided before (HM-R1 to HM-R9, operator, 2026-11-16). R-127 names task HM-T1 (the first-run screens of Sign in, with a stand-in cloud). R-128 approves HMD-037 (the first run is only the sign-in). R-129 makes the account the only way into a hosted hub and approves HMD-038 to HMD-041; HM-T2 to HM-T4 build the hub and client side. R-130 approves HMD-043 (the real cloud client in the shell, HM-T6) and HM-T7 (the hosted mode on a pool hub). HM-T1 to HM-T3, HM-T6 and HM-T7 are built and merged to main (operator, 2026-11-17: "Yes, merge it"); HM-T4 is built in the private repositories. HT-022, the first real sign-in, is Passed (operator, 2026-11-17), so HM-T1 to HM-T7 are Done. HM-R6: a free hub sleeps. HM-R7: Apple Pay and Google Pay. HM-R8: no staff access to hubs. HM-R9: WorkOS AuthKit (decides HM-D3). R-159 decides HM-D4 (a second factor is required before the first device with remote access) and HM-D7 (no review by a person from outside); R-163 approves HMD-001 to HMD-036 with the text of the revision (Section 6.7 gives what is built: 15 Built, 5 Changed, 16 Not built) and decides HM-D14. HMD-051 is proposed. R-164 decides HM-D15 (a free hub sleeps after 15 minutes with no connected device and is deleted after 60 days with no sign-in). Open: HM-D2, HM-D8, HM-D11 and HM-D13. HMD-075 to HMD-087 (Section 6.13, the relay of a hosted hub) are approved (R-454, 2026-11-25, relayed by Anima Company & Legal Bot); HM-D21 to HM-D28 are decided; tasks HM-T43 to HM-T54 are approved and not started.
+evidence: 2026-11-29 adds Section 6.14 and Section 8.4, HMD-088 to HMD-091, HM-D32, and tasks HM-T55 to HM-T57: the Anima.ing-owned quantities of a game-style usage meter (presentation in agent-threads.md Section 4.20). Proposed, not approved. No R-nnn. HM-D32 is open; recommendation B (first Usage visit, no amendment of HMD-037). Approved: R-163 (operator, 2026-11-18) approves HMD-001 to HMD-036, and each of HMD-037 to HMD-041 and HMD-043 to HMD-050 has its ruling; approved does not mean built. The move of this document to `docs/plans/` (PLN-018, stage 3) is not done yet: it changes the links in 15 code files and in `contracts/schema.graphql`, so it needs the full gates and a commit of its own. Direction decided before (HM-R1 to HM-R9, operator, 2026-11-16). R-127 names task HM-T1 (the first-run screens of Sign in, with a stand-in cloud). R-128 approves HMD-037 (the first run is only the sign-in). R-129 makes the account the only way into a hosted hub and approves HMD-038 to HMD-041; HM-T2 to HM-T4 build the hub and client side. R-130 approves HMD-043 (the real cloud client in the shell, HM-T6) and HM-T7 (the hosted mode on a pool hub). HM-T1 to HM-T3, HM-T6 and HM-T7 are built and merged to main (operator, 2026-11-17: "Yes, merge it"); HM-T4 is built in the private repositories. HT-022, the first real sign-in, is Passed (operator, 2026-11-17), so HM-T1 to HM-T7 are Done. HM-R6: a free hub sleeps. HM-R7: Apple Pay and Google Pay. HM-R8: no staff access to hubs. HM-R9: WorkOS AuthKit (decides HM-D3). R-159 decides HM-D4 (a second factor is required before the first device with remote access) and HM-D7 (no review by a person from outside); R-163 approves HMD-001 to HMD-036 with the text of the revision (Section 6.7 gives what is built: 15 Built, 5 Changed, 16 Not built) and decides HM-D14. HMD-051 is proposed. R-164 decides HM-D15 (a free hub sleeps after 15 minutes with no connected device and is deleted after 60 days with no sign-in). Open: HM-D2, HM-D8, HM-D11 and HM-D13. HMD-075 to HMD-087 (Section 6.13, the relay of a hosted hub) are approved (R-454, 2026-11-25, relayed by Anima Company & Legal Bot); HM-D21 to HM-D28 are decided; tasks HM-T43 to HM-T54 are approved and not started.
 ---
 
 # Proposal: the hosted mode as the default first run
@@ -606,6 +606,33 @@ Hub . Link
 During a move:  Relay  "Moving to the Anima.ing relay"  3 of 4 devices told
 ```
 
+### 6.14 Game-style meter of hosted limits (proposed, 2026-11-29)
+
+Not approved. No R-nnn. This section owns the Anima.ing-owned quantities of the meter (hosted relay and hosted compute) and the tension with the hosted first run (HMD-037). The Usage look, the styles, accessibility and the provider-card rules are owned by [agent-threads.md](../proposals/agent-threads.md) Section 4.20 (row 4.24).
+
+**What was read.** The vault brief `Product/Ideas/Game-Style Usage Meter.md` at anima-bis `d00cc79`. anima `origin/dev` `4ae44677e`. anima-cloud `main` `f24b4d2` (read only).
+
+#### Metering, checked at those commits
+
+- The pool service counts running and asleep seconds of each hub, by size and plan, and can name the disk that a hub's quota counts. That is hosted compute time and disk, for the account usage API. The client card "Your hub" (HMD-017) is Not built. The usage line (HMD-018) is Not built. HM-D2 is still open; hub memory is not measured. **Not verified** that the live pool is writing those logs, or that any client already shows them.
+- No code was found that counts relayed traffic per account, in anima or in anima-cloud. The private-relay plan already recorded this gap. A relay health bar that shipped today would be fake.
+- Sleep versus always-on is a plan feature, not a spending bar, unless a numeric limit exists.
+
+The presentation may not invent a price, an allowance figure, or a refill rule. Those stay in the documents that already own them. This section only requires that a bar follow a real reading, and that a missing reading omit the bar.
+
+- **HMD-088.** The first Anima.ing-owned usage meter is hosted relay traffic and hosted compute (the use of the hub against its limits, HMD-017). Bundled model access is included only if or when Anima.ing bundles that product. Provider quota windows are not part of this meter. [NEEDS CLARIFICATION]: OD-THR119 of [agent-threads.md](../proposals/agent-threads.md).
+- **HMD-089.** A relay-traffic bar is shown only when relayed traffic is measured per account. Until then the bar is omitted. The skin may follow a monthly reset once a real allowance and a real count exist. Continuous mid-month regeneration is a pricing change and is not added here.
+- **HMD-090.** A compute bar is shown only when HMD-017 can present a real reading (hub time, disk, or another numeric limit that is already measured). It is not shown as a fake bar for sleep versus always-on.
+- **HMD-091.** The look choice is not inside the hosted sign-in. After "Sign in", HMD-037 still forbids an invite, a hub address, a relay address, a hub password or a TOTP code, unless a later ruling amends it. The place of the optional look choice is HM-D32. [NEEDS CLARIFICATION]: HM-D32.
+
+#### HM-D32 (open; not a ruling)
+
+Anima Product Ideas relayed, on 2026-11-29, "Offer the look choice during onboarding." That is not first-hand in the planning session, and it is not a ruling. R-128 / HMD-037 already says the hosted first run is only the sign-in ("It should just be signing into your account").
+
+**HM-D32.** Where is the look choice offered? (A) One optional, skippable step after sign-in. This needs a ruling that amends HMD-037 to allow that one step, and otherwise leaves HMD-037 in force. (B) A picker on the first visit to the dashboard or the Usage page, with the same choice also in Settings Appearance. This needs no amendment of HMD-037. [NEEDS CLARIFICATION].
+
+Recommendation: **B**. R-128 is first-hand and in force. The professional view is the default, so the person can use the product as soon as sign-in finishes. The choice is still offered early, the first time they see Usage, and it remains in Settings. Option A is available if a tighter onboarding step is wanted, but it should be asked as an amendment, not assumed.
+
 ## 7. Open decisions
 
 | ID | Decision | Facts | Proposal |
@@ -641,6 +668,7 @@ During a move:  Relay  "Moving to the Anima.ing relay"  3 of 4 devices told
 | HM-D29 | Does HMD-009 mean a queue for the owner? A redeemed invite or install code becomes a request (host name, OS, link version, key fingerprint, time) that waits with no access. The owner approves or rejects it, the device can cancel it, "approved" is a time that the owner can remove, and a refusal has a reason from a fixed list. | HMD-009 (R-163) says that a joined device approves each new device, and it is not built. On the link, the approval is only the invite: a stolen sign-in or a leaked install code joins at once. MOB-061 of the mobile plan approves from the phone. From the mesh VPN sweep of 2026-11-28. | Yes. Write the new text of HMD-009 in this form, with the approval by a joined device as one way to answer the request. |
 | HM-D30 | Does the relay of a paid hosted hub admit only the keys that the hubs of the pool know, with `derper -verify-client-url` and `-verify-client-url-fail-open=false` (the question for clarification in Section 6.13.2)? | With the default, a verifier that does not answer lets each client use the paid relay. Headscale answers the same check from its node list (juanfont/headscale@00822e6 `hscontrol/handlers.go:160-216`, a body limit of 4 KiB; BSD-3-Clause, port). The VPN relay already runs `verify_clients: true`, and the link test bed uses the verify hook of `derpserver` (tailscale/tailscale@1477913 `derp/derpserver/derpserver.go:1850-1912`). Task HM-T44 reads the flags. From the mesh VPN sweep of 2026-11-28. | Yes, and fail closed. |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | HM-D23 put both nodes on the pool host. The `derper` README asks for one node in each region and no shared address (tailscale/tailscale@1477913 `cmd/derper/README.md:45-58`). A second failure domain outside AWS, GCP and Azure is possible, for example a relay in a Cloudflare Durable Object (EasyTier/EasyTier@ea2d6be `easytier-js/cloudflare/README.md`; LGPL-3.0, idea). From the mesh VPN sweep of 2026-11-28. | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. |
+| HM-D32 | Where is the Usage look choice offered, given R-128 / HMD-037? (A) One optional, skippable step after sign-in, with a ruling that amends HMD-037 for that step only. (B) A picker on the first visit to the dashboard or the Usage page, also in Settings Appearance, with no amendment. | Open. Recommendation: B. Ideas relayed "during onboarding" on 2026-11-29; that is not a ruling. R-128 is first-hand and in force. The professional view is the default, so sign-in can still finish into the product. The choice is still offered early. [NEEDS CLARIFICATION] |
 
 ### 7.1 HM-D16: the daemon of a computer at a hosted hub (decided, R-206)
 
@@ -922,6 +950,24 @@ change to the notice port or to the 5-minute read of the notice; a new dependenc
 **Never.** Use `-replace-relay` in an automatic path; put a hub address in DNS for a hosted hub;
 give a person or an agent a way to change the relay of a hosted hub; push to `main`.
 
+### 8.4 Game-style meter of hosted limits (tasks HM-T55 to HM-T57)
+
+Nothing in this table is approved. No task starts until a ruling names it (PLN-007). HM-D32 is open. The Usage look itself is tasks TH164 to TH168 of [agent-threads.md](../proposals/agent-threads.md) Section 6.13.
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| HM-T55 | Record this section and the pointers in Section 9. No code. | A ruling that names this task, or the planner commit that lands the text | Section 6.14 and HM-D32 are in this document. `bun run quality:register` and `bun run quality:documents` pass. | Not started |
+| HM-T56 | Feed the Usage meter from the real figures of HMD-017, so a compute bar has a reading (HMD-090). Do not invent a usage line (HM-D2 stays open). | HMD-017's own implementation task; a ruling that names this task | The compute bar is absent when there is no reading, and present only with a number and a unit from HMD-017. | Not started |
+| HM-T57 | When a later plan lands per-account relay metering, connect that reading to the relay bar of HMD-089 and TH168. This task does not design the metering. | That later metering plan, landed; TH168; a ruling that names this task | The relay bar is absent until a per-account count exists; once present, it follows the existing reset and invents no mid-month regen. | Not started |
+
+Always: do not copy a private vault fact into the public repository; omit a bar that has no reading; do not amend HMD-037 without a ruling.
+
+Ask first: a look step after sign-in while HM-D32 is open or decided as B; a new price or refill rule; designing per-account relay metering inside these tasks.
+
+Never: force-push; push to `main`; show a fake relay or compute bar.
+
+Out of scope: potions; plan prices; the design of relay metering; the Usage styles (agent-threads.md).
+
 ## 9. Changes that this proposal needs in other documents
 
 | Document | Change |
@@ -932,6 +978,7 @@ give a person or an agent a way to change the relay of a hosted hub; push to `ma
 | [one-click-plan.md](../plans/one-click/one-click-plan.md) LNK-007 | A pointer to Section 6.13 for the relay of a hosted hub; the new LNK texts are task HM-T43. Pointer done in the commit of Section 6.13 (2026-11-24). |
 | Design specification | A delta for the account login of a hosted hub, NET-001 and the first run. Not written. |
 | S6 task breakdown | "Sign in" as the primary choice. The client does it (HM-T1); the S6 task breakdown does not yet name it. |
+| [agent-threads.md](../proposals/agent-threads.md) Section 4.20 | A pointer: the Usage look, the styles and accessibility are owned there (THR-238 to THR-246). This document owns the quantities and HM-D32. |
 
 The update of a hosted hub (2026-11-18): the operator said that the method of today, delete and make again, "needs a better method". The pool service in the private repository owns the method. What the hub program must permit is decision OD-ROL-16 of [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md), which is decided (R-189, 2026-11-18: "B: volume, copy, replace"): a volume for each hub, a copy of the whole root of the stopped hub, then the new image on the same volume. That section lists what the pool plan must take. Until it exists the operator deletes his own hub by hand.
 
