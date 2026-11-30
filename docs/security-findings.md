@@ -305,6 +305,8 @@ that owns the area.
 | SF-341 | An account with a known password at the first start, on a port that each local user reaches | Excepted entries (proposed text for contract K10 Section 6.4.4, R-247; not built) | Open, narrowed (R-371) |
 | SF-353 | Each local user of the machine reaches the port of the program on `127.0.0.1` | Excepted entries (proposed text for contract K10 Section 6.4.4, R-247; not built) | Open, narrowed (R-371) |
 | SF-393 | A hosted hub reaches the hubs of other accounts and the host of the pool. High | The hubs of the hosted pool (R-030, R-129) | Open |
+| SF-NEW-routertransport | The router control client follows redirects, has no response size cap and relies on prior listener checks | Model work at the machine (L1-20 and L1-11) | Open |
+| SF-NEW-modelnamecase | The pull and the load check use different case rules for model file names | Model copy validation (L1-8) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -2766,7 +2768,7 @@ Where: `crates/daemon-core/src/model_work/files/`, commit 30d09f830 (branch `com
 
 The correction: The caller of the checks (`model_load`, task L1-8) must read at most 2 MiB of each file (`MAX_CONFIG_BYTES`) and take the length of `chat_template.jinja` from its metadata before it reads it.
 
-State: Built on branch `compute/l1-8` (`crates/daemon/src/model/load/files.rs`, called before each `model_load`). Found by a separate reviewer on 2026-11-22 in 30d09f830.
+State: Open. The bounded read correction is built in `220bf2fd0100e0c7d5034d3b02e5aa0b9daddd86` (`crates/daemon/src/model/load/files.rs`, called before each `model_load`). The human check [HT-NEW-modelvalidate](need-human-testing.md) is Open. Found by a separate reviewer on 2026-11-22 in 30d09f830.
 
 ### SF-374: Tests are missing for a duplicate key, a long `chat_template.jinja` through `check_copy` and a large real tokenizer configuration. Note
 
@@ -4526,6 +4528,50 @@ The deploy (2026-11-23, by the orchestrating session with the approval of the op
 Mitigation now: the deny list of the hub on each hub of `pool-hil-1` since 2026-11-23. The ruling of the operator on 2026-11-23, relayed: "B: full fix only". There is no interim block on the server, by his choice; nothing on the server changes until the full fix is ready and he approves the deploy.
 
 State: Open. Found by the orchestrating session on 2026-11-23 from the start warning of the hubs; confirmed from the code on 2026-11-23.
+
+## The security review of model routing and load checks (2026-11-29)
+
+### SF-NEW-routertransport: Router control calls depend on previous listener checks
+
+This finding applies to RTC-005 and the router carried by L1-20 of [compute-plan.md](plans/compute-plan.md).
+The client is in `crates/daemon/src/model/load/router.rs`. The selection of ready routers is in
+`crates/daemon/src/model/load.rs`, and periodic listener checks are in `crates/daemon/src/model/supervise.rs`.
+
+The client follows redirects, reads status and metrics response bodies without a byte cap, and does not recheck
+the listener's owner immediately before a control call. If a response comes from an unexpected listener, the
+client can exceed its intended network or memory bounds.
+
+The client starts on loopback, disables proxies, and has connection and request timeouts. The daemon selects
+only a ready `llama_server` router and checks its listener in the supervisor. The separate validation probe checks
+the listener before it sends the request, refuses redirects, and limits the response body
+(`crates/daemon/src/model/load/measure.rs` and `crates/daemon/src/model/load/probe.rs`).
+
+The shared status decoder in `crates/daemon-core/src/model_work/router.rs` can omit a malformed model entry
+from a well-formed list. Load cleanup in `crates/daemon/src/model/load/steps.rs` can then read that copy as
+absent. The FIT-024 repair's evidence covers valid responses from the current router protocol. The wider
+transport review also needs strict status decoding before it uses absence as evidence that a reservation
+can be released.
+
+The review identified redirect refusal, a response byte cap, a listener ownership check before a control
+call, and strict status decoding as follow-up before the sandbox and L1-11 model-address work build on
+this transport.
+
+State: Open. Found by separate review of the L1-20 and L1-8 integration on 2026-11-29.
+
+### SF-NEW-modelnamecase: The pull and the load check use different case rules for file names
+
+This finding applies to SEC-C-008 and L1-8 of [compute-plan.md](plans/compute-plan.md). The pull allowlist in
+`crates/daemon-core/src/model_work/files.rs` compares name spelling without regard to ASCII case. The load check
+in `crates/daemon/src/model/load/files.rs` recognizes the checked JSON and template names by case-sensitive
+comparison. A future runtime that treats the names without regard to case could read content that missed its
+corresponding check.
+
+The current load path selects only the `llama_server` router with GGUF copies
+(`crates/daemon/src/model/load.rs` and `crates/daemon/src/model/load/steps.rs`). The load check bounds reads of the
+files it recognizes. The review identified consistent file name checks as follow-up before routing copies to
+other runtimes.
+
+State: Open. Found by separate review of the L1-8 integration on 2026-11-29.
 
 ## Closed
 
