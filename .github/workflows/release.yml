@@ -1066,6 +1066,7 @@ jobs:
 
 
   hosted-hub:
+    name: Hosted canary handoff
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
     needs: [commit, hub-image]
     runs-on: ubuntu-24.04
@@ -1078,7 +1079,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.commit.outputs.sha }}
-      - name: Deploy the exact stable version to the hosted canary
+      - name: Dispatch the hosted canary or print its manual command
         env:
           GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
           VERSION: ${{ needs.commit.outputs.version }}
@@ -1086,6 +1087,7 @@ jobs:
         run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
 
   hosted-hub-rollout:
+    name: Hosted fleet handoff
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
     needs: [commit, hosted-hub]
     runs-on: ubuntu-24.04
@@ -1098,7 +1100,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.commit.outputs.sha }}
-      - name: Deploy the exact stable version to the remaining hosted hubs
+      - name: Dispatch the hosted fleet or print its manual command
         env:
           GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
           VERSION: ${{ needs.commit.outputs.version }}
