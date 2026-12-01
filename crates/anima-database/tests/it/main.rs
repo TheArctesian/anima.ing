@@ -266,18 +266,20 @@ fn a_cluster_of_another_major_version_is_refused_and_not_touched() {
     assert!(place.serve().finish(Stop::Terminate).status.success());
     let version_file = place.root().join("cluster/PG_VERSION");
 
-    for (version, told) in [("18", "newer Anima"), ("16", "upgrades the database")] {
+    for (version, told) in [
+        ("18", "newer Anima (PostgreSQL 18)"),
+        ("16", "upgrades the database from PostgreSQL 16"),
+    ] {
         fs::write(&version_file, format!("{version}\n")).unwrap();
         let before = files_of(&place.root().join("cluster"));
 
         let refused = place.command("serve").output().unwrap();
 
         assert_eq!(refused.status.code(), Some(11), "{version}");
-        assert!(
-            text(&refused.stderr).contains(told),
-            "{}",
-            text(&refused.stderr)
-        );
+        let stderr = text(&refused.stderr);
+        for part in [told, "has PostgreSQL 17"] {
+            assert!(stderr.contains(part), "{part}: {stderr}");
+        }
         assert_eq!(files_of(&place.root().join("cluster")), before, "{version}");
     }
 

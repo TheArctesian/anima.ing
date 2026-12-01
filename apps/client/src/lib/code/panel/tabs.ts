@@ -82,25 +82,3 @@ export function closed(state: PanelTabs, id: string): PanelTabs {
   if (state.active !== id) return { tabs, active: state.active };
   return { tabs, active: (tabs[at] ?? tabs[at - 1])?.id ?? null };
 }
-
-export function closedOthers(state: PanelTabs, id: string): PanelTabs {
-  const kept = state.tabs.filter((tab) => tab.id === id);
-  return kept.length === 0 ? state : { tabs: kept, active: id };
-}
-
-export function closedToTheRight(state: PanelTabs, id: string): PanelTabs {
-  const at = state.tabs.findIndex((tab) => tab.id === id);
-  if (at === -1) return state;
-  const tabs = state.tabs.slice(0, at + 1);
-  const stillThere = tabs.some((tab) => tab.id === state.active);
-  return { tabs, active: stillThere ? state.active : id };
-}
-
-/** With the tab at place `to` of the row; a place past an end is that end. */
-export function moved(state: PanelTabs, id: string, to: number): PanelTabs {
-  const tab = state.tabs.find((each) => each.id === id);
-  if (tab === undefined) return state;
-  const rest = state.tabs.filter((each) => each.id !== id);
-  const place = Math.max(0, Math.min(rest.length, Math.trunc(to)));
-  return { tabs: [...rest.slice(0, place), tab, ...rest.slice(place)], active: state.active };
-}

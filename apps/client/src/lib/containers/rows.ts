@@ -1,4 +1,4 @@
-import type { Container, ImageUpdate, LogLine } from './api';
+import type { Container, ImageUpdate } from './api';
 
 export const NO_PROJECT = 'No Compose project';
 
@@ -131,10 +131,6 @@ export function projectGroups(containers: readonly Container[], updates: readonl
 function projectState(members: readonly Container[]): readonly [string, Tone] {
   const state = members[0]?.composeProjectState;
   return state == null ? ['', 'unknown'] : PROJECT_STATES[state];
-}
-
-export function logText(lines: readonly LogLine[]): string {
-  return lines.map((line) => line.text).join('\n');
 }
 
 export function lineTime(at: string | null | undefined): string {

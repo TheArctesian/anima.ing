@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compact, elapsed, menuRows, quickAction, refusalWords, scopeLabel, type GitStatus } from './git';
+import { compact, elapsed, menuRows, quickAction, scopeLabel, type GitStatus } from './git';
 
 const clean: GitStatus = {
   branch: 'anima/1234abcd',
@@ -57,11 +57,6 @@ describe('the main Git action of the details card', () => {
 });
 
 describe('the words and the counts', () => {
-  it('tells a person that an agent cannot do their Git actions', () => {
-    expect(refusalWords('from_an_agent')).toContain('Only you');
-    expect(refusalWords('running')).toBe('Interrupt the current turn before reverting, committing or pushing.');
-  });
-
   it('labels a scope, a large count and a running time', () => {
     expect([scopeLabel({ scope: 'uncommitted' }), scopeLabel({ scope: 'thread' }), scopeLabel({ scope: 'turn', turn: 3 })]).toEqual(['Uncommitted', 'Changes', 'Turn 3']);
     expect([compact(950), compact(1200), compact(15_400), compact(3_000_000)]).toEqual(['950', '1.2k', '15k', '3m']);

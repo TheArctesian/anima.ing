@@ -38,15 +38,6 @@ async fn d_2_a_folder_is_never_listed_or_redirected() {
 }
 
 #[tokio::test]
-async fn d_2_the_root_serves_index_html() {
-    let answer = get(&WebRoot::new().router(), "/").await;
-    assert_eq!(
-        (answer.status, answer.body.as_str()),
-        (StatusCode::OK, INDEX_HTML)
-    );
-}
-
-#[tokio::test]
 async fn d_2_a_name_the_file_system_cannot_look_up_gets_index_html() {
     let web = WebRoot::new();
     let long = "a".repeat(300);

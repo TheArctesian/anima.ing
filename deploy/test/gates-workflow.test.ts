@@ -188,12 +188,35 @@ describe("the gates workflow: a branch that changed only tests", () => {
 });
 
 describe("the gates workflow: a push to dev", () => {
-  const base = workflow.jobs["base"]?.steps.find((step) => step.run?.includes("--dev-push")) ?? {};
+  const script = workflow.jobs["base"]?.steps.find((step) => step.id === "jobs")?.run ?? "exit 9";
+  const FALLBACK = "rust=true\ngo=true\ndocuments_only=false\n";
+
+  /** Runs the step under bash, as GitHub does, with a stub `bun` that logs its arguments and FAST_BASE. */
+  function choose(env: { EVENT: string; REF_NAME: string; CALLED_REF: string; DEV_SHA: string }, bunExit = 0) {
+    const dir = mkdtempSync(join(tmpdir(), "gates-jobs-"));
+    try {
+      const log = join(dir, "bun.log");
+      const output = join(dir, "output");
+      writeFileSync(output, "");
+      writeFileSync(join(dir, "bun"), `#!/bin/sh\nprintf '%s|%s\\n' "$FAST_BASE" "$*" >> '${log}'\necho chosen=yes\nexit ${bunExit}\n`, { mode: 0o755 });
+      const result = Bun.spawnSync(["bash", "-c", script], {
+        env: { ...process.env, ...env, PATH: `${dir}:${process.env["PATH"] ?? ""}`, BEFORE: "b4f0re", GITHUB_OUTPUT: output, FAST_BASE: "" },
+        stderr: "pipe",
+      });
+      return { exit: result.exitCode, bun: existsSync(log) ? readFileSync(log, "utf8") : "", output: readFileSync(output, "utf8") };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 
   test("only a push to dev itself, not a branch, a train or a call, chooses its jobs by the trees that passed", () => {
-    expect(base.run).toContain('elif [ "$EVENT" = "push" ] && [ "$REF_NAME" = "dev" ] && [ -z "$CALLED_REF" ]; then');
-    expect(base.run).toContain('bun quality/bin/gates.ts --dev-push "$BEFORE"');
-    expect(base.run).toContain("pipefail");
+    const none = { CALLED_REF: "", DEV_SHA: "" };
+    expect(choose({ EVENT: "push", REF_NAME: "dev", ...none })).toEqual({ exit: 0, bun: "|quality/bin/gates.ts --dev-push b4f0re\n", output: "chosen=yes\n" });
+    expect(choose({ EVENT: "push", REF_NAME: "feature", ...none })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "workflow_dispatch", REF_NAME: "dev", ...none })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "push", REF_NAME: "dev", CALLED_REF: "refs/heads/x", DEV_SHA: "" })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "push", REF_NAME: "feature", CALLED_REF: "", DEV_SHA: "abc" })).toEqual({ exit: 0, bun: "abc|quality/bin/gates.ts --jobs\n", output: "chosen=yes\n" });
+    expect(choose({ EVENT: "push", REF_NAME: "dev", ...none }, 1).exit).not.toBe(0);
   });
 
   test("a push to dev waits for the run of dev before it; each other branch stops its older run", () => {

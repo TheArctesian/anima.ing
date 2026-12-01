@@ -79,7 +79,3 @@ export function enrolThisComputer(parts: ThisComputerParts): Promise<DeviceEnrol
     });
   return running;
 }
-
-export async function addThisComputer(parts: ThisComputerParts): Promise<boolean> {
-  return (await enrolThisComputer(parts)) === 'added';
-}

@@ -5,7 +5,7 @@ use std::path::Path;
 use sqlx::Connection as _;
 use sqlx::postgres::PgConnection;
 
-use super::{login_statement, prepare};
+use super::prepare;
 use crate::scratch::Database;
 use crate::{Layout, Role, urls};
 
@@ -174,28 +174,26 @@ fn a_second_run_after_a_crash_gives_logins_that_work() {
 }
 
 #[test]
-fn log_007_a_login_statement_holds_the_verifier_and_never_a_password() {
-    let password = crate::Password::from_bytes(&[5; 24]);
-    let verifier = password.scram_verifier(&[2; 16]);
-
-    let made = login_statement("anima_hub", false, "anima_runtime", &verifier);
-    let changed = login_statement("anima_owner", true, "", &verifier);
-
-    assert_eq!(
-        made,
-        format!(
-            "create role anima_hub login nosuperuser nocreatedb nocreaterole nobypassrls \
-             noreplication in role anima_runtime password '{verifier}'"
+fn db_003_r_016_logins_that_were_there_with_more_rights_become_plain_logins() {
+    let database = Database::new();
+    let _server = database.start();
+    database
+        .sql(
+            "create role anima_runtime nologin; \
+             create role anima_owner login superuser createrole bypassrls; \
+             create role anima_hub login superuser createdb replication in role anima_runtime",
         )
+        .unwrap();
+
+    prepare(&database.layout).unwrap();
+
+    let rights = rights(&database);
+    assert!(rights.contains("anima_owner|t|f|f|f|f|f|t|\n"), "{rights}");
+    assert!(
+        rights.contains("anima_hub|t|f|f|f|f|f|t|anima_runtime\n"),
+        "{rights}"
     );
-    assert_eq!(
-        changed,
-        format!(
-            "alter role anima_owner login nosuperuser nocreatedb nocreaterole nobypassrls \
-             noreplication password '{verifier}'"
-        )
-    );
-    assert!(!made.contains(password.expose()) && !changed.contains(password.expose()));
+    assert_eq!(as_role(&database.layout, Role::Hub, "select 1"), Ok(()));
 }
 
 #[test]

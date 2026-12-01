@@ -168,15 +168,12 @@ fn each_failed_step_of_containment_has_its_own_detail_and_launcher_code() {
 }
 
 #[test]
-fn the_new_causes_have_their_words_and_their_states() {
+fn the_new_causes_have_their_words() {
     assert_eq!(Cause::FetchFailed.as_str(), "fetch_failed");
-    assert!(!Cause::FetchFailed.is_refusal());
     assert_eq!(Cause::FetchFailed.detail(), None);
     assert_eq!(Cause::FileRejected.as_str(), "file_rejected");
-    assert!(Cause::FileRejected.is_refusal());
     assert_eq!(Cause::FileRejected.detail(), None);
     assert_eq!(Cause::RuntimeNotSigned.as_str(), "runtime_not_signed");
-    assert!(!Cause::RuntimeNotSigned.is_refusal());
     assert_eq!(Cause::RuntimeNotSigned.detail(), None);
 }
 

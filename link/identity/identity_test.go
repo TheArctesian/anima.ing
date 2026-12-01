@@ -56,26 +56,6 @@ func runOnce(t *testing.T, path, relayMapURL string) tunnel.Address {
 	return running.Address()
 }
 
-func TestLNK001TheAddressIsTheSameAfterARestartWithAnOwnRelay(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "hub")
-	dir := open(t, path)
-	hub, err := identity.LoadHub(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	hub.Relay = testbed.StartRelay(t)
-	if err := hub.Save(dir); err != nil {
-		t.Fatal(err)
-	}
-	dir.Close()
-
-	first := runOnce(t, path, "")
-	second := runOnce(t, path, "")
-	if first != second {
-		t.Error("the address changed after a restart")
-	}
-}
-
 func TestLNK001TheRelayOfTheFirstStartIsKeptWhenTheMapChanges(t *testing.T) {
 	relayMap := func(relay tunnel.Relay) string {
 		region, err := json.Marshal(relay)

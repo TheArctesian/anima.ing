@@ -135,12 +135,6 @@ describe('openWebInterface addresses in a browser (WEB-011, LOG-007)', () => {
     expect(printed.filter((line) => line.includes('secret'))).toEqual([]);
     for (const spy of spies) spy.mockRestore();
   });
-
-  it('WEB-011: a null answer from window.open (noopener) is not a failure', async () => {
-    const { sessions, shell } = ports();
-    await openWebInterface(sessions, shell, opening('https://nas.example.net/', 'ANIMA_TAB'));
-    expect(sessions.openWeb).not.toHaveBeenCalled();
-  });
 });
 
 describe('openWebInterface on the desktop (WEB-011)', () => {

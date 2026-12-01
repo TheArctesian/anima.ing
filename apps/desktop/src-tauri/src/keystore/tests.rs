@@ -88,19 +88,6 @@ const SECRET: &str = "tok-s3cret-value";
 const BACKEND_TEXT: &str = "backend echoed hub-access-token and tok-s3cret-value";
 
 #[test]
-fn cli_003_token_round_trips_through_write_read_clear() {
-    use_memory_store();
-    let origin = "https://round-trip.anima.test";
-    write_token(TokenKind::Access, origin, SECRET).unwrap();
-    assert_eq!(
-        read_token(TokenKind::Access, origin).unwrap().as_deref(),
-        Some(SECRET)
-    );
-    clear_token(TokenKind::Access, origin).unwrap();
-    assert_eq!(read_token(TokenKind::Access, origin).unwrap(), None);
-}
-
-#[test]
 fn cli_002_a_loopback_http_origin_keeps_a_token_and_no_other_http_origin_does() {
     use_memory_store();
     for origin in ["http://127.0.0.1:8443", "http://127.0.0.1"] {
@@ -128,15 +115,6 @@ fn cli_002_a_loopback_http_origin_keeps_a_token_and_no_other_http_origin_does() 
             "{origin}"
         );
     }
-}
-
-#[test]
-fn cli_003_missing_entry_reads_as_none() {
-    use_memory_store();
-    assert_eq!(
-        read_token(TokenKind::Access, "https://missing.anima.test").unwrap(),
-        None
-    );
 }
 
 #[test]

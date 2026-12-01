@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TERMINALS, NO_TERMINALS, activated, added, canSplit, ended, titleOf, type TerminalGroup } from './group';
-import { actionLabel, closeLabel, closeQuestion, failureWords, groupWords, paneMenu } from './words';
+import { MAX_TERMINALS, NO_TERMINALS, activated, added, ended, titleOf, type TerminalGroup } from './group';
+import { actionLabel, closeLabel, closeQuestion, failureWords, groupWords } from './words';
 
 const pane = (id: string) => ({ id, label: `zsh ${id}` });
 const of = (...ids: string[]): TerminalGroup => ids.reduce((group, id) => added(group, pane(id), 'horizontal'), NO_TERMINALS);
@@ -16,10 +16,7 @@ describe('the terminals of a tab', () => {
   it('holds four terminals at most', () => {
     const full = of('a', 'b', 'c', 'd');
     expect(full.terminals).toHaveLength(MAX_TERMINALS);
-    expect(canSplit(full)).toBe(false);
     expect(added(full, pane('e'), 'horizontal')).toBe(full);
-    expect(canSplit(NO_TERMINALS)).toBe(false);
-    expect(canSplit(of('a'))).toBe(true);
   });
 
   it('makes the neighbour active when the active terminal closes', () => {
@@ -62,12 +59,5 @@ describe('the words of the terminal surface', () => {
       detail: 'This stops their running processes and clears their histories: zsh a, zsh b.',
     });
     expect(failureWords()).toBe('Unable to start the terminal. Close and reopen the terminal to retry.');
-  });
-
-  it('turns off the choices of the pane menu that have nothing to act on', () => {
-    const off = (selection: boolean, readOnly: boolean): string[] =>
-      paneMenu({ selection, readOnly }).flatMap((entry) => (entry.kind === 'choice' && entry.disabled === true ? [entry.id] : []));
-    expect(off(false, true)).toEqual(['add_to_chat', 'copy', 'paste']);
-    expect(off(true, false)).toEqual([]);
   });
 });

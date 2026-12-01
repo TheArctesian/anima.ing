@@ -6,7 +6,7 @@ export const PALETTES = [
 
 export type Palette = (typeof PALETTES)[number]['id'];
 
-export const DEFAULT_PALETTE: Palette = 'graphite';
+const DEFAULT_PALETTE: Palette = 'graphite';
 
 const STORAGE_KEY = 'anima.palette';
 

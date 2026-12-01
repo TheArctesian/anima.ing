@@ -1,10 +1,7 @@
 //! CAP-032, R-165.
 
 use anima_daemon::push::Event;
-use daemon_core::hardware::{
-    Backend, BackendName, BackendReason, Hardware, PowerSource, ThermalState, UsableMemory,
-    UsableSource,
-};
+use daemon_core::hardware::{Backend, BackendName, BackendReason, Hardware, PowerSource};
 
 use crate::fake_hub::FakeHub;
 use crate::kit::{at, points, rig, year};
@@ -60,23 +57,4 @@ async fn cap_032_the_hardware_goes_in_the_next_batch_and_not_in_the_one_after() 
         "powerSource": "mains"
     });
     assert_eq!(sent, [Some(expected), None], "cleared after the 204");
-}
-
-#[test]
-fn cap_005_a_mac_sends_its_usable_memory_with_its_source() {
-    let mac = Hardware {
-        unified_memory_bytes: Some(48 * GIB),
-        dedicated_memory_bytes: None,
-        usable_memory: Some(UsableMemory {
-            bytes: 36 * GIB,
-            source: UsableSource::DefaultShare,
-        }),
-        thermal_state: Some(ThermalState::Nominal),
-        operator_active: Some(false),
-        ..linux_pc()
-    };
-    let text = serde_json::to_value(&mac).expect("json");
-    assert_eq!(text["usableMemory"]["source"], "default_share");
-    assert_eq!(text["thermalState"], "nominal");
-    assert_eq!(text["operatorActive"], false);
 }

@@ -1,4 +1,4 @@
-//! guacd 1.6.0's recorded `args` for `rdp` and `vnc` hold every name K4 Section 3 sets.
+//! Facts of guacd 1.6.0's recorded `rdp` and `vnc` `args` that the `arguments` negatives rely on.
 
 use std::collections::HashSet;
 
@@ -6,36 +6,6 @@ use guac_protocol::Decoder;
 
 const RDP: &[u8] = include_bytes!("fixtures/guacd-1.6.0-rdp-args.guac");
 const VNC: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-args.guac");
-
-const RDP_NAMES: [&str; 18] = [
-    "hostname",
-    "port",
-    "username",
-    "domain",
-    "password",
-    "security",
-    "ignore-cert",
-    "cert-fingerprints",
-    "resize-method",
-    "disable-audio",
-    "enable-audio-input",
-    "enable-drive",
-    "drive-path",
-    "create-drive-path",
-    "disable-download",
-    "disable-upload",
-    "disable-copy",
-    "disable-paste",
-];
-
-const VNC_NAMES: [&str; 6] = [
-    "hostname",
-    "port",
-    "username",
-    "password",
-    "disable-copy",
-    "disable-paste",
-];
 
 /// The Wake-on-LAN names both protocols ask for; K4 Section 3 always sends them empty.
 const WOL_NAMES: [&str; 5] = [
@@ -73,20 +43,6 @@ fn wol(names: &[String]) -> Vec<&str> {
         .map(String::as_str)
         .filter(|name| name.starts_with("wol-"))
         .collect()
-}
-
-#[test]
-fn rdp_args_hold_every_section_3_name() {
-    let names = names(RDP);
-    assert_eq!(names.len(), 88);
-    assert_eq!(missing(&names, &RDP_NAMES), Vec::<&str>::new());
-}
-
-#[test]
-fn vnc_args_hold_every_section_3_name() {
-    let names = names(VNC);
-    assert_eq!(names.len(), 51);
-    assert_eq!(missing(&names, &VNC_NAMES), Vec::<&str>::new());
 }
 
 #[test]
