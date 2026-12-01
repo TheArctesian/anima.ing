@@ -1732,3 +1732,14 @@ CHAT-045 are approved as the Chat mode of the Code page (R-538) with the tasks C
 decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
 8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
 the security review CH15 before the tools.
+
+
+## R-NEW-hubreleasecycle — Hub images follow stable versions
+
+The operator asked on 2026-11-30 to update the cloud hub image with each version, make
+the self-hosted release available, and use the promotion to `main` as the upgrade
+cycle. The stable release publishes the Linux x86-64 Docker archive, its SHA-256 and
+the matching source tag for manual self-hosted upgrades (U15, OD-ROL-3). A version
+and its source commit identify both hub images. The private pool uses that commit
+for its native image and upgrades existing hosted hubs in steps under R-189.
+The automatic replacement of a self-hosted server stays deferred under R-139.

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Exercise the public image against disposable PostgreSQL using the Compose database roles.
+set -euo pipefail
+
+image=${1:?give the loaded Docker image tag}
+deploy=$(cd "$(dirname "$0")/.." && pwd)
+scratch=$(mktemp -d)
+network="anima-hub-smoke-${scratch##*.}"
+postgres="$network-postgres"
+hub="$network-hub"
+
+trap '
+    docker rm -fv "$hub" "$postgres" >/dev/null 2>&1 || true
+    docker network rm "$network" >/dev/null 2>&1 || true
+    rm -r "$scratch"
+' EXIT
+
+mkdir "$scratch/db" "$scratch/hub"
+for role in postgres owner hub; do
+    openssl rand -hex 32 > "$scratch/db/$role"
+done
+printf 'postgres://anima_owner:%s@postgres/anima\n' "$(<"$scratch/db/owner")" > "$scratch/hub/owner-url"
+printf 'postgres://anima_hub:%s@postgres/anima\n' "$(<"$scratch/db/hub")" > "$scratch/hub/hub-url"
+openssl rand -base64 32 > "$scratch/hub/anima_key"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=hub.test \
+    -addext subjectAltName=DNS:hub.test -keyout "$scratch/hub/tls.key" \
+    -out "$scratch/hub/tls.pem" 2>/dev/null
+# Only generated fixture files are mounted. The parent directory has mode 0700.
+chmod 0444 "$scratch/db/"* "$scratch/hub/"*
+
+docker network create "$network" >/dev/null
+subnet=$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$network")
+docker run -d --name "$postgres" --network "$network" --network-alias postgres \
+    -v "$scratch/db:/fixture:ro" -v "$deploy/postgres/roles.sql:/anima/roles.sql:ro" \
+    -v "$deploy/postgres/init:/docker-entrypoint-initdb.d:ro" \
+    -e POSTGRES_PASSWORD_FILE=/fixture/postgres -e ANIMA_OWNER_PASSWORD_FILE=/fixture/owner \
+    -e ANIMA_HUB_PASSWORD_FILE=/fixture/hub postgres:17.11-bookworm >/dev/null
+
+wait_for_postgres() {
+    for _ in {1..60}; do
+        if docker exec "$postgres" pg_isready -q -h 127.0.0.1 -U postgres; then
+            return
+        fi
+        sleep 1
+    done
+    echo "The fixture database did not start." >&2
+    return 1
+}
+wait_for_postgres
+docker run --rm --platform linux/amd64 --network "$network" -v "$scratch/hub:/fixture:ro" \
+    -e ANIMA_DATABASE_URL_FILE=/fixture/owner-url "$image" migrate
+echo "PostgreSQL migrations completed."
+
+docker run -d --platform linux/amd64 --name "$hub" --network "$network" -p 127.0.0.1::8443 \
+    -v "$scratch/hub:/fixture:ro" -e ANIMA_DATABASE_URL_FILE=/fixture/hub-url \
+    -e ANIMA_KEY_FILE=/fixture/anima_key \
+    -e ANIMA_PERMITTED_NETWORKS="$subnet,127.0.0.0/8" -e ANIMA_WEB_ROOT=/usr/share/anima/web \
+    -e ANIMA_PUBLIC_ORIGIN=https://hub.test -e ANIMA_TLS_CERT_FILE=/fixture/tls.pem \
+    -e ANIMA_TLS_KEY_FILE=/fixture/tls.key --entrypoint /bin/sh "$image" -ec '
+        export ANIMA_LISTEN="$(hostname -i):8443"
+        exec /usr/local/bin/anima-hub
+    ' >/dev/null
+port=$(docker port "$hub" 8443/tcp)
+port=${port##*:}
+
+request() {
+    curl --noproxy '*' --silent --show-error --fail --max-time 5 \
+        --cacert "$scratch/hub/tls.pem" --resolve "hub.test:$port:127.0.0.1" \
+        -H 'Host: hub.test' "https://hub.test:$port$1"
+}
+for _ in {1..45}; do
+    if request /health >/dev/null 2>&1; then
+        request / > "$scratch/web.html"
+        docker exec "$hub" cat /usr/share/anima/web/index.html | cmp - "$scratch/web.html"
+        echo "HTTPS health and packaged web client passed."
+        exit 0
+    fi
+    sleep 1
+done
+docker logs --tail 30 "$hub" >&2
+echo "The fixture hub did not become healthy." >&2
+exit 1

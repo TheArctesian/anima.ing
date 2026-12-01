@@ -250,12 +250,34 @@ with Docker at every boot; the rules must already be in the boot copy of the fir
 - **Outside the hub's deny list.** Apprise's own onward traffic is not covered by `ANIMA_PROBE_DENY`.
   The allow list and the attachment reject do not contain it. The host firewall rule (step 7) does.
 
+## Use a released hub image
+
+Each stable release publishes a `hub-<version>` entry on
+[GitHub Releases](https://github.com/TheArctesian/anima.ing/releases). It holds
+the Linux x86-64 Docker archive, its SHA-256 file, and the source tag for the
+same main commit. Use the Compose files at that tag.
+
+On a self-hosted server, back up the database and the hub key and state before
+an upgrade. Download both files and use the revision printed in the release
+notes for `<short>`.
+
+```sh
+sha256sum -c anima-hub-<short>.tar.zst.sha256
+zstd -dc anima-hub-<short>.tar.zst | docker load
+docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' anima-hub:<short>
+```
+
+The inspect command prints the full release commit. Use steps 4 and 5 of
+[Build the hub image on GitHub](#build-the-hub-image-on-github) to select the
+image, run migrations and check the hub. Keep the previous image and backup
+until the upgrade checks pass.
+
 ## Build the hub image on GitHub
 
 The workflow `hub-image` (`.github/workflows/hub-image.yml`) builds `deploy/hub/Dockerfile` for
 linux/amd64 on a runner of GitHub, so no computer of the operator needs Docker for the build. It
-publishes nothing: there is no registry, no secret and no tag. The file is kept as an artifact of
-the run for 3 days. `<sha>` below is the full hash of the commit, `<short>` is its first 9
+keeps the build of an `image/*` branch as an Actions artifact for 3 days. The stable release
+uses the same build job and publishes a versioned download. `<sha>` below is the full hash of the commit, `<short>` is its first 9
 characters, and `<host>` is the server. Each change to a server needs the operator's confirmation
 first (VPS-005).
 

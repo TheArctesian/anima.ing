@@ -21,6 +21,7 @@ interface Job {
   uses?: string;
   environment?: string;
   needs?: string | string[];
+  with?: Record<string, string>;
   if?: string;
   permissions?: Record<string, string>;
   env?: Record<string, string>;
@@ -169,15 +170,19 @@ describe("the commit that each job builds (BLD-041, R-183)", () => {
 });
 
 describe("permissions and pinning", () => {
-  test("no job may write to the repository", () => {
+  test("only the hub image release may write to the repository", () => {
     expect(workflow.permissions).toEqual({});
     for (const [name, found] of Object.entries(jobs)) {
       const granted = JSON.stringify(found.permissions);
       // These two jobs read the list of the runs of the gates.
       if (name === "commit" || name === "gates-linux") expect(granted).toBe('{"contents":"read","actions":"read"}');
-      else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
+      else if (name === "hub-image") {
+        expect(found.permissions).toEqual({ contents: "write" });
+        expect(found.uses).toBe("./.github/workflows/hub-image.yml");
+        expect(needsOf(name)).toContain("publish");
+        expect(found.with?.["release_version"]).toBe("${{ needs.commit.outputs.version }}");
+      } else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
     }
-    expect(RAW).not.toMatch(/:\s*write\b/);
   });
 
   test("every action is pinned to a full commit hash", () => {

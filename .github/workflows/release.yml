@@ -1054,6 +1054,15 @@ jobs:
   # below `<target>/<version>/`. No code of this repository: the `aws` program of the machine. A
   # file that the bucket already holds is kept when it has the same bytes and refused when it
   # has not.
+
+  hub-image:
+    needs: [commit, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/hub-image.yml
+    with:
+      release_version: ${{ needs.commit.outputs.version }}
+
   daemon-publish:
     needs: [commit, daemon, sign, publish]
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.daemon.result == 'success' && needs.sign.result == 'success' && needs.publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
