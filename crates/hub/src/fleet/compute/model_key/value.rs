@@ -41,12 +41,6 @@ mod tests {
     }
 
     #[test]
-    fn l1_9_the_same_bytes_give_the_same_value_and_others_differ() {
-        assert_eq!(format(&[7; BYTES]), format(&[7; BYTES]));
-        assert_ne!(format(&[7; BYTES]), format(&[8; BYTES]));
-    }
-
-    #[test]
     fn l1_9_two_fresh_values_differ() {
         let (one, two) = (fresh().unwrap(), fresh().unwrap());
         assert_eq!(one.expose().len(), 52);

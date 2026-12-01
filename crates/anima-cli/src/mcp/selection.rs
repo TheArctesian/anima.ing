@@ -132,7 +132,10 @@ mod tests {
     fn mcp_002_nothing_saved_and_no_flag_is_read_only() {
         let rows = run(TokenKind::Login, &Permissions::default(), &Flags::default());
         for row in &rows {
-            let expected = State::built_in(row.entry.kind());
+            let expected = match row.entry.kind() {
+                Kind::Read => State::Allow,
+                Kind::Change => State::Off,
+            };
             assert_eq!(row.state, expected, "{}", row.entry.name);
         }
         let text = statement(&rows);

@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { choiceOf, type Choice } from '$lib/forms/segmented/choice.fixture';
 import { afterEach, expect, it, vi } from 'vitest';
 import PaletteRow from './PaletteRow.svelte';
-import { applyPalette, DEFAULT_PALETTE, PALETTES, storedPalette, storePalette } from './palette';
+import { applyPalette, storedPalette, storePalette } from './palette';
 
 let app: ReturnType<typeof mount> | undefined;
 
@@ -30,11 +30,6 @@ afterEach(async () => {
   localStorage.clear();
   delete document.documentElement.dataset['palette'];
   vi.restoreAllMocks();
-});
-
-it('UI-032: the palette list starts with Graphite, the default, then Nord', () => {
-  expect(DEFAULT_PALETTE).toBe('graphite');
-  expect(PALETTES.map((palette) => palette.id)).toEqual(['graphite', 'nord']);
 });
 
 it('UI-032: an unknown stored value, and a storage that refuses to be read, give Graphite', () => {

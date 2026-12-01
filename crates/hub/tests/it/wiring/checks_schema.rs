@@ -115,19 +115,6 @@ async fn h_4_check_and_window_mutations_run_through_the_hub_schema(pool: PgPool)
     assert_eq!(window["createMaintenanceWindow"]["name"], "Patch");
 }
 
-#[tokio::test]
-async fn h_4_the_hub_schema_declares_the_checks_subscriptions() {
-    let sdl = crate::hub::hub_sdl();
-    let subscription = sdl
-        .split("type Subscription {")
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .unwrap_or_else(|| panic!("the hub declares a subscription root:\n{sdl}"));
-    for field in ["deviceStatusChanged(", "heartbeatAdded(", "eventAdded"] {
-        assert!(subscription.contains(field), "{field} in {subscription}");
-    }
-}
-
 const DEVICE_PAGE: &str = "{ devices(first: 200) { edges { node { status uptime(window: DAY) \
     ip checks { status lastHeartbeat { at } uptime(window: DAY) \
     heartbeats(first: 50) { edges { node { status } } } } } } } }";

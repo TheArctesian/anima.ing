@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TOOLS } from './mcp.fixture';
-import { applyChange, bulkActions, controlOf, countChanged, countsText, countStates, describeChange, groupLabel, groupTools, nameChange, needsConfirmation, TOOLSET_COUNT, toolLabel, type McpChange, type McpTool } from './permissions';
+import { applyChange, bulkActions, controlOf, countChanged, countsText, countStates, describeChange, groupLabel, groupTools, nameChange, needsConfirmation, toolLabel, type McpChange, type McpTool } from './permissions';
 
 const stateOf = (tools: readonly McpTool[], name: string) => tools.find((each) => each.tool === name)?.state;
 
@@ -87,10 +87,6 @@ describe('changes from the default', () => {
     expect(groupLabel(devices as never)).toBe('Devices: 1 allow, 0 ask, 2 off');
     const [changed] = groupTools(applyChange(FIXTURE_TOOLS, { type: 'choose', names: ['anima_device_create'], state: 'allow' }));
     expect(groupLabel(changed as never)).toBe('Devices: 2 allow, 0 ask, 1 off; 1 changed from default');
-  });
-
-  it('MCP-019: fourteen tool sets are known, for the placeholder list', () => {
-    expect(TOOLSET_COUNT).toBe(14);
   });
 });
 

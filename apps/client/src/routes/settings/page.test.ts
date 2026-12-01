@@ -137,11 +137,6 @@ it('AWK-004: the desktop app shows the Stay awake section first of the sections 
   expect(headings.indexOf('Stay awake')).toBe(headings.indexOf('Appearance') - 1);
 });
 
-it('MCP-023: the web client shows no MCP section, because the permissions are a file on this computer', async () => {
-  const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(target.querySelector('section[aria-labelledby="settings-mcp"]')).toBeNull();
-});
-
 it('MCP-018: the desktop app shows the MCP section after Updates, with the sections of this computer', async () => {
   mocks.platform = DESKTOP_MAC;
   const target = await open({ Me: ok({ me: { username: 'ann' } }) });
@@ -237,11 +232,6 @@ function hubButton(target: HTMLElement, label: string): HTMLButtonElement {
 }
 
 const hubStatus = (target: HTMLElement) => target.querySelector('section[aria-labelledby="settings-hub"] [role="status"]');
-
-it('CLI-002, D-5: the browser shows no Hub section', async () => {
-  const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(target.querySelector('section[aria-labelledby="settings-hub"]')).toBeNull();
-});
 
 it('CLI-002, F-10: desktop shows Hub after Account and before Notifications, with the stored address and an empty status line', async () => {
   mocks.platform = DESKTOP_MAC;

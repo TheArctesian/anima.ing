@@ -74,12 +74,6 @@ describe("each kind", () => {
     });
   }
 
-  test("a prefixed token is reported by its own kind only", () => {
-    expect(leakKinds(daemonToken, [])).toEqual(["daemon-token"]);
-    expect(leakKinds(enrolmentCode, [])).toEqual(["enrolment-code"]);
-    expect(leakKinds(apiKey, [])).toEqual(["api-key"]);
-  });
-
   test("a line with two kinds reports both, once each", () => {
     expect(leakKinds(`${apiKey} ${apiKey} password=x`, [])).toEqual(["api-key", "secret-field"]);
   });

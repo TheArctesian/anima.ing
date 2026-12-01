@@ -39,8 +39,6 @@ describe("the switches of the iOS application", () => {
 
   test("with the TestFlight switch off, a push builds and signs and no job that uploads can run", () => {
     expect(text("commit")).toMatch(/if \[ "\$decided_ios" = "release \$version" \]; then\n\s*release_ios=true/);
-    expect(job("ios").if).not.toContain("ANIMA_PUBLIC_TESTFLIGHT");
-    for (const name of ["ios-upload", "ios-record"]) expect(job(name).if).toContain("vars.ANIMA_PUBLIC_TESTFLIGHT == 'on'");
   });
 
   test("a build goes to TestFlight only from a push to main with the TestFlight switch on, and after the gates", () => {

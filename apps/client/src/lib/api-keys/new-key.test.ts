@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { focusAfterRevoke, isExpired, lastUsedText, madeForLabel, scopeLabel } from './listing';
+import { focusAfterRevoke, isExpired, madeForLabel } from './listing';
 import {
   checkNewKey,
   createFailure,
@@ -120,11 +120,6 @@ describe('the expiry bounds (D-23)', () => {
 });
 
 describe('the list (INT-003, UI-003)', () => {
-  it('INT-003: a key whose expiry has passed is expired; one still ahead is not', () => {
-    expect(isExpired({ expiresAt: '2026-09-01T00:00:00Z' }, NOW)).toBe(true);
-    expect(isExpired({ expiresAt: '2027-06-01T00:00:00Z' }, NOW)).toBe(false);
-  });
-
   it('INT-003: a key is expired from the exact instant of its expiry, and not one millisecond before', () => {
     const at = new Date('2027-06-01T00:00:00Z');
     expect(isExpired({ expiresAt: '2027-06-01T00:00:00Z' }, at)).toBe(true);
@@ -137,10 +132,5 @@ describe('the list (INT-003, UI-003)', () => {
     expect(focusAfterRevoke(rest, 2)).toBe('c');
     expect(focusAfterRevoke(rest, 0)).toBe('a');
     expect(focusAfterRevoke([], 0)).toBeNull();
-  });
-
-  it('INT-003: scopes read Read and Write, and a key never used reads Never', () => {
-    expect([scopeLabel('READ'), scopeLabel('WRITE')]).toEqual(['Read', 'Write']);
-    expect(lastUsedText({ lastUsedAt: null })).toBe('Never');
   });
 });

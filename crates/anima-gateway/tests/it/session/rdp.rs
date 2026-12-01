@@ -103,7 +103,9 @@ async fn a_session_draws_the_device_and_carries_keys_and_the_pointer() {
 #[tokio::test]
 async fn a_device_with_another_certificate_gets_no_credential_and_the_session_ends() {
     let mut device = device(Offered::Tls);
-    let other = accepted([7; 32]);
+    let mut near_miss = device.fingerprint;
+    near_miss[0] ^= 1;
+    let other = accepted(near_miss);
     let (mut hub, served) = session(Settings::default());
     let account = [
         ("username", "operator"),

@@ -20,22 +20,6 @@ fn mapped(error: SendError) -> (DeliveryReason, Option<i32>) {
 }
 
 #[test]
-fn cr_14_5_a_refused_target_is_target_not_permitted() {
-    assert_eq!(
-        mapped(SendError::Target(TargetError::Refused)),
-        (DeliveryReason::TargetNotPermitted, None)
-    );
-}
-
-#[test]
-fn cr_14_5_an_unresolved_host_is_target_not_permitted_too() {
-    assert_eq!(
-        mapped(SendError::Target(TargetError::Unresolved)),
-        (DeliveryReason::TargetNotPermitted, None)
-    );
-}
-
-#[test]
 fn cr_14_5_a_url_that_is_not_https_is_bad_address() {
     assert_eq!(mapped(SendError::Url), (DeliveryReason::BadAddress, None));
 }
@@ -174,12 +158,6 @@ fn d_16_a_failed_try_waits_1_5_15_and_60_minutes_then_gives_up() {
 }
 
 #[test]
-fn d_16_a_permanent_failure_is_given_up_at_the_first_try() {
-    let failure = Failure::from(SendError::HttpStatus(404));
-    assert_eq!(after_failure(failure, 1, at()), Next::GiveUp);
-}
-
-#[test]
 fn d_16_a_sixth_claim_has_no_try_left() {
     assert_eq!(
         (1..=7).map(out_of_tries).collect::<Vec<_>>(),
@@ -193,6 +171,7 @@ fn d_16_r_103_an_unresolved_host_is_retried() {
     let failure = Failure::from(SendError::Target(TargetError::Unresolved));
 
     assert_eq!(failure.reason, DeliveryReason::TargetNotPermitted);
+    assert_eq!(failure.code, None);
     assert!(!failure.is_permanent());
     assert_eq!(
         after_failure(failure, 1, at()),
@@ -205,6 +184,7 @@ fn d_16_r_103_a_host_outside_the_allow_list_is_given_up_at_once() {
     let failure = Failure::from(SendError::Target(TargetError::Refused));
 
     assert_eq!(failure.reason, DeliveryReason::TargetNotPermitted);
+    assert_eq!(failure.code, None);
     assert!(failure.is_permanent());
     assert_eq!(after_failure(failure, 1, at()), Next::GiveUp);
 }

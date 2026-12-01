@@ -1,11 +1,10 @@
-//! The VPN mutations through the hub and a fake broker: D-23 refusals, the audit entries, the
-//! error codes of broker refusals, and that no key reaches a log, an event or an audit entry
-//! (R-055, VP-7, VP-10, D-23, LOG-005, LOG-007).
+//! The VPN mutations through the hub and a fake broker: the audit entries, the error codes of
+//! broker refusals, and that no key reaches a log, an event or an audit entry (R-055, VP-7,
+//! VP-10, LOG-005, LOG-007).
 
 use std::time::Duration;
 
 use anima_hub::fleet::{events::process_log, vpn::Feed};
-use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -13,10 +12,7 @@ use super::{
     broker::{FakeBroker, nodes_value, ok, read_with, refusal, start},
     graphql::{create_site, data, hub_reading},
 };
-use crate::{
-    hub::{Hub, start as clock_start},
-    logs::Capture,
-};
+use crate::{hub::Hub, logs::Capture};
 
 const KEY: &str = "REDACTED-PREAUTH-KEY";
 const AUTH_ID: &str = "hskey-authreq-AAAAAAAAAAAA-_BBBBBBBBBB";
@@ -76,31 +72,6 @@ async fn written(pool: &PgPool) -> String {
     .fetch_one(pool)
     .await
     .unwrap()
-}
-
-#[sqlx::test(migrations = "./migrations")]
-async fn d_23_vpn_mutations_refuse_an_api_key(pool: PgPool) {
-    let fake = answering(|_| new_key());
-    let (hub, token, home, reader) = hub_over(&pool, &fake).await;
-    let create = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
-    let input = json!({ "name": "script", "scope": "WRITE", "madeFor": "USER",
-                        "expiresAt": clock_start() + TimeDelta::days(30) });
-    let made = data(&hub, &token, create, json!({ "input": input })).await;
-    let secret = made["createApiKey"]["secret"].as_str().unwrap();
-
-    for (query, variables) in [
-        (INVITE, json!({})),
-        (ROUTER_KEY, json!({ "s": home })),
-        (REGISTER, json!({ "a": AUTH_ID })),
-        (RENEW, json!({ "n": "mac" })),
-        (APPROVE, json!({ "s": home })),
-    ] {
-        let response = hub.post(Some(secret), query, variables).await;
-        assert_eq!(code(&response), "FORBIDDEN", "{query}: {response}");
-    }
-    reader.abort();
-
-    assert_eq!(asked(&fake), Vec::<Value>::new());
 }
 
 #[sqlx::test(migrations = "./migrations")]

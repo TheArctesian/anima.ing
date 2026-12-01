@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Claim, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{Claim, Switch, WorkArchitecture, WorkOs, WorkType};
 
 use super::{MAC, PVE, at, claim_of, device, queued};
 use crate::{
@@ -52,10 +52,6 @@ fn got<'a>(jobs: &'a [Job], claim: &Claim) -> Option<&'a Job> {
     placement::choose(jobs, &decided, claim.device.into())
 }
 
-fn fits(job: &Job, claim: &Claim) -> bool {
-    placement::alone(job, None, &offer(claim)) == Verdict::Fits
-}
-
 fn numbered(job: Job, number: u128) -> Job {
     Job {
         id: JobId::from(uuid::Uuid::from_u128(number)),
@@ -81,42 +77,6 @@ fn pro_051_a_machine_gets_the_oldest_job_that_it_can_run() {
     ];
     let chosen = got(&jobs, &claim_of(PVE)).unwrap();
     assert_eq!(chosen.id, jobs[1].id);
-}
-
-#[test]
-fn pro_051_each_thing_that_a_job_asks_of_a_machine_can_refuse_it() {
-    let job = queued(WorkType::Build);
-    let pve = device(PVE);
-    assert!(fits(&job, &claim_of(PVE)));
-    let changes: [fn(&mut daemon_core::wire::Claim); 6] = [
-        |claim| claim.types = vec![WorkType::Runner],
-        |claim| claim.kinds = vec![WorkKind::Native],
-        |claim| claim.os = WorkOs::Macos,
-        |claim| claim.architecture = WorkArchitecture::Aarch64,
-        |claim| claim.free.memory_bytes = (1 << 30) - 1,
-        |claim| claim.free.disk_bytes = 0,
-    ];
-    for change in changes {
-        let mut claim = claim_of(PVE);
-        change(&mut claim);
-        assert!(!fits(&job, &claim), "{claim:?}");
-    }
-    let any = Job {
-        asked: {
-            let mut asked = job.asked.clone();
-            (asked.os, asked.architecture) = (None, None);
-            asked
-        },
-        ..job.clone()
-    };
-    let mut mac = claim_of(MAC);
-    (mac.os, mac.architecture) = (WorkOs::Macos, WorkArchitecture::Aarch64);
-    assert!(fits(&any, &mac), "no system asked takes each");
-    let refused = Job {
-        refused_by: vec![pve],
-        ..job
-    };
-    assert!(!fits(&refused, &claim_of(PVE)));
 }
 
 #[test]

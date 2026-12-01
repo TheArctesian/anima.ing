@@ -100,9 +100,13 @@ describe('the calls of the page to the runner', () => {
     expect(live.overLimit).toBeNull();
   });
 
-  it('TH14: a refusal of the runner comes back in words', async () => {
-    const live = new LiveThreads(madeShell(() => ({ outcome: 'refused', why: 'request_gone' })), () => AWAY);
-    expect(await live.call({ call: 'interrupt', thread: THREAD })).toEqual({ ok: false, words: 'That request or queued prompt is gone: it was answered, closed or sent, or its program ended.' });
+  it.each([
+    ['request_gone', 'That request or queued prompt is gone: it was answered, closed or sent, or its program ended.'],
+    ['from_an_agent', 'Only the person can answer a request, raise the limit, start a thread, change the list of threads, list the files of a thread, change the queue of a thread or change its model, effort or mode: this call came from a process of an agent.'],
+    ['running', 'The program of that thread still runs: stop it first, then remove it from the list.'],
+  ] as const)('TH14: a refusal %s of the runner without words of its own comes back in the client words', async (why, words) => {
+    const live = new LiveThreads(madeShell(() => ({ outcome: 'refused', why })), () => AWAY);
+    expect(await live.call({ call: 'interrupt', thread: THREAD })).toEqual({ ok: false, words });
   });
 
   it('TH97: a starting thread says what it waits for and for how long', () => {

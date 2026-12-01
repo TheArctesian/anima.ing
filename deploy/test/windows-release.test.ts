@@ -12,6 +12,40 @@ const root = join(import.meta.dir, "..", "..");
 const raw = readFileSync(join(root, ".github/workflows/windows-trial.yml"), "utf8");
 const workflow = Bun.YAML.parse(raw) as Workflow;
 
+/** The text of each call `name(...)`, from its opening to its matching closing parenthesis. */
+function callArguments(source: string, name: string): string[] {
+  const calls: string[] = [];
+  for (const match of source.matchAll(new RegExp(`\\b${name}\\(`, "g"))) {
+    let depth = 0;
+    for (let at = match.index + match[0].length - 1; at < source.length; at += 1) {
+      if (source[at] === "(") depth += 1;
+      if (source[at] === ")") depth -= 1;
+      if (depth === 0) {
+        calls.push(source.slice(match.index + match[0].length, at));
+        break;
+      }
+    }
+  }
+  return calls;
+}
+
+/** The ranges of the bodies of each `if (<condition>) { ... }` whose condition passes `guards`. */
+function guardedBodies(script: string, guards: (condition: string) => boolean): [number, number][] {
+  const bodies: [number, number][] = [];
+  for (const match of script.matchAll(/if \(([^)]*)\)\s*\{/g)) {
+    if (!guards(match[1]?.trim() ?? "")) continue;
+    const open = match.index + match[0].length;
+    let depth = 1;
+    let at = open;
+    for (; at < script.length && depth > 0; at += 1) {
+      if (script[at] === "{") depth += 1;
+      if (script[at] === "}") depth -= 1;
+    }
+    bodies.push([open, at]);
+  }
+  return bodies;
+}
+
 test("Windows dev trials are secret-free, read-only and never publish", () => {
   expect(Object.keys(workflow.on).sort()).toEqual(["workflow_call", "workflow_dispatch"]);
   expect(workflow.permissions).toEqual({});
@@ -59,11 +93,19 @@ test("the PostgreSQL tree is built in a step of its own with a limit, before the
   expect((steps[tree] as { "timeout-minutes"?: number })["timeout-minutes"]).toBe(30);
   const installer = workflow.jobs["windows"]?.steps.find((step) => step.run?.includes("windows-bundle.ps1"));
   expect((installer as { "timeout-minutes"?: number } | undefined)?.["timeout-minutes"]).toBe(90);
-  // The build bounds each program it starts, and the whole build, and tries once more after a failure.
-  const script = readFileSync(join(root, "apps/desktop/src-tauri/database-tree/windows.ts"), "utf8");
-  expect(script).not.toMatch(/spawnSync\([^)]*\{ stdio: 'inherit', windowsHide: true \}\)/);
-  expect(script).toContain("timeout: minutes * MINUTE");
-  expect(script).toContain("const ATTEMPTS = 2;");
+  // The build bounds each program it starts, and tries again a bounded number of times after a failure.
+  const source = readFileSync(join(root, "apps/desktop/src-tauri/database-tree/windows.ts"), "utf8")
+    .split("\n")
+    .filter((line) => !/^\s*(\/\/|import\b)/.test(line))
+    .join("\n");
+  const spawns = callArguments(source, "spawnSync");
+  expect(spawns.length).toBeGreaterThan(0);
+  for (const call of spawns) expect(call, `spawnSync(${call})`).toMatch(/\btimeout\s*:/);
+  const limits = [...source.matchAll(/\bconst ([A-Z_]+) = (\d+);/g)].filter((match) => Number(match[2]) > 1).map((match) => match[1] ?? "");
+  const loop = source.search(/\b(for|while) \(/);
+  expect(loop).toBeGreaterThan(-1);
+  const after = source.slice(loop);
+  expect(limits.some((limit) => new RegExp(`[\\w.]+\\s*(===|==|<=|>=|<|>)\\s*${limit}\\b|\\b${limit}\\s*(===|==|<=|>=|<|>)`).test(after))).toBe(true);
 });
 
 test("the Windows gates use the pinned cargo-nextest of the Linux gates and check its digest", () => {
@@ -77,9 +119,22 @@ test("the Windows gates use the pinned cargo-nextest of the Linux gates and chec
 test("only a run started by hand goes on after a failed gate, and it still fails at the end", () => {
   const step = workflow.jobs["windows-gates"]?.steps.find((each) => each.run?.includes("bun run gates"));
   expect((step as { env?: Record<string, string> } | undefined)?.env?.["EVENT"]).toBe("${{ github.event_name }}");
-  expect(step?.run).toContain("$keepGoing = @(); if ($proof) { $keepGoing = @('--keep-going') }");
-  expect(step?.run).toContain("if ($gates -ne 0 -and -not $proof) { throw 'Windows gates failed' }");
-  expect(step?.run?.trimEnd().endsWith("if ($gates -ne 0) { throw 'Windows gates failed' }")).toBe(true);
+  const script = step?.run ?? "";
+  // The flag of a run by hand, and the exit code of the gates, by whatever names the script gives them.
+  const proof = /(\$\w+) = \$env:EVENT -eq 'workflow_dispatch'/.exec(script)?.[1];
+  const gates = /bun run gates[^\n]*\n\s*(\$\w+) = \$LASTEXITCODE/.exec(script)?.[1];
+  expect(proof).toBeDefined();
+  expect(gates).toBeDefined();
+  const byHand = (condition: string) => condition === proof || condition.includes("-eq 'workflow_dispatch'");
+  const bodies = guardedBodies(script, byHand);
+  const keepGoing = [...script.matchAll(/--keep-going/g)].map((match) => match.index);
+  expect(keepGoing.length).toBeGreaterThan(0);
+  for (const at of keepGoing) expect(bodies.some(([from, to]) => at >= from && at < to), `--keep-going at ${at}`).toBe(true);
+  const lines = script.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  const throwsOnGates = lines.filter((line) => line.includes("throw") && line.includes(`${gates ?? "?"} -ne 0`));
+  expect(throwsOnGates.length).toBeGreaterThan(1);
+  for (const line of throwsOnGates.slice(0, -1)) expect(line).toContain(`-not ${proof ?? "?"}`);
+  expect(lines.at(-1)).toMatch(new RegExp(`^if \\(\\${gates ?? "?"} -ne 0\\) \\{ throw `));
 });
 
 test("the Windows installer carries the seven programs, and a Windows cargo build needs none of them", () => {

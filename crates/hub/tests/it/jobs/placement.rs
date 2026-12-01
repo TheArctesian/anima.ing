@@ -93,19 +93,28 @@ async fn r_259_the_machine_with_more_free_memory_gets_a_new_job_and_the_entry_gi
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn r_259_after_20_seconds_the_first_machine_that_asks_gets_the_job(pool: PgPool) {
+async fn r_259_a_job_does_not_wait_for_a_machine_with_no_free_slot(pool: PgPool) {
     let work = Work::new(&pool).await;
     let small = work.daemons.token_for(PVE_01).await;
     let large = work.daemons.token_for(DOCKER_HOST).await;
-    work.enqueue(build()).await;
-    work.daemons.clock.advance(TimeDelta::seconds(15));
     let mut busy = claim_with(DOCKER_HOST, 32);
     busy["free"]["slots"] = json!(0);
-    work.claim(&large, &busy).await;
+    let (status, _) = work.claim(&large, &busy).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let queued = work.enqueue(build()).await;
     work.daemons.clock.advance(TimeDelta::seconds(5));
 
     let (status, job) = work.claim(&small, &claim_with(PVE_01, 2)).await;
-    assert_eq!(status, StatusCode::OK, "{job}");
+    assert_eq!(status, StatusCode::OK, "inside the 20 seconds: {job}");
+    assert_eq!(job["id"], json!(queued.id));
+    let entry = start_entry(&pool, queued.id).await;
+    let refused = entry["refused"].as_array().map_or(&[][..], Vec::as_slice);
+    assert!(
+        refused
+            .iter()
+            .all(|one| one["why"] != json!("waits_for_better")),
+        "{entry}"
+    );
 }
 
 #[sqlx::test(

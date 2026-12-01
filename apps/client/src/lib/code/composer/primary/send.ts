@@ -107,8 +107,3 @@ export function stopAfter(phase: StopPhase, running: boolean): StopPhase {
 export function enterSends(press: { readonly key: string; readonly shift: boolean; readonly alt: boolean; readonly composing: boolean }): boolean {
   return press.key === 'Enter' && !press.shift && !press.alt && !press.composing;
 }
-
-/** "⌘" on a Mac, "Ctrl" elsewhere: the modifier the tips name. */
-export function modifierWord(platform: string): string {
-  return /mac|iphone|ipad/i.test(platform) ? '⌘' : 'Ctrl';
-}

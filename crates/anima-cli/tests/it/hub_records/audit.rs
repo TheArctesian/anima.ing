@@ -62,6 +62,10 @@ async fn log_020_audit_list_shows_the_actor_token_and_key_and_not_recorded_for_o
         agent.contains("AGENT") && agent.contains("API_KEY") && agent.contains("claude"),
         "{agent}"
     );
+    assert!(
+        agent.contains("create") && agent.contains("10.10.0.9"),
+        "the action and the client address: {agent}"
+    );
     assert!(row(&run.stdout, "Anima").contains("HUB"));
     assert!(row(&run.stdout, "old-ada").contains("Not recorded"));
     assert!(
@@ -137,6 +141,17 @@ async fn prj_028_audit_list_names_what_a_change_sent_to_github_did_and_to_what()
     assert!(
         other.contains("create") && other.contains("site 0190a000-0000-7000-8011-000000000001"),
         "{other}"
+    );
+
+    let run = signed_in()
+        .run(&["audit", "list", "--json", "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert_eq!(
+        run.json()["edges"][1]["node"]["change"],
+        json!({ "function": "merge_pull_request", "repository": "acme/shop",
+            "target": "pull#12", "outcome": "refused", "refusal": "conflict" }),
+        "--json keeps the change record as the hub sent it"
     );
 }
 

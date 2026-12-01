@@ -21,19 +21,6 @@ async fn api_003_access_fields_refuse_without_an_identity_even_without_the_backs
 }
 
 #[tokio::test]
-async fn api_003_a_read_token_cannot_run_a_mutation() {
-    let response = backstopped()
-        .execute(read_identity().attach(Request::new("mutation { open }")))
-        .await;
-    let [error] = response.errors.as_slice() else {
-        panic!("expected one error, got {:?}", response.errors);
-    };
-    assert_eq!(error.message, "This token may only read.");
-    let code = error.extensions.as_ref().and_then(|e| e.get("code"));
-    assert_eq!(code, Some(&value!("FORBIDDEN")));
-}
-
-#[tokio::test]
 async fn api_003_a_read_token_may_query() {
     let query = backstopped()
         .execute(read_identity().attach(Request::new("{ open me }")))

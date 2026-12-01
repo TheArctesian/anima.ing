@@ -120,7 +120,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** The shell's tool check, with each field checked: it crosses a process boundary. */
-export function toolCheckFrom(answer: unknown): ToolCheck {
+function toolCheckFrom(answer: unknown): ToolCheck {
   if (!isRecord(answer)) throw new BuilderShellError('failed');
   const { os, arch, missing } = answer;
   const tools: readonly unknown[] = Array.isArray(missing) ? missing : [];
@@ -143,7 +143,7 @@ function releaseFileFrom(answer: unknown): ReleaseFile {
 }
 
 /** The shell's release files, with each field checked: they cross a process boundary and go to the hub. */
-export function releaseFilesFrom(answer: unknown): ReleaseFiles {
+function releaseFilesFrom(answer: unknown): ReleaseFiles {
   if (!isRecord(answer) || !Array.isArray(answer.files) || answer.files.length === 0) throw new BuilderShellError('bundle');
   const { updater } = answer;
   if (typeof updater !== 'string' || updater === '') throw new BuilderShellError('bundle');

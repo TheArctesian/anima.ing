@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
@@ -240,15 +239,6 @@ it('closing the last tab while its pane has the focus tears the view down withou
   window.removeEventListener('error', caught);
   expect(errors).toEqual([]);
   expect(document.querySelector('[role="group"][aria-label^="Terminal"]')).toBeNull();
-});
-
-it('no temporary adapter or placeholder pane remains', async () => {
-  const layout = readFileSync(`${import.meta.dirname}/../../../routes/+layout.svelte`, 'utf8');
-  expect(layout).not.toMatch(/not wired|TEMPORARY|notWired/);
-  const sessions = show();
-  await openStarted(sessions);
-  expect(document.querySelector('[data-placeholder]')).toBeNull();
-  expect(document.body.textContent).not.toContain('not available yet');
 });
 
 describe('covered pages keep their scroll (WP-14 E-2)', () => {

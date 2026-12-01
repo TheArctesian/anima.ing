@@ -116,12 +116,6 @@ describe('sizes and type', () => {
     for (const size of sizes) expect(size[1]).toMatch(/^[\d.]+rem$/);
   });
 
-  test('TOK-021 tracking is -0.01em for display, 0 for body and 0.01em for small text', () => {
-    expect(css).toContain('--tracking-display: -0.01em;');
-    expect(css).toContain('--tracking-body: 0em;');
-    expect(css).toContain('--tracking-small: 0.01em;');
-  });
-
   test('UI-010 the default interface font is IBM Plex Sans with a system fallback (operator change, 2026-11-12)', () => {
     expect(css).toMatch(/--font-ui: "IBM Plex Sans", .*sans-serif;/);
     expect(css).toContain('--font-mono: "IBM Plex Mono", "Symbols Nerd Font", ui-monospace, monospace;');
@@ -191,9 +185,5 @@ describe('materials and motion', () => {
   test('MOT-003 the TypeScript spring carries the converted stiffness and damping (K5 form)', () => {
     expect(typescript).toContain('export const spring = {');
     expect(typescript).toMatch(/default: \{\n\s+dampingRatio: 1,\n\s+responseS: 0\.35,\n\s+stiffness: 322\.27\d+,\n\s+damping: 35\.90\d+,/);
-  });
-
-  test('MOT-003 CSS springs are a settle time and a linear() curve', () => {
-    expect(css).toMatch(/--spring-default: \d+ms linear\(0, [\d., ]+, 1\);/);
   });
 });

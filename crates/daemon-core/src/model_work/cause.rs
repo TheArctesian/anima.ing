@@ -188,32 +188,6 @@ impl Cause {
         }
     }
 
-    /// Whether the machine reports the cause as `refused` (before `preparing`), not `failed`.
-    #[must_use]
-    pub const fn is_refusal(self) -> bool {
-        !matches!(
-            self,
-            Self::Checksum
-                | Self::Size
-                | Self::SourceFailed
-                | Self::FetchFailed
-                | Self::Listener
-                | Self::IsolationFailed
-                | Self::LimitMemory
-                | Self::LoadCrash
-                | Self::HashMismatch
-                | Self::StartFailed
-                | Self::ProbeFailed
-                | Self::LimitDisk
-                | Self::ProgramMismatch
-                | Self::ArchiveRejected
-                | Self::ContainmentFailed(_)
-                | Self::RuntimeNotSigned
-                | Self::CopyChanged
-                | Self::CopyMissing
-        )
-    }
-
     /// Each cause once, for the reader of a code; `containment_failed` with any one step.
     const ALL: [Self; 42] = [
         Self::TypeUnknown,

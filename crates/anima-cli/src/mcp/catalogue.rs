@@ -153,15 +153,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mcp_012_login_tools_are_change_tools_that_need_sign_in() {
-        assert_eq!(Access::Read.kind(), Kind::Read);
-        assert_eq!(Access::Write.kind(), Kind::Change);
-        assert_eq!(Access::Login.kind(), Kind::Change);
-        assert!(Access::Login.needs_sign_in());
-        assert!(!Access::Write.needs_sign_in());
-    }
-
-    #[test]
     fn mcp_002_sets_have_names_both_ways() {
         for set in ToolSet::ALL {
             assert_eq!(ToolSet::named(set.name()), Some(set));

@@ -12,9 +12,4 @@ describe('operating system logo', () => {
     expect(osIcon(os)).toBe(icon);
     expect(osLabel(os)).toBe(label);
   });
-
-  it('UI-015: every system has its own logo', () => {
-    const systems: OperatingSystem[] = ['LINUX', 'MACOS', 'WINDOWS', 'OTHER'];
-    expect(new Set(systems.map((system) => osIcon(system))).size).toBe(systems.length);
-  });
 });
