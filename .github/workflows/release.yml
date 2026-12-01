@@ -1056,6 +1056,7 @@ jobs:
   # has not.
 
   hub-image:
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.publish.result == 'success' }}
     needs: [commit, publish]
     permissions:
       contents: write
