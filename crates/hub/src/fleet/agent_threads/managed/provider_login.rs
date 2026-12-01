@@ -1,6 +1,7 @@
 //! Live human sign-in events; neither challenges nor provider credentials are stored.
 mod replies;
 mod wire;
+use super::{LINK_OPEN_WINDOW, LINK_SESSION_WINDOW};
 use crate::{
     api_errors::{ErrorCode, coded, pool, schema_dependency},
     clock::Clock,
@@ -51,7 +52,7 @@ impl Subscription {
         let device: DeviceId = device.parse().map_err(|_| refused())?;
         let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?.clone();
         let now = clock.now();
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(600);
+        let deadline = tokio::time::Instant::now() + LINK_SESSION_WINDOW;
         let login = Login {
             session: Uuid::now_v7(),
             principal,
@@ -62,8 +63,8 @@ impl Subscription {
                 "claude" => Provider::Claude,
                 _ => return Err(refused()),
             },
-            valid_until: now + TimeDelta::seconds(15),
-            expires_at: now + TimeDelta::minutes(10),
+            valid_until: now + LINK_OPEN_WINDOW,
+            expires_at: now + LINK_SESSION_WINDOW,
         };
         let pool = pool(ctx)?.clone();
         if !login.valid(now) || !authorized(&pool, device, &login, now).await {
@@ -286,3 +287,6 @@ impl Mutation {
         Ok(true)
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

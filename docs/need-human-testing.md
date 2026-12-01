@@ -6575,6 +6575,8 @@ and their provider process groups. The broker also ended a Claude login
 at expiry with the client input still open. The same workspace runner
 answered after each case. See the
 [installed cleanup results](research/spare-computer-os/redesign-implementation.md#installed-provider-sign-in-cleanup).
+A further offline run exercised opening and cleanup through the private link
+with a two-second clock offset. See the [provider deadline results](research/spare-computer-os/redesign-implementation.md#provider-sign-in-deadlines-over-private-link).
 
 The frozen fresh-install harness exercises two owned workspaces through the
 installed lifecycle and preview sockets. Each replies to the runner's list

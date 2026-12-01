@@ -3793,3 +3793,25 @@ The VM shut down cleanly and preserved the unselected disk.
 
 The fixture forwarded one private dial port on Mac loopback. [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 retains the live enrollment and native Code journeys with real accounts.
+
+### Provider sign-in deadlines over private link
+
+The provider subscription issued both deadlines at the receiver's limits.
+A GraphQL regression with disposable PostgreSQL reproduced the refusal for
+a node clock two seconds behind. Sign-in now uses the same ten-second
+opening and 595-second session windows as managed previews. The subscription
+uses the shortened session window for its monotonic deadline as well.
+The regression passes for Codex and Claude with clocks two seconds ahead
+and behind, and an undelivered opening still expires.
+
+An offline VM on preview `20261201030023` exercised the receive path
+with synthetic private peers. A sender clock two seconds ahead made the Go
+link reject each legacy window independently. The shorter deadlines opened
+both real provider workers. Closing the reverse connection ended each
+worker and provider process group, and the workspace runner answered a new
+request after each case. The VM shut down cleanly with its sentinel intact.
+
+The Hub subscription was tested against a fixture dial peer. The installed
+run used synthetic workspace identities and offline provider processes.
+[HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+tracks real provider sign-in and the full native Code journey.

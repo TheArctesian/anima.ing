@@ -1,15 +1,11 @@
 //! Human-issued preview grants, independent of browser URLs and node stream transport.
-use super::{Error, Result};
+use super::{Error, LINK_OPEN_WINDOW, LINK_SESSION_WINDOW, Result};
 use crate::ids::DeviceId;
 use agent_threads::managed::preview::{Binding, Open};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
-
-// Leave room for skew without relaxing the node's 15-second and 10-minute caps.
-const OPEN_LIFETIME: TimeDelta = TimeDelta::seconds(10);
-const GRANT_LIFETIME: TimeDelta = TimeDelta::seconds(595);
 
 #[derive(sqlx::FromRow)]
 struct Preview {
@@ -86,7 +82,7 @@ pub(super) async fn issue(
     .bind(request.scope.principal)
     .bind(i32::from(request.port))
     .bind(now)
-    .bind(now + GRANT_LIFETIME)
+    .bind(now + LINK_SESSION_WINDOW)
     .execute(&mut *tx)
     .await?
     .rows_affected();
@@ -208,7 +204,7 @@ pub(in crate::fleet) async fn authorized(
                 port: u16::try_from(row.port)?,
                 expires_at: u64::try_from(row.expires_at.timestamp())?,
             },
-            valid_until: now + OPEN_LIFETIME,
+            valid_until: now + LINK_OPEN_WINDOW,
         },
     ))
 }
