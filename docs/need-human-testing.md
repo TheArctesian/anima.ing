@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-bazzitesignin | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
 | HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
 | HT-194 | The scroll wheel of the trackpad and the motion of the connection steps on an iPhone (M4-2, RA-050, 5.7.3) | The iPhone app from a build of `dev` with this change; a Mac with a long page in a browser | Open |
@@ -3340,6 +3341,20 @@ Result: Open.
 The Tools section of the Device page and the Tools filter of the device list
 ([compute-plan.md](plans/compute-plan.md) Section 11.1, CUI-010 to CUI-019) are not built. Their
 builder adds the entry.
+
+### HT-NEW-bazzitesignin: hosted sign-in when the system browser does not open
+
+State: Open.
+
+The [hosted sign-in screen](../apps/client/src/routes/welcome/hosted/HostedSignIn.svelte) gives a
+copyable link during device authorization. Synthetic tests cover a failed browser opener, copying
+the link and retrying the opener. They do not cover the Bazzite browser launcher or a real account.
+
+1. Launch the Linux AppImage on Bazzite and choose Sign in. Check whether the default browser opens.
+2. In Anima.ing, choose Copy link and paste it into a browser. Check that the browser shows the same
+   code as Anima.ing. Approve the sign-in with the disposable account.
+3. Switch back to the running Anima.ing window. It finishes sign-in and opens Devices without
+   clicking an Open button in the browser.
 
 ## Checks that other documents hold
 
