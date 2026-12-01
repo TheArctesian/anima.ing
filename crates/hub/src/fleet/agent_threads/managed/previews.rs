@@ -7,6 +7,10 @@ use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+// Leave room for skew without relaxing the node's 15-second and 10-minute caps.
+const OPEN_LIFETIME: TimeDelta = TimeDelta::seconds(10);
+const GRANT_LIFETIME: TimeDelta = TimeDelta::seconds(595);
+
 #[derive(sqlx::FromRow)]
 struct Preview {
     endpoint: Uuid,
@@ -82,7 +86,7 @@ pub(super) async fn issue(
     .bind(request.scope.principal)
     .bind(i32::from(request.port))
     .bind(now)
-    .bind(now + TimeDelta::minutes(10))
+    .bind(now + GRANT_LIFETIME)
     .execute(&mut *tx)
     .await?
     .rows_affected();
@@ -204,7 +208,7 @@ pub(in crate::fleet) async fn authorized(
                 port: u16::try_from(row.port)?,
                 expires_at: u64::try_from(row.expires_at.timestamp())?,
             },
-            valid_until: now + TimeDelta::seconds(15),
+            valid_until: now + OPEN_LIFETIME,
         },
     ))
 }

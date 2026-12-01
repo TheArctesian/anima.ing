@@ -3770,3 +3770,26 @@ Revoking the grant in PostgreSQL closed the live WebSocket and the dial
 connection. The test scope is the Hub's HTTP and WebSocket boundary with a
 fixture dial peer. The test above covers the real Go link and installed
 node. The enrolled desktop and mobile Code flow remains under [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in).
+
+### Joined Hub and installed workspace preview
+
+Joining the Hub preview routes to the real Go private link exposed a clock
+skew refusal. The Hub issued openings at the receiver's 15-second limit
+and grants at its ten-minute limit. A node clock slightly behind the Hub
+saw a deadline beyond those limits and refused the opening.
+
+The Hub now issues ten-second openings and 595-second grants. The receiver
+retains its original bounds. The PostgreSQL regression checks fresh grants
+with clocks two seconds behind and ahead, and rejects an expired opening.
+
+The joined fixture used published AnimaOS `20261201030023`, disposable
+PostgreSQL state and synthetic private peers. With the guest clock measured
+2.154 seconds behind the Hub, each legacy window was refused. The
+authorized browser handoff reached the installed workspace and forwarded
+only the app cookie. The forward handoff crossed the Hub WebSocket and
+private link to the same workspace. Revocation closed the client and the
+workspace saw EOF. A later authorization check refused the revoked forward.
+The VM shut down cleanly and preserved the unselected disk.
+
+The fixture forwarded one private dial port on Mac loopback. [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+retains the live enrollment and native Code journeys with real accounts.

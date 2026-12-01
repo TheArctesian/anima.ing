@@ -6648,6 +6648,9 @@ without host-port fallback over synthetic private peers. See the
 A separate PostgreSQL-backed check exercised the Hub's HTTP handoff and
 WebSocket revocation with a fixture dial peer. See the
 [Hub handoff results](research/spare-computer-os/redesign-implementation.md#hub-http-preview-handoff-and-revocation).
+A joined fixture also ran the Hub handoff through the private link to a
+workspace on the installed preview, with a two-second node clock offset.
+See the [joined fixture results](research/spare-computer-os/redesign-implementation.md#joined-hub-and-installed-workspace-preview).
 Continue with the enrolled Hub and native client together below.
 
 In two disposable workspaces, serve different responses on IPv4 loopback
