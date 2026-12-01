@@ -1078,12 +1078,32 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.commit.outputs.sha }}
-      - name: Deploy the exact stable version to hosted hubs
+      - name: Deploy the exact stable version to the hosted canary
         env:
           GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
           VERSION: ${{ needs.commit.outputs.version }}
           SHA: ${{ needs.commit.outputs.sha }}
-        run: deploy/bin/dispatch-hosted-hub "$VERSION" "$SHA"
+        run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
+  hosted-hub-rollout:
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hosted-hub]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Deploy the exact stable version to the remaining hosted hubs
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub rollout "$VERSION" "$SHA" "$GITHUB_RUN_ID"
 
   daemon-publish:
     needs: [commit, daemon, sign, publish]
