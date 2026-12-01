@@ -1774,3 +1774,26 @@ files that Git ignores and that the removal would lose, without the folders that
 files of which the main checkout has the same copy. When none is left, it frees the folder at once; when some are, it
 shows them and the person chooses Free the folder or Keep the folder. The check is ported from Orca with its notice
 kept. Owner: TH65.
+
+## R-NEW-agentslice — A slice for agents on Linux, with a scope for each thread and memory marks by default
+
+Operator, 2026-12-01, 13:52 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 4). He was asked OD-THR99 of [agent-threads.md](proposals/agent-threads.md): on Linux, does the runner start
+agent programs in a user slice with a low weight for the processor and the disk by default (THR-206)? The session
+found that the source sets the same weights and limit of tasks and also sets `MemoryMax` (4 GiB or a quarter of the
+memory left for the rest) and, only with swap, `MemoryHigh` (6 GiB left) by default (T3 Code, MIT,
+`apps/server/src/process/agentScope.ts@b7bd0f5:25-49, 215-243`), that it starts each thread in a scope of its own in
+the slice and reads back whether that scope was ended for memory (`agentScope.ts:58-75, 170-180`), that one slice for
+each thread together cannot say which thread ran out of memory while THR-194 names out of memory only for a thread
+with a control group of its own (R-NEW-threadstates), that no thread has a control group today, that the daemon
+already asks whether systemd delegates its control group, for the servers of models
+(`crates/daemon/src/model/tree/delegation.rs`), and that the weights act only when the machine is busy. The options
+were A (THR-206 as written; the recommendation of the row), B (off until the person turns it on), C (A, with a scope
+for each thread in the slice and the memory marks of the source by default; the recommendation of the session) and D
+(not now). His answer: "C". This decides OD-THR99 and approves THR-206 as changed. On Linux, where systemd permits it,
+the runner starts the program of each thread in a scope of its own in a user slice for agents, with `CPUWeight=10`,
+`IOWeight=10` and a limit of tasks of 25 percent. By default the slice has `MemoryMax` that leaves 4 GiB, or a quarter
+of the memory, for the rest, and `MemoryHigh` that leaves 6 GiB only when the machine has swap; the person can change
+or remove them. The scope of a thread is its control group of THR-049, and its end for memory gives the reason of
+THR-194. On a Mac there is no slice. The port of T3 Code keeps its notice. Owner: a new task row (PLN-013), with the
+Linux part of TH11.
