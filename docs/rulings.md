@@ -1728,3 +1728,27 @@ when the program gave nothing in that time. THR-194 is approved as changed: on L
 a thread that has a control group, from its `oom_kill` count; any other thread stays "ended by signal 9". The new
 states and the keys of the reasons change K1 and the update of a thread under CON-001; the text of that change is
 written and reviewed with the task. Owner: TH62 for THR-191; a new task row for the others (PLN-013).
+
+## R-NEW-queuefile — The queue of a thread kept in the record of the runner
+
+Operator, 2026-12-01, 12:08 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 2). He was asked OD-THR94 of [agent-threads.md](proposals/agent-threads.md): may the runner keep the text of
+queued prompts in a file of mode 0600, so that the queue stays after a restart (THR-196)? The session found that the
+queue is in the memory of the runner only and the record never holds it
+(`crates/agent-threads/src/control/thread.rs:36-40`), that a stop empties it
+(`crates/daemon/src/threads/runner/thread.rs:300-302`), that the program of a thread lives under its holder (THR-049),
+so a restart of the daemon loses the queue of a thread that goes on working, that the runner already writes its record
+`threads.json` in a new file of mode 0600, synced and then renamed (`crates/daemon/src/threads/runner/record.rs:55-85`),
+that the files of a draft already wait on the disk (TH111) and the programs keep the prompts that they were sent in
+their own transcripts, that the text "in the memory of the runner only" of TH109 is not a ruling, that the queue file
+of the source is readable by its owner only because it holds conversation content (OpenChamber, MIT,
+`packages/web/server/lib/message-queue/DOCUMENTATION.md@c303220:20-21`), and that work that is not certain is never
+sent again (Cloudroom, Apache-2.0, `core/docs/api.md@302e4c1:11`); both sources go on with the queue by themselves
+once the session is ready. The options were A (THR-196 as written; the recommendation of the row and of the session),
+B (no: the queue stays in memory, TH109 today), C (A, with the queue going on by itself after a restart once the
+thread is idle) and D (not now). His answer: "A". This decides OD-THR94 and approves THR-196 as written. The runner
+keeps the queued prompts of a thread in its record of mode 0600, written atomically; after a restart the queue comes
+back in its order and stays stopped until the person sends; a stop of the program keeps the prompts; a prompt that
+may have reached the program goes back as "maybe sent", and only the person sends it again; the file is removed with
+the thread, and no log holds the text of a prompt (LOG-007). This changes the text of TH109 (the queue in memory only,
+and a stop that empties it). Owner: TH109.
