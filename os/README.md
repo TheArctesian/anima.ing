@@ -380,8 +380,9 @@ watcher tracks that exact process if the relay exits unexpectedly. Deliberately
 detached child processes remain the application's responsibility. The relay
 bounds its buffers and sends session metadata to the local journal. Terminal text
 and input stay in the PTY. A reopen waits for the previous xterm to exit.
-Locking the console clears a queued reopen. Installed lock, display and
-cleanup qualification remain under HT-190.
+Locking the console clears a queued reopen. The published fresh-install
+fixture exercised the application terminal against a digest-pinned service. [HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions)
+tracks the enrolled Hosting and physical display checks.
 
 ### Hosting during maintenance
 
@@ -429,7 +430,16 @@ The live supervisor accepts lease renewals during the wait. It rechecks the
 same attempt and its current lease before dispatching. Cancellation, lease
 expiry or supervisor exit sends the staged build through reconciliation.
 
-Inspect transitions with `journalctl -u anima-hosting-pressure.service`. An active pressure record keeps new agent reservations paused if the service fails during recovery. The installed contention check remains open. [HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions) [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
+Inspect transitions with `journalctl -u anima-hosting-pressure.service`. An
+active pressure record keeps new agent reservations paused if the service
+fails during recovery. The published x86-64 preview passed a disposable VM
+test for the memory limit, admission hold, recovery, and hosted HTTP
+availability. A fixture-signed system containing `92c9134d514` also resumed
+a held source build and verified its OCI export. Check the
+[qualification record](../docs/research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
+for the tested generations. Enrolled Code behavior and hardware latency
+remain open.
+[HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions) [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
 
 When a build stops, the node proves its cgroup has ended and seals the
 export before reading the archive. It releases the admission and receipt

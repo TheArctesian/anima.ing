@@ -1,6 +1,10 @@
 # AnimaOS redesign implementation ledger
 
-The operator authorized autonomous implementation of the approved redesign, initially deferred testing, then authorized QEMU qualification on 2026-11-24. Work remains local on `os/redesign-p0-baseline` in the isolated review worktree. No merge, publication, live-device mutation or production runtime cutover is authorized.
+The operator authorized autonomous implementation and later QEMU qualification.
+The entries below follow the work from the original isolated branch.
+See the [qualification summary](#x86-64-preview-and-source-snapshot-qualification)
+for the published x86-64 preview, the separate local snapshot fix and the open
+hardware and enrolled account checks.
 
 ## In progress, 2026-11-24
 
@@ -3670,3 +3674,39 @@ Both protocols re-enabled and the sentinel disk stayed unchanged.
 The fixture needed longer offline-tool import and frame checks under
 software emulation. The original generation's manual Hosting recovery
 command also restored its control socket after the startup timeout.
+
+### x86-64 preview and source snapshot qualification
+
+Preview `20261201030023` was built from `e700f6d61a81`. Its release
+workflow passed the fresh-install, Railpack and signed-upgrade suites.
+The installed tests covered the graphical console, Docker cutover and
+application terminal, synthetic private SSH/RDP/VNC, the workspace runner
+and preview broker, Node/Python/Rust builds, and owner rollback.
+[OS preview release run](https://github.com/TheArctesian/anima.ing/actions/runs/46554981498).
+
+Separate disposable VMs on that preview exercised real cgroup memory
+pressure while keeping a hosted app reachable over HTTP and the node
+reachable over private SSH. Reboot and explicit reconciliation completed
+interrupted build cancellation and artifact release. A failed termination
+observation retained the capacity reservation. A read-only Btrfs mount
+forced a deletion failure, and a normal retry completed the release.
+
+A source build on the published preview exposed a Btrfs permission failure
+when the supervisor captured a workspace owned by the agent UID. Local
+fix `92c9134d514` adds `CAP_FOWNER` to the source supervisor. The default
+x86-64 package passed the installed recovery and cancellation cases while
+under hosting pressure. A fixture-signed full system from that commit
+staged, booted and rolled back on a disposable VM. At boot the execution
+binary matched the previously tested SHA-256
+`7129e4560acbd15d98c84656e375d0c199f6c219d585ddaa7573e91ee2148e4e`.
+The installed supervisor ran one worker after recovery and verified the
+OCI export. The worker lacked host `CAP_FOWNER`, and all 394 sampled HTTP
+requests succeeded. Rollback preserved the baseline identity and work.
+These source snapshot results apply to the local candidate.
+
+[HT-069](../../need-human-testing.md#ht-069-anima-os-preview-hardware-and-enrollment)
+tracks physical hardware and live enrollment.
+[HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+tracks the real Codex and Claude accounts and the enrolled desktop and
+mobile Code journeys. The published VM tests used synthetic accounts and
+private peers. The later snapshot rehearsal used a disposable signing key.

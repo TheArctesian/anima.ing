@@ -3474,7 +3474,8 @@ One visit to a machine can close many rows.
 
 ## HT-190 — AnimaOS Hosting container actions
 
-**State.** Open. The installed VM check is deferred until implementation is complete.
+**State.** Open for the enrolled Hosting checks and hardware measurements.
+See the VM results under **Resource pressure check** below.
 
 **Steps.** With a disposable installed AnimaOS VM, turn on Manage applications for the enrolled daemon. Open the device's Containers panel in Anima. Start, restart and stop a disposable container permitted by local policy. Confirm that the dialog identifies the device and container, shows the queued state first, and shows the result before the list refreshes. Turn off Manage applications and refresh after the last advertisement becomes stale. The action control should disappear. Repeat with a protected container and confirm the device refuses the action.
 
@@ -3605,8 +3606,14 @@ offline hosted HTTP container and two managed workspaces. It checks the
 zero-capacity offer and workspace preparation refusal, then confirms one
 workspace can be removed while the other still serves its preview and
 answers the runner protocol. Starting the controller must restore a
-capacity offer and admit a new preparation. Actual memory contention,
-SSH latency and the active-pressure hold require the checks above.
+capacity offer and admit a new preparation.
+
+A later installed VM run on preview `20261201030023` covered cgroup memory
+pressure, recovery, hosted HTTP, and private SSH commands during the hold. The local `92c9134d514` package passed source-build recovery and
+cancellation while hosting stayed available. Its fixture-signed installed
+system repeated recovery and verified an OCI export after one dispatch.
+The enrolled Hub and Code steps and latency on representative hardware
+remain open. See the [qualification record](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification).
 
 
 
@@ -6736,7 +6743,12 @@ On a disposable installed VM with the latest execution package, start a syntheti
 
 Expected: cancellation remains authoritative; reconciliation ends at `cancelled`, never `verified`. The build cgroup must be empty before capacity and source leases are released. Repeated cancellation/reconciliation is safe, export refuses the cancelled attempt, and unrelated hosted applications remain running. A failed termination observation keeps capacity reserved. Do not synthesize a successful receipt or weaken the termination checks to make the scenario pass.
 
-Source implementation and strict Linux Clippy are complete; interrupted-process and reboot acceptance have not run.
+The disposable VM on preview `20261201030023` passed direct build
+cancellation, caller interruption, reboot recovery, and retry after
+failed termination observation. It also exercised interrupted artifact
+release and retry after a Btrfs deletion refusal. The hosted HTTP sentinel
+kept its PID and continued serving. The enrolled job lifecycle remains
+open. See the [qualification record](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification).
 
 For the same build-lifecycle check, interrupt a confirmed artifact release after `deleting` is durable, both before and after subvolume deletion. Exercise explicit reconciliation, cancellation retry and boot recovery. Expect `deleted`, absent scratch/artifact storage, released capacity and source lease, and export refusal. No recovery path may promote this attempt back to `verified` or replace its deletion intent with cancellation. Verify repeated cleanup and a refused Btrfs deletion without removing unrelated workspace or hosting storage.
 
