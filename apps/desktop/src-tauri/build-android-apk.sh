@@ -11,13 +11,19 @@ verify_network_policy() {
   manifest=$("$aapt2" dump xmltree "$1" --file AndroidManifest.xml)
   resources=$("$aapt2" dump resources "$1")
   policy_id=$(printf '%s\n' "$resources" | awk '$1 == "resource" && $3 == "xml/anima_network_security" { print $2 }')
-  [ -n "$policy_id" ] &&
-    printf '%s\n' "$manifest" | grep -Eq "android:networkSecurityConfig\([^)]*\)=@$policy_id$" ||
+  [ -n "$policy_id" ] || fail 'the packaged APK must contain the Anima network policy'
+  printf '%s\n' "$manifest" | grep -Eq "android:networkSecurityConfig\([^)]*\)=@$policy_id$" ||
     fail 'the packaged manifest must reference the Anima network policy'
   printf '%s\n' "$manifest" | grep -Eq 'android:usesCleartextTraffic\([^)]*\)=false$' ||
     fail 'the packaged manifest must disable general cleartext traffic'
 
-  tree=$("$aapt2" dump xmltree "$1" --file res/xml/anima_network_security.xml)
+  # Android release optimization can rename the resource's ZIP entry.
+  policy_file=$(printf '%s\n' "$resources" | awk -v id="$policy_id" '
+    $1 == "resource" { wanted = ($2 == id) }
+    wanted && $2 == "(file)" && $4 == "type=XML" { print $3 }
+  ')
+  [ -n "$policy_file" ] || fail 'the packaged network policy must reference an XML file'
+  tree=$("$aapt2" dump xmltree "$1" --file "$policy_file")
   policy=$(printf '%s\n' "$tree" | sed -E 's/^[[:space:]]+//; s/ \(line=[0-9]+\)$//')
   expected=$(cat <<'POLICY'
 E: network-security-config
