@@ -1752,3 +1752,25 @@ back in its order and stays stopped until the person sends; a stop of the progra
 may have reached the program goes back as "maybe sent", and only the person sends it again; the file is removed with
 the thread, and no log holds the text of a prompt (LOG-007). This changes the text of TH109 (the queue in memory only,
 and a stop that empties it). Owner: TH109.
+
+## R-NEW-archivefree — An archive frees the folder after a check of the ignored files
+
+Operator, 2026-12-01, 12:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 3). He was asked OD-THR98 of [agent-threads.md](proposals/agent-threads.md): when the person archives a
+thread, does the runner free its folder after it saves and reads back the private ref (THR-203)? The session found
+that an archive changes the list only (TH46, built on a branch, not merged), that the removal of a worktree keeps the
+whole folder in `.anima-retired` (`crates/daemon/src/threads/git/worktree/retirement.rs:16`), that the files that Git
+ignores are lost by THR-203, a `.env` among them, that the source makes the same two commits under a ref of the main
+repository and removes the folder with no check of the ignored files (Zed, GPL-3.0-or-later, idea only,
+`crates/agent_ui/src/thread_worktree_archive.rs@1ee5d07:484-500`), that a different source lists the ignored files
+that a removal would delete, leaves out the folders that a build makes again and the files of which the main checkout
+has the same copy, and shows the rest in its dialog (Orca, MIT,
+`src/main/git/worktrees/removal/worktree-at-risk-local-files.ts@0ac67a2e:13-79`), and that a saved file that Git does
+not ignore becomes an object of the main repository, which a `git push --mirror` would send with the ref. The options
+were A (THR-203 as written; the recommendation of the row), B (no: keep the folder in `.anima-retired`), C (A, with
+the check of Orca before the removal; the recommendation of the session) and D (not now). His answer: "C". This decides
+OD-THR98 and approves THR-203 as changed. Before the runner removes the folder of an archived thread, it lists the
+files that Git ignores and that the removal would lose, without the folders that a build makes again and without the
+files of which the main checkout has the same copy. When none is left, it frees the folder at once; when some are, it
+shows them and the person chooses Free the folder or Keep the folder. The check is ported from Orca with its notice
+kept. Owner: TH65.
