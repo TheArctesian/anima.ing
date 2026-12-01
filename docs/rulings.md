@@ -1702,3 +1702,29 @@ does (INT-006). A refusal is audited at most once a minute for each identity (as
 a person sets or removes a lock (D-23). `anima` and `anima mcp` show the message after a fixed sentence that says not
 to retry. The lock changes K1 and K2 under CON-001; the text of that change is written and reviewed with the task.
 Owner: a new task row (PLN-013).
+
+## R-NEW-threadstates — Background, Limited, Stalled and the end reasons, with a limit shown at once
+
+Operator, 2026-12-01, 11:32 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 1). He was asked OD-THR92 of [agent-threads.md](proposals/agent-threads.md): approve the states of group A of
+Section 4.17, Working in background (THR-190), Limited after 60 seconds of grace (THR-191), Stalled after 15 minutes
+with no line and no processor use (THR-192), and a closed list of end reasons (THR-193, THR-194)? The session found,
+at `dd6c041ff`, that the runner has the states Starting, Working, NeedsYou, Idle, Stopped and Unknown
+(`crates/agent-threads/src/control/thread.rs`), that it drops `task_started` and `task_notification` of Claude Code
+(`crates/agent-threads/src/drive/claude_out.rs:12-19`) and does not handle `background_tasks_changed`, that the source
+of THR-191 parks a session at once and waits its 60 seconds after the reset, before it resumes the session, with 5
+hours when no time is given (humanlayer riptide, Apache-2.0, `process-events.ts@fb899cd:424-492`), so THR-191 misread
+it, that the limits of an account stay on the machine in stage 1b (`crates/agent-threads/src/drive/account.rs:5-8`)
+until THR-132 sends them to the hub, that an end is free text today
+(`crates/daemon/src/threads/runner/thread.rs:288-302`), and that no control group of a thread is built for the
+`oom_kill` count of THR-194. Whether the daemon user can read the kernel log was not verified. The options were A
+(all four as written; the recommendation of the row), B (Limited and the end reasons now, Background and Stalled
+after the measure of THR-190), C (A, with Limited shown at once and the 60 seconds after the reset, Background built
+after its measure, and out of memory on Linux named only where the thread has a control group; the recommendation of
+the session) and D (not now). His answer: "c". This decides OD-THR92. THR-192 and THR-193 are approved as written.
+THR-190 is approved and is built after its measure. THR-191 is approved as changed: a turn ended by a limit shows
+Limited at once with the time of the reset, and a thread with "Resume at reset" on resumes 60 seconds after the reset
+when the program gave nothing in that time. THR-194 is approved as changed: on Linux, out of memory is named only for
+a thread that has a control group, from its `oom_kill` count; any other thread stays "ended by signal 9". The new
+states and the keys of the reasons change K1 and the update of a thread under CON-001; the text of that change is
+written and reviewed with the task. Owner: TH62 for THR-191; a new task row for the others (PLN-013).
