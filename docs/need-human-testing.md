@@ -6641,8 +6641,14 @@ Code again to verify the destination receipt and transcript remain discoverable.
 Repeat with Claude, with continuation unchecked, and with withdrawal winning
 before activation. Verify provider credentials stay in their original workspace.
 
-**Managed preview and forwarding.** In two disposable workspaces, serve
-different responses on IPv4 loopback port 3000. From Mac Code, select each
+**Managed preview and forwarding.** The installed preview `20261201030023`
+passed two-workspace isolation, application 401, live revocation and refusal
+without host-port fallback over synthetic private peers. See the
+[installed private-link results](research/spare-computer-os/redesign-implementation.md#installed-private-link-workspace-previews).
+Continue with the enrolled Hub and the native client below.
+
+In two disposable workspaces, serve different responses on IPv4 loopback
+port 3000. From Mac Code, select each
 workspace and check that its detected port opens the matching private preview.
 Occupy local port 3000 with a disposable Mac service, then try to forward the
 workspace port. Code should report the conflict. Choose local port 3001 and

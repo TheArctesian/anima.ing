@@ -3733,3 +3733,25 @@ The test used synthetic workspace identities and no provider accounts.
 This exercises installed cancellation after local transport EOF and expiry.
 [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 still covers successful sign-in and the Hub and Code disconnect paths.
+
+### Installed private-link workspace previews
+
+An offline VM on preview `20261201030023` served two workspace apps on
+IPv4 loopback port 3000. A synthetic Hub and device peer built from
+`e700f6d61a81` ran the actual Go private link. The test opened
+both previews through the Hub link's Unix dial socket, crossed the device's
+authenticated reverse connection, and reached the packaged workspace broker.
+Each app served its own marker and returned its own 401 on the restricted
+route. Neither workspace published a Docker port.
+
+The fixture revoked the first grant while its HTTP connection was still
+open. The connection closed, and the device refused to reopen the revoked
+binding. It also refused a foreign principal and mismatched generation.
+The same fixture verified that an ordinary host-port request could reach
+a different loopback service on port 3000. Workspace requests never reached
+that service or consulted ordinary host-port authorization.
+
+These checks cover the private link and installed workspace broker using
+synthetic grants. [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+tracks the Hub's HTTP handoff and the enrolled desktop and mobile Code
+journeys. The VM shut down cleanly and preserved the unselected disk.
