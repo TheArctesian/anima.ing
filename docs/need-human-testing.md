@@ -6645,7 +6645,10 @@ before activation. Verify provider credentials stay in their original workspace.
 passed two-workspace isolation, application 401, live revocation and refusal
 without host-port fallback over synthetic private peers. See the
 [installed private-link results](research/spare-computer-os/redesign-implementation.md#installed-private-link-workspace-previews).
-Continue with the enrolled Hub and the native client below.
+A separate PostgreSQL-backed check exercised the Hub's HTTP handoff and
+WebSocket revocation with a fixture dial peer. See the
+[Hub handoff results](research/spare-computer-os/redesign-implementation.md#hub-http-preview-handoff-and-revocation).
+Continue with the enrolled Hub and native client together below.
 
 In two disposable workspaces, serve different responses on IPv4 loopback
 port 3000. From Mac Code, select each

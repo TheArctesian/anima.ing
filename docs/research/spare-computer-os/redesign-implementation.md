@@ -3755,3 +3755,18 @@ These checks cover the private link and installed workspace broker using
 synthetic grants. [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 tracks the Hub's HTTP handoff and the enrolled desktop and mobile Code
 journeys. The VM shut down cleanly and preserved the unselected disk.
+
+### Hub HTTP preview handoff and revocation
+
+The Hub's HTTP middleware ran against disposable PostgreSQL with a seeded
+workspace grant and a fixture peer on the private dial socket. Browser
+handoff set a host-only Secure, HttpOnly, SameSite=Strict cookie. A proxied
+request kept the workspace app's cookie and stripped the Anima cookie. The
+dial peer received the exact workspace, generation, principal, grant and port.
+
+Native forwarding redeemed a separate handoff and carried bytes both ways
+over a real loopback WebSocket. A consumed handoff was refused on replay.
+Revoking the grant in PostgreSQL closed the live WebSocket and the dial
+connection. The test scope is the Hub's HTTP and WebSocket boundary with a
+fixture dial peer. The test above covers the real Go link and installed
+node. The enrolled desktop and mobile Code flow remains under [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in).
