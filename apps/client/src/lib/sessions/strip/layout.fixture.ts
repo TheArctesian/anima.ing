@@ -1,5 +1,7 @@
 // Test files mock `$lib/sessions/api` and `$lib/sessions/sessions.svelte` so the layout uses `fake.api`, `fake.port` and `fake.sessions`.
+import { readFileSync } from 'node:fs';
 import { createRawSnippet, flushSync, mount, unmount, type Component } from 'svelte';
+import { compile } from 'svelte/compiler';
 import { vi } from 'vitest';
 import type { SessionsApi } from '../api';
 import type { PopOutPort, SessionPort, Sessions } from '../sessions.svelte';
@@ -126,4 +128,47 @@ export async function openStarted(sessions: Sessions, origin: DOMRect | null = n
   FakeResizeObserver.resize(800, 600);
   await settle();
   return id;
+}
+
+function addDeclarations(rules: Map<string, Map<string, string>>, selector: string, body: string): void {
+  const rule = rules.get(selector) ?? new Map<string, string>();
+  for (const declaration of body.split(';')) {
+    const [property = '', ...value] = declaration.split(':').map((part) => part.trim());
+    if (property !== '') rule.set(property, value.join(':'));
+  }
+  rules.set(selector, rule);
+}
+
+export function componentRules(file: string): Map<string, Map<string, string>> {
+  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+  const code = (compile(source, { filename: file, css: 'external' }).css?.code ?? '').replaceAll(/\/\*[\s\S]*?\*\//g, '');
+  const rules = new Map<string, Map<string, string>>();
+  // Only rules at the top level: a rule inside @media or @container holds for some widths only. A selector that
+  // comes again adds to the declarations it has.
+  let depth = 0;
+  let start = 0;
+  let selector = '';
+  for (let at = 0; at < code.length; at += 1) {
+    if (code[at] === '{') {
+      if (depth === 0) selector = code.slice(start, at).trim();
+      depth += 1;
+      start = at + 1;
+    } else if (code[at] === '}') {
+      depth -= 1;
+      if (depth === 0 && !selector.startsWith('@')) addDeclarations(rules, selector.replaceAll(/\.svelte-[\w-]+/g, '').trim(), code.slice(start, at));
+      start = at + 1;
+    }
+  }
+  return rules;
+}
+
+/** The flex basis a rule sets, from `flex-basis` or the `flex` shorthand; undefined when it sets neither. */
+export function flexBasis(rule: Map<string, string> | undefined): string | undefined {
+  const basis = rule?.get('flex-basis');
+  if (basis !== undefined) return basis;
+  const flex = rule?.get('flex');
+  if (flex === undefined) return undefined;
+  if (['none', 'auto', 'initial'].includes(flex)) return 'auto';
+  const parts = flex.split(/\s+(?![^(]*\))/);
+  return parts.find((part) => !/^\d*\.?\d+$/.test(part)) ?? '0';
 }

@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { flushSync } from 'svelte';
-import { compile } from 'svelte/compiler';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
 import { iconShape, type IconName } from '$lib/icons/icons';
@@ -9,7 +7,7 @@ import { runs } from '$lib/motion/engine.fixture';
 import { route } from '$lib/nav/route.fixture.svelte';
 import Layout from '../../../routes/+layout.svelte';
 import type { PopOutPort, SessionPort } from '../sessions.svelte';
-import { cleanup, fake, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
+import { cleanup, componentRules, fake, flexBasis, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -269,49 +267,6 @@ it('UI-015: a tab opened with the device\'s OS shows its logo in place of the co
 });
 
 /** jsdom lays nothing out, so the width rules are read from the CSS Svelte compiles: selector -> property -> value. */
-function addDeclarations(rules: Map<string, Map<string, string>>, selector: string, body: string): void {
-  const rule = rules.get(selector) ?? new Map<string, string>();
-  for (const declaration of body.split(';')) {
-    const [property = '', ...value] = declaration.split(':').map((part) => part.trim());
-    if (property !== '') rule.set(property, value.join(':'));
-  }
-  rules.set(selector, rule);
-}
-
-function componentRules(file: string): Map<string, Map<string, string>> {
-  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
-  const code = (compile(source, { filename: file, css: 'external' }).css?.code ?? '').replaceAll(/\/\*[\s\S]*?\*\//g, '');
-  const rules = new Map<string, Map<string, string>>();
-  // Only rules at the top level: a rule inside @media or @container holds for some widths only. A selector that
-  // comes again adds to the declarations it has.
-  let depth = 0;
-  let start = 0;
-  let selector = '';
-  for (let at = 0; at < code.length; at += 1) {
-    if (code[at] === '{') {
-      if (depth === 0) selector = code.slice(start, at).trim();
-      depth += 1;
-      start = at + 1;
-    } else if (code[at] === '}') {
-      depth -= 1;
-      if (depth === 0 && !selector.startsWith('@')) addDeclarations(rules, selector.replaceAll(/\.svelte-[\w-]+/g, '').trim(), code.slice(start, at));
-      start = at + 1;
-    }
-  }
-  return rules;
-}
-
-/** The flex basis a rule sets, from `flex-basis` or the `flex` shorthand; undefined when it sets neither. */
-function flexBasis(rule: Map<string, string> | undefined): string | undefined {
-  const basis = rule?.get('flex-basis');
-  if (basis !== undefined) return basis;
-  const flex = rule?.get('flex');
-  if (flex === undefined) return undefined;
-  if (['none', 'auto', 'initial'].includes(flex)) return 'auto';
-  const parts = flex.split(/\s+(?![^(]*\))/);
-  return parts.find((part) => !/^\d*\.?\d+$/.test(part)) ?? '0';
-}
-
 it('MOT-007, MV-004: the tab has one width whatever the title, so a title moves neither the close button nor the protocol', () => {
   // NAV-005: the count of tabs sets the width, never a title.
   const slot = componentRules('./SessionTabs.svelte').get('.slot');
