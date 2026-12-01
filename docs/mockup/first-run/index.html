@@ -74,6 +74,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: var(--pg-muted); max-width
 .step { display: grid; gap: var(--space-2); }
 .failed .line { padding-inline-start: var(--space-2); border-inline-start: var(--border-focus) solid var(--status-down); }
 .code { font-family: var(--font-mono); font-size: var(--text-2xl); letter-spacing: var(--tracking-label); }
+.sign-in-link { display: grid; gap: var(--space-1); color: var(--text-secondary); font-size: var(--text-sm); }
+.sign-in-link .row { display: flex; align-items: flex-start; gap: var(--space-2); }
+.sign-in-link code { flex: 1 1 auto; min-inline-size: 0; padding: var(--space-2) var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text); word-break: break-all; }
+.sign-in-link .outcome { min-block-size: calc(var(--text-sm) * var(--leading-normal)); }
 .actions { display: flex; align-items: center; justify-content: space-between; min-block-size: var(--target-min-desktop); margin-block-start: var(--space-2); }
 .actions a { color: var(--text-secondary); font-size: var(--text-sm); }
 .button { margin-inline-start: auto; block-size: var(--control-md); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 0; font: inherit; font-size: var(--text-sm); background: var(--surface-raised); color: var(--text); }
@@ -83,7 +87,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: var(--pg-muted); max-width
 <body>
 <h1 class="board">First run: Sign in</h1>
 <p class="about">The first-run choices and each step of "Sign in" (hosted-mode.md Section 4.1, HMD-022, HMD-023).
-Each step has one heading, one line and at most one button. Back goes to the first screen. After "Sign in" no step asks for an invite, an address or a hub password (HMD-037, R-128). The values are the design tokens.</p>
+Back goes to the first screen. After "Sign in" no step asks for an invite, an address or a hub password (HMD-037, R-128). The values are the design tokens.</p>
 
 <h2 class="row">1. First screen and "Join a hub"</h2>
 <div class="frames">
@@ -120,9 +124,11 @@ Each step has one heading, one line and at most one button. Back goes to the fir
   </div><figcaption>Start: the app gets a code from the cloud and opens the system browser. In the iPhone app the line is "Opening the sign-in.": the page of the account shows over the app, and the Waiting step with its code does not show (mobile plan M3-5).</figcaption></figure>
   <figure><div class="frame gd">
     <p class="label"><span class="logo"></span><span class="rule"></span>Anima.ing</p><h1>Sign in</h1>
-    <div class="step"><h2>Continue in your browser</h2><p class="line">Check that the browser shows this code.</p>
-    <p class="code">WDJB-MJHT</p><div class="actions"><a>Back</a><button class="button">Open the page</button></div></div>
-  </div><figcaption>Waiting: the code to compare with the browser page. If the browser did not open, the line says so. On a phone the button is 48 px high and Back has a target of 44 px, both with 16 px text, and the line says "this device" where a computer says "this computer" (mobile plan M3-4).</figcaption></figure>
+    <div class="step"><h2>Continue in your browser</h2><p class="line">Check that the browser shows this code. Return to Anima.ing after approval.</p>
+    <p class="code">WDJB-MJHT</p>
+    <div class="sign-in-link"><span>Sign-in link</span><div class="row"><code>https://example.test/device?user_code=WDJB-MJHT</code><button class="button">Copy link</button></div><p class="outcome"></p></div>
+    <div class="actions"><a>Back</a><button class="button">Open the page</button></div></div>
+  </div><figcaption>Waiting: compare the code with the browser. If the browser does not open, open the page again or copy the sign-in link. Return to Anima.ing after approval.</figcaption></figure>
   <figure><div class="frame gd">
     <p class="label"><span class="logo"></span><span class="rule"></span>Anima.ing</p><h1>Sign in</h1>
     <div class="step"><h2>Your hub is starting</h2><p class="line">Making your hub. This can take a minute.</p><div class="actions"></div></div>
