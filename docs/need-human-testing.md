@@ -6567,7 +6567,14 @@ Result: Open.
 
 Claude follow-on: use `--provider claude` and the Code panel on desktop/mobile. Verify the external verification page, hidden returned-code entry, one reply only, cancellation during input, expiry while typing, changing providers/workspaces, and refusal after reconnect or routing to another hub process. Verify that malformed and foreign-principal replies never reach the worker, and that no reply or challenge appears in logs or persistent client/hub storage. Real account completion and in-container process cleanup remain required.
 
-State: Open. Hub subscription, private-link transport, root workspace worker and interactive CLI are implemented in `os/redesign-p0-baseline`; real provider sign-in and installed-container cleanup are not qualified.
+State: Open for real provider sign-in and end-to-end Hub and Code behavior.
+
+On preview `20261201030023`, an offline installed VM exercised the packaged
+Codex and Claude login workers. Closing broker input ended both workers
+and their provider process groups. The broker also ended a Claude login
+at expiry with the client input still open. The same workspace runner
+answered after each case. See the
+[installed cleanup results](research/spare-computer-os/redesign-implementation.md#installed-provider-sign-in-cleanup).
 
 The frozen fresh-install harness exercises two owned workspaces through the
 installed lifecycle and preview sockets. Each replies to the runner's list
@@ -6599,8 +6606,8 @@ token in Git configuration, runner environment, logs, or workspace files.
    Expected: the displayed code is cleared, the operation does not restart after reconnect, and the previous workspace never receives events for a new selection. Repeat on desktop and mobile; confirm the verification link opens correctly and keyboard/screen-reader access works.
 
 Visual and end-to-end qualification of the Code app adapter remains open.
-Claude supports the return-code flow in source. Completion with a real
-account and provider-process cleanup still need qualification.
+For the Claude return-code flow, verify successful sign-in with a real
+account and cleanup when Code or the Hub closes an active attempt.
 
 
 **Choose an available destination.** With hosted load active on two

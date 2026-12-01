@@ -3710,3 +3710,26 @@ tracks physical hardware and live enrollment.
 tracks the real Codex and Claude accounts and the enrolled desktop and
 mobile Code journeys. The published VM tests used synthetic accounts and
 private peers. The later snapshot rehearsal used a disposable signing key.
+
+### Installed provider sign-in cleanup
+
+A network-disabled VM on preview `20261201030023` used the packaged
+`anima-execution` broker and an unchanged managed workspace image
+`anima-workspace:1c82b71b6efc5d6132fafae5` with image ID
+`sha256:963789d4baebfc029ec68cb996782f6802df40e794224e70b4e5ea5a3e1bd4d4`.
+The broker took requests from the installed daemon account. It refused a
+foreign principal and a mismatched workspace generation without opening
+a sign-in stream.
+
+For each provider the probe observed the installed login worker and paused
+its actual CLI process before closing the broker input. Both workers and
+both CLI process groups exited within one second. A second Claude run kept
+the input open through a short authorization deadline. The broker ended the
+worker and CLI process group at expiry. After each case the same workspace
+runner answered a new request. The VM shut down cleanly and preserved its
+sentinel disk.
+
+The test used synthetic workspace identities and no provider accounts.
+This exercises installed cancellation after local transport EOF and expiry.
+[HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+still covers successful sign-in and the Hub and Code disconnect paths.
