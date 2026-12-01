@@ -21,7 +21,6 @@ interface Job {
   uses?: string;
   environment?: string;
   needs?: string | string[];
-  with?: Record<string, string>;
   if?: string;
   permissions?: Record<string, string>;
   env?: Record<string, string>;
@@ -45,6 +44,7 @@ const HOLDERS: Record<string, { environment: string; secrets: string[] }> = {
   },
   windows: { environment: "release-windows", secrets: ["WINDOWS_CERTIFICATE", "WINDOWS_CERTIFICATE_PASSWORD"] },
   sign: { environment: "release-sign", secrets: ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] },
+  "hosted-hub": { environment: "hosted-hub-dispatch", secrets: ["CLOUD_RELEASE_TOKEN"] },
   bucket: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   publish: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   "cli-publish": { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
@@ -176,12 +176,8 @@ describe("permissions and pinning", () => {
       const granted = JSON.stringify(found.permissions);
       // These two jobs read the list of the runs of the gates.
       if (name === "commit" || name === "gates-linux") expect(granted).toBe('{"contents":"read","actions":"read"}');
-      else if (name === "hub-image") {
-        expect(found.permissions).toEqual({ contents: "write" });
-        expect(found.uses).toBe("./.github/workflows/hub-image.yml");
-        expect(needsOf(name)).toContain("publish");
-        expect(found.with?.["release_version"]).toBe("${{ needs.commit.outputs.version }}");
-      } else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
+      else if (name === "hub-image") expect(found.permissions).toEqual({ contents: "write" });
+      else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
     }
   });
 

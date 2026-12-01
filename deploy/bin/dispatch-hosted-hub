@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Start the private hosted deployment for this public main release and carry its verdict.
+set -euo pipefail
+
+version=${1:?give the main release version}
+sha=${2:?give the main release commit}
+: "${GH_TOKEN:?Configure CLOUD_RELEASE_TOKEN in the hosted-hub-dispatch environment.}"
+[[ "$version" =~ ^0\.[0-9]+\.[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+repo=TheArctesian/anima-cloud
+api_version="X-GitHub-Api-Version: 2026-03-10"
+
+receipt=$(jq -n --arg version "$version" --arg sha "$sha" \
+    '{ref:"main",inputs:{version:$version,commit:$sha}}' |
+    gh api -H "$api_version" --method POST --input - \
+        "repos/$repo/actions/workflows/hosted-hub-release.yml/dispatches")
+run=$(jq -er '.workflow_run_id | select(type == "number" and . > 0 and floor == .)' <<< "$receipt")
+echo "Hosted deployment run $run for Anima $version."
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf '[Hosted hub deployment](https://github.com/%s/actions/runs/%s) for %s.\n' \
+        "$repo" "$run" "$version" >> "$GITHUB_STEP_SUMMARY"
+fi
+
+while true; do
+    state=$(gh api -H "$api_version" "repos/$repo/actions/runs/$run" \
+        --jq '[.status, (.conclusion // "")] | join(":")')
+    case "$state" in
+        completed:success) exit 0 ;;
+        completed:*) echo "Hosted deployment $run ended with ${state#*:}." >&2; exit 1 ;;
+    esac
+    sleep 45
+done

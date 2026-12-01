@@ -1064,6 +1064,27 @@ jobs:
     with:
       release_version: ${{ needs.commit.outputs.version }}
 
+
+  hosted-hub:
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hub-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-dispatch
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Deploy the exact stable version to hosted hubs
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub "$VERSION" "$SHA"
+
   daemon-publish:
     needs: [commit, daemon, sign, publish]
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.daemon.result == 'success' && needs.sign.result == 'success' && needs.publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
