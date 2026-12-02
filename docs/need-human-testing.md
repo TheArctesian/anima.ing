@@ -3666,9 +3666,15 @@ A separate installed rootless fixture captured an auto-remove Quadlet and
 refused a runtime mask and a simulated version 1 boot entry. After a cold
 boot, the same captured import passed the persistent mask check. Docker
 authority, the new write and the original backup survived a second reboot
-of the same preview. The earlier same-boot refusal and the remaining
-launcher and previous-generation cases stay open.
-[Installed Quadlet results](research/spare-computer-os/redesign-implementation.md#installed-rootless-quadlet-cutover-across-reboots).
+of the same preview. A follow-up reproduced the same-boot refusal
+with a persistently masked launcher whose state was still `failed`.
+Clearing the failed state after checking the stopped source let
+authorization succeed without rebooting. A separate VM unmasked the
+launcher during an actual Docker pull and confirmed the existing
+deployment and authority receipt stayed intact. Booting a compatible
+previous generation with the confirmed record remains open.
+[Installed Quadlet results](research/spare-computer-os/redesign-implementation.md#installed-rootless-quadlet-cutover-across-reboots)
+and [image-pull results](research/spare-computer-os/redesign-implementation.md#rootless-launcher-change-during-an-installed-image-pull).
 
 **Steps.** In disposable AnimaOS guests, exercise a stateful Podman workload under the root and an ordinary local account. Open the startup candidates report in the corresponding account. Match a Quadlet definition and a labeled or conventionally named systemd unit against the actual startup configuration. Verify that an unavailable user manager appears as unavailable. Record external automation, volume and bind ownership, port mapping and permitted image. Quiesce the workload, take an application-consistent recovery backup, and stage an independent copy with the destination ownership. Import the copy with the new application UUID. Replay the import after an interrupted response. Prepare a Compose candidate from the original project and an explicit bind map. Include a named volume, a read-only bind with an interpolated source, a fixed loopback port with an interpolated host port, a restart policy, an environment placeholder and an internal network alias. Confirm the prepared manifest keeps those settings, maps both mounts to the imported copy, and keeps the placeholder unresolved. Try a missing bind mapping and a network with static IPAM and confirm both are refused. Check that Hosting holds the apply before authorization. Disable the source's external starters and engine restart. For a retained source with a systemd unit label, try authorization with the unit disabled and then with a runtime-only mask. Both should be refused. Authorize with an inactive, persistently masked unit. Unmask the launcher during a disposable attempt after the candidate starts pulling, and verify the final check prevents Compose execution. Restore the mask and repeat with a test source container revived independently. The same final check should hold the attempt. With the source stopped again, deploy the managed Docker candidate, read back a new persistent write, and run `confirm-cutover` with the exact final-form hash. Repeat the same confirmation and try a different hash.
 

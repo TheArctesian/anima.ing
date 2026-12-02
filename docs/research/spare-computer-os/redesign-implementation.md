@@ -3981,6 +3981,36 @@ A second reboot of the same preview kept the launcher masked and
 the Podman container absent. Docker served the updated value, while
 the named volume and independent backup kept the original value.
 The guest shut down cleanly and the unselected disk hash matched.
-The same-boot persistent mask refusal remains unexplained. Unmasking
-during a pull and reboot into a compatible previous generation
-remain separate acceptance cases under HT-192.
+The initial same-boot refusal led to the follow-up below.
+
+### Rootless launcher state before authorization
+
+The installed fixture reproduced the same-boot refusal with
+`LoadState=masked`, `UnitFileState=masked` and `ActiveState=failed`.
+Reloading the user manager retained the failed state and the controller
+still refused authorization. After verifying the original container
+was gone and the persistent mask was in place, the original Podman
+account cleared the failed state. systemd then reported the unit
+inactive, and the installed controller authorized version 2 in the
+same boot. The guest shut down cleanly with the unselected disk intact.
+
+
+### Rootless launcher change during an installed image pull
+
+A second offline overlay retained the confirmed Docker cutover and
+healthy workload. The disposable registry unmasked the rootless
+Quadlet when Docker requested an image blob. The user manager showed
+the generated unit loaded and inactive, with the source still absent.
+Docker finished pulling the new image digest. The applications
+service returned `migration_held` before replacing the running
+deployment.
+
+The existing Docker container kept its ID, PID and start time. It still
+read the migrated write, and the Docker event stream contained no
+container replacement or restart. The saved final form and cutover
+receipt stayed byte-identical. The fixture restored the persistent
+mask and rechecked that the source and its independent backup kept
+the original value.
+
+Booting a compatible previous AnimaOS generation with the confirmed
+version 2 record retained remains open under HT-192.

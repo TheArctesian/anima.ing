@@ -514,6 +514,14 @@ anima-applications authorize-cutover /persist/anima-applications <application-id
 
 The authorization binds the imported manifest to the observed Podman storage root. It can be repeated for the same backup and source. Hosting checks retained source IDs, restart policy and any observed systemd units before authorizing, starting or confirming a candidate. Observed launchers must be inactive and persistently masked. A version 2 import can accept an absent container recorded as auto-remove when its captured ID and name are both absent and the launcher is fenced. A replacement using the captured name, an unavailable manager, or a missing uncaptured ID holds the request. The check uses the system manager for root and the original account's user manager for rootless Podman. The administrator remains responsible for starters outside the observed unit list.
 
+A rootless Quadlet that auto-removes its container can leave its systemd
+unit in the `failed` state.
+Review its journal and verify that the source container is gone and the
+persistent mask is in place. From the original Podman account, clear the
+failed state with `systemctl --user reset-failed <unit>`. Before retrying
+authorization, confirm that `systemctl --user show <unit>` reports
+`LoadState=masked`, `ActiveState=inactive` and `UnitFileState=masked`.
+
 On installed AnimaOS, authorize after the boot trial has settled. The running generation and Anima-managed boot entries must support the Hosting cutover record. A compatible staged update refreshes the managed fallback to the running generation. After authorization, the updater checks the actual boot entries against the compatible closures before activation and rollback. Version 2 authorization requires every Anima-managed boot entry to support the captured record. Version 1 authorizations continue to use the existing compatibility marker. Manual boot selections and external Podman launchers require local review.
 
 In the destination Compose file use `type: bind` and a source of `binds/<bind-name>` for each transferred mount. Keep at least one transferred bind writable and configure a Docker health check for a service. Recreate images, network policy, ports, secrets and restart policy through the normal applications owner.
