@@ -40,9 +40,13 @@ interaction follows from this partial proof.
 ## Branch validation
 
 The source at `1e2292336` passed all 8,240 Rust tests on Stephen’s MacBook Pro (2)
-through Anima SSH. The connection ended before the final result of
-`bun run gates:fast` could be retrieved. This is not a recorded pass of the whole
-Mac gate. The remote log is `/tmp/anima-settings-mac-final-fast.log`.
+through Anima SSH. The first eight stages of `bun run gates:fast` passed. An SSH
+hangup then ended the run during client tests (SIGHUP). The remaining seven stages
+were rerun detached on the same unchanged Mac checkout and all passed with persisted
+exit status 0. Together these runs completed the selected Mac gate stages. The remote
+logs are `/tmp/anima-settings-mac-final-fast.log` and
+`/tmp/anima-settings-mac-remaining.log`; the latter has a matching `.exit` file.
+Later changes are Linux nightly packaging, test isolation and documentation.
 
 The Linux full run at `4e170e2cc` completed 19 of 21 gate stages. All 6,193 client
 tests passed. The two failing stages were Rust tests and deployment tests:
