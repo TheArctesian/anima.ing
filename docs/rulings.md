@@ -2320,3 +2320,34 @@ operator, as a subject of retention with a default of 30 days. The link device l
 the cursor pages of K1, also in the MCP tool, and a revoke of many devices in one change that needs a login token and is
 not an MCP tool. A ruling on the change of the link wire and of K1 comes first (CON-001). The ports of OpenZiti and
 Tailscale keep their notices; DefGuard, ztchooks and wg-easy stay ideas only.
+
+## R-NEW-linktray — The link in the one tray, and a join that ends on proof on both sides, as changed
+
+Operator, 2026-12-02, 14:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 5). He was asked OD-LNK6 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-024
+(the link in the tray) and LNK-025 (a join that ends on proof)? The session found that the application has one tray, the
+stay-awake tray (AWK-004, `apps/desktop/src-tauri/src/stay_awake/tray.rs`), which CLI-006 and CLI-007 (OD-62) also want;
+that "copy the address" could copy the address of the hub, which holds its pre-shared key and is a secret
+(`link/tunnel/hub.go:145`, LNK-008); that "sign in again" cannot come from the link, because a refused device gets no
+answer (`link/UPSTREAM.md:22`), and the shell knows only Stopped, Starting, Up and Down
+(`apps/desktop/src-tauri/src/link/state.rs`); that the menu of devices needs data of the hub, which the web view must give
+to the shell; that the tray of Firezone (Apache-2.0) uses `ksni` on Linux, not the tray of Tauri, and that the tray of
+Tailscale (BSD-3-Clause, `client/systray/systray.go`) is a second source; that the source of LNK-025
+(`getting_started.ex:353-360`, Elastic License 2.0) is the page of the person who invites, waiting for a new computer,
+while the joining device cannot wait for "a second computer", and the invite page of Anima does not wait for the device
+(`apps/client/src/lib/link/InviteCode.svelte`); that "the version", Copy and Retry are not in that source; and that on
+the join page only the step of the hub has the fixed message after 60 tries, a Retry already exists, and only Copy is
+missing (`apps/client/src/routes/welcome/join/steps.ts`). The options were A (yes, as written; the recommendation of the
+row), B (part now: the state of the link in the tray with no menu of devices, and the message, Copy and Retry of each
+failed step), C (no) and D (yes, with fixes: one tray with stay-awake and CLI-006; the copy of the link address of this
+device and its fingerprint, never the address of the hub; "Sign in again" from the expiry of the key of the device or a
+refused token; the menu of devices from the web view, which says when it is old; the lines of Firezone with `ksni` on
+Linux, and Tailscale as a second source; LNK-025 in two pages: the invite waits for the new device and ends on "<name>
+is online, direct or relayed", and the join page keeps its four steps and adds the message, Copy and Retry of each failed
+step, with the version of `anima-link`, Copy and Retry marked as the design of Anima, and the mockups changed; the
+recommendation of the session). His answer: "D". This decides OD-LNK6 and approves LNK-024 and LNK-025 as changed. The
+one tray of the application shows the state of the link, lets the operator copy the link address of this device and its
+fingerprint, never the address of the hub, and gives a menu of the devices from the web view. The invite waits for the
+new device and ends on "<name> is online, direct or relayed"; the join page keeps its four steps, and each failed step
+shows its message, Copy and Retry. The copy of Firezone and the port of Tailscale keep their notices; the page of
+Firezone stays an idea only.
