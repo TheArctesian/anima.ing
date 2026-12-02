@@ -2157,3 +2157,31 @@ the hub during the check or by a fault of transport does not count as a try of R
 again; the daemon sends the cause as a code of a closed list after a ruling on the change of K8 (CON-001). An automatic
 rollout does not replace the link while a live session goes through it, and waits for the next window when the window
 ends first. The ports of Thin-Remote, Pulse and Fleet keep their notices.
+
+## R-NEW-clientfloor — The hub gives a lowest client version that an old client can read, and a rollout counts agent turns
+
+Operator, 2026-12-02, 13:38 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 4). He was asked OD-ROL-19 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): which of
+ROL-061 (the hub gives in its API the lowest version of the desktop application and of `anima` that it serves) and
+ROL-063 (the confirmation of a rollout gives the agent turns that run on each machine, and says that the update does not
+stop them) does the plan take? The session found that no lowest client version exists and that the API gives no version
+of the hub, so UPD-015 and CMD-042 (R-NEW-oldclient) wait for ROL-061; that ROL-061 did not say where the value comes
+from, while Headscale (BSD-3-Clause) keeps it as a constant of its program (`hscontrol/capver/capver_generated.go:88-93`);
+that it did not say that a client must be able to read it before the sign-in and when its other requests fail; that it
+is a new field of K1, which needs a ruling (CON-001); that the counts of ROL-063 are already at the hub, in the summaries
+of agent threads of K8 Section 4.1 (`contracts/daemon-push.md:509-523`) that `agentThreads(device, state)` reads
+(`contracts/schema.graphql:4448`), without the excluded repositories (AIS-008); and that only the machine knows that its
+holder is older than its new daemon (`crates/daemon/tests/it/threads/holder_update.rs:51-53`), because K8 has no field
+for it. Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to decide in
+the chat, and that pick is not this ruling. The options were A (both as written; the recommendation of the row), B
+(ROL-063 only), C (none) and D (both, with fixes: the lowest version a constant of the program of the hub, raised only by
+a release that breaks an older client, readable before the sign-in through a request that an older client can still
+make, after its ruling on K1; the counts of ROL-063 from the summaries that the hub already has, without excluded
+repositories, and the line of an older holder only after a field of K8 and its ruling; the recommendation of the
+session). His answer: "D". This decides OD-ROL-19 and approves ROL-061 and ROL-063 as changed. The hub gives the lowest
+version of the desktop application and of `anima` as a constant of its program, which only a release that breaks an
+older client raises, and a client can read it before the sign-in through a request that an older client can still make.
+A ruling on the change of K1 comes first (CON-001). The confirmation of a rollout counts the running agent turns of each
+machine from the summaries of K8 Section 4.1, without excluded repositories, and says that the update does not stop
+them. A machine whose holder is older than its new daemon shows that only after K8 gets a field for it and its ruling.
+No code of another tool is copied.
