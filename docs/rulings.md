@@ -2660,3 +2660,41 @@ answer: "d". This decides OD-M17 and approves MOB-057 as changed. While the appl
 meaningful change of the network to the link. Until Tailcat can receive it, the link starts again, which ends open
 terminal and desktop sessions, and the application says so; Anima does not fork Tailcat. Task M3-8 measures the time
 to recover and whether sessions continue, on iOS and on Android. The ports of Firezone and Sheprd keep their notices.
+
+## R-NEW-phonelinkstate — The phone's link states, its device key and its log, as changed
+
+Operator, 2026-12-02, 14:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 16). He was asked OD-M18 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-058 (the state of the
+link from fixed limits), MOB-059 (the device key in the key store) and MOB-060 (a log of the link for diagnosis)? The
+session found, for MOB-058, that the status of the phone link has only `running`, `local`, `path`, `latencyMs` and the
+keys (`link/cmd/phonelink/phone.go:30-38`), with no time of the last good answer and no reason of a stop; that 45 s is
+three keepalives of 15 s (`link/devicelink/devicelink.go:24`) and 180 s the reject-after time of WireGuard (innernet,
+MIT); that NET-004 is decided as "Not on the network" with fixed advice (`apps/client/src/lib/nav/nav.ts:61`), so
+"Not connected" and "No network" were new texts; that "Sign in again" comes from a refused hub token
+(`apps/client/src/lib/hub/socket/socket.ts:47`), while a refused or expired link key looks like a hub that does not
+answer and needs "Join again" with a new invite; that the backoff is the client socket's; and that the cited NetBird
+range holds `SetNetworkAvailable` but not `NeedsLogin`, which is in `client/android/session.go`. For MOB-059: that
+`device.json` holds the private key and the next key as text in the data folder of the application, which on Android
+is not `noBackupFilesDir`, while the token store of M5-1 is (`SecureTokens.kt:17`); that the Go link reads and writes
+the file itself at the join, at each start and at each renewal; that "the key of the M5-1 key store" exists only on
+Android, while on iOS M5-1 keeps the token as a Keychain item readable only while the phone is unlocked
+(`SecureTokens.swift:56`), which would stop a link start on a locked phone, as Sheprd (Apache-2.0) avoids with a key
+readable after the first unlock; that the Secure Enclave holds only P-256 keys; that the hub API also needs the token
+of M5-1, so the device key is not the whole credential; and that LNK-026 already seals the device key of a computer.
+For MOB-060: that the log of Tailcat goes to a discard sink because its text can name keys and addresses
+(`link/tunnel/hub.go:33`); that the address of the hub holds its pre-shared key (`link/tunnel/keys.go:115-120`) and an
+invite holds that address; and that the text did not say that the log stays out of backups. The options were A (yes,
+all three as written, MOB-059 first; the recommendation of the row), B (MOB-059 only, with the fixes of D), C (no to
+all three) and D (yes, all three, with fixes: the time of the last good answer and the reason of the last stop in the
+status of the phone link; the texts of NET-004 with no change of NET-004; "Sign in again" split from "Join again", with
+a new signal from the link; the backoff of the socket named; the NetBird citation fixed; the limits checked against
+LNK-011; the device key in the Android Keystore and `noBackupFilesDir` and on iOS a Keychain item readable after the
+first unlock, as LNK-026; the change in `link/identity` and the C interface; a new invite after an unseal failure; the
+row's reason corrected; a log of shell marks and link states only, with no Tailcat text, the addresses replaced, out of
+backups, shared only by the operator, with a test for the pre-shared key, the hub address, the invite and the device
+key, and at most 5 MiB in 4 files; the recommendation of the session). His answer: "d". This decides OD-M18 and approves
+MOB-058 to MOB-060 as changed. The phone shows Up, Reconnecting and then the text of NET-004 from the time of the last
+good answer that the link gives, and it keeps "Sign in again" apart from "Join again". The device key of the link is
+in the key store of the OS and out of backups. The log of the link holds no secret and no address, stays on the phone,
+and leaves it only when the operator shares it. The ports of innernet, NetBird (`client/`) and Sheprd keep their
+notices; EasyTier stays an idea only.
