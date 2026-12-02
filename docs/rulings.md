@@ -2529,3 +2529,42 @@ takes the ID of the node, which needs a ruling on the change of the contract (CO
 use; the install of the new broker on the VPS needs the confirmation of the operator in chat (VPS-005). The three have
 `anima vpn` commands and no MCP tool, for the reason that Section 7 of cli-mcp-plan.md now gives. The copies of
 Headplane and the port of Headscale keep their notices; headscale-admin stays an idea only.
+
+## R-NEW-vpnhygiene — Old policy hosts, Headscale fault classes, address pinning and a firewall test, with fixes
+
+Operator, 2026-12-02, 14:34 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 12). He was asked OD-VPN5 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-019, VPN-021, VPN-022 and
+VPN-023 (policy hygiene, Headscale errors, address pinning, the listener on the VPN interface)? The session found that
+none of the four is built. For VPN-019: each computer that the operator added is a `device-*` host with one address and a
+grant from `tag:hub` (`deploy/headscale/config/policy.hujson`), and the inventory check has no finding for a host whose
+address no node has (`deploy/headscale/src/inventory.ts`); a policy file for the operator to apply agrees with VPS-005;
+the source, issue 95 of headscale-admin (GPL-3.0), was not checked offline; and VPN-024 cites VPN-019 for a rule that
+VPN-019 does not state. For VPN-021: the hub already has its own text for each fault of the broker
+(`crates/hub/src/fleet/vpn/graphql/mutations.rs:233-271`), and only a failed Headscale step is one text; the message of
+Headscale cannot be shown, because the broker drops the error output of Headscale (`deploy/headscale/broker/main.ts`)
+and the hub never repeats a reply of the broker in an error (`crates/hub/src/fleet/vpn/broker.rs:1-2`, LOG-007); the
+command line of 0.29.7 gives an exit code, not a status; the parser of Headplane (MIT, `app/utils/register-key.ts:1-46`)
+accepts 16 or more characters and the form `mkey:`, while the broker and the hub accept exactly 24; and new refusal words
+change both lists. For VPN-022: the broker strips each key (BD-9, `deploy/headscale/broker/nodes.ts:89-102`), while the
+LocalAPI status of the hub gives the public key of each peer; the node key changes at each new registration; the hub and
+Headscale share the VPS, so the guard finds only a fault of Headscale alone; innernet (MIT) pins on the client
+(`client-core/src/data_store.rs:82-89`); and a new table is a change of K2. For VPN-023: the hub listens in its container
+on 172.30.0.10:8443 (`deploy/compose.yaml:171`), Docker publishes it on the VPN address (`deploy/compose.yaml:245`), and
+the container has no VPN interface, so `SO_BINDTODEVICE` cannot work; the firewall of the VPS already drops spoofed
+packets before Docker (`deploy/headscale/vps/nftables.conf:54-89`) with evaluated tests
+(`deploy/headscale/tests/vps-hub.test.ts`); the test of the headers exists
+(`crates/hub/tests/it/wiring/serving.rs:98-108,192-195`); and the session found no evaluated test of a 443/tcp packet to
+the VPN address from the public interface. The options were A (yes, all four as written; the recommendation of the row),
+B (VPN-019, VPN-021 and VPN-023 with the fixes of D; VPN-022 not approved), C (no to all four) and D (yes, with fixes:
+VPN-019 as written and the reference of VPN-024 removed; VPN-021 with four fixed classes and no text of Headscale, the
+parser of Headplane made exact to 24 characters with no `mkey:`, in the client and `anima vpn register`, the hub updated
+before the broker, and the sentence of today corrected; VPN-022 with the keys from the LocalAPI status of the hub, each
+registration of the broker recorded as expected, a change by hand over SSH raising the event, the guard said to be weak
+on one VPS, and a ruling on K2; VPN-023 rewritten as a test of the firewall, with a binding to the interface only if a
+hub runs outside its container; the recommendation of the session). His answer: "D". This decides OD-VPN5, approves
+VPN-019, and approves VPN-021 to VPN-023 as changed. The validator finds a `device-*` host whose address no node has and
+makes a policy file for the operator to apply. A failed Headscale step says one of four fixed classes. "Register
+computer" takes the exact auth ID from a registration address. The hub pins each VPN address to the key that its
+LocalAPI reports and writes an event when the key changes without the broker; the new table needs a ruling on K2
+(CON-001). A test of the firewall shows that a 443/tcp packet to the VPN address from the public interface is dropped.
+The copies of Headplane and the port of innernet keep their notices; headscale-admin stays an idea only.
