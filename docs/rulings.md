@@ -2386,3 +2386,30 @@ it; Anima does not fork Tailcat. The unit of the link is ready when its local po
 hub answers" comes from the verb `status`, which `anima link wait` (CMD-040) reads. A report of the device about a copy
 needs a ruling on the change of the link wire (CON-001). The ports of Tailscale and Nebula keep their notices; Firezone,
 Yggdrasil, EasyTier and ZeroTier stay ideas only.
+
+## R-NEW-physicalbind — The link binds its UDP socket to the physical interface, as changed, when Tailcat has a hook
+
+Operator, 2026-12-02, 14:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 7). He was asked OD-LNK8 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-029 (the
+UDP socket of the link on the physical interface)? The session found that Tailcat turns off the binding of Tailscale to
+an interface for the whole process (`tailcat.go:1908`, `netns.SetEnabled(false)`), because a binding to the default
+interface loses loopback UDP (`pickregion.go:28-33`), and has no hook for sockets, so LNK-029 needs a change in Tailcat
+as LNK-027 does; that a binding to the interface of the default route would bind to the interface of a proxy that takes
+all traffic, so LNK-029 must find the physical interface by a rule of its own; that a socket bound to one interface
+stays there after a change of the network, which is why Nebula (MIT) clears its binding (`udp/udp_darwin.go:210-222`);
+that on Linux a binding to a device needs `CAP_NET_RAW` (Tailscale, `net/netns/netns_linux.go:144`), which the user unit
+of the link does not have, while a newer kernel may permit it (not verified); that the line "why the path is relayed"
+overlaps LNK-018 and needs a report of the device (CON-001); that the only source, RockDesk, is proprietary and known
+only from its marketing text, while Tailscale (BSD-3-Clause) and Nebula are open sources; and that the check with one
+TUN proxy on a Mac that the row asked for should be an entry of need-human-testing.md (PLN-014). The options were A (yes,
+as written, after the check on a Mac; the recommendation of the row), B (only the line "why relayed", in LNK-018, with no
+binding), C (no) and D (yes, with fixes: a hook in Tailcat asked with the hook of LNK-027 or found by T15, with no fork;
+the physical interface found by leaving out tunnels, not by the default route; a new binding at each change of the
+network; on Linux without the privilege, the socket as today and a note; the reason from the report of LNK-018; the check
+on a Mac as an entry of need-human-testing.md; Tailscale and Nebula as sources; the recommendation of the session). His
+answer: "d". This decides OD-LNK8 and approves LNK-029 as changed. The link binds its UDP socket to the physical
+interface, which it finds by leaving out the `utun`, `tun`, `tap` and WireGuard interfaces, and binds again at each
+change of the network. When it cannot bind, it uses the socket as today and says so, and the device page gives the
+reason from the report of LNK-018. LNK-029 waits for a hook in Tailcat; Anima does not fork Tailcat. The task adds the
+check with one TUN proxy on a Mac to need-human-testing.md. The ports of Tailscale and Nebula keep their notices;
+EasyTier and RockDesk stay ideas only.
