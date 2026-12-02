@@ -3474,20 +3474,16 @@ One visit to a machine can close many rows.
 
 ## HT-190 — AnimaOS Hosting container actions
 
-**State.** Open for the enrolled Hosting checks and hardware measurements.
+**State.** Open for the Anima client journey and hardware measurements.
 See the VM results under **Resource pressure check** below.
 
-A disposable VM on preview `20261201030023` enrolled through the
-private socket, but the packaged daemon advertised no Hosting capability.
-The Hub kept the restart queued at attempt zero. The pairing fix uses
-the authenticated hub's public-key fingerprint for installed private
-links. The first rebuilt guest enrolled but also kept the restart queued
-after the fingerprint returned. Its daemon journal identified the
-HTTPS-only source-work startup gate. Hosting now runs its claim and
-recovery loop for a private-link enrollment. Repeat this check with the
-frozen claim fix and verify that a missing
-fingerprint holds admission, restoring the same identity recovers the
-attempt, and a different hub cannot dispatch work under the saved pair.
+A disposable VM on `cc4e4c297` enrolled through the packaged private link.
+A missing fingerprint held the restart at attempt zero. After restoring
+the socket, Docker recorded one restart. The Hub accepted the same
+terminal report when the daemon restarted after an HTTP 503. A protected
+container remained available. A different authenticated Hub key was
+refused and the new request stayed queued at attempt zero. The guest
+shut down cleanly and preserved the unselected disk.
 [Private-link Hosting results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
 
 **Steps.** With a disposable installed AnimaOS VM, turn on Manage applications for the enrolled daemon. Open the device's Containers panel in Anima. Start, restart and stop a disposable container permitted by local policy. Confirm that the dialog identifies the device and container, shows the queued state first, and shows the result before the list refreshes. Turn off Manage applications and refresh after the last advertisement becomes stale. The action control should disappear. Repeat with a protected container and confirm the device refuses the action.
@@ -3639,7 +3635,10 @@ exercised the installed applications service through Podman cutover and
 the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
 verified that Hosting reopened its control socket after a startup timeout
 while Docker kept serving the existing app. The enrolled deployment
-journey below remains open.
+journey below remains open. The installed `cc4e4c297` guest claimed a
+Compose apply over the private link and stopped at file delivery.
+Commit `68c0ab343` passed the peer-checked socket transport regression.
+The installed deploy and update still need the rebuilt generation.
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run

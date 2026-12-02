@@ -4203,6 +4203,35 @@ separately in a disposable root container and passed, including Compose
 file delivery with a Hosting-only claim. Strict Linux Clippy and six
 changed-path gates passed.
 
-The installed private-link restart, protected-container refusal and
-receipt replay still require the rebuilt generation rehearsal
-under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+The rebuilt `cc4e4c297` generation verified all 1,352 required store paths
+and the installed daemon, Link and Hosting binary checksums before using
+the private link. The Hub kept the restart queued at attempt zero while
+the socket was unavailable. Restoring the same fingerprint allowed one
+Docker restart. The Hub returned HTTP 503 for its terminal report and
+kept attempt 1 in Finishing. The packaged daemon restarted and sent the
+same report from its durable journal. The Hub accepted it, and Docker
+still recorded one restart. The protected container kept its process and
+served HTTP, and its action ended with `protected`.
+
+The exact generation completed a separate rehearsal with a new
+authenticated Hub transport key and the original enrollment device ID.
+The applications owner recorded the mismatch. The next restart stayed
+queued at attempt zero, with the Docker restart count still one. The
+guest shut down cleanly and the unselected disk checksum matched.
+
+The first Compose fixture stopped before submission because its loopback
+registry did not report ready. With a separate registry startup check,
+the same installed generation claimed a Compose apply and ended attempt
+1 with `secret_failed`. The daemon's shared file reader still required
+HTTPS, so the installed private link could not fetch either file.
+
+Commit `68c0ab343` delivers Compose and environment files through the
+peer-checked private link. The daemon checks the enrolled Hosting
+fingerprint around each fetch and retains the existing byte, expiry and
+digest checks. Provider checkout credentials still require HTTPS. A Unix
+socket regression failed before the fix and passed afterward. It observed
+both application file requests and no checkout credential request. The
+five Linux Hosting socket tests also passed.
+
+The rebuilt installed Compose checks remain open under
+[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
