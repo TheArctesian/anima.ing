@@ -377,6 +377,11 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
   .chat-sheet { padding: 20px; border-radius: 24px; background: var(--surface-base); }
   .chat-user { margin: 20px 0 20px 32px; padding: 16px; border-radius: 24px; background: var(--surface-base); }
   .code-chat .btn, .code-chat input, .code-chat select { border-radius: 24px; }
+[data-tabs="settings"] .set[hidden], .settings-menu [hidden] { display: none; }
+.settings-menu { max-height: 34vh; overflow: auto; }
+.settings-menu label { display: grid; gap: 8px; }
+.settings-menu input { padding: 8px; background: var(--surface-base); color: inherit; border: 1px solid var(--border-subtle); }
+.settings-menu summary { padding: 8px 0; }
 </style>
 </head>
 <body>
@@ -606,7 +611,10 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings"><div class="body tabsroom">
         <div class="pagehead"><h3 class="display">Settings</h3></div>
-        <button class="btn">Jump to section</button>
+        <nav class="settings-menu" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label>
+        <details><summary>Hub and account</summary><button class="btn" data-choice="Account">Account</button><button class="btn" data-choice="Hub">Hub</button></details>
+        <details><summary>This computer</summary><button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button></details>
+        <details><summary>Connections</summary><button class="btn" data-choice="Integrations">Integrations</button><button class="btn" data-choice="Leave">Leave</button></details></nav>
         <div class="scroll">
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>
             <div class="kv"><span>User name</span><span class="v"><span>okita</span></span></div>
@@ -614,32 +622,32 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
             <div class="kv"><a href="/device">Command-line approval and sessions</a></div>
             <div class="kv"><span>Sign out</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Hub</span>
+          <div class="set" hidden><span class="cap">Hub</span>
             <div class="kv"><span>Hub</span><span class="v"><i class="dot up"></i><span>home-hub</span></span></div>
             <div class="kv"><span>Link</span><span class="v"><span>2 s ago</span></span></div>
             <div class="kv"><span>This device</span><span class="v"><span>okita-iphone</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Appearance</span>
+          <div class="set" hidden><span class="cap">Appearance</span>
             <div class="setrow">Theme</div>
             <div class="seg"><span>System</span><span class="on">Dark</span><span>Light</span></div>
             <div class="kv"><span>Palette</span><span class="v"><span>Graphite</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
             <div class="kv"><span>Font</span><span class="v"><span>IBM Plex Sans</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Runner capabilities</span>
+          <div class="set" hidden><span class="cap">Runner capabilities</span>
             <p class="fine">Memory, storage, power, and thermal state.</p>
             <div class="kv"><span>Last checked <time datetime="2026-11-20T10:21:00Z">2:21 AM</time></span><button class="btn">Refresh</button></div>
           </div>
-          <div class="set"><span class="cap">Integrations</span>
+          <div class="set" hidden><span class="cap">Integrations</span>
             <div>GitHub</div>
             <p class="fine">Makes a GitHub App in your account. The hub keeps its key.</p>
             <div class="btnrow"><button class="btn">Connect GitHub</button><button class="btn">Use key file</button></div>
           </div>
-          <div class="set"><span class="cap">Leave</span>
+          <div class="set" hidden><span class="cap">Leave</span>
             <button class="btn danger" style="margin-top:12px">Leave hub</button>
           </div>
         </div>
       </div></div></div>
-        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Account, Hub, Appearance, and Runner capabilities. The report uses native readings on both mobile platforms. "Leave hub" sits apart, below the bar until you scroll.</p></figcaption></figure>
+        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Search and collapsible category groups select one panel at a time. Account is selected. Runner capabilities and Leave each have their own menu entry.</p></figcaption></figure>
     </div>
   </section>
 
@@ -825,5 +833,16 @@ Failed with result 'exit-code'.
 })();
 </script>
 
+<script>
+const settingsFrame = document.querySelector('[data-tabs="settings"]');
+settingsFrame.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
+  settingsFrame.querySelectorAll('.set').forEach(panel => panel.hidden = panel.querySelector('.cap').textContent !== button.dataset.choice);
+}));
+settingsFrame.querySelector('input[type="search"]').addEventListener('input', event => {
+  const query = event.target.value.toLowerCase();
+  settingsFrame.querySelectorAll('[data-choice]').forEach(button => { button.hidden = !button.textContent.toLowerCase().includes(query); });
+  settingsFrame.querySelectorAll('.settings-menu details').forEach(group => { if (query) group.open = true; });
+});
+</script>
 </body>
 </html>

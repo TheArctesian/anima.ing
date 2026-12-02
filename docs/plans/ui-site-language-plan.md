@@ -148,8 +148,8 @@ record the file scope in Section 7 of the specification before it changes code.
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
-| SET-NAV | Show one settings section at a time, with search, collapsible navigation and device details; correct the account row, make App and tools easy to find, and add a return from command-line approval. Update the settings mockup. No new hub API, command or MCP action: this changes access to existing actions (CMD-030) | Nothing | Not started |
-| SET-FILE | Store local preferences in a documented file in the user configuration folder; validate edits and keep the file and graphical controls consistent. Record the supported scope and command/MCP applicability before implementation | Nothing | Not started |
+| SET-NAV | Show one settings section at a time, with search, collapsible navigation and device details; correct the account row, make App and tools easy to find, and add a return from command-line approval. Correct the misleading local missing-VNC-server and unsupported-RDP-installer errors; do not change the Linux VNC setup owned by LVS. Update the settings mockup. No new hub API, command or MCP action: this changes access to existing actions (CMD-030) | Nothing | Not started |
+| SET-FILE | Store local preferences in a documented file in the user configuration folder; validate edits and keep the file and graphical controls consistent. Include notification defaults and retention for explicit hub addresses, using the existing APIs, commands and MCP operations. Local appearance is exempt under CLI plan Section 6. The format and apply behavior are in [the file guide](../procedures/settings-file.md) | Nothing | Not started |
 
 ## 3a. Motion audit tasks (2026-11-23)
 

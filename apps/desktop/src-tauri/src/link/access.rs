@@ -73,7 +73,7 @@ pub(super) async fn prepare<R: Runtime>(
             .map_err(|error| error.to_string());
     }
     remote_login::desktop::enable(port, remote_login::Prompt::Desktop).await.map_err(|error| {
-        if matches!(error, remote_login::Error::VncAuthentication) {
+        if matches!(error, remote_login::Error::VncAuthentication | remote_login::Error::VncServerMissing | remote_login::Error::RdpSetupUnsupported) {
             error.to_string()
         } else if matches!(error, remote_login::Error::Unsupported) {
             match (std::env::consts::OS, port) {

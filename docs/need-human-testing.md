@@ -11,6 +11,32 @@ This document lists each function that is built and that the gates cannot prove.
 do each check on a real computer, a real account or a real network. `AGENTS.md`, section
 "Human testing", gives the rules for agents.
 
+## HT-NEW-settingsrefresh — Settings navigation and editable file
+
+State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
+Built on `settings/refresh`: separate searchable settings panels, collapsible lists,
+account spacing and command-line return, local JSON preferences and explicit shared
+hub export/apply. Automated checks do not prove native file opening, real account
+permissions, visual layout or physical remote desktop setup.
+
+1. On a desktop build, open Settings. Select each category, collapse a group, then
+   search for logs, updates, SSH and config. Expect one content panel at a time,
+   matching categories even in a collapsed group, and usable keyboard focus.
+2. Open command-line approval from Account and use Back to Settings. Expect to return
+   to Account. Expand a linked device. Expect its details and revoke action in the row.
+3. In Appearance, open the settings file. Change a local preference, reload, then
+   restart the app. Expect the selected appearance to remain. Change it through the
+   graphical control and expect the file to agree. Enter invalid JSON, then try a
+   graphical change: expect an error and the invalid file to remain unchanged.
+4. On a disposable hub, export hub settings. Edit notification defaults and a valid
+   retention period, then apply. Expect another client to read the new values. Try an
+   invalid period: expect no hub writes. Switch hub: expect no application of the
+   first hub's settings. Use only disposable records when testing shorter retention.
+5. On Arch without an RDP installer or a VNC listener, try the two sharing actions.
+   Expect a specific unsupported-setup or missing-server message and no new port.
+   This correction does not add Hyprland desktop hosting. On a supported machine,
+   check that an already configured authenticated server can still be enabled.
+
 ## How to use this list
 
 - Each entry has an identifier `HT-nnn`. Do not use an identifier again.

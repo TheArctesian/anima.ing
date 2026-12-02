@@ -7,8 +7,8 @@ use tauri::Manager;
 
 use crate::{
     agent_runner, agent_threads, builder, cloud, command_line, command_line_sign_in, daemon,
-    hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, stay_awake,
-    system_browser, system_settings, this_machine, web_view,
+    hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log,
+    settings_file, stay_awake, system_browser, system_settings, this_machine, web_view,
 };
 
 /// Starts the desktop application and returns when it ends.
@@ -89,6 +89,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         mcp_agents::mcp_agents_change,
         mcp_permissions::mcp_permissions_read,
         mcp_permissions::mcp_permissions_write,
+        settings_file::settings_file_read,
+        settings_file::settings_file_write,
+        settings_file::settings_file_open,
         process_log::process_log_folder_open,
         system_settings::sharing_settings_open,
         this_machine::this_machine_read,

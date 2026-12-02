@@ -356,11 +356,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .access-board .heading, .access-board .detail, .access-board footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .access-board .detail { flex-wrap: wrap; margin: 8px 0; }
 .access-board footer { justify-content: flex-end; margin-top: 24px; }
+
+.subnav label, .category-content label { display: grid; gap: 8px; }
+.subnav input, .category-content input { box-sizing: border-box; width: 100%; padding: 12px 8px; background: var(--surface-base); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; }
+.subnav summary { padding: 12px 0; cursor: pointer; color: var(--text-secondary); }
+.category-content [hidden], .subnav [hidden] { display: none; }
+.category-content h2 { font-size: 16px; font-weight: 500; }
+.category-content p { color: var(--text-secondary); }
+.category-content a { color: var(--accent); }
+.category-content .device { margin: 8px 0; padding: 12px; background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: 8px; }
+.category-content .device summary { cursor: pointer; }
 </style>
 </head>
 <body>
 <h1 class="board">Settings v2</h1>
-<p class="about">The Settings page after the interface review of 2026-11-19 (R-224). The index of the sections is in three groups: this computer, the hub, and what the hub is connected to. The grouped index follows one continuous settings page. Remote access belongs to this computer, with one persistent control per protocol. Narrow navigation keeps the group names.</p>
+<p class="about">Settings: one category at a time, searchable by setting name, with collapsible groups. The dark and light frames show the same interactive navigation. Device details expand in place. Command-line approval has a return to Settings.</p>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 860px;">
 <aside class="side">
@@ -380,52 +390,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <header class="head"><h1 class="display">Settings</h1></header>
   <div class="body">
     <div class="cols" style="grid-template-columns: 200px minmax(0, 704px)">
-      <nav class="subnav" aria-label="Settings sections">
-        <span class="label">This computer</span><a href="#">Remote access</a><a href="#">This computer’s hub</a>
-        <a href="#">Appearance</a><a href="#">Notifications</a><a href="#">Stay awake</a><a href="#app-tools-dark">App and tools</a><a href="#">MCP</a>
-        <span class="label">Hub</span>
-        <a class="on" href="#" aria-current="page">Hub and account</a><a href="#">Devices on the link</a><a href="#">Default checks</a><a href="#">Data retention</a>
-        <span class="label">Code</span>
-        <a href="#">Code appearance</a>
-        <span class="label">Connections</span>
-        <a href="#">Integrations</a><a href="#">API keys</a><a href="#">Extensions</a>
-      </nav>
-      <div style="display: flex; flex-direction: column; gap: var(--space-4)">
-        <div class="group-title"><h2 class="title">Hub and account</h2></div>
-        <section class="card" aria-label="Hub">
-          <div class="setrow"><div><b style="font-weight: 500">okita's hub</b><p>Hosted by Anima.ing. This computer reaches it through the link; no VPN is needed.</p></div><span class="st up">Connected</span></div>
-          <div class="setrow"><div>Version<p>The hub updates itself.</p></div><span class="mono">0.8.14</span></div>
-          <div class="setrow"><div>Account<p class="mono">okita@example.com</p></div><button class="btn sm" type="button">Manage on cloud.anima.ing</button></div>
-          <div class="setrow"><a href="/device">Command-line approval and sessions</a></div>
-          <div class="setrow"><div>Use a different hub<p>Sign in to a hub on a server of your own, or join one with an invite.</p></div><button class="btn sm" type="button">Sign out and change hub</button></div>
-        </section>
-        <div class="group-title"><span class="label">Devices on the link</span><span class="note">3 devices reach this hub over the link</span></div>
-        <ul class="table">
-          <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span>Device</span><span>State</span><span>Joined</span><span></span></li>
-          <li class="tr dense" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span class="name"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.5" width="10" height="7" rx="1"/><path d="M1.5 12.5h13"/></svg><b style="font-weight: 500">studio-mac</b><span class="tag">This computer</span></span><span class="st up">Connected</span><span class="sec num">18 Nov 2026</span><span></span></li>
-          <li class="tr dense" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span class="name"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.5" width="10" height="7" rx="1"/><path d="M1.5 12.5h13"/></svg><b style="font-weight: 500">pop-os</b></span><span class="st up">Connected</span><span class="sec num">18 Nov 2026</span><span class="end"><button class="btn sm quiet danger" type="button">Remove</button></span></li>
-          <li class="tr dense" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span class="name"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg><b style="font-weight: 500">edge-vps</b></span><span class="st unk">Not yet connected</span><span class="sec num">19 Nov 2026</span><span class="end"><button class="btn sm quiet danger" type="button">Remove</button></span></li>
-        </ul>
-        <div><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Invite a device</button></div>
-        <div class="group-title"><h2 class="title">Remote access</h2><span class="note">Connections to this computer</span></div>
-        <section class="card" aria-label="Remote access">
-          <div class="setrow"><div>Terminal · SSH<p>Ready in Anima</p></div><button class="btn sm" type="button">Turn off SSH</button></div>
-          <div class="setrow"><div>Screen sharing<p>Ready in Anima</p></div><button class="btn sm" type="button">Turn off screen sharing</button></div>
-        </section>
-        <p class="note">Changes apply immediately. Turning one off blocks it in Anima; system sharing stays unchanged.</p>
-        <div class="group-title" id="app-tools-dark"><h2 class="title">App and tools</h2></div>
-        <section class="card" aria-label="App and tools">
-          <div class="setrow">
-            <div>Command line tool<p>Installed at /Users/ann/.local/bin/anima.<br />Could not sign in the command line. Coding agents may report that Anima failed to start.</p></div>
-            <span><button class="btn sm" type="button">Retry sign-in</button> <button class="btn sm" type="button" disabled>Install</button> <button class="btn sm" type="button">Remove</button></span>
-          </div>
-        </section>
-        <section class="card" aria-label="Leave">
-          <div class="setrow"><div>Leave this hub<p>Signs this computer out and forgets the hub. Your devices and records stay in the hub.</p></div><button class="btn sm danger" type="button">Leave</button></div>
-        </section>
-      </div>
-    </div>
-  </div>
+      <nav class="subnav" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label><details open><summary>Hub and account</summary><a href="#dark-account" data-category="account">Account</a><a href="#dark-hub" data-category="hub">Hub</a><a href="#dark-devices" data-category="devices">Devices on the link</a></details><details open><summary>This computer</summary><a href="#dark-remote" data-category="remote">Remote access</a><a href="#dark-appearance" data-category="appearance">Appearance</a><a href="#dark-tools" data-category="tools">App and tools</a></details></nav><div class="category-content"><section data-panel="account"><h2>Account</h2><p>Who is signed in to this hub.</p><div class="setrow"><div>Signed in as <strong>owner</strong> with your Anima.ing account<p><a href="#">Manage account and sign-in methods</a></p></div><button class="btn">Sign out</button></div><p><a href="#" data-category="approval">Command-line approval and sessions →</a></p></section><section data-panel="hub" hidden><h2>Hub</h2><p>The hub this app talks to.</p><div class="setrow"><div>Hub address<p class="mono">https://hub.example.net</p></div><button class="btn">Test connection</button></div><div class="setrow">Link to the hub <span>Up: direct, 25 ms</span></div></section><section data-panel="devices" hidden><h2>Devices on the link</h2><p>Devices that reach this hub over the link.</p><div class="setrow">New device<button class="btn">Invite device</button></div><details class="device"><summary><strong>studio-mac</strong> · Direct</summary><p>Device key: ab12cd34 · Key expires: May 18, 2027</p><button class="btn danger">Revoke</button></details><details class="device"><summary><strong>phone</strong> · Not yet connected</summary><p>Device key: ab12cd34 · Key expires: May 18, 2027</p><button class="btn danger">Revoke</button></details><details class="device"><summary><strong>edge-vps</strong> · Direct</summary><p>Device key: ab12cd34 · Key expires: May 18, 2027</p><button class="btn danger">Revoke</button></details></section><section data-panel="remote" hidden><h2>Remote access</h2><p>Connections to this computer from your other devices.</p><div class="setrow">Terminal · SSH<button class="btn">Turn off SSH</button></div><div class="setrow">Remote Desktop<button class="btn">Enable</button></div><div class="setrow">Screen sharing<button class="btn">Enable</button></div></section><section data-panel="appearance" hidden><h2>Appearance</h2><p>How Anima.ing looks on this device.</p><div class="setrow"><div>Settings file<p class="mono">~/.config/anima/settings.json</p></div><button class="btn">Open settings file</button></div><div class="setrow">Theme<select><option>System</option><option>Dark</option><option>Light</option></select></div><div class="setrow">Interface font<span>IBM Plex Sans</span></div></section><section data-panel="tools" hidden><h2>App and tools</h2><p>Version, command line tool, log and release builds.</p><div class="setrow"><div>Anima.ing 0.8.25<p>Up to date</p></div><button class="btn">Check for updates</button></div><div class="setrow"><div>Command line tool<p>Installed at ~/.local/bin/anima.<br>Command line signed in with this app.</p></div><button class="btn">Remove</button></div><div class="setrow"><div>Logs<p>Process log, for bug reports.</p></div><button class="btn">Open log folder</button></div></section><section data-panel="approval" hidden><a href="#" data-category="account">← Back to Settings</a><h2>Connect a command line</h2><p>Approve a computer for hub.example.net.</p><label>Code shown in the terminal<input placeholder="BCDF-GHJK"></label><button class="btn">Continue</button><h2>Command-line access</h2><p>Remote sessions stay signed in until revoked.</p><div class="setrow">studio-mac<button class="btn danger">Revoke</button></div></section></div></div></div>
 </main>
 </div>
 
@@ -450,52 +415,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <header class="head"><h1 class="display">Settings</h1></header>
   <div class="body">
     <div class="cols" style="grid-template-columns: 200px minmax(0, 704px)">
-      <nav class="subnav" aria-label="Settings sections">
-        <span class="label">This computer</span><a href="#">Remote access</a><a href="#">This computer’s hub</a>
-        <a href="#">Appearance</a><a href="#">Notifications</a><a href="#">Stay awake</a><a href="#app-tools-light">App and tools</a><a href="#">MCP</a>
-        <span class="label">Hub</span>
-        <a class="on" href="#" aria-current="page">Hub and account</a><a href="#">Devices on the link</a><a href="#">Default checks</a><a href="#">Data retention</a>
-        <span class="label">Code</span>
-        <a href="#">Code appearance</a>
-        <span class="label">Connections</span>
-        <a href="#">Integrations</a><a href="#">API keys</a><a href="#">Extensions</a>
-      </nav>
-      <div style="display: flex; flex-direction: column; gap: var(--space-4)">
-        <div class="group-title"><h2 class="title">Hub and account</h2></div>
-        <section class="card" aria-label="Hub">
-          <div class="setrow"><div><b style="font-weight: 500">okita's hub</b><p>Hosted by Anima.ing. This computer reaches it through the link; no VPN is needed.</p></div><span class="st up">Connected</span></div>
-          <div class="setrow"><div>Version<p>The hub updates itself.</p></div><span class="mono">0.8.14</span></div>
-          <div class="setrow"><div>Account<p class="mono">okita@example.com</p></div><button class="btn sm" type="button">Manage on cloud.anima.ing</button></div>
-          <div class="setrow"><a href="/device">Command-line approval and sessions</a></div>
-          <div class="setrow"><div>Use a different hub<p>Sign in to a hub on a server of your own, or join one with an invite.</p></div><button class="btn sm" type="button">Sign out and change hub</button></div>
-        </section>
-        <div class="group-title"><span class="label">Devices on the link</span><span class="note">3 devices reach this hub over the link</span></div>
-        <ul class="table">
-          <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span>Device</span><span>State</span><span>Joined</span><span></span></li>
-          <li class="tr dense" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span class="name"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.5" width="10" height="7" rx="1"/><path d="M1.5 12.5h13"/></svg><b style="font-weight: 500">studio-mac</b><span class="tag">This computer</span></span><span class="st up">Connected</span><span class="sec num">18 Nov 2026</span><span></span></li>
-          <li class="tr dense" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span class="name"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.5" width="10" height="7" rx="1"/><path d="M1.5 12.5h13"/></svg><b style="font-weight: 500">pop-os</b></span><span class="st up">Connected</span><span class="sec num">18 Nov 2026</span><span class="end"><button class="btn sm quiet danger" type="button">Remove</button></span></li>
-          <li class="tr dense" style="grid-template-columns: minmax(0, 1fr) 150px 130px 110px"><span class="name"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg><b style="font-weight: 500">edge-vps</b></span><span class="st unk">Not yet connected</span><span class="sec num">19 Nov 2026</span><span class="end"><button class="btn sm quiet danger" type="button">Remove</button></span></li>
-        </ul>
-        <div><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Invite a device</button></div>
-        <div class="group-title"><h2 class="title">Remote access</h2><span class="note">Connections to this computer</span></div>
-        <section class="card" aria-label="Remote access">
-          <div class="setrow"><div>Terminal · SSH<p>Ready in Anima</p></div><button class="btn sm" type="button">Turn off SSH</button></div>
-          <div class="setrow"><div>Screen sharing<p>Ready in Anima</p></div><button class="btn sm" type="button">Turn off screen sharing</button></div>
-        </section>
-        <p class="note">Changes apply immediately. Turning one off blocks it in Anima; system sharing stays unchanged.</p>
-        <div class="group-title" id="app-tools-light"><h2 class="title">App and tools</h2></div>
-        <section class="card" aria-label="App and tools">
-          <div class="setrow">
-            <div>Command line tool<p>Installed at /Users/ann/.local/bin/anima.<br />Could not sign in the command line. Coding agents may report that Anima failed to start.</p></div>
-            <span><button class="btn sm" type="button">Retry sign-in</button> <button class="btn sm" type="button" disabled>Install</button> <button class="btn sm" type="button">Remove</button></span>
-          </div>
-        </section>
-        <section class="card" aria-label="Leave">
-          <div class="setrow"><div>Leave this hub<p>Signs this computer out and forgets the hub. Your devices and records stay in the hub.</p></div><button class="btn sm danger" type="button">Leave</button></div>
-        </section>
-      </div>
-    </div>
-  </div>
+      <nav class="subnav" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label><details open><summary>Hub and account</summary><a href="#light-account" data-category="account">Account</a><a href="#light-hub" data-category="hub">Hub</a><a href="#light-devices" data-category="devices">Devices on the link</a></details><details open><summary>This computer</summary><a href="#light-remote" data-category="remote">Remote access</a><a href="#light-appearance" data-category="appearance">Appearance</a><a href="#light-tools" data-category="tools">App and tools</a></details></nav><div class="category-content"><section data-panel="account"><h2>Account</h2><p>Who is signed in to this hub.</p><div class="setrow"><div>Signed in as <strong>owner</strong> with your Anima.ing account<p><a href="#">Manage account and sign-in methods</a></p></div><button class="btn">Sign out</button></div><p><a href="#" data-category="approval">Command-line approval and sessions →</a></p></section><section data-panel="hub" hidden><h2>Hub</h2><p>The hub this app talks to.</p><div class="setrow"><div>Hub address<p class="mono">https://hub.example.net</p></div><button class="btn">Test connection</button></div><div class="setrow">Link to the hub <span>Up: direct, 25 ms</span></div></section><section data-panel="devices" hidden><h2>Devices on the link</h2><p>Devices that reach this hub over the link.</p><div class="setrow">New device<button class="btn">Invite device</button></div><details class="device"><summary><strong>studio-mac</strong> · Direct</summary><p>Device key: ab12cd34 · Key expires: May 18, 2027</p><button class="btn danger">Revoke</button></details><details class="device"><summary><strong>phone</strong> · Not yet connected</summary><p>Device key: ab12cd34 · Key expires: May 18, 2027</p><button class="btn danger">Revoke</button></details><details class="device"><summary><strong>edge-vps</strong> · Direct</summary><p>Device key: ab12cd34 · Key expires: May 18, 2027</p><button class="btn danger">Revoke</button></details></section><section data-panel="remote" hidden><h2>Remote access</h2><p>Connections to this computer from your other devices.</p><div class="setrow">Terminal · SSH<button class="btn">Turn off SSH</button></div><div class="setrow">Remote Desktop<button class="btn">Enable</button></div><div class="setrow">Screen sharing<button class="btn">Enable</button></div></section><section data-panel="appearance" hidden><h2>Appearance</h2><p>How Anima.ing looks on this device.</p><div class="setrow"><div>Settings file<p class="mono">~/.config/anima/settings.json</p></div><button class="btn">Open settings file</button></div><div class="setrow">Theme<select><option>System</option><option>Dark</option><option>Light</option></select></div><div class="setrow">Interface font<span>IBM Plex Sans</span></div></section><section data-panel="tools" hidden><h2>App and tools</h2><p>Version, command line tool, log and release builds.</p><div class="setrow"><div>Anima.ing 0.8.25<p>Up to date</p></div><button class="btn">Check for updates</button></div><div class="setrow"><div>Command line tool<p>Installed at ~/.local/bin/anima.<br>Command line signed in with this app.</p></div><button class="btn">Remove</button></div><div class="setrow"><div>Logs<p>Process log, for bug reports.</p></div><button class="btn">Open log folder</button></div></section><section data-panel="approval" hidden><a href="#" data-category="account">← Back to Settings</a><h2>Connect a command line</h2><p>Approve a computer for hub.example.net.</p><label>Code shown in the terminal<input placeholder="BCDF-GHJK"></label><button class="btn">Continue</button><h2>Command-line access</h2><p>Remote sessions stay signed in until revoked.</p><div class="setrow">studio-mac<button class="btn danger">Revoke</button></div></section></div></div></div>
 </main>
 </div>
 
@@ -529,5 +449,22 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <footer><button class="btn" type="button">Close</button><button class="btn primary" type="button">Continue</button></footer>
 </div><figcaption>HM-T41 refinement, light: macOS setup with a listening server whose authentication is unverified. A row reports preparation, failure, or Ready in Anima after protocol readiness and a successful hub update. A failed hub update offers Sync with Anima without repeating native setup. Screen Sharing checks again when the person returns from System Settings. A listening server with unverified authentication shows Check again and stays blocked. Native consent and authenticated sessions need the human check.</figcaption>
 </figure>
+<script>
+for (const frame of document.querySelectorAll('.v2:has(.category-content)')) {
+  frame.querySelectorAll('[data-category]').forEach(link => link.addEventListener('click', event => {
+    event.preventDefault();
+    frame.querySelectorAll('[data-panel]').forEach(panel => panel.hidden = panel.dataset.panel !== link.dataset.category);
+    frame.querySelectorAll('.subnav [data-category]').forEach(other => other.classList.toggle('on', other.dataset.category === link.dataset.category));
+  }));
+  frame.querySelector('input[type="search"]').addEventListener('input', event => {
+    const query = event.target.value.toLowerCase();
+    frame.querySelectorAll('.subnav [data-category]').forEach(link => {
+      const panel = frame.querySelector(`[data-panel="${link.dataset.category}"]`);
+      link.hidden = !(link.textContent + ' ' + panel.textContent).toLowerCase().includes(query);
+    });
+    frame.querySelectorAll('.subnav details').forEach(group => { if (query) group.open = true; });
+  });
+}
+</script>
 </body>
 </html>
