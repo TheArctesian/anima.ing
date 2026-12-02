@@ -2436,3 +2436,25 @@ recommendation of the session). His answer: "d". This decides OD-VPN1 and approv
 of Headscale to 0.29.8 and the test client to v1.104.7, with their digests, in each place that names them, and runs
 `contract.sh` again; it lists what 0.30 breaks in this configuration. The upgrade on the VPS waits for the confirmation
 of the operator in chat (VPS-005). No code of another tool is copied.
+
+## R-NEW-contractci — The VPN contract harness becomes a CI job that only checks, as changed
+
+Operator, 2026-12-02, 14:20 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 9). He was asked OD-VPN2 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-015 (the contract harness as a
+CI job for each pinned version)? The session found that `deploy/headscale/test/contract.sh` is manual ("Needs Docker.
+Not a gate.") and that no workflow runs it; that A4 of [vpn-build.md](plans/vpn-build.md), which wins where the two plans
+differ, makes it manual; that Anima pins one Headscale version (A5), so a matrix has one row, and the useful second row
+is the candidate version during an upgrade; that the harness writes the fixtures at each run (`contract.sh:176-188`) and
+waits 60 s, so CI needs a mode that only checks; that most cases of the contract test of Headplane (MIT) test the REST
+API with an API key, while Anima has none on purpose (D-6, `deploy/headscale/config/config.yaml:22-24`), so only the
+node, key and policy cases carry over; that the gates hold no secret, and the CI of Headscale (BSD-3-Clause) pulls the
+images of Tailscale from ghcr.io with no account; and that a new job needs a rule of paths. Not verified: the limits of
+Docker Hub for runners of GitHub. The options were A (yes, as written; the recommendation of the row), B (a mode that
+only checks, still run by a person), C (no) and D (yes, with fixes: a change of A4 of vpn-build.md; the one pinned
+version and the candidate version during an upgrade; a mode that only checks; the node, key and policy cases of
+Headplane ported to the steps of the broker, without its cases of an API key; images from ghcr.io with no account, by
+digest, and no secret; a rule of paths for `deploy/headscale`; the recommendation of the session). His answer: "d". This
+decides OD-VPN2 and approves VPN-015 as changed. The contract harness runs in CI for the pinned Headscale version and,
+during an upgrade, the candidate version, in a mode that compares and writes nothing, with the node, key and policy
+cases ported from Headplane. The job pulls its images from ghcr.io with no account, holds no secret, and runs only when
+`deploy/headscale` changes. A4 of vpn-build.md changes with it. The port of Headplane keeps its notice.
