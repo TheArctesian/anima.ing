@@ -3628,7 +3628,14 @@ remain open. See the [qualification record](research/spare-computer-os/redesign-
 
 ## HT-191 — Deploy Compose from AnimaOS Hosting
 
-**State.** Open. The installed VM check is deferred until implementation is complete.
+**State.** Open for Compose submission and updates through an enrolled Hub,
+the private registry round trip, and the build memory failure in Projects.
+The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
+exercised the installed applications service through Podman cutover and
+the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
+verified that Hosting reopened its control socket after a startup timeout
+while Docker kept serving the existing app. The enrolled deployment
+journey below remains open.
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run
