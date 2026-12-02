@@ -1913,3 +1913,33 @@ OD-THR104 and approves THR-213 as changed. The daemon applies a policy of agents
 and never writes a managed settings file of a vendor. The ceiling of the access level comes first. The lists of denied
 tools, commands and MCP servers come after a security review that adds their flags to the closed list of TH18. A policy
 from the hub only lowers access, and R-459 stays. The port of Cloudroom keeps its notice. Owner: TH69.
+
+## R-NEW-capranges — Code offers a control that a replay proved at a version, and keeps it at later versions
+
+Operator, 2026-12-02, 13:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 9). He was asked OD-THR105 of [agent-threads.md](proposals/agent-threads.md): does the runner keep a record of
+capabilities with replays for each version of a program, and show "not measured" for a version with no replay
+(THR-214)? The session found that today each driver has fixed checks (`crates/agent-threads/src/drive/launch.rs:190-195`,
+`crates/daemon/src/remote_code/policy.rs:134`, `crates/daemon/src/threads/runner/codex.rs:226`), and that the runner asks
+a program for its version before a start only to check that it answers (`crates/daemon/src/threads/runner/silence.rs:1-4`),
+so no record exists; that the recorded lines of Claude Code carry no version and the captures of Codex are made up, with
+version `0.0.0`; that Claude Code releases about one version a day (a recording of BB, MIT, names 2.1.238 on 2026-08-21,
+and the changelog of Claude Code reached 2.1.332 by 2026-11-28), so a record for each exact version would leave an
+updated Claude Code "not measured" on most days; that the lines of T3 Code (MIT) that THR-214 cited give only the shape
+of the record, while T3 Code rates ranges of versions and refuses only a range rated broken
+(`apps/server/src/provider/providerCompatibility.ts`, `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts:100-104`)
+and shows no warning for a version it does not know, so a control hidden at an unmeasured version differs from the
+behaviour that THR-143 copies; and that kiro-crew (Apache-2.0) keeps a measured minimum version for a feature, off when no
+version is reported (`src/kiro_crew/acp/client_claude_session.py:203-215`). Earlier, before this check, he had picked "A"
+on the decision board of the session; he then chose to decide in the chat, and that pick is not this ruling. The options
+were A (THR-214 as written; the recommendation of the row), B (no record; each driver keeps its own checks), C (A with
+ranges of versions: a control proven at a version stays offered at later versions; "not measured" marks only the new
+controls of a newer version; a failed replay withdraws the control from that version on; the recorded lines get the
+version they came from; the files of T3 Code on versions added as sources; the ruling permits the difference from T3
+Code; the recommendation of the session) and D (not now). His answer: "c". This decides OD-THR105 and approves THR-214 as
+changed. The runner keeps a record of the controls of each agent program, each proven by a replay at a version. A control
+proven at a version stays offered at later versions, until a replay at a later version fails; that withdraws it from that
+version on. At a version newer than the last replay, only the controls that the record does not hold yet are "not
+measured", and Code does not offer them. Each replay names the version that it came from, and the recorded lines of the
+tests get that mark first. This ruling permits the difference from T3 Code under THR-143. The ports of T3 Code, Cloudroom
+and BB, and the rule of kiro-crew, keep their notices. Owner: TH119, and a new task row (PLN-013).
