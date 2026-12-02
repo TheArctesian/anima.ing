@@ -13,7 +13,7 @@ the one source of truth; [docs/work-plan.md](docs/work-plan.md) is the entry poi
 1. **Get `dev`, in a worktree of your own.** Run `git fetch origin`. Do not work in the
    operator's main checkout and do not change its branch: make a worktree,
    `git worktree add ../<name> origin/dev`, and read the documents there. `dev` is the branch of
-   the daily work (R-198); see "The branches `dev` and `main`". If `origin/dev` does not exist,
+   the daily work (R-198); see "Development and release branches". If `origin/dev` does not exist,
    tell the operator and stop: do not make it, and do not use `main` in its place. A plan that
    is only on a branch of a task is not a plan (PLN-011).
 2. **Find the work.** If the operator named the work, find the plan that owns it in
@@ -63,21 +63,26 @@ A question that only the operator can answer does not stop the session. Write it
 open decisions of the plan, run `bun run quality:register` so that it is in
 [docs/operator-queue.md](docs/operator-queue.md) (PLN-023), tell the operator, and take a different task.
 
-## The branches `dev` and `main`
+## Development and release branches
 
-`main` is what is released: each push to `main` that changes an application is a public, signed
-update of each installed application, with no approval (R-182, R-198;
-[docs/procedures/releases.md](docs/procedures/releases.md), "The release workflow").
+- **`dev`** is the integration branch (R-198). Start short-lived work branches from `origin/dev`.
+  Keep claims, plans and rulings on `dev`. The merge train tests the final merged batch and moves
+  `dev` to the tested result when its required gates pass (R-252).
+- **`staging`** is the nightly qualification branch (B8l). The staging workflow pins a `dev`
+  commit and runs the full Linux and macOS gates. Only that workflow advances `staging` after
+  qualification. The opt-in nightly has separate updater keys, feeds and storage. A failed
+  qualification leaves the last qualified staging tree in place.
+- **`main`** serves the signed stable release. A push that changes an application can publish
+  production updates (R-182, R-198). Once the operator enables Sunday promotion, it selects a
+  fully qualified staging tree. Each promotion uses current `main` as its first parent and the
+  pinned candidate as its second parent. The tested tree must match the result, and the first-parent
+  count gives the version (R-201). A manual move of `main` requires explicit release approval.
 
-- Work, claims and merges go to `dev`. An agent does not push to `main`, does not merge into
-  `main` and does not move `main` in any way, unless the operator tells it to release in that
-  conversation.
-- `dev` comes into `main` only by a merge commit whose first parent is the tip of `main`
-  (`git merge --no-ff`), never by a fast-forward and never by force: the version of a release
-  is the number of commits on the first line of `main` (R-201).
-- Where a rule or a document says "on `main`" for the daily work (a plan, a claim, a ruling that
-  must be recorded before work that depends on it), read `dev`.
-- The base of a gates run does not change (`BASE_REF`, default `phase-2`).
+The operator commissions the stages in the [cutover procedure](docs/procedures/releases.md#staged-release-cutover-b8l).
+Until staging promotion is enabled, an approved release can still promote an exact candidate
+from `dev` through the current release procedure. Use the merge train for development work.
+Staging holds full release qualification. An integration pass on `dev` proves only its selected
+checks. The baseline gate still compares with `BASE_REF`, which defaults to `phase-2`.
 
 ## Before you change code
 
@@ -264,8 +269,25 @@ one list of such checks (PLN-014): a task that waits for a check is not done unt
 
 ## Gates
 
-Run `bun run gates:fast` while you work and before you push. The full list of 21 gates must pass on GitHub before a merge: push your branch, and the workflow `gates` runs it for the branch as merged with `dev` (R-254). When that run passed, the merge train takes the branch: the workflow `merge-to-dev` merges each branch that passed into one commit on `dev`, runs the gates one time for that commit and, when they pass, moves `dev` to it (R-252; [quality/README.md](quality/README.md), "The merge into `dev`"). Nothing merges into `main` by itself. `bun quality/bin/train.ts --plan` prints what the train holds. Do not push your branch again only because `dev` moved, and do not start the gates of your branch again: both make the queue longer. Never push a branch whose name starts with `train/`. If your change touches code that is compiled or tested only on macOS (the Keychain store and the LaunchAgent of the daemon, `link/statedir`, the macOS parts of the desktop shell, `check-mach-o.sh`, `trial-bundle.sh`), run `bun run gates:fast` on a Mac first: the push of a branch runs only Linux, and the job `macos` of the gates (`deploy/bin/macos-tests`) runs only for `dev`, a train and a run that a person starts (`gh workflow run gates.yml --ref <branch>`; R-438). A commit that changes only
-`docs/claims/` or `docs/ideas/`, or a claim with the row of its new task, needs only `bun run quality:documents`, and you can push it to `dev` directly (`git push origin HEAD:dev`): the merge train carries over a `dev` that moved only in documents (R-260). Each other change, also of a document, goes to a branch. `bun run gates` runs the full list on your machine; one run at a time on one computer.
+Run `bun run gates:fast` while you work and before you push. The GitHub `gates` workflow tests
+work branches as merged with the current `dev` (R-254). After a branch passes, `merge-to-dev`
+can take it into a batch. `bun quality/bin/train.ts --plan` lists ready branches and the reasons
+others wait. Leave the `train/` refs to the conductor. It keeps branch proof when `dev` moves
+and verifies the actual batch against the base it will land on. Use a new push to resolve a
+conflict or correct a failure.
+
+The train records a proposed macOS skip for each batch. Until the operator enables targeted
+checks after full staging qualification, the native train runs the full suite. The first
+allowlist covers documents and client tests. A batch with other paths retains the native Mac
+job. For work compiled or tested only on macOS, run `bun run gates:fast` on a Mac before pushing
+or run the native gates by hand with `gh workflow run gates.yml --ref <branch>` (R-438).
+
+A commit that changes only `docs/claims/` or `docs/ideas/`, or a claim with its new task row,
+needs only `bun run quality:documents` and may go straight to `dev` (`git push origin HEAD:dev`).
+The train can carry a move in documents when the other files match the tested tree (R-260).
+Put all other changes on a work branch. `bun run gates` runs the full local list. Run one full
+gate at a time on one computer.
+
 `rust-toolchain.toml` pins the Rust version for every machine; rustup installs it on the first cargo run. `deploy/hub/Dockerfile` must name the same version (a test compares them). Change both in one commit.
 
 ```sh
@@ -298,7 +320,8 @@ and the run of the workflow `gates` on GitHub is.
 
 The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in four
 jobs at the same time. The job `passed` passes when each required job passes. For `dev`, a train and
-a run that a person starts, it also runs the tests that only a Mac runs (job `macos`, on `macos-15`).
+a run that a person starts, it also runs the tests that only a Mac runs when required (job
+`macos`, on `macos-15`). Full staging qualification always requires that job.
 It holds no secret. The Windows workflow runs on `platform/windows-desktop` and can also be run by
 hand. The conductor excludes that branch from `dev` admission. See [Windows builds and releases](docs/procedures/releases.md#windows-builds-and-releases-win2-win3).
 A push of a branch is tested as merged with the `dev` of that moment; if the two do not merge,
@@ -308,7 +331,8 @@ The push of a branch runs only the jobs that its changes against `dev` need (`bu
 `quality/src/gates/jobs.ts`): only the quality gates for a branch of documents, no Rust job when no changed
 path is read by a Rust build or test, no Go job without `link/`. When each changed Rust path is a test of a crate
 (its `tests/` folder, or a module `tests` or `<x>_tests` that its parent declares under a test `cfg`;
-`quality/src/gates/test-only.ts`), the Rust jobs lint and test only those crates. A run for a train or for a call runs each job.
+`quality/src/gates/test-only.ts`), the Rust jobs lint and test only those crates. A train runs the
+full Linux jobs. Full staging qualification runs the Linux jobs and native macOS.
 A push to `dev` (`bun quality/bin/gates.ts --dev-push`) runs only the quality gates when a run on `dev` or on a
 train already passed for its tree, or when it changed only documents on such a tree; each other push to `dev`
 runs each job, so `dev` never holds a tree that no run proved. A push to `dev` does not stop the run of `dev` before it: it waits, and then
