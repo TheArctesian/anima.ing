@@ -2892,3 +2892,30 @@ computer can turn on a switch in the desktop application, and the desktop applic
 ID `org.kde.krfb`, the RemoteDesktop permission of the portal; the daemon never writes it and the hub cannot cause it.
 The permission is taken back when screen sharing is turned off, the device leaves the hub or the daemon is removed.
 The work is task LVS-T6, after a security review of its design. No code of Sunshine or of the KDE portal is copied.
+
+## R-NEW-sudopassword — The hub types a device's stored password into a terminal on a tap, as changed
+
+Operator, 2026-12-02, 15:51 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 1). He was asked OD-51 of the [design specification](spec/design-spec.md): does he approve RA-053 (the hub
+types the stored password at a password prompt), built only after the security review of session input? The session
+found that the hub stores for a device either a password or a private key
+(`crates/hub/src/fleet/credentials/ssh.rs:8-14`), so a device that signs in with a key has no password to type; that a
+prompt in the output does not prove who asks, because it can come from a different computer reached with `ssh`, from
+`su`, or from a program that prints "Password:", and a program that shows what it reads would put the password on the
+screen of the client, against the aim of SEC-005; that "the security review of session input" is named only in RA-053
+and OD-51 and defined nowhere; that the call of the client is new in K1 (CON-001) and that CMD-030 needs a command and
+a tool or a reason; that an agent cannot start a session today (`startSession` is refused to an API key); that Nexterm
+(MIT, `3056cf2`, `server/controllers/serverSession.js:501-545`) pastes the password on a click, with no watch for a
+prompt, refuses automated sessions and writes each use to its audit log; and that no store of terminal output was found
+in the session code of the hub. The options were A (yes as written, after the review; the recommendation of the row), B
+(yes, Nexterm's way: a button with no watch for prompts, a tap types, a log line, agent sessions refused), C (no; RA-053
+withdrawn) and D (yes, with fixes: only for a device whose stored credential is a password; the prompt only a hint, the
+hub types only after a tap; the first tap in each session asks for a confirmation that names the device and says that
+the program that reads the input gets the password, also a different computer reached from the session; the review
+written in `docs/security-findings.md` before the build, covering a false prompt, a session inside the session, a
+program that shows what it reads, and the logs; the K1 ruling for the call (CON-001); no command and no MCP tool, with
+the reason in `cli-mcp-plan.md` (CMD-030); the audit line with the device, the session and the person, and no value;
+the recommendation of the session). His answer: "d". This decides OD-51 and approves RA-053 as changed. In an SSH
+terminal of the client, a person can tap to have the hub type the stored password of a device that signs in with a
+password; the client never receives it, and the first tap in a session states the risk. The build waits for the
+written security review and the ruling on K1. No code of Nexterm is copied.
