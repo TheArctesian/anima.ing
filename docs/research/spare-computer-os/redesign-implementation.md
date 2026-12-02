@@ -4615,11 +4615,14 @@ The unsupported-source case refused export and released its reservation.
 The guest shut down cleanly and the unselected disk checksum matched.
 [Installed Railpack harness](../../../os/tests/vm/railpack_test.py).
 
-The standard fresh-from-ISO Railpack release check remains pending.
-The runtime overlay used the signed rehearsal disk as backing storage.
-`pop-os` had about 32 GiB free at the end of the run against the
-installer preflight's 64 GiB requirement.
-[Railpack installer preflight](../../../os/tests/vm/installer_checks.py).
+The standard fresh-from-ISO Railpack release check passed on
+`framework`, using KVM and disk-backed Btrfs under `/home/okita`.
+The release verifier checked the frozen ISO digest and installed
+generation. All eight cases passed, including offline installation,
+unsupported-source refusal, verified Node, Python, and Rust image
+export and offline execution, clean shutdown, and the unselected
+disk checksum.
+[Railpack qualification entry point](../../../os/release/qualification.py).
 
 ### Integration input comparison, 2026-12-02
 
