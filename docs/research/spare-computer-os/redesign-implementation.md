@@ -4375,7 +4375,16 @@ preserved the unselected disk. The first source-to-Hosting run stopped
 before guest boot because the QEMU monitor's Unix socket path was 115
 bytes. The retry used the same frozen package and a shorter path. It
 verified the installed binaries and enrolled with the disposable Hub.
-The artifact receipt, publication, and Hosting apply remain open.
+The Hub completed attempt 1 and retained a 421,566,464-byte OCI archive.
+The archive checksum matched the receipt, and its index contained the
+recorded manifest digest
+`sha256:284183c01fa1d1ff39c08e6896525d71c2523995a74238772226d5083eee9354`.
+The next check timed out while the fixture printed its failed workload
+probes. The stopped guest's journal showed that the transient monitor
+could not find `timeout`, `grep`, or `sleep`. The retry sets the packaged
+command path, requires a successful first sample, and keeps failed probe
+output bounded. Publication, Hosting apply, and workload continuity
+across the joined journey remain open.
 
 The shared VM harness now uses a private short socket path when an
 artifact directory is too deep for a Unix socket. The graphical client
@@ -4391,5 +4400,10 @@ container's process and start time preserved. The guest exceeded the
 90-second power-off deadline. The recovered journal records containerd
 stopping with two shims still running and systemd starting to unmount
 `/persist` and the container overlays. The journal ends before unmount
-completion. The pending cold-boot check uses a disposable overlay of the
-stopped guest with the credential delivery disk absent.
+completion. The initial fixture requested power-off directly while its
+containers were running. The cold-boot follow-up used a disposable
+overlay of the stopped guest with the credential delivery disk absent.
+It verified a new boot ID and the saved CA and credential checksums,
+pulled a previously absent second manifest, and served HTTP. The
+unrelated container retained its ID and served HTTP after the reboot.
+The guest then shut down cleanly and preserved the unselected disk.

@@ -3641,6 +3641,14 @@ the pinned digest with the loopback registry stopped and pulls disabled.
 An unrelated container kept serving throughout.
 [Installed Compose results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
 
+The corrected installed `e76ef39ba` node completed attempt 1 and the
+Hub retained its verified OCI archive. The follow-up workload probe
+failed in the fixture before registry publication or Hosting apply.
+The separate installed `a2ac46c9d` check verified that persisted private
+registry trust and pull credentials survived a cold boot. Docker pulled
+a different digest and served HTTP with the credential disk absent.
+[Installed source and registry results](research/spare-computer-os/redesign-implementation.md#source-archive-ownership-at-the-broker-boundary).
+
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run
 `sudo anima-enable-hosting --enable` and verify the service and daemon
