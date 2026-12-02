@@ -2601,3 +2601,30 @@ is off by default. The client trusts a found hub only after the certificate chec
 sign-in or the invite stays the step of trust. The new read with no sign-in needs a ruling on the change of the
 contract (CON-001) and an exception to SEC-002. The port of Sheprd and the copy of VibeTunnel keep their notices;
 Umbrel stays an idea only.
+
+## R-NEW-localname — Anima OS announces its name with mDNS, as changed, when it has a service on its local network
+
+Operator, 2026-12-02, 14:48 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 14). He was asked OD-AOS8 of [spare-computer-os.md](proposals/spare-computer-os.md): does he approve AOS-025 (a
+`.local` name with mDNS at first run)? The session found that `os/` has no mDNS; that the installed image already has a
+name, `anima-node-` and four hexadecimal characters (`os/modules/naming.nix`), and the live image the name `anima-live`
+(`os/images/iso.nix:16`); that nothing on Anima OS answers on the local network, because SSH, RDP and VNC listen on
+loopback (`os/modules/remote.nix`, `os/modules/shared-console.nix:105`), the control service is a Unix socket
+(`os/control-contract.md`), and OS3-R8 permits no listener on the local network; that the reason of the row is wrong,
+because pairing is a code or a QR code on the screen (AOS-004) and the console shows no IP address; that an mDNS host
+record always carries the addresses, so "the name and the port only" cannot hold, and that the name tells the network
+that the machine runs Anima OS; that the image runs systemd-resolved, while R-NEW-mdnshub names Avahi for Anima OS, so
+two responders could compete for UDP 5353; that Avahi renames on a conflict, while the console shows `/persist/hostname`
+(`os/console/ui.js:104`); that no task names AOS-025 (PLN-007); and that the defaults of NixOS for Avahi and of
+NetworkManager for mDNS were not verified. The options were A (yes, now, as written; the recommendation of the row), B
+(yes, now, with the fixes of D, before a service on the local network exists), C (no; AOS-025 withdrawn) and D (yes, as
+changed, built only when the machine has a service on its local network, an app published to it (AOS-022) or a hub
+(NET-007): the existing `anima-node-` name with its addresses and no service record until such a service exists; no
+announcement from the live image; Avahi as the one responder, with the mDNS of resolved off; only the physical
+interfaces, never `anaw*` or the link, with a firewall rule for UDP 5353; the console shows the announced name; an
+exception to OS3-R8 for the responder; the reason of the row corrected; a task row before any build; the recommendation
+of the session). His answer: "d". This decides OD-AOS8 and approves AOS-025 as changed; it does not change the state of
+the proposal, which stays Draft. When the machine has a service on its local network, the installed image announces its
+`anima-node-` name with its addresses through Avahi on its physical interfaces, and the console shows the name that Avahi
+announces. OS3-R8 permits this responder (UDP 5353, no TCP). No code of YunoHost or Umbrel is copied; the configuration
+of Home Assistant OS may be ported with its notice.
