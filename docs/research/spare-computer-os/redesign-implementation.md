@@ -4580,8 +4580,28 @@ the review.
 The revised installed closure has byte-identical execution, updater, and
 daemon binaries. The Anima Link rebuild embeds the new Git revision and
 timestamp. Its machine code matches, and the remaining binary differences
-are in build IDs and embedded revision metadata. The full fresh-install
-and signed rehearsal receipts above cover `77ec95c28123`. The revised ISO
-has live installer review and Linux source-check receipts. A complete
-fresh-install rerun on `pop-os` needs 64 GiB available. The host had about
-49 GiB free after the revised build.
+are in build IDs and embedded revision metadata.
+
+Fifteen retired VM artifacts were archived on `pop-os`, with a readback
+SHA-256 check for every disk and a restore manifest for their backing
+paths. The recovered space let the standard fresh-install lane run
+against `12d15a3d599f`. All 13 cases passed, including the migration
+reboot, hosting pressure recovery, the application terminal, private
+SSH, RDP, and VNC with synthetic peers, and the unselected disk checksum.
+The fresh-install receipt matches the revised ISO digest and installed
+generation.
+
+The signed rehearsal restored the `e76ef39ba` baseline disk from that
+archive and verified its SHA-256 before boot. The disposable signed
+archive for `12d15a3d599f` has SHA-256
+`0d0417e95e47295f58e4fa323c41cac51587f13d877d6c6e2939a5f0512b6928`.
+The production updater rejected the disposable key. The fixture verifier
+staged the archive while the baseline was running. The packaged updater
+activated the exact revised generation and verified the execution, update,
+daemon, and Anima Link binaries. Rollback restored the baseline with the
+same machine identity, hostname, work file, and sentinel disk checksum.
+The guest shut down cleanly.
+
+The standard Railpack lane still needs its revised-image run. Its
+storage preflight on `pop-os` measured about 38 GiB available against a
+64 GiB requirement. [Railpack installer preflight](../../../os/tests/vm/installer_checks.py).
