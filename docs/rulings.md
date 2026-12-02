@@ -1732,3 +1732,15 @@ CHAT-045 are approved as the Chat mode of the Code page (R-538) with the tasks C
 decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
 8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
 the security review CH15 before the tools.
+
+## R-NEW-brandcolour — Brand marks in their real colours
+
+Operator, 2026-12-01, first-hand in the session "Level 1 model service" (UI-014, Phase J of
+[ui-site-language-plan.md](plans/ui-site-language-plan.md)): shown the Models page with the publisher marks in the text
+colour, the operator wrote "Want to use their real logos not a outline of it". Asked which source should replace the
+single-colour Simple Icons marks, with the options Lobe Icons in full colour and Simple Icons in the brand colour, the
+operator chose "Lobe Icons, full colour (Recommended)". Asked where real colours apply, with the options the model
+publishers only and every brand mark, the operator chose "Every brand mark". So each brand mark (a program in Hosting, a
+publisher of a model, an operating system in Devices, the makers of the programs in Code) is drawn in its own colours.
+This replaces "no brand colour" in R-395 and R-396; the marks that those rulings name stay. Lobe Icons (`@lobehub/icons`,
+MIT) has colour marks only for the brands of AI; for each other brand, Phase J of the plan gives the source.
