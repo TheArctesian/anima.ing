@@ -2769,3 +2769,32 @@ approves MRDP-006 and MRDP-007 as changed. A new task MRDP-T3, after MRDP-T2, ma
 survive a stop, a change of the displays, sleep, a lock and an unlock, keeps the Mac awake only while a session is
 open, and adds the live permission screen. MRDP-T1 corrects the text of the permission dialog for macOS 27.3. The port
 of Airhand keeps its notice; Sunshine and Aspia stay ideas only.
+
+## R-NEW-macremotedesktop — Apply to Apple for the entitlement, and ask for "Remote Desktop" beside Screen Recording
+
+Operator, 2026-12-02, 15:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 2). He was asked OD-MRDP4 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): which permission
+does the host ask for, (A) Screen Recording only, as today, or (B) "Remote Desktop" (MRDP-008) when macOS gives it,
+else Screen Recording? The session found that on a Mac with macOS 27.3 the list of System Settings gives the pane
+"Remote Desktop" (`kTCCServiceRemoteDesktop`) `requiresAdmin` and no add-and-delete action, so a person cannot add an
+application, and that the pane exists since macOS 15; that TeamViewer lists Remote Desktop as a permission beside
+Screen Recording, not in its place, and that the host refuses to start without Screen Recording
+(`crates/anima-rdp-host/src/capture.rs:68-77`); that the only documented way into the pane is the entitlement
+`com.apple.developer.persistent-content-capture`, which Apple grants after a request form and which starts at macOS
+14.4, while the application declares macOS 14.2 (`apps/desktop/src-tauri/tauri.conf.json:41`); that the release check
+fails any entitlement (`apps/desktop/src-tauri/check-mach-o.sh:34-38`, after UPD-011 and R-179); that Apple's developer
+support says that no API gives the state of the permission, so the live list of MRDP-007 cannot show it; that the
+pages of Splashtop and Jump Desktop could be read only as search results; and that none of the open hosts in the
+clones (Airhand, Aspia, RustDesk, Sunshine, CrossDesk, QuickDesk) uses it. The options were A (Screen Recording only;
+MRDP-008 not approved), B (as the row: "Remote Desktop" when macOS gives it, else Screen Recording; the recommendation
+of the row), C (apply to Apple for the entitlement now; add Remote Desktop beside Screen Recording, change the release
+rule, and raise the minimum of the host to macOS 14.4) and D (Screen Recording only for now; MRDP-008 not approved
+with its text corrected; MRDP-T2 measures whether an unattended Mac is asked again; the recommendation of the
+session). His answer: "C". This decides OD-MRDP4 and approves MRDP-008 as changed. The operator submits Apple's request
+for the entitlement; an agent does not. After Apple approves, `anima-desktop` carries that one entitlement with its
+Developer ID provisioning profile, and the release check and the release procedure admit exactly that key on that
+program and still fail every other entitlement. The host is offered only on macOS 14.4 or later; the application
+keeps macOS 14.2. The host asks for "Remote Desktop" in addition to Screen Recording, the setup opens its pane, and the
+live list shows it as "cannot be checked". Until Apple approves, the host runs with Screen Recording only. This
+changes the rule of the release check that no Mach-O file of the application has an entitlement, for this one key on
+`anima-desktop` only. The work is task MRDP-T4.
