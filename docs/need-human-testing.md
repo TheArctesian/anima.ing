@@ -3628,8 +3628,8 @@ remain open. See the [qualification record](research/spare-computer-os/redesign-
 
 ## HT-191 — Deploy Compose from AnimaOS Hosting
 
-**State.** Open for the Anima client journey, the authenticated private
-registry round trip, and the build memory failure in Projects.
+**State.** Open for the Anima client journey and the build memory
+failure in Projects.
 The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
 exercised the installed applications service through Podman cutover and
 the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
@@ -3642,11 +3642,13 @@ An unrelated container kept serving throughout.
 [Installed Compose results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
 
 The corrected installed `e76ef39ba` node completed attempt 1 and the
-Hub retained its verified OCI archive. The follow-up workload probe
-failed in the fixture before registry publication or Hosting apply.
-The separate installed `a2ac46c9d` check verified that persisted private
-registry trust and pull credentials survived a cold boot. Docker pulled
-a different digest and served HTTP with the credential disk absent.
+Hub retained its verified OCI archive. The authenticated private
+registry and Hosting fixture deployed that exact manifest digest, and
+the service answered HTTP while an unrelated container kept its
+process. The separate installed `a2ac46c9d` check verified that
+persisted private registry trust and pull credentials survived a cold
+boot. Docker pulled a different digest and served HTTP with the
+credential disk absent.
 [Installed source and registry results](research/spare-computer-os/redesign-implementation.md#source-archive-ownership-at-the-broker-boundary).
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has

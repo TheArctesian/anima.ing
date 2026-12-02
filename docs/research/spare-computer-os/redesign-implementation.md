@@ -4411,10 +4411,23 @@ recorded manifest digest
 `sha256:284183c01fa1d1ff39c08e6896525d71c2523995a74238772226d5083eee9354`.
 The next check timed out while the fixture printed its failed workload
 probes. The stopped guest's journal showed that the transient monitor
-could not find `timeout`, `grep`, or `sleep`. The retry sets the packaged
-command path, requires a successful first sample, and keeps failed probe
-output bounded. Publication, Hosting apply, and workload continuity
-across the joined journey remain open.
+could not find `timeout`, `grep`, or `sleep`. The retry set the packaged
+command path, required a successful first sample, and kept failed probe
+output bounded.
+
+That retry passed the joined source-to-Hosting journey on the same
+frozen `e76ef39ba` ISO. Attempt 1 completed and the Hub retained its
+421,566,464-byte OCI archive. The publication route refused the
+outside-network request without a publication audit. It published the
+authorized receipt to the disposable authenticated registry with one
+start and one end audit. The deployed reference used manifest digest
+`sha256:49d4ad53598649d79860e4ee65ecc863df2abacc06ab6976fc5d168b80d518c5`.
+Docker had no copy before apply, then pulled that exact reference. The
+Compose file was released once, the service became healthy, and its
+HTTP API answered. All protected-workload probes passed and its
+container ID, PID, and start time matched. The guest powered off via
+the maintenance action after stopping the fixture containers. The
+unselected disk checksum matched.
 
 The shared VM harness now uses a private short socket path when an
 artifact directory is too deep for a Unix socket. The graphical client
