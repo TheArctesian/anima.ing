@@ -4325,3 +4325,9 @@ accepted the fixture credentials with the CA. It exercised TLS and
 authentication only. Publishing the retained image through the Hub and
 pulling it from the installed Docker owner remain part of
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+
+AnimaOS exposes Docker's per-registry certificate directory from
+`/persist/anima-applications/registry-certificates`. Root owns it with
+mode 0700. Nix evaluation confirmed the symlink, persistent mount
+dependency and tmpfiles ordering while retaining Docker live restore.
+The installed reboot and private pull checks remain open.

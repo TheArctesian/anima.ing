@@ -311,6 +311,14 @@ application before submitting again. [Work route settings](../contracts/work-rou
 
 For private image pulls, add the registry authority to `registriesWithLogin` in the local settings. Place a root-owned `config.json` with mode 0600 in `/persist/anima-applications/docker-client` with only the Docker `auths` member. Scope its credential to pulling the intended repository. Run the startup check with that configuration directory and restart the applications service after changing the settings or credentials. When the persistent config is absent the service uses `/etc/anima/docker-client`.
 
+For a registry signed by an internal CA, put its PEM certificate in
+`/persist/anima-applications/registry-certificates/<registry-authority>/ca.crt`
+as root. AnimaOS links Docker's `/etc/docker/certs.d` to this persistent
+directory. Match the authority in the image reference, including its port
+when the reference specifies one. The certificate configures Docker's
+trust in that registry. Keep the pull credential in the Docker client
+configuration described above. [Docker registry certificates](https://docs.docker.com/engine/security/certificates/)
+
 ### Workloads inventory
 
 Overview and Workloads report local policy for new agent and build work.

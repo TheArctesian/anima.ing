@@ -3671,11 +3671,14 @@ original job ID appears, with one build in the queue. Wait for **Image
 ready** and inspect that job's retained image. Confirm the enrolled
 builder holds the same attempt throughout artifact delivery. Use a
 disposable private registry to publish with the exact receipt and digest,
-and repeat the publication with the same confirmation. Configure pull
-access on the VM and submit the returned digest reference through
-Hosting. Both publication requests return the same reference. Docker
-pulls that exact digest and the current application records it after
-the apply.
+and repeat the publication with the same confirmation. Give the Hub
+its write credential and CA bundle. On the VM, install the registry CA
+under `/persist/anima-applications/registry-certificates` and configure
+the separate pull credential. Submit the returned digest reference
+through Hosting. Both publication requests return the same reference.
+Docker pulls that exact digest and the current application records it
+after the apply. Reboot the VM and pull from the same registry with a
+fresh image reference to verify the persisted trust configuration.
 
 **Build memory limit.** Submit a synthetic build whose allocation exceeds
 its cgroup limit in the disposable VM. Confirm the build unit reports
