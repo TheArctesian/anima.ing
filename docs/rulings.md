@@ -2863,3 +2863,32 @@ of the session). His answer: "d". This decides OD-MRDP6 and approves MRDP-011 an
 the Mac sees each Anima session to it, from the hub, and can end one or all; Disconnect all works at the host when the
 hub cannot be reached. The host gets tests for the known faults of RDP hosts before its first release. No code of
 Airhand, Aspia, Sunshine or xrdp is copied for these two items.
+
+## R-NEW-kdeportal — On KDE, krfb gets the portal permission ahead, only for its own app ID and only from a switch at the computer
+
+Operator, 2026-12-02, 15:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 5). He was asked OD-LVS1 of [linux-screen-sharing-plan.md](plans/linux-screen-sharing-plan.md): does he
+approve LVS-011 (permission for the KDE portal before the first start, after a yes at the computer)? The session found
+that today the portal shows its dialog once at the first start of krfb and its restore token removes it after that,
+while krfb runs with no dialog of its own (`crates/daemon/src/screen_sharing/krfb.rs:182`); that Sunshine does not grant
+the permission in its code but tells the user to run `flatpak permission-set kde-authorized remote-desktop … yes` by
+hand (`docs/troubleshooting.md:205-212`), that the cited `portalgrab.cpp:695-760` handles the restore token, and that
+Sunshine is GPL-3.0, so it gives an idea only; that KDE's table `kde-authorized` exists since Plasma 6.3, takes the app
+ID of an application outside Flatpak from a unit named `app-<id>.service`, and otherwise uses the empty app ID, which
+KDE warns matches too broadly, and that KDE says such an application can claim any app ID; that Anima names the unit
+`krfb.service` (`krfb.rs:11`), so krfb's app ID would be empty, and the setup keeps a unit that exists; that the dialog
+is the only local consent to full remote control while the VNC password is 8 characters of DES; that the plan had no
+way to take the permission back and no place for the yes on a computer with only the daemon; that the gain is small
+because Plasma 6.3 and later ship a krfb with the restore token; and that pop-os, the computer of the first failure,
+runs COSMIC. The options were A (yes as written, after the security review; the recommendation of the row), B (yes,
+with fixes: the unit renamed to `app-org.kde.krfb.service` with a move of the old unit; the permission only for
+`org.kde.krfb`, never the empty app ID; the yes as a switch on the device in the desktop application (HMD-049) that the
+hub cannot set, and no permission on a computer with only the daemon; the permission removed when screen sharing is
+turned off, the device leaves the hub or the daemon is removed; Plasma 6.3 and later only; Sunshine as an idea with the
+source corrected; after the security review), C (no; LVS-011 withdrawn) and D (not approved for now, with the text of
+B kept as a proposal, and a test in LVS-T5 of whether the portal keeps its answer; the recommendation of the session).
+His answer: "B". This decides OD-LVS1 and approves LVS-011 as changed. On KDE Plasma 6.3 and later, a person at the
+computer can turn on a switch in the desktop application, and the desktop application then gives krfb, under the app
+ID `org.kde.krfb`, the RemoteDesktop permission of the portal; the daemon never writes it and the hub cannot cause it.
+The permission is taken back when screen sharing is turned off, the device leaves the hub or the daemon is removed.
+The work is task LVS-T6, after a security review of its design. No code of Sunshine or of the KDE portal is copied.
