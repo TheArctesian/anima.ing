@@ -1943,3 +1943,31 @@ version on. At a version newer than the last replay, only the controls that the 
 measured", and Code does not offer them. Each replay names the version that it came from, and the recorded lines of the
 tests get that mark first. This ruling permits the difference from T3 Code under THR-143. The ports of T3 Code, Cloudroom
 and BB, and the rule of kiro-crew, keep their notices. Owner: TH119, and a new task row (PLN-013).
+
+## R-NEW-claudefirst — The agent layer starts with Claude Code; Codex follows when AL0 records a wait
+
+Operator, 2026-12-02, 13:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 10). He was asked OD-AGL6 of [agent-layer.md](proposals/agent-layer.md): which programs come first in the agent
+layer: Claude Code, then Codex when task AL0 shows a waiting signal for it (A), or both at once (B)? The session found
+that no code of the layer exists; that Codex has `PermissionRequest`, which at least seven tools use (also Orca, MIT, and
+Agent Orchestrator, Apache-2.0; Herdr, Apache-2.0, used it from 0.5.12 and removed its Codex turn hooks in 0.9.5 for a
+warning about the time limit of the `Interrupt` hook, `CHANGELOG.md` lines 11 and 868); that the reason of the row, "no one
+recorded it", was wrong, because Muxflow (MIT) measured the Codex hooks on Codex 0.128 to 0.154
+(`docs/agent-hooks.md:187-197`) and OpenRig (Apache-2.0) on 0.139, while Anima.ing has not recorded them; that an
+automatic review can answer the request before the person sees it (Orca,
+`src/shared/agent-hook-listener/providers/codex/codex-events.ts:157-174`); that Codex 0.157 runs the hooks in a shared
+background server, so that a hook cannot say which window it came from (Muxflow,
+`apps/host/src/service/agents/codex_config.rs:3-6`); that Codex has no `StopFailure` and no `Notification`; and, not
+verified, that the hooks that the installer adds can also fire inside a thread that Code starts, because the runner gives
+Claude Code no `--setting-sources` and starts Codex with `app-server` only
+(`crates/agent-threads/src/drive/launch.rs:177-179`), which would show one session two times where the two lists must be
+one list. Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to decide in
+the chat, and that pick is not this ruling. The options were A (the recommendation of the row), B (both programs at
+once), C (A, with the reason corrected, "at least seven tools", and the record of AL0 extended to an automatic review, the
+shared server of Codex 0.157, the time limit of the `Interrupt` hook, and a check that the hooks fire inside the threads
+of Code, with one row for such a session; the recommendation of the session) and D (Claude Code only; Codex waits only
+for the threads that Code starts, through `app-server`). His answer: "c". This decides OD-AGL6. The agent layer starts with
+Claude Code. Codex follows when the record of AL0 shows a wait that the person must answer. AL0 also records if an
+automatic review answers a Codex `PermissionRequest`, the shared background server of Codex 0.157, the time limit of the
+Codex `Interrupt` hook, and if the hooks of the installer fire inside a thread that Code starts; if they do, the daemon
+shows that session once (PLN-016). The requirements of the layer stay not approved. No code of another tool is copied.

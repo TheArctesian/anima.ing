@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (348)
+## 2. Open decisions (347)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -198,7 +198,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AGL3 | Does a branch name leave a device? | A. The limit of characters of AGL-017 stops an injection, not a disclosure: a name such as `fix/acme-breach-ticket-812` passes whole, and each agent that reads… | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL4 | Who writes the hooks into the configuration of an agent program? | A. B changes a file of a different program with no word of the person, on each computer that signs in | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL5 | Is the repository name in the alert? | A for a channel of a different party (ntfy, a webhook); B can be a setting later | [proposals/agent-layer.md](proposals/agent-layer.md) |
-| OD-AGL6 | Which programs first? | A. The research says that Codex has no reliable waiting signal. Version 3 changes that reason, not the recommendation: Codex has `PermissionRequest` (the vendor… | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL7 | How is a session kept? | A on a hub of Anima.ing, where the hub has no SSH login of the person; B stays for a hub with SSH. C is the smallest and loses the fourth part of the direction | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL8 | Can a start of a kept session take an argument or a first prompt? | A. A prompt through the hub is text of a session at the hub, and a free argument is a command line | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL9 | Is the layer on for a hub that Anima.ing runs? | B until HM-T23 | [proposals/agent-layer.md](proposals/agent-layer.md) |
