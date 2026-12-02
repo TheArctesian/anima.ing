@@ -2834,3 +2834,32 @@ host locks the Mac, at once after a normal end and 30 s after a drop, on the wor
 needs its ruling on the contract (CON-001). The lock uses Airhand's private call as a recorded exception and is never
 silent when it fails. A person at the Mac can always stop a session that hides the screen from them. The port of
 Airhand keeps its notice; Chromium stays an idea. The work is task MRDP-T5.
+
+## R-NEW-macsessions — The Mac lists who is connected from the hub, and the host is tested against known faults, as changed
+
+Operator, 2026-12-02, 15:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 4). He was asked OD-MRDP6 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): does he approve
+MRDP-011 (who is connected) and MRDP-012 (tests from the advisories of Sunshine)? The session found that the indicator of
+MRDP-005, which MRDP-011 extends, is not built, and that the tray has only a fixed "Stop Remote Desktop", which turns the
+host off (`apps/desktop/src-tauri/src/stay_awake/tray.rs:72-79`); that the host serves one connection at a time, and
+every session uses the same dedicated RDP credential, while only the hub knows each Anima session to the Mac, RDP and
+VNC; that the hub reads whether a person or an agent started a session only at the start and does not store it or send
+it; that an agent cannot start a session today (`startSession` is refused to an API key,
+`crates/hub/src/fleet/access/guard/refused.rs:39`), so the label "agent" would have nothing behind it; that the TLS of
+RDP ends at the gateway of the hub, so Airhand's safety code would prove only the path from the gateway to the host;
+that Aspia's Disconnect for each session is GPL-3.0-or-later and gives an idea only; that Sunshine has 15 security
+advisories, of which the check found that 6 apply to an RDP host, 4 apply in part and 5 do not; that Sunshine is a host
+for game streaming, while xrdp (Apache-2.0), an RDP server, has 35 published advisories and IronRDP none; that "before
+MRDP-T1 merges" is out of date, because MRDP-T1 is on `main`; and that the host has no tests and builds only on Apple
+Silicon. The options were A (both as written, before the first release of the host; the recommendation of the row), B
+(MRDP-012 with the fixes of D; MRDP-011 not approved), C (no to both) and D (both, with fixes: the list from the hub,
+with each Anima session to the Mac, RDP and VNC, the name of the person and the application, in the message of MRDP-009
+under its ruling on the contract; the kind of the holder stored on each session, and "agent" shown only when an
+approved requirement lets an agent hold a session; Disconnect for each through the hub and Disconnect all, with "Stop
+Remote Desktop" kept apart; no safety code; MRDP-012 before the first release of the host, with a case for each of the
+ten advisories of Sunshine that apply fully or in part and for each advisory of xrdp that applies, as ideas only, run
+in the job `macos`; MRDP-011 in task MRDP-T5 and MRDP-012 in a new task MRDP-T6 that can start now; the recommendation
+of the session). His answer: "d". This decides OD-MRDP6 and approves MRDP-011 and MRDP-012 as changed. The person at
+the Mac sees each Anima session to it, from the hub, and can end one or all; Disconnect all works at the host when the
+hub cannot be reached. The host gets tests for the known faults of RDP hosts before its first release. No code of
+Airhand, Aspia, Sunshine or xrdp is copied for these two items.
