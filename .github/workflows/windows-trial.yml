@@ -1,12 +1,11 @@
 name: windows-trial
 
 on:
+  push:
+    branches: [platform/windows-desktop]
   workflow_call:
     inputs:
       ref:
-        type: string
-        default: ""
-      dev_sha:
         type: string
         default: ""
       base_ref:
@@ -26,9 +25,7 @@ env:
   BASE_REF: ${{ inputs.base_ref || 'origin/phase-2' }}
 
 jobs:
-  # Three jobs (operator decision overnight 2026-11-21, (a), (c) and (d)): the installer and its
-  # installation check, and the Windows gates, run side by side on two runners; a Linux job
-  # publishes the trial only when both passed, so a downloadable trial still passed the gates.
+  # The native installer, native gates and cross-lint qualify the same revision (WIN3).
   windows:
     runs-on: windows-2025
     timeout-minutes: 180
@@ -66,12 +63,6 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
           no-cache: true
-      - &merge
-        name: Merge the dev of this run into the checkout
-        shell: bash
-        env:
-          DEV_SHA: ${{ inputs.dev_sha }}
-        run: sh .github/workflows/gates-merge.sh
       - &go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -150,7 +141,6 @@ jobs:
           (Get-MpPreference).ExclusionPath
       - *checkout
       - *bun
-      - *merge
       - *go
       - name: Install cargo-nextest 0.9.151, the version of the Linux gates, with its checksum
         shell: pwsh
@@ -207,8 +197,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  windows-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *bun
+      - name: Install the Windows GNU target and its C compiler
+        run: |
+          set -eu
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends mingw-w64
+          rustup target add x86_64-pc-windows-gnu
+      - name: Run Clippy for Windows
+        run: bun quality/bin/gates.ts --windows-lint
+
   windows-trial:
-    needs: [windows, windows-gates]
+    needs: [windows, windows-gates, windows-lint]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
