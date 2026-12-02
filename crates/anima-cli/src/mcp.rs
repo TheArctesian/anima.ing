@@ -4,6 +4,7 @@ pub mod approval;
 pub mod arguments;
 pub mod catalogue;
 pub mod definition;
+pub mod doctor;
 pub mod install;
 pub mod outcome;
 pub mod permission_change;
@@ -39,6 +40,8 @@ pub struct McpArgs {
 
 #[derive(Debug, clap::Subcommand)]
 enum McpCommand {
+    /// Check MCP startup and tool discovery with the stored sign-in and a reduced environment.
+    Doctor,
     /// Show or save each tool's state: allow, ask or off.
     #[command(subcommand)]
     Permissions(PermissionsCommand),
@@ -77,6 +80,7 @@ impl McpArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self.command {
             None => start(self.start, invocation).await,
+            Some(McpCommand::Doctor) => doctor::run(invocation).await,
             Some(McpCommand::Permissions(command)) => command.run(invocation),
             Some(McpCommand::Agents(command)) => command.run(invocation),
             Some(McpCommand::Shortening(command)) => command.run(invocation),

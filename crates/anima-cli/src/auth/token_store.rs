@@ -79,7 +79,10 @@ impl TokenStore {
                 Err(keyring::Error::NoEntry) => {
                     fallback.as_ref().map_or(Ok(None), |file| file.read(origin))
                 }
-                Err(error) => fall_back(&error, fallback.as_ref())?.read(origin),
+                Err(error) => fall_back(&error, fallback.as_ref())?
+                    .read(origin)?
+                    .map(Some)
+                    .ok_or(StoreError::KeyStore(words(&error))),
             },
         }
     }
