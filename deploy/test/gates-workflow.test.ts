@@ -33,8 +33,8 @@ interface Workflow {
 const workflow = Bun.YAML.parse(RAW) as Workflow;
 const jobs = Object.entries(workflow.jobs).map(([name, job]) => [name, { ...job, steps: job.steps ?? [] }] as const);
 const steps = jobs.flatMap(([, job]) => job.steps);
-// windows and macos run tests outside the list: the Windows gates and deploy/bin/macos-tests.
-const gateJobs = jobs.filter(([name]) => !["passed", "base", "windows", "macos"].includes(name));
+// The Mac job runs deploy/bin/macos-tests in addition to the shared list.
+const gateJobs = jobs.filter(([name]) => !["passed", "base", "macos"].includes(name));
 
 /** Mirrors the gate selection of `quality/bin/gates.ts`. */
 function gatesThatRun(): string[] {
@@ -77,10 +77,10 @@ describe("the gates workflow (gates.yml)", () => {
   test("PRO-044 no pull request starts it, and no job runs on a self-hosted runner", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call", "workflow_dispatch"]);
     // A branch image/* only starts the hub image (hub-image.yml) at a commit that passed already.
-    expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "train/**", "image/**"] });
+    expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "train/**", "image/**", "platform/windows-desktop"] });
     for (const [name, job] of jobs) {
-      if (name === "windows") expect(job.uses).toBe("./.github/workflows/windows-trial.yml");
-      else expect(job["runs-on"], name).toBe(name === "macos" ? "macos-15" : "ubuntu-24.04");
+      expect(job.uses, name).toBeUndefined();
+      expect(job["runs-on"], name).toBe(name === "macos" ? "macos-15" : "ubuntu-24.04");
     }
   });
 
@@ -109,12 +109,6 @@ describe("the gates workflow (gates.yml)", () => {
     }
   });
 
-  test("the job `passed` waits for each job and fails when one did not pass", () => {
-    const passed = workflow.jobs["passed"];
-    expect(passed?.needs?.sort()).toEqual(["base", "macos", "windows", ...gateJobs.map(([name]) => name)].sort());
-    expect(passed?.if).toBe("always()");
-  });
-
   test("the jobs of the gates read the Rust cache and never write it: only the workflow rust-cache does", () => {
     for (const step of steps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) {
       expect(step.with?.["save-if"]).toBe(false);
@@ -136,8 +130,7 @@ describe("the gates workflow: each crate alone", () => {
 describe("the gates workflow: the tests that only a Mac runs", () => {
   const job = workflow.jobs["macos"];
 
-  test("it runs deploy/bin/macos-tests for the same runs as the job windows, never in a call, after the merge step", () => {
-    expect(job?.if).toBe(workflow.jobs["windows"]?.if);
+  test("it runs deploy/bin/macos-tests on the common native gate after the merge step", () => {
     // A called run (release.yml, android-release.yml) passes `ref` and has the event of its caller.
     expect(job?.if?.startsWith("${{ !inputs.ref && ")).toBe(true);
     expect(job?.needs).toEqual("base" as unknown as string[]);
@@ -150,29 +143,27 @@ describe("the gates workflow: the tests that only a Mac runs", () => {
   });
 });
 
-describe("the gates workflow: Clippy for Windows on Linux", () => {
-  const job = workflow.jobs["windows-lint"];
+test("the job `passed` waits for each job and fails when one did not pass", () => {
+  const passed = workflow.jobs["passed"];
+  expect(passed?.needs?.sort()).toEqual(["base", "macos", ...gateJobs.map(([name]) => name)].sort());
+  expect(passed?.if).toBe("always()");
+  expect(steps.some((step) => step.run?.includes("--windows-lint"))).toBe(false);
+});
 
-  test("it runs when the changes need Rust, after the merge with dev, with the GNU target and mingw-w64", () => {
-    expect(job?.if).toBe("needs.base.outputs.rust == 'true'");
-    const runs = job?.steps.map((step) => step.run ?? "") ?? [];
-    const merged = runs.findIndex((run) => run.includes("gates-merge.sh"));
-    const target = runs.findIndex((run) => run.includes("rustup target add x86_64-pc-windows-gnu") && run.includes("mingw-w64"));
-    const lint = runs.findIndex((run) => run.includes("bun quality/bin/gates.ts --windows-lint"));
-    expect(merged).toBeGreaterThan(-1);
-    expect(target).toBeGreaterThan(merged);
-    expect(lint).toBeGreaterThan(target);
-  });
-
-  test("the job passed takes its skip only when the changes need no Rust", () => {
-    const script = workflow.jobs["passed"]?.steps[0]?.run ?? "exit 9";
-    const run = (rust: string, result: string) =>
-      Bun.spawnSync(["sh", "-c", script], { env: { ...process.env, RUST_NEEDED: rust, RESULTS: JSON.stringify({ "windows-lint": { result } }) }, stdout: "pipe", stderr: "pipe" }).exitCode;
-    expect(run("false", "skipped")).toBe(0);
-    expect(run("true", "skipped")).not.toBe(0);
-    expect(run("true", "failure")).not.toBe(0);
-    expect(run("true", "success")).toBe(0);
-  });
+test.skipIf(process.platform === "win32")("the train rejects failed native checks and accepts only the allowed skips", () => {
+  const script = workflow.jobs["passed"]?.steps[0]?.run ?? "exit 9";
+  const gate = (rust: string, results: object): number =>
+    Bun.spawnSync(["sh", "-c", script], {
+      env: { ...process.env, RUST_NEEDED: rust, RESULTS: JSON.stringify(results) },
+      stdout: "pipe", stderr: "pipe",
+    }).exitCode;
+  expect(gate("true", { macos: { result: "success" }, "rust-test": { result: "success" } })).toBe(0);
+  expect(gate("false", { macos: { result: "skipped" }, "rust-test": { result: "skipped" }, "rust-lint": { result: "skipped" } })).toBe(0);
+  for (const result of ["failure", "cancelled"]) {
+    expect(gate("true", { macos: { result }, "rust-test": { result: "success" } })).not.toBe(0);
+  }
+  expect(gate("true", { "rust-test": { result: "skipped" } })).not.toBe(0);
+  expect(gate("false", { bun: { result: "skipped" } })).not.toBe(0);
 });
 
 describe("the gates workflow: a branch that changed only tests", () => {
@@ -188,12 +179,35 @@ describe("the gates workflow: a branch that changed only tests", () => {
 });
 
 describe("the gates workflow: a push to dev", () => {
-  const base = workflow.jobs["base"]?.steps.find((step) => step.run?.includes("--dev-push")) ?? {};
+  const script = workflow.jobs["base"]?.steps.find((step) => step.id === "jobs")?.run ?? "exit 9";
+  const FALLBACK = "rust=true\ngo=true\ndocuments_only=false\n";
+
+  /** Runs the step under bash, as GitHub does, with a stub `bun` that logs its arguments and FAST_BASE. */
+  function choose(env: { EVENT: string; REF_NAME: string; CALLED_REF: string; DEV_SHA: string }, bunExit = 0) {
+    const dir = mkdtempSync(join(tmpdir(), "gates-jobs-"));
+    try {
+      const log = join(dir, "bun.log");
+      const output = join(dir, "output");
+      writeFileSync(output, "");
+      writeFileSync(join(dir, "bun"), `#!/bin/sh\nprintf '%s|%s\\n' "$FAST_BASE" "$*" >> '${log}'\necho chosen=yes\nexit ${bunExit}\n`, { mode: 0o755 });
+      const result = Bun.spawnSync(["bash", "-c", script], {
+        env: { ...process.env, ...env, PATH: `${dir}:${process.env["PATH"] ?? ""}`, BEFORE: "b4f0re", GITHUB_OUTPUT: output, FAST_BASE: "" },
+        stderr: "pipe",
+      });
+      return { exit: result.exitCode, bun: existsSync(log) ? readFileSync(log, "utf8") : "", output: readFileSync(output, "utf8") };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 
   test("only a push to dev itself, not a branch, a train or a call, chooses its jobs by the trees that passed", () => {
-    expect(base.run).toContain('elif [ "$EVENT" = "push" ] && [ "$REF_NAME" = "dev" ] && [ -z "$CALLED_REF" ]; then');
-    expect(base.run).toContain('bun quality/bin/gates.ts --dev-push "$BEFORE"');
-    expect(base.run).toContain("pipefail");
+    const none = { CALLED_REF: "", DEV_SHA: "" };
+    expect(choose({ EVENT: "push", REF_NAME: "dev", ...none })).toEqual({ exit: 0, bun: "|quality/bin/gates.ts --dev-push b4f0re\n", output: "chosen=yes\n" });
+    expect(choose({ EVENT: "push", REF_NAME: "feature", ...none })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "workflow_dispatch", REF_NAME: "dev", ...none })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "push", REF_NAME: "dev", CALLED_REF: "refs/heads/x", DEV_SHA: "" })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "push", REF_NAME: "feature", CALLED_REF: "", DEV_SHA: "abc" })).toEqual({ exit: 0, bun: "abc|quality/bin/gates.ts --jobs\n", output: "chosen=yes\n" });
+    expect(choose({ EVENT: "push", REF_NAME: "dev", ...none }, 1).exit).not.toBe(0);
   });
 
   test("a push to dev waits for the run of dev before it; each other branch stops its older run", () => {
@@ -203,8 +217,8 @@ describe("the gates workflow: a push to dev", () => {
     expect(concurrency["cancel-in-progress"]).toBe("${{ (inputs.ref || github.ref) != 'refs/heads/dev' && (inputs.ref || github.ref) != 'dev' }}");
   });
 
-  test("windows does not run when only the quality gates are needed", () => {
-    expect(workflow.jobs["windows"]?.if).toContain("needs.base.outputs.documents_only != 'true'");
+  test("the Mac job does not run when only the quality gates are needed", () => {
+    expect(workflow.jobs["macos"]?.if).toContain("needs.base.outputs.documents_only != 'true'");
   });
 });
 

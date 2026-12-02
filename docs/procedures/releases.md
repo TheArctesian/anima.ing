@@ -6,10 +6,10 @@ This table is the only record of what is released (PLN-016). A different documen
 
 | Target | Feed | Newest version | State | Evidence |
 | --- | --- | --- | --- | --- |
-| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.2.1 (2026-11-17, commit `b361eb5f`). 0.2.0 was the first release (2026-11-17, commit `43291afc`) | Published, signed with the Developer ID and notarized | [s12-packaging-tasks.md](../plans/one-click/s12-packaging-tasks.md) Section 6.4. Both feeds answered 200 with 0.2.1 on 2026-11-17 (`curl`) |
-| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | None | Not published | The feed answered 404 on 2026-11-17 (`curl`) |
+| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first release from the workflow. 0.2.1 (2026-11-17, commit `b361eb5f`) was the last release from Builds. | Published, signed with Developer ID and notarized | Both public feeds gave 0.8.24. The updater signature verified. Stapler and Gatekeeper accepted the downloaded DMG. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
+| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first public Linux release. | Published | The public feed gave 0.8.24. The updater signature verified. The published AppImage opened the Anima window in a clean Xvfb session on Framework. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
 
-The update of an installed application from the feed (OD-16 to OD-18 of the design specification): [hosted-mode.md](../proposals/hosted-mode.md), Section 3, says that the operator saw the update work on a second Mac with 0.2.0 on 2026-11-16. No entry of [need-human-testing.md](../need-human-testing.md) holds that result yet: its row REL-1 ("A real release") is open, and the operator sets it. Linux has no release, so nothing is verified there.
+The bundled macOS command in 0.8.24 reported its version and started an MCP session with a test hub on loopback. The Linux AppImage carried the command at the same version. The update that the operator saw on a second Mac with 0.2.0 is in Section 3 of [hosted-mode.md](../proposals/hosted-mode.md). HT-036, REL-1 and HT-153 remain open for the installed update and sign-in checks. [Human checks](../need-human-testing.md)
 
 The releases 0.2.0 and 0.2.1 carry the program under its old name, `anima-agent`, and without its version report: the commits of R-122 and R-126 are not in them.
 
@@ -99,26 +99,28 @@ The workflow is on `main`. HT-036 of [need-human-testing.md](../need-human-testi
 
 **The switch.** While the repository variable `ANIMA_PUBLIC_RELEASES` is not `on`, a push to `main` builds nothing and publishes nothing; the summary of the run says what it would release. The variable does not exist today, so public releases are off. "To switch public releases on" below has the steps.
 
-### Windows builds and releases (WIN2)
+### Windows builds and releases (WIN2, WIN3)
 
-The `gates` workflow calls `.github/workflows/windows-trial.yml` for `dev` and each merge
-train, and refuses a train whose native checks fail. This also builds artifacts when the
-merge train advances dev with GitHub's workflow token (which does not trigger push workflows).
-The Actions gates run produces
-`windows-trial` (the per-user NSIS installer, SHA256SUMS and source commit) and
-`windows-trial-cli` (the standalone command). Download and extract the artifact, then run
+`.github/workflows/windows-trial.yml` runs on pushes to `platform/windows-desktop`. The branch is
+outside the common merge train. Advance it from a qualified shared revision by fast-forward when
+possible. If it has Windows work in progress, merge the shared revision there and let Windows CI
+test the result. Submit any fixes for the shared code on work branches through the common train.
+
+The workflow tests the revision of its event and produces `windows-trial` (the per-user NSIS
+installer, SHA256SUMS and source commit) and `windows-trial-cli` (the standalone command) after
+cross-lint, native gates and installation checks pass. Download and extract the artifact, then run
 `Anima_0.0.1_x64-setup.exe`. These trials are unsigned and have automatic updates disabled.
-Run the existing `gates` workflow manually on `dev` to make a new trial. After the new
-workflow is on the default branch, it can also be run directly by hand. Artifacts last 14 days.
+Run `gh workflow run windows-trial.yml --ref platform/windows-desktop` to build a trial by hand.
+Artifacts last 14 days.
 
 The Windows job builds on `windows-2025` with MSVC, runs all native gates, checks compiler
 discovery, installs the package silently and compares all seven installed sidecars with
 the packaged files. It also checks the installed CLI version and PostgreSQL payload.
 `windows-gates` keeps the native gate log even when a trial fails.
 
-The public `release` workflow builds the same package at the version of `main`. Its
-Windows job requires Authenticode signing; the installer and sidecars must have a valid,
-timestamped publisher signature. The isolated `sign` job then adds the Tauri updater
+A public Windows release calls this workflow for the exact release commit and builds the
+package at the version of `main`. The installer and sidecars require a valid, timestamped
+Authenticode signature. The isolated `sign` job then adds the Tauri updater
 signature after all platform jobs pass. The publish job checks hashes and signatures
 before it writes the versioned files, then writes `windows-x86_64/latest.json` last.
 
@@ -132,9 +134,9 @@ the switch is `on`, Windows takes part in the release decision, including recove
 missing feed: while no Windows feed exists, the next push to `main` is a release of each platform.
 The site (repository `anima-site`, `src/lib/release/release.ts`) lists only macOS and Linux,
 and on 2026-11-22 no Windows feed was ever published, so no Windows client reads a feed that a
-release leaves out. The trials of Windows that `gates` runs for `dev` and each train do not
-read this switch. If the switch is set to `on` and later removed again, the Windows feed stays
-at its last version and its clients get no update until the switch is `on` again. To build Windows again, the operator first puts
+release leaves out. The unsigned trials on `platform/windows-desktop` run independently of this switch.
+If the switch is set to `on` and later removed again, the Windows feed stays at its last version and its
+clients get no update until the switch is `on` again. Before publishing for Windows, the operator puts
 the two secrets below in `release-windows`, then sets
 `gh variable set ANIMA_PUBLIC_WINDOWS --body on --repo TheArctesian/anima.ing`.
 

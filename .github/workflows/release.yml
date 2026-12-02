@@ -353,12 +353,22 @@ jobs:
         if: always()
         run: sccache --show-stats || true
 
+  # A Windows release qualifies this revision on the separate Windows workflow (WIN3).
+  gates-windows:
+    needs: commit
+    if: needs.commit.outputs.release_windows == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-trial.yml
+    with:
+      ref: ${{ needs.commit.outputs.sha }}
+
   # One name for the jobs that wait for the gates. It passes when the Mac tests passed and
   # the Linux gates passed in this run, or were not run because the same content passed them
   # on `dev`. Each job after it names the result of each job that it waits for: GitHub skips
   # a job when a job before it in the chain was skipped, and the Linux gates can be skipped.
   gates:
-    needs: [commit, gates-linux, gates-macos]
+    needs: [commit, gates-linux, gates-macos, gates-windows]
     if: always() && (needs.commit.outputs.release == 'true' || (needs.commit.outputs.release_ios == 'true' && vars.ANIMA_PUBLIC_TESTFLIGHT == 'on'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -369,10 +379,16 @@ jobs:
           GATED: ${{ needs.commit.outputs.gated }}
           LINUX: ${{ needs.gates-linux.result }}
           MACOS: ${{ needs.gates-macos.result }}
+          RELEASE_WINDOWS: ${{ needs.commit.outputs.release_windows }}
+          WINDOWS_GATES: ${{ needs.gates-windows.result }}
         run: |
           set -eu
           echo "the Linux gates: $LINUX; passed on dev for this content: ${GATED:-false}; the Mac tests: $MACOS"
           [ "$MACOS" = success ] || { echo "::error::The tests that only a Mac runs did not pass."; exit 1; }
+          if [ "$RELEASE_WINDOWS" = true ] && [ "$WINDOWS_GATES" != success ]; then
+            echo "::error::The Windows tests did not pass."
+            exit 1
+          fi
           case "$LINUX:$GATED" in
             success:*) ;;
             skipped:true) ;;
@@ -1054,6 +1070,59 @@ jobs:
   # below `<target>/<version>/`. No code of this repository: the `aws` program of the machine. A
   # file that the bucket already holds is kept when it has the same bytes and refused when it
   # has not.
+
+  hub-image:
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.publish.result == 'success' }}
+    needs: [commit, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/hub-image.yml
+    with:
+      release_version: ${{ needs.commit.outputs.version }}
+
+
+  hosted-hub:
+    name: Hosted canary handoff
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hub-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-dispatch
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Dispatch the hosted canary or print its manual command
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
+  hosted-hub-rollout:
+    name: Hosted fleet handoff
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hosted-hub]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Dispatch the hosted fleet or print its manual command
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub rollout "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
   daemon-publish:
     needs: [commit, daemon, sign, publish]
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.daemon.result == 'success' && needs.sign.result == 'success' && needs.publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}

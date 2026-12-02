@@ -14,6 +14,7 @@ mod placement;
 mod refusals;
 mod source;
 mod surface;
+mod validation;
 
 use anima_hub::{
     clock::Clock as _,

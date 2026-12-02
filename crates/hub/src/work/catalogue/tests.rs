@@ -24,27 +24,13 @@ fn ids(found: &[super::Listed]) -> Vec<&str> {
 #[test]
 fn h38_the_hub_lists_each_shipped_recipe_that_passes_the_static_test() {
     // Pi-hole is refused by the static test (port 53, OD-HOST-45).
-    assert_eq!(
-        ids(entries()),
-        [
-            "calibre-web",
-            "code-server",
-            "dawarich",
-            "duplicati",
-            "freshrss",
-            "gitea",
-            "heimdall",
-            "jellyfin",
-            "nextcloud",
-            "owntracks-recorder",
-            "postgresql",
-            "qbittorrent",
-            "radarr",
-            "sonarr",
-            "uptime-kuma",
-            "vaultwarden"
-        ]
-    );
+    let mut expected: Vec<String> = catalogue::shipped()
+        .into_iter()
+        .map(|recipe| recipe.folder)
+        .filter(|folder| folder != "pihole")
+        .collect();
+    expected.sort();
+    assert_eq!(ids(entries()), expected);
     assert!(entry("pihole").is_none());
     let postgresql = entry("postgresql").expect("listed");
     assert_eq!(
@@ -57,11 +43,18 @@ fn h38_the_hub_lists_each_shipped_recipe_that_passes_the_static_test() {
 #[test]
 fn h38_a_recipe_with_a_finding_is_not_listed() {
     let mut recipes = catalogue::shipped();
+    // A recipe that parses and has a compose file, so only the static test can refuse it: the
+    // compose file of Pi-hole publishes port 53.
+    let port_53 = recipes
+        .iter()
+        .find(|recipe| recipe.folder == "pihole")
+        .and_then(|recipe| recipe.compose.clone())
+        .expect("shipped");
     let broken = recipes
         .iter_mut()
         .find(|recipe| recipe.folder == "gitea")
         .expect("shipped");
-    broken.compose = None;
+    broken.compose = Some(port_53);
     recipes.push(Recipe {
         folder: "unreadable".to_owned(),
         entry: Some("{".to_owned()),

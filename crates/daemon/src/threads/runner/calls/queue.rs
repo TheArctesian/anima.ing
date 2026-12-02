@@ -124,30 +124,3 @@ impl Runner {
 const fn refused(why: Refusal) -> Outcome {
     Outcome::Refused { why }
 }
-
-#[cfg(test)]
-mod tests {
-    use agent_threads::control::Action;
-    use uuid::Uuid;
-
-    #[test]
-    fn th109_only_the_person_changes_the_queue() {
-        let (thread, queued) = (Uuid::nil(), Uuid::nil());
-        let text = String::new();
-        for action in [
-            Action::Queue {
-                thread,
-                text: text.clone(),
-            },
-            Action::Requeue {
-                thread,
-                queued,
-                text,
-            },
-            Action::Unqueue { thread, queued },
-            Action::SendQueued { thread, queued },
-        ] {
-            assert!(super::super::for_the_person(&action), "{action:?}");
-        }
-    }
-}

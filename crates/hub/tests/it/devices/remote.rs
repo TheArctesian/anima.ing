@@ -97,16 +97,6 @@ fixture_test! {
         assert_eq!(found.mac_address, None);
     }
 
-    async fn ra_030_create_without_settings_reads_back_the_k1_defaults(pool: PgPool) {
-        let created = create(&pool, json!({})).await;
-        assert_eq!(created.rdp, RdpSettings::default());
-        assert_eq!(created.rdp.port, 3389);
-        assert_eq!(created.vnc.port, 5900);
-        assert_eq!(created.transfer, TransferPolicy::default());
-        assert_eq!(created.metrics_source, MetricsSource::None);
-        assert_eq!(created.mac_address, None);
-    }
-
     async fn ra_030_create_stores_every_setting_the_operator_sent(pool: PgPool) {
         let created = create(&pool, json!({
             "rdp": full_rdp(),

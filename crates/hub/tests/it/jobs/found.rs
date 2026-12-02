@@ -12,20 +12,20 @@ use crate::daemon::harness::PVE_01;
 
 const FOUND: &str = "{ foundModels { found tool name format fileCount sizeBytes usable
     place { kind id name } } }";
-const FIND: &str = "mutation($deviceId: ID!) { findModels(deviceId: $deviceId) }";
+pub(super) const FIND: &str = "mutation($deviceId: ID!) { findModels(deviceId: $deviceId) }";
 const USE: &str = "mutation($deviceId: ID!, $found: String!) {
     useFoundModel(deviceId: $deviceId, found: $found) { id address origin state } }";
 const REMOVE: &str = "mutation($id: ID!) { removeModelCopy(id: $id) { id state } }";
 
-fn key(letter: char) -> String {
+pub(super) fn key(letter: char) -> String {
     letter.to_string().repeat(64)
 }
 
-fn cleanup() -> Value {
+pub(super) fn cleanup() -> Value {
     json!({ "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" })
 }
 
-fn adopted(copy: &Value) -> Value {
+pub(super) fn adopted(copy: &Value) -> Value {
     json!({ "result": { "outcome": "succeeded", "cause": null, "seconds": 2, "cleanup": cleanup(),
         "model": { "copy": copy, "copyState": "downloaded", "bytes": 100, "files": 1, "origin": "found",
             "fileHashes": [{ "sizeBytes": 100, "sha256": key('d') }] } } })
@@ -33,7 +33,7 @@ fn adopted(copy: &Value) -> Value {
 
 /// The result of a `model_report` that lists a GGUF model of Ollama, a safetensors model of
 /// Hugging Face, and an entry with a key that is not 64 hexadecimal characters.
-fn state() -> Value {
+pub(super) fn state() -> Value {
     let entry = |found: &str, tool: &str, name: &str, format: &str, usable: bool| {
         json!({ "found": found, "tool": tool, "name": name, "format": format,
             "files": 1, "bytes": 100, "usable": usable })
@@ -53,13 +53,13 @@ fn state() -> Value {
         "model": { "at": "2026-11-23T10:00:00Z", "settings": {}, "found": found } } })
 }
 
-async fn use_found(work: &Work, found: &str) -> Value {
+pub(super) async fn use_found(work: &Work, found: &str) -> Value {
     let variables = json!({ "deviceId": PVE_01, "found": found });
     work.daemons.operate(USE, variables).await
 }
 
 /// Claims the next item, checks its type, and reports it done with `last`.
-async fn finish(work: &Work, token: &str, work_type: &str, last: &Value) -> Value {
+pub(super) async fn finish(work: &Work, token: &str, work_type: &str, last: &Value) -> Value {
     let (status, item) = work.claim(token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::OK, "{item}");
     assert_eq!(item["type"], work_type);
@@ -196,4 +196,71 @@ async fn pull_009_the_removal_of_a_found_copy_deletes_its_record_on_its_machine(
     );
     let again = use_found(&work, &key('a')).await;
     assert_eq!(again["data"]["useFoundModel"]["state"], "QUEUED", "{again}");
+}
+
+/// L1-16 (K11 Section 11.1): `keepModelCopy` sends a `model_keep` to the machine of the copy, and `modelCopies` shows
+/// the load of a copy from the last model report of its machine; a load of a copy of a different machine, or in a
+/// state that the contract does not name, is left out.
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn fit_023_a_pin_goes_to_the_machine_of_the_copy_and_its_load_comes_from_the_report(
+    pool: sqlx::PgPool,
+) {
+    const KEEP: &str =
+        "mutation($id: ID!, $keep: ModelKeepInput!) { keepModelCopy(id: $id, keep: $keep) }";
+    const LOADS: &str =
+        "{ modelCopies { id load { state pinned idleSeconds reservedBytes usedSecondsAgo } } }";
+    let work = Work::new(&pool).await;
+    let token = work.daemons.token_for(PVE_01).await;
+    work.claim(&token, &model_claim(&json!([]))).await;
+    super::model::hardware(&work).await;
+    work.daemons
+        .operate(FIND, json!({ "deviceId": PVE_01 }))
+        .await;
+    finish(&work, &token, "model_report", &state()).await;
+    let used = use_found(&work, &key('a')).await;
+    let copy = used["data"]["useFoundModel"]["id"].clone();
+
+    let keep = |pinned: bool, idle: u32| json!({ "id": copy, "keep": { "pinned": pinned, "idleSeconds": idle } });
+    let early = work.daemons.operate(KEEP, keep(true, 600)).await;
+    assert_eq!(
+        early["errors"][0]["extensions"]["code"], "VALIDATION",
+        "not on the machine yet: {early}"
+    );
+    finish(&work, &token, "copy_adopt", &adopted(&copy)).await;
+    let short = work.daemons.operate(KEEP, keep(true, 30)).await;
+    assert_eq!(
+        short["errors"][0]["extensions"]["code"], "VALIDATION",
+        "{short}"
+    );
+
+    let asked = work.daemons.operate(KEEP, keep(true, 600)).await;
+    assert!(asked["data"]["keepModelCopy"].is_string(), "{asked}");
+    let done = json!({ "result": { "outcome": "succeeded", "cause": null, "seconds": 0, "cleanup": cleanup() } });
+    let item = finish(&work, &token, "model_keep", &done).await;
+    assert_eq!(
+        item["parameters"],
+        json!({ "copy": copy, "keep": { "idleSeconds": 600, "pinned": true } })
+    );
+
+    let entry = |copy: &Value, state: &str| {
+        json!({ "copy": copy, "state": state, "reservedBytes": 4096, "idleSeconds": 600, "pinned": true,
+            "usedSecondsAgo": 120 })
+    };
+    let mut loaded = state();
+    loaded["result"]["model"]["servers"] = json!([{ "server": "0192f6aa-0000-7000-8000-000000000001",
+        "runtime": "llama_server", "state": "ready",
+        "models": [entry(&copy, "ready"), entry(&json!("0192f6aa-0000-7000-8000-0000000000ff"), "flying")] }]);
+    work.daemons
+        .operate(FIND, json!({ "deviceId": PVE_01 }))
+        .await;
+    finish(&work, &token, "model_report", &loaded).await;
+    let listed = work.daemons.operate(LOADS, json!({})).await;
+    assert_eq!(
+        listed["data"]["modelCopies"][0]["load"],
+        json!({ "state": "READY", "pinned": true, "idleSeconds": 600, "reservedBytes": 4096.0, "usedSecondsAgo": 120.0 }),
+        "{listed}"
+    );
 }

@@ -27,7 +27,7 @@ const NO_FEED = /valid release JSON|was not found in the response|fallback platf
 const SIGNATURE = /signature|signed for/i;
 
 /** Only the sort is kept, never the plugin's error text (LOG-007). */
-export function failureOf(error: unknown): UpdateFailure {
+function failureOf(error: unknown): UpdateFailure {
   const text = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
   if (SIGNATURE.test(text)) return 'signature';
   if (NO_FEED.test(text)) return 'no-feed';

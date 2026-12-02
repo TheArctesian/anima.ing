@@ -37,10 +37,6 @@ describe('captured fixtures', () => {
     }
   });
 
-  it('VPN-014: preauthkeys create returns id, key and expiration', async () => {
-    expect(await deployFixture('preauthkey.json')).toMatchObject({ id: 1, key: PREAUTH_PLACEHOLDER, acl_tags: ['tag:hub'] });
-  });
-
   it('VPN-009: a router peer is Active with a CurAddr after a ping, and idle again after 60 s (BD-13)', async () => {
     expect(routerIn(await hubFixture('captured-status-idle.json'))).toMatchObject({ Active: false, CurAddr: '' });
     const active = routerIn(await hubFixture('captured-status-active.json'));

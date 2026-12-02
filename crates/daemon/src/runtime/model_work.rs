@@ -21,6 +21,7 @@ use crate::config::origin::Origin;
 use crate::hub::HubClient;
 use crate::model::cycle::{self, Node};
 use crate::model::install::{self, DEFAULT_RESERVE};
+use crate::model::load;
 use crate::model::machine_files::{self, MachineFileError};
 use crate::model::server::PORTS;
 use crate::model::supervise::{Servers, Shared};
@@ -94,11 +95,13 @@ pub fn node(
         WorkOs::Linux => Installation::LinuxUser,
     };
     let user_home = env("HOME").map(PathBuf::from);
+    let folders = folders::layout(installation, &env).ok_or(NodeError::NoFolders)?;
     Ok(Node {
         device,
         os,
         architecture,
-        folders: folders::layout(installation, &env).ok_or(NodeError::NoFolders)?,
+        loads: Arc::new(load::Shared::open(folders.clone())),
+        folders,
         sources: machine_files::sources(home.dir())?,
         settings: machine_files::settings(home.dir())?,
         servers: Shared::default(),
@@ -206,6 +209,11 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
         node.started,
         halted.clone(),
     ));
+    let loads = tokio::spawn(keep_loads(
+        Arc::clone(&node.servers),
+        Arc::clone(&node.loads),
+        halted.clone(),
+    ));
     let mut ticks = interval(CLAIM_ON);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let mut rhythm = Rhythm::default();
@@ -221,6 +229,10 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
         }
         rhythm.claimed(on, now);
         node.switch_on = on;
+        // TODO(L1-5): and the device policy permits model work now.
+        node.loads
+            .permitted
+            .store(on, std::sync::atomic::Ordering::SeqCst);
         // A halt drops an item that runs: the end of a pull or a start ends its process.
         tokio::select! {
             _ = halted.changed() => break,
@@ -228,6 +240,7 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
         }
     }
     let _ = check.await;
+    let _ = loads.await;
     node.servers.lock().await.stop_all().await;
 }
 
@@ -269,6 +282,22 @@ async fn check(
         servers
             .cycle(now, |id| folders.server(id).join(cycle::TEMPORARY))
             .await;
+    }
+}
+
+/// The 15-second work of the loads (K11 Section 11.1), in its own task: a return can take up to two minutes, and
+/// the check of the servers must not wait for it (Section 6).
+async fn keep_loads(servers: Shared, loads: Arc<load::Shared>, mut halted: watch::Receiver<bool>) {
+    let mut ticks = interval(SERVERS_EVERY);
+    ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    loop {
+        tokio::select! {
+            _ = halted.changed() => return,
+            () = async {
+                ticks.tick().await;
+                loads.tick(&servers).await;
+            } => {}
+        }
     }
 }
 

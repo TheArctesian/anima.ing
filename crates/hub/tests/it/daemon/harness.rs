@@ -65,11 +65,20 @@ pub fn app(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
     )
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,
+    ))
+    .layer(axum::Extension(
+        anima_hub::fleet::compute::copies::runtimes::note as anima_hub::work::jobs::ReportNote,
     ));
     let edge = access::Edge::new(pool.clone(), bus, clock.clone());
     router(schema, pool.clone(), clock)
         .merge(logged(daemon))
         .layer(access::permitted_networks_layer(edge))
+}
+
+fn served(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
+    let bus = Bus::new(64);
+    let edge = access::Edge::new(pool.clone(), bus.clone(), clock.clone());
+    anima_hub::all_routes(dependencies(pool, clock, bus), edge)
 }
 
 /// The hub at `start()` with the fixture operator signed in.
@@ -88,6 +97,19 @@ impl Daemons {
     /// The hub with its clock at `now`. A push stores samples, whose partitions the database
     /// makes only near its own clock, so a push test starts at [`pushing_now`].
     pub async fn at(pool: &PgPool, now: DateTime<Utc>) -> Self {
+        Self::routed(pool, now, app).await
+    }
+
+    /// The whole hub as `main.rs` serves it ([`anima_hub::all_routes`]), with its clock at `now`.
+    pub async fn served(pool: &PgPool, now: DateTime<Utc>) -> Self {
+        Self::routed(pool, now, served).await
+    }
+
+    async fn routed(
+        pool: &PgPool,
+        now: DateTime<Utc>,
+        routes: fn(&PgPool, Arc<dyn Clock>) -> Router,
+    ) -> Self {
         set_operator(pool).await;
         let networks: Vec<IpNet> = vec![
             "100.64.0.0/10".parse().unwrap(),
@@ -96,7 +118,7 @@ impl Daemons {
         access::permit_networks(pool, &networks).await.unwrap();
         let clock = Arc::new(SetClock(Mutex::new(now)));
         let mut daemons = Self {
-            router: app(pool, clock.clone()),
+            router: routes(pool, clock.clone()),
             clock,
             operator: String::new(),
         };

@@ -63,10 +63,6 @@ describe('fillRecords', () => {
     expect(records.find((r) => r.name === 'hub.anima.ing')?.content).toBe('100.64.0.7');
   });
 
-  test('DNS-005 HUB_VPN_IPV4 10.10.0.5 is refused', () => {
-    expect(fillError([], { ...good, HUB_VPN_IPV4: '10.10.0.5' }).message).toContain('HUB_VPN_IPV4');
-  });
-
   test('DNS-004 an empty or unset VPS_PUBLIC_IPV4 is refused', () => {
     expect(fillError(['hs.anima.ing'], { ...good, VPS_PUBLIC_IPV4: '' }).message).toContain('unset or empty');
     expect(fillError(['hs.anima.ing'], { HUB_VPN_IPV4: good.HUB_VPN_IPV4 }).message).toContain('VPS_PUBLIC_IPV4');

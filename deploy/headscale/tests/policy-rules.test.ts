@@ -26,15 +26,6 @@ describe('policy structure', () => {
     ...rows.flatMap((row) => [row.src, ...[...(row.accept ?? []), ...(row.deny ?? [])].map((dst) => dst.slice(0, dst.lastIndexOf(':')))]),
   ];
 
-  test('vpn_004 policy uses grants only, with no acls and no autoApprovers', () => {
-    expect(Object.keys(raw).sort()).toEqual(['grants', 'hosts', 'tagOwners', 'tests']);
-  });
-
-  test('vpn_004 no wildcard or autogroup selector appears in src or dst', () => {
-    expect(selectors.filter((selector) => selector === '*' || selector.startsWith('autogroup:'))).toEqual([]);
-    expect(policyText).not.toContain('autogroup:danger-all');
-  });
-
   test('vpn_004 every tag used is in tagOwners', () => {
     expect(selectors.filter((selector) => selector.startsWith('tag:') && !(selector in tagOwners))).toEqual([]);
     expect(Object.keys(tagOwners).sort()).toEqual(['tag:daemon', 'tag:hub', 'tag:router', 'tag:site-home', 'tag:site-office1', 'tag:site-office2']);

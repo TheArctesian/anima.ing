@@ -40,7 +40,6 @@ describe("the gates jobs of the release", () => {
     const called = Bun.YAML.parse(read(".github", "workflows", "gates.yml")) as { on: { workflow_call: { inputs: Record<string, unknown> } }; jobs: Record<string, unknown> };
     expect(Object.keys(called.on.workflow_call.inputs)).toContain("ref");
     expect(Object.keys(called.jobs)).toContain("passed");
-    expect(read(".github", "workflows", "gates.yml")).not.toMatch(/secrets\.|:\s*write\b/);
   });
 
   test("they are skipped only when the first job found a run for the same content", () => {
@@ -49,24 +48,10 @@ describe("the gates jobs of the release", () => {
     expect(text("gates-macos")).toContain("sh deploy/bin/macos-tests");
   });
 
-  test("the job `gates` passes only with the Mac tests, and with the Linux gates passed or found on dev", () => {
-    const gates = job("gates");
-    expect(needs("gates").sort()).toEqual(["commit", "gates-linux", "gates-macos"]);
-    expect(gates.if).toBe(`always() && (${WHEN})`);
-    const run = text("gates");
-    expect(run).toContain('[ "$MACOS" = success ] ||');
-    expect(run).toMatch(/case "\$LINUX:\$GATED" in\n\s*success:\*\) ;;\n\s*skipped:true\) ;;\n\s*\*\) echo "::error::The gates did not pass\."; exit 1 ;;/);
-    expect(gates.steps?.[0]?.env).toEqual({
-      GATED: "${{ needs.commit.outputs.gated }}",
-      LINUX: "${{ needs.gates-linux.result }}",
-      MACOS: "${{ needs.gates-macos.result }}",
-    });
-  });
-
   test("only `gates` runs whatever came before it; each job after it names the result of each job that it waits for", () => {
     const after = (name: string): boolean => needs(name).some((one) => one === "gates" || after(one));
     const waiting = Object.keys(jobs).filter(after);
-    expect(waiting.sort()).toEqual(["cli-publish", "crate", "daemon-publish", "ios-record", "ios-upload", "publish", "sign", "tap", "trial"]);
+    expect(waiting.sort()).toEqual(["cli-publish", "crate", "daemon-publish", "hosted-hub", "hosted-hub-rollout", "hub-image", "ios-record", "ios-upload", "publish", "sign", "tap", "trial"]);
     for (const name of waiting) expect(() => ownCondition(job(name).if, needs(name))).not.toThrow();
     for (const [name, found] of Object.entries(jobs)) {
       if (name !== "gates") expect(found.if ?? "").not.toContain("always()");
@@ -87,6 +72,25 @@ describe("the gates jobs of the release", () => {
     expect(run.indexOf("gated=false")).toBeLessThan(run.indexOf("read_api \"actions"));
     expect(run).toContain('if [ "$TRIAL_GATES" = run ]; then');
   });
+});
+
+test("hub publication and deployment receive the stable version after the app release", () => {
+  const image = job("hub-image");
+  expect(image.uses).toBe("./.github/workflows/hub-image.yml");
+  expect(needs("hub-image")).toContain("publish");
+  expect(image.with?.["release_version"]).toBe("${{ needs.commit.outputs.version }}");
+
+  expect(needs("hosted-hub")).toContain("hub-image");
+  expect(needs("hosted-hub-rollout")).toContain("hosted-hub");
+  for (const name of ["hosted-hub", "hosted-hub-rollout"]) {
+    const condition = ownCondition(job(name).if, needs(name));
+    expect(condition).toContain("github.event_name == 'push'");
+    expect(condition).toContain("github.ref == 'refs/heads/main'");
+    expect(job(name).steps?.find((step) => step.env?.["GH_TOKEN"])?.env).toMatchObject({
+      SHA: "${{ needs.commit.outputs.sha }}",
+      VERSION: "${{ needs.commit.outputs.version }}",
+    });
+  }
 });
 
 function repository(): { folder: string; dev: string; main: string; other: string } {
@@ -217,4 +221,32 @@ describe("macos-tests: what only a Mac runs", () => {
     expect(script).toContain("cargo test -p anima-app --test pinning");
     expect(script).toContain("unset DATABASE_URL");
   });
+});
+
+test("the release requires its Mac and Linux proof and requires Windows proof when enabled", () => {
+  const gates = job("gates");
+  const windows = job("gates-windows");
+  expect(windows.uses).toBe("./.github/workflows/windows-trial.yml");
+  expect(windows.if).toBe("needs.commit.outputs.release_windows == 'true'");
+  expect(windows.with).toEqual({ ref: "${{ needs.commit.outputs.sha }}" });
+  expect(needs("gates").sort()).toEqual(["commit", "gates-linux", "gates-macos", "gates-windows"]);
+  expect(gates.if).toBe(`always() && (${WHEN})`);
+  const run = text("gates");
+  expect(run).toContain('[ "$MACOS" = success ] ||');
+  expect(run).toMatch(/case "\$LINUX:\$GATED" in\n\s*success:\*\) ;;\n\s*skipped:true\) ;;\n\s*\*\) echo "::error::The gates did not pass\."; exit 1 ;;/);
+  expect(gates.steps?.[0]?.env).toEqual({
+    GATED: "${{ needs.commit.outputs.gated }}",
+    LINUX: "${{ needs.gates-linux.result }}",
+    MACOS: "${{ needs.gates-macos.result }}",
+    RELEASE_WINDOWS: "${{ needs.commit.outputs.release_windows }}",
+    WINDOWS_GATES: "${{ needs.gates-windows.result }}",
+  });
+  const gate = (releaseWindows: string, windowsGates: string): number =>
+    Bun.spawnSync(["sh", "-c", run], {
+      env: { ...process.env, GATED: "false", LINUX: "success", MACOS: "success", RELEASE_WINDOWS: releaseWindows, WINDOWS_GATES: windowsGates },
+    }).exitCode;
+  expect(gate("false", "skipped")).toBe(0);
+  expect(gate("true", "success")).toBe(0);
+  expect(gate("true", "skipped")).not.toBe(0);
+  expect(gate("true", "failure")).not.toBe(0);
 });

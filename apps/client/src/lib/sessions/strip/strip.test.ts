@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
@@ -8,7 +7,7 @@ import { runs } from '$lib/motion/engine.fixture';
 import { route } from '$lib/nav/route.fixture.svelte';
 import Layout from '../../../routes/+layout.svelte';
 import type { PopOutPort, SessionPort } from '../sessions.svelte';
-import { cleanup, fake, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
+import { cleanup, componentRules, fake, flexBasis, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -267,14 +266,17 @@ it('UI-015: a tab opened with the device\'s OS shows its logo in place of the co
   expect(tabs()[0]?.querySelector('[role="img"]')).toBeNull();
 });
 
+/** jsdom lays nothing out, so the width rules are read from the CSS Svelte compiles: selector -> property -> value. */
 it('MOT-007, MV-004: the tab has one width whatever the title, so a title moves neither the close button nor the protocol', () => {
-  const css = readFileSync(`${import.meta.dirname}/SessionTabs.svelte`, 'utf8');
   // NAV-005: the count of tabs sets the width, never a title.
-  expect(css).toMatch(/\.slot \{[^}]*\n\s+flex: 0 1 calc\(/);
-  expect(css).toMatch(/\.slot \{[^}]*\n\s+min-inline-size: min\(/);
-  expect(css).not.toMatch(/\.slot \{[^}]*max-inline-size/);
-  const tab = readFileSync(`${import.meta.dirname}/SessionTab.svelte`, 'utf8');
-  expect(tab).toMatch(/\.title \{[^}]*flex: 1 1 0;/);
+  const slot = componentRules('./SessionTabs.svelte').get('.slot');
+  const widths = [flexBasis(slot), slot?.get('inline-size')].filter((width) => width !== undefined);
+  expect(widths, '.slot sets a basis or a width').not.toEqual([]);
+  for (const width of widths) expect(width, '.slot width follows no content').not.toMatch(/\b(auto|content)\b/);
+  expect(slot?.has('max-inline-size')).toBe(false);
+  // A flex item's automatic minimum is its content, so without a set floor a long title would widen its tab.
+  expect(slot?.get('min-inline-size'), '.slot sets a floor that follows no content').toMatch(/^(?!.*\b(auto|content)\b)./);
+  expect(flexBasis(componentRules('./SessionTab.svelte').get('.title'))).toMatch(/^0(px|%)?$/);
 });
 
 describe('RDP and VNC tabs (RA-001, Section 5.7 "Session tab open")', () => {

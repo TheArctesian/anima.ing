@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
 | HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
 | HT-194 | The scroll wheel of the trackpad and the motion of the connection steps on an iPhone (M4-2, RA-050, 5.7.3) | The iPhone app from a build of `dev` with this change; a Mac with a long page in a browser | Open |
@@ -56,6 +57,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-149 | Reporting after an iPad update and the phone Code tab | A physical iPad with an existing device row, another client, and a phone with the updated app | Open |
 | HT-183 | Check the Overview and device tabs for the Hub and Pop!_OS (M2-7) | iPad with a current build, and a linked Linux device with several metric types | Open |
 | HT-148 | Phone Devices, offline notice and Integrations fit the screen (M2-5) | An iPhone with a current build and a test hub | Open |
+| HT-221 | Compact Devices readings and invite enrollment on phones (M2-6) | Physical iPhone and Android test devices, current client and test hub with the updated link | Open |
 | HT-146 | A process that an agent detached cannot answer an approval (R-315, THR-031) | A Mac with `claude` signed in, the daemon of the branch `threads/peer-ancestry` with a test state folder; later the installed application | Open |
 | HT-176 | On Linux the person starts a thread and answers a request through the installed daemon, and an agent still cannot (DEF-015, R-315) | The Linux computer `pop-os` with `claude` signed in, and a build of the branch `fix/peer-environ-userns` installed as the user unit | Open |
 | HT-074 | Windows desktop account, link and remote sessions (WIN1) | Windows 11 VM, Anima account and a hub | Open |
@@ -79,6 +81,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-161 | A policy that stops a node ends its model servers within 60 seconds, and a machine that is off gets no ordinary model work (task L1-5) | A hub of this build with the hand-out of model work, and a daemon of this build in a test folder on `pop-os` | Open |
 | HT-162 | A real Hugging Face copy with remote code, or with a long chat template, is refused before a server starts, and a clean copy starts in vLLM with `--load-format safetensors` (SF-298) | A daemon of this build in a test folder on `pop-os` with an NVIDIA GPU and vLLM | Open |
 | HT-160 | A crash or a stall of the child fetch process is reported as `fetch_failed`, and a source that does not answer as `source_failed` (R-406) | A daemon of this build in a test folder on the Mac, and a network that a person can cut | Open |
+| HT-222 | The validation of a real copy on `pop-os` and on the Mac: `anima model validate`, the list of combinations, a wrong answer, and a change of the runtime (L1-8) | A hub and a daemon of the branch `compute/l1-8` on both computers, one pulled GGUF text copy and one confirmed installed `llama_server` release on each | Open |
+| HT-216 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-219 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
+| HT-218 | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
@@ -325,6 +331,13 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on an iPhone with a Dynamic Island. Check that the title and close button stay below the status bar.
 - Open a device with SSH and RDP off. Check that setup is inline and read the device metrics. In the list, check the OS and the readings that the hub sends.
 - Disconnect from the hub and check that all five tabs remain tappable. Reconnect and check that the GitHub description and buttons wrap in Settings.
+
+### HT-221: compact Devices readings and invite enrollment on phones (M2-6)
+
+- State: Open.
+- On a physical iPhone, scroll Devices and focus and dismiss Search. Check that the background continues behind the status bar and the navigation surface reaches the bottom. The tab icons must clear the home indicator.
+- Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
+- Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
 ### What a check on the hosted hub needs
 
@@ -3329,6 +3342,20 @@ The Tools section of the Device page and the Tools filter of the device list
 ([compute-plan.md](plans/compute-plan.md) Section 11.1, CUI-010 to CUI-019) are not built. Their
 builder adds the entry.
 
+### HT-223: hosted sign-in when the system browser does not open
+
+State: Open.
+
+The [hosted sign-in screen](../apps/client/src/routes/welcome/hosted/HostedSignIn.svelte) gives a
+copyable link during device authorization. Synthetic tests cover a failed browser opener, copying
+the link and retrying the opener. They do not cover the Bazzite browser launcher or a real account.
+
+1. Launch the Linux AppImage on Bazzite and choose Sign in. Check whether the default browser opens.
+2. In Anima.ing, choose Copy link and paste it into a browser. Check that the browser shows the same
+   code as Anima.ing. Approve the sign-in with the disposable account.
+3. Switch back to the running Anima.ing window. It finishes sign-in and opens Devices without
+   clicking an Open button in the browser.
+
 ## Checks that other documents hold
 
 These checks were open before this document. The document in the column "Steps", or the line above each table, holds the steps. This section holds the result of each check (PLN-014), so that one list shows all of them. The results in this version come from the text of those documents and of [handoff.md](plans/phase-3/handoff.md) (2026-11-12). No person or agent ran a check for this version.
@@ -5852,6 +5879,49 @@ installed daemon of the operator; set `ANIMA_DAEMON_HOME` to a new test folder.
    Expected: each row says Removing, then goes; the folders of each copy in `copies/` and `partial/` are gone, and the
    download process has ended (`pgrep -f __model-pull` gives nothing).
 
+### HT-217: the fit of each variant on each machine, and the Library of Hosting > Models
+
+Built on the branch `compute/l1-20` (task L1-20; FIT-001, FIT-004, FIT-005, CAP-011): `Query.modelFits` in the hub
+(`crates/hub/src/fleet/compute/graphql/fits.rs`, over the estimate of `crates/hub/src/fleet/compute/placement/machine.rs`),
+`anima model fit`, the MCP tool `anima_model_fit`, and the page Hosting > Models > Library
+(`apps/client/src/lib/model-library/`, Frame 9 of `docs/mockup/hosting/index.html`); and, on Hosting > Models
+(`apps/client/src/lib/model-copies/`, Frame 8), the load of a copy and Pin and Unpin (FIT-022, FIT-023, over
+`keepModelCopy` of task L1-16). The tests of the page use a fake hub: no test pins a copy on a real machine. The tests use made hardware values of
+two machines and a fake hub. They do not read the hardware values that a real daemon sends, and no test loads a model, so
+no test shows that a model that the page says fits does load and run in that memory.
+
+1. On `pop-os`, with its daemon enrolled and a library that has at least one GGUF model with two variants of different
+   size (`anima model add`), run `anima model fit <model>`.
+   Expected: one row for each variant on each machine that sent its hardware values, in the order of the machine name;
+   on `pop-os` the GPU of `nvidia-smi` gives "Fits on the GPU" (CUDA) for a variant smaller than its video memory, and
+   "Partly on the GPU" for a variant larger than its video memory but smaller than the video and system memory together.
+2. Run `anima model fit <model>:<tag> --device pop-os --context 32768`, then the MCP tool `anima_model_fit` with the same
+   model, machine and context.
+   Expected: one row each, with the same fit and reason; a context larger than the model allows is held to the context of
+   the model.
+3. Set the memory share of the device policy of `pop-os` to 10 percent, and run step 1 again.
+   Expected: the larger variant is Too large, with "Needs ... more than the ... that this machine gives to models."
+   Set the share back.
+4. In the desktop application, open Hosting > Models > Library.
+   Expected: each model of the library with its mark, name, facts line, capability chips and its best fit; the selected
+   model shows its variants with the quantisation, the size and a fit badge, and a row for each machine with the fit
+   and the reason of step 1. The layout agrees with Frame 9.
+5. Choose 32K, then Fits a machine.
+   Expected: the badges change to the fits of step 2 for a 32K context; a model that fits no machine leaves the list.
+6. Press Pull on a variant that fits `pop-os`.
+   Expected: the copy appears in Hosting > Models in the group of `pop-os` with the state Waiting (HT-219
+   continues from there).
+7. Load a variant that the page says fits on the GPU of `pop-os`, at the context of step 4, in llama.cpp or Ollama on
+   that machine.
+   Expected: the model loads with all its layers on the GPU and does not run out of memory.
+8. With a copy loaded by a model server of `pop-os` (step 3 of HT-218), open Hosting > Models.
+   Expected: the row of the copy has a second line under its state, "In memory · unloads after 15 min with no use" (or
+   the idle time that it has), and the buttons Pin and Remove; a copy that downloads has no Pin.
+9. Press Pin on that row, then Refresh after the next model report of `pop-os` (Find models asks for one).
+   Expected: the line says "In memory · pin asked" and the button says Unpin at once; after the report the line says
+   "In memory · pinned", and `anima model copies --device pop-os` shows the same pin in its column LOAD. Press Unpin.
+   Expected: the same steps back to the idle time, which stays what it was.
+### HT-220: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 ### HT-215: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 
 Built on the branch `compute/l1-6d` (task L1-6d of compute-plan.md; USE-004, CAG-002, CAG-003; SF-259, SF-294, SF-317;
@@ -5922,6 +5992,85 @@ cache only after the corrections of R-482 (umask 002) and of the shared store of
    Expected: the row goes; `ollama list` is the same as before step 5.
 
 Result: Open.
+
+### HT-218: the loads, the idle time and the pin of real copies on `pop-os`
+
+Built on the branch `compute/l1-15` (task L1-16 of compute-plan.md; FIT-020 to FIT-025; K11 Section 11.1): the rules of
+the memory in `crates/daemon-core/src/model_work/memory/` (the room for a load, the idle copies, the return of a
+displaced pin and its interval, the keep file), the preset and the answers of the router in
+`crates/daemon-core/src/model_work/router.rs`, and the loads in `crates/daemon/src/model/load/` (`model_load`,
+`model_unload`, `model_keep`, the check each 15 seconds, and the members `models` and `memory` of the report). The tests
+cover the rules with a test clock and a keep for a copy with no server. They do not run a real `llama-server` router, a
+real load in memory, a wait of 15 minutes, or a restart of the daemon with a pin. The hub sends `model_keep` for
+`keepModelCopy` (`anima model pin`, `anima model unpin`, the MCP tool `anima_model_keep`) and shows the load of a copy
+from the last model report (`ModelCopy.load`, the column LOAD of `anima model copies`); a hub test covers both with a
+written report. The hub does not send `model_load` or `model_unload` yet (the router, L1-17), so a test hub sends them.
+
+1. On `pop-os`, start a `llama_server` server with `server_start`, then send `model_load` for copy A with
+   `"keep": { "idleSeconds": 120, "pinned": true }`.
+   Expected: the item ends Done within 2 minutes. `model_report` lists A in `models` of the server as `ready`, with
+   `pinned` true, and `memory` gives `reservedBytes` for `main` at least the size of the files of A.
+   `ls -l ~/.local/share/anima-daemon/model-state/keep/` (or the state folder of the test) shows `<A>.json`, mode
+   `-rw-------`.
+2. Send one chat request to A on the port of the server.
+   Expected: while it runs, `model_report` shows A as `active`; after it, `usedSecondsAgo` is 0, then grows.
+3. Send `model_load` for copy B, where A and B together do not fit in the main memory.
+   Expected: A is unloaded first (it is pinned but idle), B loads, and `memory` of `main` lists A in `displaced`.
+4. Wait until B has been idle for its idle time (900 seconds by default), and 15 seconds more.
+   Expected: B is unloaded, then A loads again by itself, and `displaced` is empty.
+5. On a hub of the branch, run `anima model copies`, then `anima model unpin pop-os <address of A> --idle-seconds 120`,
+   and wait 3 minutes.
+   Expected: before the unpin, the column LOAD of A says `READY, pinned` (after a `model_report`). The unpin prints a
+   job; A is unloaded; `<A>.json` holds `"pinned": false`; after the next `model_report`, LOAD of A is empty.
+6. Load A again with a pin, then restart the daemon (`systemctl --user restart anima-daemon.service`) and send
+   `server_start` again.
+   Expected: no copy loads by itself at the start of the server; within one minute after the server is ready, A loads
+   again as a return, because its keep file marked it displaced.
+7. Send `model_load` for a found copy (an Ollama model that Use in Anima adopted).
+   Expected: the item is refused with `copy_not_ready` (MW-P15 of K11).
+
+Result: Open.
+
+### HT-222: the validation of a real copy on `pop-os` and on the Mac
+
+Built on the branch `compute/l1-8` (task L1-8 of compute-plan.md; CMP-006, RTC-007, PULL-011; K11 Sections 2, 4 and
+11): the probe process of the daemon (`crates/daemon/src/model/load/probe.rs`, `measure.rs`), the fixed request and its
+check (`crates/daemon-core/src/model_work/router/probe.rs`), the check of the files of a copy at each load (SF-373,
+`load/files.rs`), `validateModelCopy` and `modelCombinations` in the hub, `anima model validate`, `anima model
+combinations` and their MCP tools. The tests use a scripted server on loopback and a written report. They do not run a
+real `llama-server` with a real model, the check of the listener against a real server tree, or a real change of the
+runtime version.
+
+Use one confirmed installed release of `llama_server` at a time on each test node. The daemon reports the installed
+releases in `installed[]`. In K11 v0.8, `servers[]` has no release identity. A side-by-side upgrade
+can make the version and backend unknown to the hub and leave the earlier validation current. Multi-release
+evidence remains Open pending CON-001 acceptance of exact release identity for the server and the measurement.
+
+1. On `pop-os`, pull a small GGUF text copy (for example a Qwen3 of about 1 GB) and load it on a `llama_server` server
+   (as in HT-218, steps 1 and 5). Run `anima model copies` until the copy is `downloaded` and its LOAD is
+   `READY`.
+2. Run `anima model validate <copy id>`.
+   Expected: a job is printed; `anima model copies` shows `validating`, then `validated` within 2 minutes.
+3. Run `anima model combinations`.
+   Expected: one row with the model, `pop-os`, `llama_server`, the version and the backend of the server, `validated`
+   and the time.
+4. Run `anima model validate` for a copy that is downloaded but not loaded.
+   Expected: refused at once with the message to load the copy first; no job.
+5. Read the log of the daemon for the job of step 2 (`journalctl --user -u anima-daemon.service`).
+   Expected: the step and the code only; no prompt, no answer and no key.
+6. Replace the one installed test release of `llama_server` with a different version. Start the server again with
+   it and send a `model_report`. Confirm that `installed[]` lists only the replacement release of `llama_server`.
+   Expected: `anima model combinations` shows the copy as `downloaded` with `runtime_changed`.
+7. Repeat steps 1 to 3 on the Mac (backend `metal`).
+   Expected: as on `pop-os`.
+
+Observed on 2026-11-29 on Framework (Linux CPU), with operator approval for this runtime and model pair.
+The prepared build `02b7d13d787f0d792f384b03790d8ae137ab82bd` (tree `07653152a524a89dabbb3c6540951a5e9b90081e`)
+used the verified `llama_server` b12613 CPU release, the pinned Qwen3-0.6B Q4_K_M GGUF, and a disposable
+loopback hub. The daemon enrolled, verified the copy and loaded it under supervision. Before the load, the
+CLI refused validation and the hub created no job. After the load, the hub recorded `VALIDATED` and
+`anima model combinations` showed b12613 CPU. The test environment was removed and cleanup was verified.
+The check remains Open for the Mac, NVIDIA and AMD GPU, runtime replacement and multi-release evidence.
 
 ### HT-177: AMD UMA graphics do not show a dedicated VRAM warning (MET-007)
 
@@ -6715,3 +6864,21 @@ new keys for each run and opens no port of the hub.
    last `path` line says `direct` or `relayed`.
 7. Give the outputs of steps 4 to 6 to the session that owns L1-12. It writes them in Section 3 of the record
    and gives the go or the no-go of the plan.
+
+
+## HT-224 — Published self-hosted hub image
+
+Status: Open. Plan: [U15](plans/daemon-and-hub-update-plan.md#tasks).
+
+The main release workflow builds the Linux x86-64 Docker image, runs migrations in
+a fresh PostgreSQL database and checks HTTPS health and the bundled web client.
+The operator checks the published path and upgrade from the preceding release.
+
+1. Open the version's `hub-<version>` GitHub Release. Confirm its source tag and the
+   image's `org.opencontainers.image.revision` match the main release commit.
+2. On a test self-hosted hub running the preceding version, follow the backup and
+   [image upgrade](../deploy/README.md#use-a-released-hub-image) steps. The checksum
+   matches. Migrations finish and the hub and web UI start.
+3. Check a device that was enrolled before the upgrade. It stays enrolled and
+   reports after the upgrade. Exercise the rollback with the prior image and the
+   preserved state in the test environment.

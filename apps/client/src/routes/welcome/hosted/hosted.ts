@@ -94,7 +94,9 @@ export function stepText(step: HostedStep, here: 'this computer' | 'this device'
     case 'waiting':
       return {
         title: 'Continue in your browser',
-        line: step.opened ? 'Check that the browser shows this code.' : 'The browser did not open. Open the page, then check the code.',
+        line: step.opened
+          ? 'Check that the browser shows this code. Return to Anima.ing after approval.'
+          : 'The browser did not open. Open the page or copy the link. Check the code, then return to Anima.ing after approval.',
         action: 'Open the page',
       };
     case 'hub':

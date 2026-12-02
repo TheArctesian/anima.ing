@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LocalHubResult, LocalHubStatus } from '$lib/desktop/local-hub/shell';
-import { hubRoot, linkText, pollUntilSettled, POLL_MS, progressOf, stateText } from './state';
+import { linkText, pollUntilSettled, POLL_MS, progressOf, stateText } from './state';
 
 const READY: LocalHubStatus = { installed: true, running: true, state: 'ready', hub: '127.0.0.1:8443', link: { state: 'up', since: '2026-11-15T10:00:00Z' } };
 
@@ -32,7 +32,7 @@ describe('the state of the hub on this computer', () => {
 
   it('2.8, OR-S6-1: a missing key says to put vault.key back and where, and never offers a new key', () => {
     const blocked: LocalHubStatus = { installed: true, running: true, state: 'blocked', reason: 'key-missing' };
-    expect(stateText(blocked, true)).toContain(`Put your copy back in ${hubRoot(true)}`);
+    expect(stateText(blocked, true)).toContain('Put your copy back in ~/Library/Application Support/ing.anima.desktop/hub');
     expect(stateText(blocked, false)).toContain('~/.local/share/anima/hub');
     expect(stateText(blocked, true)).not.toMatch(/new key/i);
   });

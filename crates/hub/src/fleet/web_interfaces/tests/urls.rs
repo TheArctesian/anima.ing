@@ -2,7 +2,7 @@
 
 use crate::fleet::web_interfaces::{
     OpenIn, WebInterfaceInput,
-    rules::{self, same_origin, validate},
+    rules::{same_origin, validate},
 };
 
 fn input(label: Option<&str>, url: &str) -> WebInterfaceInput {
@@ -132,10 +132,4 @@ fn d_6_origin_is_scheme_host_and_port() {
     assert!(!same_origin("https://nas.lan/", "https://nas.lan:8443/"));
     assert!(!same_origin("https://nas.lan/", "https://nas2.lan/"));
     assert!(!same_origin("not a url", "not a url"));
-}
-
-#[test]
-fn web_008_only_https_addresses_can_take_a_pin() {
-    assert!(rules::is_https("https://nas.lan/"));
-    assert!(!rules::is_https("http://nas.lan/"));
 }

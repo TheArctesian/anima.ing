@@ -112,3 +112,58 @@ pub struct Status {
     /// A fixed code of K11 Section 5 or a fixed sentence of the hub; never text of a machine.
     pub reason: Option<String>,
 }
+
+/// Where a copy is in the memory of its machine (K11 Section 11.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, async_graphql::Enum)]
+#[graphql(name = "ModelLoadState")]
+pub enum LoadState {
+    Loading,
+    Ready,
+    Active,
+    Unloading,
+}
+
+impl LoadState {
+    /// The state that a machine reports in `servers[].models[].state`.
+    #[must_use]
+    pub fn from_reported(text: &str) -> Option<Self> {
+        match text {
+            "loading" => Some(Self::Loading),
+            "ready" => Some(Self::Ready),
+            "active" => Some(Self::Active),
+            "unloading" => Some(Self::Unloading),
+            _ => None,
+        }
+    }
+}
+
+/// The runtime of a model server, as the last model report of its machine gave it (K11 Section 8). The version and
+/// the backend are known only when the machine has one installed release of that runtime.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RuntimeRelease {
+    /// `llama_server`, `mlx_lm` or `vllm`.
+    pub runtime: String,
+    pub version: Option<String>,
+    /// `metal`, `cuda`, `rocm`, `vulkan` or `cpu`.
+    pub backend: Option<String>,
+}
+
+/// One model server of a machine and its runtime.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerRuntime {
+    pub server: Uuid,
+    pub release: RuntimeRelease,
+}
+
+/// The last `model_measure` that the hub asked for a copy (CMP-006, RTC-007): the server that runs it and the runtime
+/// of that server when it was asked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Validation {
+    pub copy: CopyId,
+    /// The pull of the copy when the measure was asked: a copy pulled again is not validated by it.
+    pub pull_job: JobId,
+    pub job: JobId,
+    pub server: Uuid,
+    pub release: Option<RuntimeRelease>,
+    pub asked_at: DateTime<Utc>,
+}

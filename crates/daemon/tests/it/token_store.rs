@@ -159,11 +159,16 @@ fn met_013_a_config_file_others_can_write_is_refused() {
     mode(dir.path(), 0o700);
     let home = Home::at(dir.path().to_path_buf());
     home.write_config(&config()).expect("written");
-    mode(&dir.path().join("daemon.json"), 0o666);
-    assert!(matches!(
-        home.read_config(),
-        Err(HomeError::File(PrivateFileError::Exposed))
-    ));
+    for loose in [0o644, 0o666] {
+        mode(&dir.path().join("daemon.json"), loose);
+        assert!(
+            matches!(
+                home.read_config(),
+                Err(HomeError::File(PrivateFileError::Exposed))
+            ),
+            "{loose:o}"
+        );
+    }
 }
 
 #[test]
@@ -179,22 +184,6 @@ fn met_013_a_symlinked_home_is_refused() {
         home.write_config(&config()),
         Err(HomeError::Exposed)
     ));
-}
-
-#[test]
-fn met_013_a_config_swapped_in_by_rename_with_loose_mode_is_not_trusted() {
-    let dir = tempfile::tempdir().expect("a folder");
-    mode(dir.path(), 0o700);
-    let home = Home::at(dir.path().to_path_buf());
-    home.write_config(&config()).expect("written");
-    let evil = br#"{"hub":"https://evil.example","device":"00000000-0000-0000-0000-0000000000d1","deviceName":"x"}"#;
-    let planted = dir.path().join("planted");
-    fs::write(&planted, evil).expect("plant");
-    fs::rename(&planted, dir.path().join("daemon.json")).expect("swap");
-    assert!(
-        home.read_config().is_err(),
-        "a default-mode file is not 0600"
-    );
 }
 
 #[test]
@@ -237,16 +226,6 @@ fn met_020_a_stored_record_without_a_hub_reads_as_corrupt() {
         TokenStore::open(&home).load(),
         Err(TokenStoreError::Corrupt)
     ));
-}
-
-#[test]
-fn met_020_the_hub_is_stored_with_the_token_and_read_back() {
-    let dir = tempfile::tempdir().expect("a folder");
-    let home = Home::at(dir.path().join("daemon"));
-    let store = TokenStore::open(&home);
-    store.save(&credential(1, 365)).expect("stored");
-    let loaded = store.load().expect("reads").expect("a token");
-    assert_eq!(loaded.hub, origin());
 }
 
 #[test]

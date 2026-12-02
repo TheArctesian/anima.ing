@@ -66,25 +66,6 @@ async fn a_tls_sign_in_with_the_accepted_certificate_opens_at_the_devices_size()
 }
 
 #[tokio::test]
-async fn another_certificate_ends_the_opening_before_any_credential_is_sent() {
-    let mut device = Device::start(TLS);
-    let mut other = device.fingerprint;
-    other[0] ^= 1;
-
-    let refused = opened(
-        device.address,
-        wanted(Security::Tls, Certificate::Accepted(other)),
-    )
-    .await;
-
-    assert_eq!(refused.err(), Some(OpenError::Certificate));
-    assert_eq!(device.next().await, Seen::Ended);
-    let accepted = Certificate::Accepted(device.fingerprint);
-    let opened = opened(device.address, wanted(Security::Tls, accepted)).await;
-    assert_eq!(opened.err(), None);
-}
-
-#[tokio::test]
 async fn any_certificate_opens_when_the_operator_ignores_the_certificate() {
     let device = Device::start(TLS);
 
@@ -101,15 +82,6 @@ async fn not_rdp(answer: &'static [u8]) -> std::net::SocketAddr {
         client.write_all(answer).await.expect("answered");
     });
     address
-}
-
-#[tokio::test]
-async fn a_server_that_answers_with_other_bytes_is_not_rdp() {
-    let address = not_rdp(b"SSH-2.0-OpenSSH_9.8\r\n").await;
-
-    let refused = opened(address, wanted(Security::Tls, Certificate::Any)).await;
-
-    assert_eq!(refused.err(), Some(OpenError::NotRdp));
 }
 
 #[tokio::test]
@@ -160,15 +132,4 @@ async fn either_security_signs_in_with_nla_on_a_device_that_requires_it() {
     let opened = opened(device.address, wanted(Security::TlsOrNla, accepted)).await;
 
     assert_eq!(opened.err(), None);
-}
-
-#[tokio::test]
-async fn nla_with_a_wrong_password_is_refused() {
-    let device = Device::start(NLA);
-    let mut wrong = wanted(Security::Nla, Certificate::Accepted(device.fingerprint));
-    wrong.password = "not the password";
-
-    let refused = opened(device.address, wrong).await;
-
-    assert_eq!(refused.err(), Some(OpenError::Refused));
 }

@@ -114,11 +114,6 @@ const REFUSALS: Record<GitRefusal, string> = {
   not_on_windows: 'Worktrees, checkpoints and the Git actions of a chat are not available on Windows yet.'
 };
 
-/** The words for a refusal of the runner. */
-export function refusalWords(refusal: GitRefusal): string {
-  return REFUSALS[refusal];
-}
-
 /** The one action of the card's main button, with the reason when it is off. */
 export interface QuickAction {
   label: string;

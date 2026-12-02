@@ -4,6 +4,7 @@ mod events;
 mod extensions;
 mod forge;
 mod keys;
+mod model_key;
 mod notifications;
 mod operational_keys;
 mod projects;

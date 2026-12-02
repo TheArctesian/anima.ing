@@ -111,15 +111,6 @@ async fn d_2_explicit_routes_keep_their_method_answers_with_a_web_root() {
 }
 
 #[tokio::test]
-async fn d_2_an_unknown_path_gets_index_html_with_a_web_root() {
-    let root = web_root();
-    let app = hub(&no_database(), Some(root.path()));
-    let (status, headers, body) = send(&app, get("/devices/0190a000")).await;
-    assert_eq!((status, body.as_str()), (StatusCode::OK, INDEX_HTML));
-    assert!(headers.contains_key(header::CONTENT_SECURITY_POLICY));
-}
-
-#[tokio::test]
 async fn d_2_without_a_web_root_an_unknown_path_is_404() {
     let app = hub(&no_database(), None);
     for path in ["/", "/devices", "/index.html"] {

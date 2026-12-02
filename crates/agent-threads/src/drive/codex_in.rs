@@ -37,23 +37,6 @@ pub enum CodexMethod {
 }
 
 impl CodexMethod {
-    pub const ALL: [Self; 14] = [
-        Self::Initialize,
-        Self::Initialized,
-        Self::ThreadStart,
-        Self::ThreadResume,
-        Self::ThreadFork,
-        Self::TurnStart,
-        Self::TurnSteer,
-        Self::TurnInterrupt,
-        Self::AccountRead,
-        Self::AccountRateLimitsRead,
-        Self::ModelList,
-        Self::SkillsList,
-        Self::ThreadCompactStart,
-        Self::AccountLoginStart,
-    ];
-
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
