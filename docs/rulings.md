@@ -1735,6 +1735,14 @@ the security review CH15 before the tools.
 
 ### R-540: Qualify Windows on its platform branch
 
+Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
+“Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
+Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;
+the conductor excludes that branch from automatic merges into `dev`. The Windows
+workflow can be run by hand for a selected revision. An enabled public Windows release
+requires Windows qualification for the exact release commit. Windows publication
+remains a separate operator decision.
+
 ## R-541 — Hub images follow stable versions
 
 The operator asked on 2026-11-30 to update the cloud hub image with each version, make
