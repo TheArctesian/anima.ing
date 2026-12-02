@@ -3477,6 +3477,15 @@ One visit to a machine can close many rows.
 **State.** Open for the enrolled Hosting checks and hardware measurements.
 See the VM results under **Resource pressure check** below.
 
+A disposable VM on preview `20261201030023` enrolled through the
+private socket, but the packaged daemon advertised no Hosting capability.
+The Hub kept the restart queued at attempt zero. The pairing fix uses
+the authenticated hub's public-key fingerprint for installed private
+links. Repeat this check with the frozen fix and verify that a missing
+fingerprint holds admission, restoring the same identity recovers the
+attempt, and a different hub cannot dispatch work under the saved pair.
+[Private-link Hosting results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
+
 **Steps.** With a disposable installed AnimaOS VM, turn on Manage applications for the enrolled daemon. Open the device's Containers panel in Anima. Start, restart and stop a disposable container permitted by local policy. Confirm that the dialog identifies the device and container, shows the queued state first, and shows the result before the list refreshes. Turn off Manage applications and refresh after the last advertisement becomes stale. The action control should disappear. Repeat with a protected container and confirm the device refuses the action.
 
 **Expected.** The permitted requests affect only the selected container. The protected container stays in its original state. A queued action never appears as a successful action before the daemon reports its result.

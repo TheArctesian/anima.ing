@@ -108,7 +108,7 @@ async fn exchange(fixture: ApplyFixture) -> (Vec<Value>, usize, bool) {
     let item = requested_apply();
     let (target, mut events) = hub(&home, (device, &origin), item, fixture).await;
     let mut source = Coordinator::open(&home, device, &origin).unwrap();
-    let mut hosting = Hosting::open(&home, &target).unwrap();
+    let mut hosting = Hosting::open(&home, &target).await.unwrap();
 
     let events = tokio::time::timeout(Duration::from_secs(5), async {
         let mut recorded = Vec::new();

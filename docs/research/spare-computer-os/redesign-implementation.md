@@ -18,7 +18,7 @@ hardware and enrolled account checks.
 - P5: Hosting has a root-only review command for exact installed application terminal targets. The console opens scoped application terminals under fresh local authentication. Installed application terminal acceptance remains open. Starship Powerline uses Anima colours, explicit user/host identity and a Nerd Font. The authenticated native bridge opens an embedded admin PTY; lock and close terminate it in source. The packaged native terminal passed isolated Linux shell-exit and foreground-process cleanup checks. Installed lock integration, resize and access-boundary acceptance remain open.
 - Hosting protection: separate hosting and agent/build slices, serialized memory/CPU/PID reservations, and agent memory throttling during measured hosting stalls. Installed contention and application availability remain unmeasured. Installed move and continuation under hosted load remain unqualified.
 
-The standalone console reference is regenerated from the presentation source and synthetic transport. It is not acceptance evidence. The dated sections below are chronological checkpoints; statements such as “not implemented yet” describe that checkpoint, not necessarily the current state above. No full redesign acceptance is claimed.
+The standalone console reference is regenerated from the presentation source and synthetic transport. It is not acceptance evidence. Each dated section describes its own checkpoint. The later qualification records establish which scenarios have since passed.
 
 ## Managed execution implementation, 2026-11-24
 
@@ -4159,3 +4159,34 @@ and independent backup copies were readable, and the root remained
 read-only. The rollback preserved the enrolled identity and both Docker
 authority records. The guest shut down cleanly and the unselected disk
 checksum matched.
+
+### Hosting pairing on the installed private link
+
+A disposable VM booted preview `20261201030023`, started the installed
+Docker and Hosting services, and enrolled the packaged daemon into the
+production Hub routes backed by throwaway PostgreSQL. The relay used
+the installed private Unix socket path. The Hub recorded one enrolled
+daemon and kept the restart request queued at attempt zero. No
+application-capable machine was recorded. The terminal report and
+Docker restart checks could not be reached.
+
+The daemon previously constructed a Hosting pair only for HTTPS
+enrollment. AnimaOS enrolls hosted devices through the installed link
+socket. The link owner now returns the full SHA-256 fingerprint of the
+hub transport public key. The daemon pairs this fingerprint with its
+enrolled device ID, uses it to bind the attempt journal, and rechecks it
+before it advertises Hosting or authorizes a local start. Moving to
+another relay preserves the fingerprint. The applications owner retains
+the existing different-pair refusal.
+
+Existing HTTPS records and journal keys keep their format. Previous
+generations cannot read the new link-pair record and hold Hub-managed
+actions. Eight Linux pairing tests passed, including the persisted
+link record and a changed key on the same device. Six daemon tests
+passed for authorization and Hosting coordination. Go exercised the
+fingerprint across two relays and read it from a running device link.
+Strict Linux Clippy and the scoped source gates passed.
+
+The installed private-link restart, protected-container
+refusal, and receipt replay still require a frozen candidate rehearsal
+under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).

@@ -379,9 +379,12 @@ authority and requires the settings file and pairing record to be absent.
   for an engine of a user, the sentence of Section 6.4.1.
 - To set "Manage applications" off does not stop a container. The applications program then shows
   each application that Anima installed and asks if it stops them (SF-030).
-- The settings are made for one hub. The daemon sends the origin of its hub and its device
-  identifier with each request. The origin is the scheme, the host in lower case and the port,
-  always written. The record of the pair is deleted when the administrator sets "Manage
+- The settings are made for one hub. The daemon sends the hub identity and its device identifier
+  with each request. An HTTPS enrollment uses the scheme, host in lower case and explicit
+  port. AnimaOS's installed private-link enrollment uses `link:sha256:` followed by 64 lowercase
+  hexadecimal characters for the authenticated hub's transport public key. The daemon obtains
+  the fingerprint from the local link owner and checks it again before starting work. A missing
+  or changed identity holds new dispatches. The record of the pair is deleted when the administrator sets "Manage
   applications" on again. The daemon sends `applications` `on` in a claim only when the
   applications program answered on the socket that the setting is on and that the pair is the
   recorded one. The applications program records the first pair in a file of its

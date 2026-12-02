@@ -1,5 +1,6 @@
 //! Enrolled daemon side of the local hosting control protocol.
 mod apply;
+mod pairing;
 
 pub(crate) use apply::{ApplyFiles, reason as apply_failure};
 use std::{path::Path, time::Duration};
@@ -18,7 +19,7 @@ use tokio::{
 };
 use uuid::Uuid;
 
-use crate::config::origin::{Origin, Reach};
+use crate::config::origin::Origin;
 
 const CONNECT: Duration = Duration::from_secs(3);
 const PREPARATION: Duration = Duration::from_secs(24);
@@ -26,8 +27,8 @@ const OPERATION: Duration = Duration::from_secs(123);
 
 /// The same enrolled identity sent with the probe and with each local item.
 pub struct Client {
-    origin: String,
     device: String,
+    hub: pairing::Hub,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -53,6 +54,7 @@ pub enum Offer {
 pub struct Prepared {
     item: Held,
     stream: UnixStream,
+    hub: pairing::Hub,
 }
 
 /// Final local outcome after the daemon grants a start.
@@ -62,17 +64,23 @@ pub enum Outcome {
 }
 
 impl Client {
-    /// Creates the K10 pair for an HTTPS enrollment, with the implicit port written out.
-    #[must_use]
-    pub fn enrolled(origin: &Origin, device: Uuid) -> Option<Self> {
-        let Reach::Https(url) = origin.reach() else {
+    /// Creates the K10 pair for an HTTPS or installed private-link enrollment.
+    pub(crate) async fn enrolled(origin: &Origin, device: Uuid) -> Option<Self> {
+        if device.is_nil() {
             return None;
-        };
-        let host = url.host_str()?;
-        (!device.is_nil()).then(|| Self {
-            origin: format!("https://{host}:443"),
+        }
+        Some(Self {
+            hub: pairing::Hub::enrolled(origin).await?,
             device: device.to_string(),
         })
+    }
+
+    pub(crate) fn journal_origin(&self) -> &str {
+        self.hub.journal()
+    }
+
+    pub(crate) async fn current(&self) -> bool {
+        self.hub.current().await
     }
 
     /// Check the current pairing before the daemon advertises an application capability.
@@ -94,6 +102,7 @@ impl Client {
             Reply::Ready => Ok(Offer::Ready(Prepared {
                 item: identity,
                 stream,
+                hub: self.hub.clone(),
             })),
             Reply::Refused { cause } => Ok(Offer::Refused(container_refusal(&cause).to_owned())),
             Reply::Failed { cause } => Ok(Offer::Failed(failure(&cause).to_owned())),
@@ -102,6 +111,9 @@ impl Client {
     }
 
     async fn offer(&self, item: &Value) -> Result<(UnixStream, Reply), Error> {
+        if !self.current().await {
+            return Err(Error::Connection);
+        }
         let json = serde_json::to_string(item).map_err(|_| Error::Protocol)?;
         if json.len() > anima_applications_wire::MAX_ITEM_BYTES {
             return Err(Error::Protocol);
@@ -118,7 +130,7 @@ impl Client {
             .await
             .map_err(|_| Error::Connection)??;
         let message = Message {
-            origin: self.origin.clone(),
+            origin: self.hub.wire.clone(),
             device: self.device.clone(),
             command,
         };
@@ -145,7 +157,10 @@ impl Prepared {
     /// The hub stopped the item, its lease expired, or the socket returned an invalid result.
     /// A transport error after the start is ambiguous and the caller must never resend the item.
     pub(crate) async fn start(mut self, acknowledgement: Reported) -> Result<Outcome, Error> {
-        if acknowledgement.stop.is_some() || acknowledgement.lease.until <= Utc::now() {
+        if acknowledgement.stop.is_some()
+            || !self.hub.current().await
+            || acknowledgement.lease.until <= Utc::now()
+        {
             return Err(Error::NotAuthorized);
         }
         time::timeout(OPERATION, async {
@@ -274,10 +289,19 @@ mod tests {
             id: Uuid::now_v7(),
             attempt: 1,
         };
+        let hub = pairing::Hub::enrolled(&Origin::default_hub())
+            .await
+            .unwrap();
         for withheld in [stopped, expired] {
             let (stream, mut owner) = UnixStream::pair().unwrap();
             assert!(matches!(
-                Prepared { item, stream }.start(withheld).await,
+                Prepared {
+                    item,
+                    stream,
+                    hub: hub.clone()
+                }
+                .start(withheld)
+                .await,
                 Err(Error::NotAuthorized)
             ));
             let mut sent = Vec::new();
@@ -298,7 +322,7 @@ mod tests {
                 .await
                 .unwrap();
         };
-        let (result, ()) = tokio::join!(Prepared { item, stream }.start(current), fake_owner);
+        let (result, ()) = tokio::join!(Prepared { item, stream, hub }.start(current), fake_owner);
         assert!(matches!(result, Ok(Outcome::Succeeded)));
     }
 }

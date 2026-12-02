@@ -178,6 +178,9 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 	log.Info("the device link is ready", "local", link.LocalAddr().String(), "daemonSocket", *daemonSocket, "key", device.Key.Public())
 	err = control.Serve(ctx, listener, map[string]control.Verb{
 		portTurnVerb: turnVerb(selected),
+		"hub.fingerprint": func(context.Context, json.RawMessage) (any, error) {
+			return device.Hub.HubFingerprint(), nil
+		},
 		"status": func(context.Context, json.RawMessage) (any, error) {
 			path := link.Path()
 			open, err := ports.List(dir)

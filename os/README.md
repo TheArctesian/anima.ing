@@ -288,8 +288,13 @@ deployments are available for the enrolled node in Hosting in Anima.
 Administrators can also provision settings directly using the format defined
 for the work route. Restart the service after a planned settings edit. Its
 socket is `/run/anima-applications/control.sock`. It checks the daemon UID
-and the recorded hub and device pair before accepting work. The enrolled
-daemon advertises the service through the work route. Hosting and
+and the recorded hub and device pair before accepting work. Hosted
+enrollment pairs the device with the private link's hub key fingerprint.
+Moving the link to another relay keeps the pair. Changing the hub key
+requires the administrator to authorize the new pair through Manage
+applications. Older OS generations before private-link pairing hold
+Hub-managed Hosting actions for such records. The enrolled daemon
+advertises the service through the work route. Hosting and
 `anima containers apply` submit Compose updates with verified image digests
 and a health result. The service reconciles private version records before
 the next apply. An indeterminate result asks the operator to check the

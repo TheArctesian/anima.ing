@@ -21,6 +21,11 @@ pub(super) async fn poll(
     let Some(credentials) = credential(target).await else {
         return Ok(());
     };
+    if let Some(owner) = hosting.as_deref()
+        && !owner.current().await
+    {
+        hosting = None;
+    }
     let token = Arc::new(credentials.token);
     let host_holds = hosting
         .as_ref()

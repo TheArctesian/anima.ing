@@ -24,11 +24,11 @@ pub(super) async fn run(home: Home, target: HubTarget) {
         tracing::warn!("Source-work journal could not be opened; recovery is unavailable.");
         return;
     };
-    let hosting = hosting::Hosting::open(&home, &target);
-    recover(owner, target, hosting).await;
+    recover(owner, target, &home).await;
 }
 
-async fn recover(mut owner: Coordinator, target: HubTarget, mut hosting: Option<hosting::Hosting>) {
+async fn recover(mut owner: Coordinator, target: HubTarget, home: &Home) {
+    let mut hosting = None;
     let mut ticks = tokio::time::interval(Duration::from_secs(5));
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut cadence = Cadence {
@@ -46,7 +46,7 @@ async fn recover(mut owner: Coordinator, target: HubTarget, mut hosting: Option<
                 }
             }
             _ = ticks.tick() => {
-                if cadence.tick((&mut owner, hosting.as_mut()), &target, &mut delivery).await.is_err() {
+                if cadence.tick((&mut owner, &mut hosting), (&target, home), &mut delivery).await.is_err() {
                     tracing::warn!("Work journal requires reopening; recovery stopped.");
                     return;
                 }
@@ -63,14 +63,17 @@ struct Cadence {
 impl Cadence {
     async fn tick(
         &mut self,
-        (owner, hosting): (&mut Coordinator, Option<&mut hosting::Hosting>),
-        target: &HubTarget,
+        (owner, hosting): (&mut Coordinator, &mut Option<hosting::Hosting>),
+        (target, home): (&HubTarget, &Home),
         delivery: &mut Delivery,
     ) -> Result<(), crate::source_work::Error> {
         let now = tokio::time::Instant::now();
         if now >= self.next_claim {
             self.next_claim = now + Duration::from_secs(10);
-            claiming::poll(owner, target, hosting).await?;
+            if hosting.is_none() {
+                *hosting = hosting::Hosting::open(home, target).await;
+            }
+            claiming::poll(owner, target, hosting.as_mut()).await?;
         }
         step(owner, target, &mut self.cursor, delivery).await
     }
