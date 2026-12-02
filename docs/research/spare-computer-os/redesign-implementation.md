@@ -4602,6 +4602,21 @@ daemon, and Anima Link binaries. Rollback restored the baseline with the
 same machine identity, hostname, work file, and sentinel disk checksum.
 The guest shut down cleanly.
 
-The standard Railpack lane still needs its revised-image run. Its
-storage preflight on `pop-os` measured about 38 GiB available against a
-64 GiB requirement. [Railpack installer preflight](../../../os/tests/vm/installer_checks.py).
+### Railpack on the revised installed generation, 2026-12-02
+
+A disposable QEMU overlay of the signed rehearsal booted the retained
+`12d15a3d599f` generation. The Railpack receipt matches the revised ISO
+and signed archive digests above. All seven runtime cases passed.
+Node, Python, and Rust built and exported verified OCI images without
+deployment. The harness imported each image into the guest Docker
+store and ran it offline by digest. The builds used a verified
+one-CPU quota, with 512 MiB for Node and Python and 2 GiB for Rust.
+The unsupported-source case refused export and released its reservation.
+The guest shut down cleanly and the unselected disk checksum matched.
+[Installed Railpack harness](../../../os/tests/vm/railpack_test.py).
+
+The standard fresh-from-ISO Railpack release check remains pending.
+The runtime overlay used the signed rehearsal disk as backing storage.
+`pop-os` had about 32 GiB free at the end of the run against the
+installer preflight's 64 GiB requirement.
+[Railpack installer preflight](../../../os/tests/vm/installer_checks.py).
