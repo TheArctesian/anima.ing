@@ -2282,3 +2282,41 @@ The hub reads the bytes and the last handshake of each device, keeps differences
 of the device. Remote diagnostics need the consent of the device, a log that the link keeps, masked addresses, and a
 relay switch that stops by itself. A ruling on the change of K1 and of the link wire comes first (CON-001). The ports of
 Octelium, NetBird `client/` and Firezone keep their notices.
+
+## R-NEW-linkhistory — Link history, membership events and lists, approved as changed: a feed from the link, no unproved alarms
+
+Operator, 2026-12-02, 14:08 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 4). He was asked OD-LNK5 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-021
+(session history, turned on by the owner of a team hub), LNK-022 (membership events and refused keys) and LNK-023
+(search, pages and one revoke for many devices)? The session found that the device list of the link lives in the Go link
+(`link/devices/store.go`) and that the hub reads it on demand, that joins and key renewals go only to the log of the
+link (`link/hublink/enrol.go`), and that only "invite made" and "device revoked" write events of the hub, so each of the
+three needs a feed from the link to the hub; that every kind of notification is about checks
+(`crates/hub/src/fleet/notifications/graphql/enums.rs:43-56`), and that NOT-021 (R-NEW-signinalerts) is approved and not
+built; that "link sessions" clashes with the term Session of the design specification, that the rule for the owner of a
+team hub rests on member roles that are only proposed (S15) and gave no default for the hub with one operator of today,
+that the endpoint is the public address and port of the device, and that 30 days was fixed in the text and not a subject
+of retention (D-25); that "a device waits" has no state, because an invite admits by itself; that the link refuses a key
+before the client proves that it holds it (`link/UPSTREAM.md`) and that a refused client tries about once a second, while
+LNK-010 (R-NEW-linklifecycle) already counts the attempts of a paused device; that the pages of 25 and at most 100 rows
+break the cursor pages of K1 (`crates/hub/src/fleet/devices/page.rs:8`), that the MCP tool was left out, and that a
+revoke is one key at a time today, while a revoke of many needs a login token (D-23) and is not for MCP (MCP-005); that
+the row named no ruling on the contracts (CON-001); and that the citations of Tailscale `connreject.go` named only the
+list of reasons, that `netlogtype` holds counts of a time window and not a record of a connection, and that the rule of
+wg-easy for a revoke of many is in its server (`src/server/features/vpn/clients.ts:264-303`). The options were A (yes, as
+written, LNK-022 first; the recommendation of the row), B (part now: the events of LNK-022 on NOT-021 without the list
+of refused keys, and the search, filters and cursor pages of LNK-023; LNK-021 later), C (no) and D (yes, with fixes,
+LNK-022 first: LNK-021 as "link connections", on by default on a hub with one operator, the rule for a team hub after
+S15, a subject of retention, the endpoint named as data about the place; LNK-022 without "waits", the actor kind Hub for
+the events of a device, built on NOT-021, refused keys marked "announced" in one counter with LNK-010; LNK-023 with the
+pages of K1, the MCP tool, the revoke of many with a login token only, not in MCP, through a new verb of the link, and the
+mockups; a feed from the link to the hub and a ruling on the link wire and K1 first; the recommendation of the session).
+His answer: "D". This decides OD-LNK5 and approves LNK-021 to LNK-023 as changed, LNK-022 first. The link sends the
+joins, the renewals, the connections and the refused keys to the hub. The hub writes an event for each change of
+membership, with the actor kind Hub for what a device causes, and can send it as a notification on the rule of NOT-021.
+It keeps a bounded list of refused keys, each marked "announced", with the number of attempts and the last time, in one
+counter with LNK-010. It can keep a history of the link connections of each device, on by default on a hub with one
+operator, as a subject of retention with a default of 30 days. The link device list gets a search, filters, a sort and
+the cursor pages of K1, also in the MCP tool, and a revoke of many devices in one change that needs a login token and is
+not an MCP tool. A ruling on the change of the link wire and of K1 comes first (CON-001). The ports of OpenZiti and
+Tailscale keep their notices; DefGuard, ztchooks and wg-easy stay ideas only.
