@@ -4037,3 +4037,24 @@ persistently masked. The original volume and independent backup
 retained the pre-cutover data. The final Compose form, Docker
 authority record, machine identity and hostname stayed byte-identical.
 The VM shut down cleanly and the unselected disk hash matched.
+
+### Quadlet startup inventory against installed Podman
+
+The console backend on preview `20261201030023` reported Quadlet
+inventory as unavailable for a local account with a readable Quadlet
+and an active user manager. The installed Podman emitted a formatted
+header before its template records. The header failed the backend's
+absolute-path check. The backend now reads the JSON list and validates
+the same paths and service names before returning them to the console.
+[Podman list output](https://github.com/containers/podman/blob/v5.8.0/cmd/podman/quadlet/list.go)
+
+The x86 Nix session package passed 23 standard tests. The root-only
+migration inventory regression and strict Linux Clippy also passed.
+In an offline overlay the published backend reproduced the refusal.
+The separately imported session package
+`8y01g9mjpzrdyxrb96x9ircxbxssszwb-anima-os-session-0.1.0`
+returned the local account's Quadlet definition and its persistently
+masked unit. It also reported the system unit matched by the rootful
+container label, the named volume ownership and the loopback port.
+When the fixture stopped the user manager, the startup observations
+became unavailable. The fixture restarted the manager afterward.
