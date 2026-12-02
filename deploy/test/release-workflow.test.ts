@@ -44,6 +44,8 @@ const HOLDERS: Record<string, { environment: string; secrets: string[] }> = {
   },
   windows: { environment: "release-windows", secrets: ["WINDOWS_CERTIFICATE", "WINDOWS_CERTIFICATE_PASSWORD"] },
   sign: { environment: "release-sign", secrets: ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] },
+  "hosted-hub": { environment: "hosted-hub-dispatch", secrets: ["CLOUD_RELEASE_TOKEN"] },
+  "hosted-hub-rollout": { environment: "hosted-hub-production", secrets: ["CLOUD_RELEASE_TOKEN"] },
   bucket: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   publish: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   "cli-publish": { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
@@ -165,15 +167,15 @@ describe("the commit that each job builds (BLD-041, R-183)", () => {
 });
 
 describe("permissions and pinning", () => {
-  test("no job may write to the repository", () => {
+  test("only the hub image release may write to the repository", () => {
     expect(workflow.permissions).toEqual({});
     for (const [name, found] of Object.entries(jobs)) {
       const granted = JSON.stringify(found.permissions);
       // These two jobs read the list of the runs of the gates.
       if (name === "commit" || name === "gates-linux") expect(granted).toBe('{"contents":"read","actions":"read"}');
+      else if (name === "hub-image") expect(found.permissions).toEqual({ contents: "write" });
       else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
     }
-    expect(RAW).not.toMatch(/:\s*write\b/);
   });
 
   test("every action is pinned to a full commit hash", () => {

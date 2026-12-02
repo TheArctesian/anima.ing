@@ -1742,3 +1742,17 @@ the conductor excludes that branch from automatic merges into `dev`. The Windows
 workflow can be run by hand for a selected revision. An enabled public Windows release
 requires Windows qualification for the exact release commit. Windows publication
 remains a separate operator decision.
+
+## R-NEW-hubreleasecycle — Hub images follow stable versions
+
+The operator asked on 2026-11-30 to update the cloud hub image with each version, make
+the self-hosted release available, and use the promotion to `main` as the upgrade
+cycle. The stable release publishes the Linux x86-64 Docker archive, its SHA-256 and
+the matching source tag for manual self-hosted upgrades (U15, OD-ROL-3). A version
+and its source commit identify both hub images. The stable main workflow dispatches
+the private deployment and checks its result when it has a credential. For a
+manual handoff it gives the operator a `gh` command with the exact commit, version
+and release run. The operator checks the canary before approving either fleet path.
+The private workflow builds the native image and upgrades existing hosted hubs
+in steps under R-189.
+The automatic replacement of a self-hosted server stays deferred under R-139.
