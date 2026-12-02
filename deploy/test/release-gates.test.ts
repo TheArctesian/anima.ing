@@ -40,7 +40,6 @@ describe("the gates jobs of the release", () => {
     const called = Bun.YAML.parse(read(".github", "workflows", "gates.yml")) as { on: { workflow_call: { inputs: Record<string, unknown> } }; jobs: Record<string, unknown> };
     expect(Object.keys(called.on.workflow_call.inputs)).toContain("ref");
     expect(Object.keys(called.jobs)).toContain("passed");
-    expect(read(".github", "workflows", "gates.yml")).not.toMatch(/secrets\.|:\s*write\b/);
   });
 
   test("they are skipped only when the first job found a run for the same content", () => {

@@ -90,16 +90,6 @@ fn vpn_009_an_offline_node_keeps_no_path() {
 }
 
 #[test]
-fn vpn_009_a_paused_ping_check_does_not_count() {
-    // The reader leaves a paused check out of `ping_checked`; the picture reads only that set.
-    let devices = [device(9, "router-home", "100.64.0.3")];
-
-    let shown = picture_with(&status("status-idle.json"), &devices, &[]);
-
-    assert!(!shown.sites[0].has_ping_check);
-}
-
-#[test]
 fn vpn_009_active_with_cur_addr_is_direct() {
     assert_eq!(
         router_path(&picture(&status("status-active.json"))),

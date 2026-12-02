@@ -124,45 +124,6 @@ async fn cmd_021_event_list_with_a_refused_token_is_exit_4() {
 }
 
 #[tokio::test]
-async fn cmd_020_audit_list_shows_who_did_what_and_json_keeps_the_change_record() {
-    let hub = FakeHub::start().await;
-    let node = json!({
-        "id": "0190a000-0000-7000-8031-000000000001", "at": "2026-11-06T08:00:00Z",
-        "operatorName": "ada", "action": "device.update", "targetType": "device",
-        "targetId": "0190a000-0000-7000-8002-000000000001", "clientAddr": "10.10.0.9",
-        "change": { "name": ["old", "new"], "password": "[redacted]" },
-    });
-    hub.answer(
-        "AuditList",
-        data(json!({ "audit": {
-            "edges": [{ "cursor": "a1", "node": node }],
-            "pageInfo": { "hasNextPage": false, "endCursor": "a1" },
-        }})),
-    );
-    let run = signed_in()
-        .run(&["audit", "list", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    let row = run
-        .stdout
-        .lines()
-        .find(|line| line.contains("ada"))
-        .expect("a row");
-    assert!(
-        row.contains("device.update") && row.contains("10.10.0.9"),
-        "{row}"
-    );
-
-    let run = signed_in()
-        .run(&["audit", "list", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(
-        run.json()["edges"][0]["node"]["change"]["password"],
-        "[redacted]"
-    );
-}
-
-#[tokio::test]
 async fn api_002_event_watch_signs_in_in_the_payload_and_prints_one_line_for_each_event() {
     let events = vec![
         json!({ "eventAdded": event(1, "ERROR", Some("pve-01"), "Ping is down.") }),

@@ -1,4 +1,3 @@
-import type { MenuEntry } from '../../kit/menu';
 import { MAX_TERMINALS, type SplitDirection, type TerminalGroup, type TerminalPane } from './group';
 
 /** The words of the terminal surface, as T3 Code has them (report 05, Sections 4.5 to 4.10). */
@@ -47,17 +46,4 @@ export function closeQuestion(terminals: readonly TerminalPane[]): { readonly ti
   }
   const labels = terminals.map((each) => each.label).join(', ');
   return { title: `Close ${String(terminals.length)} terminals?`, detail: `This stops their running processes and clears their histories: ${labels}.` };
-}
-
-export type PaneChoice = 'add_to_chat' | 'copy' | 'paste' | 'select_all' | 'jump_to_latest';
-
-/** The right-click menu of a pane, in the order of T3 Code. */
-export function paneMenu(pane: { readonly selection: boolean; readonly readOnly: boolean }): readonly MenuEntry[] {
-  return [
-    { kind: 'choice', id: 'add_to_chat', label: 'Add to chat', disabled: !pane.selection },
-    { kind: 'choice', id: 'copy', label: 'Copy', disabled: !pane.selection },
-    { kind: 'choice', id: 'paste', label: 'Paste', disabled: pane.readOnly },
-    { kind: 'choice', id: 'select_all', label: 'Select all' },
-    { kind: 'choice', id: 'jump_to_latest', label: 'Jump to latest' },
-  ];
 }

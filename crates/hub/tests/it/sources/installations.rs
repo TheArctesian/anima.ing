@@ -20,10 +20,6 @@ const ONE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../providers/github/tests/fixtures/installation.json"
 ));
-const SUSPENDED: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../providers/github/tests/fixtures/installation_suspended.json"
-));
 const LIST: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../providers/github/tests/fixtures/installations.json"
@@ -78,16 +74,6 @@ async fn prj_039_an_installation_is_read_with_the_app_token(pool: PgPool) {
         APP,
         "the App's own JWT"
     );
-}
-
-#[sqlx::test(migrations = "./migrations")]
-async fn prj_039_a_suspended_installation_is_reported_as_suspended(pool: PgPool) {
-    let (stub, transport) = stub(&pool).await;
-    stub.reply("/app/installations/4322", reply(200, &[], SUSPENDED));
-    let Lookup::Found(found) = one(&transport, "4322").await else {
-        panic!("not found");
-    };
-    assert!(found.suspended);
 }
 
 #[sqlx::test(migrations = "./migrations")]

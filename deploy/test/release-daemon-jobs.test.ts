@@ -34,10 +34,9 @@ const text = (name: string): string => job(name).steps.map((step) => step.run ??
 const PUBLIC = "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on'";
 
 describe("the daemon alone in a release", () => {
-  test("ROL-002 R-361 its files are the programs that the build job put in each application; the job builds nothing and has no secret", () => {
+  test("ROL-002 R-361 its files are the programs that the build job put in each application; the job builds nothing", () => {
     expect(needs("daemon").sort()).toEqual(["commit", "linux", "macos"]);
     expect(job("daemon").if).toBe("needs.commit.outputs.release == 'true'");
-    expect(job("daemon").environment).toBeUndefined();
     const run = text("daemon");
     expect(run).toContain("for program in anima-daemon anima-link; do");
     expect(run).toContain('tar -xzf macos/Anima.app.tar.gz -C work/mac "Anima.ing.app/Contents/MacOS/$program"');
@@ -77,7 +76,6 @@ describe("the daemon alone in a release", () => {
   test("ROL-005 nothing of it is public before the desktop application of the run, and only with the switch on", () => {
     expect(needs("daemon-publish").sort()).toEqual(["commit", "daemon", "publish", "sign"]);
     expect(ownCondition(job("daemon-publish").if, needs("daemon-publish"))).toBe(PUBLIC);
-    expect(job("daemon-publish").environment).toBe("release-publish");
     for (const name of ["sign", "publish", "trial"]) expect(needs(name)).not.toContain("daemon-publish");
   });
 

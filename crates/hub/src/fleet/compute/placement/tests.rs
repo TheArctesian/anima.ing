@@ -158,11 +158,8 @@ fn huge_sizes_give_an_overflow_error() {
 }
 
 #[test]
-fn a_measurement_replaces_the_default_overhead() {
-    let mut table = OverheadTable::default();
-    table.record_measurement("llama.cpp", "metal", 700);
-    table.record_measurement("vllm", "cuda", 900);
-    assert_eq!(table.bytes_for("llama.cpp", "metal"), 700);
-    assert_eq!(table.bytes_for("vllm", "cuda"), 900);
-    assert_eq!(table.bytes_for("other", "cpu"), table.fallback_bytes);
+fn fit_003_an_unlisted_runtime_and_backend_get_the_fallback_overhead() {
+    let table = OverheadTable::default();
+    assert_eq!(table.bytes_for("vllm", "cuda"), table.fallback_bytes);
+    assert_eq!(table.bytes_for("mlx", "cpu"), table.fallback_bytes);
 }

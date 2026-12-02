@@ -72,10 +72,15 @@ async fn cmd_020_device_update_lays_a_group_flag_over_the_current_group() {
         }),
         "the user name, the auth and the other policy flags are the current ones"
     );
-    let document = include_str!("../../../../src/devices/current.graphql");
+    let read = hub
+        .seen()
+        .into_iter()
+        .find(|seen| seen.operation == "DeviceCurrent")
+        .expect("the current values were read");
     assert!(
-        !document.contains("credentialStored") && !document.contains("hostKey"),
-        "the current values hold no credential"
+        !read.query.contains("credentialStored") && !read.query.contains("hostKey"),
+        "the current values read hold no credential: {}",
+        read.query
     );
 }
 

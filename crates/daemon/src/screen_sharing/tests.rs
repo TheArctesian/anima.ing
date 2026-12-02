@@ -13,7 +13,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::{Json, Router, routing::post};
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{PushAccepted, ScreenSharingAsk, VncPassword, VncReport};
+use daemon_core::wire::{PushAccepted, ScreenSharingAsk, VncReport};
 use reqwest::Url;
 use static_assertions::assert_not_impl_any;
 use uuid::Uuid;
@@ -22,7 +22,6 @@ use super::krfb::{Host, Tools};
 use crate::config::home::Home;
 use crate::hub::{HubClient, TIMEOUT};
 
-assert_not_impl_any!(VncPassword: std::fmt::Debug, std::fmt::Display, Clone);
 assert_not_impl_any!(VncReport: std::fmt::Debug, Clone);
 
 #[test]

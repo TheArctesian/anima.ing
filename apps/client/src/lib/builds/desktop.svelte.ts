@@ -9,7 +9,7 @@ import { provideThisBuilder, ThisBuilder, type BuilderIdStore } from './builder.
 import { BUILDER_CALL_TIMEOUT_MS } from './loop';
 
 /** The builder ID is not secret, the token is (BLD-023). */
-export function builderIdKey(address: HubAddress): string {
+function builderIdKey(address: HubAddress): string {
   return `anima.builderId.${address.origin}`;
 }
 

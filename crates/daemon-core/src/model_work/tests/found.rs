@@ -251,9 +251,6 @@ fn pull_012_a_file_that_changed_since_it_was_adopted_is_refused_at_the_load() {
         }),
         Err(Cause::CopyChanged)
     );
-    assert!(!Cause::CopyChanged.is_refusal());
-    assert!(!Cause::CopyMissing.is_refusal());
-    assert!(Cause::FoundUnknown.is_refusal());
     assert!(Cause::is_code("copy_changed") && Cause::is_code("found_unknown"));
 }
 

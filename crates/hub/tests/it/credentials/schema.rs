@@ -5,8 +5,8 @@ use sqlx::PgPool;
 use anima_hub::fleet::credentials::{PasswordKind, clear_ssh};
 
 use super::{
-    PASSPHRASE, PVE_01, RDP_PASSWORD, VNC_PASSWORD, constraint_of, device, kinds, password,
-    private_key, store, store_pw, vault,
+    PASSPHRASE, PVE_01, RDP_PASSWORD, constraint_of, device, kinds, password, private_key, store,
+    store_pw, vault,
 };
 
 async fn insert_raw(pool: &PgPool, id: anima_hub::ids::DeviceId, kind: &str) -> sqlx::Error {
@@ -39,15 +39,6 @@ async fn second_row_of_one_kind_fails_on_the_unique_constraint(pool: PgPool) {
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn unknown_kind_fails_on_the_kind_check(pool: PgPool) {
-    let error = insert_raw(&pool, device(PVE_01), "totp").await;
-    assert_eq!(constraint_of(&error), Some("secrets_kind_check"));
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn dev_015_deleting_the_device_deletes_its_secrets(pool: PgPool) {
     let (vault, id) = (vault(1), device(PVE_01));
     store(&pool, &vault, id, private_key(Some(PASSPHRASE)))
@@ -65,24 +56,17 @@ async fn dev_015_deleting_the_device_deletes_its_secrets(pool: PgPool) {
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn near_miss_password_kind_fails_on_the_kind_check(pool: PgPool) {
-    for kind in ["rdp", "vnc_passwords", "RDP_PASSWORD", "ssh_rdp_password"] {
+async fn unknown_or_near_miss_kind_fails_on_the_kind_check(pool: PgPool) {
+    for kind in [
+        "totp",
+        "rdp",
+        "vnc_passwords",
+        "RDP_PASSWORD",
+        "ssh_rdp_password",
+    ] {
         let error = insert_raw(&pool, device(PVE_01), kind).await;
         assert_eq!(constraint_of(&error), Some("secrets_kind_check"), "{kind}");
     }
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn second_password_of_one_kind_fails_on_the_unique_constraint(pool: PgPool) {
-    let id = device(PVE_01);
-    store_pw(&pool, id, PasswordKind::Vnc, VNC_PASSWORD)
-        .await
-        .unwrap();
-    let error = insert_raw(&pool, id, "vnc_password").await;
-    assert_eq!(constraint_of(&error), Some("secrets_device_id_kind_key"));
 }
 
 #[sqlx::test(

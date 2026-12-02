@@ -79,13 +79,6 @@ impl RefusalCode {
             Self::Stale => "STALE",
         }
     }
-
-    /// Whether the daemon drops a batch refused with this code: it never becomes acceptable (K8
-    /// Section 6).
-    #[must_use]
-    pub const fn drops_batch(self) -> bool {
-        matches!(self, Self::Malformed | Self::TooLarge | Self::OutOfRange)
-    }
 }
 
 impl From<RefusalCode> for Refusal {

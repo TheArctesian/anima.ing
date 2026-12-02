@@ -146,10 +146,17 @@ async fn check_update_no_parent_sends_an_explicit_null_parent_with_the_other_set
     assert_eq!(run.code, 0, "{run:?}");
     let sent = variables(&hub, "CheckUpdateUngrouped");
     assert_eq!(sent, json!({ "id": CHECK, "retries": 5 }));
-    let document = include_str!("../../../../src/checks/write/update_ungrouped.graphql");
+    let documents: Vec<String> = hub
+        .seen()
+        .into_iter()
+        .filter(|seen| seen.operation == "CheckUpdateUngrouped")
+        .map(|seen| seen.query)
+        .collect();
+    assert_eq!(documents.len(), 1, "one update was sent");
     assert!(
-        document.contains("parentId: null"),
-        "the document clears the parent"
+        documents[0].contains("parentId: null"),
+        "the document sent clears the parent: {}",
+        documents[0]
     );
 
     let run = signed_in()

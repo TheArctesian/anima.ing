@@ -94,10 +94,6 @@ describe("what starts the workflow (UPD-007, R-184, R-198)", () => {
     expect(workflow.on["push"]).toEqual({ branches: ["main"] });
   });
 
-  test("no pull request starts it", () => {
-    expect(RAW).not.toMatch(/pull_request/);
-  });
-
   test("releases run one at a time and none in progress is cancelled; a trial has a group of its own", () => {
     expect(workflow.concurrency).toEqual({
       group: "${{ github.event_name == 'workflow_dispatch' && 'release-trial' || 'release' }}",

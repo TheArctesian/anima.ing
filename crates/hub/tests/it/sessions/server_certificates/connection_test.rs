@@ -100,9 +100,11 @@ async fn sec_007_a_saved_device_reports_a_new_an_equal_and_a_changed_certificate
         first.fingerprint()
     );
     assert_eq!(new["certificateChanged"], false);
+    assert_eq!(new["certificateMatched"], false, "first certificate");
     assert!(accepted.errors.is_empty(), "{:?}", accepted.errors);
     assert_eq!(equal["serverCertificate"], Value::Null);
     assert_eq!(equal["certificateChanged"], false);
+    assert_eq!(equal["certificateMatched"], true, "accepted certificate");
     assert_eq!(equal["reachable"], true);
     assert!(says_no_sign_in(&equal), "{equal}");
     assert_eq!(
@@ -110,6 +112,7 @@ async fn sec_007_a_saved_device_reports_a_new_an_equal_and_a_changed_certificate
         second.fingerprint()
     );
     assert_eq!(changed["certificateChanged"], true);
+    assert_eq!(changed["certificateMatched"], false, "changed certificate");
     assert_eq!(changed["authenticated"], false);
 }
 

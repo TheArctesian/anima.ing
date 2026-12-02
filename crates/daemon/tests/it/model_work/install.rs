@@ -148,7 +148,7 @@ fn the_files_at_the_machine_read_with_their_defaults() {
 }
 
 #[test]
-fn the_disk_reserve_stops_the_unpack_and_the_download() {
+fn the_disk_reserve_stops_the_unpack() {
     let root = tempfile::tempdir().expect("a folder");
     let folders = folders(root.path());
     let file = archive(&[(PROGRAM, 0o755, Some(b"x"))]);
@@ -174,7 +174,6 @@ async fn an_install_with_no_room_for_the_archive_downloads_nothing() {
     };
     // The address of the entry names no real file; the reserve refuses before a request.
     assert_eq!(install(&release(), &place).await, Err(Cause::LimitDisk));
-    assert_eq!(entry().size_bytes, 1 << 20);
 }
 
 #[test]

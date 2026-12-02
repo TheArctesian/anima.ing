@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { loadClientAt } from '$lib/access/navigation';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import CopyText from '$lib/forms/copy/CopyText.svelte';
   import type { HostedParts } from '$lib/hosted/choose';
   import { crossFade } from '$lib/motion/roles/transitions';
   import { isMobile } from '$lib/platform/mobile';
@@ -77,6 +78,7 @@
       <p class="line" role={step.kind === 'failed' ? 'alert' : 'status'}>{text.line}</p>
       {#if step.kind === 'waiting'}
         <p class="code" aria-label="Code {step.code.code.split('').join(' ')}">{step.code.code}</p>
+        <CopyText label="Sign-in link" text={step.code.page} buttonLabel="Copy link" />
       {/if}
       <div class="actions">
         {#if canLeave}<a href={resolve('/welcome')}>Back</a>{/if}

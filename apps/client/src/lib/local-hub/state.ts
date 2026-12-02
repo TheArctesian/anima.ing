@@ -15,7 +15,7 @@ export function progressOf(status: LocalHubStatus): Progress {
 }
 
 /** Where the operator puts `vault.key` back (`docs/procedures/setup/local-hub.md` Section 1). */
-export function hubRoot(mac: boolean): string {
+function hubRoot(mac: boolean): string {
   return mac ? '~/Library/Application Support/ing.anima.desktop/hub' : '~/.local/share/anima/hub';
 }
 

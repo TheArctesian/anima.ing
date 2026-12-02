@@ -89,7 +89,7 @@ changes), so they need no new ruling.
 | `apps/client/src/lib/events/panel` | 12 files | Edit `view.ts` only; add no file. |
 | `apps/client/src/lib/forms/modal`, `lib/api-keys` | 12 files | New modals go in `lib/vpn/enrol/`. |
 | `deploy/` | not folder-measured | `quality/src/limits.ts` `FOLDER_ROOTS` has no `deploy/`. File line limits still apply to `.ts`. |
-| D-23 deny list | 27 names | Tier B adds 4 (B4) and 1 (B5): 27 → 32. Places: `access/guard.rs:231`, `access/tests/key_roots.rs:20`, `tests/it/api_keys/refused.rs:14`, the K1 doc strings. |
+| D-23 deny list | 27 names | Tier B adds 4 (B4) and 1 (B5): 27 → 32. Places: `access/guard.rs:231`, `tests/it/api_keys/refused.rs:14`, the K1 doc strings. |
 | `contracts/hub-domains.md` | K3 copies `pub enum Source` (line 139) and `AuditTarget` (line 140); imports table lines 153–188 | Change with A1-T3 (Source) and B4 (AuditTarget). |
 | `crates/hub/src/text.rs:25` | `pub fn clean(s, max_chars)` removes control and invisible characters | `vpn` uses it; it writes no character list of its own. |
 | `ipnet` | `serde` feature is on only through `hickory-resolver` | A1-T2 sets `ipnet = { version = "2", features = ["serde"] }` in the workspace `Cargo.toml`. |
@@ -680,7 +680,7 @@ to it.
 | `vpn_009_offline_is_unknown_even_with_peer_relay_set` | VPN-009 |
 | `vpn_009_a_router_with_its_site_tag_is_a_router` | VPN-009, BD-5 |
 | `vpn_009_a_known_path_is_kept_for_three_unknown_reads_then_dropped` (`carry`) | VPN-009, BD-13 |
-| `vpn_009_a_paused_ping_check_does_not_count` | VPN-009 |
+| `vpn_009_a_paused_ping_check_does_not_count_and_an_active_one_does` (`reader/ping_checks.rs`) | VPN-009 |
 | `vpn_009_active_with_cur_addr_is_direct` | VPN-009 |
 | `vpn_009_active_without_cur_addr_is_relayed_with_region` | VPN-009 |
 | `vpn_009_peer_relay_wins` | VPN-009 |
@@ -1608,8 +1608,9 @@ else a line says why (`NOT_SET`: "Enrolment needs the broker (ANIMA_VPN_BROKER)"
 button on each untagged operator key calls `renewVpnKey` (BD-17); the text says a computer
 whose key has expired is off the VPN, so renew it from another computer.
 
-**Tests** (hub, `tests/it/vpn/mutations.rs`): `d_23_vpn_mutations_refuse_an_api_key` (all
-four); `vp_7_create_router_key_returns_the_key_once_and_writes_an_audit_entry_without_it` (the
+**Tests** (hub): `api_keys::refused::d_23_every_refused_root_is_forbidden_for_an_api_key_in_every_spelling`
+and `vpn::key_refusal::d_23_the_vpn_resolvers_refuse_an_api_key_without_the_backstop` (all
+four); in `tests/it/vpn/mutations.rs`, `vp_7_create_router_key_returns_the_key_once_and_writes_an_audit_entry_without_it` (the
 audit `change` and the event message have no key);
 `vp_7_a_rate_limited_broker_gives_a_conflict_error`;
 `vp_7_register_undone_gives_a_validation_error_that_says_the_node_had_a_tag`.

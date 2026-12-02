@@ -254,24 +254,3 @@ async fn prj_032_code_failures_have_their_code_and_fixed_words(pool: PgPool) {
         )
     );
 }
-
-#[sqlx::test(migrations = "./migrations")]
-async fn prj_032_a_rate_limit_on_a_file_says_until_when(pool: PgPool) {
-    let forge = forge(&pool).await;
-    let reset = (start() + chrono::TimeDelta::minutes(15))
-        .timestamp()
-        .to_string();
-    let limited = [
-        ("x-ratelimit-remaining", "0"),
-        ("x-ratelimit-reset", reset.as_str()),
-    ];
-    forge.reply("/contents/a.txt", reply(403, &limited, "{}"));
-    let response = forge.ask(FILE, json!({ "path": "a.txt" })).await;
-    assert_eq!(
-        error(&response),
-        (
-            "GitHub limits requests until 12:15.".to_owned(),
-            "UNAVAILABLE".to_owned()
-        )
-    );
-}

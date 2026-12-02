@@ -3,12 +3,9 @@
 //! mutation. Each refusal is one FORBIDDEN in `parse_query`, before validation and before any
 //! resolver (D-23, WP-43 A-6, R-084, CR-8, R-100).
 
-mod d_23;
-
 use async_graphql::{EmptySubscription, Request, Response, Schema, Value, value};
 use chrono::TimeDelta;
 
-use self::d_23::D_23;
 use super::{backstopped, clock, identity_of, now};
 use crate::fleet::access::{
     Scope, TokenKind,
@@ -43,7 +40,7 @@ fn assert_refused(response: &Response, message: &str, document: &str) {
 
 #[test]
 fn d_23_only_an_api_key_is_kept_from_the_listed_roots() {
-    for name in D_23 {
+    for name in API_KEY_REFUSED_ROOTS {
         assert!(!kind_may_select(TokenKind::ApiKey, name), "{name}");
         assert!(kind_may_select(TokenKind::Login, name), "{name}");
         assert!(kind_may_select(TokenKind::Browser, name), "{name}");
@@ -82,7 +79,7 @@ fn r_102_a_builder_token_may_select_only_the_builder_mutations() {
 
 #[tokio::test]
 async fn d_23_an_api_key_is_refused_each_listed_root_in_any_spelling() {
-    for name in D_23 {
+    for name in API_KEY_REFUSED_ROOTS {
         let documents = [
             (format!("mutation {{ {name} }}"), None),
             (format!("{{ {name} }}"), None),
@@ -217,7 +214,6 @@ fn d_23_every_refused_name_is_a_root_field_of_k1() {
             "{name} is not a K1 root field"
         );
     }
-    assert_eq!(D_23, API_KEY_REFUSED_ROOTS);
 }
 
 /// The other direction: a K1 root documented as closed to API keys is on the list, so the

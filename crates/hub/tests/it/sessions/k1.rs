@@ -1,5 +1,5 @@
 //! The sessions part declares exactly its K1 root fields (CON-002); `acceptHostKey` and
-//! `acceptServerCertificate` are trust's (`crate::trust::k1`).
+//! `acceptServerCertificate` belong to trust and are held by the `con_002_*` tests of `crate::contract`.
 
 use crate::contract::{Schema, k1, schema};
 use anima_hub::fleet::sessions::{

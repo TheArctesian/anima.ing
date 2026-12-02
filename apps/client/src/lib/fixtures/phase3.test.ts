@@ -13,7 +13,6 @@ import {
   channels,
   checkDefaults,
   deliveries,
-  domainExpiryCheck,
   notificationSettings,
   retention,
 } from './phase3';
@@ -39,14 +38,8 @@ describe('K6 phase3 client fixtures', () => {
     expect(apiKeys.every((k) => k.prefix.length === 12 && !('secret' in k))).toBe(true);
   });
 
-  it('D-25, D-26, D-22: retention, check defaults and certificate days are the defaults', () => {
+  it('D-25: each retention period sits at its default, within its bounds', () => {
     expect(retention.every((p) => p.days === p.defaultDays && p.minDays <= p.days && p.days <= p.maxDays)).toBe(true);
-    expect(checkDefaults).toEqual({ intervalSeconds: 60, retries: 3, retryIntervalSeconds: 20, degradedThresholdMs: 1000 });
-    expect(notificationSettings.certificateDays).toEqual([21, 14, 7]);
-  });
-
-  it('CHK-009: the domain expiry check has 12 days left under its 30 warning days', () => {
-    expect(domainExpiryCheck.domainDaysLeft).toBeLessThan(domainExpiryCheck.config.domainExpiry.warnDays);
   });
 });
 

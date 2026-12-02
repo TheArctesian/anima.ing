@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::kit::Anima;
+use crate::kit::fake_hub::FakeHub;
 use crate::kit::real_hub::{RealHub, USERNAME};
 use crate::kit::terminal::{Terminal, assert_modes_restored};
 
@@ -181,11 +182,12 @@ async fn cmd_010_end_of_input_at_the_key_fails_and_restores_the_terminal(pool: P
     assert_modes_restored(&screen);
 }
 
-/// Pasted non-ASCII secret input must remain hidden even when the hub refuses it.
-#[sqlx::test(migrations = "../hub/migrations")]
-async fn cmd_010_a_pasted_multi_byte_key_is_hidden_when_refused(pool: PgPool) {
-    let hub = RealHub::start(pool).await;
-    let anima = hub.anima();
+/// A pasted key with non-ASCII bytes stays hidden, and `anima` refuses it before any
+/// request: no header can carry it, so the hub never sees it (CMD-010, CMD-014).
+#[tokio::test]
+async fn cmd_010_a_pasted_multi_byte_key_is_hidden_and_refused_before_any_request() {
+    let hub = FakeHub::start().await;
+    let anima = Anima::new().with("ANIMA_HUB", &hub.origin);
     let secret = "pässwörd-鍵-🔑-staple";
     let mut terminal = at_the_key(&anima).await;
     terminal.type_line(secret).await;
@@ -193,4 +195,9 @@ async fn cmd_010_a_pasted_multi_byte_key_is_hidden_when_refused(pool: PgPool) {
     assert_ne!(code, 0, "{screen}");
     assert!(!screen.contains(secret), "{screen}");
     assert_modes_restored(&screen);
+    assert!(
+        hub.seen().iter().all(|seen| seen.operation != "Me"),
+        "the key never reached the hub: {:?}",
+        hub.seen()
+    );
 }

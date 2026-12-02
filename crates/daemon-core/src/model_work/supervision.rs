@@ -72,9 +72,4 @@ impl Supervision {
     pub fn restarts(&self) -> usize {
         self.ends.len()
     }
-
-    #[must_use]
-    pub const fn is_failed(&self) -> bool {
-        self.failed
-    }
 }
