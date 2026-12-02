@@ -51,7 +51,8 @@ credentials. Never install it on real hardware or expose its console to others.
 
 On the recorded Arch host, install Nix, QEMU and OVMF. Start `nix-daemon.socket`
 for the build session. KVM must be accessible to the builder and current user.
-On Linux the harness uses KVM and `/usr/share/edk2/x64/OVMF_{CODE,VARS}.4m.fd`.
+The Linux harness uses KVM and finds the matched 4 MiB OVMF firmware files
+under `/usr/share/edk2/x64` or `/usr/share/OVMF`.
 On macOS it discovers the x86-64 UEFI pair from Homebrew QEMU's firmware descriptors,
 uses HVF on Intel Macs and TCG emulation on Apple Silicon. APFS/HFS disk-backed storage
 is required; disk-image volumes are refused. Image builds still require Linux Nix.
