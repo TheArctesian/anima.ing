@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (338)
+## 2. Open decisions (337)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -155,7 +155,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-M38 | Do you approve MOB-102 to MOB-105 (a spare phone as a panel that is always on: panel mode, standby from presence, a panel key with a read-only list, and battery… | Open. Recommendation: yes, MOB-105 first. It is the only protection for a phone that stays on a charger for years, and AOR-023 uses the same rule. | [plans/mobile-plan.md](plans/mobile-plan.md) |
 | OD-M39 | Do you approve MOB-106 (Wake-on-LAN from the phone) and MOB-107 (a USB link to an Android phone)? From the operating systems sweep of 2026-11-29. | Open. Recommendation: yes for MOB-106, which extends RA-031 when no computer at home is awake. MOB-107 later, after MOB-102. | [plans/mobile-plan.md](plans/mobile-plan.md) |
 | OD-M40 | Do you approve MOB-108 (a list of known read tools that closes by default) in place of the list of destructive patterns of MOB-075? From the operating systems s… | Open. Recommendation: yes. A short list of patterns misses a new tool and each MCP tool, and a list of known read tools fails closed. | [plans/mobile-plan.md](plans/mobile-plan.md) |
-| OD-LNK4 | Do you approve the diagnostics LNK-017 to LNK-020 (stall check, netcheck, bytes for each device, remote diagnostics)? | Yes, in this order. A relayed path is the main complaint about reliability, and it uses paid relay bandwidth. | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |
 | OD-LNK5 | Do you approve LNK-021 (session history, turned on by the owner of a team hub), LNK-022 (membership events and refused keys) and LNK-023 (search, pages and one… | Yes. LNK-022 first: the notification channels exist. | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |
 | OD-LNK6 | Do you approve LNK-024 (the link in the tray) and LNK-025 (a join that ends on proof)? | Yes. | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |
 | OD-LNK7 | Do you approve LNK-026 (clone guard), LNK-027 (no Docker addresses) and LNK-028 (ready only when the hub answers)? | Yes. | [plans/one-click/one-click-plan.md](plans/one-click/one-click-plan.md) |

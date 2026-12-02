@@ -2248,3 +2248,37 @@ R-363 (the Device row stays when the removal script runs on the computer) does n
 template and tags, and the device row names what admitted the device. An API key still cannot make them (D-23). A ruling
 on the change of K1, of the link wire and of the claim of R-360 comes first (CON-001). The port of Headscale and of
 OpenZiti keeps its notices; Tailscale and Netmaker are ideas only.
+
+## R-NEW-linkdiagnostics — Link diagnostics, approved as changed: what is built stays, the device consents, no port mapper
+
+Operator, 2026-12-02, 14:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 3). He was asked OD-LNK4 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve the
+diagnostics LNK-017 to LNK-020 (stall check, netcheck, bytes for each device, remote diagnostics)? The session found
+that the device already probes the hub each 15 s and waits 5 s for an answer, and after a failure registers again and
+opens its presence stream again (`link/devicelink/devicelink.go:24-29`), so the 30 s and 10 s of LNK-017 were slower
+than what is built and only the check after a jump of the clock was missing; that the hub ends the presence stream at
+each line that is not "here" (`link/presence/presence.go:93-104`), so the echo of LNK-017 would break an older hub; that
+UPnP, NAT-PMP and PCP in LNK-018 need the port mapper, which `link/build.sh:12` refuses (D-11), and that the build tags
+of Tailcat leave out the check of a captive portal; that the `anima` command talks only to the hub, so the check must run
+in `anima-link` on the device and report to the hub, and its result holds the public address of the device; that the
+relay of each device is already given, that the bytes and the last handshake are in the status that the link already
+reads (`Status()` of Tailcat, `tailcat.go:1835-1843`), that only the device measures the latency, and that the counters
+probably start again at each new connection (not tested at run time); that no code counts relayed traffic
+([hosted-mode.md](proposals/hosted-mode.md)), against the "Today" of LNK-019; that `anima-link` does not set the log of
+the library, so LNK-020 has no log to export, and that nothing asked the owner of the device, while NetBird refuses a
+remote job unless the device permits it (`client/internal/engine.go:1462-1467`, BSD-3-Clause); that paid relay
+bandwidth is a cost of hosted hubs only; and that the row named no ruling on the contracts (CON-001). The options were A
+(yes, as written, in this order; the recommendation of the row), B (part now: the bytes and the handshake of LNK-019, a
+smaller LNK-018, LNK-017 cut to the check after a wake, LNK-020 later), C (no) and D (yes, with fixes: LNK-019 first;
+LNK-017 only the check after a wake, with no echo line; LNK-018 in `anima-link` on the device, without the port mapper,
+with the public address off a team hub, called and not copied, after the hub API and before the command and the MCP
+tool; LNK-019 without the relay part, with the latency from the device and the differences of the counters; LNK-020 with
+the consent of the device, a kept log, masked addresses and a relay switch that stops by itself; the reason of the row
+for hosted hubs; a ruling on K1 and the link wire first; the recommendation of the session). His answer: "D". This
+decides OD-LNK4 and approves LNK-017 to LNK-020 as changed, LNK-019 first. After a jump of the clock the device probes
+the hub at once, with no new line on the presence stream. `anima-link` checks the network on the device without the
+port mapper, sends the reason of a relayed path to the hub, and keeps the public address of the device off a team hub.
+The hub reads the bytes and the last handshake of each device, keeps differences, and takes the latency from a report
+of the device. Remote diagnostics need the consent of the device, a log that the link keeps, masked addresses, and a
+relay switch that stops by itself. A ruling on the change of K1 and of the link wire comes first (CON-001). The ports of
+Octelium, NetBird `client/` and Firezone keep their notices.
