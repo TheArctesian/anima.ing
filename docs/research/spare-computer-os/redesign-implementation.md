@@ -3892,3 +3892,41 @@ start receipts byte for byte with the receipt stored by PostgreSQL.
 Docker recorded one container start for that workspace. The Hub
 received ready inventory and the Code refusal, and the guest shut down
 cleanly with the sentinel intact.
+
+### Workspace stop during lock contention
+
+Holding the workspace lock during an authorized Stop reproduced the
+unresolved stop's missing broker receipt on preview `20261201030023`.
+The broker refused the request before reserving it. Releasing the lock
+and submitting a fresh Stop worked. The saved disk from the original
+failure did not identify what prevented the broker from reserving it.
+
+The broker now waits for transient contention on the workspace or
+receipt lock within the original authorization deadline. It releases
+the receipt lock between attempts, rechecks ownership and any existing
+receipt, and reserves intent before calling the runtime. The installed
+workspace suite holds the workspace lock while submitting Stop so the
+regression exercises the real Unix socket and service.
+
+The patched x86-64 execution package ran as the installed broker in a
+disposable preview VM. A runtime unit override selected its binary and
+retained the installed service's sandbox. The live process matched
+SHA-256 `6b58c95927df4937e5a76714e89f6788bda055a686d6f084991abdc7fea4f8aa`.
+An authorized Stop waited for the workspace lock, while the broker
+prepared a different workspace. The original request completed after
+unlocking. Status and replay returned the same receipt and Docker
+recorded one stop. An offer that expired while waiting left no receipt
+and the container stayed running.
+
+Native ARM64 Linux passed all 30 default execution and OCI tests and
+strict execution Clippy. Two archive tests needed native Linux because
+the x86 container runner returned ENOSYS for `openat2`.
+
+The broader installed suite passed on the same guest. It exercised
+workspace storage accounting, both provider binaries, two distinct
+private previews, and workspace cleanup while a hosted app stayed
+available through a pressure-controller outage and recovery. The guest
+shut down cleanly with the sentinel disk intact. This qualifies the
+patched broker package on the published preview under the runtime
+override. Physical enrollment and real provider accounts remain open
+in HT-069 and HT-188.
