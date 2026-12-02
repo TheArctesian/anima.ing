@@ -4321,9 +4321,16 @@ wrote and read back the expected blob and manifest. The same test
 failed before the implementation and passed after it. A separate
 loopback Distribution preflight rejected anonymous and incorrect
 credentials, rejected the private certificate without the CA, and
-accepted the fixture credentials with the CA. It exercised TLS and
-authentication only. Publishing the retained image through the Hub and
-pulling it from the installed Docker owner remain part of
+accepted the fixture credentials with the CA.
+
+The Hub at `bc48df4f8` then passed the publication route on x86-64 Linux
+against the disposable Distribution registry with PostgreSQL and a
+synthetic retained OCI archive. The route rejected a request from
+outside the permitted network and a mismatched receipt without a
+publication audit. Two authorized requests returned the same digest
+reference. Each recorded a start and completion audit after the
+registry readback. The installed source-build and private Docker pull
+remain part of
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
 
 AnimaOS exposes Docker's per-registry certificate directory from
