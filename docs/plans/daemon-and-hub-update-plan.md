@@ -316,11 +316,11 @@ item 29). ROL-061 and ROL-063 have no ruling (OD-ROL-19). ROL-062 is withdrawn b
 - **ROL-061.** The hub must give in its API the lowest version of the desktop application and of
   `anima` that it serves. (Not approved: OD-ROL-19.) What a client below that version shows is
   UPD-015 of the design specification Section 3.9 and, for `anima`, CMD-042 of
-  [cli-mcp-plan.md](cli-mcp-plan.md) (both OD-68). RLS-009 of
+  [cli-mcp-plan.md](cli-mcp-plan.md) (both approved as changed, R-NEW-oldclient, OD-68). RLS-009 of
   [release-four-platforms.md](../proposals/release-four-platforms.md) is a related rule: it is a
   window of compatibility for a mobile application, not a lowest version.
 - **ROL-062.** Withdrawn before approval (2026-11-28): the notice of a web page that is older
-  than its hub is client behaviour, now UPD-016 of the design specification Section 3.9 (OD-68).
+  than its hub is client behaviour, now UPD-016 of the design specification Section 3.9 (R-NEW-oldclient, OD-68).
 - **ROL-063.** The confirmation of a rollout must give, for each machine, the number of agent
   turns that run on it, and must say that the update does not stop them: the holder keeps them,
   and the old holder keeps its agents until their turns end (THR-113 of

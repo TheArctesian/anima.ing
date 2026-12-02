@@ -2095,3 +2095,31 @@ shell, and says that agent threads continue. When a start does not finish in a s
 in a row that did not finish, the shell shows a local page of its own with the version, the cause, "Check for updates",
 "Restart", "Open logs" and "Quit"; the shell itself does the check for an update there. The task sets the time, the
 number and what a finished start is. No code of another tool is copied.
+
+## R-NEW-oldclient — A client older than its hub shows one clear state, and the web page compares builds with the file the hub serves
+
+Operator, 2026-12-02, 13:31 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 2). He was asked OD-68 of the [design specification](spec/design-spec.md): does a client that is older than its
+hub show a clear state: the desktop application "Update required" (UPD-015), an open web page a notice with "Reload"
+(UPD-016), and `anima` one line (CMD-042 of [cli-mcp-plan.md](plans/cli-mcp-plan.md))? The session found that the client
+gives "This hub is older than this application. Update the hub to use this." for each error of an unknown field
+(`apps/client/src/lib/hub/error.ts:65,107`), which is the wrong advice when the client is the older one; that UPD-016
+compared the page with a version of the hub (ROL-051) that the hub does not give: the API gives only `daemonVersion` of a
+device (`contracts/schema.graphql:398`), `/health` gives `ok`, and the part of ROL-051 for the hub is not built; that the
+hub already serves `/_app/version.json`, which SvelteKit writes at each build, with no cache
+(`crates/hub/src/routing/web_client/headers.rs:54-62`), and that the web client has the version `0.0.0`
+(`apps/client/package.json:4`); that SvelteKit loads the new page in full when a navigation fails after a new build
+(`client.js:1355-1358`); that CMD-042 did not say how `anima` gets the lowest version; and that UPD-015 and CMD-042 need
+the field of ROL-061 (OD-ROL-19), a change of K1 that needs a ruling (CON-001). Earlier, before this check, he had picked
+"A" on the decision board of the session; he then chose to decide in the chat, and that pick is not this ruling. The
+options were A (UPD-015, UPD-016 and CMD-042 as written; the recommendation of the row), B (UPD-015 and CMD-042 only), C
+(none) and D (all three, with fixes: UPD-016 compares the build of the page with `/_app/version.json` that the hub serves,
+and the build has the version of the release; a reload by SvelteKit only on a navigation that the person started; a client
+below the lowest version says "Update required", not "Update the hub"; CMD-042 says that `anima` reads the lowest version
+from the field of ROL-061, and when; UPD-015 and CMD-042 wait for ROL-061 and its ruling; the recommendation of the
+session). His answer: "d". This decides OD-68 and approves UPD-015, UPD-016 and CMD-042 as changed. The web client
+compares the build of the open page with `/_app/version.json` that the hub serves, names the release in its notice, and
+does not reload by itself, except when a navigation that the person started fails because the build changed. A desktop
+application below the lowest version shows "Update required" and does not tell the person to update the hub. `anima`
+reads the lowest version from the field of ROL-061 at its first call to the hub in a run, before it sends the command.
+UPD-015 and CMD-042 wait for ROL-061 and for the ruling on K1 that it needs. No code of another tool is copied.

@@ -1472,7 +1472,7 @@ Idea 32 of the sweep, a golden file of the MCP surface, is MCP-054 (Section 13).
 ## 15. Items from the agent multiplexer sweep (proposed, not approved)
 
 Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers).
-MCP-056 has no ruling (OD-MCP1). CMD-042 has no ruling (OD-68 of the design specification). The reserved names in 15.2 follow the open decisions of the design
+MCP-056 has no ruling (OD-MCP1). CMD-042 is approved as changed (R-NEW-oldclient, OD-68 of the design specification) and waits for ROL-061. The reserved names in 15.2 follow the open decisions of the design
 specification that own their functions; they add no tool before those decisions.
 
 ### 15.1 Metrics in a form for a line chart
@@ -1511,7 +1511,9 @@ rights reserved"). This is an idea only: no code and no form is copied from it.
   [daemon-and-hub-update-plan.md](daemon-and-hub-update-plan.md)) must print one line with the
   lowest version and the way to update, and must not send the command. With `--json`, that line is
   the message of the error of CMD-022. The desktop application shows the same state as UPD-015 of
-  the [design specification](../spec/design-spec.md) Section 3.9. (Not approved: OD-68 of the design
+  the [design specification](../spec/design-spec.md) Section 3.9. `anima` reads the lowest version from the field of
+  ROL-061 at its first call to the hub in a run, before it sends the command. CMD-042 waits for ROL-061 and for the
+  ruling on the change of K1 that ROL-061 needs (CON-001). (Approved as changed: R-NEW-oldclient, OD-68 of the design
   specification.)
 
 ### 15.4 Open decisions
