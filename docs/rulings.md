@@ -2698,3 +2698,42 @@ good answer that the link gives, and it keeps "Sign in again" apart from "Join a
 in the key store of the OS and out of backups. The log of the link holds no secret and no address, stays on the phone,
 and leaves it only when the operator shares it. The ports of innernet, NetBird (`client/`) and Sheprd keep their
 notices; EasyTier stays an idea only.
+
+## R-NEW-phoneapproval — Approve a device and a key reminder on the phone, as changed; no join from a link
+
+Operator, 2026-12-02, 15:02 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 17). He was asked OD-M19 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-061 (approve a device
+from the phone), MOB-062 (a reminder before the key expires) and MOB-063 (join from a link)? The session found, for
+MOB-061, that no queue of waiting devices exists in the link or the hub, that HMD-009 (R-163) is not built, that HM-D29
+is open and M7-2 not started, and that the approval also needs the hub queue with its contract (CON-001), the fixed
+words of MOB-070 in the push, and the answer in the application after authentication (M7-3). For MOB-062: that the
+status of the phone link has no expiry (`link/cmd/phonelink/phone.go:30-38`); that "Key expires" is the hub's row of a
+link device in Settings (`apps/client/src/lib/link/DeviceRow.svelte:17`), not the phone's own screen; that LNK-013 and
+LNK-014, approved on the same day, make the hub warn at 30, 14, 7 and 1 days and let a device roll its key at any
+time; that the permission for notifications and the words on the lock screen were not named; and that the scheduler
+of tailscale-android (BSD-3-Clause) was read only from a web copy and depends on WorkManager. For MOB-063: that no deep
+link exists and the desktop QR holds the raw invite (`apps/client/src/lib/link/InviteCode.svelte:22`); that the reading
+of a QR code from a picture is built; that the invite holds the address of the hub, which holds its long-lived
+pre-shared key (`link/tunnel/keys.go:115-120`), so a link puts that key into the history of a chat and of a browser;
+that a universal link or an app link must be on a domain fixed in the signed application, so a self-hosted invite
+would pass through a domain of Anima.ing; that a custom scheme can be registered by a different application (M3-5); and
+that the cited OpenZiti parser was not cloned, while the note of the sweep says that OpenZiti refuses secrets in links.
+The options were A (yes, all three as written; the recommendation of the row), B (all three with fixes, MOB-063 as an
+anima.ing link with the whole invite after `#`, a static page that reads no fragment, the site files of the links, the
+desktop QR as that link, and a text that says that the link carries the pre-shared key), C (no to all three) and D
+(MOB-061 and MOB-062 with fixes: MOB-061 after HM-D29, the hub queue with its contract and M7-2, with the fixed words of
+MOB-070, the answer in the application after authentication, the key fingerprint on the screen and Face ID when MOB-053
+is approved; MOB-062 with the expiry in the status of the phone link, reminders at the times of LNK-013, the action
+"Open Anima.ing to renew" by LNK-014, the "Today" sentence corrected, the permission and the fixed words named, and the
+scheduler of Tailscale adapted on Android with own code on iOS; MOB-063 not approved, with its reasons recorded; the
+recommendation of the session). He first wrote "B", stopped the record, and asked: "Wait why can't the self hosted
+invites go through their own routes". The session answered that Apple and Google open an application only for the
+domains in the signed application, which they check on the public internet; that a self-hosted hub has no public port
+(NET-003, DNS-002), so neither the checkers nor a phone that has not joined can reach it; that a custom scheme can be
+taken by a different application; that a browser does not send the fragment to the server; and that the pre-shared key
+in the history stays whichever domain the link uses. His answer: "D". This decides OD-M19, approves MOB-061 and
+MOB-062 as changed, and does not approve MOB-063. The owner approves a waiting device in the application after
+authentication, from a push with fixed words, when the hub has the queue of HM-D29. The phone reminds the operator
+before its link key expires and renews it in the application. A phone joins with the QR code in the application, a
+paste or a picture of a QR code, not from a link. The adaptation of tailscale-android and the port of NetBird
+(`client/`) keep their notices; Netmaker stays an idea only.
