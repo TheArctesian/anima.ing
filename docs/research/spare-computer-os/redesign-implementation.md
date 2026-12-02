@@ -3815,3 +3815,27 @@ The Hub subscription was tested against a fixture dial peer. The installed
 run used synthetic workspace identities and offline provider processes.
 [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 tracks real provider sign-in and the full native Code journey.
+
+### Mac forwarding through the Hub to an installed workspace
+
+The fixture compiled the unchanged Mac forwarding transport and its
+loopback bind function. It used a disposable certificate trusted by the
+forwarding process, the Hub middleware from `6e32a2bb2c57` with
+throwaway PostgreSQL, and a synthetic private link to AnimaOS
+`20261201030023`. A listening local app occupied the first port.
+The bind returned `port_in_use`, and an explicitly selected alternate
+port bound on IPv4 loopback.
+
+Native HTTPS handoff and WSS reached the installed workspace on its
+loopback port 3000. A separate Mac curl process got the selected app's
+200, the app's 401 without credentials, and a 200 with its fixture
+credential. The app streamed a chunked response and exchanged a
+hot-reload WebSocket message over the forward. Revoking the grant
+closed an active request and the native listener. The workspace
+observed EOF, and the local app kept serving on the original port.
+The VM shut down cleanly and preserved its sentinel disk.
+
+The fixture called the production Rust transport directly and seeded
+authorized workspace state. [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+still tracks opening and closing the forward through the installed Code
+UI, workspace moves, mobile behavior and real accounts.

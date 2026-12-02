@@ -6653,7 +6653,10 @@ WebSocket revocation with a fixture dial peer. See the
 A joined fixture also ran the Hub handoff through the private link to a
 workspace on the installed preview, with a two-second node clock offset.
 See the [joined fixture results](research/spare-computer-os/redesign-implementation.md#joined-hub-and-installed-workspace-preview).
-Continue with the enrolled Hub and native client together below.
+The Mac transport also passed the joined path with an occupied local port,
+a separate curl process, chunked HTTP, development WebSocket and live
+revocation. See the [Mac forwarding fixture](research/spare-computer-os/redesign-implementation.md#mac-forwarding-through-the-hub-to-an-installed-workspace).
+Continue through the enrolled Code app below.
 
 In two disposable workspaces, serve different responses on IPv4 loopback
 port 3000. From Mac Code, select each
