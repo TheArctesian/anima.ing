@@ -4566,5 +4566,22 @@ buttons render with the neutral `#23262B` fill and the enabled buttons
 with `#88C0D0`. The rebuilt Calamares branding package contains the
 byte-identical revised stylesheet with SHA-256
 `eda2395aea0f6eda72578f7752f5261cf54f1e2037ec32f3b515f7c4e1872ab2`.
-The frozen ISO supplies the original review capture. An ISO rebuild with
-the revised stylesheet is pending.
+The frozen `77ec95c28123` ISO supplies the original review capture.
+
+The revised unsigned ISO from `12d15a3d599f` has SHA-256
+`636f6b84c43fec79b3473544a1e74422973a039801793fc94bb59e70066d57ee`.
+Its live Calamares session verified the packaged stylesheet and the
+declared install target. At 1280 × 800 the button rendered neutral with
+authorization unchecked, accent-filled when checked, and neutral again
+after clearing authorization. Both selected fixture disks retained their
+initial headers and unformatted state. The VM shut down cleanly after
+the review.
+
+The revised installed closure has byte-identical execution, updater, and
+daemon binaries. The Anima Link rebuild embeds the new Git revision and
+timestamp. Its machine code matches, and the remaining binary differences
+are in build IDs and embedded revision metadata. The full fresh-install
+and signed rehearsal receipts above cover `77ec95c28123`. The revised ISO
+has live installer review and Linux source-check receipts. A complete
+fresh-install rerun on `pop-os` needs 64 GiB available. The host had about
+49 GiB free after the revised build.
