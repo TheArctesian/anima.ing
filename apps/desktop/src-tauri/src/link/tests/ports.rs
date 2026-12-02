@@ -1,6 +1,6 @@
 use std::fs;
 
-use super::super::open_ports::{OpenPorts, ask, may_open, open_ports};
+use super::super::open_ports::{OpenPorts, ask, ask_unchecked, may_open, open_ports};
 use super::runs::stand_in;
 
 const EXPECTS_RDP: bool = cfg!(any(
@@ -23,25 +23,31 @@ printf '{"open":[%s]}\n' "$(sort -n "$here/open" | paste -sd, -)"
 "#;
 
 #[test]
-fn hmd_049_the_person_turns_a_port_on_and_off_and_the_list_is_read_back() {
+fn hmd_049_the_link_applies_port_changes_and_reads_back_the_list() {
     let folder = tempfile::tempdir().unwrap();
     let program = stand_in(folder.path(), PORTS_LINK);
     let device = folder.path().join("device");
 
     assert_eq!(
-        ask(&program, &device, None).unwrap(),
+        ask_unchecked(&program, &device, None).unwrap(),
         OpenPorts { open: vec![] }
     );
     assert_eq!(
-        ask(&program, &device, Some((5900, true))).unwrap().open,
+        ask_unchecked(&program, &device, Some((5900, true)))
+            .unwrap()
+            .open,
         [5900]
     );
     assert_eq!(
-        ask(&program, &device, Some((22, true))).unwrap().open,
+        ask_unchecked(&program, &device, Some((22, true)))
+            .unwrap()
+            .open,
         [22, 5900]
     );
     assert_eq!(
-        ask(&program, &device, Some((5900, false))).unwrap().open,
+        ask_unchecked(&program, &device, Some((5900, false)))
+            .unwrap()
+            .open,
         [22]
     );
 
@@ -58,11 +64,15 @@ fn hmd_049_the_person_turns_a_port_on_and_off_and_the_list_is_read_back() {
     );
     if EXPECTS_RDP {
         assert_eq!(
-            ask(&program, &device, Some((3389, true))).unwrap().open,
+            ask_unchecked(&program, &device, Some((3389, true)))
+                .unwrap()
+                .open,
             [22, 3389]
         );
         assert_eq!(
-            ask(&program, &device, Some((3389, false))).unwrap().open,
+            ask_unchecked(&program, &device, Some((3389, false)))
+                .unwrap()
+                .open,
             [22]
         );
     }
