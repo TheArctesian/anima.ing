@@ -6880,7 +6880,8 @@ see.
 
 1. Open the desktop application in the dark appearance. Open Devices. Expected: the mark of each operating
    system has the colours of its brand (for example Ubuntu orange, Windows blue, Tux black, white and yellow).
-   The Apple mark has the text colour.
+   The Apple mark has the text colour. A Pop!_OS computer shows the Pop!_OS mark, an Omarchy computer the Omarchy
+   mark, an Anima OS computer the blue doorway mark of Anima, and a Bazzite computer Tux with the name Bazzite.
 2. Open Hosting. Expected: the mark of each program in Applications and in the Catalogue, and the mark of each
    publisher in Library, has the colours of its brand. The marks of GitHub, Vercel and Ollama have the text
    colour.

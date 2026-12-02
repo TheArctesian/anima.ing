@@ -15,3 +15,10 @@ it('an unknown, missing or inherited ID has no logo of its own, so the plain Lin
   expect(distribution('constructor')).toBeNull();
   expect(distribution('toString')).toBeNull();
 });
+
+it('the distributions of the distro.watch rankings and Anima OS get their own name, and a logo where a source has one', () => {
+  expect(distribution('anima')).toEqual({ icon: 'anima:os', label: 'Anima OS' });
+  expect(distribution('omarchy')).toEqual({ icon: 'simple-icons:omarchy', label: 'Omarchy' });
+  expect(distribution('steamos')?.icon).toBe('simple-icons:steam');
+  expect(distribution('bazzite')).toEqual({ icon: 'simple-icons:linux', label: 'Bazzite' });
+});

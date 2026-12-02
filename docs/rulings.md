@@ -1751,3 +1751,11 @@ tile in that appearance. A light tile cannot help a light mark on a light surfac
 gives the rule. Told that, measured on each surface of both palettes, every one of the 94 colour marks got a tile in one
 appearance, the operator wrote "Graphite only, skip dialog backgrounds" (same session, 2026-12-02): the marks are measured
 on the sunken, base and raised surfaces of Graphite only.
+The operator then wrote "we are missing a few linux distros popos anima os (need an icon for that) ipad os, popos,
+omarchy, i have a bazzite instance also running" and "beyond that should support every major linux by download count
+https://distro.watch/rankings these are rankings plus a place to get the icons" (same session, 2026-12-02). So the
+Devices list names each distribution of those rankings by its os-release `ID`, with its mark where a source of UI-014
+has one, and the mark of Anima OS is our own drawing of the approved logo (this answers the open choice of R-395 until
+the operator picks another). The rankings measure searches and reader interest, not downloads. The logo files of
+distro.watch carry no licence, so the marks come from the sources of UI-014; iPadOS needs a new value of the operating
+system in the contract and is not in this change.

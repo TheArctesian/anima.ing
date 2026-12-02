@@ -30,8 +30,8 @@ afterEach(() => {
 });
 
 describe('icon table (UI-014, UI-016)', () => {
-  it('names every icon by its Iconify id, Carbon or a Simple Icons slug', () => {
-    for (const name of names) expect(name).toMatch(/^(carbon|simple-icons):[a-z0-9]+(-[a-z0-9]+)*$/);
+  it('names every icon by its Iconify id, Carbon or a Simple Icons slug, or one of our own marks', () => {
+    for (const name of names) expect(name).toMatch(/^(carbon|simple-icons|anima):[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
   it('gives every icon a square view box and at least one shape', () => {

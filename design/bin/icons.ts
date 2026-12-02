@@ -3,7 +3,8 @@
  * UI-016). The client names an icon by its Iconify id in quotes, for example 'carbon:chip'; this script finds each one
  * in `apps/client/src` and copies its elements from the pinned packages, so the client holds only icons in use. A
  * `simple-icons:<slug>` id names a brand; its art comes from the first source that has the brand (Lobe Icons, then
- * `logos`, then the Simple Icons shape in its brand colour; `design/src/icons/brands.ts`).
+ * `logos`, then the Simple Icons shape in its brand colour; `design/src/icons/brands.ts`). An `anima:<name>` id names one
+ * of our own marks, `design/brand/marks/<name>.svg`.
  *
  *   bun bin/icons.ts <carbon icons.json> <simple-icons icons.json> <logos icons.json> <simple-icons.json> <lobe icons/>
  *
@@ -13,7 +14,8 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { brandMark, LOBE_MARKS, withoutCurrentColour, type BrandSource } from '../src/icons/brands.ts';
+import { brandMark, LOBE_MARKS, withoutCurrentColour, type BrandMark, type BrandSource } from '../src/icons/brands.ts';
+import { mainColour } from '../src/icons/paint.ts';
 import { iconifyIcon, type IconSet } from '../src/icons/iconify.ts';
 import { squared, type IconShape } from '../src/icons/shape.ts';
 import { parseSvg } from '../src/icons/svg.ts';
@@ -31,7 +33,9 @@ const SOURCES = [
 const repository = join(import.meta.dir, '..', '..');
 const clientSource = join(repository, 'apps', 'client', 'src');
 const target = join(clientSource, 'lib', 'icons', 'shapes.ts');
-const ICON_ID = /['"`](carbon|simple-icons):([a-z0-9]+(?:-[a-z0-9]+)*)['"`]/g;
+const ICON_ID = /['"`](carbon|simple-icons|anima):([a-z0-9]+(?:-[a-z0-9]+)*)['"`]/g;
+/** Our own marks (`anima:<name>`), drawn from the approved logo: `design/brand/marks/<name>.svg`. */
+const OWN_MARKS = join(repository, 'design', 'brand', 'marks');
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -81,7 +85,7 @@ async function backdrop(): Promise<Backdrop> {
 }
 const surroundings = await backdrop();
 
-const counts: Record<BrandSource | 'mono' | 'tiled', number> = { lobe: 0, logos: 0, 'simple-icons': 0, mono: 0, tiled: 0 };
+const counts: Record<BrandSource | 'anima' | 'mono' | 'tiled', number> = { lobe: 0, logos: 0, 'simple-icons': 0, anima: 0, mono: 0, tiled: 0 };
 function shape(id: string): IconShape & { tile?: Tile } {
   const [prefix, name = ''] = id.split(':');
   if (prefix === 'carbon') {
@@ -89,13 +93,30 @@ function shape(id: string): IconShape & { tile?: Tile } {
     if (icon === undefined) throw new Error(`${id} is not in ${SOURCES[0].package}`);
     return squared(icon.box, withoutCurrentColour(parseSvg(id, icon.body)));
   }
+  if (prefix === 'anima') {
+    const markup = readFileSync(join(OWN_MARKS, `${name}.svg`), 'utf8');
+    const own = { shape: squared(ownBox(id, markup), parseSvg(id, markup)), source: 'anima' as const, mono: false, main: mainColour(id, parseSvg(id, markup)) };
+    return tiled(id, own);
+  }
   const mark = brandMark(name, sources);
-  counts[mark.source] += 1;
   if (mark.mono) counts.mono += 1;
+  return tiled(id, mark);
+}
+
+/** The shape of a mark with its tile, where a surface of the default palette makes it faint (UI-014). */
+function tiled(id: string, mark: Pick<BrandMark, 'shape' | 'mono' | 'main'> & { readonly source: BrandSource | 'anima' }): IconShape & { tile?: Tile } {
+  counts[mark.source] += 1;
   const tile = mark.main === undefined || mark.mono ? undefined : tileOf(id, mark.shape.parts, mark.main, surroundings);
   if (tile === undefined) return mark.shape;
   counts.tiled += 1;
   return { ...mark.shape, tile };
+}
+
+/** The view box of one of our own marks. */
+function ownBox(id: string, markup: string) {
+  const [left = NaN, top = NaN, width = NaN, height = NaN] = /<svg\b[^>]*\bviewBox="([^"]+)"/.exec(markup)?.[1]?.trim().split(/[\s,]+/).map(Number) ?? [];
+  if ([left, top, width, height].some(Number.isNaN)) throw new Error(`${id}: the mark has no view box`);
+  return { left, top, width, height };
 }
 
 const ids = namedIcons();
