@@ -138,6 +138,19 @@ Draft for review, 2026-11-15. This proposal extends the palette model in UI-005,
 | I | The icons of the Devices list (R-393, R-395): each metric of a row has its icon and its word again; a Pop!_OS mark (Simple Icons) and a mark of Anima OS (our drawing; he chooses one of three candidates), in the text colour (UI-014). The mockup devices-v2 changes in the same commit. State: Not started in this plan; a branch `devices/metric-labels` exists and has no claim. The look in a desktop window is HT-155 | `bun run gates:fast`; pictures of the list and the grid before and after |
 | J | Brand marks in their real colours (operator, 2026-12-01, first-hand; the branch records the ruling): each mark of a brand (a program in Hosting, a publisher of a model, an operating system in Devices, the makers of the programs in Code, GitHub) is drawn in its own colours, not in the text colour. The colour mark of Lobe Icons (MIT) where it has the brand, else the colour mark of the Iconify set `logos` (CC0), else the Simple Icons shape in the brand colour of Simple Icons; a mark whose colour is only black or white keeps the text colour, so it shows in both appearances. UI-014 changes in the same commit; the mockups that draw a brand mark change too | `bun run gates`; a screenshot pass of Hosting, Devices and Code in both appearances. State: In progress (2026-12-01, branch `ui/brand-colour`) |
 
+## Settings tasks (operator, 2026-12-02)
+
+The operator asked for separate settings menus, search as in Zed, collapsible lists,
+a clear account row and a return from command-line approval. The operator also
+asked to edit settings in a file in the user configuration folder. These tasks
+serve work-plan priority row 4.1 and SET-004 to SET-006. The implementation must
+record the file scope in Section 7 of the specification before it changes code.
+
+| Task | Content | Needs | State |
+| --- | --- | --- | --- |
+| SET-NAV | Show one settings section at a time, with search, collapsible navigation and device details; correct the account row, make App and tools easy to find, and add a return from command-line approval. Update the settings mockup. No new hub API, command or MCP action: this changes access to existing actions (CMD-030) | Nothing | Not started |
+| SET-FILE | Store local preferences in a documented file in the user configuration folder; validate edits and keep the file and graphical controls consistent. Record the supported scope and command/MCP applicability before implementation | Nothing | Not started |
+
 ## 3a. Motion audit tasks (2026-11-23)
 
 The record is `docs/research/motion/client-2026-11-23.md`. Each task obeys reduced motion (MOT-040, MOT-041) and uses only `$lib/motion/` and the tokens. Hosting and Code belong to other sessions now: their rows name the owner, and this plan does not build them.
