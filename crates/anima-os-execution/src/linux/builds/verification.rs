@@ -19,18 +19,21 @@ impl Pending {
     pub(super) async fn seal(id: Uuid, claim: Value) -> Result<Self> {
         let verifier = store::lock_verification(id)?;
         let work = store::base(id).join("work");
-        command::run(
-            "btrfs",
-            &[
-                "property",
-                "set",
-                "-ts",
-                work.to_str().ok_or(Error::Refused("Invalid build path."))?,
-                "ro",
-                "true",
-            ],
-        )
-        .await?;
+        if !artifact::sealed(&work).await? {
+            artifact::handoff(&work)?;
+            command::run(
+                "btrfs",
+                &[
+                    "property",
+                    "set",
+                    "-ts",
+                    work.to_str().ok_or(Error::Refused("Invalid build path."))?,
+                    "ro",
+                    "true",
+                ],
+            )
+            .await?;
+        }
         Ok(Self {
             id,
             claim,

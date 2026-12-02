@@ -4346,3 +4346,22 @@ AnimaOS exposes Docker's per-registry certificate directory from
 mode 0700. Nix evaluation confirmed the symlink, persistent mount
 dependency and tmpfiles ordering while retaining Docker live restore.
 The installed reboot and private pull checks remain open.
+
+### Source archive ownership at the broker boundary
+
+The installed `53b17c298` source run reached a ready broker record with
+a verified 421,566,464-byte OCI archive. The Hub kept renewing attempt 1
+in `finishing` until the fixture deadline without a retention receipt.
+A read-only inspection of the stopped guest found the verified archive
+digest `sha256:c4b1e301747e9c7000ce9ffe32bf1400934a3661ba0115848412d4a4d4d16b81`
+and the daemon journal still awaiting the receipt.
+
+The build worker writes its archive under a private umask. Linux
+reproduced the permission refusal when the broker's capability-free
+root identity tried to read a worker-owned archive. The stopped
+builder's verification path now hands the directory and archive to
+root before sealing the subvolume. The handoff refuses symbolic links
+and hard links. The Linux regression passed with the broker's empty
+capability set and confirmed access to the archive while the worker
+cache remained private. The packaged source-to-Hosting journey awaits
+a corrected installed candidate.
