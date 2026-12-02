@@ -19,8 +19,8 @@
 # macOS; the Keychain store of the daemon and its LaunchAgent; the access-control tests of
 # `link/statedir`; the macOS parts of the desktop shell, with the trust hook that `pinning`
 # proves. The job `macos` runs them (deploy/bin/macos-tests) for `dev`, a train and a run that
-# a person starts, as the job `windows` does; the push of any other branch does not run it, so
-# a change of that code still needs `bun run gates:fast` on a Mac before the push.
+# a person starts. A change of that code still needs `bun run gates:fast` on a Mac before the
+# push. Windows qualification runs in windows-trial.yml (WIN3).
 #
 name: gates
 
@@ -34,6 +34,7 @@ on:
       # A branch that only starts the build of the hub image (hub-image.yml) points at a
       # commit of `dev`, which passed its gates already.
       - "image/**"
+      - platform/windows-desktop
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -141,25 +142,7 @@ jobs:
             printf 'rust=true\ngo=true\ndocuments_only=false\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
-  windows:
-    needs: base
-    # dev, a train, or a run that a person started by hand (`gh workflow run gates.yml --ref <branch>`),
-    # the only way to run the Windows gates for a branch before it reaches dev. Never in a call
-    # (`ref` is set): a called run has the event of its caller, so a trial of the release, a
-    # `workflow_dispatch`, would run it beside the Windows and Mac jobs of the release.
-    if: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') && needs.base.outputs.documents_only != 'true' }}
-    permissions:
-      contents: read
-    uses: ./.github/workflows/windows-trial.yml
-    with:
-      ref: ${{ inputs.ref }}
-      dev_sha: ${{ needs.base.outputs.dev_sha }}
-      base_ref: ${{ inputs.base_ref || 'origin/phase-2' }}
-
-  # The tests that only a Mac runs (deploy/bin/macos-tests, the same file as the job gates-macos of
-  # the release): for the same runs as the job windows. It reads no cache: the one macOS cache, the
-  # sccache of the release under `main`, was not found by the last release, and a dependency cache
-  # would save the 8 of 42 minutes that the dependencies take (quality/README.md, "The gates on GitHub").
+  # The tests that only a Mac runs (deploy/bin/macos-tests, also used by gates-macos of the release).
   macos:
     needs: base
     if: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') && needs.base.outputs.documents_only != 'true' }}
@@ -240,39 +223,6 @@ jobs:
         env:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
         run: bun quality/bin/gates.ts --alone
-
-  # Clippy of the workspace for Windows, on Linux (quality/src/gates/windows-lint.ts): the code behind
-  # cfg(windows) that the other Linux jobs never compile. The job windows still builds it with MSVC
-  # and runs its tests, but only for dev, a train or a call.
-  windows-lint:
-    needs: base
-    if: needs.base.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-          no-cache: true
-      - name: Merge the dev of this run into the checkout
-        env:
-          DEV_SHA: ${{ needs.base.outputs.dev_sha }}
-        run: /bin/sh .github/workflows/gates-merge.sh
-      - name: Install the Windows GNU target and its C compiler
-        run: |
-          set -eu
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends mingw-w64
-          rustup target add x86_64-pc-windows-gnu
-      - name: Run Clippy for Windows
-        run: bun quality/bin/gates.ts --windows-lint
 
   rust-test:
     needs: base
@@ -399,7 +349,7 @@ jobs:
   # One name for a rule of the repository: it passes when each job above passed.
   passed:
     if: always()
-    needs: [base, rust-lint, windows-lint, rust-test, go, bun, windows, macos]
+    needs: [base, rust-lint, rust-test, go, bun, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -412,7 +362,7 @@ jobs:
         run: |
           set -eu
           echo "results: $RESULTS"
-          # windows and macos run only for dev, trains and runs started by hand. A Rust or Go job may
+          # macos runs only for dev, trains and runs started by hand. A Rust or Go job may
           # be skipped only when the job base said that the changes do not need it (`--jobs`); any
           # other skip fails.
-          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "windows" or .key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "windows-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null
+          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null

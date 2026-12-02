@@ -1747,3 +1747,12 @@ and release run. The operator checks the canary before approving either fleet pa
 The private workflow builds the native image and upgrades existing hosted hubs
 in steps under R-189.
 The automatic replacement of a self-hosted server stays deferred under R-139.
+### R-NEW-windowslane: Qualify Windows on its platform branch
+
+Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
+“Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
+Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;
+the conductor excludes that branch from automatic merges into `dev`. The Windows
+workflow can be run by hand for a selected revision. An enabled public Windows release
+requires Windows qualification for the exact release commit. Windows publication
+remains a separate operator decision.
