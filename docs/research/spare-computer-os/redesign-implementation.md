@@ -4096,3 +4096,37 @@ Its persistent write, loopback response and confirmation still matched.
 The Podman volume, configuration and both backup copies retained the
 original data. Both guests used the published preview's installed
 Hosting service and synthetic inputs on offline disposable overlays.
+
+### Complete generation with the Quadlet inventory fix
+
+The frozen checkout at `133c9589acb7` built a complete x86-64
+generation, `wj4w1wsxh2mhr313mpc578sqd0apnmbj-nixos-system-anima-AnimaOS`.
+Runtime preparation retained the previously verified daemon and link
+binaries because their build inputs were unchanged. The source manifest
+changed only in the session inventory owner and its regression fixture.
+The x86 Linux builder passed 30 execution and OCI tests, 23 console
+package tests and four updater tests. The root-only startup inventory
+regression also passed in the disposable Linux container and now runs in
+the OS checks workflow.
+
+The installed guest checked all 1,352 closure path registrations, source provenance,
+the console wrapper and the exact packaged session binary with SHA-256
+`2301794880756febff61a6cc2d5c3c3b2b8816b451a5d2185d656a3ad43843f8`.
+The checksum caught the earlier standalone session build at the same
+store path. A fresh overlay removed that unreferenced test copy before
+import. The guest booted the full generation through a local one-shot
+entry, which exercises the installed generation independently of signed
+update delivery.
+
+The packaged backend returned the exact rootful container-label unit
+and the rootless Quadlet definition and unit, both persistently masked.
+With the user manager stopped, the backend reported both startup
+observations as unavailable for that account. It returned them again
+after the manager restarted. The installed console rendered the rootless definition,
+path and generated service name under Workloads → Startup candidates.
+
+After reboot, the same Docker container was healthy and retained its
+migrated write and loopback HTTP response. Both confirmation records matched their
+saved final forms. Podman stayed stopped, the independent backup
+retained its original data and the root remained read-only.
+The guest shut down cleanly and the unselected disk checksum matched.

@@ -3652,7 +3652,7 @@ builds should explain that the build ran out of memory.
 
 ## HT-192 — Migrate Podman data to Docker Hosting
 
-**State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts, rootless Quadlet cutover and compatible signed rollback. The inventory fix was exercised as a separately imported Nix package. Qualification of a complete release generation carrying that fix remains open.
+**State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts, rootless Quadlet cutover and compatible signed rollback. The full local generation from `133c9589a` passed Startup candidates on the installed console. That generation booted through a local one-shot entry. Signed release qualification uses the separate upgrade procedure.
 
 The frozen fresh-install VM includes a rootful named-volume smoke on the
 same guest. It requires a hold before authorization and when the source
@@ -3690,6 +3690,9 @@ response and confirmation. The source volume, configuration and backup
 retained their original contents.
 [Installed inventory results](research/spare-computer-os/redesign-implementation.md#quadlet-startup-inventory-against-installed-podman)
 and [mixed-mount results](research/spare-computer-os/redesign-implementation.md#rootful-mixed-mount-migration-and-cold-boot).
+The complete generation reported both launcher types through the packaged
+backend, rendered the rootless Quadlet definition in Workloads, and
+retained the Docker authority and write. [Complete-generation results](research/spare-computer-os/redesign-implementation.md#complete-generation-with-the-quadlet-inventory-fix)
 
 **Steps.** In disposable AnimaOS guests, exercise a stateful Podman workload under the root and an ordinary local account. Open the startup candidates report in the corresponding account. Match a Quadlet definition and a labeled or conventionally named systemd unit against the actual startup configuration. Verify that an unavailable user manager appears as unavailable. Record external automation, volume and bind ownership, port mapping and permitted image. Quiesce the workload, take an application-consistent recovery backup, and stage an independent copy with the destination ownership. Import the copy with the new application UUID. Replay the import after an interrupted response. Prepare a Compose candidate from the original project and an explicit bind map. Include a named volume, a read-only bind with an interpolated source, a fixed loopback port with an interpolated host port, a restart policy, an environment placeholder and an internal network alias. Confirm the prepared manifest keeps those settings, maps both mounts to the imported copy, and keeps the placeholder unresolved. Try a missing bind mapping and a network with static IPAM and confirm both are refused. Check that Hosting holds the apply before authorization. Disable the source's external starters and engine restart. For a retained source with a systemd unit label, try authorization with the unit disabled and then with a runtime-only mask. Both should be refused. Authorize with an inactive, persistently masked unit. Unmask the launcher during a disposable attempt after the candidate starts pulling, and verify the final check prevents Compose execution. Restore the mask and repeat with a test source container revived independently. The same final check should hold the attempt. With the source stopped again, deploy the managed Docker candidate, read back a new persistent write, and run `confirm-cutover` with the exact final-form hash. Repeat the same confirmation and try a different hash.
 
