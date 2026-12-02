@@ -3857,3 +3857,38 @@ window, the workspace prepared and started. A Code command reached its
 runner and returned the expected refusal for a nonexistent thread. Replay
 returned the same receipts, the runner stayed ready, and the workspace was
 cleaned up. The VM shut down with the unselected disk intact.
+
+### Installed daemon and Hub workspace lifecycle
+
+The packaged daemon on preview `20261201030023` enrolled against the Hub
+routes from `b36d03330` and a disposable PostgreSQL database. The Hub used
+the host clock plus two seconds. A private Unix socket in the VM relayed
+only to the fixture's loopback endpoint. The daemon service and both
+packaged brokers ran with their installed configuration.
+
+The Hub recorded prepare at generation 0 and start at generation 1. It
+then received ready inventory for generation 1 from the installed
+daemon. The runner refused a Code stop for a nonexistent thread as
+expected, and the Hub settled the Code receipt as completed. Workspace
+stop and confirmed deletion also settled, and the Hub marked the
+workspace owner record deleted. The guest shut down cleanly with the
+unselected disk intact.
+
+The fixture seeded operator requests in the disposable database.
+[HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+tracks admission through the desktop and mobile Code UI and real
+provider and repository accounts.
+
+A second run returned HTTP 503 on the first start receipt before the
+Hub stored it. The daemon resent the same receipt, and the Hub stored
+it, then accepted ready inventory and the Code result. A subsequent
+workspace stop reported unresolved. The failed run's preserved disk
+held the daemon's unfinished stop intent and no broker receipt for
+that request. Its workspace metadata still recorded generation 1 as
+running. The reason the broker did not record the stop remains open.
+
+A focused repeat on the same preview matched the rejected and retried
+start receipts byte for byte with the receipt stored by PostgreSQL.
+Docker recorded one container start for that workspace. The Hub
+received ready inventory and the Code refusal, and the guest shut down
+cleanly with the sentinel intact.

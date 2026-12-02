@@ -6570,8 +6570,12 @@ Claude follow-on: use `--provider claude` and the Code panel on desktop/mobile. 
 State: Open for real provider sign-in and end-to-end Hub and Code behavior.
 
 The Hub's enrolled poll and installed broker checks cover workspace and Code
-command deadlines with a two-second clock offset. See the
-[clock skew results](research/spare-computer-os/redesign-implementation.md#clock-skew-in-workspace-and-code-command-delivery).
+command deadlines with a two-second clock offset. The packaged AnimaOS daemon
+also enrolled against the disposable Hub and returned prepare, start, Code,
+stop and delete receipts. See the
+[clock skew results](research/spare-computer-os/redesign-implementation.md#clock-skew-in-workspace-and-code-command-delivery)
+and the
+[installed lifecycle results](research/spare-computer-os/redesign-implementation.md#installed-daemon-and-hub-workspace-lifecycle).
 
 On preview `20261201030023`, an offline installed VM exercised the packaged
 Codex and Claude login workers. Closing broker input ended both workers
