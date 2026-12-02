@@ -1,0 +1,202 @@
+# B8l. Called only after full staging qualification, with opt-in credentials.
+name: Desktop nightly
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      tree:
+        required: true
+        type: string
+      source_time:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+permissions: {}
+env:
+  BUN_VERSION: '1.3.14'
+  CI: 'true'
+  VERSION: ${{ inputs.version }}
+  ANIMA_RELEASES_PUBLIC_BASE: https://nightly-releases.anima.ing
+  NIGHTLY_UPDATER_PUBLIC_KEY: ${{ vars.NIGHTLY_UPDATER_PUBLIC_KEY }}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-universal
+            runner: macos-15
+            environment: nightly-macos
+          - target: linux-x86_64
+            runner: ubuntu-22.04
+            environment: nightly-linux
+    runs-on: ${{ matrix.runner }}
+    environment: ${{ matrix.environment }}
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.3.1
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+          no-cache: true
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: link/go.mod
+          cache: false
+      - name: Verify the tree and configure the nightly app
+        env:
+          TREE: ${{ inputs.tree }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -eu
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TREE"
+          config=apps/desktop/src-tauri/tauri.conf.json
+          sh deploy/bin/nightly-config "$config" "$TARGET" > "$RUNNER_TEMP/nightly.json"
+          cp "$RUNNER_TEMP/nightly.json" "$config"
+          bun install --frozen-lockfile
+          go -C link mod verify
+      - name: Build the nightly AppImage and signing tool
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl file pkg-config patchelf bison flex zlib1g-dev libssl-dev libxdo-dev \
+            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev
+          ANIMA_RELEASE_BUILD=1 sh apps/desktop/src-tauri/trial-bundle.sh "$VERSION"
+          mkdir out tool
+          name="Anima_${VERSION}_amd64.AppImage"
+          set -- target/release/bundle/appimage/*"_${VERSION}_amd64.AppImage"
+          [ "$#" -eq 1 ] && [ -f "$1" ] || exit 1
+          mv "$1" "out/$name"
+          (cd out && sha256sum "$name" > SHA256SUMS)
+          cp target/release/anima-hub tool/anima-hub
+          (cd tool && sha256sum anima-hub > SHA256SUMS)
+      - name: Build, sign and notarize the nightly Mac app
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.NIGHTLY_APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.NIGHTLY_APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.NIGHTLY_APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.NIGHTLY_APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.NIGHTLY_APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          sh deploy/bin/nightly-macos "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-${{ matrix.target }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-tool
+          path: tool/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: nightly-sign
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-*
+      - name: Sign and check both nightly updater files
+        env:
+          UPDATER_KEY: ${{ secrets.NIGHTLY_UPDATER_PRIVATE_KEY }}
+          UPDATER_PASSWORD: ${{ secrets.NIGHTLY_UPDATER_PASSWORD }}
+          ANIMA_UPDATER_PUBLIC_KEY: ${{ env.NIGHTLY_UPDATER_PUBLIC_KEY }}
+          SOURCE_DATE_EPOCH: ${{ inputs.source_time }}
+        run: |
+          set -eu
+          umask 077
+          test -n "$UPDATER_KEY"
+          keys=$(mktemp -d "$RUNNER_TEMP/nightly-keys.XXXXXX")
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s' "$UPDATER_KEY" > "$keys/key"
+          printf '%s' "$UPDATER_PASSWORD" > "$keys/password"
+          export ANIMA_UPDATER_KEY_FILE="$keys/key" ANIMA_UPDATER_KEY_PASSWORD_FILE="$keys/password"
+          unset UPDATER_KEY UPDATER_PASSWORD
+          tool="nightly-tool"
+          (cd "$tool" && sha256sum --check --strict SHA256SUMS)
+          chmod +x "$tool/anima-hub"
+          for target in darwin-universal linux-x86_64; do
+            folder="nightly-$target"
+            (cd "$folder" && sha256sum --check --strict SHA256SUMS)
+            "$tool/anima-hub" release sign "$target" "$VERSION" "$folder"
+            "$tool/anima-hub" release check "$target" "$VERSION" "$folder"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-signed
+          path: |
+            nightly-darwin-universal/
+            nightly-linux-x86_64/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    needs: sign
+    if: vars.ANIMA_NIGHTLY_PUBLISH == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: nightly-publish
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-tool
+          path: tool
+      - name: Publish to the nightly bucket and verify the feeds
+        env:
+          NIGHTLY_KEY_ID: ${{ secrets.NIGHTLY_R2_ACCESS_KEY_ID }}
+          NIGHTLY_SECRET: ${{ secrets.NIGHTLY_R2_SECRET_ACCESS_KEY }}
+          ANIMA_RELEASES_ENDPOINT: ${{ vars.NIGHTLY_RELEASES_ENDPOINT }}
+          ANIMA_RELEASES_BUCKET: anima-nightlies
+          ANIMA_UPDATER_PUBLIC_KEY: ${{ env.NIGHTLY_UPDATER_PUBLIC_KEY }}
+        run: |
+          set -eu
+          umask 077
+          test -n "$NIGHTLY_KEY_ID" && test -n "$NIGHTLY_SECRET" && test -n "$ANIMA_RELEASES_ENDPOINT" || exit 1
+          keys=$(mktemp -d "$RUNNER_TEMP/nightly-keys.XXXXXX")
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s' "$NIGHTLY_KEY_ID" > "$keys/id"
+          printf '%s' "$NIGHTLY_SECRET" > "$keys/secret"
+          unset NIGHTLY_KEY_ID NIGHTLY_SECRET
+          export ANIMA_RELEASES_ACCESS_KEY_ID_FILE="$keys/id" ANIMA_RELEASES_SECRET_ACCESS_KEY_FILE="$keys/secret"
+          (cd tool && sha256sum --check --strict SHA256SUMS)
+          chmod +x tool/anima-hub
+          for target in darwin-universal linux-x86_64; do
+            folder="nightly-$target"
+            tool/anima-hub release check "$target" "$VERSION" "$folder"
+          done
+          for target in darwin-universal linux-x86_64; do
+            tool/anima-hub release publish "$target" "$VERSION" "nightly-$target"
+          done
+          for feed in darwin-aarch64 darwin-x86_64 linux-x86_64; do
+            curl -fsS --max-time 20 "$ANIMA_RELEASES_PUBLIC_BASE/$feed/latest.json" | jq -e --arg version "$VERSION" '.version == $version' >/dev/null
+          done

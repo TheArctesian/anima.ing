@@ -85,7 +85,7 @@ function carryOn(): boolean {
 }
 
 function movedOnlyInDocuments(base: string): boolean {
-  return carryOn() && changed(REPO_ROOT, base, `origin/${INTO}`).every(isDocument);
+  return carryOn() && changed(REPO_ROOT, base, `origin/${INTO}`)?.every(isDocument) === true;
 }
 
 function land(train: Tip, base: string): boolean {

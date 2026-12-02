@@ -280,6 +280,48 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY --env release-sign --repo TheArctesian/a
 
 If a second account gets write access: add "Require a pull request before merging" to the branch rule set of `main` ("The branch `dev` and the act that releases"). A person who can change `main` releases.
 
+### Staged release cutover (B8l)
+
+Run this sequence after these workflows are on `main`. Existing `main` pushes use the
+normal public workflows. The new schedules, nightly publication, and targeted `dev`
+checks are off until their switches are set. Keep the Windows branch, App Store Connect,
+and OS preview procedures while commissioning the desktop pipeline.
+
+1. Run **Staging qualification** by hand on `main`. It pins one `dev` commit and uses
+   the full Linux and native macOS suites. The run summary and `staging-qualification`
+   artifact record the source, tree, gate definition, and run attempt. A candidate with a
+   different gate workflow waits for the operator to install that workflow on `main`
+   through the normal release path.
+2. Check that each required job passed. Use a protected `staging-advance` environment on
+   `main`, then enable `ANIMA_STAGING_ADVANCE` to advance `staging` only after qualification.
+   `ANIMA_STAGING_QUALIFICATION` enables the 03:15 Pacific nightly schedule. Review the train's
+   macOS shadow reports before setting `ANIMA_TARGETED_DEV_TRAIN`. The train requires a
+   qualified staging tree before it can skip macOS. Its first allowlist covers document and
+   client test files. Other batches retain the full native check.
+3. Set up `https://nightly-releases.anima.ing` and the separate `anima-nightlies` bucket.
+   Set the repository variable `NIGHTLY_UPDATER_PUBLIC_KEY`. Put the corresponding
+   `NIGHTLY_UPDATER_PRIVATE_KEY` and optional `NIGHTLY_UPDATER_PASSWORD` in `nightly-sign`.
+   Configure the Developer ID
+   and notary inputs in `nightly-macos` with the `NIGHTLY_APPLE_` names in the workflow.
+   Restrict these environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
+   sign artifacts. Use disposable GUI environments for install checks. Complete the
+   isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
+   `nightly-publish` uses `NIGHTLY_RELEASES_ENDPOINT`, `NIGHTLY_R2_ACCESS_KEY_ID` and
+   `NIGHTLY_R2_SECRET_ACCESS_KEY`. Limit its token to `anima-nightlies`. Retry a failed
+   publication from the same run so it uses the existing signed files.
+4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
+   commit or exact source input. It computes the merge with `main` first and `staging`
+   second. A conflict, changed tree, or missing full qualification stops it. Manual runs
+   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 09:00 Sunday Pacific.
+5. After an approved rehearsal, configure `stable-promotion` with the repo-scoped
+   `ANIMA_STABLE_PROMOTION_TOKEN`, an external GitHub credential with contents write
+   permission and permission to advance protected `main`. Keep the environment limited
+   to `main`. Enable `ANIMA_SUNDAY_PROMOTION` only when the operator commissions the
+   schedule. The job refuses a changed parent at Git's push negotiation. The normal
+   push workflows publish, including the private hosted canary and fleet handoff. Check
+   each publication's outcome and rerun its failed jobs on the same commit if necessary.
+   `ANIMA_STABLE_RELEASE_HOLD=on` stops the scheduled promotion before it moves `main`.
+
 ### A trial that publishes nothing
 
 1. Actions > release > "Run workflow". Branch: `main`. Version: `0.0.1`. Gates: `reuse` does what a release does (the Linux gates do not run when this content passed them on `dev`); `run` runs them in each case, to measure them or to prove the call. Do not give the version of a release: the trial makes a real signed and notarized application and a real updater signature for the version that you give, and a person who is signed in to GitHub can download the files of a run of a public repository for 7 days.

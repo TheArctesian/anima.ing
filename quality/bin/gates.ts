@@ -5,11 +5,12 @@ import { cpus, loadavg } from "node:os";
 import { compileCache } from "../src/gates/cache.ts";
 import { formatGateEvent, gateList, GROUPS, keptGoing, missingRequirement, ofGroups, runGates, type Gate, type Group } from "../src/gates/gates.ts";
 import { changedGates } from "../src/gates/changed.ts";
-import { devPushJobs, EACH_JOB, jobLines, jobsFor } from "../src/gates/jobs.ts";
+import { devPushJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../src/gates/jobs.ts";
 import { changedPaths, cratesHolding, readLayout } from "../src/gates/layout.ts";
 import { crateGates, testOwner } from "../src/gates/test-only.ts";
 import { choose, describeChoice, fastGates, isBusy, macOnly } from "../src/gates/tier.ts";
 import { REPO_ROOT } from "../src/repository.ts";
+import { changed } from "../src/merge/carry.ts";
 import { LEFT_OUT, windowsLintArgv } from "../src/gates/windows-lint.ts";
 
 const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole] | --changed] [--group rust,go,bun,quality] [--gate name,name] [--keep-going]";
@@ -70,11 +71,24 @@ if (process.argv[2] === "--jobs") {
   process.exit(0);
 }
 
+// B8l: classify only the finalized merge train tree against its base.
+if (process.argv[2] === "--train-macos") {
+  const name = process.argv[3] ?? "";
+  const base = /^train\/([a-f0-9]{8})-\d{8}t\d{6}$/.exec(name)?.[1];
+  const ancestor = base === undefined ? undefined : Bun.spawnSync(
+    ["git", "merge-base", "--is-ancestor", base, "HEAD"], { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+  );
+  const paths = base !== undefined && ancestor?.exitCode === 0 ? changed(REPO_ROOT, base, "HEAD") : undefined;
+  console.log(trainMacos(paths));
+  process.exit(0);
+}
+
 function treeOf(commit: string): string | undefined {
   const done = Bun.spawnSync(["git", "rev-parse", "--verify", "--quiet", `${commit}^{tree}`], { cwd: REPO_ROOT });
   return done.exitCode === 0 ? done.stdout.toString().trim() : undefined;
 }
 
+// These runs can satisfy dev integration. Stable reads full staging qualification separately.
 function provedTrees(): Map<string, number> {
   const fields = "databaseId,headBranch,headSha,status,conclusion";
   const listed = Bun.spawnSync(["gh", "run", "list", "--workflow", "gates.yml", "--limit", "400", "--json", fields], { cwd: REPO_ROOT });
