@@ -164,6 +164,8 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
             link::start(&app.state::<Arc<link::DeviceLink>>());
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
             link::rdp::restore(&app.state::<link::Changing>());
+            #[cfg(target_os = "linux")]
+            link::wayvnc::restore(app.handle());
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
             daemon::update_at_start(app.handle());
             Ok(())
@@ -181,6 +183,8 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         app.state::<agent_threads::watch::Watching>().stop();
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         link::rdp::close();
+        #[cfg(target_os = "linux")]
+        link::wayvnc::close();
         app.state::<builder::Running>().cancel();
         app.state::<daemon::Installing>().stop();
         app.state::<Arc<link::DeviceLink>>().stop();

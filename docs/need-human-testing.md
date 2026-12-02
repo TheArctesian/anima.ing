@@ -11,32 +11,6 @@ This document lists each function that is built and that the gates cannot prove.
 do each check on a real computer, a real account or a real network. `AGENTS.md`, section
 "Human testing", gives the rules for agents.
 
-## HT-NEW-settingsrefresh — Settings navigation and editable file
-
-State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
-Built on `settings/refresh`: separate searchable settings panels, collapsible lists,
-account spacing and command-line return, local JSON preferences and explicit shared
-hub export/apply. Automated checks do not prove native file opening, real account
-permissions, visual layout or physical remote desktop setup.
-
-1. On a desktop build, open Settings. Select each category, collapse a group, then
-   search for logs, updates, SSH and config. Expect one content panel at a time,
-   matching categories even in a collapsed group, and usable keyboard focus.
-2. Open command-line approval from Account and use Back to Settings. Expect to return
-   to Account. Expand a linked device. Expect its details and revoke action in the row.
-3. In Appearance, open the settings file. Change a local preference, reload, then
-   restart the app. Expect the selected appearance to remain. Change it through the
-   graphical control and expect the file to agree. Enter invalid JSON, then try a
-   graphical change: expect an error and the invalid file to remain unchanged.
-4. On a disposable hub, export hub settings. Edit notification defaults and a valid
-   retention period, then apply. Expect another client to read the new values. Try an
-   invalid period: expect no hub writes. Switch hub: expect no application of the
-   first hub's settings. Use only disposable records when testing shorter retention.
-5. On Arch without an RDP installer or a VNC listener, try the two sharing actions.
-   Expect a specific unsupported-setup or missing-server message and no new port.
-   This correction does not add Hyprland desktop hosting. On a supported machine,
-   check that an already configured authenticated server can still be enabled.
-
 ## How to use this list
 
 - Each entry has an identifier `HT-nnn`. Do not use an identifier again.
@@ -56,6 +30,8 @@ permissions, visual layout or physical remote desktop setup.
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-settingsrefresh | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
+| HT-NEW-wayvncbundle | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
 | HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
@@ -189,6 +165,63 @@ permissions, visual layout or physical remote desktop setup.
 | HT-104 | Connect GitHub on a hosted hub through the gateway at `hub.anima.ing` (HMD-068, HMD-069; task HM-T29) | A hub of the pool started with its own public origin `https://<hub id>.hub.anima.ing` and an image of this build, the door of the pool for that address, an application of this build, and a GitHub account that may get a new App | Open |
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
+
+### HT-NEW-settingsrefresh: Settings navigation and editable file
+
+State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
+Built on `settings/refresh`: separate searchable settings panels, collapsible lists,
+account spacing and command-line return, local JSON preferences and explicit shared
+hub export/apply. Automated checks do not prove native file opening, real account
+permissions, visual layout or physical remote desktop setup.
+
+1. On a desktop build, open Settings. Select each category, collapse a group, then
+   search for logs, updates, SSH and config. Expect one content panel at a time,
+   matching categories even in a collapsed group, and usable keyboard focus.
+2. Open command-line approval from Account and use Back to Settings. Expect to return
+   to Account. Expand a linked device. Expect its details and revoke action in the row.
+3. In Appearance, open the settings file. Change a local preference, reload, then
+   restart the app. Expect the selected appearance to remain. Change it through the
+   graphical control and expect the file to agree. Enter invalid JSON, then try a
+   graphical change: expect an error and the invalid file to remain unchanged.
+4. On a disposable hub, export hub settings. Edit notification defaults and a valid
+   retention period, then apply. Expect another client to read the new values. Try an
+   invalid period: expect no hub writes. Switch hub: expect no application of the
+   first hub's settings. Use only disposable records when testing shorter retention.
+5. On Arch without an RDP installer or a VNC listener, try the two sharing actions.
+   Expect a specific unsupported-setup or missing-server message and no new port.
+   This correction does not add Hyprland desktop hosting. On a supported machine,
+   check that an already configured authenticated server can still be enabled.
+
+
+### HT-NEW-wayvncbundle: Bundled WayVNC in an existing Hyprland session
+
+State: Open. Added 2026-12-02. Owner: LVS-W3 of linux-screen-sharing-plan.md.
+The new Linux application carries a private WayVNC tree and a supervised user
+process. Unit and packaging tests cannot prove capture, input, clipboard or desktop
+consent on a real installed compositor. Support remains unverified until this check
+passes. Use a test account and non-sensitive desktop content.
+
+1. Install the Linux package on Hyprland without a system WayVNC package. In Settings,
+   enable Screen sharing. Expect no package installation and no password to type.
+   The existing desktop remains active; no new display or login session is created.
+2. Check that the private server listens only on loopback. From a second enrolled
+   device, connect through Anima. Expect the current desktop. A wrong VNC password
+   and an anonymous VNC connection must fail; the enrolled connection must succeed.
+3. In an empty test editor, type letters, punctuation and keyboard shortcuts, move
+   the pointer, click and scroll. Expect the intended input only in that editor.
+4. Copy short and large non-sensitive text in both directions repeatedly. Close the
+   clipboard owner, disconnect and reconnect. Expect continued capture and input,
+   with no server crash or accidental clipboard content in process logs.
+5. With two physical monitors, verify which existing output is shared. Disconnect
+   and reconnect a monitor. Expect the documented output behavior and no new display.
+6. Turn Screen sharing off while connected. Expect the session to end, tunnel access
+   to close and the Anima-owned WayVNC process to stop. A queued remote setup request
+   must not start it again. Turn it on and expect a new authenticated session.
+7. Quit the app while sharing, then reopen it. Expect no orphaned host. Follow the
+   displayed state to enable sharing again. Update the app and repeat the connection:
+   expect the new bundled runtime, not an executable installed on the system.
+8. Repeat with a missing required Wayland protocol and a conflicting local port.
+   Expect a useful failure and no unauthenticated or external listener.
 
 ### HT-181: the runner relay with real agent programs (TH118)
 
@@ -6908,3 +6941,5 @@ The operator checks the published path and upgrade from the preceding release.
 3. Check a device that was enrolled before the upgrade. It stays enrolled and
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
+
+

@@ -58,6 +58,10 @@ pub(super) async fn prepare<R: Runtime>(
     folder: &Path,
     port: u16,
 ) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if port == 5900 && super::wayvnc::applicable() {
+        return super::wayvnc::prepare(app, folder).await;
+    }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     if port == 3389 {
         return super::rdp::prepare(app, folder)
@@ -125,6 +129,10 @@ async fn apply<R: Runtime>(
     let mut notes = Vec::new();
     for (port, on) in changes(selected, target, open_ports::RDP_SUPPORTED) {
         if !on || (port == 22 && remote_login::ready().await) {
+            #[cfg(target_os = "linux")]
+            if port == 5900 {
+                super::wayvnc::off(folder)?;
+            }
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
             if port == 3389 {
                 super::rdp::close();
@@ -141,6 +149,10 @@ async fn apply<R: Runtime>(
                         super::rdp::close();
                     }
                 });
+                #[cfg(target_os = "linux")]
+                if opened.is_err() && port == 5900 {
+                    super::wayvnc::close();
+                }
                 opened?;
             }
             Err(message) => {
@@ -160,6 +172,14 @@ async fn readiness(rdp: bool) -> (Vec<u16>, Vec<u16>) {
         ready.push(22);
     }
     for port in [3389, 5900] {
+        #[cfg(target_os = "linux")]
+        if port == 5900 && super::wayvnc::applicable() {
+            if super::wayvnc::running() {
+                listening.push(port);
+                ready.push(port);
+            }
+            continue;
+        }
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         if port == 3389 {
             if super::rdp::running() {

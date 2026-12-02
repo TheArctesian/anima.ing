@@ -1757,3 +1757,14 @@ the conductor excludes that branch from automatic merges into `dev`. The Windows
 workflow can be run by hand for a selected revision. An enabled public Windows release
 requires Windows qualification for the exact release commit. Windows publication
 remains a separate operator decision.
+
+### R-NEW-wayvncbundle: Bundle WayVNC for the existing Hyprland session
+
+Operator, 2026-12-02, relayed from a side chat at the operator's explicit request:
+“Okay yeah lets do that could we bundle it with the linux app maybe?” and “Okay tell
+the main chat about it”. The operator approves the bundled private WayVNC direction,
+LVS-012 to LVS-019 and tasks LVS-W1 to LVS-W3 of the Linux screen-sharing plan. The
+first scope is the existing Hyprland session over VNC. RDP bridging, headless sessions
+and pre-login access are separate follow-ups. Verify the installed compositor's
+protocols and Guacamole authentication, input, clipboard, monitors and reconnect
+before claiming support. Include pinned source and dependency license notices.
