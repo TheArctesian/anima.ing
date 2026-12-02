@@ -1,28 +1,30 @@
 /**
- * Writes `apps/client/src/lib/icons/shapes.ts`: the SVG shapes of every Carbon and Simple Icons icon the client names
- * (UI-014, UI-016). The client names an icon by its Iconify id in quotes, for example 'carbon:chip'; this script finds
- * each one in `apps/client/src` and copies its shapes from the pinned icon sets, so the package holds only icons in use.
+ * Writes `apps/client/src/lib/icons/shapes.ts`: the SVG of every Carbon icon and brand mark the client names (UI-014,
+ * UI-016). The client names an icon by its Iconify id in quotes, for example 'carbon:chip'; this script finds each one
+ * in `apps/client/src` and copies its elements from the pinned packages, so the client holds only icons in use. A
+ * `simple-icons:<slug>` id names a brand; its art comes from the first source that has the brand (Lobe Icons, then
+ * `logos`, then the Simple Icons shape in its brand colour; `design/src/icons/brands.ts`).
  *
- *   bun bin/icons.ts <carbon icons.json> <simple-icons icons.json>
+ *   bun bin/icons.ts <carbon icons.json> <simple-icons icons.json> <logos icons.json> <simple-icons.json> <lobe icons/>
  *
- * The two files are `icons.json` from the npm packages named in SOURCES, at those exact versions.
+ * The inputs come from the npm packages named in SOURCES, at those exact versions: `icons.json` of the three Iconify
+ * sets, `data/simple-icons.json` of `simple-icons` (the brand colours) and the folder `icons/` of
+ * `@lobehub/icons-static-svg`.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { brandMark, LOBE_MARKS, withoutCurrentColour, type BrandSource } from '../src/icons/brands.ts';
+import { iconifyIcon, type IconSet } from '../src/icons/iconify.ts';
+import { squared, type IconShape } from '../src/icons/shape.ts';
+import { parseSvg } from '../src/icons/svg.ts';
 
-const SOURCES = {
-  carbon: { package: '@iconify-json/carbon@1.2.29', licence: 'Apache-2.0, IBM' },
-  'simple-icons': { package: '@iconify-json/simple-icons@1.2.101', licence: 'CC0-1.0, Simple Icons Collaborators' },
-} as const;
-
-type Prefix = keyof typeof SOURCES;
-
-interface IconSet {
-  readonly width?: number;
-  readonly height?: number;
-  readonly icons: Readonly<Record<string, { readonly body: string; readonly width?: number; readonly height?: number }>>;
-  readonly aliases?: Readonly<Record<string, { readonly parent: string }>>;
-}
+const SOURCES = [
+  { package: '@iconify-json/carbon@1.2.29', licence: 'Apache-2.0, IBM' },
+  { package: '@lobehub/icons-static-svg@1.107.0', licence: 'MIT, LobeHub' },
+  { package: '@iconify-json/logos@1.2.21', licence: 'CC0-1.0, Gil Barbara' },
+  { package: '@iconify-json/simple-icons@1.2.101', licence: 'CC0-1.0, Simple Icons Collaborators' },
+  { package: 'simple-icons@16.36.0', licence: 'CC0-1.0, Simple Icons Collaborators; the brand colours' },
+] as const;
 
 const repository = join(import.meta.dir, '..', '..');
 const clientSource = join(repository, 'apps', 'client', 'src');
@@ -45,38 +47,42 @@ function namedIcons(): string[] {
   return [...ids].sort();
 }
 
-/** One self-closing SVG element of an icon body, as its tag and attributes; `fill="currentColor"` is left to the svg. */
-function parts(id: string, body: string): [string, Record<string, string>][] {
-  const elements = [...body.matchAll(/<([a-z]+)((?:\s+[a-z-]+="[^"]*")*)\s*\/>/g)];
-  if (elements.map((element) => element[0]).join('') !== body) throw new Error(`${id}: body is not a list of self-closing elements`);
-  return elements.map(([, tag = '', attributes = '']) => {
-    const pairs = [...attributes.matchAll(/([a-z-]+)="([^"]*)"/g)].map(([, name = '', value = '']) => [name, value] as const);
-    return [tag, Object.fromEntries(pairs.filter(([name, value]) => !(name === 'fill' && value === 'currentColor')))];
-  });
+function json<T>(path: string): T {
+  return JSON.parse(readFileSync(path, 'utf8')) as T;
 }
 
-function shape(sets: Record<Prefix, IconSet>, id: string) {
-  const [prefix, name] = id.split(':') as [Prefix, string];
-  const set = sets[prefix];
-  const icon = set.icons[name] ?? set.icons[set.aliases?.[name]?.parent ?? ''];
-  if (icon === undefined) throw new Error(`${id} is not in ${SOURCES[prefix].package}`);
-  return { width: icon.width ?? set.width ?? 16, height: icon.height ?? set.height ?? 16, parts: parts(id, icon.body) };
-}
-
-const [carbonPath, simplePath] = process.argv.slice(2);
-if (carbonPath === undefined || simplePath === undefined) {
-  console.error('usage: bun bin/icons.ts <carbon icons.json> <simple-icons icons.json>');
+const [carbonPath, simplePath, logosPath, brandColoursPath, lobeFolder] = process.argv.slice(2);
+if (carbonPath === undefined || simplePath === undefined || logosPath === undefined || brandColoursPath === undefined || lobeFolder === undefined) {
+  console.error('usage: bun bin/icons.ts <carbon icons.json> <simple-icons icons.json> <logos icons.json> <simple-icons.json> <lobe icons/>');
   process.exit(2);
 }
-const sets: Record<Prefix, IconSet> = {
-  carbon: JSON.parse(readFileSync(carbonPath, 'utf8')) as IconSet,
-  'simple-icons': JSON.parse(readFileSync(simplePath, 'utf8')) as IconSet,
+const carbon = json<IconSet>(carbonPath);
+const sources = {
+  lobe: new Map(Object.values(LOBE_MARKS).map((name) => [name, readFileSync(join(lobeFolder, `${name}.svg`), 'utf8')])),
+  logos: json<IconSet>(logosPath),
+  simpleIcons: json<IconSet>(simplePath),
+  brandColours: new Map(json<{ slug: string; hex: string }[]>(brandColoursPath).map(({ slug, hex }) => [slug, hex])),
 };
+
+const counts: Record<BrandSource | 'mono', number> = { lobe: 0, logos: 0, 'simple-icons': 0, mono: 0 };
+function shape(id: string): IconShape {
+  const [prefix, name = ''] = id.split(':');
+  if (prefix === 'carbon') {
+    const icon = iconifyIcon(carbon, name);
+    if (icon === undefined) throw new Error(`${id} is not in ${SOURCES[0].package}`);
+    return squared(icon.box, withoutCurrentColour(parseSvg(id, icon.body)));
+  }
+  const mark = brandMark(name, sources);
+  counts[mark.source] += 1;
+  if (mark.mono) counts.mono += 1;
+  return mark.shape;
+}
+
 const ids = namedIcons();
-const entries = ids.map((id) => `  '${id}': ${JSON.stringify(shape(sets, id))},`);
+const entries = ids.map((id) => `  '${id}': ${JSON.stringify(shape(id))},`);
 const header = [
-  `// Generated by design/bin/icons.ts from ${relative(repository, clientSource)}; do not edit (UI-016).`,
-  ...Object.values(SOURCES).map((source) => `// ${source.package} (${source.licence})`),
+  `// Generated by design/bin/icons.ts from ${relative(repository, clientSource)}; do not edit (UI-014, UI-016).`,
+  ...SOURCES.map((source) => `// ${source.package} (${source.licence})`),
 ];
 writeFileSync(target, `${header.join('\n')}\nexport const ICON_SHAPES = {\n${entries.join('\n')}\n} as const;\n`);
-console.log(`${ids.length} icons → ${relative(repository, target)}`);
+console.log(`${String(ids.length)} icons → ${relative(repository, target)}; brand marks by source: ${JSON.stringify(counts)}`);

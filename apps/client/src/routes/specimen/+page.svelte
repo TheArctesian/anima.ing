@@ -26,7 +26,7 @@
   {/key}
   <Section title="Type" icon="carbon:text-font"><TypeRows /></Section>
   <Section title="Colour" icon="carbon:color-palette"><Swatches /></Section>
-  <Section title="Icons · Carbon and Simple Icons" icon="carbon:carbon"><IconGrid /></Section>
+  <Section title="Icons · Carbon and brand marks" icon="carbon:carbon"><IconGrid /></Section>
   <Section title="Controls" icon="carbon:cursor-1"><ScreenControls /></Section>
   <Section title="Corners · 2, 4, 4 px" icon="carbon:corner"><Corners /></Section>
   <Section title="Motion · resolve" icon="carbon:movement">
