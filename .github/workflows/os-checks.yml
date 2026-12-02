@@ -99,8 +99,10 @@ jobs:
                 -- --ignored --test-threads=1
               cargo test --locked -j 2 -p anima-os-maintenance --lib source_pipeline::tests:: \
                 -- --ignored --test-threads=1
-              cargo test --locked -j 2 -p anima-daemon --lib runtime::source_work::hosting::tests:: \
-                -- --ignored --test-threads=1
+              cargo test --locked -j 2 -p anima-daemon --lib source_work:: \
+                -- --include-ignored --test-threads=1
+              cargo test --locked -j 2 -p anima-daemon --lib hub::artifact:: \
+                -- --include-ignored --test-threads=1
               cargo test --locked -j 2 -p anima-daemon --lib runtime::sampling::tests::remote_access:: \
                 -- --ignored --test-threads=1
               cargo test --locked -j 2 -p anima-applications --test startup terminal:: \

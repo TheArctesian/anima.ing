@@ -130,7 +130,7 @@ impl Client {
             .await
             .map_err(|_| Error::Connection)??;
         let message = Message {
-            origin: self.hub.wire.clone(),
+            origin: self.hub.wire().to_owned(),
             device: self.device.clone(),
             command,
         };

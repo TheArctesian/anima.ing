@@ -9,6 +9,18 @@ pub const MAX_REQUEST_BYTES: usize = 65_536;
 pub const MAX_REPLY_BYTES: usize = 262_144;
 pub const MAX_CHECKOUT_TOKEN_BYTES: usize = 16 * 1024;
 pub const CHECKOUT_READY: &[u8; 6] = b"ready\n";
+pub const LINK_ORIGIN_PREFIX: &str = "link:sha256:";
+
+/// The canonical enrolled Link identity carried by a source request.
+#[must_use]
+pub fn link_fingerprint(origin: &str) -> Option<&str> {
+    let hex = origin.strip_prefix(LINK_ORIGIN_PREFIX)?;
+    (hex.len() == 64
+        && hex
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+    .then_some(hex)
+}
 
 /// This recipe accepts one checkout credential for a project-bound item.
 #[must_use]

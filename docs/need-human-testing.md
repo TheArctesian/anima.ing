@@ -3662,7 +3662,20 @@ off Pull images again. Watch an unrelated container throughout both applies.
 
 **Expected.** The apply shows its progress and reports service health. The Docker inventory refreshes on completion. The update uses the recorded image digest for the same application. The unrelated container stays running. The operator can read status without the submitted files.
 
-**Private image.** Open a connected public repository in Projects > Overview. Queue a commit from Source builds and interrupt the response after the Hub accepts the request. Reopen the project and select Recover build request. The original job ID appears, with one build in the queue. Wait for Image ready, then inspect that job's retained image. Use a disposable private registry to publish with the exact receipt and digest, and repeat the publication with the same confirmation. Configure pull access on the VM and submit the returned digest reference through Hosting. Both publication requests return the same reference. Docker pulls that exact digest and the current application records the digest after the apply.
+**Private image.** Use an installed AnimaOS builder enrolled through the
+private link. Allow the public repository in the node's work policy.
+Open the connected repository in Projects > Overview. Queue a commit
+from Source builds and interrupt the response after the Hub accepts the
+request. Reopen the project and select **Recover build request**. The
+original job ID appears, with one build in the queue. Wait for **Image
+ready** and inspect that job's retained image. Confirm the enrolled
+builder holds the same attempt throughout artifact delivery. Use a
+disposable private registry to publish with the exact receipt and digest,
+and repeat the publication with the same confirmation. Configure pull
+access on the VM and submit the returned digest reference through
+Hosting. Both publication requests return the same reference. Docker
+pulls that exact digest and the current application records it after
+the apply.
 
 **Build memory limit.** Submit a synthetic build whose allocation exceeds
 its cgroup limit in the disposable VM. Confirm the build unit reports

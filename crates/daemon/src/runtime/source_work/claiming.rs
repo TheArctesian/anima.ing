@@ -7,7 +7,7 @@ use daemon_core::wire::{Claim, Free, Switch, WorkArchitecture, WorkKind, WorkOs,
 use serde_json::Value;
 
 use crate::{
-    hub::answer::Answer,
+    hub::{HubClient, answer::Answer},
     source_work::{Error, Selection, SourceOffer},
 };
 
@@ -58,7 +58,10 @@ pub(super) async fn poll(
         claim.types.extend(&supported);
         claim.kinds.push(WorkKind::Host);
     }
-    let Answer::Accepted(Some(item)) = target.hub.claim_work(&token, &claim).await else {
+    let hub = source
+        .as_deref()
+        .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
+    let Answer::Accepted(Some(item)) = hub.claim_work(&token, &claim).await else {
         return Ok(());
     };
     if item["kind"] == "host" {
@@ -69,7 +72,7 @@ pub(super) async fn poll(
             hosting.submit(target, token, item);
         }
     } else if let (Some(owner), Some(offer)) = (source, offer) {
-        select(owner, target, (&token, &item), &offer).await;
+        select(owner, &hub, (&token, &item), &offer).await;
     }
     Ok(())
 }
@@ -115,10 +118,13 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
 
 async fn select(
     owner: &mut Coordinator,
-    target: &HubTarget,
+    hub: &HubClient,
     (token, item): (&daemon_core::wire::DaemonToken, &Value),
     offer: &SourceOffer,
 ) {
+    if !owner.current().await {
+        return;
+    }
     match offer.select(item, Utc::now()) {
         Selection::Job(job) => {
             if owner.accept_claim(&job).is_err() {
@@ -127,7 +133,7 @@ async fn select(
         }
         Selection::Refused(report) => {
             if let Ok(body) = serde_json::to_value(report) {
-                let _ = target.hub.report_work(token, &body).await;
+                let _ = hub.report_work(token, &body).await;
             }
         }
         Selection::Drop => (),

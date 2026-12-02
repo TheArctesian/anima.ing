@@ -4275,3 +4275,33 @@ its retained read-only configuration. The Podman sources stayed
 masked, their original data and backups remained readable, and the
 guest kept its identity. The guest powered off cleanly and the
 unselected disk checksum matched.
+
+### Public source builds over the enrolled private link
+
+AnimaOS can claim a public source build over the installed private link
+when the root broker offers one slot for an allowed repository and the
+Hub has enabled private artifact storage. The daemon journals the
+authenticated Hub fingerprint for the device. It checks that the relay
+data and control sockets have the same peer process and that the
+fingerprint matches before sending source claims, reports or artifacts.
+A different or unavailable Hub pauses source work under the existing
+lease deadline. Provider checkout credentials still require HTTPS.
+
+The Unix upload uses the existing lease-checked Hub route and the root
+broker's verified OCI stream. The daemon waits for the exact receipt
+before requesting local release. A disposable Linux fixture held the
+receipt while a lease report completed on a separate connection. A
+second fixture adopted one public claim through the normal daemon
+cadence and verified that changing the Hub fingerprint stopped claims
+and root dispatch while keeping the original attempt in the journal.
+The OS workflow runs both fixtures.
+
+The unprivileged Linux daemon suite passed 647 tests. All 22 source-work
+and Hosting tests, 17 daemon transport tests and the root ownership
+unit check also passed. The scopes overlap. Strict Linux Clippy passed
+across the three changed Rust crates, and all seven changed-path gates
+passed. The socket fixtures use synthetic Hub and root peers. The
+installed build from public commit to retained
+image, the authenticated registry round trip and the Projects client
+journey remain under
+[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).

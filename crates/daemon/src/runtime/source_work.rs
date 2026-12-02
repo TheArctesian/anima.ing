@@ -2,7 +2,7 @@
 use super::HubTarget;
 use crate::{
     config::{home::Home, origin::Reach},
-    hub::answer::Answer,
+    hub::{answer::Answer, link_identity::LinkIdentity},
     source_work::{Coordinator, Transfer},
     token_store::Credential,
 };
@@ -47,15 +47,10 @@ async fn recover(mut source: Option<Coordinator>, target: HubTarget, home: &Home
         tokio::select! {
             biased;
             completed = delivery.uploads.task.join_next(), if delivery.uploads.active.is_some() => {
-                delivery.uploads.active = None;
-                if let Some(Ok((transfer, Answer::Accepted(receipt)))) = completed
-                    && let Some(owner) = source.as_mut()
-                {
-                    let _ = owner.retain_receipt(&transfer, receipt);
-                }
+                delivery.uploads.received(source.as_mut(), completed).await;
             }
             _ = ticks.tick() => {
-                if cadence.tick((source.as_mut(), &mut hosting), (&target, home), &mut delivery).await.is_err() {
+                if cadence.tick((&mut source, &mut hosting), (&target, home), &mut delivery).await.is_err() {
                     tracing::warn!("Work journal requires reopening; recovery stopped.");
                     return;
                 }
@@ -72,23 +67,45 @@ struct Cadence {
 impl Cadence {
     async fn tick(
         &mut self,
-        (mut source, hosting): (Option<&mut Coordinator>, &mut Option<hosting::Hosting>),
+        (source, hosting): (&mut Option<Coordinator>, &mut Option<hosting::Hosting>),
         (target, home): (&HubTarget, &Home),
         delivery: &mut Delivery,
     ) -> Result<(), crate::source_work::Error> {
         let now = tokio::time::Instant::now();
-        if now >= self.next_claim {
+        let claim_due = now >= self.next_claim;
+        if claim_due {
             self.next_claim = now + Duration::from_secs(10);
+            if source.is_none() {
+                *source = open_link(target, home).await;
+            }
             if hosting.is_none() {
                 *hosting = hosting::Hosting::open(home, target).await;
             }
-            claiming::poll(source.as_deref_mut(), target, hosting.as_mut()).await?;
         }
-        if let Some(owner) = source {
+        let mut current = source.as_mut();
+        if let Some(owner) = current.as_deref()
+            && !owner.current().await
+        {
+            current = None;
+            delivery.uploads.task.abort_all();
+        }
+        if claim_due {
+            claiming::poll(current.as_deref_mut(), target, hosting.as_mut()).await?;
+        }
+        if let Some(owner) = current {
             step(owner, target, &mut self.cursor, delivery).await?;
         }
         Ok(())
     }
+}
+
+async fn open_link(target: &HubTarget, home: &Home) -> Option<Coordinator> {
+    let observed = LinkIdentity::observe(&target.origin).await?;
+    Coordinator::open_link(home, target.device, observed)
+        .inspect_err(|error| {
+            tracing::warn!(%error, "Private-link source work could not open its journal.");
+        })
+        .ok()
 }
 
 async fn step(
@@ -154,6 +171,20 @@ struct Uploads {
 }
 
 impl Uploads {
+    async fn received(
+        &mut self,
+        owner: Option<&mut Coordinator>,
+        completed: Option<Result<(Transfer, Answer<Receipt>), tokio::task::JoinError>>,
+    ) {
+        self.active = None;
+        if let Some(Ok((transfer, Answer::Accepted(receipt)))) = completed
+            && let Some(owner) = owner
+            && owner.current().await
+        {
+            let _ = owner.retain_receipt(&transfer, receipt);
+        }
+    }
+
     fn update(
         &mut self,
         owner: &Coordinator,
@@ -167,8 +198,10 @@ impl Uploads {
             self.task.abort_all();
         }
         if let Some((transfer, token)) = next.filter(|_| self.active.is_none()) {
+            let Ok(hub) = owner.hub(&target.hub) else {
+                return;
+            };
             self.active = Some(transfer.execution);
-            let hub = target.hub.clone();
             self.task.spawn(async move {
                 let result = hub
                     .upload_artifact(&token, &transfer.request, &transfer.offer)
@@ -194,11 +227,22 @@ async fn deliver(
     let Ok(body) = serde_json::to_value(&report) else {
         return None;
     };
-    match target.hub.report_work(&credential.token, &body).await {
+    if !owner.current().await {
+        return None;
+    }
+    let hub = owner.hub(&target.hub).ok()?;
+    let answer = hub.report_work(&credential.token, &body).await;
+    if !owner.current().await {
+        return None;
+    }
+    match answer {
         Answer::Accepted(response) => {
             if owner.acknowledge(execution, &report, response).is_ok() {
                 let status = owner.reconcile(execution).await.ok()?;
-                if status["phase"] == "registered" && response.stop.is_none() {
+                if status["phase"] == "registered"
+                    && response.stop.is_none()
+                    && owner.current().await
+                {
                     let _ = owner.start(execution).await;
                 }
                 return Some(Observation {

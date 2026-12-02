@@ -227,10 +227,13 @@ A source-work report is acknowledged together with its full hub response. The sa
 On managed Linux nodes, the daemon now runs source-work journal recovery and K10 report delivery in a separate task. It reports only executions already owned by this enrollment, preserving pending reports across failed delivery and applying saved hub stop/renewal decisions through the root broker. Root readiness is reported as finishing. The daemon reports success after it records the hub's receipt and root confirms release. The hub independently checks private retention for the same device, job and attempt before accepting success. Run the container-only runtime and source-work checks serially (`source_work:: -- --include-ignored --test-threads=1`) in a disposable Linux container; they use synthetic HTTP and root-socket peers.
 
 
-Routed source builds currently require an enrolled builder that reaches
-its Hub over HTTPS. Private-link enrollment can run Hosting and managed
-workspaces. Source-build dispatch and artifact delivery over the
-private link remain open.
+An enrolled AnimaOS builder can claim public-repository builds and deliver
+the verified OCI archive over HTTPS or the installed private link. For a
+private-link enrollment, the daemon stores the authenticated Hub
+fingerprint with its source-work journal. If the link changes to a
+different Hub, source claims, reports, and uploads pause. The node's
+existing lease deadline still applies. A build that needs provider
+checkout credentials requires an HTTPS enrollment.
 
 Signed-in operators can find the repository ID with `anima project get <slug> --json`, queue a public commit with `anima project build queue <repository-id> <commit> --target linux-x86_64 --strategy railpack` and read its status with `anima project build status <build-id>`. The default build reservation is 2048 MiB. Use `--memory-mib` to select a request from 512 to 2048 MiB. Source-build output stays private in the hub until a separate hosting operation consumes it.
 
