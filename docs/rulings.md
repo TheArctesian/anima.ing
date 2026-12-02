@@ -1807,7 +1807,7 @@ runner starts Claude Code with `-p` (`crates/agent-threads/src/drive/launch.rs:2
 person (THR-040); that in that mode Claude Code uses a key of the API in place of the login of the subscription with no
 question, and asks one time only in its interactive mode (its documentation, read on 2026-12-01); that THR-209 did not
 name `ANTHROPIC_AUTH_TOKEN`, which Claude Code ranks higher, or the `env` block of its settings file, which the runner
-cannot change (BOT-052) (CloudCLI, AGPL-3.0-or-later, idea only,
+cannot change (Section 6.2.1, item 12 of that proposal; the session first cited BOT-052, which is parked and is not this rule) (CloudCLI, AGPL-3.0-or-later, idea only,
 `server/modules/providers/list/claude/claude-auth.provider.ts:92-117`); that the first message of the stream (`system`,
 `init`) gives `apiKeySource`, which is `none` on the subscription, and that T3 Code (MIT) reads it to name the account
 "Claude API Key" (`apps/server/src/provider/ClaudeProvider.ts:181-195`), while the runner does not read it; and that the
