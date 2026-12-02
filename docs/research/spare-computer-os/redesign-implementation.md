@@ -4249,3 +4249,29 @@ changed. The guest powered off and the unselected disk checksum matched.
 The Anima client journey, the authenticated private registry round
 trip and the build memory failure in Projects remain open under
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+
+### Signed upgrade and rollback for the private-link Hosting generation
+
+The standard release packager signed the complete 1,352-path closure
+from `68c0ab34322a` as disposable release `20261202083757`. The
+3,936,840,040-byte archive had SHA-256
+`b32eac311d9a686c7fa55435ed6b1d76162555b967c730171f944fb7588ada0d`.
+The baseline's installed production updater refused the fixture
+signature. A fixture-key updater using the installed wrapper environment
+verified and staged the archive from an offline HTTPS feed.
+
+The installed updater held activation while the rootful and rootless
+migrated Docker workloads were active. Hosting stopped both workloads
+and the updater booted the candidate. The running system matched the
+source revision, closure list, and packaged daemon, Link, Hosting and
+console hashes recorded by the qualification build. Its console
+backend reported both persistently masked Podman launchers.
+
+The updater also held rollback until Hosting stopped both workloads.
+Rollback restored preview `20261201030023`. After each transition, both
+applications resumed under the same container IDs and Docker authority
+records, with their persisted writes. The rootful application served
+its retained read-only configuration. The Podman sources stayed
+masked, their original data and backups remained readable, and the
+guest kept its identity. The guest powered off cleanly and the
+unselected disk checksum matched.

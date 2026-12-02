@@ -3674,6 +3674,10 @@ builds should explain that the build ran out of memory.
 
 **State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts and rootless Quadlet cutover. The complete generation from `133c9589a` passed Startup candidates on the installed console. A separate [signed delivery and rollback rehearsal](research/spare-computer-os/redesign-implementation.md#signed-delivery-of-the-complete-quadlet-inventory-generation) used that exact generation, a disposable signing key and both migrated workloads. The installed updater held both transitions until Hosting stopped the workloads. Both applications resumed with their data and Docker authority intact after each boot.
 
+The later `68c0ab343` Hosting and Compose generation also passed the
+signed upgrade and rollback rehearsal with both migrated workloads.
+[Signed private-link Hosting generation results](research/spare-computer-os/redesign-implementation.md#signed-upgrade-and-rollback-for-the-private-link-hosting-generation).
+
 The frozen fresh-install VM includes a rootful named-volume smoke on the
 same guest. It requires a hold before authorization and when the source
 is restarted after authorization. It then checks a healthy installed
