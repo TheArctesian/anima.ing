@@ -6882,3 +6882,17 @@ The operator checks the published path and upgrade from the preceding release.
 3. Check a device that was enrolled before the upgrade. It stays enrolled and
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
+
+## HT-NEW-readonlydisks — Read-only file systems are not disks
+
+Status: Open. Requirement: MET-027 (the read-only rule).
+
+The daemon and the SSH collector now read `/proc/mounts` (Linux) or `mount` (macOS) and leave out
+each read-only file system: a disk series, the Disk value of the fleet list and the mounts of a
+drive. The tests use captured outputs; they did not run on a real Fedora Atomic computer or a Mac.
+
+1. Update the daemon on `bazzite` (Fedora Atomic). Open the device. Storage shows no `/` row of
+   43.2 MiB, and `/sysroot` is not a mount of `nvme0n1`. The fleet list shows Disk near 52 %, not 100 %.
+2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
+   image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
+3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.

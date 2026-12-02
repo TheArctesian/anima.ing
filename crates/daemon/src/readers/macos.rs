@@ -7,6 +7,7 @@ use daemon_core::readings::{
     Memory, Reading, apfs,
     batteries::{self, PMSET_ARGS},
     df, macos,
+    mounts::ReadOnly,
 };
 
 use super::command::FixedCommand;
@@ -33,23 +34,28 @@ const SYSCTL: FixedCommand = fixed(
 );
 const VM_STAT: FixedCommand = fixed("/usr/bin/vm_stat", &[], 1);
 const DF: FixedCommand = fixed("/bin/df", &["-P", "-k"], 2);
+/// With no argument `mount` only lists the mounted file systems.
+const MOUNT: FixedCommand = fixed("/sbin/mount", &[], 2);
 const NETSTAT: FixedCommand = fixed("/usr/sbin/netstat", &["-ib", "-n"], 2);
 const PMSET: FixedCommand = fixed("/usr/bin/pmset", &PMSET_ARGS, 1);
 /// Two samples a second apart: the first is the average since boot (see `macos::cpu`).
 const TOP: FixedCommand = fixed("/usr/bin/top", &["-l", "2", "-n", "0", "-s", "1"], 5);
 
 pub async fn reading(now: DateTime<Utc>) -> Reading {
-    let (sysctl, vm_stat, df_out, netstat, top, pmset) = tokio::join!(
+    let (sysctl, vm_stat, df_out, mount, netstat, top, pmset) = tokio::join!(
         output(&SYSCTL),
         output(&VM_STAT),
         output(&DF),
+        output(&MOUNT),
         output(&NETSTAT),
         output(&TOP),
         output(&PMSET),
     );
     let sysctl = sysctl.map_or_default(|bytes| macos::sysctl(&bytes));
     let used = vm_stat.and_then(|bytes| macos::memory_used_bytes(&bytes, sysctl.page_size));
-    let (disks, drives) = apfs::containers(df_out.map_or_default(|bytes| df::disks(&bytes, 1024)));
+    let read_only = mount.map_or_default(|bytes| ReadOnly::macos(&bytes));
+    let disks = df_out.map_or_default(|bytes| df::disks(&bytes, 1024));
+    let (disks, drives) = apfs::containers(read_only.writable_disks(disks));
     Reading {
         cpu: top.and_then(|bytes| macos::cpu(&bytes)),
         memory: sysctl
