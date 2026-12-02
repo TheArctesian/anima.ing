@@ -6882,3 +6882,26 @@ The operator checks the published path and upgrade from the preceding release.
 3. Check a device that was enrolled before the upgrade. It stays enrolled and
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
+
+
+## HT-225 — Nightly updater isolation and stable promotion rehearsal
+
+Status: Open. Plan: [B8l](plans/projects-and-builds-plan.md#tasks).
+
+The gates exercise full staging proof, the local promotion, and the nightly bundle
+configuration. Only an operator can verify the installed clients and publishing access.
+
+1. Keep `ANIMA_NIGHTLY_PUBLISH` and `ANIMA_SUNDAY_PROMOTION` off. Build a signed nightly.
+   Check the notarized Mac bundle and signed Linux AppImage in disposable environments.
+   The Mac bundle identifies itself as Anima.ing Nightly. Both apps use the separate updater key.
+2. Use a disposable nightly publication destination and publish an update. A nightly
+   install receives the update. A stable install requests its stable feed and receives
+   no nightly. A stable verifier refuses the nightly signature.
+3. Use the configured nightly identity for the boundary check. In a disposable storage
+   fixture with the production policy, the nightly identity writes to the nightly bucket
+   and is refused access to the stable bucket. Confirm the production permission grant
+   has the same scope before enabling publication.
+4. Rehearse promotion of the qualified tree, including a held run and an unchanged
+   staging tree. The workflow shows the exact parents, tree, version, and staging run.
+   The manual rehearsal changes no refs or public feeds. Confirm the configured
+   promotion identity can trigger the public push workflows during the approved pilot.

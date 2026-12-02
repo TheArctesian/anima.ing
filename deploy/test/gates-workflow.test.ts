@@ -42,7 +42,7 @@ function gatesThatRun(): string[] {
   return steps.flatMap((step) => {
     const command = /quality\/bin\/gates\.ts(.*)/.exec(step.run ?? "")?.[1];
     // These modes run no gate of the list.
-    if (command === undefined || /^\s*--(alone|jobs|dev-push|windows-lint)\b/.test(command)) return [];
+    if (command === undefined || /^\s*--(alone|jobs|dev-push|train-macos|windows-lint)\b/.test(command)) return [];
     const groups = /--group (\S+)/.exec(command)?.[1]?.split(",");
     const named = /--gate (\S+)/.exec(command)?.[1]?.split(",");
     return full
@@ -77,7 +77,7 @@ describe("the gates workflow (gates.yml)", () => {
   test("PRO-044 no pull request starts it, and no job runs on a self-hosted runner", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call", "workflow_dispatch"]);
     // A branch image/* only starts the hub image (hub-image.yml) at a commit that passed already.
-    expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "train/**", "image/**", "platform/windows-desktop"] });
+    expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "staging", "train/**", "image/**", "platform/windows-desktop"] });
     for (const [name, job] of jobs) {
       expect(job.uses, name).toBeUndefined();
       expect(job["runs-on"], name).toBe(name === "macos" ? "macos-15" : "ubuntu-24.04");
@@ -131,8 +131,6 @@ describe("the gates workflow: the tests that only a Mac runs", () => {
   const job = workflow.jobs["macos"];
 
   test("it runs deploy/bin/macos-tests on the common native gate after the merge step", () => {
-    // A called run (release.yml, android-release.yml) passes `ref` and has the event of its caller.
-    expect(job?.if?.startsWith("${{ !inputs.ref && ")).toBe(true);
     expect(job?.needs).toEqual("base" as unknown as string[]);
     const runs = job?.steps.map((step) => step.run ?? "") ?? [];
     const merged = runs.findIndex((run) => run.includes("gates-merge.sh"));
@@ -152,9 +150,9 @@ test("the job `passed` waits for each job and fails when one did not pass", () =
 
 test.skipIf(process.platform === "win32")("the train rejects failed native checks and accepts only the allowed skips", () => {
   const script = workflow.jobs["passed"]?.steps[0]?.run ?? "exit 9";
-  const gate = (rust: string, results: object): number =>
+  const gate = (rust: string, results: object, macos = "false"): number =>
     Bun.spawnSync(["sh", "-c", script], {
-      env: { ...process.env, RUST_NEEDED: rust, RESULTS: JSON.stringify(results) },
+      env: { ...process.env, RUST_NEEDED: rust, MACOS_NEEDED: macos, RESULTS: JSON.stringify(results) },
       stdout: "pipe", stderr: "pipe",
     }).exitCode;
   expect(gate("true", { macos: { result: "success" }, "rust-test": { result: "success" } })).toBe(0);
@@ -164,6 +162,9 @@ test.skipIf(process.platform === "win32")("the train rejects failed native check
   }
   expect(gate("true", { "rust-test": { result: "skipped" } })).not.toBe(0);
   expect(gate("false", { bun: { result: "skipped" } })).not.toBe(0);
+  expect(gate("true", { macos: { result: "skipped" }, "rust-test": { result: "success" } }, "true")).not.toBe(0);
+  expect(gate("true", { "rust-test": { result: "success" } }, "true")).not.toBe(0);
+  expect(gate("true", { macos: { result: "skipped" } }, "")).not.toBe(0);
 });
 
 describe("the gates workflow: a branch that changed only tests", () => {
@@ -217,8 +218,9 @@ describe("the gates workflow: a push to dev", () => {
     expect(concurrency["cancel-in-progress"]).toBe("${{ (inputs.ref || github.ref) != 'refs/heads/dev' && (inputs.ref || github.ref) != 'dev' }}");
   });
 
-  test("the Mac job does not run when only the quality gates are needed", () => {
-    expect(workflow.jobs["macos"]?.if).toContain("needs.base.outputs.documents_only != 'true'");
+  test("the Mac job and the aggregate verdict read the same required flag", () => {
+    expect(workflow.jobs["macos"]?.if).toBe("needs.base.outputs.macos_required == 'true'");
+    expect(workflow.jobs["passed"]?.steps[0]?.env?.["MACOS_NEEDED"]).toBe("${{ needs.base.outputs.macos_required }}");
   });
 });
 
@@ -244,7 +246,8 @@ describe("the workflow that merges into dev (merge-to-dev.yml; R-252)", () => {
   });
 
   test("the end of the gates of a train starts it too, with each conclusion, so that a failed train is split", () => {
-    expect(merge?.if).toContain("(github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.head_branch, 'train/'))");
+    expect(merge?.if).toContain("github.event.workflow_run.event == 'workflow_dispatch'");
+    expect(merge?.if).toContain("startsWith(github.event.workflow_run.head_branch, 'train/')");
     expect(merge?.if).toContain("!startsWith(github.event.workflow_run.head_branch, 'train/')");
   });
 

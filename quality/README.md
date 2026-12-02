@@ -150,6 +150,14 @@ of `deploy`), one for three tests of the daemon that run only on Linux and were 
 
 ### The merge into `dev`: the merge train (R-252)
 
+B8l records which trains could omit macOS. A train classifies the final merged tree
+against its base, including deletions and both paths of a rename. The first rule
+allows only documents and client test files. Other changes require macOS. The
+rule changes the jobs only after `ANIMA_TARGETED_DEV_TRAIN` is enabled and the
+`staging` tree has full qualification. The integration result cannot substitute
+for full qualification in the stable release. See the
+[cutover procedure](../docs/procedures/releases.md#staged-release-cutover-b8l).
+
 A branch does not merge alone. `quality/bin/train.ts` is the conductor; the workflow `merge-to-dev` runs one
 step of it at each start, and `bun quality/bin/train.ts --plan` prints, in any worktree and with no change,
 each train with its state and the branches of the next one.
