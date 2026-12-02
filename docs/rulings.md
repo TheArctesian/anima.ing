@@ -1855,3 +1855,32 @@ files of LFS changed, or when a file is larger than the forge takes. Code shows 
 the target is told about the commit, and the thread of the source takes no new prompt on that branch. A thread started
 at the desk moves only by the person at its own machine. A ruling on the change of the contracts (CON-001) comes before
 the task. The port of Agent Orchestrator keeps its notice. Owner: a new task row after that ruling (stage 7, with TH153).
+
+## R-NEW-eventprompt — A prompt on an event of the fleet, that only the person sets, and not named a wake
+
+Operator, 2026-12-02, 11:09 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 7). He was asked OD-THR102 of [agent-threads.md](proposals/agent-threads.md): may the person set a wake of a
+thread on an event of the fleet, with only the person able to set one, and from the phone or the hub only on a thread
+with a confirmed hub launch (THR-211)? The session found that no such wake exists, and that in the runner a wake already
+ends a snooze (`crates/agent-threads/src/control/shelf.rs:73`); that R-315, which THR-211 cited for its rule that an
+agent cannot set one, lets an agent process "list, watch, send a prompt, interrupt and stop", so the rule is a new
+action for the person only (`crates/daemon/src/threads/runner/calls/permissions.rs:7-20`); that each tool found lets an
+agent set its own wait: the source OpenChamber (MIT, `packages/web/server/lib/extension-waits/DOCUMENTATION.md:5-12`),
+Multica (a licence of its own, idea only, `apps/docs/content/docs/issue-wakeups.mdx:11,135`) and Omnigent (Apache-2.0,
+`docs/AUTOMATIONS.md:109-111`); that THR-099 is not built and the "Watching" control gets data only from a scene of the
+design kit (`apps/client/src/routes/code-kit/panel/scenes.ts:35`); that the hub reads the checks of a pull request live
+(`crates/hub/src/work/projects/forge/checks.rs:18-20`) and, by the check of the session, no route of the daemon reads
+events, checks, jobs or the presence of devices from the hub, so the function needs a change of the contracts
+(CON-001); and that for an event of a job or of a device the hub decides when the prompt fires, at most one time. Earlier,
+before this check, he had picked "A" on the decision board of the session (2026-12-02, 10:34 PST); he then chose to
+decide in the chat, and that pick is not this ruling. The options were A (THR-211 as written; the recommendation of the
+row), B (no wakes; the results of THR-099 are enough), C (A, with a name other than "wake", the rule for agents stated
+as an action for the person only, the port of OpenChamber limited to its storage, single firing and delivery, the change
+of the contracts named for its ruling, and an event of a pull request of a thread started at the desk read at its
+machine; the recommendation of the session) and D (C, and an agent may set one for its own thread). His answer: "C".
+This decides OD-THR102 and approves THR-211 as changed. The function is an event prompt (a working name; not "wake").
+Only the person sets one; an agent process cannot, for itself or for a different thread, and no MCP tool can. From the
+phone or the hub it is set only on a thread with a confirmed hub launch (R-458). For a thread started at the desk it is
+set at that machine, and an event of a pull request is read there from the forge. It fires one time, waits while a turn
+runs, ends at a time that the person sets, and ends at a stop of the thread. A ruling on the change of the contracts
+(CON-001) comes before the task. The port of OpenChamber keeps its notice. Owner: a new task row after that ruling.

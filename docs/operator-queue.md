@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (351)
+## 2. Open decisions (350)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -220,7 +220,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR84 | What does the wipe of a returned phone remove before the person confirms it? | Open. Recommendation: A, remove what the lease added; no factory reset. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR85 | Does a lease have a longest age, even while it is renewed? | Open. Recommendation: A, 4 hours, changeable. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR86 | Later, should an AXT-096 grant that names one agent narrow the holder below the hub token? | Open, not needed for the first version. Recommendation: A, later and optional. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR102 | May the person set a wake of a thread on an event of the fleet, with only the person able to set one, and from the phone or the hub only on a thread with a conf… | Open. Recommendation: A. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR104 | Does a policy of agents from the hub (THR-213) act only as a ceiling that the daemon applies at each start, or does the daemon also write the managed settings f… | Open. Recommendation: A. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR105 | Does the runner keep a record of capabilities with replays for each version of a program, and show "not measured" for a version with no replay (THR-214)? | Open. Recommendation: A. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR107 | Does the approval row of Code show the machine, the folder, the tool and the patch, folded (THR-216), beside the copy of the row of T3 Code? | Open. Recommendation: A. | [proposals/agent-threads.md](proposals/agent-threads.md) |
