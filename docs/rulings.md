@@ -2628,3 +2628,35 @@ the proposal, which stays Draft. When the machine has a service on its local net
 `anima-node-` name with its addresses through Avahi on its physical interfaces, and the console shows the name that Avahi
 announces. OS3-R8 permits this responder (UDP 5353, no TCP). No code of YunoHost or Umbrel is copied; the configuration
 of Home Assistant OS may be ported with its notice.
+
+## R-NEW-phonenetchange — The phone's link reacts to a change of network, as changed, by a restart until Tailcat has a hook
+
+Operator, 2026-12-02, 14:54 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 15). He was asked OD-M17 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-057 (the link reacts
+to a change of network), after the device test of task M3-8? The session found that the iOS shell starts an
+`NWPathMonitor` with no handler (`apps/desktop/runner/ios/Sources/RunnerPlugin.swift:6-10`), that Android reads the
+network only for the runner report, and that the link starts again only after 10 s away
+(`apps/desktop/src-tauri/src/phone_resume.rs:12`, MOB-036); that the premise of the row, "the Go side can already bind
+again", is false on Android, where the network monitor of Tailscale checks only each 10 minutes and expects the
+application to give the changes (tailscale/tailscale@1477913 `net/netmon/polling.go:59-66`, BSD-3-Clause), while the
+phone link only registers a getter of interfaces (`link/cmd/phonelink/interfaces_android.go:31-34`); that on iOS the
+monitor uses a routing socket, which was not verified in an ordinary application; that Tailcat makes its own network
+monitor and does not expose it (`tailcat.go:2016-2023`), although the monitor of Tailscale has `InjectEvent`
+(`net/netmon/netmon.go:552`), so today only a start again is possible, and a start again stops the library and ends
+the open streams of the link (`apps/desktop/src-tauri/src/phone_link.rs:112-118,168-170`), so it ends open sessions;
+that the local port is already kept, so "bind again on the same port" is not clear; that iOS gives no address and no DNS
+server through a public API, and that the link does not use DNS for its path; that Anima is an ordinary application
+(OD-M3, R-110), which gets changes of the path only while it is open; and that "six of the 18 tools do this" was not
+verified. Firezone (Apache-2.0) resets only on a meaningful change, Sheprd (Apache-2.0) tries again at once after a
+change, and NetBird (BSD-3-Clause in `client/`) marks its connections stale without a restart of its tunnel. The
+options were A (yes, as written, after M3-8; the recommendation of the row), B (only the path upstream: a way in
+Tailcat to receive a change, and MOB-057 on it with no start again), C (no; the start again on a resume stays) and D
+(yes, with fixes: the premise removed; M3-8 measures the time to recover and whether open sessions continue; a
+meaningful change defined as Firezone defines it, with no address and no DNS server; the change into the network
+monitor of the link when Tailcat has a hook, asked upstream with the hooks of LNK-027 and LNK-029, with no fork; until
+then a start again, which the text says ends open sessions; no start again on iOS if M3-8 shows that it recovers by
+itself; "Reconnecting" defined in MOB-058; Firezone and Sheprd as sources; the recommendation of the session). His
+answer: "d". This decides OD-M17 and approves MOB-057 as changed. While the application is open, the shell gives each
+meaningful change of the network to the link. Until Tailcat can receive it, the link starts again, which ends open
+terminal and desktop sessions, and the application says so; Anima does not fork Tailcat. Task M3-8 measures the time
+to recover and whether sessions continue, on iOS and on Android. The ports of Firezone and Sheprd keep their notices.
