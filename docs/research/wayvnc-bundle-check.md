@@ -36,3 +36,25 @@ credential publication, Guacamole rendering, actual keyboard and pointer input,
 clipboard transfer and stress, output switching/removal, or upgrade/restart behavior.
 Those checks remain in HT-NEW-wayvncbundle; no statement of supported Hyprland remote
 interaction follows from this partial proof.
+
+## Branch validation
+
+The source at `1e2292336` passed all 8,240 Rust tests on Stephen’s MacBook Pro (2)
+through Anima SSH. The connection ended before the final result of
+`bun run gates:fast` could be retrieved. This is not a recorded pass of the whole
+Mac gate. The remote log is `/tmp/anima-settings-mac-final-fast.log`.
+
+The Linux full run at `4e170e2cc` completed 19 of 21 gate stages. All 6,193 client
+tests passed. The two failing stages were Rust tests and deployment tests:
+existing TLS fixtures could not bind privileged port 443; database fixtures
+needed a full PostgreSQL 17 tree including psql; deployment backup fixtures
+needed PostgreSQL XML support, absent from the available app runtime. These
+local prerequisites do not constitute a passing full run. GitHub gates remain
+required. The new settings, supervisor, authentication, lifecycle and packaging
+checks passed.
+
+After merging the release-pipeline change from dev, nightly Linux packaging
+received the same private-runtime dependencies and verification as stable
+packaging. Its focused checks passed (29 tests, one expected Mac-only skip),
+and all five quality gates passed on the merged tree. The two independent
+reviews found lifecycle races, which were fixed and rechecked before this run.
