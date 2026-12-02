@@ -3628,17 +3628,18 @@ remain open. See the [qualification record](research/spare-computer-os/redesign-
 
 ## HT-191 — Deploy Compose from AnimaOS Hosting
 
-**State.** Open for Compose submission and updates through an enrolled Hub,
-the private registry round trip, and the build memory failure in Projects.
+**State.** Open for the Anima client journey, the authenticated private
+registry round trip, and the build memory failure in Projects.
 The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
 exercised the installed applications service through Podman cutover and
 the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
 verified that Hosting reopened its control socket after a startup timeout
-while Docker kept serving the existing app. The enrolled deployment
-journey below remains open. The installed `cc4e4c297` guest claimed a
-Compose apply over the private link and stopped at file delivery.
-Commit `68c0ab343` passed the peer-checked socket transport regression.
-The installed deploy and update still need the rebuilt generation.
+while Docker kept serving the existing app. The installed `68c0ab343`
+guest deployed and updated the same application through an enrolled
+private-link Hub. Both applies completed healthy. The update reused
+the pinned digest with the loopback registry stopped and pulls disabled.
+An unrelated container kept serving throughout.
+[Installed Compose results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run

@@ -4233,5 +4233,19 @@ socket regression failed before the fix and passed afterward. It observed
 both application file requests and no checkout credential request. The
 five Linux Hosting socket tests also passed.
 
-The rebuilt installed Compose checks remain open under
+The exact `68c0ab343` generation verified the complete closure and all
+three installed binary digests. The packaged daemon enrolled through
+the private link into a disposable Hub using the production work routes
+and PostgreSQL. It deployed a digest-pinned smoke service from a guest
+loopback registry. The update retained the application ID and digest,
+recreated the service container with the new environment value, and
+passed its health check with the registry stopped and pulls disabled.
+Both applies fetched the Compose and environment files once each. The
+Hub audited both fetches and retained neither file after completion.
+An unrelated container kept its process and returned HTTP throughout.
+This run also passed restart recovery and refusal after the Hub key
+changed. The guest powered off and the unselected disk checksum matched.
+
+The Anima client journey, the authenticated private registry round
+trip and the build memory failure in Projects remain open under
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
