@@ -4328,8 +4328,8 @@ against the disposable Distribution registry with PostgreSQL and a
 synthetic retained OCI archive. The route rejected a request from
 outside the permitted network and a mismatched receipt without a
 publication audit. Two authorized requests returned the same digest
-reference. Each recorded a start and completion audit after the
-registry readback. The installed source-build and private Docker pull
+reference. Each recorded a start audit before upload and a completion
+audit after registry readback. The installed source-build and private Docker pull
 remain part of
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
 
