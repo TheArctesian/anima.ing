@@ -2123,3 +2123,37 @@ does not reload by itself, except when a navigation that the person started fail
 application below the lowest version shows "Update required" and does not tell the person to update the hub. `anima`
 reads the lowest version from the field of ROL-061 at its first call to the hub in a run, before it sends the command.
 UPD-015 and CMD-042 wait for ROL-061 and for the ruling on K1 that it needs. No code of another tool is copied.
+
+## R-NEW-rolloutsafety — Six rules for safe rollouts, approved as changed; a stop of the hub is not a failed try
+
+Operator, 2026-12-02, 13:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 3). He was asked OD-ROL-18 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): does he
+approve ROL-056 to ROL-060 now, and ROL-055 with stage C? The session found that the section said that these rules "do
+not change an approved requirement", while the ramp and the time of observation of ROL-057 change ROL-023, ROL-026 and
+the numbers that R-139 fixed for the first version (OD-ROL-6), and ROL-058 changes ROL-032; that ROL-058 said a failed
+version is skipped "for good", against "Try again" of ROL-032, and its source, Thin-Remote/thinr-agent (MIT), tries again
+after 24 hours only for a missed deadline; that today the hub counts each rollback toward the two tries, whatever its
+cause (`crates/hub/src/fleet/rollout/instruction.rs:9-10,27-33`), and a stop of the hub during the check gives the same
+cause as a bad daemon (`NoCheck`, `crates/daemon-core/src/wire/update.rs:76-77`), so the reason of the row "a stop of
+the hub must not mark a good daemon release as bad" is a real gap; that its other reason, "an update must not stop a build
+in its middle", is ROL-028, which the code already applies (`crates/hub/src/fleet/rollout/steps.rs:19-22`); that ROL-056
+named "the watchdog of WDG-030" as a path that restarts the daemon, while WDG-030 says the watchdog does not watch it,
+that neither of its sources drains, and that it did not say what happens at its limit; that ROL-059 named "the daemon or
+the link" where a live session goes through the link, while its source puts off only automatic updates, and it did not
+say what happens when the window of ROL-048 ends; that rollouts already have "Pause" and "Stop"; and that ROL-055 (Pulse,
+MIT) and ROL-060 (Fleet, MIT) hold as written. Earlier, before this check, he had picked "Yes" on the decision board of
+the session; he then chose to decide in the chat, and that pick is not this ruling. The options were A (yes, as written;
+the recommendation of the row), B (none now), C (ROL-055 with stage C and ROL-060 only) and D (yes, with fixes: the
+section names what ROL-057 and ROL-058 change; ROL-056 without the watchdog, saying what happens at its limit, with its
+sources as ideas; ROL-057 with the freeze and the stop now and the ramp and the time of observation left for later;
+ROL-058 with a rollback caused by a stop of the hub or a fault of transport not counted as a try, "Try again" kept, and
+the cause sent as a code after a ruling on the contract; ROL-059 for the link only, automatic rollouts only, and the next
+window; ROL-055 and ROL-060 as written; the recommendation of the session). His answer: "d". This decides OD-ROL-18.
+ROL-055 (built with stage C), ROL-056, ROL-058, ROL-059 and ROL-060 are approved as changed, and ROL-057 is approved in
+part: the freeze of all rollouts and the stop of one release on each machine. The ramp and the time of observation of
+ROL-057 are not approved, and wait for a ruling after the first version. A restart that the operator asks for drains;
+at its limit it does not occur, and the client names the jobs that still run. A rollback or a refusal caused by a stop of
+the hub during the check or by a fault of transport does not count as a try of ROL-032, and the hub gives the version
+again; the daemon sends the cause as a code of a closed list after a ruling on the change of K8 (CON-001). An automatic
+rollout does not replace the link while a live session goes through it, and waits for the next window when the window
+ends first. The ports of Thin-Remote, Pulse and Fleet keep their notices.
