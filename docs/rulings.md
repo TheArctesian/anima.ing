@@ -1748,4 +1748,6 @@ Told that many marks are under 3:1 on the surface in one appearance (Qwen's dark
 green on the light surface), and asked "Should marks under 3:1 contrast get a light backing tile?", the operator answered
 "Yes, add a tile" (same session, 2026-12-01). So a colour mark that is under 3:1 on a surface of an appearance sits on a
 tile in that appearance. A light tile cannot help a light mark on a light surface, so such a mark gets a dark tile; UI-014
-gives the rule.
+gives the rule. Told that, measured on each surface of both palettes, every one of the 94 colour marks got a tile in one
+appearance, the operator wrote "Graphite only, skip dialog backgrounds" (same session, 2026-12-02): the marks are measured
+on the sunken, base and raised surfaces of Graphite only.

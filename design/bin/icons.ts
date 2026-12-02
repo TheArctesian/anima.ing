@@ -18,7 +18,7 @@ import { iconifyIcon, type IconSet } from '../src/icons/iconify.ts';
 import { squared, type IconShape } from '../src/icons/shape.ts';
 import { parseSvg } from '../src/icons/svg.ts';
 import { tileOf, type Backdrop, type Tile } from '../src/icons/tile.ts';
-import { loadTokens } from '../src/load.ts';
+import { loadPalettes, loadTokens } from '../src/load.ts';
 
 const SOURCES = [
   { package: '@iconify-json/carbon@1.2.29', licence: 'Apache-2.0, IBM' },
@@ -66,12 +66,14 @@ const sources = {
   brandColours: new Map(json<{ slug: string; hex: string }[]>(brandColoursPath).map(({ slug, hex }) => [slug, hex])),
 };
 
-/** The surfaces and the tile colours of each palette, in each appearance, from the semantic roles (UI-023). */
+/** The surfaces (sunken, base, raised) and the tile colours of the default palette in each appearance (UI-023, UI-014). */
 async function backdrop(): Promise<Backdrop> {
-  const roles = (await loadTokens(join(repository, 'design', 'tokens'))).filter((token) => token.palette !== undefined);
+  const tokensDir = join(repository, 'design', 'tokens');
+  const palette = loadPalettes(tokensDir).find((candidate) => candidate.default)?.id;
+  const roles = (await loadTokens(tokensDir)).filter((token) => token.palette === palette);
   const colours = (pattern: RegExp, appearance: 'dark' | 'light') =>
     roles.filter((token) => pattern.test(token.name)).map((token) => String(appearance === 'light' && token.light !== undefined ? token.light.value : token.value));
-  const surfaces = /^surface-(sunken|base|raised|overlay)$/;
+  const surfaces = /^surface-(sunken|base|raised)$/;
   return {
     surfaces: { dark: colours(surfaces, 'dark'), light: colours(surfaces, 'light') },
     tiles: { dark: colours(/^mark-tile-dark$/, 'dark'), light: colours(/^mark-tile-light$/, 'dark') },

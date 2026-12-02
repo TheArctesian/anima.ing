@@ -12,7 +12,7 @@ export type Shade = 'dark' | 'light';
 /** The least contrast of a mark on a surface, as for a graphic object (WCAG 1.4.11). */
 export const MARK_CONTRAST = 3;
 
-/** The surfaces of each appearance and the colours of each tile (`mark-tile-light`, `mark-tile-dark`), of each palette. */
+/** The surfaces of each appearance and the colours of each tile (`mark-tile-light`, `mark-tile-dark`). */
 export interface Backdrop {
   readonly surfaces: Readonly<Record<Appearance, readonly string[]>>;
   readonly tiles: Readonly<Record<Shade, readonly string[]>>;
@@ -33,7 +33,7 @@ function leastContrast(colours: readonly string[], tiles: readonly string[]): nu
 }
 
 /**
- * The tile of a colour mark: in each appearance where its main colour is under 3:1 on a surface of any palette, and in
+ * The tile of a colour mark: in each appearance where its main colour is under 3:1 on a surface, and in
  * the dark appearance also where it has black parts (the outline of Tux, of the PostgreSQL elephant), which vanish on a
  * dark surface. The tile takes the colour on which those colours have the most contrast. Undefined when no appearance
  * needs one.

@@ -6891,7 +6891,8 @@ see.
    a little smaller than a mark without a tile. Tux sits on a light tile, so its black body shows.
 6. Do steps 1 to 4 again in the light appearance. Expected: the same marks, in the same colours. The marks of
    Grafana, MongoDB and Pop!_OS sit on a dark rounded tile; Debian, MySQL and Qwen have no tile.
-7. In Settings, choose the palette Nord and do steps 1 to 6 again. Expected: each mark can be seen on its surface,
-   with or without its tile.
+7. In Settings, choose the palette Nord and do steps 1 to 6 again. Expected: the same tiles as in Graphite (the marks
+   are measured on Graphite only), in the tile colours of Nord. Some marks without a tile can be fainter in Nord, and
+   on a dialog in each palette.
 8. Write each mark that you cannot see well, or whose tile looks wrong, on its row in this entry. The operator
    decides whether such a mark gets a different source or stays as it is.
