@@ -2185,3 +2185,31 @@ A ruling on the change of K1 comes first (CON-001). The confirmation of a rollou
 machine from the summaries of K8 Section 4.1, without excluded repositories, and says that the update does not stop
 them. A machine whose holder is older than its new daemon shows that only after K8 gets a field for it and its ruling.
 No code of another tool is copied.
+
+## R-NEW-linklifecycle — The link gets pause, last seen, versions, expiry warnings and late renewal, as changed
+
+Operator, 2026-12-02, 13:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 1). He was asked OD-LNK2 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve the device
+lifecycle of the link, LNK-010 to LNK-014 (pause, last seen, client version, expiry events, renewal after expiry), with
+the change to the contract of the link (CON-001)? The session found that the device record of the link holds only the
+key, the name, the address, the permitted time, the expiry and the next key (`link/devices/list.go:42-52`); that the hub
+already keeps `seen` for each link device (`crates/hub/src/fleet/link/model.rs:40`), while `LinkDevice` of K1 does not
+give it (`contracts/schema.graphql:2693-2707`); that the warnings of VPN-010 already fire at 1, 7, 14 and 30 days
+(`crates/hub/src/fleet/vpn/warnings.rs:9-14`); that LNK-012 asked for "a minimum version for each OS" with no rule for
+who sets it, while R-NEW-clientfloor (ROL-061) makes the lowest client version a constant of the program of the hub, and
+that its source DefGuard is AGPL-3.0; that LNK-014 let a device roll its key "before the last 30 days", which the link
+refuses today (`link/devices/renewal.go:11,22`, `renewal_not_due`), and did not say so; that the change also needs new
+fields and actions of K1, not only of the contract of the link; and that the sources OpenZiti (Apache-2.0,
+`DisabledUntil` and `ReEnroll`) and innernet (MIT, a disabled peer) hold. The options were A (yes, as written; the
+recommendation of the row), B (LNK-011 only now), C (no) and D (yes, with fixes: the lowest version of LNK-012 by the
+rule of ROL-061 and DefGuard as an idea only; LNK-014 saying that it changes the renewal window of today; LNK-013 on the
+code of VPN-010; LNK-011 first; the ruling on the contracts covering K1 too; the recommendation of the session). His
+answer: "d". This decides OD-LNK2 and approves LNK-010 to LNK-014 as changed. The operator can pause and resume a link
+device, and a pause can end at a date. Each link device row shows when the device was last seen, Online or Offline, and
+Paused; this is built first. A link device reports the versions of `anima-link` and of the link protocol, its OS and its
+architecture, and the hub keeps a lowest version of `anima-link` as a constant of its program, raised only by a release
+that breaks an older link, and refuses, with the reason, each function that needs a newer one. The hub warns before a
+link key expires, with the code of VPN-010. The operator can renew a key that expired less than 30 days ago, and a
+device can roll its key at any time while it is valid, which changes the renewal window of the link today. A ruling on
+the change of the contracts of the link and of K1 comes first (CON-001). The ports of OpenZiti and innernet keep their
+notices; DefGuard, wg-easy, headscale-admin and ZeroTier stay ideas only.
