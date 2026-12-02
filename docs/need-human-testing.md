@@ -3628,8 +3628,7 @@ remain open. See the [qualification record](research/spare-computer-os/redesign-
 
 ## HT-191 — Deploy Compose from AnimaOS Hosting
 
-**State.** Open for the Anima client journey and the build memory
-failure in Projects.
+**State.** Open for the Anima client journey.
 The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
 exercised the installed applications service through Podman cutover and
 the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
@@ -3650,6 +3649,11 @@ persisted private registry trust and pull credentials survived a cold
 boot. Docker pulled a different digest and served HTTP with the
 credential disk absent.
 [Installed source and registry results](research/spare-computer-os/redesign-implementation.md#source-archive-ownership-at-the-broker-boundary).
+The installed memory-limit fixture also recovered the original Projects
+job, recorded `oom-kill` at 512 MiB, released the reservation, and
+returned `limit_memory` with no retained image. The Projects component
+test verifies the failure text. The enrolled client journey remains
+open. [Memory failure results](research/spare-computer-os/redesign-implementation.md#installed-projects-build-memory-failure).
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run

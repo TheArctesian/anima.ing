@@ -3705,6 +3705,13 @@ responses. Booting an ISO with the revised asset and testing on physical
 displays remain under
 [HT-127](../../need-human-testing.md#ht-127-final-graphical-and-hardware-acceptance-of-the-rust-os-continuation-os3-r4r5r6r7).
 
+The console Nix module also built from the clean `8526ce143` Git export
+with the pinned Linux inputs. Its wrapper referred to the newly built
+console asset output. The packaged stylesheet matched SHA-256
+`9b6e554e060e9194a9ad885e5d3c1d7669f1f0656d0791109da8898abef6befc`.
+The still hero image, particle geometry, and motion script matched the
+committed bytes.
+
 ### x86-64 preview and source snapshot qualification
 
 Preview `20261201030023` was built from `e700f6d61a81`. Its release
@@ -4456,3 +4463,51 @@ packaged console's maintenance owner. It refused confirmed shutdown
 with a fixture container running. After the fixture containers stopped,
 the maintenance review reported ready and the packaged shutdown action
 powered off the guest cleanly. The unselected disk checksum matched.
+
+### Installed Projects build memory failure
+
+The installed `a2ac46c9d` VM recovered the same Projects job ID after a
+lost submission reply. The verifier applied synthetic memory pressure
+inside that attempt's build cgroup. The worker had a 512 MiB memory
+limit and no swap. Systemd recorded `oom-kill`. The broker released the
+reservation, retained no image and reported `limit_memory`. The Hub
+returned terminal `failed` with that reason for the same attempt 1. All
+protected-workload HTTP probes passed, the container kept its process,
+and the guest powered off through maintenance with the unselected disk
+preserved.
+
+The Linux Hub integration test passed. The outer script checked the
+previous output directory after the successful run and exited 1. The
+corrected check revalidated the installed revision, ISO hash, job ID,
+memory and terminal receipts, and shutdown and disk evidence in the
+actual output directory. The Projects and Hosting client component
+tests also passed. The full client journey is still tracked under
+[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+
+### Qualification by revision, 2026-12-02
+
+Published preview `20261202094552` came from `2d76bd78ef11`. Its
+release workflow passed the graphical fresh install, Railpack, and
+signed upgrade and rollback lanes before publication.
+[Preview workflow](https://github.com/TheArctesian/anima.ing/actions/runs/46843532562).
+
+| Scope | Evidence |
+| --- | --- |
+| OS layout, Rust owners, Nix package inputs, workflows | [OS and owner entry points](../../../os/README.md), [frozen assembly and pre-move baseline](../../../os/ISO.md), [OS checks](../../../.github/workflows/os-checks.yml), and [release workflow](../../../.github/workflows/os-release.yml). |
+| Installed console, lock, motion, terminal | [Console accessibility and compact-hero checks](#console-accessibility-review-2026-11-26) and [administration terminal reopen](#administration-terminal-reopen-2026-11-26). |
+| Docker, persisted registry trust, hosting-first maintenance | [Installed digest deployment and registry reboot](#source-archive-ownership-at-the-broker-boundary) on `e76ef39ba` and `a2ac46c9d`. |
+| Rootful and rootless Podman migration | [Complete Quadlet inventory and cutover](#complete-generation-with-the-quadlet-inventory-fix), and [signed Hosting upgrade and rollback](#signed-upgrade-and-rollback-for-the-private-link-hosting-generation). |
+| Enrolled private SSH, RDP, VNC | [Installed authenticated protocol checks](#console-accessibility-review-2026-11-26) on `9bc4d1f89e0d` with synthetic private peers. |
+| Railpack builds and job isolation | [Installed language and memory evidence](#x86-64-preview-and-source-snapshot-qualification), and [Projects memory failure](#installed-projects-build-memory-failure). |
+| Codex, Claude, Code and workspace previews | [Installed provider cleanup](#installed-provider-sign-in-cleanup), [workspace lifecycle](#installed-daemon-and-hub-workspace-lifecycle), and [Mac loopback forwarding](#mac-forwarding-through-the-hub-to-an-installed-workspace). |
+
+The prospective integration tree changes packaged daemon inputs and
+the compact console layout relative to the frozen `e76ef39ba` ISO. Its
+clean rebuild and installed upgrade and rollback require their own
+receipts. [HT-127](../../need-human-testing.md#ht-127-final-graphical-and-hardware-acceptance-of-the-rust-os-continuation-os3-r4r5r6r7)
+and [HT-069](../../need-human-testing.md#ht-069-anima-os-preview-hardware-and-enrollment)
+track physical displays, Wi-Fi, touch, and live enrollment.
+[HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
+tracks real provider accounts and desktop/mobile Code.
+[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+tracks the enrolled Projects and Hosting client journey.
