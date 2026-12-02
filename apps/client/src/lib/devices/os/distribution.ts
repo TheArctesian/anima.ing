@@ -5,7 +5,10 @@ export interface Distribution {
   readonly label: string;
 }
 
-/** The distributions with a logo in the bundled Nerd Font (font-logos), by their `/etc/os-release` `ID`. */
+/**
+ * The distributions by their `/etc/os-release` `ID`: the most watched of the distro.watch rankings (2026-11-26) and the
+ * older entries. One without a mark in the sources of UI-014 shows Tux with its own name.
+ */
 const DISTRIBUTIONS: Readonly<Record<string, Distribution>> = {
   almalinux: { icon: 'simple-icons:almalinux', label: 'AlmaLinux' },
   alpine: { icon: 'simple-icons:alpinelinux', label: 'Alpine Linux' },
@@ -68,6 +71,22 @@ const DISTRIBUTIONS: Readonly<Record<string, Distribution>> = {
   xerolinux: { icon: 'simple-icons:linux', label: 'XeroLinux' },
   zorin: { icon: 'simple-icons:zorin', label: 'Zorin OS' },
   kubuntu: { icon: 'simple-icons:kubuntu', label: 'Kubuntu' },
+  anima: { icon: 'anima:os', label: 'Anima OS' },
+  antix: { icon: 'simple-icons:linux', label: 'antiX' },
+  bazzite: { icon: 'upstream:bazzite', label: 'Bazzite' },
+  bodhi: { icon: 'simple-icons:linux', label: 'Bodhi Linux' },
+  endless: { icon: 'simple-icons:linux', label: 'Endless OS' },
+  'fedora-asahi-remix': { icon: 'simple-icons:asahilinux', label: 'Fedora Asahi Remix' },
+  kaos: { icon: 'simple-icons:linux', label: 'KaOS' },
+  linuxlite: { icon: 'simple-icons:linux', label: 'Linux Lite' },
+  lubuntu: { icon: 'simple-icons:lubuntu', label: 'Lubuntu' },
+  omarchy: { icon: 'simple-icons:omarchy', label: 'Omarchy' },
+  pclinuxos: { icon: 'simple-icons:linux', label: 'PCLinuxOS' },
+  peppermint: { icon: 'simple-icons:linux', label: 'Peppermint OS' },
+  q4os: { icon: 'simple-icons:linux', label: 'Q4OS' },
+  sparky: { icon: 'simple-icons:linux', label: 'SparkyLinux' },
+  steamos: { icon: 'simple-icons:steam', label: 'SteamOS' },
+  xubuntu: { icon: 'simple-icons:xubuntu', label: 'Xubuntu' },
 };
 
 export function distribution(id: string | null | undefined): Distribution | null {
