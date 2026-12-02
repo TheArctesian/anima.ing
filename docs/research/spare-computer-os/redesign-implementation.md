@@ -3692,8 +3692,18 @@ canvas used a 260 × 58 drawing buffer. Normal unlock and lock produced
 18 and 39 paints respectively. The 1280 × 800 case at 2× produced 18 and
 38. Both cases recorded zero canvas paints for 450 ms after settling and
 zero paints with reduced motion. The full console suite passed with the
-packaged font. The installed Qt check for this compact change remains
-under [HT-127](../../need-human-testing.md#ht-127-final-graphical-and-hardware-acceptance-of-the-rust-os-continuation-os3-r4r5r6r7).
+packaged font.
+
+Linux Qt WebEngine 6.11.3 from the `e76ef39ba` closure reproduced the
+old layout, then rendered the revised stylesheet at 320 × 480 at 1× and
+2×. The heading and battery badge cleared each other and both lock
+actions fit. Normal motion at 2× used a 390 × 87 buffer and produced
+20 unlock and 36 lock paints, followed by zero idle paints. The reduced
+motion case at 1× produced zero canvas paints. This run used packaged IBM
+Plex, a virtual X display with software rendering, and synthetic unlock
+responses. Booting an ISO with the revised asset and testing on physical
+displays remain under
+[HT-127](../../need-human-testing.md#ht-127-final-graphical-and-hardware-acceptance-of-the-rust-os-continuation-os3-r4r5r6r7).
 
 ### x86-64 preview and source snapshot qualification
 
