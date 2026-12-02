@@ -4356,11 +4356,13 @@ A read-only inspection of the stopped guest found the verified archive
 digest `sha256:c4b1e301747e9c7000ce9ffe32bf1400934a3661ba0115848412d4a4d4d16b81`
 and the daemon journal still awaiting the receipt.
 
-The build worker writes its archive under a private umask. Linux
+The stopped VM's Btrfs metadata showed worker UID and GID 999 on the
+mode `0700` work directory and the mode `0666` archive. Linux
 reproduced the permission refusal when the broker's capability-free
-root identity tried to read a worker-owned archive. The stopped
-builder's verification path now hands the directory and archive to
-root before sealing the subvolume. The handoff refuses symbolic links
+root identity tried to traverse the worker's directory. The stopped
+builder's verification path now gives root ownership and sets modes
+`0700` on the directory and `0400` on the archive before sealing the
+subvolume. The handoff refuses symbolic links
 and hard links. The Linux regression passed with the broker's empty
 capability set and confirmed access to the archive while the worker
 cache remained private. The packaged source-to-Hosting journey awaits
