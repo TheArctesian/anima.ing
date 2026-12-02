@@ -23,3 +23,6 @@ pub(in crate::fleet) enum Error {
     Json(#[from] serde_json::Error),
 }
 type Result<T> = std::result::Result<T, Error>;
+
+// Reserve five seconds for clock skew inside the node's session limit.
+const LINK_SESSION_WINDOW: std::time::Duration = std::time::Duration::from_secs(595);

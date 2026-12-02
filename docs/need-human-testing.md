@@ -3489,7 +3489,17 @@ One visit to a machine can close many rows.
 
 ## HT-190 — AnimaOS Hosting container actions
 
-**State.** Open. The installed VM check is deferred until implementation is complete.
+**State.** Open for the Anima client journey and hardware measurements.
+See the VM results under **Resource pressure check** below.
+
+A disposable VM on `cc4e4c297` enrolled through the packaged private link.
+A missing fingerprint held the restart at attempt zero. After restoring
+the socket, Docker recorded one restart. The Hub accepted the same
+terminal report when the daemon restarted after an HTTP 503. A protected
+container remained available. A different authenticated Hub key was
+refused and the new request stayed queued at attempt zero. The guest
+shut down cleanly and preserved the unselected disk.
+[Private-link Hosting results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
 
 **Steps.** With a disposable installed AnimaOS VM, turn on Manage applications for the enrolled daemon. Open the device's Containers panel in Anima. Start, restart and stop a disposable container permitted by local policy. Confirm that the dialog identifies the device and container, shows the queued state first, and shows the result before the list refreshes. Turn off Manage applications and refresh after the last advertisement becomes stale. The action control should disappear. Repeat with a protected container and confirm the device refuses the action.
 
@@ -3620,14 +3630,45 @@ offline hosted HTTP container and two managed workspaces. It checks the
 zero-capacity offer and workspace preparation refusal, then confirms one
 workspace can be removed while the other still serves its preview and
 answers the runner protocol. Starting the controller must restore a
-capacity offer and admit a new preparation. Actual memory contention,
-SSH latency and the active-pressure hold require the checks above.
+capacity offer and admit a new preparation.
+
+A later installed VM run on preview `20261201030023` covered cgroup memory
+pressure, recovery, hosted HTTP, and private SSH commands during the hold. The local `92c9134d514` package passed source-build recovery and
+cancellation while hosting stayed available. Its fixture-signed installed
+system repeated recovery and verified an OCI export after one dispatch.
+The enrolled Hub and Code steps and latency on representative hardware
+remain open. See the [qualification record](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification).
 
 
 
 ## HT-191 — Deploy Compose from AnimaOS Hosting
 
-**State.** Open. The installed VM check is deferred until implementation is complete.
+**State.** Open for the Anima client journey.
+The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
+exercised the installed applications service through Podman cutover and
+the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
+verified that Hosting reopened its control socket after a startup timeout
+while Docker kept serving the existing app. The installed `68c0ab343`
+guest deployed and updated the same application through an enrolled
+private-link Hub. Both applies completed healthy. The update reused
+the pinned digest with the loopback registry stopped and pulls disabled.
+An unrelated container kept serving throughout.
+[Installed Compose results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
+
+The corrected installed `e76ef39ba` node completed attempt 1 and the
+Hub retained its verified OCI archive. The authenticated private
+registry and Hosting fixture deployed that exact manifest digest, and
+the service answered HTTP while an unrelated container kept its
+process. The separate installed `a2ac46c9d` check verified that
+persisted private registry trust and pull credentials survived a cold
+boot. Docker pulled a different digest and served HTTP with the
+credential disk absent.
+[Installed source and registry results](research/spare-computer-os/redesign-implementation.md#source-archive-ownership-at-the-broker-boundary).
+The installed memory-limit fixture also recovered the original Projects
+job, recorded `oom-kill` at 512 MiB, released the reservation, and
+returned `limit_memory` with no retained image. The Projects component
+test verifies the failure text. The enrolled client journey remains
+open. [Memory failure results](research/spare-computer-os/redesign-implementation.md#installed-projects-build-memory-failure).
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run
@@ -3650,7 +3691,23 @@ off Pull images again. Watch an unrelated container throughout both applies.
 
 **Expected.** The apply shows its progress and reports service health. The Docker inventory refreshes on completion. The update uses the recorded image digest for the same application. The unrelated container stays running. The operator can read status without the submitted files.
 
-**Private image.** Open a connected public repository in Projects > Overview. Queue a commit from Source builds and interrupt the response after the Hub accepts the request. Reopen the project and select Recover build request. The original job ID appears, with one build in the queue. Wait for Image ready, then inspect that job's retained image. Use a disposable private registry to publish with the exact receipt and digest, and repeat the publication with the same confirmation. Configure pull access on the VM and submit the returned digest reference through Hosting. Both publication requests return the same reference. Docker pulls that exact digest and the current application records the digest after the apply.
+**Private image.** Use an installed AnimaOS builder enrolled through the
+private link. Allow the public repository in the node's work policy.
+Open the connected repository in Projects > Overview. Queue a commit
+from Source builds and interrupt the response after the Hub accepts the
+request. Reopen the project and select **Recover build request**. The
+original job ID appears, with one build in the queue. Wait for **Image
+ready** and inspect that job's retained image. Confirm the enrolled
+builder holds the same attempt throughout artifact delivery. Use a
+disposable private registry to publish with the exact receipt and digest,
+and repeat the publication with the same confirmation. Give the Hub
+its write credential and CA bundle. On the VM, install the registry CA
+under `/persist/anima-applications/registry-certificates` and configure
+the separate pull credential. Submit the returned digest reference
+through Hosting. Both publication requests return the same reference.
+Docker pulls that exact digest and the current application records it
+after the apply. Reboot the VM and pull from the same registry with a
+fresh image reference to verify the persisted trust configuration.
 
 **Build memory limit.** Submit a synthetic build whose allocation exceeds
 its cgroup limit in the disposable VM. Confirm the build unit reports
@@ -3660,7 +3717,11 @@ builds should explain that the build ran out of memory.
 
 ## HT-192 — Migrate Podman data to Docker Hosting
 
-**State.** Open. The application store imports prepared binds, requires local authorization before starting the Docker candidate, and records final Docker authority after health and write verification. Installed cutover and rollback qualification remain open.
+**State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts and rootless Quadlet cutover. The complete generation from `133c9589a` passed Startup candidates on the installed console. A separate [signed delivery and rollback rehearsal](research/spare-computer-os/redesign-implementation.md#signed-delivery-of-the-complete-quadlet-inventory-generation) used that exact generation, a disposable signing key and both migrated workloads. The installed updater held both transitions until Hosting stopped the workloads. Both applications resumed with their data and Docker authority intact after each boot.
+
+The later `68c0ab343` Hosting and Compose generation also passed the
+signed upgrade and rollback rehearsal with both migrated workloads.
+[Signed private-link Hosting generation results](research/spare-computer-os/redesign-implementation.md#signed-upgrade-and-rollback-for-the-private-link-hosting-generation).
 
 The frozen fresh-install VM includes a rootful named-volume smoke on the
 same guest. It requires a hold before authorization and when the source
@@ -3669,6 +3730,38 @@ Hosting apply, a persistent write and Docker confirmation. Reboot must
 preserve the Docker write while Podman stays stopped and its source volume
 and independent backup keep the original value. The smoke is a subset of
 the rootless, Quadlet and previous-generation scenarios below.
+
+A separate installed rootless fixture captured an auto-remove Quadlet and
+refused a runtime mask and a simulated version 1 boot entry. After a cold
+boot, the same captured import passed the persistent mask check. Docker
+authority, the new write and the original backup survived a second reboot
+of the same preview. A follow-up reproduced the same-boot refusal
+with a persistently masked launcher whose state was still `failed`.
+Clearing the failed state after checking the stopped source let
+authorization succeed without rebooting. A separate VM unmasked the
+launcher during an actual Docker pull and confirmed the existing
+deployment and authority receipt stayed intact. The signed upgrade and
+rollback fixture kept the same Docker container, authority record and
+migrated write. Podman stayed masked and the source volume and backup kept
+the original data. The updater refused simulated version 1 entries and
+held both transitions while the Docker workload was running.
+[Installed Quadlet results](research/spare-computer-os/redesign-implementation.md#installed-rootless-quadlet-cutover-across-reboots),
+[image-pull results](research/spare-computer-os/redesign-implementation.md#rootless-launcher-change-during-an-installed-image-pull)
+and [signed upgrade and rollback results](research/spare-computer-os/redesign-implementation.md#signed-upgrade-and-rollback-with-confirmed-docker-authority).
+
+The patched inventory returned the real rootless Quadlet and the rootful
+unit found by its container label. Stopping the user manager made both
+startup observations unavailable. The mixed-mount overlay held a source
+revived during the image pull, then deployed the independently staged
+named volume and read-only configuration. A cold boot kept the rootful
+system mask and the same Docker container, saved write, loopback HTTP
+response and confirmation. The source volume, configuration and backup
+retained their original contents.
+[Installed inventory results](research/spare-computer-os/redesign-implementation.md#quadlet-startup-inventory-against-installed-podman)
+and [mixed-mount results](research/spare-computer-os/redesign-implementation.md#rootful-mixed-mount-migration-and-cold-boot).
+The complete generation reported both launcher types through the packaged
+backend, rendered the rootless Quadlet definition in Workloads, and
+retained the Docker authority and write. [Complete-generation results](research/spare-computer-os/redesign-implementation.md#complete-generation-with-the-quadlet-inventory-fix)
 
 **Steps.** In disposable AnimaOS guests, exercise a stateful Podman workload under the root and an ordinary local account. Open the startup candidates report in the corresponding account. Match a Quadlet definition and a labeled or conventionally named systemd unit against the actual startup configuration. Verify that an unavailable user manager appears as unavailable. Record external automation, volume and bind ownership, port mapping and permitted image. Quiesce the workload, take an application-consistent recovery backup, and stage an independent copy with the destination ownership. Import the copy with the new application UUID. Replay the import after an interrupted response. Prepare a Compose candidate from the original project and an explicit bind map. Include a named volume, a read-only bind with an interpolated source, a fixed loopback port with an interpolated host port, a restart policy, an environment placeholder and an internal network alias. Confirm the prepared manifest keeps those settings, maps both mounts to the imported copy, and keeps the placeholder unresolved. Try a missing bind mapping and a network with static IPAM and confirm both are refused. Check that Hosting holds the apply before authorization. Disable the source's external starters and engine restart. For a retained source with a systemd unit label, try authorization with the unit disabled and then with a runtime-only mask. Both should be refused. Authorize with an inactive, persistently masked unit. Unmask the launcher during a disposable attempt after the candidate starts pulling, and verify the final check prevents Compose execution. Restore the mask and repeat with a test source container revived independently. The same final check should hold the attempt. With the source stopped again, deploy the managed Docker candidate, read back a new persistent write, and run `confirm-cutover` with the exact final-form hash. Repeat the same confirmation and try a different hash.
 
@@ -5320,7 +5413,7 @@ Result: Open. No physical-hardware, real-account, full-appliance UI, speed or IS
 
 ### HT-127: final graphical and hardware acceptance of the Rust OS continuation (OS3-R4/R5/R6/R7)
 
-Built: four-destination graphical console and native session/update/install controllers. OS3-R5 rebuilds the Qt Python bindings with build-only generator dependencies; use the [smaller preview and its validation record](research/spare-computer-os/runtime-packaging-2026-11-21.md) for this check. Automated checks use disposable virtual disks, synthetic account services and headless rendered UI. They cannot qualify the user's physical Wi-Fi/display/touch hardware, real account or perceived responsiveness. The operator moved this check to the last step; that is scheduling, not a reported pass.
+The preview includes a graphical node console and native session, update, and install controllers. OS3-R5 rebuilds the Qt Python bindings with build-only generator dependencies. The [smaller preview validation record](research/spare-computer-os/runtime-packaging-2026-11-21.md) documents the packaging baseline. The [integration candidate results](research/spare-computer-os/redesign-implementation.md#signed-update-of-the-frozen-integration-candidate-2026-12-02) record the fresh install and signed rehearsal. The [revised Calamares review](research/spare-computer-os/redesign-implementation.md#installer-authorization-feedback-2026-12-02) records the authorization styling on the rebuilt ISO. The operator deferred physical Wi-Fi, display, touch, real account, and responsiveness acceptance to the final step.
 
 1. Boot the locally built preview ISO on an explicitly selected spare UEFI machine. In Calamares, connect Wi-Fi, change orientation, let one preview expire and keep another. Review storage without authorizing any disk until its identity is correct.
    Expected: controls remain reachable; orientation restores after timeout and persists only after Keep; unselected/USB/busy disks are not erase targets.
@@ -6575,7 +6668,29 @@ Result: Open.
 
 Claude follow-on: use `--provider claude` and the Code panel on desktop/mobile. Verify the external verification page, hidden returned-code entry, one reply only, cancellation during input, expiry while typing, changing providers/workspaces, and refusal after reconnect or routing to another hub process. Verify that malformed and foreign-principal replies never reach the worker, and that no reply or challenge appears in logs or persistent client/hub storage. Real account completion and in-container process cleanup remain required.
 
-State: Open. Hub subscription, private-link transport, root workspace worker and interactive CLI are implemented in `os/redesign-p0-baseline`; real provider sign-in and installed-container cleanup are not qualified.
+State: Open for real provider sign-in and end-to-end Hub and Code behavior.
+
+The Hub's enrolled poll and installed broker checks cover workspace and Code
+command deadlines with a two-second clock offset. The packaged AnimaOS daemon
+also enrolled against the disposable Hub and returned prepare, start, Code,
+stop and delete receipts. See the
+[clock skew results](research/spare-computer-os/redesign-implementation.md#clock-skew-in-workspace-and-code-command-delivery)
+and the
+[installed lifecycle results](research/spare-computer-os/redesign-implementation.md#installed-daemon-and-hub-workspace-lifecycle).
+
+The local signed upgrade rehearsal verified that the packaged broker
+settled a workspace stop after lock contention, refused an expired offer,
+and returned to the published preview without losing identity or work.
+[Signed broker rehearsal](research/spare-computer-os/redesign-implementation.md#signed-upgrade-with-the-packaged-workspace-broker).
+
+On preview `20261201030023`, an offline installed VM exercised the packaged
+Codex and Claude login workers. Closing broker input ended both workers
+and their provider process groups. The broker also ended a Claude login
+at expiry with the client input still open. The same workspace runner
+answered after each case. See the
+[installed cleanup results](research/spare-computer-os/redesign-implementation.md#installed-provider-sign-in-cleanup).
+A further offline run exercised opening and cleanup through the private link
+with a two-second clock offset. See the [provider deadline results](research/spare-computer-os/redesign-implementation.md#provider-sign-in-deadlines-over-private-link).
 
 The frozen fresh-install harness exercises two owned workspaces through the
 installed lifecycle and preview sockets. Each replies to the runner's list
@@ -6607,8 +6722,8 @@ token in Git configuration, runner environment, logs, or workspace files.
    Expected: the displayed code is cleared, the operation does not restart after reconnect, and the previous workspace never receives events for a new selection. Repeat on desktop and mobile; confirm the verification link opens correctly and keyboard/screen-reader access works.
 
 Visual and end-to-end qualification of the Code app adapter remains open.
-Claude supports the return-code flow in source. Completion with a real
-account and provider-process cleanup still need qualification.
+For the Claude return-code flow, verify successful sign-in with a real
+account and cleanup when Code or the Hub closes an active attempt.
 
 
 **Choose an available destination.** With hosted load active on two
@@ -6642,8 +6757,23 @@ Code again to verify the destination receipt and transcript remain discoverable.
 Repeat with Claude, with continuation unchecked, and with withdrawal winning
 before activation. Verify provider credentials stay in their original workspace.
 
-**Managed preview and forwarding.** In two disposable workspaces, serve
-different responses on IPv4 loopback port 3000. From Mac Code, select each
+**Managed preview and forwarding.** The installed preview `20261201030023`
+passed two-workspace isolation, application 401, live revocation and refusal
+without host-port fallback over synthetic private peers. See the
+[installed private-link results](research/spare-computer-os/redesign-implementation.md#installed-private-link-workspace-previews).
+A separate PostgreSQL-backed check exercised the Hub's HTTP handoff and
+WebSocket revocation with a fixture dial peer. See the
+[Hub handoff results](research/spare-computer-os/redesign-implementation.md#hub-http-preview-handoff-and-revocation).
+A joined fixture also ran the Hub handoff through the private link to a
+workspace on the installed preview, with a two-second node clock offset.
+See the [joined fixture results](research/spare-computer-os/redesign-implementation.md#joined-hub-and-installed-workspace-preview).
+The Mac transport also passed the joined path with an occupied local port,
+a separate curl process, chunked HTTP, development WebSocket and live
+revocation. See the [Mac forwarding fixture](research/spare-computer-os/redesign-implementation.md#mac-forwarding-through-the-hub-to-an-installed-workspace).
+Continue through the enrolled Code app below.
+
+In two disposable workspaces, serve different responses on IPv4 loopback
+port 3000. From Mac Code, select each
 workspace and check that its detected port opens the matching private preview.
 Occupy local port 3000 with a disposable Mac service, then try to forward the
 workspace port. Code should report the conflict. Choose local port 3001 and
@@ -6751,7 +6881,12 @@ On a disposable installed VM with the latest execution package, start a syntheti
 
 Expected: cancellation remains authoritative; reconciliation ends at `cancelled`, never `verified`. The build cgroup must be empty before capacity and source leases are released. Repeated cancellation/reconciliation is safe, export refuses the cancelled attempt, and unrelated hosted applications remain running. A failed termination observation keeps capacity reserved. Do not synthesize a successful receipt or weaken the termination checks to make the scenario pass.
 
-Source implementation and strict Linux Clippy are complete; interrupted-process and reboot acceptance have not run.
+The disposable VM on preview `20261201030023` passed direct build
+cancellation, caller interruption, reboot recovery, and retry after
+failed termination observation. It also exercised interrupted artifact
+release and retry after a Btrfs deletion refusal. The hosted HTTP sentinel
+kept its PID and continued serving. The enrolled job lifecycle remains
+open. See the [qualification record](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification).
 
 For the same build-lifecycle check, interrupt a confirmed artifact release after `deleting` is durable, both before and after subvolume deletion. Exercise explicit reconciliation, cancellation retry and boot recovery. Expect `deleted`, absent scratch/artifact storage, released capacity and source lease, and export refusal. No recovery path may promote this attempt back to `verified` or replace its deletion intent with cancellation. Verify repeated cleanup and a refused Btrfs deletion without removing unrelated workspace or hosting storage.
 

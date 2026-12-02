@@ -129,7 +129,13 @@ case "$2:$3" in
     info:--format) printf '{"rootless":%s}\n' "$rootless";;
     quadlet:list)
         if $rootless; then echo synthetic-private-error >&2; exit 1; fi
-        printf '{"name":"web.container","path":"/etc/containers/systemd/web.container","unit":"custom-web.service"}\n';;
+        case "$5" in
+            json)
+                printf '[{"Name":"web.container","Path":"/etc/containers/systemd/web.container","UnitName":"custom-web.service","Status":"inactive/dead","App":""}]\n';;
+            *)
+                printf '%s\n' '{"name":"NAME","path":"PATH ON DISK","unit":"UNIT NAME"}' \
+                    '{"name":"web.container","path":"/etc/containers/systemd/web.container","unit":"custom-web.service"}';;
+        esac;;
     *) exit 1;;
 esac
 "#;

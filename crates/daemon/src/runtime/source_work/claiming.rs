@@ -7,20 +7,25 @@ use daemon_core::wire::{Claim, Free, Switch, WorkArchitecture, WorkKind, WorkOs,
 use serde_json::Value;
 
 use crate::{
-    hub::answer::Answer,
+    hub::{HubClient, answer::Answer},
     source_work::{Error, Selection, SourceOffer},
 };
 
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
 
 pub(super) async fn poll(
-    owner: &mut Coordinator,
+    source: Option<&mut Coordinator>,
     target: &HubTarget,
     mut hosting: Option<&mut Hosting>,
 ) -> Result<(), Error> {
     let Some(credentials) = credential(target).await else {
         return Ok(());
     };
+    if let Some(owner) = hosting.as_deref()
+        && !owner.current().await
+    {
+        hosting = None;
+    }
     let token = Arc::new(credentials.token);
     let host_holds = hosting
         .as_ref()
@@ -28,7 +33,10 @@ pub(super) async fn poll(
     if let Some(hosting) = hosting.as_mut() {
         hosting.tick(target, &token);
     }
-    let (offer, supported) = tokio::join!(source_offer(owner), host_available(hosting.as_deref()));
+    let (offer, supported) = tokio::join!(
+        source_offer(source.as_deref()),
+        host_available(hosting.as_deref())
+    );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
         (!supported.is_empty())
             .then(|| empty_claim(target))
@@ -36,7 +44,11 @@ pub(super) async fn poll(
     }) else {
         return Ok(());
     };
-    claim.holds = owner.holds()?;
+    claim.holds = source
+        .as_deref()
+        .map(Coordinator::holds)
+        .transpose()?
+        .unwrap_or_default();
     if !claim.holds.is_empty() {
         claim.switch = Switch::On;
     }
@@ -46,7 +58,10 @@ pub(super) async fn poll(
         claim.types.extend(&supported);
         claim.kinds.push(WorkKind::Host);
     }
-    let Answer::Accepted(Some(item)) = target.hub.claim_work(&token, &claim).await else {
+    let hub = source
+        .as_deref()
+        .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
+    let Answer::Accepted(Some(item)) = hub.claim_work(&token, &claim).await else {
         return Ok(());
     };
     if item["kind"] == "host" {
@@ -56,14 +71,14 @@ pub(super) async fn poll(
         {
             hosting.submit(target, token, item);
         }
-    } else if let Some(offer) = offer {
-        select(owner, target, (&token, &item), &offer).await;
+    } else if let (Some(owner), Some(offer)) = (source, offer) {
+        select(owner, &hub, (&token, &item), &offer).await;
     }
     Ok(())
 }
 
-async fn source_offer(owner: &Coordinator) -> Option<SourceOffer> {
-    tokio::time::timeout(Duration::from_secs(3), owner.source_offer())
+async fn source_offer(source: Option<&Coordinator>) -> Option<SourceOffer> {
+    tokio::time::timeout(Duration::from_secs(3), source?.source_offer())
         .await
         .ok()?
         .ok()?
@@ -103,10 +118,13 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
 
 async fn select(
     owner: &mut Coordinator,
-    target: &HubTarget,
+    hub: &HubClient,
     (token, item): (&daemon_core::wire::DaemonToken, &Value),
     offer: &SourceOffer,
 ) {
+    if !owner.current().await {
+        return;
+    }
     match offer.select(item, Utc::now()) {
         Selection::Job(job) => {
             if owner.accept_claim(&job).is_err() {
@@ -115,7 +133,7 @@ async fn select(
         }
         Selection::Refused(report) => {
             if let Ok(body) = serde_json::to_value(report) {
-                let _ = target.hub.report_work(token, &body).await;
+                let _ = hub.report_work(token, &body).await;
             }
         }
         Selection::Drop => (),

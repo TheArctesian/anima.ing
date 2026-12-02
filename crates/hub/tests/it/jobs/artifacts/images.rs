@@ -23,6 +23,7 @@ async fn only_a_permitted_operator_gets_the_verified_image_of_the_completed_atte
             origin: "https://registry.example.invalid".to_owned(),
             repository: "builds/private".to_owned(),
             authorization: None,
+            ca_file: None,
         })
         .unwrap();
     let app = artifact_routes(&work, &pool, store);

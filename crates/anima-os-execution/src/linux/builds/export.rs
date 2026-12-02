@@ -1,6 +1,6 @@
 //! Streams an exact, sealed artifact to an already-authorized local owner.
 use super::{
-    super::{Error, Result, command},
+    super::{Error, Result},
     artifact, store,
 };
 use std::time::Duration;
@@ -42,19 +42,7 @@ pub async fn open(id: Uuid, archive_digest: &str, manifest_digest: &str) -> Resu
             "The requested artifact is not the verified build result.",
         ))?;
     let work = store::base(id).join("work");
-    let sealed = command::run(
-        "btrfs",
-        &[
-            "property",
-            "get",
-            "-ts",
-            work.to_str()
-                .ok_or(Error::Refused("Invalid artifact path."))?,
-            "ro",
-        ],
-    )
-    .await?;
-    if sealed.trim() != "ro=true" {
+    if !artifact::sealed(&work).await? {
         return Err(Error::Refused("The build artifact is not sealed."));
     }
     tokio::task::spawn_blocking(move || {
