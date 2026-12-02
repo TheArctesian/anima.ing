@@ -4542,6 +4542,15 @@ focused password field, and the screen-off action. Storage showed the
 40.0 GiB attached fixture volume and the unmounted state for a recorded
 volume that was absent. The installed console supplied these captures.
 
+The fresh-install lane exited successfully with 13 passing cases and
+verified both the ISO digest and installed generation. The run covered
+multidrive authorization and reset, cold-boot storage, Docker migration
+across reboot, the workspace runner and loopback previews, hosting
+pressure recovery and the application terminal. Synthetic private peers
+exercised SSH, RDP, and VNC, including persisted identity and port choices
+after reboot. The unselected disk's checksum matched.
+[Fresh-install lane](../../../os/release/qualification.py).
+
 ### Installer authorization feedback, 2026-12-02
 
 **Medium.** The frozen ISO's Calamares review capture at 1280 × 800
