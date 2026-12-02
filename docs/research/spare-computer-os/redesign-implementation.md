@@ -4130,3 +4130,32 @@ migrated write and loopback HTTP response. Both confirmation records matched the
 saved final forms. Podman stayed stopped, the independent backup
 retained its original data and the root remained read-only.
 The guest shut down cleanly and the unselected disk checksum matched.
+
+### Signed delivery of the complete Quadlet inventory generation
+
+The standard release packager compressed the verified 1,352-path closure
+from `133c9589acb7`. Fixture release `20261202045315` contained the exact
+generation qualified above. Its 3,936,573,716-byte archive had SHA-256
+`2cd59d74ddfc2812fd2688f95e80ef48737f8eac94beca710ca7b9be2ce2ff8b`.
+The disposable test key and offline HTTPS feed exercised signed delivery.
+The baseline's installed updater refused the fixture signature under its
+production key. The fixture-key updater used the installed command
+wrapper environment to verify, download and stage the complete archive.
+
+The installed updater held activation while both migrated Docker apps
+were running and left the boot selection unchanged. Hosting stopped
+both apps, then the installed updater activated the candidate. The guest
+matched the closure list, packaged session binary checksum and console
+wrapper checksum from the installed inventory qualification. The
+packaged inventory returned both persistently masked source launchers.
+
+The installed updater applied the same maintenance hold before rollback.
+After Hosting stopped the apps, rollback restored published preview
+`20261201030023`. After each transition, both apps resumed with the same
+Docker container IDs, retained writes and matching confirmation records.
+The rootful app served its original read-only configuration on loopback.
+Both Podman launchers stayed stopped and masked. The original Podman data
+and independent backup copies were readable, and the root remained
+read-only. The rollback preserved the enrolled identity and both Docker
+authority records. The guest shut down cleanly and the unselected disk
+checksum matched.

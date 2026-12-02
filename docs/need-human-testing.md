@@ -3652,7 +3652,7 @@ builds should explain that the build ran out of memory.
 
 ## HT-192 — Migrate Podman data to Docker Hosting
 
-**State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts, rootless Quadlet cutover and compatible signed rollback. The full local generation from `133c9589a` passed Startup candidates on the installed console. That generation booted through a local one-shot entry. Signed release qualification uses the separate upgrade procedure.
+**State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts and rootless Quadlet cutover. The complete generation from `133c9589a` passed Startup candidates on the installed console. A separate [signed delivery and rollback rehearsal](research/spare-computer-os/redesign-implementation.md#signed-delivery-of-the-complete-quadlet-inventory-generation) used that exact generation, a disposable signing key and both migrated workloads. The installed updater held both transitions until Hosting stopped the workloads. Both applications resumed with their data and Docker authority intact after each boot.
 
 The frozen fresh-install VM includes a rootful named-volume smoke on the
 same guest. It requires a hold before authorization and when the source
