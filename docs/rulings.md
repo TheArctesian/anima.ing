@@ -2413,3 +2413,26 @@ change of the network. When it cannot bind, it uses the socket as today and says
 reason from the report of LNK-018. LNK-029 waits for a hook in Tailcat; Anima does not fork Tailcat. The task adds the
 check with one TUN proxy on a Mac to need-human-testing.md. The ports of Tailscale and Nebula keep their notices;
 EasyTier and RockDesk stay ideas only.
+
+## R-NEW-headscale0298 — Headscale moves to 0.29.8 now, with a true reason and a complete task
+
+Operator, 2026-12-02, 14:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 8). He was asked OD-VPN1 of [vpn-plan.md](plans/vpn-plan.md): does task C1 move Headscale from 0.29.7 to 0.29.8,
+and the test client from v1.104.4 to v1.104.7, now? The session found that the change of 0.29.8 (2026-11-26) is one
+fix, #3724, after which a client v1.106 can connect to an older one (juanfont/headscale@00822e6 `CHANGELOG.md:557-563`,
+`hscontrol/mapper/builder.go:321`, BSD-3-Clause); that the reason of the row, "Clients update themselves", is false,
+because the configuration turns client updates off (`deploy/headscale/config/config.yaml:155-156`), while the node of the
+hub on the VPS updates through `dnf-automatic` with every update of the Tailscale repository
+(`deploy/headscale/vps/dnf-automatic.conf`) and can reach v1.106 before the other computers; that v1.106 was not released
+on 2026-11-28, so the fault is a risk that comes; that C1 cited the lines of 0.29.8 for the list of what 0.30 breaks,
+which is at `CHANGELOG.md:110-135,240-456`; that 0.29.7 is named 21 times in 18 files and v1.104.4 in 8 fixtures of the
+hub; that the list of 0.30 lacked the command line on the HTTP API, `--force` for `nodes delete` and the stop at an
+unknown key; and that the upgrade on the VPS needs the confirmation of the operator (VPS-005). Not verified: that the
+image v0.29.8 and its digest exist, and what v1.104.5 to v1.104.7 change. The options were A (yes, now, as written; the
+recommendation of the row), B (wait for 0.30), C (stay on 0.29.7) and D (yes, now, with fixes: the reason corrected; the
+citations of C1 corrected; each other place of the old versions changed and `contract.sh` run again; three items added to
+the list of 0.30; C1 as work in the repository only, the upgrade on the VPS after the confirmation of the operator; the
+recommendation of the session). His answer: "d". This decides OD-VPN1 and approves task C1 as changed. C1 moves the pin
+of Headscale to 0.29.8 and the test client to v1.104.7, with their digests, in each place that names them, and runs
+`contract.sh` again; it lists what 0.30 breaks in this configuration. The upgrade on the VPS waits for the confirmation
+of the operator in chat (VPS-005). No code of another tool is copied.
