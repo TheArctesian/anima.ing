@@ -4058,3 +4058,41 @@ masked unit. It also reported the system unit matched by the rootful
 container label, the named volume ownership and the loopback port.
 When the fixture stopped the user manager, the startup observations
 became unavailable. The fixture restarted the manager afterward.
+
+### Rootful mixed-mount migration and cold boot
+
+The source used a named volume, a read-only configuration bind, a
+loopback port and a real systemd unit. The fixture kept independent
+copies of both mounts and discarded the initial import response.
+Replaying import returned the saved receipt. Compose preparation
+retained the unresolved environment value, resolved the interpolated
+configuration path to the imported bind, and kept the loopback port,
+restart policy and internal network alias. It refused a missing bind
+mapping and custom IPAM.
+
+Hosting held the preauthorization apply. The installed controller
+refused the disabled and runtime-masked system unit. The standard mask
+command attempted to write into the Nix store's unit directory, so local
+privileged maintenance installed the persistent mask in
+`/etc/systemd/system.control/` and restored the read-only root. The
+systemd manager reported the unit inactive and persistently masked, and
+the controller authorized the import. Creating the synthetic Podman
+network also required maintenance before the same definition became
+visible to Podman. Its first create command exited successfully with
+no network visible while the root was locked.
+
+The fixture registry restarted the retained Podman source when Docker
+requested its first blob. Docker finished pulling the image. Hosting
+returned `migration_held`. The app had no final form or project container
+after the refusal. After the source stopped, the managed apply served
+the original configuration over HTTP on loopback. A container write to
+the configuration mount failed as read-only. The writable mount
+returned the new state, confirmation replay kept the original receipt
+and a different digest was refused.
+
+The next cold boot kept the root read-only, refused to start the
+masked system unit and brought back the same healthy Docker container.
+Its persistent write, loopback response and confirmation still matched.
+The Podman volume, configuration and both backup copies retained the
+original data. Both guests used the published preview's installed
+Hosting service and synthetic inputs on offline disposable overlays.

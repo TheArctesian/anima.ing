@@ -514,6 +514,17 @@ anima-applications authorize-cutover /persist/anima-applications <application-id
 
 The authorization binds the imported manifest to the observed Podman storage root. It can be repeated for the same backup and source. Hosting checks retained source IDs, restart policy and any observed systemd units before authorizing, starting or confirming a candidate. Observed launchers must be inactive and persistently masked. A version 2 import can accept an absent container recorded as auto-remove when its captured ID and name are both absent and the launcher is fenced. A replacement using the captured name, an unavailable manager, or a missing uncaptured ID holds the request. The check uses the system manager for root and the original account's user manager for rootless Podman. The administrator remains responsible for starters outside the observed unit list.
 
+For a rootful launcher, the installed
+`/etc/systemd/system` points into the read-only Nix store.
+During local privileged maintenance with the root filesystem writable,
+leave the original definition in place and put a symlink named for the
+reviewed service, pointing to `/dev/null`, in
+`/etc/systemd/system.control/`. Restore the read-only root and reload
+the system manager. Before authorizing, confirm with
+`systemctl show <unit>` that `LoadState=masked`,
+`ActiveState=inactive` and `UnitFileState=masked`.
+[System unit search paths](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#System%20Unit%20Search%20Path)
+
 A rootless Quadlet that auto-removes its container can leave its systemd
 unit in the `failed` state.
 Review its journal and verify that the source container is gone and the
