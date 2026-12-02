@@ -197,7 +197,7 @@ read key; change commands with a write key).
 | `retention` | `list`, `set` L |
 | `release` | `list`, `next-version`, `publishing`, `create` L, `cancel` L, `log` (`--follow`) |
 | `builder` | `list`, `enrol` L, `revoke` L |
-| `vpn` | `status` (`--watch`), `invite` L, `router-key` L, `register` L, `renew` L, `approve-route` L |
+| `vpn` | `status` (`--watch`), `invite` L, `router-key` L, `register` L, `renew` L, `approve-route` L, `remove` L, `expire` L, `rename` L (VPN-018 of [vpn-plan.md](vpn-plan.md), R-NEW-nodeactions; not built) |
 | `timeline` | `list` (`--from`, `--to`, `--category`, `--limit`, `--after`, `--all`; the last 24 hours when no time is given) (K-E3; TML-007) |
 | `route` | `list` (`--application <id>`), `show <id>`, `add` L, `check` L, `remove` L: the public names of the applications (hosted-applications plan, H21, Section 12) |
 | `record-link` | `list <record>`, `add <source> <target> --kind <kind>` (`--label`), `remove <id>`; a record is `kind:id` (K-E4; RLK-001, RLK-002, RLK-004). The noun `link` is the device link of S6 |
@@ -482,7 +482,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 | `notifications` | `anima_notifications_overview` (channels with no addresses, settings, deliveries) | `anima_notification_send_test`, `anima_check_set_notifications` |
 | `web` | (in `anima_device_get`), `anima_route_list`, `anima_route_get` (a public name with its proof and state; never its certificate or key) | `anima_web_interface_create`, `anima_web_interface_update`, `anima_web_interface_delete`. `addApplicationRoute`, `checkApplicationRoute` and `removeApplicationRoute` have no tool: publishing a name to the internet is a trust decision (MCP-005), and the hub refuses every API key and asks for a second factor (hosted-applications plan, Section 12, SF-232) |
 | `releases` | `anima_releases_list`, `anima_release_publishing` (PRO-037), `anima_build_log` | `anima_release_create` L, `anima_build_cancel` L |
-| `vpn` | `anima_vpn_status` | `anima_vpn_approve_route` L |
+| `vpn` | `anima_vpn_status` | `anima_vpn_approve_route` L. None for the removal, the expiry and the rename of a node (VPN-018, R-NEW-nodeactions): removing and expiring a node are trust decisions (MCP-005), as `revokeLinkDevice` is, and a rename changes DNS names. |
 | `retention` | `anima_retention_list` | `anima_retention_set` L |
 | `link` (FRN-009) | `anima_link_devices` | None: `createLinkInvite` and `createComputerInstall` return a secret (MCP-004) and `revokeLinkDevice` is a trust decision (MCP-005). The command line has the three (`anima link invite`, `anima link install`, HM-T33; `anima link revoke`) |
 | `extensions` | `anima_extensions_list` | `anima_extension_set` L |

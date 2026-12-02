@@ -2489,3 +2489,43 @@ version of a node comes from a report of the daemon in a new field of K8, and a 
 client shows the live policy read only, and the pairs that the policy file of the repository changes come from Anima's
 own reach table. Each needs a ruling on the change of its contract (CON-001). The source of MCP-055 is an idea only,
 not a port. The copies of Headplane and the port of Headscale keep their notices; NetBird stays an idea only.
+
+## R-NEW-nodeactions — Remove, expire now and rename a node in the app, as changed, with the limits in the broker
+
+Operator, 2026-12-02, 14:29 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 11). He was asked OD-VPN4 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-018 (remove, expire now and
+rename a node in the application), with three new broker verbs in VP-7 and the confirmation of VP-4 for each? The
+session found that nothing of VPN-018 is built; that the broker has six verbs and that `renew` acts only on an untagged
+node of the operator (`deploy/headscale/broker/verbs.ts`); that a removal is today a change over SSH confirmed in chat
+([vpn.md](procedures/setup/vpn.md) Section 13.2); that these are the first destructive verbs of the broker, while a hub
+that an attacker controls can call the broker directly (Section 5.1 of vpn-plan.md), so it could expire each computer of
+the operator or remove the routers and the node of the hub, and SSH reaches the VPS only through the VPN (VPS-001); that
+`nodes delete` without `--force` asks on a terminal and, with the input that the broker closes
+(`deploy/headscale/broker/main.ts`), prints "Node not deleted" and exits 0 (juanfont/headscale@00822e6
+`cmd/headscale/cli/utils.go:340-350`, `cmd/headscale/cli/nodes.go:306-330`, `hscontrol/util/prompt.go:14-24`, the main
+branch; 0.29.7 not verified); that `nodes rename` takes the new name as a lone argument (`cmd/headscale/cli/nodes.go:240-264`),
+against the rule of the broker that each flag and its value are one argument; that `nodes expire --disable` makes a key
+that never expires; that a rename changes the DNS name by which the hub matches devices (VPN-011) and which the inventory
+check compares (`deploy/headscale/src/inventory.ts:154-166`), while K1 names a node by its name
+(`renewVpnKey(name:)`); that the expiry of a key when its dialog closes is in no source, would be a fourth write verb,
+and needs a key ID that the hub does not receive (`crates/hub/src/fleet/vpn/broker.rs:129-134`), while a key already
+ends after 1 hour; that "the confirmation of VP-4 for each" is backwards, because VP-4 and VPS-005 need no confirmation in
+chat for a broker verb that the operator starts in the app, only for the install of the broker; and that an API key may
+not change or delete devices or touch VPN keys (cli-mcp-plan.md Section 4, D-23). The session described MCP-005 as a
+rule against destructive MCP tools; it says that no tool makes a trust decision, and Section 7 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md) counts the revocation of a device (`revokeLinkDevice`) as one. The options were
+A (yes, as written; the recommendation of the row), B (only the expiry now in the app, with the limits of D; the removal
+and the rename stay over SSH), C (no; the removal stays over SSH) and D (yes, with fixes: each verb only on an untagged
+node of the operator, as `renew`; the broker refuses to expire or remove the last working computer of the operator, has
+a rate limit of its own and checks the node list after each step; `--force` for the removal, never `--disable`, and a
+rename only to a valid DNS label that does not start with "-"; the node ID in K1 (CON-001) and a warning that a rename
+changes the DNS name; no key that expires when a dialog closes; a confirmation in the application for each use and in
+chat for the install of the broker (VPS-005); the API of the hub and `anima vpn` commands, on the API-key deny list with
+an audit entry; no MCP tool for any of the three; the recommendation of the session). His answer: "d". This decides
+OD-VPN4, approves VPN-018 as changed, and adds three write verbs to VP-7. The operator can remove, expire now and rename
+an untagged node of his own in the application; tagged nodes stay changes over SSH. The broker keeps at least one
+computer of the operator with a key that has not expired, limits the rate of the three verbs and checks each result. K1
+takes the ID of the node, which needs a ruling on the change of the contract (CON-001). The application asks for each
+use; the install of the new broker on the VPS needs the confirmation of the operator in chat (VPS-005). The three have
+`anima vpn` commands and no MCP tool, for the reason that Section 7 of cli-mcp-plan.md now gives. The copies of
+Headplane and the port of Headscale keep their notices; headscale-admin stays an idea only.
