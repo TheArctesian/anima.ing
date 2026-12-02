@@ -226,13 +226,6 @@ pub fn fresh_temporary(state: &Path, path: &Path) -> io::Result<()> {
 /// outdated, or the launcher is not in the cgroup after 5 seconds (Linux); `runtime_not_signed`
 /// where the model launcher is used and the program is not on the kept list; `start_failed` for
 /// an error of the folders, the ring or the start.
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(
-        clippy::unused_async,
-        reason = "only the wait for the cgroup join awaits, and it is Linux only"
-    )
-)]
 pub async fn spawn(launch: &Launch) -> Result<Running, Cause> {
     fresh_temporary(&launch.state, &launch.temporary).map_err(|_| Cause::StartFailed)?;
     match std::fs::remove_file(launch.place.join(tree::LAUNCH_FAILURE)) {
