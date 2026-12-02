@@ -4502,12 +4502,60 @@ signed upgrade and rollback lanes before publication.
 | Codex, Claude, Code and workspace previews | [Installed provider cleanup](#installed-provider-sign-in-cleanup), [workspace lifecycle](#installed-daemon-and-hub-workspace-lifecycle), and [Mac loopback forwarding](#mac-forwarding-through-the-hub-to-an-installed-workspace). |
 
 The prospective integration tree changes packaged daemon inputs and
-the compact console layout relative to the frozen `e76ef39ba` ISO. Its
-clean rebuild and installed upgrade and rollback require their own
-receipts. [HT-127](../../need-human-testing.md#ht-127-final-graphical-and-hardware-acceptance-of-the-rust-os-continuation-os3-r4r5r6r7)
+the compact console layout relative to the frozen `e76ef39ba` ISO.
+[HT-127](../../need-human-testing.md#ht-127-final-graphical-and-hardware-acceptance-of-the-rust-os-continuation-os3-r4r5r6r7)
 and [HT-069](../../need-human-testing.md#ht-069-anima-os-preview-hardware-and-enrollment)
 track physical displays, Wi-Fi, touch, and live enrollment.
 [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 tracks real provider accounts and desktop/mobile Code.
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
 tracks the enrolled Projects and Hosting client journey.
+
+### Signed update of the frozen integration candidate, 2026-12-02
+
+The clean integration export `77ec95c28123` has OS source fingerprint
+`495aa499f3d46dc3084211465b9b442ea4ebe9cf1e2e4499b6226e325b425a41`.
+Its Linux OS source checks passed. The standard Nix build produced
+`/nix/store/4biydl1c9vh3xlvs2wdcnqmv403nvjhv-nixos-system-anima-AnimaOS`.
+The disposable signed update has archive SHA-256
+`feda001764e974bd7c8e9323c053890a61a888d58d26968c40e29e6951baf9a3`.
+
+An offline QEMU clone of the installed `e76ef39ba` baseline served
+the archive over HTTPS on guest loopback. The installed updater rejected
+the fixture signing key. The separate fixture verifier authenticated and
+staged the update while the baseline was still running. The packaged
+updater activated the staged generation, which reached `current` and
+matched the build's execution, daemon, and updater binary hashes. Packaged
+rollback restored the baseline generation and execution binary, with the
+same machine identity, hostname, and work file. The guest shut down cleanly
+and the sentinel disk hash matched the installation receipt.
+
+The unsigned installation ISO has SHA-256
+`47372e793ac8c82287e4e57040032621cc772c7079f3f5b72c06937bc44ef084`.
+Its build receipt ties the ISO to the same installed generation and
+generated runtime inputs. The packaged console and its presentation
+fixtures match the inputs used for the compact lock-screen check.
+
+Calamares installed that ISO offline and booted the recorded generation.
+At 1280 × 800 the installed lock screen showed the particle hero, the
+focused password field, and the screen-off action. Storage showed the
+40.0 GiB attached fixture volume and the unmounted state for a recorded
+volume that was absent. The installed console supplied these captures.
+
+### Installer authorization feedback, 2026-12-02
+
+**Medium.** The frozen ISO's Calamares review capture at 1280 × 800
+shows an accent-filled Erase disks and install button with authorization
+unchecked. The review step disables the actual action. The stylesheet
+now applies the accent fill only to enabled forward and restart buttons.
+[Review step](../../../os/installer/calamares/animasetup/Setup.cpp) and
+[installer stylesheet](../../../os/installer/calamares/stylesheet.qss).
+[Apple HIG, Buttons › Style](https://developer.apple.com/design/human-interface-guidelines/buttons#Style).
+
+Qt 6.11.3 component captures at 1× and 2× confirm that the disabled
+buttons render with the neutral `#23262B` fill and the enabled buttons
+with `#88C0D0`. The rebuilt Calamares branding package contains the
+byte-identical revised stylesheet with SHA-256
+`eda2395aea0f6eda72578f7752f5261cf54f1e2037ec32f3b515f7c4e1872ab2`.
+The frozen ISO supplies the original review capture. An ISO rebuild with
+the revised stylesheet is pending.
