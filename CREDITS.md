@@ -28,6 +28,7 @@ Each of these has its licence notice beside the files that use it.
 - `@pierre/trees`, which includes code from [headless-tree](https://github.com/lukasbach/headless-tree): [notice](apps/client/src/lib/code/panel/tree/LICENSE-PierreTrees.txt)
 - [Carbon](https://github.com/carbon-design-system/carbon) icons: [notice](apps/client/src/lib/icons/LICENSE-Carbon.txt)
 - [Lobe Icons](https://github.com/lobehub/lobe-icons) brand marks in colour: [notice](apps/client/src/lib/icons/LICENSE-LobeIcons.txt)
+- The [Bazzite](https://github.com/ublue-os/bazzite) logo: [notice](apps/client/src/lib/icons/LICENSE-Bazzite.txt)
 - [SVG Logos](https://github.com/gilbarbara/logos) by Gil Barbara and [Simple Icons](https://github.com/simple-icons/simple-icons) brand marks and brand colours (CC0-1.0, no notice required)
 - [IBM Plex](https://github.com/IBM/plex): [notice](apps/client/src/styles/fonts/LICENSE-IBMPlex.txt)
 - [OpenDyslexic](https://github.com/antijingoist/opendyslexic): [notice](apps/client/src/styles/fonts/LICENSE-OpenDyslexic.txt)

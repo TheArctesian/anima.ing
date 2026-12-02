@@ -73,7 +73,7 @@ const DISTRIBUTIONS: Readonly<Record<string, Distribution>> = {
   kubuntu: { icon: 'simple-icons:kubuntu', label: 'Kubuntu' },
   anima: { icon: 'anima:os', label: 'Anima OS' },
   antix: { icon: 'simple-icons:linux', label: 'antiX' },
-  bazzite: { icon: 'simple-icons:linux', label: 'Bazzite' },
+  bazzite: { icon: 'upstream:bazzite', label: 'Bazzite' },
   bodhi: { icon: 'simple-icons:linux', label: 'Bodhi Linux' },
   endless: { icon: 'simple-icons:linux', label: 'Endless OS' },
   'fedora-asahi-remix': { icon: 'simple-icons:asahilinux', label: 'Fedora Asahi Remix' },

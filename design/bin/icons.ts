@@ -4,7 +4,8 @@
  * in `apps/client/src` and copies its elements from the pinned packages, so the client holds only icons in use. A
  * `simple-icons:<slug>` id names a brand; its art comes from the first source that has the brand (Lobe Icons, then
  * `logos`, then the Simple Icons shape in its brand colour; `design/src/icons/brands.ts`). An `anima:<name>` id names one
- * of our own marks, `design/brand/marks/<name>.svg`.
+ * of our own marks, `design/brand/marks/<name>.svg`; an `upstream:<name>` id names a mark copied from its project with
+ * its licence, `design/brand/upstream/<name>.svg`, for a brand that no package has.
  *
  *   bun bin/icons.ts <carbon icons.json> <simple-icons icons.json> <logos icons.json> <simple-icons.json> <lobe icons/>
  *
@@ -17,7 +18,7 @@ import { join, relative } from 'node:path';
 import { brandMark, LOBE_MARKS, withoutCurrentColour, type BrandMark, type BrandSource } from '../src/icons/brands.ts';
 import { mainColour } from '../src/icons/paint.ts';
 import { iconifyIcon, type IconSet } from '../src/icons/iconify.ts';
-import { squared, type IconShape } from '../src/icons/shape.ts';
+import { squared, withLocalIds, type IconShape } from '../src/icons/shape.ts';
 import { parseSvg } from '../src/icons/svg.ts';
 import { tileOf, type Backdrop, type Tile } from '../src/icons/tile.ts';
 import { loadPalettes, loadTokens } from '../src/load.ts';
@@ -33,9 +34,12 @@ const SOURCES = [
 const repository = join(import.meta.dir, '..', '..');
 const clientSource = join(repository, 'apps', 'client', 'src');
 const target = join(clientSource, 'lib', 'icons', 'shapes.ts');
-const ICON_ID = /['"`](carbon|simple-icons|anima):([a-z0-9]+(?:-[a-z0-9]+)*)['"`]/g;
-/** Our own marks (`anima:<name>`), drawn from the approved logo: `design/brand/marks/<name>.svg`. */
-const OWN_MARKS = join(repository, 'design', 'brand', 'marks');
+const ICON_ID = /['"`](carbon|simple-icons|anima|upstream):([a-z0-9]+(?:-[a-z0-9]+)*)['"`]/g;
+/** The folder of each mark that is a file of this repository: ours (`anima:`) and those copied from their project (`upstream:`). */
+const MARK_FOLDERS = {
+  anima: join(repository, 'design', 'brand', 'marks'),
+  upstream: join(repository, 'design', 'brand', 'upstream'),
+} as const;
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -85,7 +89,7 @@ async function backdrop(): Promise<Backdrop> {
 }
 const surroundings = await backdrop();
 
-const counts: Record<BrandSource | 'anima' | 'mono' | 'tiled', number> = { lobe: 0, logos: 0, 'simple-icons': 0, anima: 0, mono: 0, tiled: 0 };
+const counts: Record<BrandSource | 'anima' | 'upstream' | 'mono' | 'tiled', number> = { lobe: 0, logos: 0, 'simple-icons': 0, anima: 0, upstream: 0, mono: 0, tiled: 0 };
 function shape(id: string): IconShape & { tile?: Tile } {
   const [prefix, name = ''] = id.split(':');
   if (prefix === 'carbon') {
@@ -93,10 +97,10 @@ function shape(id: string): IconShape & { tile?: Tile } {
     if (icon === undefined) throw new Error(`${id} is not in ${SOURCES[0].package}`);
     return squared(icon.box, withoutCurrentColour(parseSvg(id, icon.body)));
   }
-  if (prefix === 'anima') {
-    const markup = readFileSync(join(OWN_MARKS, `${name}.svg`), 'utf8');
-    const own = { shape: squared(ownBox(id, markup), parseSvg(id, markup)), source: 'anima' as const, mono: false, main: mainColour(id, parseSvg(id, markup)) };
-    return tiled(id, own);
+  if (prefix === 'anima' || prefix === 'upstream') {
+    const markup = readFileSync(join(MARK_FOLDERS[prefix], `${name}.svg`), 'utf8');
+    const parts = withLocalIds(id, parseSvg(id, markup));
+    return tiled(id, { shape: squared(ownBox(id, markup), parts), source: prefix, mono: false, main: mainColour(id, parts) });
   }
   const mark = brandMark(name, sources);
   if (mark.mono) counts.mono += 1;
@@ -104,7 +108,7 @@ function shape(id: string): IconShape & { tile?: Tile } {
 }
 
 /** The shape of a mark with its tile, where a surface of the default palette makes it faint (UI-014). */
-function tiled(id: string, mark: Pick<BrandMark, 'shape' | 'mono' | 'main'> & { readonly source: BrandSource | 'anima' }): IconShape & { tile?: Tile } {
+function tiled(id: string, mark: Pick<BrandMark, 'shape' | 'mono' | 'main'> & { readonly source: BrandSource | 'anima' | 'upstream' }): IconShape & { tile?: Tile } {
   counts[mark.source] += 1;
   const tile = mark.main === undefined || mark.mono ? undefined : tileOf(id, mark.shape.parts, mark.main, surroundings);
   if (tile === undefined) return mark.shape;
@@ -112,7 +116,7 @@ function tiled(id: string, mark: Pick<BrandMark, 'shape' | 'mono' | 'main'> & { 
   return { ...mark.shape, tile };
 }
 
-/** The view box of one of our own marks. */
+/** The view box of a mark that is a file of this repository. */
 function ownBox(id: string, markup: string) {
   const [left = NaN, top = NaN, width = NaN, height = NaN] = /<svg\b[^>]*\bviewBox="([^"]+)"/.exec(markup)?.[1]?.trim().split(/[\s,]+/).map(Number) ?? [];
   if ([left, top, width, height].some(Number.isNaN)) throw new Error(`${id}: the mark has no view box`);

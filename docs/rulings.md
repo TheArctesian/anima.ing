@@ -1758,4 +1758,6 @@ Devices list names each distribution of those rankings by its os-release `ID`, w
 has one, and the mark of Anima OS is our own drawing of the approved logo (this answers the open choice of R-395 until
 the operator picks another). The rankings measure searches and reader interest, not downloads. The logo files of
 distro.watch carry no licence, so the marks come from the sources of UI-014; iPadOS needs a new value of the operating
-system in the contract and is not in this change.
+system in the contract and is not in this change. Asked whether to download the colour logo of Bazzite (Apache-2.0)
+from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
+to `design/brand/upstream/` and drawn as `upstream:bazzite`.

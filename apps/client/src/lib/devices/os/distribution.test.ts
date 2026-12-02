@@ -20,5 +20,5 @@ it('the distributions of the distro.watch rankings and Anima OS get their own na
   expect(distribution('anima')).toEqual({ icon: 'anima:os', label: 'Anima OS' });
   expect(distribution('omarchy')).toEqual({ icon: 'simple-icons:omarchy', label: 'Omarchy' });
   expect(distribution('steamos')?.icon).toBe('simple-icons:steam');
-  expect(distribution('bazzite')).toEqual({ icon: 'simple-icons:linux', label: 'Bazzite' });
+  expect(distribution('bazzite')).toEqual({ icon: 'upstream:bazzite', label: 'Bazzite' });
 });

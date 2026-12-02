@@ -2,7 +2,7 @@ import { ICON_SHAPES } from './shapes';
 
 /**
  * Iconify ids: Carbon for interface icons, `simple-icons:<slug>` for operating-system and brand marks, `anima:<name>` for
- * our own marks (UI-014, UI-016).
+ * our own marks, `upstream:<name>` for a mark copied from its project (UI-014, UI-016).
  * The slug selects the brand; `design/bin/icons.ts` writes its art into `shapes.ts` in its own colours (Lobe Icons, then
  * `logos`, then the Simple Icons shape in its brand colour), or in the text colour for a mark that is only black or white.
  */
