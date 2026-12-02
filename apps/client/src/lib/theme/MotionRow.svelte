@@ -8,7 +8,10 @@
   let motion = $state<MotionChoice>(storedMotion(localStorage));
   let problem = $state<string | null>(null);
   $effect(() => {
-    if (settingsFileState.revision > 0) motion = storedMotion(localStorage);
+    if (settingsFileState.revision > 0) {
+      motion = storedMotion(localStorage);
+      problem = null;
+    }
   });
 
   async function choose(chosen: MotionChoice): Promise<void> {

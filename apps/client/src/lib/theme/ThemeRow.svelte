@@ -9,7 +9,10 @@
   let theme = $state<Theme>(storedTheme(localStorage));
   let problem = $state<string | null>(null);
   $effect(() => {
-    if (settingsFileState.revision > 0) theme = storedTheme(localStorage);
+    if (settingsFileState.revision > 0) {
+      theme = storedTheme(localStorage);
+      problem = null;
+    }
   });
 
   async function choose(chosen: Theme): Promise<void> {

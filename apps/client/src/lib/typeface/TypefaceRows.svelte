@@ -8,7 +8,10 @@
   let choice = $state<TypefaceChoice>(storedTypefaces(localStorage));
   let problem = $state<string | null>(null);
   $effect(() => {
-    if (settingsFileState.revision > 0) choice = storedTypefaces(localStorage);
+    if (settingsFileState.revision > 0) {
+      choice = storedTypefaces(localStorage);
+      problem = null;
+    }
   });
 
   async function choose<R extends TextRole>(role: R, typeface: Typeface<R>): Promise<void> {

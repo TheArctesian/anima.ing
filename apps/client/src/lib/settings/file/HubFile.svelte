@@ -15,12 +15,11 @@
     outcome = '';
     failed = false;
     try {
-      outcome = await action(hub);
+      outcome = await action(hub, () => window.dispatchEvent(new Event('anima-hub-settings-applied')));
     } catch (error) {
       failed = true;
       outcome = error instanceof Error ? error.message : 'Could not apply the settings file.';
     } finally {
-      if (action === applyHubSettings) window.dispatchEvent(new Event('anima-hub-settings-applied'));
       busy = false;
     }
   }

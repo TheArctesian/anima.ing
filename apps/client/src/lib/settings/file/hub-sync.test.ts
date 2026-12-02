@@ -33,7 +33,9 @@ it('validates every retention edit before sending even valid notification change
   file.read.mockResolvedValue({ version: 1, hubs: {
     'https://hub.test': { notifications, retention: { HEARTBEATS: 14, EVENTS: 29 } },
   } });
-  await expect(applyHubSettings(connection.hub)).rejects.toThrow('EVENTS');
+  const refresh = vi.fn();
+  await expect(applyHubSettings(connection.hub, refresh)).rejects.toThrow('EVENTS');
+  expect(refresh).not.toHaveBeenCalled();
   expect(connection.requests.map(({ operation }) => operation).sort()).toEqual(['NotificationSettings', 'Retention']);
   expect(file.patch).not.toHaveBeenCalled();
 });
@@ -63,7 +65,9 @@ it('reports partial success and stops subsequent mutations after a retention ref
   file.read.mockResolvedValue({ version: 1, hubs: {
     'https://hub.test': { notifications, retention: { HEARTBEATS: 14, EVENTS: 60 } },
   } });
-  await expect(applyHubSettings(connection.hub)).rejects.toThrow('1 settings already applied; remaining settings were not changed');
+  const refresh = vi.fn();
+  await expect(applyHubSettings(connection.hub, refresh)).rejects.toThrow('1 settings already applied; remaining settings were not changed');
+  expect(refresh).toHaveBeenCalledOnce();
   expect(connection.requests.filter(({ operation }) => operation.startsWith('Set'))).toEqual([
     { operation: 'SetNotificationSettings', variables: { input: notifications } },
     { operation: 'SetRetention', variables: { subject: 'HEARTBEATS', days: 14 } },

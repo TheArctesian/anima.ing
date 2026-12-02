@@ -22,13 +22,14 @@ export async function exportHubSettings(hub: Hub): Promise<string> {
   return 'Current hub settings exported. Edit the file, then apply its hub settings.';
 }
 
-export async function applyHubSettings(hub: Hub): Promise<string> {
+export async function applyHubSettings(hub: Hub, refresh: () => void = () => undefined): Promise<string> {
   const document = await readSettingsFile();
   const value = document.hubs?.[hub.address.origin];
   if (value === undefined) throw new Error('No settings for this hub address. Export this hub’s settings first.');
   const snapshot = await current(hub);
   const input = parseHubSettings(value, snapshot.retention, snapshot.notifications.placeholders);
   let applied = 0;
+  try {
   if (input.notifications) {
     const result = await notificationsApi(hub).setSettings(input.notifications);
     if (!result.ok) throw new Error('Notification settings were refused. No retention settings were changed. Check your permissions and template.');
@@ -42,4 +43,7 @@ export async function applyHubSettings(hub: Hub): Promise<string> {
     applied++;
   }
   return 'Hub settings applied to all devices. Retention changes take effect at the next daily run.';
+  } finally {
+    refresh();
+  }
 }

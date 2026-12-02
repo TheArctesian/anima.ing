@@ -9,7 +9,10 @@
   let reader = $state<Reader>(storedReader(localStorage));
   let problem = $state<string | null>(null);
   $effect(() => {
-    if (settingsFileState.revision > 0) reader = storedReader(localStorage);
+    if (settingsFileState.revision > 0) {
+      reader = storedReader(localStorage);
+      problem = null;
+    }
   });
 
   async function change(next: Partial<Reader>): Promise<void> {

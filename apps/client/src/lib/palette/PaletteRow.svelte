@@ -8,7 +8,10 @@
   let palette = $state<Palette>(storedPalette(localStorage));
   let problem = $state<string | null>(null);
   $effect(() => {
-    if (settingsFileState.revision > 0) palette = storedPalette(localStorage);
+    if (settingsFileState.revision > 0) {
+      palette = storedPalette(localStorage);
+      problem = null;
+    }
   });
 
   async function choose(chosen: Palette): Promise<void> {
