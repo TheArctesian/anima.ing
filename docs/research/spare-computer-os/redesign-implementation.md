@@ -4407,3 +4407,9 @@ It verified a new boot ID and the saved CA and credential checksums,
 pulled a previously absent second manifest, and served HTTP. The
 unrelated container retained its ID and served HTTP after the reboot.
 The guest then shut down cleanly and preserved the unselected disk.
+
+A fresh overlay of that installed `a2ac46c9d` guest exercised the
+packaged console's maintenance owner. It refused confirmed shutdown
+with a fixture container running. After the fixture containers stopped,
+the maintenance review reported ready and the packaged shutdown action
+powered off the guest cleanly. The unselected disk checksum matched.
