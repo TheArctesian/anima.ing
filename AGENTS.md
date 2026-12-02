@@ -264,6 +264,13 @@ one list of such checks (PLN-014): a task that waits for a check is not done unt
 
 ## Gates
 
+For long-running builds and tests over SSH, detach the job on the remote host, close its stdin,
+redirect stdout and stderr, and retain its job identity, log and final exit status. Reconnect and
+inspect that job before retrying, so an interrupted connection does not start duplicate work.
+Use a persistent terminal for interactive work when available. Backgrounding local SSH or adding
+`&` alone is insufficient. See [Remote gate runs](quality/README.md#remote-gate-runs).
+This keeps work alive through a disconnect; it does not fix the cause of the disconnect.
+
 Run `bun run gates:fast` while you work and before you push. The full list of 21 gates must pass on GitHub before a merge: push your branch, and the workflow `gates` runs it for the branch as merged with `dev` (R-254). When that run passed, the merge train takes the branch: the workflow `merge-to-dev` merges each branch that passed into one commit on `dev`, runs the gates one time for that commit and, when they pass, moves `dev` to it (R-252; [quality/README.md](quality/README.md), "The merge into `dev`"). Nothing merges into `main` by itself. `bun quality/bin/train.ts --plan` prints what the train holds. Do not push your branch again only because `dev` moved, and do not start the gates of your branch again: both make the queue longer. Never push a branch whose name starts with `train/`. If your change touches code that is compiled or tested only on macOS (the Keychain store and the LaunchAgent of the daemon, `link/statedir`, the macOS parts of the desktop shell, `check-mach-o.sh`, `trial-bundle.sh`), run `bun run gates:fast` on a Mac first: the push of a branch runs only Linux, and the job `macos` of the gates (`deploy/bin/macos-tests`) runs only for `dev`, a train and a run that a person starts (`gh workflow run gates.yml --ref <branch>`; R-438). A commit that changes only
 `docs/claims/` or `docs/ideas/`, or a claim with the row of its new task, needs only `bun run quality:documents`, and you can push it to `dev` directly (`git push origin HEAD:dev`): the merge train carries over a `dev` that moved only in documents (R-260). Each other change, also of a document, goes to a branch. `bun run gates` runs the full list on your machine; one run at a time on one computer.
 `rust-toolchain.toml` pins the Rust version for every machine; rustup installs it on the first cargo run. `deploy/hub/Dockerfile` must name the same version (a test compares them). Change both in one commit.

@@ -48,6 +48,37 @@ and names gates also measure `.go` files.
 `BASE_REF` is read from the environment and defaults to `phase-2` (a local branch; no remote needed).
 A missing executable is a failure, never a skip (CQ-024). The gate list and runner live in `src/gates/gates.ts`.
 
+### Remote gate runs
+
+Follow the SSH guidance in [AGENTS.md](../AGENTS.md). Run the following in a shell
+**on the remote host**, after entering the task worktree and checking that no gate
+run is active there. Use a fresh directory for each run and retain the printed path.
+
+```sh
+job_dir=$(mktemp -d "${TMPDIR:-/tmp}/anima-gates.XXXXXX")
+pwd > "$job_dir/worktree"
+git rev-parse HEAD > "$job_dir/commit"
+nohup sh -c '
+  bun run gates:fast
+  gate_status=$?
+  printf "%s\n" "$gate_status" > "$1/exit-status"
+  exit "$gate_status"
+' sh "$job_dir" < /dev/null > "$job_dir/output.log" 2>&1 &
+printf "%s\n" "$!" > "$job_dir/pid"
+printf "%s\n" "$job_dir"
+```
+
+After reconnecting, inspect `exit-status` and `output.log` in that directory. If no
+exit status exists, inspect the saved PID and its command, start time and working
+directory before deciding whether it still belongs to this run; a PID can be reused.
+A missing exit status is not a pass. If the process ended without recording one,
+record the run as interrupted and preserve its log before starting a new run.
+Do not start a second copy while the first is active. For interactive work, use an
+available persistent remote terminal such as tmux and reconnect to that session.
+
+Detaching the local SSH client does not detach its remote command. This procedure
+mitigates lost work; it does not establish or repair the cause of a disconnect.
+
 ### The fast tier: `bun run gates:fast`
 
 `bun quality/bin/gates.ts --fast` runs a part of the list, chosen by the paths that are different from the
