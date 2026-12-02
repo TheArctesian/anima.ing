@@ -3956,3 +3956,31 @@ Rollback restored preview `20261201030023` and its original execution
 binary. Machine identity, hostname and the work marker survived. The guest
 shut down cleanly and the unselected disk hash was unchanged. The
 candidate and signing key were used in a disposable rehearsal.
+
+
+### Installed rootless Quadlet cutover across reboots
+
+An offline guest running preview `20261201030023` used the installed
+Podman Quadlet generator and the local user's systemd manager. The
+applications controller captured the running auto-remove container as
+a version 2 record. It replayed capture and import with the original
+receipts. The fixture stopped the unit explicitly and observed Podman
+remove the container. Authorization refused a runtime mask and then
+refused a temporary managed boot entry whose fixture target declared
+only version 1. Neither refusal wrote Docker authority.
+
+The persistent mask was visible on disk in that boot, but the controller
+still refused authorization. After a cold boot the installed user
+manager reported the unit inactive and persistently masked. The
+controller authorized the same captured import and held a same-name
+replacement. After removal of that fixture replacement, Docker
+started the migrated application, read the original value, accepted
+a new persistent write and replayed its confirmation.
+
+A second reboot of the same preview kept the launcher masked and
+the Podman container absent. Docker served the updated value, while
+the named volume and independent backup kept the original value.
+The guest shut down cleanly and the unselected disk hash matched.
+The same-boot persistent mask refusal remains unexplained. Unmasking
+during a pull and reboot into a compatible previous generation
+remain separate acceptance cases under HT-192.
