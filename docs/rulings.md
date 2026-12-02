@@ -2034,3 +2034,35 @@ and a value that is not in that list becomes `unknown`. `error_details` and the 
 failed Codex turn shows `Done` if Codex sends `Stop`, and otherwise becomes `Unknown` by AGL-007; task AL0 records which.
 Until the owner of AXT-048 adds the two states, the state is `Unknown`. The requirements of the agent layer stay not
 approved, except as this ruling and the earlier rulings on it say.
+
+## R-NEW-codexhooks — The installer writes the Codex lifecycle hooks after the person's own, and no notify entry
+
+Operator, 2026-12-02, 13:20 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 13). He was asked OD-AGL23 of [agent-layer.md](proposals/agent-layer.md): which entry does the installer write
+for Codex: the lifecycle hooks in `hooks.json` and no `notify` entry (A), the hooks and `notify` for a Codex version with
+no hooks (B), or `notify` only (C)? The session found that `notify` gets its object, with the last answer, as one
+argument of the command line (cmux, GPL, `docs/notifications.md:321-338`; Emdash, Apache-2.0,
+`packages/plugins/src/agents/impl/codex/hooks.ts:26-37`), that it fires only at the end of a turn, and, not verified, that
+other users can read it in the list of processes; that Codex keeps the trust of a hook in `config.toml` as
+`[hooks.state."<path>:<event>:<i>:<j>"]` with a hash (Muxflow, MIT, `apps/host/src/service/agents/codex_config.rs:146-154`),
+so the rule of AGL-012 "if `config.toml` already has `[hooks]` tables, change nothing" would match these records and stop
+each later install or repair once the person trusts a hook; that the trust is kept by position, so an entry put before
+those of the person makes Codex ask the person to trust them again (OpenRig, Apache-2.0,
+`packages/daemon/src/adapters/codex-runtime-adapter.ts:780-785`, which adds its entries after those of the user); that
+Codex cuts `Interrupt` and `SessionEnd` to 3 seconds and warns at each start when an entry asks for more (Muxflow,
+`docs/agent-hooks.md:250-253`; the warning for which Herdr, Apache-2.0, removed its Codex hooks); and that Codex warns
+when `hooks.json` and `[hooks]` in `config.toml` are mixed, and Emdash moves the entries of the person from `hooks.json`
+into `config.toml` and deletes `hooks.json` (`packages/plugins/src/agents/impl/codex/hooks.ts:117-135`), which AGL-012
+did not cover. Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to
+decide in the chat, and that pick is not this ruling. The options were A (as the row; the recommendation of the row), B,
+C and D (A, with fixes: stop only on tables of hook events under `[hooks]`, not on the trust records under
+`[hooks.state]`; add the entries after those of the person and never move one; at most 3 seconds for `Interrupt` and
+`SessionEnd`; and when a different tool moved the entries into `config.toml`, find its own by the path of their command,
+say so, and change nothing; the recommendation of the session). His answer: "D". This decides OD-AGL23. For Codex, the
+installer writes the lifecycle hooks in `hooks.json` of the folder of Codex and no `notify` entry. It stops, and says so,
+only when `config.toml` has tables of hook events under `[hooks]` or turns the hooks off; the trust records of Codex under
+`[hooks.state]` do not stop it, and it never writes one. It adds its entries after the entries of the person and never
+moves an entry. The time limit of its entries for `Interrupt` and `SessionEnd` is at most 3 seconds. When a different tool
+moved the entries into `config.toml`, the installer finds its own entries by the full path of their command, says where
+they are, and changes nothing. No code of another tool is copied. The other requirements of the agent layer stay not
+approved, except as the rulings on it say.
