@@ -4305,3 +4305,23 @@ installed build from public commit to retained
 image, the authenticated registry round trip and the Projects client
 journey remain under
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+
+### Private registry TLS for source-build images
+
+The Hub can load a PEM bundle for the configured artifact registry
+through `ANIMA_ARTIFACT_REGISTRY_CA_FILE`. That bundle becomes the trust
+store for the registry client. The client still verifies the origin
+hostname and sends the publication credential only to the configured
+origin. The Docker host needs its own trust and pull credentials.
+
+A regression used an internal CA, a signed loopback server certificate,
+and the Hub's configured publication credential. Without the bundle
+the TLS connection failed before writing any object. With it the Hub
+wrote and read back the expected blob and manifest. The same test
+failed before the implementation and passed after it. A separate
+loopback Distribution preflight rejected anonymous and incorrect
+credentials, rejected the private certificate without the CA, and
+accepted the fixture credentials with the CA. It exercised TLS and
+authentication only. Publishing the retained image through the Hub and
+pulling it from the installed Docker owner remain part of
+[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).

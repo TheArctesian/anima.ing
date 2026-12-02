@@ -1159,6 +1159,12 @@ A retained archive that cannot be verified as a runnable image returns 422. The 
 
 On a Unix hub with private artifact storage, set `ANIMA_ARTIFACT_REGISTRY_ORIGIN` to the HTTPS origin of an OCI Distribution registry and `ANIMA_ARTIFACT_REGISTRY_REPOSITORY` to one private repository. When the registry requires a write credential, `ANIMA_ARTIFACT_REGISTRY_AUTHORIZATION_FILE` names a private file containing a single `Basic …` or `Bearer …` authorization value. The hub loads it at startup. Use a credential scoped to read and write that repository. The registry must accept digest-addressed writes, serve uploads from the same origin and repository, and accept the configured authorization directly.
 
+When the registry uses an internal certificate authority, set
+`ANIMA_ARTIFACT_REGISTRY_CA_FILE` to an absolute path to its PEM trust bundle.
+The Hub uses that bundle for this registry connection and still checks the
+registry hostname. Configure the Docker host to trust the same CA when it pulls
+the published image by digest.
+
 `POST /builds/v1/source-artifacts/{job}/{attempt}/publish` requires a signed-in operator on a permitted network. Send JSON with the exact `receipt` UUID and `imageDigest` returned by image inspection. The hub checks the completed attempt, verifies the archive on its retained handle, rechecks operator authority, and audits the request before sending bytes. A mismatch returns 409. An unsupported publication graph returns 422. A disabled or busy writer returns 503. A registry failure returns 502. A subsequent request with the same confirmation can verify objects left by a previous request.
 
 The hub copies only the selected manifest or index and its dependencies, with their original bytes and digests. It writes dependencies first and reads the manifest bytes back by digest before confirming success. The writer accepts indexed BuildKit attachments. It refuses a selected graph with an OCI `subject` reference, which can require maintaining a referrers tag. HTTP 200 returns the job, attempt, receipt, image digest and repository reference by digest. The result is private and non-cacheable. The hub audits verified publication separately from the request.
