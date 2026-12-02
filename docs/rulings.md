@@ -2066,3 +2066,32 @@ moves an entry. The time limit of its entries for `Interrupt` and `SessionEnd` i
 moved the entries into `config.toml`, the installer finds its own entries by the full path of their command, says where
 they are, and changes nothing. No code of another tool is copied. The other requirements of the agent layer stay not
 approved, except as the rulings on it say.
+
+## R-NEW-updatesafety — The update banner names what the restart stops, and the shell has a recovery page of its own
+
+Operator, 2026-12-02, 13:26 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 1). He was asked OD-63 of the [design specification](spec/design-spec.md): before the app restarts for an update,
+does the banner say what the restart stops (UPD-013), and does the desktop shell show a recovery page of its own when the
+window cannot finish its start (UPD-014)? The session found that today the banner says only that the version is installed
+(`apps/client/src/lib/updates/UpdateBanner.svelte:21-28`); that at the exit the desktop shell also cancels a build step
+that runs (BLD-026), stops the device link of this computer and a daemon install in progress, and, on Apple silicon,
+closes a remote desktop that the Mac hosts (`apps/desktop/src-tauri/src/desktop.rs:170-187`), which UPD-013 did not list;
+that the list of live sessions of the client holds each live session of the hub, for each operator
+(`apps/client/src/lib/sessions/live/api.ts:6-21`), while a restart with a hub on a different computer ends only the
+sessions of this window; that agent threads continue, because the daemon is a different program; that the client is built
+into the program (`apps/desktop/src-tauri/tauri.conf.json:8`), so the example of UPD-014, "the client files do not load",
+is not the expected cause; that the check for an update runs in the script of the client
+(`apps/client/src/lib/desktop/updater.ts:61-63`), so a client that cannot start cannot update itself; and that UPD-014
+did not say when the page shows, while Emdash (Apache-2.0) counts the starts that did not finish and runs a timer on each
+start (`apps/emdash-desktop/src/main/bootstrap/index.ts:36-55`). Earlier, before this check, he had picked "A" on the
+decision board of the session; he then chose to decide in the chat, and that pick is not this ruling. The options were A
+(both as written; the recommendation of the row), B (UPD-013 only), C (neither) and D (both, with fixes: the list of the
+banner from the exit rule of the shell, with the sessions of this window or all of them when this computer runs the hub,
+a build step, the device link and the remote desktop that the Mac hosts; the page when a start does not finish in a set
+time or after a set number of failed starts; "Check for updates" on the page done by the shell; and no example of client
+files; the recommendation of the session). His answer: "D". This decides OD-63 and approves UPD-013 and UPD-014 as
+changed. Before a restart for an update, the banner names what the restart stops, from the same rule as the exit of the
+shell, and says that agent threads continue. When a start does not finish in a set time, or after a set number of starts
+in a row that did not finish, the shell shows a local page of its own with the version, the cause, "Check for updates",
+"Restart", "Open logs" and "Quit"; the shell itself does the check for an update there. The task sets the time, the
+number and what a finished start is. No code of another tool is copied.
