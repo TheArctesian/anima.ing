@@ -18,9 +18,9 @@ function draw(name: IconName): SVGSVGElement {
   return svg;
 }
 
-/** The fill each drawn shape gets from its own attribute or the nearest group that names one, else from the svg's CSS. */
+/** The fill each drawn shape of the mark (not its tile) gets from its own attribute or the nearest group that names one, else from the svg's CSS. */
 function shapeFills(svg: Element): (string | null)[] {
-  const shapes = [...svg.querySelectorAll('path, circle, rect, ellipse, polygon')].filter((shape) => shape.closest('defs, clipPath, mask') === null);
+  const shapes = [...svg.querySelectorAll('path, circle, rect:not(.tile), ellipse, polygon')].filter((shape) => shape.closest('defs, clipPath, mask') === null);
   return shapes.map((shape) => shape.closest('[fill]')?.getAttribute('fill') ?? null);
 }
 
@@ -67,6 +67,22 @@ describe('Icon', () => {
   it('UI-014: draws a mark that is only black in the text colour, so it shows in both appearances', () => {
     const svg = draw('simple-icons:openai');
     expect(shapeFills(svg).every((fill) => fill === null)).toBe(true);
+  });
+
+  it('UI-014: puts a dark mark on a light tile that shows only in the dark appearance', () => {
+    const tile = draw('simple-icons:debian').querySelector('rect.tile');
+    expect(tile?.classList.contains('tile-light')).toBe(true);
+    expect((tile?.parentElement as SVGGElement | null)?.style.getPropertyValue('--tile-shown')).toBe('var(--appearance-dark)');
+  });
+
+  it('UI-014: puts a light mark on a dark tile that shows only in the light appearance', () => {
+    const tile = draw('simple-icons:grafana').querySelector('rect.tile');
+    expect(tile?.classList.contains('tile-dark')).toBe(true);
+    expect((tile?.parentElement as SVGGElement | null)?.style.getPropertyValue('--tile-shown')).toBe('var(--appearance-light)');
+  });
+
+  it('UI-014: gives no tile to an interface icon or to a mark in the text colour', () => {
+    for (const name of ['carbon:chip', 'simple-icons:openai'] as const) expect(draw(name).querySelector('rect.tile'), name).toBeNull();
   });
 
   it('gives each copy of a gradient mark its own gradient ids, and each copy points at its own', () => {

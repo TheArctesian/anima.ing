@@ -17,6 +17,8 @@ import { brandMark, LOBE_MARKS, withoutCurrentColour, type BrandSource } from '.
 import { iconifyIcon, type IconSet } from '../src/icons/iconify.ts';
 import { squared, type IconShape } from '../src/icons/shape.ts';
 import { parseSvg } from '../src/icons/svg.ts';
+import { tileOf, type Backdrop, type Tile } from '../src/icons/tile.ts';
+import { loadTokens } from '../src/load.ts';
 
 const SOURCES = [
   { package: '@iconify-json/carbon@1.2.29', licence: 'Apache-2.0, IBM' },
@@ -64,8 +66,21 @@ const sources = {
   brandColours: new Map(json<{ slug: string; hex: string }[]>(brandColoursPath).map(({ slug, hex }) => [slug, hex])),
 };
 
-const counts: Record<BrandSource | 'mono', number> = { lobe: 0, logos: 0, 'simple-icons': 0, mono: 0 };
-function shape(id: string): IconShape {
+/** The surfaces and the tile colours of each palette, in each appearance, from the semantic roles (UI-023). */
+async function backdrop(): Promise<Backdrop> {
+  const roles = (await loadTokens(join(repository, 'design', 'tokens'))).filter((token) => token.palette !== undefined);
+  const colours = (pattern: RegExp, appearance: 'dark' | 'light') =>
+    roles.filter((token) => pattern.test(token.name)).map((token) => String(appearance === 'light' && token.light !== undefined ? token.light.value : token.value));
+  const surfaces = /^surface-(sunken|base|raised|overlay)$/;
+  return {
+    surfaces: { dark: colours(surfaces, 'dark'), light: colours(surfaces, 'light') },
+    tiles: { dark: colours(/^mark-tile-dark$/, 'dark'), light: colours(/^mark-tile-light$/, 'dark') },
+  };
+}
+const surroundings = await backdrop();
+
+const counts: Record<BrandSource | 'mono' | 'tiled', number> = { lobe: 0, logos: 0, 'simple-icons': 0, mono: 0, tiled: 0 };
+function shape(id: string): IconShape & { tile?: Tile } {
   const [prefix, name = ''] = id.split(':');
   if (prefix === 'carbon') {
     const icon = iconifyIcon(carbon, name);
@@ -75,7 +90,10 @@ function shape(id: string): IconShape {
   const mark = brandMark(name, sources);
   counts[mark.source] += 1;
   if (mark.mono) counts.mono += 1;
-  return mark.shape;
+  const tile = mark.main === undefined || mark.mono ? undefined : tileOf(id, mark.shape.parts, mark.main, surroundings);
+  if (tile === undefined) return mark.shape;
+  counts.tiled += 1;
+  return { ...mark.shape, tile };
 }
 
 const ids = namedIcons();

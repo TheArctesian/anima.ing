@@ -6873,9 +6873,10 @@ State: Open.
 Phase J of the [site-language plan](plans/ui-site-language-plan.md) (UI-014, UI-016). The client draws each brand
 mark in the colours of the brand, from the table `apps/client/src/lib/icons/shapes.ts` that `design/bin/icons.ts`
 writes. A mark that is only black or only white is drawn in the text colour. The tests prove the table and the
-SVG that the client writes. They do not prove how the marks look on the screen in the two appearances. Some brand
-colours have a contrast below 3:1 on a surface of one appearance (for example Debian and MySQL in the dark
-appearance, Grafana and MongoDB in the light appearance). This check records the marks that are hard to see.
+SVG that the client writes. A colour mark under 3:1 on a surface of an appearance sits on a light or dark tile in
+that appearance (UI-014); the tests prove which marks get a tile and where. They do not prove how the marks and the
+tiles look on the screen in the two appearances and the two palettes. This check records the marks that are hard to
+see.
 
 1. Open the desktop application in the dark appearance. Open Devices. Expected: the mark of each operating
    system has the colours of its brand (for example Ubuntu orange, Windows blue, Tux black, white and yellow).
@@ -6886,6 +6887,11 @@ appearance, Grafana and MongoDB in the light appearance). This check records the
 3. Open Code. Expected: the Claude mark is orange and the OpenAI mark has the text colour.
 4. Open `/specimen`. Expected: the section "Icons · Carbon and brand marks" shows the Carbon icons in the text
    colour and the brand marks in their colours.
-5. Do steps 1 to 4 again in the light appearance. Expected: the same marks, in the same colours.
-6. Write each mark that you cannot see well on its row in this entry. The operator decides whether such a mark
-   gets a different source or stays as it is.
+5. In the dark appearance, look at the marks of Debian, MySQL and Qwen. Expected: each sits on a light rounded tile,
+   a little smaller than a mark without a tile. Tux sits on a light tile, so its black body shows.
+6. Do steps 1 to 4 again in the light appearance. Expected: the same marks, in the same colours. The marks of
+   Grafana, MongoDB and Pop!_OS sit on a dark rounded tile; Debian, MySQL and Qwen have no tile.
+7. In Settings, choose the palette Nord and do steps 1 to 6 again. Expected: each mark can be seen on its surface,
+   with or without its tile.
+8. Write each mark that you cannot see well, or whose tile looks wrong, on its row in this entry. The operator
+   decides whether such a mark gets a different source or stays as it is.

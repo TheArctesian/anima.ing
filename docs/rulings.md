@@ -1744,3 +1744,8 @@ publishers only and every brand mark, the operator chose "Every brand mark". So 
 publisher of a model, an operating system in Devices, the makers of the programs in Code) is drawn in its own colours.
 This replaces "no brand colour" in R-395 and R-396; the marks that those rulings name stay. Lobe Icons (`@lobehub/icons`,
 MIT) has colour marks only for the brands of AI; for each other brand, Phase J of the plan gives the source.
+Told that many marks are under 3:1 on the surface in one appearance (Qwen's dark purple on the dark surface, Google's
+green on the light surface), and asked "Should marks under 3:1 contrast get a light backing tile?", the operator answered
+"Yes, add a tile" (same session, 2026-12-01). So a colour mark that is under 3:1 on a surface of an appearance sits on a
+tile in that appearance. A light tile cannot help a light mark on a light surface, so such a mark gets a dark tile; UI-014
+gives the rule.

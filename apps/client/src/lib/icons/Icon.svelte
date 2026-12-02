@@ -1,5 +1,5 @@
 <script lang="ts">
-  import IconParts from './IconParts.svelte';
+  import MarkParts from './MarkParts.svelte';
   import { iconShape, type IconName } from './icons';
 
   interface Props {
@@ -13,7 +13,7 @@
 
 <!-- A Carbon icon or a mark in the text colour inherits `fill`; a colour mark names its own fill on each part (UI-014). -->
 <svg aria-hidden="true" class="icon icon-{size}" viewBox="0 0 {shape.width} {shape.height}" focusable="false">
-  <IconParts parts={shape.parts} />
+  <MarkParts {shape} />
 </svg>
 
 <style>

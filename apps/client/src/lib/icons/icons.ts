@@ -10,14 +10,30 @@ export type IconName = keyof typeof ICON_SHAPES;
 /** One SVG element of an icon: its tag, its attributes and, for a group or a gradient, its children. */
 export type IconPart = readonly [tag: string, attributes: Readonly<Record<string, string>>, children?: readonly IconPart[]];
 
+/**
+ * The tile behind a colour mark that is under 3:1 on a surface: the appearances where it shows and its colour, the light
+ * or the dark tile (UI-014). `design/bin/icons.ts` measures each mark against the surfaces of each palette.
+ */
+export interface MarkTile {
+  readonly appearances: readonly ('dark' | 'light')[];
+  readonly shade: 'dark' | 'light';
+}
+
 export interface IconShape {
   readonly width: number;
   readonly height: number;
   readonly parts: readonly IconPart[];
+  readonly tile?: MarkTile;
 }
 
 export function iconShape(name: IconName): IconShape {
   return ICON_SHAPES[name];
+}
+
+/** The CSS value that is 1 where the tile shows and 0 where it does not: a flag of the appearance, or 1 in both. */
+export function tileShown(tile: MarkTile): string {
+  const [only] = tile.appearances;
+  return tile.appearances.length === 1 && only !== undefined ? `var(--appearance-${only})` : '1';
 }
 
 function scopedValue(name: string, value: string, scope: string): string {
