@@ -23,6 +23,7 @@ describe("R-252 which branches the next train holds", () => {
     { branch: "main", sha: "m0" },
     { branch: "train/d0-x", sha: "t0" },
     { branch: "platform/windows-desktop", sha: "w0" },
+    { branch: "staging", sha: "s0" },
   ];
 
   test("each branch whose tip passed its own gates, the oldest pass first; excluding dev, main, train refs and the Windows platform branch", () => {
@@ -32,6 +33,7 @@ describe("R-252 which branches the next train holds", () => {
       gatesRun("dev", "d0", "success"),
       gatesRun("train/d0-x", "t0", "success"),
       gatesRun("platform/windows-desktop", "w0", "success"),
+      gatesRun("staging", "s0", "success"),
     ];
     expect(queue(tips, runs, new Map(), notInDev).map((tip) => tip.branch)).toEqual(["ui/b", "hub/a"]);
   });
@@ -102,7 +104,9 @@ describe("R-252 what happens to a train", () => {
 
   test("a failure splits it, and a cancelled run is no verdict", () => {
     expect(verdict("t1", [gatesRun("train/x", "t1", "failure")])).toBe("split");
-    expect(verdict("t1", [gatesRun("train/x", "t1", "cancelled")])).toBe("build-again");
+    for (const conclusion of ["cancelled", "timed_out"]) {
+      expect(verdict("t1", [gatesRun("train/x", "t1", conclusion)])).toBe("build-again");
+    }
     expect(firstHalf(["a", "b", "c", "d", "e"])).toEqual(["a", "b", "c"]);
     expect(firstHalf(["a", "b"])).toEqual(["a"]);
   });

@@ -41,6 +41,14 @@ export function jobsFor(paths: string[], owner: TestOwner = () => undefined): Jo
   return { ...jobs, rustCrates: [...new Set(owners as string[])].sort() };
 }
 
+/** The initial train policy only knows paths that native Mac tools do not read. */
+export function trainMacos(paths: string[] | undefined): "optional" | "required" {
+  const independent = paths !== undefined && paths.every((path) =>
+    isDocument(path) || (path.startsWith("apps/client/src/") && path.endsWith(".test.ts")),
+  );
+  return independent ? "optional" : "required";
+}
+
 /** `proved` maps each tree whose gates passed as it is to the number of that run. */
 export interface DevPush {
   tree: string;

@@ -8,8 +8,10 @@ function git(root: string, args: string[]): { ok: boolean; out: string } {
   return { ok: done.exitCode === 0, out: done.stdout.toString().trim() };
 }
 
-export function changed(root: string, from: string, to: string): string[] {
-  return git(root, ["diff", "--name-only", from, to]).out.split("\n").filter((path) => path !== "");
+export function changed(root: string, from: string, to: string): string[] | undefined {
+  // Treat a rename as a deletion and addition, and keep paths with whitespace intact.
+  const diff = Bun.spawnSync(["git", "diff", "--no-renames", "--name-only", "-z", from, to, "--"], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  return diff.exitCode === 0 ? diff.stdout.toString().split("\0").filter((path) => path !== "") : undefined;
 }
 
 export interface Rules {
@@ -34,9 +36,10 @@ export function carry(root: string, { into, tested, held }: Passed, rules: Rules
   // A branch that a person merged into `dev` while the gates ran is there already.
   const waiting = held.filter((tip) => !git(root, ["merge-base", "--is-ancestor", tip.sha, "HEAD"]).ok);
   const made = stack(root, waiting, rules.finish);
+  const paths = changed(root, tested, "HEAD");
   const refused = [
     ...made.leftOut.map((each) => `${each.branch}: ${each.reason}`),
-    ...changed(root, tested, "HEAD").filter((path) => !rules.isDocument(path)),
+    ...(paths === undefined ? ["cannot read the tested tree diff"] : paths.filter((path) => !rules.isDocument(path))),
   ];
   if (refused.length === 0 && git(root, ["push", "--quiet", "origin", `HEAD:refs/heads/${into}`]).ok) return { outcome: "landed", refused };
   undoMerge(root, start);

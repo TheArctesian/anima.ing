@@ -1,0 +1,24 @@
+#!/bin/sh
+# Preview the two-parent promotion without changing a ref, checkout, or index.
+set -eu
+here=$(dirname "$0")
+[ "$#" -eq 2 ] || { echo 'Usage: rehearse-promotion MAIN STAGING' >&2; exit 2; }
+main=$(git rev-parse --verify --end-of-options "$1^{commit}")
+source=$(git rev-parse --verify --end-of-options "$2^{commit}")
+same=$(git rev-parse "$main^{tree}")
+qualified=$(git rev-parse "$source^{tree}")
+if [ "$same" = "$qualified" ] || git merge-base --is-ancestor "$source" "$main"; then
+    echo 'There is no new staging tree to promote.' >&2
+    exit 0
+fi
+if ! merged=$(git merge-tree --write-tree "$main" "$source"); then
+    echo 'The staging candidate conflicts with main.' >&2
+    exit 1
+fi
+if [ "$merged" != "$qualified" ]; then
+    echo 'The promotion tree differs from the qualified staging tree.' >&2
+    exit 1
+fi
+count=$(git rev-list --count --first-parent "$main")
+version=$(sh "$here/commit-version" --count "$((count + 1))")
+printf 'main=%s\nsource=%s\ntree=%s\nversion=%s\n' "$main" "$source" "$merged" "$version"
