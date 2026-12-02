@@ -1735,6 +1735,21 @@ the security review CH15 before the tools.
 
 ### R-540: Qualify Windows on its platform branch
 
+## R-541 — Hub images follow stable versions
+
+The operator asked on 2026-11-30 to update the cloud hub image with each version, make
+the self-hosted release available, and use the promotion to `main` as the upgrade
+cycle. The stable release publishes the Linux x86-64 Docker archive, its SHA-256 and
+the matching source tag for manual self-hosted upgrades (U15, OD-ROL-3). A version
+and its source commit identify both hub images. The stable main workflow dispatches
+the private deployment and checks its result when it has a credential. For a
+manual handoff it gives the operator a `gh` command with the exact commit, version
+and release run. The operator checks the canary before approving either fleet path.
+The private workflow builds the native image and upgrades existing hosted hubs
+in steps under R-189.
+The automatic replacement of a self-hosted server stays deferred under R-139.
+### R-542: Qualify Windows on its platform branch
+
 Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
 “Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
 Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;

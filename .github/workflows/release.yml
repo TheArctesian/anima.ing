@@ -1070,6 +1070,59 @@ jobs:
   # below `<target>/<version>/`. No code of this repository: the `aws` program of the machine. A
   # file that the bucket already holds is kept when it has the same bytes and refused when it
   # has not.
+
+  hub-image:
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.publish.result == 'success' }}
+    needs: [commit, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/hub-image.yml
+    with:
+      release_version: ${{ needs.commit.outputs.version }}
+
+
+  hosted-hub:
+    name: Hosted canary handoff
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hub-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-dispatch
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Dispatch the hosted canary or print its manual command
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
+  hosted-hub-rollout:
+    name: Hosted fleet handoff
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hosted-hub]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Dispatch the hosted fleet or print its manual command
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub rollout "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
   daemon-publish:
     needs: [commit, daemon, sign, publish]
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.daemon.result == 'success' && needs.sign.result == 'success' && needs.publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}

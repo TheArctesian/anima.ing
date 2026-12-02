@@ -6864,3 +6864,21 @@ new keys for each run and opens no port of the hub.
    last `path` line says `direct` or `relayed`.
 7. Give the outputs of steps 4 to 6 to the session that owns L1-12. It writes them in Section 3 of the record
    and gives the go or the no-go of the plan.
+
+
+## HT-224 — Published self-hosted hub image
+
+Status: Open. Plan: [U15](plans/daemon-and-hub-update-plan.md#tasks).
+
+The main release workflow builds the Linux x86-64 Docker image, runs migrations in
+a fresh PostgreSQL database and checks HTTPS health and the bundled web client.
+The operator checks the published path and upgrade from the preceding release.
+
+1. Open the version's `hub-<version>` GitHub Release. Confirm its source tag and the
+   image's `org.opencontainers.image.revision` match the main release commit.
+2. On a test self-hosted hub running the preceding version, follow the backup and
+   [image upgrade](../deploy/README.md#use-a-released-hub-image) steps. The checksum
+   matches. Migrations finish and the hub and web UI start.
+3. Check a device that was enrolled before the upgrade. It stays enrolled and
+   reports after the upgrade. Exercise the rollback with the prior image and the
+   preserved state in the test environment.
