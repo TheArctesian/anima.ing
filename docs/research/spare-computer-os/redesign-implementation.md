@@ -4306,6 +4306,14 @@ image, the authenticated registry round trip and the Projects client
 journey remain under
 [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
 
+The frozen `53b17c298` ISO passed offline installation in a disposable
+x86-64 KVM guest on Linux. Its SHA-256 was
+`a40a0d3cfa304aa386a104f8857dd9650a8535f0a4e3ef3dac74cbddb2f73bc5`.
+The installed boot matched the intended NixOS generation and the
+packaged daemon, Link and execution broker checksums. The guest was
+unenrolled before the source-build fixture. It shut down cleanly and
+the unselected disk checksum matched.
+
 ### Private registry TLS for source-build images
 
 The Hub can load a PEM bundle for the configured artifact registry
