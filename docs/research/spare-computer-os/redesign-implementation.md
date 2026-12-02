@@ -4365,5 +4365,31 @@ builder's verification path now gives root ownership and sets modes
 subvolume. The handoff refuses symbolic links
 and hard links. The Linux regression passed with the broker's empty
 capability set and confirmed access to the archive while the worker
-cache remained private. The packaged source-to-Hosting journey awaits
-a corrected installed candidate.
+cache remained private.
+
+The frozen `e76ef39ba` ISO passed offline installation on x86-64 KVM.
+Its SHA-256 was
+`b524f32febdd66cc0ad08c828408541671c5ed144d0def69b130de0070dab97e`.
+The guest verified the installed generation, shut down cleanly, and
+preserved the unselected disk. The first source-to-Hosting run stopped
+before guest boot because the QEMU monitor's Unix socket path was 115
+bytes. The retry used the same frozen package and a shorter path. It
+verified the installed binaries and enrolled with the disposable Hub.
+The artifact receipt, publication, and Hosting apply remain open.
+
+The shared VM harness now uses a private short socket path when an
+artifact directory is too deep for a Unix socket. The graphical client
+follows the socket link in the artifact directory. A disposable blank
+QEMU guest answered `query-status` and shut down with both 135-byte and
+44-byte artifact socket paths on macOS. The harness removed the socket
+link after exit.
+
+The installed `a2ac46c9d` registry fixture refused the server certificate
+before CA setup and refused an anonymous pull after setup. The authenticated
+pull and HTTP check passed on the first boot, with the unrelated
+container's process and start time preserved. The guest exceeded the
+90-second power-off deadline. The recovered journal records containerd
+stopping with two shims still running and systemd starting to unmount
+`/persist` and the container overlays. The journal ends before unmount
+completion. The pending cold-boot check uses a disposable overlay of the
+stopped guest with the credential delivery disk absent.

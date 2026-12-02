@@ -1,4 +1,5 @@
 """Host storage, acceleration and firmware for disposable x86-64 QEMU guests."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -6,6 +7,7 @@ import platform
 import plistlib
 import shutil
 import subprocess
+import tempfile
 
 
 def accelerator():
@@ -55,6 +57,22 @@ def copy_firmware(output):
         raise ValueError('Install the x86-64 OVMF firmware before running VM checks')
     shutil.copyfile(variables, output / 'vars.fd')
     (output / 'vars.fd').chmod(0o600)
+
+
+@contextmanager
+def qmp_socket(directory):
+    path = directory / 'qmp.sock'
+    # Darwin allows 103 pathname bytes plus the terminator in sockaddr_un.
+    if len(os.fsencode(path)) <= 103:
+        yield path
+        return
+    with tempfile.TemporaryDirectory(prefix='anima-qmp-', dir='/tmp') as scratch:
+        endpoint = Path(scratch) / path.name
+        path.symlink_to(endpoint)
+        try:
+            yield endpoint
+        finally:
+            path.unlink(missing_ok=True)
 
 
 def require_storage(output, gib):
