@@ -4620,3 +4620,24 @@ The runtime overlay used the signed rehearsal disk as backing storage.
 `pop-os` had about 32 GiB free at the end of the run against the
 installer preflight's 64 GiB requirement.
 [Railpack installer preflight](../../../os/tests/vm/installer_checks.py).
+
+### Integration input comparison, 2026-12-02
+
+The conflict-free prospective tree of `9d729c41a` and the advertised
+`origin/dev` head `2d76bd78ef11` matches the frozen `12d15a3d599f`
+source fingerprint
+`bbd93a213a9cc5eaab0dd5ded18c55a474f479cdb4e1c8f2147dd92af2de9801`.
+The comparison covers OS sources, shared Rust crates, Anima Link,
+lockfiles, the Rust toolchain, Cargo configuration, the compiler cache
+wrapper, and the release workflow. The OS checks workflow and Git
+attributes were compared separately and also match.
+[Fingerprint inputs](../../../os/release/receipt.py).
+
+The frozen candidate passed the unsigned provenance preflight, including
+the ISO and private-access tools. Its generated runtime-input manifest
+matches the receipt's SHA-256
+`e13235a87ce9431e8c13d317f8b8e20dc2065a6cf852a8666e56a669dc339342`.
+Generated payloads include the build revision. The installed results
+apply to the frozen artifacts above. Any newly assembled artifacts
+require receipts and release qualification for their own bytes.
+[Qualification verifier](../../../os/release/qualification.py).
