@@ -22,14 +22,16 @@ describe("R-252 which branches the next train holds", () => {
     { branch: "dev", sha: "d0" },
     { branch: "main", sha: "m0" },
     { branch: "train/d0-x", sha: "t0" },
+    { branch: "platform/windows-desktop", sha: "w0" },
   ];
 
-  test("each branch whose tip passed its own gates, the oldest pass first; never dev, main or a train", () => {
+  test("each branch whose tip passed its own gates, the oldest pass first; excluding dev, main, train refs and the Windows platform branch", () => {
     const runs = [
       gatesRun("ui/b", "b1", "success", "2026-11-20T04:10:00Z"),
       gatesRun("hub/a", "a1", "success", "2026-11-20T04:30:00Z"),
       gatesRun("dev", "d0", "success"),
       gatesRun("train/d0-x", "t0", "success"),
+      gatesRun("platform/windows-desktop", "w0", "success"),
     ];
     expect(queue(tips, runs, new Map(), notInDev).map((tip) => tip.branch)).toEqual(["ui/b", "hub/a"]);
   });

@@ -46,14 +46,16 @@ function guardedBodies(script: string, guards: (condition: string) => boolean): 
   return bodies;
 }
 
-test("Windows dev trials are secret-free, read-only and never publish", () => {
-  expect(Object.keys(workflow.on).sort()).toEqual(["workflow_call", "workflow_dispatch"]);
+test("Windows platform trials are secret-free, read-only and never publish", () => {
+  expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call", "workflow_dispatch"]);
+  expect(workflow.on["push"]).toEqual({ branches: ["platform/windows-desktop"] });
   expect(workflow.permissions).toEqual({});
   expect(raw).not.toMatch(/secrets\.|release publish|:\s*write\b/);
   for (const job of Object.values(workflow.jobs)) {
     expect(job.environment).toBeUndefined();
     expect(job.permissions).toEqual({ contents: "read" });
     for (const step of job.steps) {
+      if (step.uses?.startsWith("actions/checkout@")) expect(step.with?.["ref"]).toBe("${{ inputs.ref }}");
       expect(step.run ?? "").not.toContain("${{");
       if (step.uses !== undefined) expect(step.uses).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
     }
@@ -72,7 +74,11 @@ test("a downloadable trial must pass native gates and installation checks with u
   expect(workflow.jobs["windows-gates"]?.steps.some((step) => step.run?.includes("bun run gates"))).toBe(true);
   // The trial appears only when the installer was installed and checked and the gates passed.
   const trial = workflow.jobs["windows-trial"];
-  expect(trial?.needs?.sort()).toEqual(["windows", "windows-gates"]);
+  expect(trial?.needs?.sort()).toEqual(["windows", "windows-gates", "windows-lint"]);
+  const lint = workflow.jobs["windows-lint"]?.steps.map((step) => step.run ?? "") ?? [];
+  const target = lint.findIndex((run) => run.includes("rustup target add x86_64-pc-windows-gnu") && run.includes("mingw-w64"));
+  expect(target).toBeGreaterThanOrEqual(0);
+  expect(lint.findIndex((run) => run.includes("bun quality/bin/gates.ts --windows-lint"))).toBeGreaterThan(target);
   for (const name of ["windows-trial", "windows-trial-cli"]) {
     const artifact = trial?.steps.find((step) => step.with?.["name"] === name);
     expect(artifact?.if).toBeUndefined();
@@ -168,31 +174,6 @@ test("only the gates job leaves folders out of Defender's scanning, never the jo
 });
 
 interface Gates { jobs: Record<string, { env?: Record<string, string>; if?: string; with?: Record<string, string>; steps?: Step[] }> }
-const gates = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/gates.yml"), "utf8")) as Gates;
-
-test("merge trains build Windows from the same dev base and provide its trial artifacts", () => {
-  expect(gates.jobs["windows"]?.if).toBe("${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') && needs.base.outputs.documents_only != 'true' }}");
-  expect(gates.jobs["windows"]?.with?.["dev_sha"]).toBe("${{ needs.base.outputs.dev_sha }}");
-  const steps = workflow.jobs["windows"]?.steps ?? [];
-  expect(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["ref"]).toBe("${{ inputs.ref }}");
-});
-
-test.skipIf(process.platform === "win32")("the gates reject a failed Windows or Mac job and never excuse a skipped Linux gate", () => {
-  const script = gates.jobs["passed"]?.steps?.[0]?.run;
-  expect(script).toBeDefined();
-  for (const [windows, linux, success] of [["success", "success", true], ["skipped", "success", true], ["failure", "success", false], ["cancelled", "success", false], ["success", "skipped", false]] as const) {
-    const results = { windows: { result: windows }, macos: { result: windows }, "rust-test": { result: linux } };
-    const ran = Bun.spawnSync(["sh", "-c", script ?? "exit 9"], { env: { ...process.env, RESULTS: JSON.stringify(results) }, stdout: "pipe", stderr: "pipe" });
-    expect(ran.exitCode === 0).toBe(success);
-  }
-  // A Rust job skipped because the job base said that the changes do not need it passes; any other skip fails.
-  const run = (rust: string, results: object) =>
-    Bun.spawnSync(["sh", "-c", script ?? "exit 9"], { env: { ...process.env, RUST_NEEDED: rust, RESULTS: JSON.stringify(results) }, stdout: "pipe", stderr: "pipe" }).exitCode;
-  expect(run("false", { "rust-test": { result: "skipped" }, "rust-lint": { result: "skipped" } })).toBe(0);
-  expect(run("true", { "rust-test": { result: "skipped" } })).not.toBe(0);
-  expect(run("false", { bun: { result: "skipped" } })).not.toBe(0);
-});
-
 test("the Windows release uses the remote baseline present in a fresh checkout", () => {
   const release = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/release.yml"), "utf8")) as Gates;
   expect(release.jobs["windows"]?.env?.["BASE_REF"]).toBe("origin/phase-2");
