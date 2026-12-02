@@ -4,6 +4,8 @@
 
 One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:register` writes the row from this file.
 
+2026-12-02 compact lock layout: the reference embeds the revised lock-screen stylesheet. The product's synthetic 320 × 480 capture with IBM Plex showed the compact hero and both lock actions, with the battery badge clear of the heading. See the [compact hero check](../../research/spare-computer-os/redesign-implementation.md#compact-lock-screen-hero-2026-12-02).
+
 - Mockup: [anima-os-console.html](../anima-os-console.html)
 - Owner: [spare-computer-os.md](../../proposals/spare-computer-os.md) Sections 14–16, OS3-R6/R7
 - Screens: [installed console](../../../os/console)

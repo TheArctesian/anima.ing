@@ -216,7 +216,9 @@ html,body{margin:0;background:var(--card);overflow:hidden}
   #anima-console .lock-art { max-width: 340px; justify-self: center; }
 }
 @media (max-height: 700px) and (max-width: 900px) {
-  #anima-console .lock-art { display: none; }
+  #anima-console .overlay.lock-screen { gap: 8px; }
+  #anima-console .lock-art { width: min(260px, 100%); aspect-ratio: 16 / 9; max-height: clamp(48px, 12vh, 84px); }
+  #anima-console .lock-screen .lock-summary { margin-top: 12px; }
   #anima-console .lock-screen form { margin-top: 18px; }
   #anima-console .lock-screen .dialog > .actions { margin-top: 16px; }
 }
