@@ -3652,7 +3652,7 @@ builds should explain that the build ran out of memory.
 
 ## HT-192 — Migrate Podman data to Docker Hosting
 
-**State.** Open. The application store imports prepared binds, requires local authorization before starting the Docker candidate, and records final Docker authority after health and write verification. Installed cutover and rollback qualification remain open.
+**State.** Open for the full inventory and mixed-mount migration journey below. The installed rootless Quadlet fixture passed cutover, a signed upgrade and rollback to a compatible previous generation.
 
 The frozen fresh-install VM includes a rootful named-volume smoke on the
 same guest. It requires a hold before authorization and when the source
@@ -3671,10 +3671,14 @@ with a persistently masked launcher whose state was still `failed`.
 Clearing the failed state after checking the stopped source let
 authorization succeed without rebooting. A separate VM unmasked the
 launcher during an actual Docker pull and confirmed the existing
-deployment and authority receipt stayed intact. Booting a compatible
-previous generation with the confirmed record remains open.
-[Installed Quadlet results](research/spare-computer-os/redesign-implementation.md#installed-rootless-quadlet-cutover-across-reboots)
-and [image-pull results](research/spare-computer-os/redesign-implementation.md#rootless-launcher-change-during-an-installed-image-pull).
+deployment and authority receipt stayed intact. The signed upgrade and
+rollback fixture kept the same Docker container, authority record and
+migrated write. Podman stayed masked and the source volume and backup kept
+the original data. The updater refused simulated version 1 entries and
+held both transitions while the Docker workload was running.
+[Installed Quadlet results](research/spare-computer-os/redesign-implementation.md#installed-rootless-quadlet-cutover-across-reboots),
+[image-pull results](research/spare-computer-os/redesign-implementation.md#rootless-launcher-change-during-an-installed-image-pull)
+and [signed upgrade and rollback results](research/spare-computer-os/redesign-implementation.md#signed-upgrade-and-rollback-with-confirmed-docker-authority).
 
 **Steps.** In disposable AnimaOS guests, exercise a stateful Podman workload under the root and an ordinary local account. Open the startup candidates report in the corresponding account. Match a Quadlet definition and a labeled or conventionally named systemd unit against the actual startup configuration. Verify that an unavailable user manager appears as unavailable. Record external automation, volume and bind ownership, port mapping and permitted image. Quiesce the workload, take an application-consistent recovery backup, and stage an independent copy with the destination ownership. Import the copy with the new application UUID. Replay the import after an interrupted response. Prepare a Compose candidate from the original project and an explicit bind map. Include a named volume, a read-only bind with an interpolated source, a fixed loopback port with an interpolated host port, a restart policy, an environment placeholder and an internal network alias. Confirm the prepared manifest keeps those settings, maps both mounts to the imported copy, and keeps the placeholder unresolved. Try a missing bind mapping and a network with static IPAM and confirm both are refused. Check that Hosting holds the apply before authorization. Disable the source's external starters and engine restart. For a retained source with a systemd unit label, try authorization with the unit disabled and then with a runtime-only mask. Both should be refused. Authorize with an inactive, persistently masked unit. Unmask the launcher during a disposable attempt after the candidate starts pulling, and verify the final check prevents Compose execution. Restore the mask and repeat with a test source container revived independently. The same final check should hold the attempt. With the source stopped again, deploy the managed Docker candidate, read back a new persistent write, and run `confirm-cutover` with the exact final-form hash. Repeat the same confirmation and try a different hash.
 

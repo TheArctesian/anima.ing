@@ -4012,5 +4012,28 @@ receipt stayed byte-identical. The fixture restored the persistent
 mask and rechecked that the source and its independent backup kept
 the original value.
 
-Booting a compatible previous AnimaOS generation with the confirmed
-version 2 record retained remains open under HT-192.
+### Signed upgrade and rollback with confirmed Docker authority
+
+An offline x86-64 overlay retained the confirmed version 2 Quadlet
+cutover from preview `20261201030023`. It staged the signed fixture
+release `20261202012927` from `4ee0e8f4ceb4` over HTTPS, then booted
+that generation and rolled back to the same published preview. The
+archive SHA-256 and installed execution binary matched the earlier
+workspace broker rehearsal. Both booted generations support version 2.
+
+The installed updater held activation and rollback while the migrated
+Docker application was running. Hosting stopped the container through
+its control socket before each reboot. A temporary managed boot entry
+simulated version 1 during activation. A temporary version 1 marker
+simulated an incompatible selected fallback during rollback. Both
+refusals preserved the boot entries, bootloader selection and EFI
+variables, system profile, running boot, updater state and cutover
+record.
+
+Hosting started the same Docker container after each reboot. It
+remained healthy and returned the migrated write. The original
+Podman container stayed absent and its rootless Quadlet stayed
+persistently masked. The original volume and independent backup
+retained the pre-cutover data. The final Compose form, Docker
+authority record, machine identity and hostname stayed byte-identical.
+The VM shut down cleanly and the unselected disk hash matched.
