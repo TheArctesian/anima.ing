@@ -24,6 +24,5 @@ pub(in crate::fleet) enum Error {
 }
 type Result<T> = std::result::Result<T, Error>;
 
-// Reserve five seconds for clock skew inside the node's delivery and lease limits.
-const LINK_OPEN_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
+// Reserve five seconds for clock skew inside the node's session limit.
 const LINK_SESSION_WINDOW: std::time::Duration = std::time::Duration::from_secs(595);

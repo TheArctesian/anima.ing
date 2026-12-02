@@ -1,7 +1,8 @@
 //! Live human sign-in events; neither challenges nor provider credentials are stored.
 mod replies;
+use super::super::WORKSPACE_DELIVERY_WINDOW;
 mod wire;
-use super::{LINK_OPEN_WINDOW, LINK_SESSION_WINDOW};
+use super::LINK_SESSION_WINDOW;
 use crate::{
     api_errors::{ErrorCode, coded, pool, schema_dependency},
     clock::Clock,
@@ -63,7 +64,7 @@ impl Subscription {
                 "claude" => Provider::Claude,
                 _ => return Err(refused()),
             },
-            valid_until: now + LINK_OPEN_WINDOW,
+            valid_until: now + WORKSPACE_DELIVERY_WINDOW,
             expires_at: now + LINK_SESSION_WINDOW,
         };
         let pool = pool(ctx)?.clone();

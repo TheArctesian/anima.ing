@@ -3839,3 +3839,21 @@ The fixture called the production Rust transport directly and seeded
 authorized workspace state. [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 still tracks opening and closing the forward through the installed Code
 UI, workspace moves, mobile behavior and real accounts.
+
+### Clock skew in workspace and Code command delivery
+
+The enrolled lifecycle poll issued offers at the installed brokers'
+15-second limit. A node clock two seconds behind refused the offer. Both
+lifecycle and Code command polls now use the same ten-second sending
+window as preview and provider sign-in. Each poll still caps the offer at
+the queued request's expiry. The installed receivers keep their existing
+limits. The PostgreSQL regression drives both enrolled HTTP poll routes
+and checks their responses with clocks two seconds ahead and behind.
+
+The offline VM on preview `20261201030023` sent synthetic offers from the
+installed daemon account to the two packaged Unix brokers. Both refused
+legacy and expired deadlines before creating receipts. In the shorter
+window, the workspace prepared and started. A Code command reached its
+runner and returned the expected refusal for a nonexistent thread. Replay
+returned the same receipts, the runner stayed ready, and the workspace was
+cleaned up. The VM shut down with the unselected disk intact.
