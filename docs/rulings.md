@@ -1971,3 +1971,34 @@ Claude Code. Codex follows when the record of AL0 shows a wait that the person m
 automatic review answers a Codex `PermissionRequest`, the shared background server of Codex 0.157, the time limit of the
 Codex `Interrupt` hook, and if the hooks of the installer fire inside a thread that Code starts; if they do, the daemon
 shows that session once (PLN-016). The requirements of the layer stay not approved. No code of another tool is copied.
+
+## R-NEW-agentposture — The daemon reads the posture of the agents of its own user, and sends no name that a person wrote
+
+Operator, 2026-12-02, 13:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 11). He was asked OD-AGL21 of [agent-layer.md](proposals/agent-layer.md): does he approve AGL-035 to AGL-038,
+the posture of the agents on a device, with the privacy rule of AGL-037? The session found that the source, Fleet (the
+code of karmine05/agentic-detector, MIT, vendored in fleetdm/fleet@99425786d), gives seven flags for an MCP server
+(`orbit/pkg/table/ai_tools/internal/mcp/risk.go:46-80`), of which AGL-035 had five and not the flags for an MCP server
+that can run shell commands or write files, and also flags the modes of Claude Code that approve by themselves
+(`internal/agents/posture.go:14-42`) and an instruction file that each user can write; that Fleet runs as root and reads
+the home of each user (`orbit/pkg/table/ai_tools/README.md:24-40`), while AIS-024 lets only a daemon that runs as the
+user of the operator read such files, so "each user of the machine" in AGL-035 could not be built; that AGL-036 reported
+"a flag for each file with a line number", which needs the name of the file or its path, which AGL-016 keeps on the
+device; that AGL-037 let the names of MCP servers and of keys leave the device, although they are text that a person
+wrote, as the name of a branch is (AGL-017, OD-AGL3); that "at most one time each hour and when a configuration file
+changes" in AGL-038 was not clear; that AGL-016, AGL-017 and AGL-019 are not approved; and that the version probes of the
+inventory (`crates/daemon-core/src/inventory/probes.rs:64-71`) and the places of the MCP configuration that
+`anima mcp install` knows (`crates/anima-cli/src/mcp/install/agents.rs:70-172`) already exist. Earlier, before this
+check, he had picked "A" on the decision board of the session; he then chose to decide in the chat, and that pick is not
+this ruling. The options were A (approve as written; the recommendation of the row), B (approve without AGL-036), C
+(approve, with AGL-035 for the user of the daemon only and with the two missing flags, AGL-036 as a kind of flag and a
+count with no name of a file and no line, AGL-037 with the name of an MCP server under the rule for the name of a branch,
+no name of a key, and its rules stated in it, AGL-038 with never more than one read in an hour, and the reuse of the
+inventory and of `anima mcp install`; the recommendation of the session) and D (no posture). His answer: "C". This
+decides OD-AGL21 and approves AGL-035 to AGL-038 as changed. The daemon reads the posture only for the user that it runs
+as, and only when it runs as the user of the operator (AIS-024). It sends flags from a closed list and counts, the names
+and the versions of the agent programs and of the AI applications, and the number of MCP servers. It never sends the
+name of a file, a path, a line, the name of a key or its value. The name of an MCP server leaves the device only as
+OD-AGL3 decides for the name of a branch, and not before. The daemon reads the posture at most one time in an hour, on its
+own loop, and the hub cannot ask for a read (MET-020, MET-013). The port of Fleet keeps both MIT notices. The other
+requirements of the agent layer stay not approved.

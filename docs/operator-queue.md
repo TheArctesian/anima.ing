@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (347)
+## 2. Open decisions (346)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -211,7 +211,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AGL18 | Which identifier does a row have at the hub? (SF-122) | A | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL19 | What does an alert give a channel of a different party? (SF-125) | A for ntfy and a webhook; B and C for a channel that the person runs | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL20 | Which gate is before the first code? (SF-130) | A. The rows and the alert go to a hub of a different party too | [proposals/agent-layer.md](proposals/agent-layer.md) |
-| OD-AGL21 | Do you approve AGL-035 to AGL-038 (the posture of the agents on a device), with the privacy rule of AGL-037? From the all-in-one sweep of 2026-11-28. | A. It shows the posture of a machine before a policy is pushed to it, and AGL-037 keeps each value on the device. | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL22 | Which state does a turn of Claude Code that ended with an error of the API (`StopFailure`) give? (version 3) The list of AXT-048 has no state for it | A, and B until the owner of AXT-048 changes the list. The inventory of agent threads already asks for a state "failed" (agent-threads.md Section 3.3, item 1.5).… | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL23 | Which entry does the installer write for Codex? (version 3) | A. A lifecycle hook gets its object on its input. `notify` gets it as one argument that holds the messages of the person and the last answer, which other users… | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-THR68 | Anima Code adds the other agent programs that T3 Code supports (R-416, TH119). How are they added? | Open. Recommendation of the orchestrating side: (a), ACP first, then native drivers for the programs that you use most. Each new program has its own separate se… | [proposals/agent-threads.md](proposals/agent-threads.md) |
