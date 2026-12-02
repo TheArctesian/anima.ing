@@ -1553,3 +1553,15 @@ Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so 
 | ID | Question | Recommendation | State |
 | --- | --- | --- | --- |
 | OD-CMD11 | Do you approve MCP-059 (one role table for each hub method and MCP tool, with a test that fails when a rule is missing)? From the operating systems sweep of 2026-11-29. | Yes. Today a new root field of the API-key rule is permitted by default; a test that fails closes that gap before more tools come. | Open. |
+
+## 18. Durable MCP remote jobs (operator approved, 2026-12-02)
+
+This work serves priority row 4.3. The operator explicitly approved automatic durable remote
+execution, in a separate task branch, integrated with MI7 without changing its claim or work.
+The implementation records the narrow exception to MCP-006 and its contract before code.
+The owner of command execution remains [routed-command-lines.md](../proposals/routed-command-lines.md).
+Interactive attach and tasks TH121 to TH128 are not this task.
+
+| Task | Work | State | Evidence |
+| --- | --- | --- | --- |
+| MRJ1 | Durable non-interactive remote jobs: remote supervision, stable idempotent identity, host/cwd/commit and PID/start identity, bounded recoverable output, atomic final status, unknown without completion, status/output and explicit cancellation. Keep authorization, secret and trust rules. Build hub API, command, then MCP (CMD-030). | Not started | Operator implementation approval, 2026-12-02. Separate branch from `origin/dev`; integrate with `fix/mcp-linux-auth`, without changing MI7. |

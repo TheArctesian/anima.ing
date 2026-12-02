@@ -15,6 +15,8 @@ pub mod body;
 pub mod enrolment;
 #[cfg(target_os = "linux")]
 pub(crate) mod handoffs;
+#[cfg(target_os = "linux")]
+pub(crate) mod link_identity;
 pub mod link_socket;
 mod managed_code;
 #[cfg(unix)]
@@ -88,6 +90,17 @@ pub struct HubClient {
 }
 
 impl HubClient {
+    #[cfg(target_os = "linux")]
+    pub(crate) fn bound_link(&self, identity: link_identity::LinkIdentity) -> Option<Self> {
+        let local = self.local.as_ref()?.bound(identity);
+        Some(Self {
+            http: self.http.clone(),
+            base: self.base.clone(),
+            timeout: self.timeout,
+            local: Some(local),
+        })
+    }
+
     /// A client for the hub at `base` that gives up on a request after `limit`, connection and
     /// answer together (callers pass [`TIMEOUT`]). Pass an [`Origin`](crate::config::origin::Origin)'s
     /// URL; the rule for what a hub origin is belongs to the origin's parser.

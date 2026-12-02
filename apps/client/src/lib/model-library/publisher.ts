@@ -3,7 +3,8 @@ import type { LibraryModel } from './api';
 
 /**
  * The mark of the publisher of a model, as the model lists of LM Studio and Unsloth Studio show it (task L1-20 of
- * compute-plan.md): the brand mark of Simple Icons (UI-014) for a known publisher, else the first letter.
+ * compute-plan.md): the brand mark of a known publisher, selected by its Simple Icons slug and drawn in its own colours
+ * (UI-014), else the first letter.
  */
 export type PublisherMark = { readonly icon: IconName } | { readonly letter: string };
 

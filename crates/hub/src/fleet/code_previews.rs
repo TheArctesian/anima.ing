@@ -1,6 +1,8 @@
 //! Preview hosts terminate their own browser sessions before the ordinary app router.
 mod bootstrap;
 mod forward;
+#[cfg(all(test, unix))]
+mod handoff_tests;
 mod headers;
 mod proxy;
 use super::access::CLIENT_ORIGINS;

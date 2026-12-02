@@ -57,7 +57,16 @@ try{
  await Bun.sleep(300);
  await assert(`!!document.querySelector('.overlay [data-action=screen-off]')?.checkVisibility()`,'Locked console exposes a visible screen-off action without a password');
  await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:480,deviceScaleFactor:1,mobile:false});
- await assert(`(()=>{const r=document.querySelector('.overlay [data-action=screen-off]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth})()`,'Locked screen-off control fits a 320px display without scrolling');
+ await assert(`(()=>{
+  const hero=document.querySelector('.lock-art img');
+  const controls=[hero,document.querySelector('#unlock-form button'),document.querySelector('.overlay [data-action=screen-off]')];
+  const title=document.querySelector('.lock-screen .dialog h2').getBoundingClientRect();
+  const battery=document.querySelector('#battery-status .battery').getBoundingClientRect();
+  return hero?.naturalWidth>0&&controls.every(control=>{
+    const bounds=control?.getBoundingClientRect();
+    return bounds?.height>0&&bounds.top>=0&&bounds.bottom<=innerHeight&&bounds.left>=0&&bounds.right<=innerWidth;
+  })&&(title.bottom<=battery.top||title.top>=battery.bottom||title.right<=battery.left||title.left>=battery.right);
+ })()`,'The hero, title, battery, unlock and screen-off controls fit a 320px display');
  const lockedShot=await cmd('Page.captureScreenshot',{format:'png'});writeFileSync(join(out,'locked-320x480.png'),Buffer.from(lockedShot.data,'base64'));
  await click('.overlay [data-action=screen-off]');
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});

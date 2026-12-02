@@ -51,6 +51,8 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
     );
     assert_eq!(applications, 1);
     let claim = events.first().unwrap();
+    assert_eq!(claim["switch"], "off");
+    assert_eq!(claim["kinds"], json!(["host"]));
     assert_eq!(
         claim["types"],
         json!(["container_action", "application_apply"])
@@ -107,13 +109,12 @@ async fn exchange(fixture: ApplyFixture) -> (Vec<Value>, usize, bool) {
     ));
     let item = requested_apply();
     let (target, mut events) = hub(&home, (device, &origin), item, fixture).await;
-    let mut source = Coordinator::open(&home, device, &origin).unwrap();
-    let mut hosting = Hosting::open(&home, &target).unwrap();
+    let mut hosting = Hosting::open(&home, &target).await.unwrap();
 
     let events = tokio::time::timeout(Duration::from_secs(5), async {
         let mut recorded = Vec::new();
         loop {
-            claiming::poll(&mut source, &target, Some(&mut hosting))
+            claiming::poll(None, &target, Some(&mut hosting))
                 .await
                 .unwrap();
             while let Ok(event) = events.try_recv() {

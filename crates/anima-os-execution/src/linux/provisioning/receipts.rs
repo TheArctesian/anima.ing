@@ -1,7 +1,7 @@
 //! Bounded root-owned intent journal. Unresolved requests are never removed automatically.
 use super::{Error, Receipt, Result};
 use std::{
-    fs::{self, File, OpenOptions},
+    fs::{self, File, OpenOptions, TryLockError},
     io::{Read, Write},
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
@@ -23,8 +23,10 @@ impl Store {
             .mode(0o600)
             .custom_flags(nix::libc::O_NOFOLLOW)
             .open(Path::new(ROOT).join("lifecycle.lock"))?;
-        lock.try_lock()
-            .map_err(|_| Error::Refused("Another workspace lifecycle operation is active."))?;
+        lock.try_lock().map_err(|error| match error {
+            TryLockError::WouldBlock => Error::WorkspaceBusy,
+            TryLockError::Error(error) => Error::Io(error),
+        })?;
         Ok(Self { _lock: lock })
     }
     #[expect(

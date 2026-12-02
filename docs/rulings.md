@@ -1735,6 +1735,14 @@ the security review CH15 before the tools.
 
 ### R-540: Qualify Windows on its platform branch
 
+Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
+“Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
+Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;
+the conductor excludes that branch from automatic merges into `dev`. The Windows
+workflow can be run by hand for a selected revision. An enabled public Windows release
+requires Windows qualification for the exact release commit. Windows publication
+remains a separate operator decision.
+
 ## R-541 — Hub images follow stable versions
 
 The operator asked on 2026-11-30 to update the cloud hub image with each version, make
@@ -1768,3 +1776,31 @@ first scope is the existing Hyprland session over VNC. RDP bridging, headless se
 and pre-login access are separate follow-ups. Verify the installed compositor's
 protocols and Guacamole authentication, input, clipboard, monitors and reconnect
 before claiming support. Include pinned source and dependency license notices.
+## R-543 — Brand marks in their real colours
+
+Operator, 2026-12-01, first-hand in the session "Level 1 model service" (UI-014, Phase J of
+[ui-site-language-plan.md](plans/ui-site-language-plan.md)): shown the Models page with the publisher marks in the text
+colour, the operator wrote "Want to use their real logos not a outline of it". Asked which source should replace the
+single-colour Simple Icons marks, with the options Lobe Icons in full colour and Simple Icons in the brand colour, the
+operator chose "Lobe Icons, full colour (Recommended)". Asked where real colours apply, with the options the model
+publishers only and every brand mark, the operator chose "Every brand mark". So each brand mark (a program in Hosting, a
+publisher of a model, an operating system in Devices, the makers of the programs in Code) is drawn in its own colours.
+This replaces "no brand colour" in R-395 and R-396; the marks that those rulings name stay. Lobe Icons (`@lobehub/icons`,
+MIT) has colour marks only for the brands of AI; for each other brand, Phase J of the plan gives the source.
+Told that many marks are under 3:1 on the surface in one appearance (Qwen's dark purple on the dark surface, Google's
+green on the light surface), and asked "Should marks under 3:1 contrast get a light backing tile?", the operator answered
+"Yes, add a tile" (same session, 2026-12-01). So a colour mark that is under 3:1 on a surface of an appearance sits on a
+tile in that appearance. A light tile cannot help a light mark on a light surface, so such a mark gets a dark tile; UI-014
+gives the rule. Told that, measured on each surface of both palettes, every one of the 94 colour marks got a tile in one
+appearance, the operator wrote "Graphite only, skip dialog backgrounds" (same session, 2026-12-02): the marks are measured
+on the sunken, base and raised surfaces of Graphite only.
+The operator then wrote "we are missing a few linux distros popos anima os (need an icon for that) ipad os, popos,
+omarchy, i have a bazzite instance also running" and "beyond that should support every major linux by download count
+https://distro.watch/rankings these are rankings plus a place to get the icons" (same session, 2026-12-02). So the
+Devices list names each distribution of those rankings by its os-release `ID`, with its mark where a source of UI-014
+has one, and the mark of Anima OS is our own drawing of the approved logo (this answers the open choice of R-395 until
+the operator picks another). The rankings measure searches and reader interest, not downloads. The logo files of
+distro.watch carry no licence, so the marks come from the sources of UI-014; iPadOS needs a new value of the operating
+system in the contract and is not in this change. Asked whether to download the colour logo of Bazzite (Apache-2.0)
+from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
+to `design/brand/upstream/` and drawn as `upstream:bazzite`.
