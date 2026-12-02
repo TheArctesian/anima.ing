@@ -1732,3 +1732,13 @@ CHAT-045 are approved as the Chat mode of the Code page (R-538) with the tasks C
 decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
 8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
 the security review CH15 before the tools.
+
+### R-540: Qualify Windows on its platform branch
+
+Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
+“Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
+Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;
+the conductor excludes that branch from automatic merges into `dev`. The Windows
+workflow can be run by hand for a selected revision. An enabled public Windows release
+requires Windows qualification for the exact release commit. Windows publication
+remains a separate operator decision.

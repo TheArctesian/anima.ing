@@ -296,11 +296,12 @@ the tests of only the packages whose own files changed, and a path that no rule 
 gates. Its first lines say what it chose and what it left to GitHub. Its run is not the gate: push the branch,
 and the run of the workflow `gates` on GitHub is.
 
-The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub for each pushed
-branch but `main`, in four jobs at the same time; the job `passed` passes when each passed. For `dev`, a train
-and a run that a person starts, it also runs the Windows gates (job `windows`) and the tests that only a Mac runs
-(job `macos`, on `macos-15`, about 35 to 47 minutes, beside the longer job `windows`). It holds no
-secret. A push of a branch is tested as merged with the `dev` of that moment; if the two do not merge,
+The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in four
+jobs at the same time. The job `passed` passes when each required job passes. For `dev`, a train and
+a run that a person starts, it also runs the tests that only a Mac runs (job `macos`, on `macos-15`).
+It holds no secret. The Windows workflow runs on `platform/windows-desktop` and can also be run by
+hand. The conductor excludes that branch from `dev` admission. See [Windows builds and releases](docs/procedures/releases.md#windows-builds-and-releases-win2-win3).
+A push of a branch is tested as merged with the `dev` of that moment; if the two do not merge,
 the run fails: merge `origin/dev` into your branch and solve the conflict there. If `dev` moves after
 your run, nothing runs again for your branch: the train tests it with the `dev` that it lands on.
 The push of a branch runs only the jobs that its changes against `dev` need (`bun quality/bin/gates.ts --jobs`,
