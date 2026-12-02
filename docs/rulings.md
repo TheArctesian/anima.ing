@@ -1824,3 +1824,34 @@ THR-209 as changed. A thread uses the subscription unless the person chooses the
 answers, a thread starts without the variable of the environment. For a key in the settings file, Code names the file to
 change. The head of each thread shows the sign-in that the program reports. The value of a key is never logged, sent or
 shown (LOG-007). Owner: TH69, or a new task row (PLN-013).
+
+## R-NEW-movewip — A move of a thread pushes its work as one commit, with the refusals of the push and of the source
+
+Operator, 2026-12-02, 10:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 6). He was asked OD-THR101 of [agent-threads.md](proposals/agent-threads.md): may the move of a thread to a
+different machine push a commit marked "work in progress" to the branch of the thread (THR-210)? The session found that
+no move exists today; that the push of TH45 already refuses a detached HEAD, no remote, a branch behind its remote, the
+default branch without its own yes, a branch that the runner did not make and no commits
+(`crates/daemon/src/threads/git/push.rs:21-34, 92-99`), and that THR-210 did
+not reuse these refusals; that the source, Agent Orchestrator (Apache-2.0), also refuses a revert in progress, a
+submodule commit that is not on its remote and an agent that still runs
+(`backend/internal/service/session/move.go@e04c206:278`), shows what it will push before the move, and tells the agent
+on the target that the move made the commit (`move.go:959`); that on a branch with an open pull request the push starts
+its checks and tells its reviewers, and the commit stays, because Anima.ing never pushes by force; that THR-210 did not
+say that a thread started at the desk moves only at its own machine (R-458); and that the input of a start has no branch
+(`contracts/agent-threads.graphql:36-44`) and the hub has only the commands prompt, answer and stop
+(`contracts/work-route.md:723`), so a move needs a change of the contracts (CON-001). Superset (MIT) pushes the snapshot
+to a branch of its own instead. Earlier, before this check, he had picked "A" on the decision board of the session
+(2026-12-01, 19:37 PST); he then chose to decide in the chat, and that pick is not this ruling. The options were A
+(THR-210 as written; the recommendation of the row), B (the move asks the person to commit and push first), C (A, with
+the refusals of the push and of the source, the list of files before the push, a note to the thread on the target, no new
+prompt for the thread of the source, a move of a thread started at the desk only at its own machine, and the change of
+the contracts named for its ruling; the recommendation of the session) and D (C, with the snapshot on a branch of its
+own). His answer: "c". This decides OD-THR101 and approves THR-210 as changed. The move commits the work that is not
+committed as one commit, marked "work in progress", on the branch of the thread, and pushes it, never by force. It
+refuses in each case where a push of TH45 refuses, and also when the program still runs, when a Git operation (a merge,
+a rebase, a pick or a revert) is in progress, when a submodule has changes or a commit that is not on its remote, when
+files of LFS changed, or when a file is larger than the forge takes. Code shows the files before the push, the thread on
+the target is told about the commit, and the thread of the source takes no new prompt on that branch. A thread started
+at the desk moves only by the person at its own machine. A ruling on the change of the contracts (CON-001) comes before
+the task. The port of Agent Orchestrator keeps its notice. Owner: a new task row after that ruling (stage 7, with TH153).
