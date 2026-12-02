@@ -3481,7 +3481,11 @@ A disposable VM on preview `20261201030023` enrolled through the
 private socket, but the packaged daemon advertised no Hosting capability.
 The Hub kept the restart queued at attempt zero. The pairing fix uses
 the authenticated hub's public-key fingerprint for installed private
-links. Repeat this check with the frozen fix and verify that a missing
+links. The first rebuilt guest enrolled but also kept the restart queued
+after the fingerprint returned. Its daemon journal identified the
+HTTPS-only source-work startup gate. Hosting now runs its claim and
+recovery loop for a private-link enrollment. Repeat this check with the
+frozen claim fix and verify that a missing
 fingerprint holds admission, restoring the same identity recovers the
 attempt, and a different hub cannot dispatch work under the saved pair.
 [Private-link Hosting results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).

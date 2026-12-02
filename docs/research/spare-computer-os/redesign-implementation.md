@@ -4187,6 +4187,22 @@ passed for authorization and Hosting coordination. Go exercised the
 fingerprint across two relays and read it from a running device link.
 Strict Linux Clippy and the scoped source gates passed.
 
-The installed private-link restart, protected-container
-refusal, and receipt replay still require a frozen candidate rehearsal
+The installed generation from `7ae201acb` verified its closure and
+binary checksums and enrolled through the packaged Link into a disposable
+Hub. With the fingerprint socket held aside, the restart stayed queued
+at attempt zero. Restoring the socket still left it queued. The installed
+daemon journal showed that startup had stopped at the HTTPS-only source
+journal, before it reached Hosting.
+
+Commit `cc4e4c297` lets private-link Hosting claim and recover its work
+with the fingerprint-bound Hosting journal. The shared claim advertises
+host work in that mode. Source-job registration still requires an HTTPS
+enrollment identity. The Linux daemon suite passed 645 tests as an
+unprivileged user, with 19 ignored. Five Hosting socket tests ran
+separately in a disposable root container and passed, including Compose
+file delivery with a Hosting-only claim. Strict Linux Clippy and six
+changed-path gates passed.
+
+The installed private-link restart, protected-container refusal and
+receipt replay still require the rebuilt generation rehearsal
 under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
