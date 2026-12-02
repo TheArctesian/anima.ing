@@ -17,6 +17,9 @@ use sqlx::PgConnection;
 
 use crate::ids::DeviceId;
 
+// Leave five seconds for clock skew inside the installed brokers' delivery cap.
+const WORKSPACE_DELIVERY_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// The caller holds the device row lock.
 pub(in crate::fleet) async fn record_announced(
     tx: &mut PgConnection,

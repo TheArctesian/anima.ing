@@ -9,7 +9,7 @@ use tokio::{net::UnixStream, time};
 
 use crate::hub::work::ReleasedSecret;
 
-use super::{CONNECT, Client, Error, PREPARATION, frame, read, send};
+use super::{CONNECT, Client, Error, PREPARATION, frame, pairing, read, send};
 
 pub(crate) struct ApplyFiles {
     pub compose: ReleasedSecret,
@@ -22,7 +22,10 @@ impl ApplyFiles {
     }
 }
 
-pub(crate) struct StagedApply(UnixStream);
+pub(crate) struct StagedApply {
+    stream: UnixStream,
+    hub: pairing::Hub,
+}
 
 impl Client {
     pub(crate) async fn supports_apply(&self) -> bool {
@@ -59,7 +62,10 @@ impl Client {
         .map_err(|_| "step_failed")?
         .map_err(|_| "step_failed")?;
         match reply {
-            Reply::Ready => Ok(StagedApply(stream)),
+            Reply::Ready => Ok(StagedApply {
+                stream,
+                hub: self.hub.clone(),
+            }),
             other => Err(reason(other)),
         }
     }
@@ -67,16 +73,16 @@ impl Client {
 
 impl StagedApply {
     pub(crate) async fn start(mut self, ack: Reported) -> Result<UnixStream, Error> {
-        if ack.stop.is_some() || ack.lease.until <= Utc::now() {
+        if ack.stop.is_some() || !self.hub.current().await || ack.lease.until <= Utc::now() {
             return Err(Error::NotAuthorized);
         }
         time::timeout(
             CONNECT,
-            send(&mut self.0, &Decision::Start, MAX_REPLY_BYTES),
+            send(&mut self.stream, &Decision::Start, MAX_REPLY_BYTES),
         )
         .await
         .map_err(|_| Error::Connection)??;
-        Ok(self.0)
+        Ok(self.stream)
     }
 }
 

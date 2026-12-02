@@ -95,10 +95,16 @@ jobs:
             --env CARGO_TARGET_DIR=/target --env CARGO_PROFILE_TEST_DEBUG=0 \
             --workdir /src "rust:${toolchain:?}-bookworm" \
             bash -ceu '
+              cargo test --locked -j 2 -p anima-os-session --test migration \
+                -- --ignored --test-threads=1
               cargo test --locked -j 2 -p anima-os-maintenance --lib source_pipeline::tests:: \
                 -- --ignored --test-threads=1
-              cargo test --locked -j 2 -p anima-daemon --lib runtime::source_work::hosting::tests:: \
-                -- --ignored --test-threads=1
+              cargo test --locked -j 2 -p anima-os-execution --bin anima-os-execution linux::builds::artifact::tests:: \
+                -- --include-ignored --test-threads=1
+              cargo test --locked -j 2 -p anima-daemon --lib source_work:: \
+                -- --include-ignored --test-threads=1
+              cargo test --locked -j 2 -p anima-daemon --lib hub::artifact:: \
+                -- --include-ignored --test-threads=1
               cargo test --locked -j 2 -p anima-daemon --lib runtime::sampling::tests::remote_access:: \
                 -- --ignored --test-threads=1
               cargo test --locked -j 2 -p anima-applications --test startup terminal:: \

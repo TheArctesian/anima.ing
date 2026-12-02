@@ -7,6 +7,7 @@ let
   applicationRoot = "/persist/anima-applications";
   applicationSettings = "${applicationRoot}/settings.json";
   applicationClient = "${applicationRoot}/docker-client";
+  registryCertificates = "${applicationRoot}/registry-certificates";
   dockerConfiguration = ''
     configuration=/etc/anima/docker-client
     if [ -e ${applicationClient}/config.json ] || [ -L ${applicationClient}/config.json ]; then
@@ -95,8 +96,9 @@ in
     };
   };
   systemd.services.docker = {
-    after = [ "containerd.service" ];
+    after = [ "containerd.service" "systemd-tmpfiles-setup.service" ];
     requires = [ "containerd.service" ];
+    unitConfig.RequiresMountsFor = registryCertificates;
     # Keep pending dependants queued while Docker retries a transient startup failure.
     serviceConfig.RestartMode = "direct";
   };
@@ -107,6 +109,7 @@ in
     "d ${applicationRoot} 0700 root root -"
     "d ${applicationRoot}/imports 0700 root root -"
     "d ${applicationClient} 0700 root root -"
+    "d ${registryCertificates} 0700 root root -"
     "d /persist/anima-admission 0700 root root -"
     "d /persist/anima-admission/reservations 0700 root root -"
   ];
@@ -118,6 +121,7 @@ in
     applicationTerminal
     enableHosting
   ];
+  environment.etc."docker/certs.d".source = registryCertificates;
   environment.etc."anima/docker-client/config.json" = {
     text = "{}";
     mode = "0600";

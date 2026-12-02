@@ -504,7 +504,11 @@ using the branch workflow.
 Keep automatic distribution off for Anima Internal. Xcode marks `dev` uploads as
 TestFlight Internal Only. The signed archive carries the export exemption recorded for
 build 900.0.4. Review that declaration before releasing changes that affect the app's
-encryption or its linked libraries. After processing, the workflow checks Apple's recorded
+encryption or its linked libraries. If the operator confirms the exemption for the public
+build, set `IOS_TESTFLIGHT_EXPORT_EXEMPT` to `true` in the `release` environment. The next
+signed archive will include `ITSAppUsesNonExemptEncryption=false` in its `Info.plist`.
+For an existing upload with Missing Compliance, use Manage next to the build in App Store
+Connect to complete the export questions. After processing, the workflow checks Apple's recorded
 build audience and testing status, then adds the build to Anima Internal. When it
 publishes the newest internal build, it keeps that build and one rollback in the group.
 Older internal iOS builds are removed from the group and can be added back in App Store

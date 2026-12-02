@@ -2,7 +2,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
-import { iconShape, type IconName } from '$lib/icons/icons';
+import { iconShape, type IconName, type IconPart } from '$lib/icons/icons';
 import { runs } from '$lib/motion/engine.fixture';
 import { route } from '$lib/nav/route.fixture.svelte';
 import Layout from '../../../routes/+layout.svelte';
@@ -260,7 +260,9 @@ it('UI-015: a tab opened with the device\'s OS shows its logo in place of the co
   sessions.openSession({ ...request, os: 'MACOS', origin: null });
   sessions.openSession({ ...request, origin: null });
   flushSync();
-  const firstShape = (name: IconName) => iconShape(name).parts.find(([tag]) => tag === 'path')?.[1]['d'];
+  const firstPath = (parts: readonly IconPart[]): string | undefined =>
+    parts.map(([tag, attributes, children = []]) => (tag === 'path' ? attributes['d'] : firstPath(children))).find((d) => d !== undefined);
+  const firstShape = (name: IconName) => firstPath(iconShape(name).parts);
   const shapes = tabs().map((tab) => tab.querySelector('.icon path')?.getAttribute('d'));
   expect(shapes).toEqual([firstShape('simple-icons:apple'), firstShape('carbon:terminal')]);
   expect(tabs()[0]?.querySelector('[role="img"]')).toBeNull();

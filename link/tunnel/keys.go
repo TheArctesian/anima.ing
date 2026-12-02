@@ -135,6 +135,17 @@ func (a Address) Reveal() string { return string(a.text) }
 // IsZero reports whether the address was never set.
 func (a Address) IsZero() bool { return a.text == "" }
 
+// HubFingerprint identifies the authenticated hub across relay changes.
+// It uses the full public-key digest and contains no part of the pre-shared key.
+func (a Address) HubFingerprint() string {
+	address, err := tailcat.ParseAddr(a.text)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(address.ServerPublic.AppendTo(nil))
+	return hex.EncodeToString(sum[:])
+}
+
 // SameHub reports whether two addresses differ only in relay. A device moves only to such an address,
 // because a new address can come from DNS, which anybody can answer (LNK-007).
 func (a Address) SameHub(b Address) bool {

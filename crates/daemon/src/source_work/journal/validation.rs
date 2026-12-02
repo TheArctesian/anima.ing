@@ -26,8 +26,9 @@ pub(super) fn validate(snapshot: &Snapshot) -> Result<(), Error> {
         if entry.execution.is_nil()
             || entry.device.is_nil()
             || entry.origin.len() > 512
-            || crate::config::origin::Origin::parse(&entry.origin).is_err()
-            || !entry.origin.starts_with("https://")
+            || !valid_origin(&entry.origin)
+            || (daemon_core::source_jobs::link_fingerprint(&entry.origin).is_some()
+                && !entry.job.secrets.is_empty())
             || entry.artifact_receipt.as_ref().is_some_and(|receipt| {
                 !receipt.valid()
                     || receipt.artifact.job != entry.job.id
@@ -55,6 +56,11 @@ pub(super) fn validate(snapshot: &Snapshot) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+fn valid_origin(origin: &str) -> bool {
+    daemon_core::source_jobs::link_fingerprint(origin).is_some()
+        || origin.starts_with("https://") && crate::config::origin::Origin::parse(origin).is_ok()
 }
 
 pub(super) fn validate_job(job: &WorkJob) -> Result<(), Error> {

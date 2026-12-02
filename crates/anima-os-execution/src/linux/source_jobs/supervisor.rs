@@ -59,6 +59,7 @@ fn arguments(id: Uuid, seconds: u64) -> Result<Vec<String>> {
         "--service-type=exec".into(),
         "--quiet".into(),
     ];
+    // Btrfs requires CAP_FOWNER to snapshot the agent-owned workspace subvolume.
     for property in [
         "User=root".into(), "UMask=0077".into(), "Slice=anima-agents.slice".into(),
         "BindsTo=anima-build-leases.service".into(), "After=anima-build-leases.service".into(),
@@ -66,7 +67,7 @@ fn arguments(id: Uuid, seconds: u64) -> Result<Vec<String>> {
         "KillMode=mixed".into(), "MemoryMax=256M".into(), "MemorySwapMax=0".into(),
         "TasksMax=64".into(), "CPUQuota=25%".into(), "CPUWeight=10".into(), "IOWeight=10".into(),
         "Nice=19".into(), "IOSchedulingClass=idle".into(), "NoNewPrivileges=true".into(),
-        "CapabilityBoundingSet=CAP_SYS_ADMIN CAP_CHOWN CAP_DAC_OVERRIDE".into(),
+        "CapabilityBoundingSet=CAP_SYS_ADMIN CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER".into(),
         "ProtectSystem=strict".into(), "ProtectHome=true".into(), "PrivateTmp=true".into(),
         "ProtectKernelTunables=true".into(), "ProtectKernelModules=true".into(),
         "ProtectControlGroups=true".into(), "RestrictAddressFamilies=AF_UNIX".into(),

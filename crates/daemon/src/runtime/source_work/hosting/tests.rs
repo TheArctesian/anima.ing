@@ -46,9 +46,9 @@ async fn a_daemon_restart_after_docker_runs_reports_the_same_attempt_without_sta
     )
     .await;
     let mut source = Coordinator::open(&home, device, &origin).unwrap();
-    let mut first = Hosting::open(&home, &target).unwrap();
+    let mut first = Hosting::open(&home, &target).await.unwrap();
 
-    claiming::poll(&mut source, &target, Some(&mut first))
+    claiming::poll(Some(&mut source), &target, Some(&mut first))
         .await
         .unwrap();
     let first_claim = next(&mut events).await;
@@ -62,7 +62,7 @@ async fn a_daemon_restart_after_docker_runs_reports_the_same_attempt_without_sta
 
     let mut source = Coordinator::open(&home, device, &origin).unwrap();
     let mut reopened = reopen(&home, &target).await;
-    claiming::poll(&mut source, &target, Some(&mut reopened))
+    claiming::poll(Some(&mut source), &target, Some(&mut reopened))
         .await
         .unwrap();
     let (claim, final_report) = recovered(&mut events).await;
@@ -82,7 +82,7 @@ async fn a_daemon_restart_after_docker_runs_reports_the_same_attempt_without_sta
 async fn reopen(home: &Home, target: &HubTarget) -> Hosting {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
-            if let Some(hosting) = Hosting::open(home, target) {
+            if let Some(hosting) = Hosting::open(home, target).await {
                 return hosting;
             }
             tokio::time::sleep(Duration::from_millis(10)).await;

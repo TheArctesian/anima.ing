@@ -102,25 +102,93 @@ impl HubClient {
                 attempt: item.attempt,
                 purpose: purpose.to_owned(),
             }),
-            response_limit: crate::hub::body::LIMIT,
+            response_limit: secret_response_limit(limit),
             ok: &[200],
         };
-        self.one_secret(call, limit).await
+        match purpose {
+            COMPOSE_FILE | ENVIRONMENT_FILE => {
+                self.post(call, |_, bytes| read_secret(bytes, limit)).await
+            }
+            _ => self.one_secret(call, limit).await,
+        }
     }
 
     async fn one_secret(&self, call: Call<'_>, limit: usize) -> Answer<ReleasedSecret> {
-        // Secrets arrive only over the enrolled HTTPS connection.
+        // Provider credentials arrive only over the enrolled HTTPS connection.
         if self.local.is_some() {
             return Answer::Failed(Cause::Unreadable);
         }
-        let cap = 6 * limit + 128;
-        self.post_http(call, cap + 1, |_, bytes| {
-            if bytes.len() > cap {
-                return None;
-            }
-            let released: ReleasedSecret = serde_json::from_slice(bytes).ok()?;
-            (released.live() && released.bytes().len() <= limit).then_some(released)
+        self.post_http(call, secret_response_limit(limit) + 1, |_, bytes| {
+            read_secret(bytes, limit)
         })
         .await
+    }
+}
+
+const fn secret_response_limit(limit: usize) -> usize {
+    6 * limit + 128
+}
+
+fn read_secret(bytes: &[u8], limit: usize) -> Option<ReleasedSecret> {
+    if bytes.len() > secret_response_limit(limit) {
+        return None;
+    }
+    let released: ReleasedSecret = serde_json::from_slice(bytes).ok()?;
+    (released.live() && released.bytes().len() <= limit).then_some(released)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        fs,
+        os::unix::fs::PermissionsExt as _,
+        sync::{Arc, Mutex},
+        time::Duration,
+    };
+
+    use axum::{Json, Router, routing::post};
+    use chrono::TimeDelta;
+    use serde_json::json;
+    use tokio::net::UnixListener;
+    use uuid::Uuid;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn the_private_link_delivers_application_files_without_requesting_checkout_credentials() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        let socket = directory.path().join("link.sock");
+        let listener = UnixListener::bind(&socket).unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let observed = requests.clone();
+        let app = Router::new().route(
+            "/work/v1/secret",
+            post(move |Json(request): Json<SecretRequest>| {
+                observed.lock().unwrap().push(request.purpose.clone());
+                async move {
+                    Json(json!({
+                        "value": request.purpose,
+                        "expiresAt": Utc::now() + TimeDelta::seconds(90),
+                    }))
+                }
+            }),
+        );
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let hub = HubClient::over_link(&socket, Duration::from_secs(5)).unwrap();
+        let token = DaemonToken::from_random([24; 32]);
+        let item = Held {
+            id: Uuid::now_v7(),
+            attempt: 1,
+        };
+        for purpose in [COMPOSE_FILE, ENVIRONMENT_FILE] {
+            let Answer::Accepted(file) = hub.apply_file(&token, item, purpose).await else {
+                panic!("the peer-checked socket did not deliver {purpose}");
+            };
+            assert_eq!(file.bytes(), purpose.as_bytes());
+        }
+        assert!(hub.checkout_token(&token, item).await.is_none());
+        assert_eq!(*requests.lock().unwrap(), [COMPOSE_FILE, ENVIRONMENT_FILE]);
+        server.abort();
     }
 }

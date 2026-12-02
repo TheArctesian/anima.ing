@@ -1,4 +1,5 @@
 """Host storage, acceleration and firmware for disposable x86-64 QEMU guests."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -6,6 +7,7 @@ import platform
 import plistlib
 import shutil
 import subprocess
+import tempfile
 
 
 def accelerator():
@@ -20,8 +22,7 @@ def install_copy_timeout():
 
 def firmware():
     if platform.system() != 'Darwin':
-        return (Path('/usr/share/edk2/x64/OVMF_CODE.4m.fd'),
-                Path('/usr/share/edk2/x64/OVMF_VARS.4m.fd'))
+        return linux_firmware()
     binary = shutil.which('qemu-system-x86_64')
     if binary is None:
         raise ValueError('qemu-system-x86_64 must be on PATH')
@@ -38,12 +39,40 @@ def firmware():
     raise ValueError('QEMU x86-64 UEFI firmware descriptor is missing')
 
 
+def linux_firmware():
+    layouts = (
+        (Path('/usr/share/edk2/x64'), 'OVMF_CODE.4m.fd', 'OVMF_VARS.4m.fd'),
+        (Path('/usr/share/OVMF'), 'OVMF_CODE_4M.fd', 'OVMF_VARS_4M.fd'),
+    )
+    for directory, code_name, variables_name in layouts:
+        code, variables = directory / code_name, directory / variables_name
+        if code.is_file() and variables.is_file():
+            return code, variables
+    raise ValueError('Install the x86-64 OVMF firmware before running VM checks')
+
+
 def copy_firmware(output):
     code, variables = firmware()
     if not code.is_file() or not variables.is_file():
         raise ValueError('Install the x86-64 OVMF firmware before running VM checks')
     shutil.copyfile(variables, output / 'vars.fd')
     (output / 'vars.fd').chmod(0o600)
+
+
+@contextmanager
+def qmp_socket(directory):
+    path = directory / 'qmp.sock'
+    # Darwin allows 103 pathname bytes plus the terminator in sockaddr_un.
+    if len(os.fsencode(path)) <= 103:
+        yield path
+        return
+    with tempfile.TemporaryDirectory(prefix='anima-qmp-', dir='/tmp') as scratch:
+        endpoint = Path(scratch) / path.name
+        path.symlink_to(endpoint)
+        try:
+            yield endpoint
+        finally:
+            path.unlink(missing_ok=True)
 
 
 def require_storage(output, gib):

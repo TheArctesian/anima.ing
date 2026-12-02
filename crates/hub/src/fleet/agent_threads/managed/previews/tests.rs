@@ -1,5 +1,5 @@
 use super::{Request, Scope, authorized, issue, list, revoke};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -66,10 +66,20 @@ async fn grants_are_bound_to_the_person_and_workspace_generation(pool: PgPool) {
     let mut tx = pool.begin().await.unwrap();
     issue(&mut tx, &request, now).await.unwrap();
     tx.commit().await.unwrap();
+    let (_, opening) = authorized(&pool, request.endpoint, request.scope.principal, now)
+        .await
+        .unwrap();
     assert!(
-        authorized(&pool, request.endpoint, request.scope.principal, now)
-            .await
-            .is_ok()
+        opening.valid(now - TimeDelta::seconds(2)),
+        "a node clock two seconds behind can open a fresh preview"
+    );
+    assert!(
+        opening.valid(now + TimeDelta::seconds(2)),
+        "a node clock two seconds ahead can open a fresh preview"
+    );
+    assert!(
+        !opening.valid(now + TimeDelta::seconds(15)),
+        "an undelivered opening expires"
     );
     assert!(
         authorized(&pool, request.endpoint, Uuid::now_v7(), now)

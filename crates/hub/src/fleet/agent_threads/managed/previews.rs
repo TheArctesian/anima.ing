@@ -1,5 +1,6 @@
 //! Human-issued preview grants, independent of browser URLs and node stream transport.
-use super::{Error, Result};
+use super::super::WORKSPACE_DELIVERY_WINDOW;
+use super::{Error, LINK_SESSION_WINDOW, Result};
 use crate::ids::DeviceId;
 use agent_threads::managed::preview::{Binding, Open};
 use chrono::{DateTime, TimeDelta, Utc};
@@ -82,7 +83,7 @@ pub(super) async fn issue(
     .bind(request.scope.principal)
     .bind(i32::from(request.port))
     .bind(now)
-    .bind(now + TimeDelta::minutes(10))
+    .bind(now + LINK_SESSION_WINDOW)
     .execute(&mut *tx)
     .await?
     .rows_affected();
@@ -204,7 +205,7 @@ pub(in crate::fleet) async fn authorized(
                 port: u16::try_from(row.port)?,
                 expires_at: u64::try_from(row.expires_at.timestamp())?,
             },
-            valid_until: now + TimeDelta::seconds(15),
+            valid_until: now + WORKSPACE_DELIVERY_WINDOW,
         },
     ))
 }
