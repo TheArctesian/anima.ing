@@ -204,3 +204,18 @@ and let the daemon install the file whose krfb version agrees with `dpkg-query`.
 | LVS-T3 | Daemon: detect krfb, write the password, restart the unit, send it to the hub (LVS-002 to LVS-006) | Daemon tests with a temporary `krfbrc`: the written value reads back as the password with KDE's own reader | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
 | LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
 | LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential | Not started |
+
+## Bundled WayVNC tasks (operator, 2026-12-02)
+
+The operator approved a pinned private WayVNC executable with its required libraries
+in the Linux application. Anima starts and stops it as the logged-in user through
+the Screen sharing control, with access through its authenticated tunnel. This
+extends LVS-D2 for the existing Hyprland session. It does not include RDP bridging,
+headless sessions or pre-login access. These tasks serve priority row 4.16 and do
+not take the existing LVS-T1 to LVS-T5 claims.
+
+| Task | Work | State |
+| --- | --- | --- |
+| LVS-W1 | Pin WayVNC and its dependency sources, record all redistribution notices, bundle a private executable and required libraries with Linux trial and release packages, update it with Anima | Not started |
+| LVS-W2 | Detect required Wayland protocols, manage the bundled server under the logged-in user, use the existing managed VNC credential and authenticated tunnel, stop it and close access when disabled; preserve existing krfb setup | Not started |
+| LVS-W3 | Verify the bundled build on installed Hyprland and Guacamole: authentication refusal and acceptance, input, clipboard, monitors, reconnect, start/stop and upgrade. Record physical checks before claiming support | Not started |
