@@ -2798,3 +2798,39 @@ keeps macOS 14.2. The host asks for "Remote Desktop" in addition to Screen Recor
 live list shows it as "cannot be checked". Until Apple approves, the host runs with Screen Recording only. This
 changes the rule of the release check that no Mach-O file of the application has an entitlement, for this one key on
 `anima-desktop` only. The work is task MRDP-T4.
+
+## R-NEW-maclock — Lock the Mac after the last session, and a privacy screen with a way out, as changed
+
+Operator, 2026-12-02, 15:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 3). He was asked OD-MRDP5 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): does he approve
+MRDP-009 (lock the Mac 30 s after the last remote session ends) and MRDP-010 (a privacy screen)? The session found that
+Airhand (MIT) locks with the private call `SACLockScreenImmediate` of `login.framework`
+(`client/src-tauri/src/host/ending.rs:343-386`), which this Mac with macOS 27.3 still exports, and that no public call
+was found; that Airhand waits 30 s only after a dropped connection and locks at once after a normal end
+(`ending.rs:1-22,39`), so the plan's grace left the Mac unlocked for 30 s after each Disconnect; that MRDP-006 keeps
+the display awake during a session, so the Mac cannot lock itself while idle; that after a lock the next session meets
+the lock screen and must type the password of the macOS account, while the sign-in window is outside the first release
+(MRDP-005); that the host serves one connection at a time and does not see VNC sessions
+(`crates/anima-rdp-host/src/server.rs:139-160`), while the hub knows each live session of the device, and that the host
+gets no reason for the end of a session; that the plan ended the privacy screen before the lock, while Airhand locks
+first so that the desktop does not show; that `block.rs` is for Windows only and the Mac input block is in `curtain.rs`;
+that the gamma method of Airhand fails on M5 Pro, M5 Max and MacBook Neo, while MRDP-010 asked only for a window; that
+the black window covers the menu bar and so hides the indicator and the Stop item of the tray, which with a block of
+local input leaves the person at the Mac no way out; that a focused password field passes the block; that the host's
+events carry no marker (`mac_capture.m:148-179`); that the Mac host of Chrome Remote Desktop (BSD-3-Clause) leaves its
+window out of the capture with a private call and does not block input, but shows Stop on local input; and that the
+indicator of MRDP-005 is not built. The options were A (MRDP-009 now as written and MRDP-010 after MRDP-T2; the
+recommendation of the row), B (MRDP-009 with the fixes of D; MRDP-010 not approved), C (no to both) and D (both, with
+fixes, in a new task MRDP-T5 after MRDP-T3: a lock at once after a normal end and 30 s after a drop; the hub decides
+that the last Anima session, RDP or VNC, has ended and tells the host how; Airhand's private call as a recorded
+exception to MRDP-002, with a log and a notice at the Mac when it fails or the Mac is not locked within 2 s, and the
+Lock Screen shortcut tried in MRDP-T2 as a fallback; the off switch at the Mac only, on by default; the setup says that
+the next session types the macOS password; the lock first, then the end of the privacy screen; a window only, no gamma,
+left out of the capture by ScreenCaptureKit's public filter; no input block in the first version, with a Stop panel on
+local input above the black window and the indicator above it; only the remote person turns it on, per session; a
+marker on the host's events; `curtain.rs` cited for `block.rs`; the recommendation of the session). His answer: "D".
+This decides OD-MRDP5 and approves MRDP-009 and MRDP-010 as changed. When the last Anima session to the Mac ends, the
+host locks the Mac, at once after a normal end and 30 s after a drop, on the word of the hub; the message from the hub
+needs its ruling on the contract (CON-001). The lock uses Airhand's private call as a recorded exception and is never
+silent when it fails. A person at the Mac can always stop a session that hides the screen from them. The port of
+Airhand keeps its notice; Chromium stays an idea. The work is task MRDP-T5.
