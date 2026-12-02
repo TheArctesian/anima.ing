@@ -2213,3 +2213,38 @@ link key expires, with the code of VPN-010. The operator can renew a key that ex
 device can roll its key at any time while it is valid, which changes the renewal window of the link today. A ruling on
 the change of the contracts of the link and of K1 comes first (CON-001). The ports of OpenZiti and innernet keep their
 notices; DefGuard, wg-easy, headscale-admin and ZeroTier stay ideas only.
+
+## R-NEW-shortmachines — Short-lived machines on the link: a lifetime, and packs of single-use invites with tags, as changed
+
+Operator, 2026-12-02, 14:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 2). He was asked OD-LNK3 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-015
+and LNK-016 (a lifetime, uses and tags for invites and install codes) for the link only, with no change to R-055? The
+session found that LNK-015 said "R-055, BD-9 and VP-10 forbid reusable and ephemeral keys on the VPN", while R-055 is
+the deferred enrolment in the application, and R-NEW-ephemeralkey (OD-VPN6) had already found that none of the three
+holds that rule and approved single-use ephemeral keys on the VPN (VPN-024), whose text names LNK-015 and LNK-016 as the
+half of the link; that an invite with a number of uses cannot work, because the code gives the temporary key of the
+device (`link/invites/invite.go:58-65`), the hub ends the invite before the join and disconnects that key after it
+(`link/hublink/enrol.go:50-64`), and the claim of an install code is kept in the memory of the hub, one for each name
+(`crates/hub/src/fleet/link/claims.rs:30-39`); that an API key cannot make an invite or an install code or revoke a
+device (`crates/hub/src/fleet/access/guard/refused.rs`, D-23), so "or API key admitted the device" did not hold; that
+"one job" and "free the name" were not defined, and the text did not say what happens to the Device row of the hub, its
+daemon token and its checks; that the timers with a generation of Headscale (BSD-3-Clause,
+`hscontrol/db/node.go:334-480`) exist because its timers are in memory, while a deadline kept on the device record
+survives a restart and a rejoin of LNK-014, and the link already has a sweep (`link/hublink/revoke.go:37-54`); that a
+revoke retires the key and the address for good, and the list only grows (`link/devices/retired.go`); that the row did
+not name the ruling on the contracts (CON-001); and that the citation of Netmaker named the wrong file, while its
+enrolment keys (`models/enrollment_key.go:47-63`, Apache-2.0) take the uses or the time, not both. The options were A
+(yes, as written; the recommendation of the row), B (the lifetime only, with the fixes of D), C (no) and D (yes, with
+fixes: the VPN half is VPN-024, not R-055; uses from a pack of single-use invites or install codes with names from a
+template; the expiry of the code and the lifetime of the machine apart, without "one job"; a deadline on the device
+record that a rejoin sets again and the sweep checks; the record names the invite or install code, and no API key, so
+D-23 stays; the end removes the Device row of the hub, its daemon token and its checks, and the task limits the list of
+retired keys; a ruling on K1, the link wire and the claim of R-360 first; the citation of Netmaker corrected; the
+recommendation of the session). His answer: "D". This decides OD-LNK3 and approves LNK-015 and LNK-016 as changed. An
+invite or an install code can give a machine a lifetime, in hours or as a removal some minutes after its presence stream
+ends, apart from the expiry of the code. The hub keeps the deadline on the device record, and at the end removes the
+key from the permitted list and the Device row of the hub with its daemon token and its checks, and writes an event;
+R-363 (the Device row stays when the removal script runs on the computer) does not apply to that end. The operator can make a pack of single-use invites or install codes with names from a
+template and tags, and the device row names what admitted the device. An API key still cannot make them (D-23). A ruling
+on the change of K1, of the link wire and of the claim of R-360 comes first (CON-001). The port of Headscale and of
+OpenZiti keeps its notices; Tailscale and Netmaker are ideas only.
