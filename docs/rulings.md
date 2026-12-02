@@ -2568,3 +2568,36 @@ computer" takes the exact auth ID from a registration address. The hub pins each
 LocalAPI reports and writes an event when the key changes without the broker; the new table needs a ruling on K2
 (CON-001). A test of the firewall shows that a 443/tcp packet to the VPN address from the public interface is dropped.
 The copies of Headplane and the port of innernet keep their notices; headscale-admin stays an idea only.
+
+## R-NEW-mdnshub — The hub announces itself with mDNS, as changed, when it listens on a local network address
+
+Operator, 2026-12-02, 14:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 13). He was asked OD-83 of the [design specification](spec/design-spec.md): does he approve NET-007 (the hub
+announces itself with mDNS on its local network, with public facts only, and the client shows it as "Found on this
+network")? The session found that no code uses mDNS; that no hub that Anima sets up can be found on a local network,
+because the hosted hub is elsewhere, the hub of Docker Compose listens in its container on 172.30.0.10:8443 and is
+published only on its VPN address (`deploy/compose.yaml:171,245`), the local hub of the one-click install listens on
+127.0.0.1:8443 (`crates/anima-local-hub/src/main.rs:37`), and the hub refuses the unspecified address
+(`crates/hub/src/fleet/access/listen.rs:38-42`), so the recommendation of the row, "with the local hub of the one-click
+install", cannot work; that the hub gives no identifier and no version before a sign-in, only `/health`
+(`crates/hub/src/routing/graphql.rs:94-96`), so the facts are a new read that needs a ruling on the contract and an
+exception to SEC-002; that the certificate of the hub names `hub.anima.ing` (DNS-002), so a client that connects to a
+found address fails the check; that an invite already carries the address of the hub (`link/invites/invite.go:52-55`);
+that each computer on the network can announce a hub, so a found hub could lead to a false sign-in page, while Umbrel
+(PolyForm Noncommercial) checks the identity over HTTPS and Sheprd (Apache-2.0) gives a prefix of the fingerprint that
+is "not to pin one"; that a service record always names a host, and that an automatic announcement gives each address
+of the host; that the application for iOS has neither `NSBonjourServices` nor `NSLocalNetworkUsageDescription`; that the
+first screen is fixed by HMD-022; and that the path of the client that NET-007 cited holds no hub addresses. The options
+were A (yes, now, as written), B (yes, later, with the local hub of the one-click install; the recommendation of the
+row), C (no; NET-007 withdrawn; the recommendation of the session) and D (yes, as changed, built only when a hub listens
+on a private address of its local network: off by default; a new read with no sign-in with its ruling on the contract
+and the exception to SEC-002; the client connects with the name in the certificate and checks the fingerprint, and
+opens the sign-in only for a hub that passed the check; the service record names the mDNS name of the host, the
+instance name is fixed text and the identifier, and only the listen address is announced; Anima OS announces through
+its own responder; the two keys of iOS and a browse only after a tap; "Found on this network" behind "Join a hub", with
+a mockup change; the citation of the client corrected). His answer: "D". This decides OD-83 and approves NET-007 as
+changed. NET-007 is built only for a hub that listens on a private address of its local network, and the announcement
+is off by default. The client trusts a found hub only after the certificate check with its name and fingerprint; the
+sign-in or the invite stays the step of trust. The new read with no sign-in needs a ruling on the change of the
+contract (CON-001) and an exception to SEC-002. The port of Sheprd and the copy of VibeTunnel keep their notices;
+Umbrel stays an idea only.
