@@ -3930,3 +3930,29 @@ shut down cleanly with the sentinel disk intact. This qualifies the
 patched broker package on the published preview under the runtime
 override. Physical enrollment and real provider accounts remain open
 in HT-069 and HT-188.
+
+
+### Signed upgrade with the packaged workspace broker
+
+The x86-64 generation from `4ee0e8f4ceb4` assembled and passed
+30 execution and OCI tests plus four updater tests. The execution suite
+left 11 tests ignored. Rehearsal release `20261202012927` was signed
+with a disposable key. The published preview rejected that key, then
+the fixture updater staged the archive over HTTPS without switching
+the running system. The archive SHA-256 was
+`b40edfb56cdf5aa3c2b004d5885cfc3a4824aafc7e31cb5494c4ff013865b612`.
+
+After activation, the guest booted the signed generation and the running
+workspace broker matched the packaged execution binary SHA-256
+`8b14607a94a1db61335dbe33fc656389f12a9bc2bd19dcdb81dd84249f9497a2`.
+This binary differed from the earlier override. The packaged unit ran
+without a drop-in. It waited for an authorized Stop while a different
+workspace prepared. The original receipt settled after unlock, replay
+returned the same receipt, and Docker recorded exactly one stop.
+An offer that expired while waiting left no receipt and the container
+continued running.
+
+Rollback restored preview `20261201030023` and its original execution
+binary. Machine identity, hostname and the work marker survived. The guest
+shut down cleanly and the unselected disk hash was unchanged. The
+candidate and signing key were used in a disposable rehearsal.

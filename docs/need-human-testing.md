@@ -6577,6 +6577,11 @@ stop and delete receipts. See the
 and the
 [installed lifecycle results](research/spare-computer-os/redesign-implementation.md#installed-daemon-and-hub-workspace-lifecycle).
 
+The local signed upgrade rehearsal verified that the packaged broker
+settled a workspace stop after lock contention, refused an expired offer,
+and returned to the published preview without losing identity or work.
+[Signed broker rehearsal](research/spare-computer-os/redesign-implementation.md#signed-upgrade-with-the-packaged-workspace-broker).
+
 On preview `20261201030023`, an offline installed VM exercised the packaged
 Codex and Claude login workers. Closing broker input ended both workers
 and their provider process groups. The broker also ended a Claude login
