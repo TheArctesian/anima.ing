@@ -2351,3 +2351,38 @@ fingerprint, never the address of the hub, and gives a menu of the devices from 
 new device and ends on "<name> is online, direct or relayed"; the join page keeps its four steps, and each failed step
 shows its message, Copy and Retry. The copy of Firezone and the port of Tailscale keep their notices; the page of
 Firezone stays an idea only.
+
+## R-NEW-linkguards — Three guards of the link, as changed: a sealed key, a filter by interface type, ready at listen
+
+Operator, 2026-12-02, 14:14 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 6). He was asked OD-LNK7 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-026
+(clone guard), LNK-027 (no Docker addresses) and LNK-028 (ready only when the hub answers)? The session found that the
+device key is a plain file in the state folder of the link, so a copy of the folder copies the key; that an identity of
+the OS beside the key fails on the example of the text, because a full clone of a virtual machine copies
+`/etc/machine-id` too (the documented behaviour of systemd, not tested in the session); that the source of Yggdrasil
+(LGPL-3.0) only makes a key at the first start and detects no clone; that the hub already sees one sign, because a
+second connection with the same key replaces the first (`link/presence/presence.go:36-46`), and that a report of the
+device is a change of the link wire; that Tailcat advertises each local address to its peers (`tailcat.go:1543`) and
+Tailscale skips only the interfaces of ZeroTier and NetBird, so Docker bridges go out today, but Tailcat has no hook to
+filter them, and its only setting omits all local addresses; that probes are sealed with keys, so the harm is lost
+probes, not a wrong path; that inside a container the interface is `eth0`, so a filter by name misses it; that ZeroTier
+(MPL-2.0) and Nebula (MIT) leave out Docker only by a setting; that the link runs as a user unit with `Restart=always`
+and `RestartSec=10` (`link/unit/unit.go:163-164`), so a readiness that waited for the hub would make a device that starts
+with no network fail and start again each 10 s; that Tailscale (BSD-3-Clause) says ready when its local API listens
+(`ipn/ipnserver/server.go:529-531`) and has a separate one-shot unit that runs `tailscale wait`; and that the signal that
+CMD-040 needs already exists in the verb `status` of the control socket (`link/cmd/anima-link/device.go:181-188`). Not
+verified: whether Tailcat v0.8.0 has a hook for endpoints, and how a TPM or the Keychain acts in a cloned virtual
+machine. The options were A (yes, as written; the recommendation of the row), B (part now: LNK-028 with the fix; LNK-026
+and LNK-027 later), C (no) and D (yes, with fixes: LNK-026 seals the device key to the machine where the OS offers it,
+with the identity of the OS only a hint, the hub shows "one key from two places", a report of the device is a change of
+the wire, and Tailscale is a source; LNK-027 needs a hook in Tailcat with no fork, filters by the type of the interface
+with ranges only as an option, and restates the harm; LNK-028 is ready when the local port and the control socket
+listen, with the status "waiting for the hub", "the hub answers" from `status`, read by `anima link wait` and an optional
+unit `anima-link-online`, and no `network-online.target` in the user unit; the recommendation of the session). His
+answer: "D". This decides OD-LNK7 and approves LNK-026 to LNK-028 as changed. The link seals the device key to the
+machine with a TPM on Linux and the Keychain on macOS, and the hub shows one key from two places. The link leaves out
+the addresses of bridges, virtual Ethernet pairs and tunnels by the type of the interface, when Tailcat has a hook for
+it; Anima does not fork Tailcat. The unit of the link is ready when its local port and control socket listen, and "the
+hub answers" comes from the verb `status`, which `anima link wait` (CMD-040) reads. A report of the device about a copy
+needs a ruling on the change of the link wire (CON-001). The ports of Tailscale and Nebula keep their notices; Firezone,
+Yggdrasil, EasyTier and ZeroTier stay ideas only.
