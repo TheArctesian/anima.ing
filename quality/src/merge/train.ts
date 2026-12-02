@@ -24,7 +24,7 @@ export interface Tip {
 export type Refused = ReadonlyMap<string, string>;
 
 function isWork(branch: string): boolean {
-  return branch !== "dev" && branch !== "main" && branch !== "HEAD" && !branch.startsWith(TRAIN);
+  return branch !== "dev" && branch !== "main" && branch !== "HEAD" && branch !== "platform/windows-desktop" && !branch.startsWith(TRAIN);
 }
 
 export interface Standing {

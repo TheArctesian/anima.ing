@@ -239,7 +239,7 @@ describe("the order to a published release (UPD-008, BLD-042)", () => {
 
   test("publish runs only for a push to main with the switch on, and only after every other job passed", () => {
     expect(ownCondition(job("publish").if, needsOf("publish"))).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on'");
-    expect([...waitsFor("publish")].sort()).toEqual(["bucket", "commit", "daemon", "gates", "gates-linux", "gates-macos", "linux", "macos", "sign", "tool", "windows"]);
+    expect([...waitsFor("publish")].sort()).toEqual(["bucket", "commit", "daemon", "gates", "gates-linux", "gates-macos", "gates-windows", "linux", "macos", "sign", "tool", "windows"]);
   });
 
 });
