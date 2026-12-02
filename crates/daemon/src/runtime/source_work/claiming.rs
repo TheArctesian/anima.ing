@@ -14,7 +14,7 @@ use crate::{
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
 
 pub(super) async fn poll(
-    owner: &mut Coordinator,
+    source: Option<&mut Coordinator>,
     target: &HubTarget,
     mut hosting: Option<&mut Hosting>,
 ) -> Result<(), Error> {
@@ -33,7 +33,10 @@ pub(super) async fn poll(
     if let Some(hosting) = hosting.as_mut() {
         hosting.tick(target, &token);
     }
-    let (offer, supported) = tokio::join!(source_offer(owner), host_available(hosting.as_deref()));
+    let (offer, supported) = tokio::join!(
+        source_offer(source.as_deref()),
+        host_available(hosting.as_deref())
+    );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
         (!supported.is_empty())
             .then(|| empty_claim(target))
@@ -41,7 +44,11 @@ pub(super) async fn poll(
     }) else {
         return Ok(());
     };
-    claim.holds = owner.holds()?;
+    claim.holds = source
+        .as_deref()
+        .map(Coordinator::holds)
+        .transpose()?
+        .unwrap_or_default();
     if !claim.holds.is_empty() {
         claim.switch = Switch::On;
     }
@@ -61,14 +68,14 @@ pub(super) async fn poll(
         {
             hosting.submit(target, token, item);
         }
-    } else if let Some(offer) = offer {
+    } else if let (Some(owner), Some(offer)) = (source, offer) {
         select(owner, target, (&token, &item), &offer).await;
     }
     Ok(())
 }
 
-async fn source_offer(owner: &Coordinator) -> Option<SourceOffer> {
-    tokio::time::timeout(Duration::from_secs(3), owner.source_offer())
+async fn source_offer(source: Option<&Coordinator>) -> Option<SourceOffer> {
+    tokio::time::timeout(Duration::from_secs(3), source?.source_offer())
         .await
         .ok()?
         .ok()?

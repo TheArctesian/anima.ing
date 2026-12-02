@@ -1,7 +1,7 @@
 //! Recover enrolled source work, report leases and deliver verified artifacts.
 use super::HubTarget;
 use crate::{
-    config::home::Home,
+    config::{home::Home, origin::Reach},
     hub::answer::Answer,
     source_work::{Coordinator, Transfer},
     token_store::Credential,
@@ -20,14 +20,21 @@ pub(super) async fn run(home: Home, target: HubTarget) {
     if std::env::var("ANIMA_MANAGED_CODE").as_deref() != Ok("1") {
         return;
     }
-    let Ok(owner) = Coordinator::open(&home, target.device, &target.origin) else {
-        tracing::warn!("Source-work journal could not be opened; recovery is unavailable.");
-        return;
+    let source = match target.origin.reach() {
+        Reach::Https(_) => {
+            let Ok(owner) = Coordinator::open(&home, target.device, &target.origin) else {
+                tracing::warn!("Source-work journal could not be opened; recovery is unavailable.");
+                return;
+            };
+            Some(owner)
+        }
+        Reach::LinkSocket(_) => None,
+        Reach::OwnLinkSocket => return,
     };
-    recover(owner, target, &home).await;
+    recover(source, target, &home).await;
 }
 
-async fn recover(mut owner: Coordinator, target: HubTarget, home: &Home) {
+async fn recover(mut source: Option<Coordinator>, target: HubTarget, home: &Home) {
     let mut hosting = None;
     let mut ticks = tokio::time::interval(Duration::from_secs(5));
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -41,12 +48,14 @@ async fn recover(mut owner: Coordinator, target: HubTarget, home: &Home) {
             biased;
             completed = delivery.uploads.task.join_next(), if delivery.uploads.active.is_some() => {
                 delivery.uploads.active = None;
-                if let Some(Ok((transfer, Answer::Accepted(receipt)))) = completed {
+                if let Some(Ok((transfer, Answer::Accepted(receipt)))) = completed
+                    && let Some(owner) = source.as_mut()
+                {
                     let _ = owner.retain_receipt(&transfer, receipt);
                 }
             }
             _ = ticks.tick() => {
-                if cadence.tick((&mut owner, &mut hosting), (&target, home), &mut delivery).await.is_err() {
+                if cadence.tick((source.as_mut(), &mut hosting), (&target, home), &mut delivery).await.is_err() {
                     tracing::warn!("Work journal requires reopening; recovery stopped.");
                     return;
                 }
@@ -63,7 +72,7 @@ struct Cadence {
 impl Cadence {
     async fn tick(
         &mut self,
-        (owner, hosting): (&mut Coordinator, &mut Option<hosting::Hosting>),
+        (mut source, hosting): (Option<&mut Coordinator>, &mut Option<hosting::Hosting>),
         (target, home): (&HubTarget, &Home),
         delivery: &mut Delivery,
     ) -> Result<(), crate::source_work::Error> {
@@ -73,9 +82,12 @@ impl Cadence {
             if hosting.is_none() {
                 *hosting = hosting::Hosting::open(home, target).await;
             }
-            claiming::poll(owner, target, hosting.as_mut()).await?;
+            claiming::poll(source.as_deref_mut(), target, hosting.as_mut()).await?;
         }
-        step(owner, target, &mut self.cursor, delivery).await
+        if let Some(owner) = source {
+            step(owner, target, &mut self.cursor, delivery).await?;
+        }
+        Ok(())
     }
 }
 
