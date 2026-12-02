@@ -1884,3 +1884,32 @@ phone or the hub it is set only on a thread with a confirmed hub launch (R-458).
 set at that machine, and an event of a pull request is read there from the forge. It fires one time, waits while a turn
 runs, ends at a time that the person sets, and ends at a stop of the thread. A ruling on the change of the contracts
 (CON-001) comes before the task. The port of OpenChamber keeps its notice. Owner: a new task row after that ruling.
+
+## R-NEW-hubceiling — A policy of agents from the hub is a ceiling at each start: the access level first, the lists after a review
+
+Operator, 2026-12-02, 11:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 8). He was asked OD-THR104 of [agent-threads.md](proposals/agent-threads.md): does a policy of agents from the
+hub (THR-213) act only as a ceiling that the daemon applies at each start, or does the daemon also write the managed
+settings files of the vendor? The session found that the daemon already lowers the access of a start from the hub to a
+ceiling that the owner set at the machine (`crates/daemon/src/remote_code/policy.rs:178-189`) and falls back to Plan
+when it cannot read its settings (`policy.rs:54`); that the runner writes no file of the vendor program (Section 6.2.1,
+item 12; `docs/research/agent-threads/th18-full-access.md:137`), which B would break; that the closed list of flags of
+TH18 has no flag for denied tools or MCP servers, and the runner never passes `--disallowedTools`, `--settings`,
+`--mcp-config` or `--strict-mcp-config` (`th18-full-access.md:138`; `crates/agent-threads/src/drive/launch.rs:177-178`),
+so the mechanism of THR-213 needs a security review of new flags; that Claude Code forbids `--strict-mcp-config` where a
+managed list of MCP servers exists (T3 Code, MIT, `apps/server/src/provider/ClaudeHome.ts:93`); that the managed files
+of Claude Code are in folders that need the rights of an administrator (T3 Code,
+`apps/server/src/provider/Drivers/ClaudeMaintenance.ts:52-58`) and can carry hooks and an environment that Claude Code
+trusts above the person, while the same for Codex is not verified; that `allowManagedPermissionRulesOnly` in managed
+settings cancels the allow rules of the person and of the project, which a ceiling cannot do; and that the source
+Cloudroom is Apache-2.0 with a part of BB under MIT, and its file has 59 lines. Earlier, before this check, he had picked
+"A" on the decision board of the session (2026-12-02, 10:34 PST); he then chose to decide in the chat, and that pick is
+not this ruling. The options were A (THR-213 as written; the recommendation of the row), B (also write the managed
+settings files), C (A in two steps: the access ceiling first, on the code of today; the lists of denied tools, commands
+and MCP servers after a security review adds their flags to the TH18 list; an MCP server denied by a deny entry for it;
+the per-thread configuration of Codex; the text to say that the allow rules of the person still approve calls at Ask and
+to cite the rule against vendor files; the recommendation of the session) and D (not now). His answer: "C". This decides
+OD-THR104 and approves THR-213 as changed. The daemon applies a policy of agents from the hub as a ceiling at each start
+and never writes a managed settings file of a vendor. The ceiling of the access level comes first. The lists of denied
+tools, commands and MCP servers come after a security review that adds their flags to the closed list of TH18. A policy
+from the hub only lowers access, and R-459 stays. The port of Cloudroom keeps its notice. Owner: TH69.
