@@ -2458,3 +2458,34 @@ decides OD-VPN2 and approves VPN-015 as changed. The contract harness runs in CI
 during an upgrade, the candidate version, in a mode that compares and writes nothing, with the node, key and policy
 cases ported from Headplane. The job pulls its images from ghcr.io with no account, holds no secret, and runs only when
 `deploy/headscale` changes. A4 of vpn-build.md changes with it. The port of Headplane keeps its notice.
+
+## R-NEW-vpnreads — Three read-only views of the VPN, as changed, each with a real source of data; a licence corrected
+
+Operator, 2026-12-02, 14:22 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 10). He was asked OD-VPN3 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-016 (live version), VPN-017
+(client version of each node) and VPN-020 (policy view), with the two read verbs `version` and the policy read in VP-7?
+The session found that none of the three is built; that VPN-016 named the HTTP endpoint `/version`, while the broker
+runs only the command line of Headscale inside the container (`deploy/headscale/broker/main.ts`, BD-8) and the hub
+cannot reach the port of Headscale, and that the hub, in Rust, cannot read `deploy/headscale/src/version.ts`; that the
+version check of Headplane (MIT) gives each capability to an unknown version, against A5; that VPN-017 has no source of
+data: the node list of Headscale 0.29.7 has no version (`deploy/headscale/tests/fixtures/nodes.json`), the status of the
+peers of Tailscale has none, the proxy of the LocalAPI permits only the status and the ping (`deploy/localapi/allow.ts`,
+D-4), the device API of Headscale 0.30 has `clientVersion` but no command reads it, and the peer Hostinfo that Headplane
+reads is stripped in 0.30 (headscale `CHANGELOG.md:299`), so the advice of the row "after the move to 0.30" did not make
+it possible; that the source of VPN-020 in NetBird is in `management/`, which is AGPL-3.0, not BSD-3-Clause, that
+Anima already has its own reach table (`deploy/headscale/src/reach.ts:56`), that the "proposed policy" had no named
+source, and that a lint of the live policy is of no use; that none of the three named its change of K1 (CON-001) or its
+command and MCP tool (CMD-030); and that MCP-055 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), approved by
+R-NEW-linkwhy, cites `management/` of NetBird as "BSD-3-Clause, port". The options were A (yes, as written; the
+recommendation of the row), B (VPN-016 and VPN-020 with the fixes of D; VPN-017 later), C (no) and D (yes, with fixes:
+VPN-016 runs `headscale version` as the other steps and returns the live and the pinned version, with only the parsing of
+Headplane copied; VPN-017 from a report of the daemon, "unknown" for other nodes, without the device API of 0.30; VPN-020
+with NetBird as an idea only, the pairs from Anima's own reach table on the two policies, the policy file of the
+repository as the proposed policy, and no lint of the live policy; for each its ruling on K1, its command and its MCP
+tool; the licence of NetBird in MCP-055 corrected to an idea; the recommendation of the session). His answer: "d". This
+decides OD-VPN3, approves VPN-016, VPN-017 and VPN-020 as changed, and adds the read verbs `version` and `policy` to
+VP-7. The broker gives the live and the pinned version of Headscale, and the hub warns when they differ. The Tailscale
+version of a node comes from a report of the daemon in a new field of K8, and a node with no daemon shows "unknown". The
+client shows the live policy read only, and the pairs that the policy file of the repository changes come from Anima's
+own reach table. Each needs a ruling on the change of its contract (CON-001). The source of MCP-055 is an idea only,
+not a port. The copies of Headplane and the port of Headscale keep their notices; NetBird stays an idea only.
