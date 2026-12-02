@@ -1797,3 +1797,30 @@ of the memory, for the rest, and `MemoryHigh` that leaves 6 GiB only when the ma
 or remove them. The scope of a thread is its control group of THR-049, and its end for memory gives the reason of
 THR-194. On a Mac there is no slice. The port of T3 Code keeps its notice. Owner: a new task row (PLN-013), with the
 Linux part of TH11.
+
+## R-NEW-apikeychoice — Code asks one time between the subscription and a key of the API, and shows the sign-in of each thread
+
+Operator, 2026-12-02, 10:34 PST, first-hand on the decision board of the vault note "Sweep Decisions 2026-11-28" (group
+5, decision 5). He was asked OD-THR100 of [agent-threads.md](proposals/agent-threads.md): when a key in the environment
+would make a thread bill the API in place of the subscription, what does Code do (THR-209)? The session found that the
+runner starts Claude Code with `-p` (`crates/agent-threads/src/drive/launch.rs:205-237`) in the login environment of the
+person (THR-040); that in that mode Claude Code uses a key of the API in place of the login of the subscription with no
+question, and asks one time only in its interactive mode (its documentation, read on 2026-12-01); that THR-209 did not
+name `ANTHROPIC_AUTH_TOKEN`, which Claude Code ranks higher, or the `env` block of its settings file, which the runner
+cannot change (BOT-052) (CloudCLI, AGPL-3.0-or-later, idea only,
+`server/modules/providers/list/claude/claude-auth.provider.ts:92-117`); that the first message of the stream (`system`,
+`init`) gives `apiKeySource`, which is `none` on the subscription, and that T3 Code (MIT) reads it to name the account
+"Claude API Key" (`apps/server/src/provider/ClaudeProvider.ts:181-195`), while the runner does not read it; and that the
+rule of Codex was not verified. Before he chose, he asked in the session: "I do want to also be able to use my claude
+code subscription does that work?" The session answered that a thread uses the subscription by default, because the
+runner starts the `claude` program of the person with the login of the person (BOT-032 permits `claude -p` with a
+subscription), and that only a key in the login environment takes its place. The options were A (THR-209 as written; the
+recommendation of the row), B (the runner removes the key by default), C (Code asks one time and keeps the answer, which
+the person can change in Settings; it checks both variables and the settings file; each thread shows the sign-in that the
+program reports; the recommendation of the session) and D (not now). His answer: "C". This decides OD-THR100 and approves
+THR-209 as changed. A thread uses the subscription unless the person chooses the key. The runner checks, by name only,
+`ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_API_KEY` in the environment of THR-040 and in the settings file of Claude Code, and
+`OPENAI_API_KEY` for Codex, and Code asks only when the program also has a login of a subscription. Until the person
+answers, a thread starts without the variable of the environment. For a key in the settings file, Code names the file to
+change. The head of each thread shows the sign-in that the program reports. The value of a key is never logged, sent or
+shown (LOG-007). Owner: TH69, or a new task row (PLN-013).
