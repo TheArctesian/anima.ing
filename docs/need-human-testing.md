@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-brandcolour | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
 | HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
@@ -6864,3 +6865,27 @@ new keys for each run and opens no port of the hub.
    last `path` line says `direct` or `relayed`.
 7. Give the outputs of steps 4 to 6 to the session that owns L1-12. It writes them in Section 3 of the record
    and gives the go or the no-go of the plan.
+
+## HT-NEW-brandcolour — Brand marks in their real colours
+
+State: Open.
+
+Phase J of the [site-language plan](plans/ui-site-language-plan.md) (UI-014, UI-016). The client draws each brand
+mark in the colours of the brand, from the table `apps/client/src/lib/icons/shapes.ts` that `design/bin/icons.ts`
+writes. A mark that is only black or only white is drawn in the text colour. The tests prove the table and the
+SVG that the client writes. They do not prove how the marks look on the screen in the two appearances. Some brand
+colours have a contrast below 3:1 on a surface of one appearance (for example Debian and MySQL in the dark
+appearance, Grafana and MongoDB in the light appearance). This check records the marks that are hard to see.
+
+1. Open the desktop application in the dark appearance. Open Devices. Expected: the mark of each operating
+   system has the colours of its brand (for example Ubuntu orange, Windows blue, Tux black, white and yellow).
+   The Apple mark has the text colour.
+2. Open Hosting. Expected: the mark of each program in Applications and in the Catalogue, and the mark of each
+   publisher in Library, has the colours of its brand. The marks of GitHub, Vercel and Ollama have the text
+   colour.
+3. Open Code. Expected: the Claude mark is orange and the OpenAI mark has the text colour.
+4. Open `/specimen`. Expected: the section "Icons · Carbon and brand marks" shows the Carbon icons in the text
+   colour and the brand marks in their colours.
+5. Do steps 1 to 4 again in the light appearance. Expected: the same marks, in the same colours.
+6. Write each mark that you cannot see well on its row in this entry. The operator decides whether such a mark
+   gets a different source or stays as it is.
