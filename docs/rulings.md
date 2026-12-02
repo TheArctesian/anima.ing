@@ -2737,3 +2737,35 @@ authentication, from a push with fixed words, when the hub has the queue of HM-D
 before its link key expires and renews it in the application. A phone joins with the QR code in the application, a
 paste or a picture of a QR code, not from a link. The adaptation of tailscale-android and the port of NetBird
 (`client/`) keep their notices; Netmaker stays an idea only.
+
+## R-NEW-maccapture — The macOS host's capture survives and its permission list is live, as changed, after the first run on a Mac
+
+Operator, 2026-12-02, 15:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 1). He was asked OD-MRDP3 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): does he approve
+MRDP-006 (capture that survives) and MRDP-007 (a live permission list with the pane names of macOS 27)? The session
+found that the host makes one ScreenCaptureKit stream with no delegate (`crates/anima-rdp-host/mac_capture.m:106`), so
+a stop of the stream leaves the session waiting for a frame with no error, and that nothing holds the Mac awake; that
+ScreenCaptureKit sends a frame only when the screen changes and none from a sleeping display, so Airhand (MIT) wakes the
+display at the start of a session and makes the stream again after a stop, a change of the displays, sleep, a lock and
+an unlock (`client/src-tauri/src/host/capture/sck.rs:1-14,285-337`), and "a first frame at once" means waking the
+display; that the third power assertion of Airhand keeps a closed laptop awake, which is beyond the first release; that
+RA-070, which MRDP-006 named for the notice, is not approved (OD-74); that Sunshine is GPL-3.0 and Aspia
+GPL-3.0-or-later, so the plan's "port with the notices" was wrong and they give ideas only; that the strings of System
+Settings on a Mac with macOS 27.3 name the pane "System & App Protection Override", with "Ask First" and "At Any Time",
+and also a switch "Control Your Entire Mac and All Apps", and head Screen Recording "Screen & System Audio Recording",
+while the name for 27.0 to 27.2 could not be checked; that the setup today is one dialog whose line 130 says
+"Accessibility" on each version (`apps/desktop/src-tauri/src/link/rdp/host.rs:108-142`), so a live list is a new
+screen that needs its mockup (PLN-019); and that MRDP-T1 is on `main` and waits for the signed-bundle check while
+MRDP-T2 has not started. The options were A (yes to both as written, in MRDP-T1 before MRDP-T2; the recommendation of
+the row), B (yes to both with the fixes of D, in MRDP-T1 before MRDP-T2), C (no to both) and D (yes to both, with
+fixes, in a new task MRDP-T3 after MRDP-T2, with MRDP-T1 taking only the corrected text of 27.3: Sunshine and Aspia as
+ideas only and the port from Airhand; the stream made again after a stop, a change of the displays, sleep, a lock or an
+unlock; the display woken at the start of a session and when found asleep; the idle-sleep assertions held during a
+session and released after the last one, with no closed-lid assertion; the session ended with a reason and Reconnect
+(RA-007) when the stream is not back within 10 s, and the notice left to OD-74; the setup as a screen with its mockup,
+read again each 2 s; the pane names by version, with the switch of 27.3 checked in MRDP-T2 and "Open System Settings"
+on a version that is not known; the recommendation of the session). His answer: "d". This decides OD-MRDP3 and
+approves MRDP-006 and MRDP-007 as changed. A new task MRDP-T3, after MRDP-T2, makes the capture of the macOS host
+survive a stop, a change of the displays, sleep, a lock and an unlock, keeps the Mac awake only while a session is
+open, and adds the live permission screen. MRDP-T1 corrects the text of the permission dialog for macOS 27.3. The port
+of Airhand keeps its notice; Sunshine and Aspia stay ideas only.
