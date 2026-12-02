@@ -2002,3 +2002,35 @@ name of a file, a path, a line, the name of a key or its value. The name of an M
 OD-AGL3 decides for the name of a branch, and not before. The daemon reads the posture at most one time in an hour, on its
 own loop, and the hub cannot ask for a read (MET-020, MET-013). The port of Fleet keeps both MIT notices. The other
 requirements of the agent layer stay not approved.
+
+## R-NEW-stopfailure — A Claude Code turn that ends with an error of the API is Limited for a limit and Failed otherwise
+
+Operator, 2026-12-02, 13:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 12). He was asked OD-AGL22 of [agent-layer.md](proposals/agent-layer.md): which state does a turn of Claude Code
+that ended with an error of the API (`StopFailure`) give, when the list of AXT-048 has no state for it? The session found
+that `StopFailure` runs in place of `Stop` and holds `error`, one of 13 values of a closed list of the vendor (for example
+`rate_limit`, `authentication_failed`, `billing_error`, `overloaded`, `server_error`), and the free text `error_details`
+and `last_assistant_message` (Claude Code, `mods/types/claude-code.d.ts@0853251:16124,18739-18744`); that option A of
+the row conflicted with two approved rules: THR-191 gives Limited, not Failed, for a limit, so A would show `rate_limit`
+as Failed in the list of agents and as Limited in Code, where the two lists must be one list (agent-threads.md, Section
+4.9), and THR-193 gives each end reason a stable key for the hub, while A kept the kind of error on the device, although
+the value of `error` is a closed list of the vendor and not text that a person wrote; that Code already has
+`TurnOutcome::Failed` (`crates/agent-threads/src/drive.rs:64-69`) and the client shows Limited and Failed
+(`apps/client/src/lib/code/status/status.ts:23-24`); and that the row was wrong to say that a failed Codex turn gives
+`Stop`: Muxflow (MIT) found that it cannot be told from a turn that succeeded, and Agent Orchestrator (Apache-2.0) says
+that Codex runs `Stop` only after a turn that succeeded (`backend/internal/observe/activity/turn_failures.go:31-34`).
+Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to decide in the chat,
+and that pick is not this ruling. The options were A (a new state `Failed` in AXT-048, the kind of error kept on the
+device, and `Unknown` until the owner of AXT-048 changes the list; the recommendation of the row), B (`Unknown`, with no
+new state), C (`Done`, as after `Stop`) and D (A, changed: `rate_limit` gives Limited and each other error gives Failed;
+AXT-048 gets both states; the value of `error` leaves the device as the stable key of the end reason of THR-193 that it
+maps to; the free text never leaves; the sentence on Codex corrected and recorded by AL0; `Unknown` until the owner of
+AXT-048 changes the list; the recommendation of the session). His answer: "D". This decides OD-AGL22. In the agent layer,
+`StopFailure` gives `Limited` for `rate_limit` and `Failed` for each other error, and AXT-048 is to get the states
+`Limited` and `Failed` (Section 8 of the agent layer). The value of `error` leaves the device as the key of the end reason
+of THR-193 that it maps to (`rate_limit`: limit reached; `authentication_failed`, `oauth_org_not_allowed` and
+`cloud_credential_error`: signed out); an error that no reason fits leaves as its value of the closed list of the vendor,
+and a value that is not in that list becomes `unknown`. `error_details` and the last answer never leave the device. A
+failed Codex turn shows `Done` if Codex sends `Stop`, and otherwise becomes `Unknown` by AGL-007; task AL0 records which.
+Until the owner of AXT-048 adds the two states, the state is `Unknown`. The requirements of the agent layer stay not
+approved, except as this ruling and the earlier rulings on it say.
