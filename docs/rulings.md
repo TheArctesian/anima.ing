@@ -3073,3 +3073,27 @@ and RA-072 is not approved. An open desktop session shows a notice for a state t
 gets its notice and its end reason under a ruling on the contract. The pointer and scroll settings live in each client.
 A drop onto a desktop session is asked again with the remote file drop. Neko's scroll code is copied with its notice;
 Airhand, selkies and Guacamole are ideas only.
+
+## R-NEW-ownclient — The device page shows the lines and a button for the operator's own client, as changed
+
+Operator, 2026-12-02, 16:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 7). He was asked OD-75 of the [design specification](spec/design-spec.md): does he approve RA-074 (the lines and
+the button for the operator's own client)? The session found that Warpgate (Apache-2.0) shows an SSH and an SCP command,
+the endpoint and the user name, each with Copy (`ConnectionInstructions.svelte:210-234`); that the lines need no change
+of the contract, because K1 already gives the host, the port and the user name; that the button was tied to task AX44,
+which is the command line only, while the forward listener of the desktop (AXT-084) is task AX46 and needs AX42, and
+AXT-079 to AXT-088 are not approved (AX40); that the forward reaches only a loopback port of an enrolled device with SSH
+(AXT-079 to AXT-081), which most RDP and VNC devices are not; that on a hub on the VPN the client is on the same network
+as the device (Section 4.1, as WEB-004 uses), so a button can open the device's own address with no forward; that the
+operator's own program makes its own decision on a host key or a certificate, outside SEC-006 and SEC-007; that such a
+connection is not a session row; and that a `vnc://` link opening Apple's viewer, the acceptance of a connection to
+loopback by the servers, and the gain of sound, drives and many monitors were not verified. The options were A (the
+lines now and the button after AX44, as written; the recommendation of the row), B (the lines only; the button
+withdrawn), C (no) and D (yes, with fixes: the lines with Copy now, from K1 fields, with no secret; the pinned
+fingerprint beside each line and one line on trust; the lines say when they work; the button opens the device's own
+address only where the client can reach it, with the form of the RDP link set in the build and `vnc://` not verified;
+the forward of AXT-084 for a device that cannot be reached comes after AX40, AX42 and AX46; the page says that such a
+connection is not recorded; Warpgate as an idea; the recommendation of the session). His answer: "d". This decides OD-75
+and approves RA-074 as changed. The device page gives the lines to connect with the operator's own `ssh`, `scp`, RDP and
+VNC programs, with the fingerprint to compare, and a button that opens the device where the client can reach it. No code
+of Warpgate is copied.
