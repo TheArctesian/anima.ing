@@ -4720,3 +4720,28 @@ OD-AOS4; the recommendation of the session). His answer: "d". This decides OD-AO
 as changed. The contract parts (the reported setting and the refusal of AOS-049; the notice and the boot state of
 AOS-046 with the `hubConfirmed` push of AOS-026; the model of AOS-047; the pending change of AOS-042) each wait for a
 ruling of CON-001. AOS-001 to AOS-024 stay proposed. No task is authorized (PLN-007).
+
+## R-NEW-scrubfacts — A monthly scrub on Anima OS, and machine facts read with no root, as changed
+
+Operator, 2026-12-02, 23:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 16). He was asked Q7 of the [power and hardware health plan](proposals/power-health.md): do you approve
+HWH-010 (a scheduled scrub and trim) and HWI-008 (machine facts and trust state)? The session found that HWH-010 has
+the daemon change the device, against MET-002, on each device that does not run Anima OS; that NixOS at the pinned
+`3457b69` already has trim on by default and a scrub module with idle IO, a persistent timer and a cancel on stop;
+that this module would choose the read-only `/` of Anima OS, through which a scrub that can repair is refused, while
+`/persist` works; that its daily `btrfs device stats` repeats the sysfs counts of HWH-009 and that its guard on a
+recent run names no number; that HWH-009 has no scrub state without the root helper (Q1, open), so the link of the row
+is real only with a result file; that the DMI serials and UUID are readable by root only while the daemon is never
+root, and that a raw hardware UUID to the hub goes against R-058 and MET-049; that HWI-001 to HWI-007 are not
+approved, while AOS-047, just approved as changed, needs the model from a new member of K8; that HWI-008 named no
+contract, sent at enrolment, which K8 Section 3 does not carry, and named no CMD-030 parity; and that Anima OS
+requires Secure Boot off. The options were A (both as written; the recommendation of the row), B (HWH-010 as changed
+now; HWI-008 not approved until P3 and the root helper), C (no) and D (both as changed: HWH-010 only on Anima OS,
+through autoScrub on `/persist`, monthly, on external power, with a result file that HWH-009 reads at the basic level,
+trim the NixOS default and no `btrfs device stats`; HWI-008 on its own, with the values that the daemon reads with no
+root, no raw UUID, the serial only from root, no enrolled keys, a new member of K8 on the rules of `hardware`, an
+event at a change of the model or the Secure Boot state, CMD-030 parity, "Secure Boot: off" as a fact; the
+recommendation of the session). His answer: "D". This decides Q7. HWH-010 and HWI-008 are approved as changed, and
+HWH-009 gains one sentence. The scrub state stays inside the ruling of CON-001 that R-NEW-poolhealth made; the member
+of K8 of HWI-008 waits for its own ruling of CON-001. AOS-047 names HWI-008 as the source of the model. HWI-001 to
+HWI-007 and the rest of the plan stay not accepted. No task is authorized (PLN-007).
