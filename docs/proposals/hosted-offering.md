@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Draft, version 1, 2026-12-03. Not approved; no ruling. It turns the business decisions of 2026-12-02 (the vault notes "Packaging Research 2026-12-02" and "Pricing") into the work that makes the hosted offering ready to sell, in ten sections. OFR-001 to OFR-084, OD-OFR1 to OD-OFR14 and tasks OF1 to OF16 are proposed. Row 4.17.
+evidence: Draft, version 1, 2026-12-03. Not approved; no ruling. It turns the business decisions of 2026-12-02 (the vault notes "Packaging Research 2026-12-02" and "Pricing") into the work that makes the hosted offering ready to sell, in ten sections. OFR-001 to OFR-084, OD-OFR1 to OD-OFR14 and tasks OF1 to OF16 are proposed. Row 4.17. R-NEW-offering (2026-12-03) decides OD-OFR1: the proposal serves row 4.17.
 ---
 
 # Proposal: the hosted offering and the work to sell it
@@ -322,7 +322,7 @@ relay steps (OFR-075). Cloud machines follow [cloud-machines.md](cloud-machines.
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
-| OD-OFR1 | Does this proposal serve row 4.17 (the hosted mode and the shared pool), or does the hosted offering get a row of its own? | **Open.** Recommendation: row 4.17. Billing is already part of it, and the hosted launch is one goal. |
+| OD-OFR1 | Does this proposal serve row 4.17 (the hosted mode and the shared pool), or does the hosted offering get a row of its own? | Decided (R-NEW-offering, 2026-12-03): row 4.17. The operator answered "A: row 4.17". |
 | OD-OFR2 | Where does the inference gateway run? (A) In the private pool service, which holds the provider key and gives each account a gateway token. (B) A scoped provider token for each account, given to the hub. (C) The provider key on each hosted hub. | **Open.** Recommendation: A. The key stays in one place, the meter is next to the invoice, and a hub never holds a provider credential. DeepInfra reports no usage for a scoped token, so B still needs a meter of its own. |
 | OD-OFR3 | Does Section 3 of [ai-direction.md](ai-direction.md) change from "Anima does not sell tokens" to: hosted plans include model access through the Anima.ing gateway, and the person's own keys stay the default for self-host? | **Open.** Recommendation: yes. Decision 2 includes an AI allowance and AI on top. Without this change, OFR-031 to OFR-041 conflict with the direction. |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocessors of a supplier? (A) Ask DeepInfra for its current list and where its GPUs run, then decide. (B) The rule covers direct suppliers only. (C) The rule covers subprocessors; choose a different provider. | **Open.** Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfra replies. |

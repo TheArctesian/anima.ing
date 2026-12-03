@@ -5048,3 +5048,11 @@ distro.watch carry no licence, so the marks come from the sources of UI-014; iPa
 system in the contract and is not in this change. Asked whether to download the colour logo of Bazzite (Apache-2.0)
 from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
 to `design/brand/upstream/` and drawn as `upstream:bazzite`.
+
+## R-NEW-offering — The open decisions of the hosted offering
+
+Operator, 2026-12-03, first-hand in the chat of the orchestrating session that wrote
+[hosted-offering.md](proposals/hosted-offering.md); each question was put alone, with options A to C and a
+recommendation. OD-OFR1 (1:40 PM PT): asked "Does the hosted offering stay under row 4.17 (A), or take B or C?", where
+B was a row of its own and C a split of 4.17 into hosting and selling, the operator answered "A: row 4.17". Thus the
+proposal serves row 4.17 of [priorities.md](plan/priorities.md), the hosted mode and the shared pool.
