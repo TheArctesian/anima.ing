@@ -4640,3 +4640,26 @@ range of 50 % to 80 % kept inside the device through the charger's input limit, 
 checks; MOB-105 keeps the switch; the recommendation of the session). His answer: "d". This decides OD-AOR10. AOR-020,
 AOR-021 and AOR-023 are approved as changed; AOR-022 is not approved; AOR-011 and AOR-018 stay proposed. No task or
 experiment is authorized: FO6 still needs its own yes, and MOB-105 waits for OD-M38.
+
+## R-NEW-osupdatesafety — Update safety for Anima OS, as changed: a local gate with a window, one feed format 2, a kernel option contract for each image
+
+Operator, 2026-12-02, 23:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 13). He was asked OD-AOS9 of [spare-computer-os.md](proposals/spare-computer-os.md): do you approve AOS-026
+to AOS-034 (update safety: a health gate that proves the device works, update floors, upgrade tests from real
+releases, the kernel option contract, rings, mirrors, release notes, the slot view and progress, the fleet OS table)?
+The session found that AOS-015 to AOS-017 are proposed and only Decisions 15 and 27 are decided; that the gate of
+today runs its local checks once in 90 s, with no retry and no hub link, and that balena, not Flatcar, is the source
+of a retry window and of a link check that counts only when the link was up before; that every device in the field
+refuses a feed with a new field or another format, so floors need a stepping stone, and that a staged release is never
+read again, so a withdrawal does not reach it; that NixOS skips its kernel check for nixpkgs kernels and builds unset
+options as modules, so "built-in" would fail every nixpkgs kernel and the Orchard build; that fleet rollout is built
+only in part (U6) and OS updates go by SSH one device at a time, with no unattended restart; that the feed is limited
+to 64 KiB and refuses another host; that the hub has no Anima OS release for any device, while VUL-030 already defines
+an update-state member in K8; and that the mirror rule of AOS-031 extends the operator's preference beyond the
+cloud-machines offer. The options were A (all nine as written; the recommendation of the row), B (only AOS-029 and
+AOS-026, as changed), C (defer all nine until AOS-015 to AOS-017 are approved) and D (as changed: AOS-026, AOS-028,
+AOS-029, AOS-033 and one feed format 2 for AOS-027, AOS-031 and AOS-032 now; AOS-030 after U6 and a transport ruling,
+and AOS-034 after a ruling that extends VUL-030, as later work; Decisions 15 and 27 the base; the recommendation of
+the session). His answer: "D". This decides OD-AOS9. AOS-026 to AOS-029 and AOS-031 to AOS-033 are approved as
+changed; AOS-030 and AOS-034 are approved as later work, and each needs its ruling under CON-001 before its task.
+AOS-015 to AOS-017 stay proposed. No task is authorized (PLN-007).
