@@ -1,0 +1,36 @@
+# HM-T43, draft text of the read of the hub's own relay (HMD-083, HMD-087; hosted-mode.md Section 6.13).
+# It waits for the operator's ruling (CON-001) and is not served. HM-T48 moves these definitions into
+# schema.graphql with the hub code, and HM-T49 and HM-T50 add the command and the MCP read (CMD-030).
+# Compose with schema.graphql. No value here is a hub address, a key or an invite (LNK-008).
+
+"""Who runs a relay of the link (HMD-083, HMD-087)."""
+enum LinkRelayKind {
+  "A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub."
+  OWN
+  "A shared public relay of the default relay map, which Anima.ing does not run."
+  SHARED
+}
+
+"""One relay of the link."""
+type LinkRelayPlace {
+  "The name of the relay."
+  name: String!
+  "Each node as host or host:port, in the order that a device tries them (HMD-077)."
+  nodes: [String!]!
+  kind: LinkRelayKind!
+}
+
+"""The relay of the hub link, and the move to a different relay when one waits (HMD-083)."""
+type LinkRelay {
+  "The relay that the hub uses now."
+  relay: LinkRelayPlace!
+  "The relay that the hub tells its devices to expect; null when none is announced."
+  next: LinkRelayPlace
+  "When the hub began to move to next by itself (HMD-079); null for an announcement of the operator, which does not switch by itself."
+  moveStartedAt: DateTime
+}
+
+extend type Query {
+  "The relay of the hub link. Open to a read key. There is no mutation: a hosted hub takes its relay at its launch only (HMD-076). UNAVAILABLE as linkDevices is."
+  linkRelay: LinkRelay!
+}

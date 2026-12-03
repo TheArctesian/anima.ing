@@ -9,8 +9,8 @@ evidence: Its status: the operator accepted the direction and the spikes on 2026
 | Item | Value |
 | --- | --- |
 | Document | One-click install plan: Tailcat link, hub in the application, native remote display, stay awake, many hubs, shares and teams |
-| Version | 0.4 (operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2) |
-| Date | 2026-11-28 |
+| Version | 0.5 (draft of HM-T43: the new text of LNK-007, which waits for the operator's ruling, CON-001; before: 0.4, with the operator rulings of 2026-11-14, Section 9, and the proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2) |
+| Date | 2026-12-03 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
@@ -146,10 +146,15 @@ Proposed requirements (prefix `LNK`, free on `main`):
   while the key is valid.
 - **LNK-006.** The hub and the client must show if the link is direct or relayed (as VPN-005).
 - **LNK-007.** The operator must be able to set a relay of their own, and a domain name that holds
-  the hub address. A name only finds the hub; LNK-002 still applies.
-  For a paid hosted hub, Section 6.13 of [hosted-mode.md](../../proposals/hosted-mode.md) sets an
-  Anima.ing relay, a relay of two nodes and a move in place of an error (HMD-075 to HMD-087,
-  approved R-454). The new texts of LNK-007 are task HM-T43.
+  the hub address. A name only finds the hub; LNK-002 still applies. A relay can have one node or
+  more; two relays are the same relay only when they have the same nodes in the same order
+  (HMD-077). When the link is given a relay that is not the one that it saved, it must not stop
+  with an error. It must start on its saved relay and tell its devices the next address. It must
+  switch when each device that connected in the last 30 days has read it, or after 7 days. When
+  the link then does not start on the new relay 3 times in 10 minutes, and no device has connected
+  there, it must go back to the relay of before (HMD-079 to HMD-081). The operator can still
+  replace a relay by force; the devices then cannot follow. A paid hosted hub uses a relay that
+  Anima.ing runs ([hosted-mode.md](../../proposals/hosted-mode.md) Section 6.13, HMD-075).
 - **LNK-008.** The invite, the keys and the pre-shared key must not be in logs or command lines (LOG-007).
 
 ### 4.1.1 Proposed from the mesh VPN sweep (2026-11-28; not approved)
