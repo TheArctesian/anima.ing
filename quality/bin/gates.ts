@@ -5,7 +5,7 @@ import { cpus, loadavg } from "node:os";
 import { compileCache } from "../src/gates/cache.ts";
 import { formatGateEvent, gateList, GROUPS, keptGoing, missingRequirement, ofGroups, runGates, type Gate, type Group } from "../src/gates/gates.ts";
 import { changedGates } from "../src/gates/changed.ts";
-import { devPushJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../src/gates/jobs.ts";
+import { devJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../src/gates/jobs.ts";
 import { changedPaths, cratesHolding, readLayout } from "../src/gates/layout.ts";
 import { crateGates, testOwner } from "../src/gates/test-only.ts";
 import { choose, describeChoice, fastGates, isBusy, macOnly } from "../src/gates/tier.ts";
@@ -83,30 +83,9 @@ if (process.argv[2] === "--train-macos") {
   process.exit(0);
 }
 
-function treeOf(commit: string): string | undefined {
-  const done = Bun.spawnSync(["git", "rev-parse", "--verify", "--quiet", `${commit}^{tree}`], { cwd: REPO_ROOT });
-  return done.exitCode === 0 ? done.stdout.toString().trim() : undefined;
-}
-
-// These runs can satisfy dev integration. Stable reads full staging qualification separately.
-function provedTrees(): Map<string, number> {
-  const fields = "databaseId,headBranch,headSha,status,conclusion";
-  const listed = Bun.spawnSync(["gh", "run", "list", "--workflow", "gates.yml", "--limit", "400", "--json", fields], { cwd: REPO_ROOT });
-  if (listed.exitCode !== 0) return new Map();
-  const runs = JSON.parse(listed.stdout.toString()) as { databaseId: number; headBranch: string; headSha: string; status: string; conclusion: string | null }[];
-  const asItIs = runs.filter((run) => (run.headBranch === "dev" || run.headBranch.startsWith("train/")) && run.status === "completed" && run.conclusion === "success");
-  return new Map(asItIs.flatMap((run) => { const tree = treeOf(run.headSha); return tree === undefined ? [] : [[tree, run.databaseId] as const]; }));
-}
-
 // `--dev-push <before>`: the jobs of a push to `dev`, as lines for `$GITHUB_OUTPUT`.
 if (process.argv[2] === "--dev-push") {
-  const before = process.argv[3] ?? "";
-  const tree = treeOf("HEAD") ?? "";
-  const beforeTree = before === "" ? undefined : treeOf(before);
-  const diff = Bun.spawnSync(["git", "diff", "--name-only", "-z", before, "HEAD"], { cwd: REPO_ROOT });
-  const changed = beforeTree === undefined || diff.exitCode !== 0 ? undefined : diff.stdout.toString().split("\0").filter((path) => path !== "");
-  const push = { tree, proved: provedTrees(), ...(beforeTree !== undefined && changed !== undefined ? { before: { tree: beforeTree, changed } } : {}) };
-  const chosen = devPushJobs(push);
+  const chosen = devJobs(REPO_ROOT, process.argv[3] ?? "");
   console.error(`jobs of this push to dev: ${chosen.reason}`);
   for (const line of jobLines(chosen.jobs, chosen.provedBy)) console.log(line);
   process.exit(0);

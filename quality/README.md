@@ -182,7 +182,10 @@ each train with its state and the branches of the next one.
   `quality/merge-rule.json`, on since 2026-11-20). The run is never stopped. When it passed and `dev` moved,
   the conductor merges the branches of the train that are not in the new `dev` again on it, with the document
   gates on each merge commit, and lands that if each file that is not a document is the one that the gates
-  tested (`src/merge/carry.ts`; a document is one by the rule of the fast tier, `src/gates/tier.ts`). So a
+  tested (`src/merge/carry.ts`; a document is one by the rule of the fast tier, `src/gates/tier.ts`).
+  A later document push can reuse a successful train run when the tested tree differs from the
+  parent only in documents. The gate checks recent train commits by SHA and runs every job when
+  it cannot recover the tested tree or confirm the diff. So a
   `dev` that moved in documents, or by a merge by hand of a branch that the train also holds, does not stop
   the landing. If a file is different (`dev` moved in other code), or a branch does not merge again, it says
   which and lands nothing: the train is made again on the new `dev` and its gates run one more time.
