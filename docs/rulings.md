@@ -4521,3 +4521,22 @@ and `/run/keys` as NixOS's stage 1 would and then runs the generation's `init`; 
 partition; checks in FO1 and FO2; a pull request to Orchard that moves `/run`, sent by the operator; the
 recommendation of the session). His answer: "d". This decides OD-AOR2. AOR-005 is approved as changed. AOR-002, the
 tasks OR2 and OR8 and every other AOR requirement are not approved or authorized by this ruling.
+
+## R-NEW-orchardboards — The boards come in the order J71b, J71t with the TSMC chip, then J81 with 4 KiB pages
+
+Operator, 2026-12-02, 22:38 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 7). He was asked OD-AOR3 of [anima-os-orchard.md](proposals/anima-os-orchard.md): which boards come first?
+The session found that the J71b is Orchard's one supported board; that two boards are sold as the iPad 5 Wi-Fi with
+the product ID iPad6,11, the TSMC J71t and the Samsung J71s, that nothing on the J71s is tested and that only DFU
+tells them apart; that Orchard's warm restart ran only on the J71t, is not on `main` and cannot apply to A10, A10X or
+A11 chips, so that every update on J71b and J171 waits for an attended restart; that the J171 has the J71b's chip, one
+tester, charge control that is not tested and 500 mA from sources other than a wall charger; that none of the three
+boards of the row has 4 KiB pages; that the iPad Air 2 Wi-Fi (J81, A8X) has 4 KiB pages, two testers and working
+Wi-Fi, charging, charge control and sleep; and that Orchard's table has 13 boards with Wi-Fi, charging and sleep, not
+about ten. The options were A (J71b, then J171 and J71t, as written; the recommendation of the row), B (J71b alone for
+the first preview), C (as changed with the boards of the row: J71b, J71t named as TSMC and checked in DFU, then J171
+after its charge control test) and D (as C, with J81 third in place of J171 as the first board with 4 KiB pages, and
+J171 after its charge control test; the recommendation of the session). His answer: "D". This decides OD-AOR3. The
+boards come in the order J71b, J71t (TSMC, S8003, checked in DFU) and J81. AOR-012 and AOR-014 gain a sentence each
+and stay proposed, with AOR-013; FO5 and OR9 name their boards. No AOR requirement, no OR task and no experiment
+beyond R-NEW-j71btests is approved or authorized by this ruling.
