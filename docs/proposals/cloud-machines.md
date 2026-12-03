@@ -126,7 +126,7 @@ Operator direction of the same day:
 
 Each supplier makes the reseller responsible for all that its customers do. Prepayment, a
 card check and a spending cap (CVM-009, CVM-010, CVM-014) must be in place before the first sale.
-This cap is part of the one spending cap of the account (OD-OFR5 of [hosted-offering.md](hosted-offering.md), decided by R-NEW-offering, 2026-12-03). A machine in the fixed mode of CVM-029 is outside it.
+This cap is part of the one spending cap of the account (OD-OFR5 of [hosted-offering.md](../plans/hosted-offering-plan.md), decided by R-NEW-offering, 2026-12-03). A machine in the fixed mode of CVM-029 is outside it.
 
 ### What changed since version 1
 
@@ -305,14 +305,14 @@ The operator wants two options, like a model provider's flat plan next to its pa
 - **CVM-029.** Decided (R-NEW-offering, 2026-12-03). When the person rents a machine from
   Anima.ing, the person must choose one of two billing modes for that machine:
   1. **Metered, the default.** The hours of the machine count toward the one cap of the account
-     (OFR-042 of [hosted-offering.md](hosted-offering.md)). At the end of the grace period the
+     (OFR-042 of [hosted-offering.md](../plans/hosted-offering-plan.md)). At the end of the grace period the
      machine stops like other paid use, unless automatic billing is on. Before the machine is made,
      the client must show which share of the cap one full month of the machine uses.
   2. **Fixed, always on.** A set monthly price, as its own line on the monthly invoice of the account.
      The machine is outside the cap and never stops for the cap.
   The fixed mode is a price for one machine. It is not the flat subscription of CVM-020. A fixed
   machine must act as follows (OD-CVM2): a failed payment still stops it, and it sleeps with the other
-  paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](hosted-offering.md));
+  paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](../plans/hosted-offering-plan.md));
   a change of mode takes effect at the start of the next billing month; the warnings at 80% and 100% of
   the cap show fixed machines apart from the cap.
 
@@ -408,7 +408,7 @@ terms of Hetzner allow a third-party client to do this.
 | Number | Decision | Recommendation | State |
 | --- | --- | --- | --- |
 | OD-CVM1 | Does this proposal take the route of the person's own provider account (CVM-025 to CVM-027)? CVM-015 says that "Anima.ing's own control plane, not the customer's hub, creates, starts, stops and destroys rented machines"; in this route, the CLI tool of the provider does it on the person's computer or in a job. | Yes, with one provider first: Hetzner Cloud and its CLI tool `hcloud`, because CVM-002 names Hetzner first. The route follows ETH-007 as written and needs no control plane. CVM-015 stays for the routes in which Anima.ing rents the machine. | **Decided (R-614, operator, 2026-12-02: "d"):** yes, as changed. R-294 (OD-THR26) already put the own account first for agent machines; this sets the mechanism. Hetzner Cloud only, `hcloud` on the person's computer only, no job and no key kept; a check with fixed sentences and no output shown; the enrolment code through standard input, `--ssh-key`, a stock image; removal with the typed name, then the device deleted; a label on each machine and a limit on their number; the client says that nothing removes a machine while the computer is off; an agent request always asks. SF-196 stays open. The state said, 2026-11-28: Open |
-| OD-CVM2 | How does a machine in the fixed mode of CVM-029 act (1) when a payment fails, (2) when the person changes its mode, and (3) in the warnings at 80% and 100% of the cap? | Proposed in a side chat: (1) a failed payment still stops it: it sleeps with the other paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](hosted-offering.md)); (2) a change of mode takes effect at the start of the next billing month; (3) the warnings show fixed machines apart from the cap. | Decided (R-NEW-offering, 2026-12-03): as recommended. The operator answered "A: all three". |
+| OD-CVM2 | How does a machine in the fixed mode of CVM-029 act (1) when a payment fails, (2) when the person changes its mode, and (3) in the warnings at 80% and 100% of the cap? | Proposed in a side chat: (1) a failed payment still stops it: it sleeps with the other paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](../plans/hosted-offering-plan.md)); (2) a change of mode takes effect at the start of the next billing month; (3) the warnings show fixed machines apart from the cap. | Decided (R-NEW-offering, 2026-12-03): as recommended. The operator answered "A: all three". |
 
 ## Needs
 

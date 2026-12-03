@@ -1,10 +1,10 @@
 ---
-kind: Proposal
-state: Direction decided. R-NEW-offering approves OFR-001 to OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI), which wait for OD-OFR4; the move to `plans/` with task rows is next (PLN-018)
-evidence: Version 1, 2026-12-03. R-NEW-offering (operator, 2026-12-03: "A: all but AI") approves OFR-001 to OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI, Sections 5.3 and 5.9), which wait for OD-OFR4. It turns the business decisions of 2026-12-02 (the vault notes "Packaging Research 2026-12-02" and "Pricing") into the work that makes the hosted offering ready to sell, in ten sections. OD-OFR1 to OD-OFR20 and tasks OF1 to OF16 are in it. Row 4.17. R-NEW-offering (2026-12-03) decides OD-OFR1 (the proposal serves row 4.17), OD-OFR2 (the inference gateway runs in the private pool service) OD-OFR3 (hosted plans include model access through that gateway) OD-OFR5 (one spending cap for the account) OD-OFR6 (a grace period at the cap, then the stops) OD-OFR15 (the grace period lasts to 102.5% of the cap) OD-OFR16 (use above the allowances stays on the monthly invoice) OD-OFR17 (the automatic upgrade moves free to Solo and Solo to Solo Plus) OD-OFR18 (a reset pays the use so far and starts the meter again) OD-OFR7 (the plan and the size of a hub change in place) OD-OFR8 (a paid hub sleeps when Stripe's retries end) OD-OFR9 (storage, AI and cloud machines stop and keep their data until day 30) OD-OFR10 (a paid hub is backed up each day; a free hub has no backup) and OD-OFR11 (Hetzner Object Storage first, Tigris as the option to move toward). It decides OD-OFR19 (a storage gateway in the pool service) OD-OFR14 (the team hub has the allowances of one Solo hub, shared by the team) OD-OFR12 (files on the person's own machines at launch: bulk-data-placement.md is unparked) OD-OFR13 (form entries go to the store of the account site) and OD-OFR20 (bought AI credit is used first and ends 12 months after it was bought). It names the result of OD-OFR18 "Pay now" and adds a bought allowance reset and bought units beside it (OFR-086, OFR-087).
+kind: Plan
+state: Approved. R-NEW-offering approves OFR-001 to OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI), which are not approved and wait for OD-OFR4. The plan has task rows OF1 to OF16. Task OF14 is Done; no other task is started. A task that rests on a hosted AI rule waits for OD-OFR4
+evidence: Version 2, 2026-12-03, moved to `plans/` with task rows (PLN-018). Version 1, 2026-12-03. R-NEW-offering (operator, 2026-12-03: "A: all but AI") approves OFR-001 to OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI, Sections 5.3 and 5.9), which wait for OD-OFR4. It turns the business decisions of 2026-12-02 (the vault notes "Packaging Research 2026-12-02" and "Pricing") into the work that makes the hosted offering ready to sell, in ten sections. OD-OFR1 to OD-OFR20 and tasks OF1 to OF16 are in it. Row 4.17. R-NEW-offering (2026-12-03) decides OD-OFR1 (the proposal serves row 4.17), OD-OFR2 (the inference gateway runs in the private pool service) OD-OFR3 (hosted plans include model access through that gateway) OD-OFR5 (one spending cap for the account) OD-OFR6 (a grace period at the cap, then the stops) OD-OFR15 (the grace period lasts to 102.5% of the cap) OD-OFR16 (use above the allowances stays on the monthly invoice) OD-OFR17 (the automatic upgrade moves free to Solo and Solo to Solo Plus) OD-OFR18 (a reset pays the use so far and starts the meter again) OD-OFR7 (the plan and the size of a hub change in place) OD-OFR8 (a paid hub sleeps when Stripe's retries end) OD-OFR9 (storage, AI and cloud machines stop and keep their data until day 30) OD-OFR10 (a paid hub is backed up each day; a free hub has no backup) and OD-OFR11 (Hetzner Object Storage first, Tigris as the option to move toward). It decides OD-OFR19 (a storage gateway in the pool service) OD-OFR14 (the team hub has the allowances of one Solo hub, shared by the team) OD-OFR12 (files on the person's own machines at launch: bulk-data-placement.md is unparked) OD-OFR13 (form entries go to the store of the account site) and OD-OFR20 (bought AI credit is used first and ends 12 months after it was bought). It names the result of OD-OFR18 "Pay now" and adds a bought allowance reset and bought units beside it (OFR-086, OFR-087).
 ---
 
-# Proposal: the hosted offering and the work to sell it
+# Plan: the hosted offering and the work to sell it
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
@@ -13,9 +13,9 @@ From: the business planning session of 2026-12-02. The operator decided what eac
 in sections (operator, 2026-12-02 at 23:57 PST, first-hand in the planning session): "Hosting Plan (coolify
 like) with all of the resource / Infrenece Plan (am going to use DeepInfra) / Anima-Cloud work / Stripe set
 Up / Marketing Site / You may find more catgoreis add that along while you do".
-Version: 1. Date: 2026-12-03.
+Version: 2. Date: 2026-12-03. History: version 1 (2026-12-03) was a proposal. Version 2 (2026-12-03) moves the document to `plans/` (PLN-018) and sets the column "Waits for" of Section 9 to the state after R-NEW-offering.
 Status: the header of this document holds the state (PLN-020). R-NEW-offering (2026-12-03) approves OFR-001 to
-OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077, which wait for OD-OFR4. Build a task only from its task row (PLN-007).
+OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077, which are not approved and wait for OD-OFR4. Build a task only from its task row (PLN-007).
 Map: [work-plan.md](../work-plan.md) row 4.17, the hosted mode and the shared pool (hosting and billing).
 OD-OFR1 asks if the offering gets a row of its own.
 Identifiers: OFR-001 to OFR-088, OD-OFR1 to OD-OFR20, tasks OF1 to OF16.
@@ -78,12 +78,12 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | Measurement | Running and asleep seconds of each hub, by account, size and plan, in an append-only log. Disk used is shown, not billed. | Storage, relayed bytes, AI and cloud machine hours. The copy of the log off the host (private T17). | `anima-cloud` |
 | The invoice | One invoice for each account and period, with Stripe Tax on, tested against fakes | Never sent to Stripe (private T15). Stripe is in its sandbox. No line for use on top. No cap. | `anima-cloud`; `anima-site` |
 | A failed payment | The site answers 402 and sends sleep for a past-due account (HUB-D2). Tested against fakes. | Warning emails and the delete job of R-159 (e) (private HUB-T4 to HUB-T6). No state "suspended". | `anima-site`; `anima-cloud` |
-| The relay of a paid hub | Approved (R-454, HMD-075 to HMD-087) | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](hosted-mode.md) Section 6.13 |
+| The relay of a paid hub | Approved (R-454, HMD-075 to HMD-087) | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](../proposals/hosted-mode.md) Section 6.13 |
 | Backups of a hosted hub | Snapshots during a release only | The backup of HMD-014 | `anima-cloud` |
 | S3-compatible storage | Nothing | All of it | This proposal |
-| Hosted AI | Nothing. Until R-NEW-offering (OD-OFR3), [ai-direction.md](ai-direction.md) said that Anima does not sell tokens. | All of it | This proposal |
-| Hosted applications | Stage 2 parts on `dev`: Storage and Machines screens, the Catalogue as a list, the overview, the managed Compose apply. On branches for the train: `hosted/h60-catalogue-install`, `hosted/h6-remove`, `hosted/h32-applications-install` (part 2), `hosted/h33-bundle-applications`. | Stage 3, the parts that Coolify and Dokploy have | [hosted-applications-plan.md](../plans/hosted-applications-plan.md), [hosted-applications-stage-2.md](hosted-applications-stage-2.md) |
-| Cloud machines | Nothing | All of it (Draft; OD-CVM1 open) | [cloud-machines.md](cloud-machines.md) |
+| Hosted AI | Nothing. Until R-NEW-offering (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This proposal |
+| Hosted applications | Stage 2 parts on `dev`: Storage and Machines screens, the Catalogue as a list, the overview, the managed Compose apply. On branches for the train: `hosted/h60-catalogue-install`, `hosted/h6-remove`, `hosted/h32-applications-install` (part 2), `hosted/h33-bundle-applications`. | Stage 3, the parts that Coolify and Dokploy have | [hosted-applications-plan.md](../plans/hosted-applications-plan.md), [hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md) |
+| Cloud machines | Nothing | All of it (Draft; OD-CVM1 open) | [cloud-machines.md](../proposals/cloud-machines.md) |
 | The marketing site | The home page with Sign up and Install | A pricing page (SITE-012, OD-22), legal pages, an Enterprise contact form, the waitlist toggle | Design specification Section 3.12; `anima-site` |
 
 ## 4. The plans and their resources
@@ -94,14 +94,14 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 
 | Resource | Free hosted | Solo | Solo Plus | Team | Enterprise | Measured on 2026-12-03 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Hub slice | The free slice; the hub sleeps (HMD-024) | The Solo slice of [shared-pool-hosting.md](shared-pool-hosting.md) Section 5 | One dedicated core and 4 GB | A Solo hub for each member; one team hub of the Solo Plus size, with the allowances of one Solo hub that the team shares (OD-OFR14) | By contract | Running and asleep time; disk shown only |
+| Hub slice | The free slice; the hub sleeps (HMD-024) | The Solo slice of [shared-pool-hosting.md](../proposals/shared-pool-hosting.md) Section 5 | One dedicated core and 4 GB | A Solo hub for each member; one team hub of the Solo Plus size, with the allowances of one Solo hub that the team shares (OD-OFR14) | By contract | Running and asleep time; disk shown only |
 | Always on | No | Yes (HMD-029) | Yes | Yes | Yes | Yes |
 | Relay | The shared public relays (R-454) | The Anima.ing relay, 500 GB of relayed traffic a month, then slower; never billed on top | As Solo | As Solo, for each hub | By contract | No |
 | Backups | None (OD-OFR10) | Daily, counted in the storage | As Solo | As Solo, for each hub | By contract | No |
 | S3-compatible storage | None | 50 GB, backups included (proposed, to test); more on top | As Solo | As Solo, for each member hub and for the team hub (OD-OFR14) | By contract | No |
 | AI allowance | None | Once hosted AI exists: the cheap-model pool, slower above its limit, plus a monthly credit. Sizes not set. | As Solo | As Solo, for each member hub and for the team hub (OD-OFR14) | By contract | No |
 | More AI | No | Credit on top, or the person's own key | As Solo | As Solo | By contract | No |
-| Cloud machines | No | On top ([cloud-machines.md](cloud-machines.md)) | As Solo | As Solo | By contract | No |
+| Cloud machines | No | On top ([cloud-machines.md](../proposals/cloud-machines.md)) | As Solo | As Solo | By contract | No |
 | Hosted applications | On the person's machines (HOST-011) | As Free | As Free | As Free | As Free | Not applicable |
 | Public names for applications | OD-HOST-39 | OD-HOST-39 | OD-HOST-39 | OD-HOST-39 | OD-HOST-39 | Not applicable |
 | Spending cap | Not applicable | Yes (OFR-042) | Yes | Yes, set by the team owner | By contract | No |
@@ -115,16 +115,16 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 The operator called this part "coolify like". In this repository the hosted hub manages applications; it
 does not run them. HOST-011 says that applications run on the person's own machines through the daemon,
 never in the container of the hosted hub. A person with no machine of their own runs applications on a
-cloud machine (Section 5.4 and [cloud-machines.md](cloud-machines.md)). The parts that Coolify and Dokploy
+cloud machine (Section 5.4 and [cloud-machines.md](../proposals/cloud-machines.md)). The parts that Coolify and Dokploy
 have (a reverse proxy, domains and certificates, deployment from git, databases) are stage 3 of
-[hosted-applications-stage-2.md](hosted-applications-stage-2.md). This proposal does not copy them.
+[hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md). This proposal does not copy them.
 
 **The hub on the pool.**
 
 - **OFR-010.** The pool must offer two paid sizes: Solo and Solo Plus. A Solo Plus hub must get one dedicated core and 4 GB of memory. The core must be reserved for the hub, not a share under load.
 - **OFR-011.** A hub must change between Solo and Solo Plus in place. Its data, its keys and its address must not change. The application must show the restart.
 - **OFR-012.** A hub must change between the free and the paid plans in place, with no move of data (HMD-029). The usage log must record the effective time of each change. The plan changes in place and the account stays fixed (OD-OFR7).
-- **OFR-013.** The pool must measure the CPU, memory and disk of each hub against its slice. It must send the figures to the hub, for the card of HMD-017, and to the usage record of the account. The prompts of [shared-pool-hosting.md](shared-pool-hosting.md) Section 3 use them.
+- **OFR-013.** The pool must measure the CPU, memory and disk of each hub against its slice. It must send the figures to the hub, for the card of HMD-017, and to the usage record of the account. The prompts of [shared-pool-hosting.md](../proposals/shared-pool-hosting.md) Section 3 use them.
 - **OFR-014.** A busy hub must get an offer of Solo Plus. The load of a hub must never be billed on top.
 
 **The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). This proposal adds the count.
@@ -146,7 +146,7 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
 
 - The isolation of paid hubs: virtual machines or system containers (private AC-D1).
 - Signed requests from the site to the pool (private AC-D2).
-- The load test: devices for each slice, and the cost and start time of a sleeping hub (HM-D8, [shared-pool-hosting.md](shared-pool-hosting.md)).
+- The load test: devices for each slice, and the cost and start time of a sleeping hub (HM-D8, [shared-pool-hosting.md](../proposals/shared-pool-hosting.md)).
 - The region of the first pool host (HM-D5).
 - The four hosted-applications branches on the merge train (Section 3).
 - The review of security. R-159 (b) chose no review for the pool. R-239 asks for a review before other persons use the hosted web hub. The launch must say which applies.
@@ -183,24 +183,24 @@ Facts read on 2026-12-02 (DeepInfra documentation and terms; not legal advice):
 
 **Requirements.**
 
-- **OFR-031.** Hosted AI must use one provider, DeepInfra, through its OpenAI-compatible API. A second provider needs a new decision.
-- **OFR-032.** An Anima.ing inference gateway must hold the provider key. No hub, no computer and no person may get the provider key or a provider token. OD-OFR2 asks where the gateway runs.
-- **OFR-033.** Each account must get one gateway token. The model gateway of the hub (MGW-001 to MGW-018 of [extensions-plan.md](../plans/extensions-plan.md)) must treat the Anima.ing gateway as one OpenAI-compatible provider. OD-E33 must be decided first.
-- **OFR-034.** The gateway must offer an allow-list of pinned model identifiers, each with its context size, tool support and output limit. Models whose data goes to a third party under its own policy must not be on the list.
-- **OFR-035.** The gateway must record each request: account, model, input tokens, cached input tokens, output tokens and time. It must take the counts from the `usage` field of the answer. It must price them from a dated price table that the private repositories hold.
-- **OFR-036.** Each month the pool must compare its totals with the usage report of the provider. A difference above a set limit must alert the operator.
-- **OFR-037.** The allowance of OFR-002 has two parts. The cheap-model pool has a monthly token budget; above it, the gateway slows the account down and does not stop it. The monthly credit pays for other models.
-- **OFR-038.** Above the credit, AI is billed on top until the cap of OFR-042. At the cap, the gateway must refuse a paid request with status 429 (MGW-011) and point to the cheap-model pool.
-- **OFR-039.** Before a request, the gateway must check the cap for the largest possible cost of that request (the full output limit).
-- **OFR-040.** One account must not use all of the concurrency of the provider. The gateway must have a limit of concurrent requests for each account and a fair queue. Background work must use the cheaper and slower tier of the provider.
-- **OFR-041.** The gateway must not store a prompt or an answer. Its logs must hold counts only (LOG-007). A person's own key is a secret of the hub; requests with it do not pass the meter.
+- **OFR-031.** Not approved (OD-OFR4). Hosted AI must use one provider, DeepInfra, through its OpenAI-compatible API. A second provider needs a new decision.
+- **OFR-032.** Not approved (OD-OFR4). An Anima.ing inference gateway must hold the provider key. No hub, no computer and no person may get the provider key or a provider token. OD-OFR2 asks where the gateway runs.
+- **OFR-033.** Not approved (OD-OFR4). Each account must get one gateway token. The model gateway of the hub (MGW-001 to MGW-018 of [extensions-plan.md](../plans/extensions-plan.md)) must treat the Anima.ing gateway as one OpenAI-compatible provider. OD-E33 must be decided first.
+- **OFR-034.** Not approved (OD-OFR4). The gateway must offer an allow-list of pinned model identifiers, each with its context size, tool support and output limit. Models whose data goes to a third party under its own policy must not be on the list.
+- **OFR-035.** Not approved (OD-OFR4). The gateway must record each request: account, model, input tokens, cached input tokens, output tokens and time. It must take the counts from the `usage` field of the answer. It must price them from a dated price table that the private repositories hold.
+- **OFR-036.** Not approved (OD-OFR4). Each month the pool must compare its totals with the usage report of the provider. A difference above a set limit must alert the operator.
+- **OFR-037.** Not approved (OD-OFR4). The allowance of OFR-002 has two parts. The cheap-model pool has a monthly token budget; above it, the gateway slows the account down and does not stop it. The monthly credit pays for other models.
+- **OFR-038.** Not approved (OD-OFR4). Above the credit, AI is billed on top until the cap of OFR-042. At the cap, the gateway must refuse a paid request with status 429 (MGW-011) and point to the cheap-model pool.
+- **OFR-039.** Not approved (OD-OFR4). Before a request, the gateway must check the cap for the largest possible cost of that request (the full output limit).
+- **OFR-040.** Not approved (OD-OFR4). One account must not use all of the concurrency of the provider. The gateway must have a limit of concurrent requests for each account and a fair queue. Background work must use the cheaper and slower tier of the provider.
+- **OFR-041.** Not approved (OD-OFR4). The gateway must not store a prompt or an answer. Its logs must hold counts only (LOG-007). A person's own key is a secret of the hub; requests with it do not pass the meter.
 
 Hosted AI must use a provider account of its own, apart from the operator's own use.
 Before the first hosted request, the operator must get from DeepInfra a service order that permits the use
 in a product. Section 5.9 lists this.
 
 **What hosted AI changes in other documents** (Section 7 gives the table): the line "Anima does not sell
-tokens" of [ai-direction.md](ai-direction.md) (OD-OFR3); THR-244 of [agent-threads.md](agent-threads.md)
+tokens" of [ai-direction.md](../proposals/ai-direction.md) (OD-OFR3); THR-244 of [agent-threads.md](../proposals/agent-threads.md)
 (no bundled-model bar until Anima.ing sells model access); HMD-088 (bundled model access "if or when");
 MGW-014, which expects a cost from the provider.
 
@@ -209,7 +209,7 @@ MGW-014, which expects a cost from the provider.
 The private plan of the pool service owns this build and its tasks. This section gives the requirements
 of the offering. The prices are in the private repositories and in the vault note "Pricing".
 
-- **OFR-042.** The person must be able to set a monthly cap on use on top. The pool service must apply it to storage, AI and cloud machines together (OD-OFR5). A cloud machine in the fixed mode of CVM-029 of [cloud-machines.md](cloud-machines.md) is outside the cap. The app and email must warn at 80% and at 100%. At 100% a grace period starts and lasts until use reaches 102.5% of the cap (OD-OFR15). The use in the grace period must not be billed. In it, the app must offer an upgrade of the account, Pay now (OFR-085) and to stop or move the work. At 102.5%, use goes on only with automatic billing; else the stops of OD-OFR6 apply. The person can turn on automatic billing, which lets use go on past the cap up to a second limit that the person sets (OD-OFR16), or an automatic upgrade (OD-OFR17).
+- **OFR-042.** The person must be able to set a monthly cap on use on top. The pool service must apply it to storage, AI and cloud machines together (OD-OFR5). A cloud machine in the fixed mode of CVM-029 of [cloud-machines.md](../proposals/cloud-machines.md) is outside the cap. The app and email must warn at 80% and at 100%. At 100% a grace period starts and lasts until use reaches 102.5% of the cap (OD-OFR15). The use in the grace period must not be billed. In it, the app must offer an upgrade of the account, Pay now (OFR-085) and to stop or move the work. At 102.5%, use goes on only with automatic billing; else the stops of OD-OFR6 apply. The person can turn on automatic billing, which lets use go on past the cap up to a second limit that the person sets (OD-OFR16), or an automatic upgrade (OD-OFR17).
 - **OFR-085.** The person must be able to use Pay now at the cap (OD-OFR15). Pay now must charge the use of the month so far at once, on the card of the account, and start the meter again at zero under the same cap (OD-OFR18). The app must call it "Pay now", not a reset, because the reset of OFR-086 is a different thing.
 - **OFR-086.** The person must be able to buy an allowance reset. It must restore the monthly allowances of the plan for the rest of the month, such as the relay allowance (OFR-015) and the AI allowance (OFR-037). It must not change the included storage, because storage is a level and not a monthly measure, and it must not change the cap. A free account must get one reset free, one time only. A free account may buy a further reset at most one time in 90 days. If it moves to Solo within 30 days after it bought one, the price of that reset must be credited to the first month of Solo. A Solo account may buy at most two resets in a month. The reset of a team hub restores the allowances of OD-OFR14; how often it may be bought is not set. Prices are not part of this repository (R-434).
 - **OFR-087.** On a paid plan, the person must be able to buy more relay traffic in units and AI credit in packs, on the card of the account. A relay unit is bought, not billed by measure, so OFR-015 still holds. Use above the AI allowance must take from bought credit first, then go on the monthly invoice up to the cap. Bought credit must not count against the cap, and it must end 12 months after it was bought (OD-OFR20).
@@ -266,7 +266,7 @@ site plan owns the code.
 
 ### 5.8 Self-host
 
-- **OFR-073.** A self-hosted hub must be able to keep its backups and files in the person's own S3-compatible bucket (OFR-028). FND-013 of [coordinator-standby.md](coordinator-standby.md) proposes the backup screen.
+- **OFR-073.** A self-hosted hub must be able to keep its backups and files in the person's own S3-compatible bucket (OFR-028). FND-013 of [coordinator-standby.md](../proposals/coordinator-standby.md) proposes the backup screen.
 - **OFR-074.** No paid add-on for a self-hosted hub may be sold before the hosted launch. The waitlist toggle of OFR-071 measures demand.
 - **OFR-075.** The documentation must give the steps to run a relay of one's own (HMD-086).
 
@@ -274,8 +274,8 @@ site plan owns the code.
 
 Nothing here is legal or tax advice. These are questions for counsel, the accountant and the suppliers.
 
-- **OFR-076.** Before the first hosted AI request, the operator must have DeepInfra's written permission (a service order) to use its service in Anima.ing's product, or counsel's view that the terms permit it.
-- **OFR-077.** Anima.ing's acceptable-use rules must include the rules that DeepInfra puts on its users (Sections 11(a), 11(b) and 20(e) of its terms) and the licences of the models offered.
+- **OFR-076.** Not approved (OD-OFR4). Before the first hosted AI request, the operator must have DeepInfra's written permission (a service order) to use its service in Anima.ing's product, or counsel's view that the terms permit it.
+- **OFR-077.** Not approved (OD-OFR4). Anima.ing's acceptable-use rules must include the rules that DeepInfra puts on its users (Sections 11(a), 11(b) and 20(e) of its terms) and the licences of the models offered.
 - **OFR-078.** Before storage is sold, Anima.ing must have a DMCA agent and a procedure for a notice about stored content.
 - **OFR-079.** The operator must confirm with each supplier that its terms permit hosting for customers: the pool host, the storage supplier and the AI provider.
 
@@ -305,24 +305,24 @@ A stage can be sold when each item of its list is done and checked.
 6. **Enterprise.** OFR-062 and OFR-063.
 
 At any time: the waitlist toggle (OFR-071), the Enterprise contact form (OFR-072), and the self-host
-relay steps (OFR-075). Cloud machines follow [cloud-machines.md](cloud-machines.md) and need OFR-042 first.
+relay steps (OFR-075). Cloud machines follow [cloud-machines.md](../proposals/cloud-machines.md) and need OFR-042 first.
 
 ## 7. Conflicts with documents that exist
 
 | Where | Text today | Conflict | Proposed change |
 | --- | --- | --- | --- |
-| [ai-direction.md](ai-direction.md) Section 3 | "Anima does not sell tokens." | Solo includes an AI allowance and sells more AI on top. | Resolved: OD-OFR3 decided (R-NEW-offering); the line is changed |
-| [agent-threads.md](agent-threads.md) THR-244; [hosted-mode.md](hosted-mode.md) HMD-088 | No bundled-model bar until Anima.ing sells model access; bundled model access "if or when" | Hosted AI is that product. | Show the bar when OFR-035 measures real use. No change of text until OD-OFR3. |
+| [ai-direction.md](../proposals/ai-direction.md) Section 3 | "Anima does not sell tokens." | Solo includes an AI allowance and sells more AI on top. | Resolved: OD-OFR3 decided (R-NEW-offering); the line is changed |
+| [agent-threads.md](../proposals/agent-threads.md) THR-244; [hosted-mode.md](../proposals/hosted-mode.md) HMD-088 | No bundled-model bar until Anima.ing sells model access; bundled model access "if or when" | Hosted AI is that product. | Show the bar when OFR-035 measures real use. No change of text until OD-OFR3. |
 | [extensions-plan.md](../plans/extensions-plan.md) MGW-014; R-131; R-465 | The provider returns a cost; the hub carries no model request; OD-E33 open | DeepInfra returns token counts only. The gateway of OFR-032 is outside the hub. | The gateway prices the counts (OFR-035). OD-E33 decides the path. |
-| [hosted-mode.md](hosted-mode.md) HMD-051; R-159 (e) | The hub of a past-due paid account is deleted after 30 days | A member hub that fell back to the free rules must not be deleted under this rule (decision 5). | HMD-051 applies only to hubs that sleep for a failed payment (OFR-047). |
+| [hosted-mode.md](../proposals/hosted-mode.md) HMD-051; R-159 (e) | The hub of a past-due paid account is deleted after 30 days | A member hub that fell back to the free rules must not be deleted under this rule (decision 5). | HMD-051 applies only to hubs that sleep for a failed payment (OFR-047). |
 | Private: the pool plan ACL-011, ACL-045, AC-D25 | A hub never changes account or plan; no free hub beside a paid hub | Blocks OFR-011, OFR-012 and OFR-047. | Resolved: OD-OFR7 decided (R-NEW-offering); the private pool plan changes these rules |
 | Private: the pool plan AC-D18 | No allowance for the beta | Each paid plan includes allowances. | The allowances begin at the paid launch. AC-D18 stays for the beta. |
 | Private: the pool plan AC-D14, AC-D22 | An asleep hub is billed as a running one | A hub that sleeps for a failed payment may need a different charge. | OFR-048 and private AC-C-D1 |
 | Private: the site plan HUB-D5 | Open: what happens to an unused free hub | R-164 decided it on 2026-11-18. | Mark HUB-D5 as decided by R-164. |
 | Private: the site account page | "Add a card to run hubs in the cloud. Each month you pay for what you used, plus tax." | HUB-D1: a free hub needs no card. | OFR-070 |
 | [one-click-plan.md](../plans/one-click/one-click-plan.md) MBR-002 | A password for each member | HMD-038: the account is the only way into a hosted hub. | Team uses accounts (OFR-059). |
-| [cloud-machines.md](cloud-machines.md) CVM-010, CVM-019 to CVM-024 | A spending cap for cloud machines | The offering has one cap for the account. | OD-OFR5 |
-| [shared-pool-hosting.md](shared-pool-hosting.md), [hosted-mode.md](hosted-mode.md), [cloud-machines.md](cloud-machines.md) | Price and cost figures | R-434: no price or cost in this repository. | Task OF14 |
+| [cloud-machines.md](../proposals/cloud-machines.md) CVM-010, CVM-019 to CVM-024 | A spending cap for cloud machines | The offering has one cap for the account. | OD-OFR5 |
+| [shared-pool-hosting.md](../proposals/shared-pool-hosting.md), [hosted-mode.md](../proposals/hosted-mode.md), [cloud-machines.md](../proposals/cloud-machines.md) | Price and cost figures | R-434: no price or cost in this repository. | Task OF14 |
 | [bulk-data-placement.md](../plans/bulk-data-placement-plan.md) | Parked until after the hosted launch (R-161) | Decision 3 lets a hub keep files on the person's own machines (OD-W9). | Resolved: OD-OFR12 decided B (R-NEW-offering); the proposal is unparked. Version 2 of the proposal holds the open decisions OD-STO1 to OD-STO11. |
 
 ## 8. Open decisions
@@ -331,7 +331,7 @@ relay steps (OFR-075). Cloud machines follow [cloud-machines.md](cloud-machines.
 | --- | --- | --- |
 | OD-OFR1 | Does this proposal serve row 4.17 (the hosted mode and the shared pool), or does the hosted offering get a row of its own? | Decided (R-NEW-offering, 2026-12-03): row 4.17. The operator answered "A: row 4.17". |
 | OD-OFR2 | Where does the inference gateway run? (A) In the private pool service, which holds the provider key and gives each account a gateway token. (B) A scoped provider token for each account, given to the hub. (C) The provider key on each hosted hub. | Decided (R-NEW-offering, 2026-12-03): A, the gateway runs in the private pool service. The operator answered "A: pool service". |
-| OD-OFR3 | Does Section 3 of [ai-direction.md](ai-direction.md) change from "Anima does not sell tokens" to: hosted plans include model access through the Anima.ing gateway, and the person's own keys stay the default for self-host? | Decided (R-NEW-offering, 2026-12-03): yes. The operator answered "A". Section 3 of ai-direction.md now says so. |
+| OD-OFR3 | Does Section 3 of [ai-direction.md](../proposals/ai-direction.md) change from "Anima does not sell tokens" to: hosted plans include model access through the Anima.ing gateway, and the person's own keys stay the default for self-host? | Decided (R-NEW-offering, 2026-12-03): yes. The operator answered "A". Section 3 of ai-direction.md now says so. |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocessors of a supplier? (A) Ask DeepInfra for its current list and where its GPUs run, then decide. (B) The rule covers direct suppliers only. (C) The rule covers subprocessors; choose a different provider. | **Open.** Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfra replies. |
 | OD-OFR5 | Is the spending cap one cap for the account, or one cap for each kind of use? | Decided (R-NEW-offering, 2026-12-03): one cap for the account, with the use of each kind shown; CVM-010 becomes part of it. The operator answered "A: one account cap". Later the same day the operator added one exception: a rented machine in the fixed mode of CVM-029 is outside the cap ("Yes, send it"). |
 | OD-OFR6 | What stops at the cap? (A) New paid use stops: AI falls back to the cheap-model pool; storage refuses new writes above the included size, and reads and deletes still work; a running cloud machine stops, and its disk is kept. (B) As A, but a running cloud machine runs on and the cap is a warning for machines only. | Decided (R-NEW-offering, 2026-12-03), with a grace period. At the cap, a grace period lets work finish. If the person does not raise the cap or upgrade the plan in that period, the stops of A apply, cloud machines included. The person can turn on an automatic upgrade or automatic billing, with a limit that the person sets. OD-OFR15 and OD-OFR16 hold the open parts. |
@@ -354,36 +354,36 @@ These decisions of other documents must also be made before a stage of Section 6
 
 | Owner | Decision | Stage |
 | --- | --- | --- |
-| [hosted-mode.md](hosted-mode.md) | HM-D2 (the usage line; deferred on 2026-12-02), HM-D5 (region), HM-D8 (a sleeping hub) | 1 |
+| [hosted-mode.md](../proposals/hosted-mode.md) | HM-D2 (the usage line; deferred on 2026-12-02), HM-D5 (region), HM-D8 (a sleeping hub) | 1 |
 | Design specification Section 3.12 | OD-22: the words of the site about the paid hosted option | 1 |
 | [hosted-applications-plan.md](../plans/hosted-applications-plan.md) | OD-HOST-39, OD-HOST-40 | 1 |
 | Private pool plan | AC-D1, AC-D2, AC-C-D1 | 1 |
 | Private pool plan | AC-D26 (the yearly plan) | 2 |
 | [extensions-plan.md](../plans/extensions-plan.md) | OD-E33 | 4 |
-| [cloud-machines.md](cloud-machines.md) | OD-CVM1 | After stage 1 |
+| [cloud-machines.md](../proposals/cloud-machines.md) | OD-CVM1 | After stage 1 |
 
 ## 9. Tasks in this repository
 
-The tasks of the private repositories are in their own plans (Section 10). No task here is approved.
+The tasks of the private repositories are in their own plans (Section 10). The requirements of each task are approved by R-NEW-offering, except those of hosted AI (OFR-031 to OFR-041, OFR-076, OFR-077). Build a task only from its row (PLN-007).
 
 | Task | Work | Requirements | Waits for | State |
 | --- | --- | --- | --- | --- |
-| OF1 | Change Section 3 of ai-direction.md as OD-OFR3 decides | OFR-031 | OD-OFR3 | Not started |
-| OF2 | Add the Anima.ing gateway as one provider of the model gateway, with a token for each account; hub API, `anima` command, MCP tool, client (CMD-030) | OFR-033 | OD-OFR2, OD-E33, a ruling | Not started |
-| OF3 | The card "Your hub" shows each allowance against its use: relay, storage, AI; and the use on top against the cap | OFR-013, OFR-015, OFR-042; HMD-017, HMD-088 to HMD-090 | A ruling; the measures of Section 5.4 | Not started |
-| OF4 | Hosting > Storage shows the bucket of the account, its use against the included size, and its access keys | OFR-021, OFR-025 | A ruling | Not started |
-| OF5 | Settings for the person's own S3-compatible bucket, for backups and files | OFR-028, OFR-073 | A ruling | Not started |
-| OF6 | The upgrade prompt to Solo Plus, from the load of the hub | OFR-014 | The load test; a ruling | Not started |
-| OF7 | The application shows the member hub and the team hub side by side | OFR-061 | A ruling | Not started |
-| OF8 | Settle MBR-002 against HMD-038 in one-click-plan.md | OFR-060 | A ruling | Not started |
-| OF9 | The documentation: the pricing link (UDOC-020) and the steps for a relay of one's own (HMD-086) | OFR-066, OFR-075 | UD20; the pricing page | Not started |
-| OF10 | The words of the pricing page, for the operator to approve under OD-22 | OFR-064 | OD-22 | Not started |
-| OF11 | The relay counts relayed bytes for each hub (with HM-T43 to HM-T54) | OFR-015 | HM-T43 | Not started |
-| OF12 | The text of the Terms, Privacy, Acceptable use, Refunds and DMCA pages, for counsel | OFR-067 to OFR-069, OFR-077, OFR-078 | Counsel | Not started |
-| OF13 | The questions to DeepInfra: a service order, the current subprocessors, the SOC 2 report, where the GPUs run | OFR-076, OD-OFR4 | The operator sends them | Not started |
+| OF1 | Change Section 3 of ai-direction.md as OD-OFR3 decides | OFR-031 | OD-OFR3 (decided). OFR-031 is not approved: the task waits for OD-OFR4 | Not started |
+| OF2 | Add the Anima.ing gateway as one provider of the model gateway, with a token for each account; hub API, `anima` command, MCP tool, client (CMD-030) | OFR-033 | OD-OFR2 (decided), OD-E33. OFR-033 is not approved: the task waits for OD-OFR4 | Not started |
+| OF3 | The card "Your hub" shows each allowance against its use: relay, storage, AI; and the use on top against the cap | OFR-013, OFR-015, OFR-042; HMD-017, HMD-088 to HMD-090 | R-NEW-offering approves OFR-013, OFR-015 and OFR-042; the measures of Section 5.4. The AI allowance on the card waits for OD-OFR4 | Not started |
+| OF4 | Hosting > Storage shows the bucket of the account, its use against the included size, and its access keys | OFR-021, OFR-025 | R-NEW-offering approves OFR-021 and OFR-025 | Not started |
+| OF5 | Settings for the person's own S3-compatible bucket, for backups and files | OFR-028, OFR-073 | R-NEW-offering approves OFR-028 and OFR-073 | Not started |
+| OF6 | The upgrade prompt to Solo Plus, from the load of the hub | OFR-014 | R-NEW-offering approves OFR-014; the load test | Not started |
+| OF7 | The application shows the member hub and the team hub side by side | OFR-061 | R-NEW-offering approves OFR-061 | Not started |
+| OF8 | Settle MBR-002 against HMD-038 in one-click-plan.md | OFR-060 | R-NEW-offering approves OFR-060 | Not started |
+| OF9 | The documentation: the pricing link (UDOC-020) and the steps for a relay of one's own (HMD-086) | OFR-066, OFR-075 | R-NEW-offering approves OFR-066 and OFR-075; UD20; the pricing page | Not started |
+| OF10 | The words of the pricing page, for the operator to approve under OD-22 | OFR-064 | R-NEW-offering approves OFR-064; OD-22 | Not started |
+| OF11 | The relay counts relayed bytes for each hub (with HM-T43 to HM-T54) | OFR-015 | R-NEW-offering approves OFR-015; HM-T43 | Not started |
+| OF12 | The text of the Terms, Privacy, Acceptable use, Refunds and DMCA pages, for counsel | OFR-067 to OFR-069, OFR-077, OFR-078 | R-NEW-offering approves OFR-067 to OFR-069 and OFR-078; counsel. OFR-077 is not approved: the part of the Acceptable use page that rests on it waits for OD-OFR4 | Not started |
+| OF13 | The questions to DeepInfra: a service order, the current subprocessors, the SOC 2 report, where the GPUs run | OFR-076, OD-OFR4 | The operator sends them. OFR-076 is not approved: the reply to these questions feeds OD-OFR4 | Not started |
 | OF14 | Remove the price and cost figures from shared-pool-hosting.md, hosted-mode.md and cloud-machines.md (R-434) | None | Nothing: the operator agreed (R-NEW-offering, 2026-12-03) | Done (R-NEW-offering): the figures are in the business plan |
-| OF15 | A status page for the pool, the relay, the gateway and the site | OFR-081 | A ruling | Not started |
-| OF16 | The support address and the response target in the documentation | OFR-080 | The operator sets the target | Not started |
+| OF15 | A status page for the pool, the relay, the gateway and the site | OFR-081 | R-NEW-offering approves OFR-081 | Not started |
+| OF16 | The support address and the response target in the documentation | OFR-080 | R-NEW-offering approves OFR-080; the operator sets the target | Not started |
 
 ## 10. Work in the private repositories
 

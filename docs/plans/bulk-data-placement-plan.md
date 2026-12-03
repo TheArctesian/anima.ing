@@ -15,7 +15,7 @@ storage burden on the hub no which is a VPS which is expensive". The operator ag
 Version: 3. Date: 2026-12-03.
 Status: the header of this document holds the state (PLN-020). History: version 1 (2026-11-12) was
 written when the self-hosted operator was the only user. Parked (R-161, operator, 2026-11-18:
-"B: park both"). Unparked (R-NEW-offering, OD-OFR12 of [hosted-offering.md](../proposals/hosted-offering.md), operator,
+"B: park both"). Unparked (R-NEW-offering, OD-OFR12 of [hosted-offering.md](hosted-offering-plan.md), operator,
 2026-12-03: "B: unpark it now"): a hub keeps files on the person's own machines from the hosted launch.
 Version 2 (2026-12-03) fits the proposal to the hosted offering. It changes the wording of STO-001 to
 STO-004, STO-006 to STO-011, adds STO-012 to STO-015, and turns each real choice into an open decision
@@ -24,7 +24,7 @@ Version 3 (2026-12-03) moves the document to `plans/` and adds the section Tasks
 OFR-018, OFR-027 to OFR-029, OFR-042, OFR-088) uses that rule; R-NEW-offering approves these rules (2026-12-03). This plan changes FIL-001 of the extensions plan (see "What this changes in other plans").
 Identifiers: STO-001 to STO-015, OD-STO1 to OD-STO11.
 Map: [work-plan.md](../work-plan.md), principles ETH-003 and ETH-005.
-Related: [hosted-offering.md](../proposals/hosted-offering.md) (OFR-021 to OFR-030, OFR-088, OD-OFR9 to OD-OFR12),
+Related: [hosted-offering.md](hosted-offering-plan.md) (OFR-021 to OFR-030, OFR-088, OD-OFR9 to OD-OFR12),
 [hosted-mode.md](../proposals/hosted-mode.md) (HMD-014, HMD-024), [jobs.md](../proposals/jobs.md) (USE-006),
 [coordinator-standby.md](../proposals/coordinator-standby.md) for the live database.
 
@@ -130,7 +130,7 @@ code; the built state is not verified in code.
 | Extensions plan FIL-001 | The file store has three places, not only a volume on the hub. [E0-5](../work-items/engine/E0-5.md) owns the file store. |
 | [OD-E1](../work-items/decisions/OD-E1.md) (where Class B data lives) | A recommendation: sealed files live in the places above; the hosted hub holds the database rows and the index. The rows of Class B data stay on the hub. [OD-E1](../work-items/decisions/OD-E1.md) is closed by R-146 (operator, 2026-11-18): Class B records are on the hosted hub, each extension with its own data key, and there is no home hub. This recommendation does not change that. |
 | Design specification VPS-006 | The backup goes to more than one site. For a hosted hub, OD-STO3 decides. |
-| [hosted-offering.md](../proposals/hosted-offering.md) OFR-029 | Sealing follows STO-002; OD-STO10 asks how it works with the gateway. |
+| [hosted-offering.md](hosted-offering-plan.md) OFR-029 | Sealing follows STO-002; OD-STO10 asks how it works with the gateway. |
 
 ## Open points
 
@@ -154,7 +154,7 @@ code; the built state is not verified in code.
 - The work route of [jobs.md](../proposals/jobs.md).
 - A change to FIL-001. [E0-5](../work-items/engine/E0-5.md) builds the file store in a folder of the hub (R-145) and
   does not wait for this proposal. The ruling must name how the store interface takes the other places.
-- The storage gateway of OFR-088 (task OF4 of [hosted-offering.md](../proposals/hosted-offering.md)) before the first place
+- The storage gateway of OFR-088 (task OF4 of [hosted-offering.md](hosted-offering-plan.md)) before the first place
   that is not a machine.
 - After approval: one work item in `docs/work-items/` (PLN-012), with a security review and a tier.
 
@@ -185,8 +185,8 @@ Build in the order hub API (with its contract in `contracts/`), `anima` command,
 | BDP1 | Hub API and contract: the index of pieces in the database, pieces of 16 MiB sealed with the data key of their class, the cache and transit area of a fixed size, and the places behind the one store interface. This task builds the place "the hub folder" only. | STO-001, STO-002, STO-013, STO-014 | [E0-5](../work-items/engine/E0-5.md): it builds the sealing and the file store with one store interface. It does not build the index, the sweep of failed uploads or the work types. A ruling for the contract change (CON-001). | Not started |
 | BDP2 | Daemon: the four work types `store-piece`, `send-piece`, `check-piece` and `delete-piece` in the fixed list, each with its own limit, and the storage limit of a store machine. | STO-005, STO-007 | USE-006 and OD-STO7; the work route of [jobs.md](../proposals/jobs.md) (a Draft with direction decided: build only what a ruling names); BDP1 for the contract | Not started |
 | BDP3 | Hub policy on own machines: the choice of store machines, two copies at two sites, repair after 24 hours with no contact, the check of each copy, the read of a piece with the message that names the machine, the delete of pieces. | STO-003, STO-004, STO-006, STO-007, STO-008, STO-010 | BDP1, BDP2 | Not started |
-| BDP4 | The places of the hosted offering: Anima.ing storage behind the storage gateway, and the own S3-compatible bucket, as places of the store interface. Copies in any place count (OD-STO2). Pieces in Anima.ing storage count in the storage and the cap of the account. At the cap and after a failed payment, repair into Anima.ing storage stops and deletes go on. The gateway encrypts again at rest. | STO-002, STO-004, STO-006, STO-010, STO-015 | BDP1; OFR-027 to OFR-029, OFR-042 and OFR-088 of [hosted-offering.md](../proposals/hosted-offering.md) (approved, R-NEW-offering), and its tasks OF4 and OF5 | Not started |
-| BDP5 | The setting for the place of the files of a hosted hub: one place for each hub, own machines on a paid plan only, the move of pieces with no delete before a checked copy exists in the new place, the wait of a downgrade, read-only files after a failed payment. A hub that sleeps wakes for a request. | STO-008, STO-012 | BDP3, BDP4; OFR-042, OD-OFR9 and OFR-047 of [hosted-offering.md](../proposals/hosted-offering.md) (approved, R-NEW-offering); HMD-024 and HMD-064 of [hosted-mode.md](../proposals/hosted-mode.md) | Not started |
-| BDP6 | Backups as pieces: for a self-hosted hub, the daily database backup (VPS-006) goes to the store machines; for a paid hosted hub, an extra copy goes to own machines, and the restore drill uses the copy in Anima.ing storage. | STO-011 | BDP3; VPS-006; OFR-016 to OFR-018 and OD-OFR10 of [hosted-offering.md](../proposals/hosted-offering.md) (approved, R-NEW-offering) | Not started |
+| BDP4 | The places of the hosted offering: Anima.ing storage behind the storage gateway, and the own S3-compatible bucket, as places of the store interface. Copies in any place count (OD-STO2). Pieces in Anima.ing storage count in the storage and the cap of the account. At the cap and after a failed payment, repair into Anima.ing storage stops and deletes go on. The gateway encrypts again at rest. | STO-002, STO-004, STO-006, STO-010, STO-015 | BDP1; OFR-027 to OFR-029, OFR-042 and OFR-088 of [hosted-offering.md](hosted-offering-plan.md) (approved, R-NEW-offering), and its tasks OF4 and OF5 | Not started |
+| BDP5 | The setting for the place of the files of a hosted hub: one place for each hub, own machines on a paid plan only, the move of pieces with no delete before a checked copy exists in the new place, the wait of a downgrade, read-only files after a failed payment. A hub that sleeps wakes for a request. | STO-008, STO-012 | BDP3, BDP4; OFR-042, OD-OFR9 and OFR-047 of [hosted-offering.md](hosted-offering-plan.md) (approved, R-NEW-offering); HMD-024 and HMD-064 of [hosted-mode.md](../proposals/hosted-mode.md) | Not started |
+| BDP6 | Backups as pieces: for a self-hosted hub, the daily database backup (VPS-006) goes to the store machines; for a paid hosted hub, an extra copy goes to own machines, and the restore drill uses the copy in Anima.ing storage. | STO-011 | BDP3; VPS-006; OFR-016 to OFR-018 and OD-OFR10 of [hosted-offering.md](hosted-offering-plan.md) (approved, R-NEW-offering) | Not started |
 | BDP7 | The `anima` command and the MCP tool: the place and its use, the use of each machine, the pieces with fewer than two copies, the setting of BDP5. The MCP tool takes and returns no secret (CMD-030). | STO-009, STO-012 | BDP3, BDP5 | Not started |
 | BDP8 | The client: the screen of places and machines with their use and the pieces with fewer than two copies, the setting of the place, the message at the cap and at a downgrade, and the entry in [need-human-testing.md](../need-human-testing.md) for the check on real machines (PLN-014). The mockup changes in the same commit if the screen has one (PLN-019). | STO-009, STO-012, STO-014 | BDP7 | Not started |

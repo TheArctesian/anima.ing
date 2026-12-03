@@ -5052,7 +5052,7 @@ to `design/brand/upstream/` and drawn as `upstream:bazzite`.
 ## R-NEW-offering — The open decisions of the hosted offering
 
 Operator, 2026-12-03, first-hand in the chat of the orchestrating session that wrote
-[hosted-offering.md](proposals/hosted-offering.md); each question was put alone, with options A to C and a
+[hosted-offering.md](plans/hosted-offering-plan.md); each question was put alone, with options A to C and a
 recommendation. OD-OFR1 (1:40 PM PT): asked "Does the hosted offering stay under row 4.17 (A), or take B or C?", where
 B was a row of its own and C a split of 4.17 into hosting and selling, the operator answered "A: row 4.17". Thus the
 proposal serves row 4.17 of [priorities.md](plan/priorities.md), the hosted mode and the shared pool.
@@ -5181,7 +5181,7 @@ is removed; a figure that the business plan does not hold yet is first copied th
 the repository, because no history is rewritten.
 
 OFR-001 to OFR-088 (3:30 PM PT): asked whether to approve the requirements of
-[hosted-offering.md](proposals/hosted-offering.md), with (A) approve OFR-001 to OFR-088 as changed, except the hosted AI
+[hosted-offering.md](plans/hosted-offering-plan.md), with (A) approve OFR-001 to OFR-088 as changed, except the hosted AI
 rules (OFR-031 to OFR-041, OFR-076 and OFR-077), which wait for OD-OFR4 and the reply of DeepInfra, recommended, against (B) approve all 88 now, (C)
 approve section by section and (D) keep the proposal a Draft until the prices and the load test are done, the operator
 answered "A: all but AI". Thus OFR-001 to OFR-030, OFR-042 to OFR-075 and OFR-078 to OFR-088 are approved as changed.
