@@ -4211,3 +4211,25 @@ strings and the hub notifications out of scope; rules 1 to 4, 6 and 7 of Section
 also decides the mark of an unreviewed language, the fonts and where the model runs; the recommendation of the
 session). His answer: "D". This decides OD-46 and approves step 1 of UI-034 as changed. Step 2 is not approved. No
 contract changes. New text of the client then goes into the catalogue, and the raw text that is left only shrinks.
+
+## R-NEW-bulkdevices — Bulk select, and bulk actions that run no command, as changed
+
+Operator, 2026-12-02, 20:11 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 5). He was asked OD-47 of the [design specification](spec/design-spec.md): does he approve DEV-033 (bulk
+select) and DEV-034 (bulk actions that run no command)? The session found that the list has no selection and loads 200
+devices a page; that each mutation of K1 changes one device, so "refuse all of it" needs batch calls in K1 and a ruling
+of CON-001; that DEV-033 did not name the refusals for an API key, the reach of MCP-044, "Do not touch" of MCP-046 and
+the pause of MCP-049; that `updateDevice` replaces the whole list of tags; that the limits disagreed (500, a page of
+200, a window of 100); that the typed count was cited to UI-033, which asks for a name, as MCP-007 does; that the
+update of the daemon has no mutation and no MCP tool (OD-ROL-9); that DEV-038 expects DEV-034 to set the note; that
+CHK-023 has its own bulk select; that the LabTether lines were wrong and the cited part runs a command; and that "11 of
+the 20 tools" is not verified. The options were A (yes to both, as written; the recommendation of the row), B (the
+selection in the client only, as a loop over the mutations of today), C (no) and D (yes to both, as changed: at most
+200 devices and a window of 100; one call of the hub for each bulk action that checks the whole set and refuses all of
+it on one failure; a delete asks for the typed count in `confirm`; new calls to add and remove tags; the note added;
+the update of the daemon left to the rollout of ROL-022; "not reached" defined and an audit entry for each device;
+`anima` commands; MCP-047 as the MCP form; CHK-023 with the same rules; LabTether corrected; one ruling of CON-001 for
+K1; the recommendation of the session). His answer: "D". This decides OD-47 and approves DEV-033 and DEV-034 as
+changed. It is the ruling of CON-001 for the batch calls and the calls to add and remove tags in K1, and it amends
+MCP-007, CMD-024 and CHK-023 for a batch. The task of MCP-047 can then start, and the operator can act on many devices
+at once with all or nothing on each path.
