@@ -86,6 +86,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
         mcp_agents::mcp_agents_read,
+        mcp_agents::mcp_agents_check,
         mcp_agents::mcp_agents_change,
         mcp_permissions::mcp_permissions_read,
         mcp_permissions::mcp_permissions_write,

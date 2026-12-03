@@ -16,6 +16,7 @@
     "allow-agent-runner-watch",
     "allow-agent-thread-notify",
     "allow-mcp-agents-read",
+    "allow-mcp-agents-check",
     "allow-mcp-agents-change",
     "allow-mcp-permissions-read",
     "allow-mcp-permissions-write",

@@ -1,12 +1,14 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
+evidence: Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved and no TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.8 (2026-12-02): MI7 repairs Linux key-store access when an agent removes the desktop environment, reports a key-store failure correctly, and adds a bounded connection check. The operator approved this work in chat.
 
 Version 0.7 (2026-11-29): Section 17 adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems"). They are not approved.
 
@@ -1291,7 +1293,35 @@ decides differently.
 | MI4 | The shell commands of the desktop application and the part "Coding agents" of the Settings section (MCP-039) | In progress | `3ed276d2` on the branch `mcp/install`: built, with tests of the client part and of the answer of the shell. Not seen: the part is in the desktop application only, and no desktop build was made. The shell commands were not in the review of 12.6 |
 | MI5 | The security review of 12.3 by a reviewer that did not write the code; its findings and the corrections, before the merge | In progress | The review of the command line part is done and its corrections are `5b10f6a6` (12.6). The review of the Settings part (MI4) is done (12.7); its corrections are on the branch `mcp/settings-review`. Two findings are open (12.7, rows 2 and 5). The exact group check (R-442) is on the branch `cli/mcp-install-exact-group`, with its own review (12.8) |
 | MI6 | The entry HT-062: each agent of 12.2 on a real Mac and a real Linux computer | Not started | |
-| MI7 | Linux MCP startup with a reduced environment: preserve access to the existing key store, distinguish an unavailable store from a missing sign-in, and expose a bounded connection check in the command and Settings (CMD-012, CMD-014, MCP-027, MCP-039, MCP-040). No credential copy. | Not started | Operator approved the product repair, 2026-12-02, after a Codex startup failure was reproduced. |
+| MI7 | Linux MCP startup with a reduced environment: preserve access to the existing key store, distinguish an unavailable store from a missing sign-in, and expose a bounded connection check in the command and Settings (CMD-012, CMD-014, MCP-027, MCP-039, MCP-040). No credential copy. | Built; waits for HT-231 | `30da68ba8`: focused regressions and the reduced-environment check on framework pass; installed checks remain open. Operator approved the product repair, 2026-12-02. |
+
+### MI7. Linux startup and connection check (operator, 2026-12-02)
+
+MI7 is approved by the operator's instruction to build the product repair. It serves the
+command line and MCP row of the work plan. It changes no hub API and copies no credential.
+
+- Before the Linux command starts its runtime, if neither session-bus address nor runtime
+  directory is set, it may restart itself with the bus of the effective user below `/run/user`.
+  The runtime directory must belong to that user, have no group or other access, and not be a
+  symbolic link. The bus must be a socket of that user, not a symbolic link. An explicit setting
+  is not replaced. An elevated process does not discover a different user's bus. This also repairs
+  existing agent entries without writing a machine address in their files (MCP-033).
+- A key store that cannot be reached, with no usable file credential, is a key-store failure,
+  not a missing sign-in (CMD-012, CMD-022). The error gives a next step without a secret.
+  The existing authority of a file credential and logout marker stays unchanged.
+- `anima mcp doctor` starts the installed command with a reduced environment, runs MCP
+  initialization and tool discovery, and ends the child within a fixed time. It returns a
+  fixed status and tool count, never the contents of a tool or a child's error output.
+  It makes no tool call and changes no permission. Its JSON result is also used by Settings.
+- Settings calls the same check with the installed command. Configuration is labelled
+  "Configured", with connection health shown separately and a button to check it again.
+  A successful self-check does not prove that an external agent connected (MCP-050 owns that).
+- CMD-030: this local diagnostic needs no hub API. It has no MCP tool, because starting another
+  MCP server from a tool is not needed; the command and the desktop shell share the diagnostic.
+- Tests use temporary homes and synthetic credentials. The checks cover missing and explicit
+  session variables, an unsafe runtime path, headless failure, file credentials, successful
+  initialization, malformed output and the deadline. Real agent and key-store checks stay in
+  the human-testing list (MCP-040).
 
 ### 12.6 The security review of the command line part (2026-11-19)
 

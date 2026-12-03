@@ -46,6 +46,7 @@
     "allow-command-line-adopt",
     "allow-command-line-sign-out",
     "allow-mcp-agents-read",
+    "allow-mcp-agents-check",
     "allow-mcp-agents-change",
     "allow-daemon-bundled",
     "allow-daemon-install",

@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
 | HT-230 | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
@@ -168,6 +169,32 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
 
+### HT-231: Linux MCP startup and connection health
+
+Status: Open. Plan: [MI7](plans/cli-mcp-plan.md#mi7-linux-startup-and-connection-check-operator-2026-12-02).
+
+Built in the CLI startup, token store, `anima mcp doctor`, and Settings > MCP.
+Automated checks use synthetic credentials and subprocesses. They do not prove the desktop
+key store, packaged launcher, external agent, or the appearance of an installed application.
+
+1. On Linux with a desktop key store, install this branch's desktop and CLI. Sign in to a test
+   account. Run `env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR anima auth status`.
+   Expected: the existing account is shown, with no new login and no copied credential.
+2. Run `anima mcp doctor --json`. Expected: `state` is `ready` and `tools` is a number.
+   Start a new session in each installed coding agent of HT-062, including Codex from a desktop
+   launcher and from a terminal. Expected: initialization succeeds and the allowed Anima tools
+   appear without editing the agent's configuration.
+3. In Settings > MCP, check that the agent rows say Configured. The separate check reports the
+   MCP result and offers Check connection. Expected: it says that this is not proof that an agent
+   connected. Check the layout at narrow and wide window sizes and in both themes.
+4. In a disposable headless account with no desktop key store, run `anima auth login` against the
+   test hub. Run `anima mcp doctor --json`. Expected: the private file login still works. Remove
+   that login with `anima auth logout`, then repeat the check. Expected: it does not report Ready.
+5. On a disposable Linux desktop account, close the key-store provider or use an explicit invalid
+   session-bus address and run `anima auth status`. Expected: an unavailable key store is named,
+   without displaying a token. Restore the session and repeat: the original login still works.
+6. Repeat the connection check on a Mac and Windows with the installed command line. Expected:
+   the existing platform sign-in works; Linux bus discovery has no effect on either platform.
 ### HT-228: Settings navigation and editable file
 
 State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
