@@ -5196,6 +5196,18 @@ sealing keys, (C) not kept anywhere else and (D) sealed with a recovery key that
 answered "A: in the backup". Thus OFR-017 says that the backup holds the database, `vault.key` and `data-keys/`, sealed
 together with the backup key, and that the restore job puts all three back. The key store holds only the backup key of
 each hub. STO-002 follows.
+
+HM-D2 (3:49 PM PT, in a side chat of the orchestrating session, first-hand; the side chat sent the answer to the
+orchestrating session, which checked it in the transcript of the side chat): asked where the usage line of a free hosted hub
+sits, after the load test of 2026-12-03, with (A) 10 devices and 14 days of history, recommended, (B) 5 devices and 14
+days, (C) 25 devices and 7 days and (D) a disk line only, the operator answered "I think lets do 10 devices actually" (3:49 PM PT), and then "then send both decisons".
+Thus the usage line of a free hosted hub is 10 devices, with history kept for 14 days (HMD-017, HMD-018). What happens at
+the line stays as decided: the automatic upgrade of OD-OFR17 when the person turned it on, and HMD-018.
+
+OD-OFR21 (3:48 PM PT, in the same side chat, first-hand): asked whether a free hosted hub gets hosted AI once hosted AI is
+approved, with (A) none and (B) a small capped pool of cheap models that slows down at its cap and never bills, the
+operator answered "Small capped pool" (3:48 PM PT). Thus a free hub gets B once OFR-031 to OFR-041 are approved (OD-OFR4). The size of the pool is not
+set.
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,

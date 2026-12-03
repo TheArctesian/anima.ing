@@ -283,7 +283,7 @@ in the commit that builds the requirement.
 | HMD-015 | Not built | The site has no such text. R-159 (HM-D7) adds a limit to the text. |
 | HMD-016 | Not built | A self-hosted hub has a backup and a restore on a second server (FND-006; HT-024 is Deferred, R-169). A hub of the pool has no export. |
 | HMD-017 | Not built | No card "Your hub" and no limits. HM-D2 is open. |
-| HMD-018 | Not built | No usage line exists (HM-D2). R-159 (e) is a different case: a paid account that is past due. |
+| HMD-018 | Not built | The usage line is decided (HM-D2: 10 devices, 14 days of history) and not built. R-159 (e) is a different case: a paid account that is past due. |
 | HMD-019 | Not built | Built in part, in the Stripe sandbox only: the site saves a card and opens the customer portal (private site, Stripe plan). Not built: the application does not show the plan and does not open the site for a change. Not checked: Apple Pay and Google Pay, and the live mode. R-159 (f) is the move to live; the private plans own it. |
 | HMD-020 | Built | An account has one hub: `POST /v1/hub` gives the hub that exists and makes no second one. |
 | HMD-021 | Not built | No pause and no deletion of a free hub that is not used. R-164 (HM-D15) confirms the rule; the private plan of the pool service owns the build. |
@@ -308,7 +308,7 @@ deletion after 30 days and the warning emails are not built.
 
 HM-D15 (a free hub that is not used: HMD-021, HMD-024) is decided by R-164. Open:
 
-- HM-D2 (the usage line: HMD-017, HMD-018) and HM-D8 (the numbers of HMD-024 and HMD-026).
+- HM-D8 (the numbers of HMD-024 and HMD-026). HM-D2 (the usage line: HMD-017, HMD-018) is decided: 10 devices, 14 days of history.
 - HM-D11 and HM-D13; no requirement of this list waits for them.
 
 ### 6.8 The daemon of a computer at a hosted hub (R-206; the text is approved, R-266)
@@ -643,7 +643,7 @@ Recommendation: **B**. R-128 is first-hand and in force. The professional view i
 | --- | --- | --- | --- |
 | HM-D1 | How can each free hub cost less than the paid hubs earn? | Estimates: a paid Solo hub earns a small amount each month after its hardware and the payment fee. A free always-on slice costs a part of that. At a low conversion, one paid hub carries many free hubs, so a free hub must cost very little each month. The figures are in the vault note Shared Pool Hosting. | Decided: HM-R6. The free hub sleeps. |
 | HM-D8 | What does a hub that sleeps cost, and how fast does it start? | The cost is the disk of the hub and its share of memory while it is on. One hub with no device, on the first pool host on 2026-11-17 (the private service's plan, T5): 308 MiB of memory and 56 MiB of disk in use, a sleep in 1.3 seconds, a wake in 0.2 seconds, and about 10 seconds from a make to a ready hub. Not measured: a hub with devices, and many hubs on one host. | Measure on one pool host in step 5. Change the 15 minutes of HMD-024 and the 30 seconds of HMD-026 from the result. |
-| HM-D2 | Where does the usage line sit? | Hub memory is not measured. | Set it after the load test of [shared-pool-hosting.md](shared-pool-hosting.md). |
+| HM-D2 | Where does the usage line sit? | Hub memory is not measured. | Decided (R-NEW-offering, 2026-12-03): 10 devices, with history kept for 14 days. The load test of 2026-12-03 ([hub-load-test-2026-12-03.md](../research/hosting/hub-load-test-2026-12-03.md)) found that disk, not memory, is the first limit (about 20 MiB for each device and day). The operator answered "I think lets do 10 devices actually" (3:49 PM PT) in a side chat of the orchestrating session. |
 | HM-D3 | Which identity service does the site use? | The operator planned single sign-on on the Vercel site. | Decided: HM-R9, WorkOS AuthKit. |
 | HM-D9 | Which sign-in methods does AuthKit show? | AuthKit includes email and password, social sign-in, passkeys and magic auth (fact 7). The beachhead is agentic coders. The sign-in page of the site has three doors since 2026-11-17: GitHub, Google and email. The session that built the app reports that GitHub, Google and passkeys are not on in WorkOS Production. | GitHub, Google and email with a code; passkeys offered after the first sign-in. |
 | HM-D10 | Do the sign-in pages use a domain of Anima.ing, for example `auth.anima.ing`? | A custom domain has a monthly price (fact 7). Without it the browser shows a WorkOS address during sign-in. | Not at the launch. Add it when the cost is small against revenue. |
@@ -961,7 +961,7 @@ Nothing in this table is approved. No task starts until a ruling names it (PLN-0
 | Task | Does | Needs | Pass | State |
 | --- | --- | --- | --- | --- |
 | HM-T55 | Record this section and the pointers in Section 9. No code. | A ruling that names this task, or the planner commit that lands the text | Section 6.14 and HM-D32 are in this document. `bun run quality:register` and `bun run quality:documents` pass. | Not started |
-| HM-T56 | Feed the Usage meter from the real figures of HMD-017, so a compute bar has a reading (HMD-090). Do not invent a usage line (HM-D2 stays open). | HMD-017's own implementation task; a ruling that names this task | The compute bar is absent when there is no reading, and present only with a number and a unit from HMD-017. | Not started |
+| HM-T56 | Feed the Usage meter from the real figures of HMD-017, so a compute bar has a reading (HMD-090). Use the usage line of HM-D2 (10 devices, 14 days of history). | HMD-017's own implementation task; a ruling that names this task | The compute bar is absent when there is no reading, and present only with a number and a unit from HMD-017. | Not started |
 | HM-T57 | When a later plan lands per-account relay metering, connect that reading to the relay bar of HMD-089 and TH168. This task does not design the metering. | That later metering plan, landed; TH168; a ruling that names this task | The relay bar is absent until a per-account count exists; once present, it follows the existing reset and invents no mid-month regen. | Not started |
 
 Always: do not copy a private vault fact into the public repository; omit a bar that has no reading; do not amend HMD-037 without a ruling.
