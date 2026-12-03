@@ -6918,7 +6918,7 @@ environment file as a managed apply; the Catalogue picker of Hosting has Install
 entry follows the apply. The gates prove the queue, the files that the machine receives and the screen with a fake
 hub. They do not prove that the entry starts on a real machine, or the screen with a real hub.
 
-1. Use a hub that is not hosted (a machine of a hosted hub waits for R-NEW-unixorigin) and a Linux machine with Docker
+1. Use a hub (a machine of a hosted hub pairs through the link, HT-190) and a Linux machine with Docker
    whose applications program is on. In Hosting, on the group of that machine, select Install from the catalogue.
    Expected: the picker opens with that machine chosen.
 2. Select Uptime Kuma, then Install on the machine. Expected: the line under the head says "Queued for the device.",

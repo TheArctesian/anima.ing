@@ -1769,11 +1769,12 @@ variable that the entry lists as generated. The queue needs an operator session:
 refusals of task H38 and FORBIDDEN for the queue (R-234 stands for the refusals). An entry that is a database waits for
 task H6.
 
-## R-NEW-unixorigin — Contract K10 gets the origin `unix:<path>` (OD-HOST-34)
+## R-NEW-unixorigin — A machine of a hosted hub does container work (OD-HOST-34)
 
 Operator, 2026-12-02, first-hand in the same session (OD-HOST-34 of
-[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked how a machine of a hosted hub, whose
-origin is `unix:<path>`, gets container work, the operator chose "A: allow unix: origin (Recommended)". Contract K10
-Section 6.4.2 gets the form `unix:<path>` beside the scheme, the host and the port, and the applications program of
-such a machine stops the refusal `applications_off` for that reason. Until that change is built, the code refuses
-(SF-135).
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked how a machine of a hosted hub, which
+reaches its hub through the socket of `anima-link`, gets container work, the operator chose "A: allow unix: origin
+(Recommended)". The outcome of A, container work for such a machine, is already in contract K10 Section 6.4.2 by a
+different form: the pair names the hub by `link:sha256:` and the fingerprint of the transport key of the hub (commit
+`7ae201acb`, HT-190). That form names the hub; `unix:<path>` names only the local socket. So the contract does not
+get `unix:<path>`, and the operator dropped the task that would add it (2026-12-02, first-hand: "Yes, drop H61").
