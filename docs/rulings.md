@@ -4012,3 +4012,28 @@ session). His answer: "d". This decides OD-57 and approves DEV-039 as changed. I
 that the hub keeps no list of containers, for the snapshots of DEV-039 only, and it is the ruling of CON-001 for the
 changes of K1 and K2 of DEV-039. At an alert, the operator and an agent can see what moved on a device since the snapshot
 before.
+
+## R-NEW-daemonguards — Watch only, host keys from the daemon and a stop notice, as changed
+
+Operator, 2026-12-02, 19:26 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 7). He was asked OD-56 of the [design specification](spec/design-spec.md): does he approve MET-045 (watch only,
+set at the machine), MET-046 (the daemon reports the host keys) and MET-047 (a push when the daemon stops in order)? The
+session found that the only switch at the machine is a file in the folder of the daemon that the daemon can write; that
+the hub makes the daemon act through more than 10 channels, that the work that reduces load skips the switch, and that
+SSH, RDP and VNC sessions do not go through the daemon; that the licence of nezhahq/agent is WTFPL and that its locks
+are not safe from the server; that a person accepts each host key today, so a report of the daemon in place of that
+person would let a stolen daemon token vouch for the identity of SSH; that the one-click key on macOS is in a folder
+that the daemon cannot read; that the daemon sends nothing when it stops and that a batch with no point is refused; that
+the source of MET-047 sends a separate alert at a stop and keeps its offline timer, while MET-047 would silence the
+alert, so local root or a stolen token could hide an outage; and that all three change K8, K1 and K2 with no ruling of
+CON-001. The options were A (yes to all three as written; the recommendation of the row), B (MET-046 and MET-047 as
+changed, MET-045 as later work), C (no) and D (yes to all three, as changed: a file that root owns outside the folder of
+the daemon, one list of channels with a test for each and a gate, the work that reduces load allowed, the words for
+sessions; the daemon reports up to 8 public host keys, the dialog shows Matches or Differs, a person still accepts, a
+later change writes an event, a copy of the macOS key that the daemon can read; a stop notice of at most 3 seconds,
+"Stopped at <time>" and one event, Device offline still sent and worded for a stop, a notice during a rollout shows
+Updating, a kill stays stale, a shut-down only from a fixed sign; the sources corrected; one ruling of CON-001 for K8,
+K1 and K2; the recommendation of the session). His answer: "d". This decides OD-56 and approves MET-045, MET-046 and
+MET-047 as changed. It is the ruling of CON-001 for their changes of K8, K1 and K2. The owner of a machine can then
+lock it against the hub, a person who accepts a host key sees whether the daemon saw the same key, and a stop of the
+daemon shows its time without hiding an outage.
