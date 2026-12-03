@@ -269,6 +269,13 @@ one list of such checks (PLN-014): a task that waits for a check is not done unt
 
 ## Gates
 
+For long-running builds and tests over SSH, detach the job on the remote host, close its stdin,
+redirect stdout and stderr, and retain its job identity, log and final exit status. Reconnect and
+inspect that job before retrying, so an interrupted connection does not start duplicate work.
+Use a persistent terminal for interactive work when available. Backgrounding local SSH or adding
+`&` alone is insufficient. See [Remote gate runs](quality/README.md#remote-gate-runs).
+This keeps work alive through a disconnect; it does not fix the cause of the disconnect.
+
 Run `bun run gates:fast` while you work and before you push. The GitHub `gates` workflow tests
 work branches as merged with the current `dev` (R-254). After a branch passes, `merge-to-dev`
 can take it into a batch. `bun quality/bin/train.ts --plan` lists ready branches and the reasons

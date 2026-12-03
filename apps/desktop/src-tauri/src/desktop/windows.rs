@@ -1,7 +1,7 @@
 //! Windows client entry point (WIN1). Unix host installation and build commands are not registered.
 use crate::{
     agent_threads, builder, cloud, command_line, command_line_sign_in, daemon, hub_listener,
-    keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, stay_awake,
+    keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, settings_file, stay_awake,
     system_browser, this_machine, web_view,
 };
 use std::sync::Arc;
@@ -95,6 +95,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         mcp_agents::mcp_agents_change,
         mcp_permissions::mcp_permissions_read,
         mcp_permissions::mcp_permissions_write,
+        settings_file::settings_file_read,
+        settings_file::settings_file_write,
+        settings_file::settings_file_open,
         process_log::process_log_folder_open,
         this_machine::this_machine_read,
         system_browser::system_browser_open,

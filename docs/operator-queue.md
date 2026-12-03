@@ -440,10 +440,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/user-documentation.md](proposals/user-documentation.md) | Proposal, with a task table | Direction decided |
 | [proposals/watchdog.md](proposals/watchdog.md) | Proposal, with a task table | Direction decided |
 
-## 4. Checks that only the operator can do (133)
+## 4. Checks that only the operator can do (136)
 
 | Check | What |
 | --- | --- |
+| HT-228 | Settings navigation and editable file |
+| HT-229 | Bundled WayVNC in an existing Hyprland session |
 | HT-181 | the runner relay with real agent programs (TH118) |
 | HT-186 | one VNC monitor at a time on iPad |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
@@ -455,6 +457,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-183 | Device Overview and tabs on iPad |
 | HT-148 | phone Devices, offline notice and Integrations (M2-5) |
 | HT-221 | compact Devices readings and invite enrollment on phones (M2-6) |
+| HT-230 | Manage applications on and off on Linux (H32) |
 | HT-166 | the application updates the daemon on each build (R-437, HMD-055) |
 | HT-176 | on Linux the installed daemon tells the person from an agent (DEF-015, R-315) |
 | HT-146 | a process that an agent detached cannot answer an approval (R-315, THR-031) |
