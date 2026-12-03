@@ -1,7 +1,7 @@
 ---
 kind: Proposal
-state: Parked
-evidence: Parked until after the hosted launch (R-161, operator, 2026-11-18: "B: park both"). Its direction is decided (OD-W9). No requirement is approved.
+state: Direction decided
+evidence: Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). No requirement is approved.
 ---
 
 # Proposal: bulk data on the operator's machines, in encrypted pieces
@@ -15,6 +15,9 @@ storage burden on the hub no which is a VPS which is expensive". The operator ag
 Status: the header of this document holds the state (PLN-020). History: a proposal for a ruling. Its direction is decided (OD-W9). The requirements are not yet
 approved one by one. It changes FIL-001 of the extensions plan.
 Parked (R-161, operator, 2026-11-18: "B: park both"): build nothing until after the hosted launch (PLN-007).
+Unparked (R-NEW-offering, OD-OFR12 of [hosted-offering.md](hosted-offering.md), operator, 2026-12-03: "B: unpark it now"):
+a hub keeps files on the person's own machines from the hosted launch. STO-001 to STO-011 are not approved;
+build nothing until a ruling approves them or names a task (PLN-007).
 Map: [work-plan.md](../work-plan.md), principles ETH-003 and ETH-005.
 Related: [coordinator-standby.md](coordinator-standby.md) for the live database.
 

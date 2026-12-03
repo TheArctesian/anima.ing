@@ -5096,3 +5096,86 @@ built (OFR-085); what it does is open (OD-OFR18).
 Asked then "Is the use from 100% to 102.5% billed (A), or a free buffer (B)?", the operator answered "B: free buffer".
 Thus the use in the grace period is not billed; Anima.ing absorbs it, and no use on top is billed above the cap unless the
 person turned on automatic billing.
+OD-OFR17 (2:26 PM PT): asked "Which upgrades happen on their own: free to Solo only (B), or A or C?", where A was that a
+free hub that reaches its usage line or relay allowance becomes Solo and a Solo hub becomes Solo Plus when its load stays
+high, B only the first of these, and C no upgrade by itself, the operator answered "A: both upgrades". Thus, when the
+person turned on the automatic upgrade, both moves happen by themselves.
+OD-OFR18 (2:27 PM PT): asked "What does a reset do: pay now and restart the meter (A), or B or C?", where B was to buy one more
+allowance for the month and C to raise the cap once for the month, the operator answered "A: pay and restart". Thus a
+reset charges the use of the month so far at once and starts the meter again at zero under the same cap (OFR-085).
+OD-OFR7 (2:28 PM PT): asked "Do plan and size change in place (A), or by moving to a new hub (B)?", where A was that the
+plan and the size change in place with an entry in the usage log, the account stays fixed, and a member hub gets a "paid
+by" field, the operator answered "A: in place". Thus OFR-011 and OFR-012 hold, and the private pool plan changes the rules
+that keep the plan of a hub fixed.
+OD-OFR8 (2:28 PM PT): asked "When does a paid hub sleep: when Stripe's retries end (B), or A or C?", where A was at the
+first failed attempt (private HUB-D2 as built) and C a fixed number of days after the first failure, the operator answered
+"B: retries end". Thus the first failed payment starts the warning emails of OFR-056, the 30 days of R-159 (e) count from
+it, and the paid hubs sleep when Stripe's retries end.
+OD-OFR9 (2:29 PM PT): asked "When a payment fails, do storage, AI and machines stop but keep their data until day 30 (A),
+or B or C?", where B deleted all of them when Stripe's retries end and C deleted the storage and the disks of the machines
+then, the operator answered "A: keep until day 30". Thus, when the paid hubs sleep, AI stops, the storage becomes
+read-only, and the cloud machines stop; the storage and the disks are kept until the delete of R-159 (e).
+OD-OFR10 (2:30 PM PT): asked "How are hosted hubs backed up: A, B or C?", where A was a backup of a paid hub each day and
+of a free hub each time it goes to sleep, with a key for each hub in the pool's key store that only the restore job
+reads; B was as A, but free hubs have no backup, with the note that this breaks HMD-014 for free hubs; and C was a key
+that only the person holds, the operator answered "B". Thus a paid hub is backed up each day with the key handling of A,
+a free hosted hub has no backup, and HMD-014 of [hosted-mode.md](proposals/hosted-mode.md) changes to say so.
+OD-OFR11 (2:34 PM PT): shown which storage supplier competitors use (Home Assistant Cloud: Cloudflare; Railway and
+Fly.io: Tigris; Vercel Blob: Amazon S3) and asked "Do I check Tigris first (D), or do you pick B2 (B), R2 (A) or Hetzner
+(C) now?", where C was Hetzner Object Storage, with the note that no key API and no default encryption were found, the
+operator wrote "We can keep Hertzner now but keep rigris as an option for things to move towards". Thus Hetzner Object
+Storage is the first storage supplier, and Tigris is the option to move toward. How keys, use and encryption work on
+Hetzner is open (OD-OFR19).
+Pay now and the allowance reset (2:35 PM PT, in a side chat of the operator's): a business review of a priced reset,
+which the operator had asked for, made four points: (1) on the free plan, one free reset for each account, then a bought
+reset at most one time in 90 days, credited to the first month of Solo if the account upgrades within 30 days; (2) on
+Solo, a bought reset at most two times a month, and also relay traffic in units and AI credit in packs; (3) keep the
+reset of OD-OFR18, renamed "Pay now": it acts on the cap, the bought reset acts on the allowances, so they sit side by
+side; (4) the Solo reset price is not final until the size of the AI pool is set. Asked "Should I send the main session
+the reviewer's version (points 1 to 4), or keep your original prices?", the operator answered "Reviewer's version".
+Thus OD-OFR18 stays decided as A and is named "Pay now" (OFR-085); the bought allowance reset (OFR-086) and the units and
+packs (OFR-087) are added. A team hub has no allowance reset until its allowances are defined. The prices are kept
+outside this repository (R-434). How bought credit and the monthly invoice work together is open (OD-OFR20).
+CVM-029 (2:38 PM PT and 2:39 PM PT, in a side chat of the operator's): the operator wrote "also for people renting server servers from us like for hosting always on apps they should be able to choose say this will eat up x percent of usage every month or pay ontop of the plan ie the server [a price, left out by R-434] lays outside of the usage limit so that it will always be on."
+Shown two billing modes for a rented machine (counts toward the cap, or a fixed add-on outside it) and asked "Should I
+send this to the main session to record as a new decision on cloud machines, with the metered mode as the default?",
+the operator wrote "Yes, send it". Thus each machine that Anima.ing rents to the person is metered under the one cap of
+the account by default, or, if the person chooses, a fixed always-on add-on at a set monthly price, outside the cap
+(CVM-029 of cloud-machines.md). This is an exception to OD-OFR5. How a fixed machine acts when a payment fails, when its
+mode changes and in the warnings is proposed, not decided (OD-CVM2). The price is kept outside this repository (R-434).
+OD-OFR19 (2:46 PM PT): shown four ways for keys, use measures and encryption on Hetzner Object Storage, with (A) a
+storage gateway in the pool service recommended, the operator asked "what do you think?", then wrote "oh wait no A is
+obvious". Thus the pool service puts a storage gateway between the hubs and the supplier: it gives each account its own
+keys, checks each request against that account's storage, measures the use of each account and encrypts the data; only
+the gateway holds the key of the supplier (OFR-088).
+OD-OFR14 (2:47 PM PT): asked what the team hub includes, with (A) the Solo Plus size and the allowances of one Solo hub,
+shared by the team, recommended, against (B) no allowance and (C) allowances that grow with the size of the team, the
+operator answered "A: one shared Solo". Thus the team hub has the Solo Plus size and the allowances of one Solo hub,
+which the members of the team share; use above them is billed on top. Its allowance reset (OFR-086) restores those
+allowances.
+OD-OFR12 (2:49 PM PT): asked whether a hub keeps files on the person's own machines at launch, with (A) only the person's
+own S3 bucket at launch, bulk-data-placement.md staying parked, recommended, against (B) unpark it now, the operator
+answered "B: unpark it now". Thus bulk-data-placement.md is unparked and is part of stage 1 of the hosted launch; this
+changes R-161 for that proposal only (STO-001 to STO-011, row 4.11). coordinator-standby.md stays parked under R-161.
+No requirement of STO-001 to STO-011 is approved: they wait for a ruling before a build (PLN-007).
+OD-OFR13 (2:50 PM PT): asked where the entries of the Enterprise contact form and the waitlist toggle go, with (A) the
+store of the account site and an email to the operator for each Enterprise entry recommended, against (B) a form service
+of a third party, the operator answered "A: our own store". Thus the entries go to the store of the account site, each
+Enterprise entry also sends an email to the operator, and no form service of a third party is used (OFR-072).
+OD-OFR20 (2:51 PM PT): asked how bought AI credit packs and use on the monthly invoice work together, with (A) credit
+used first and kept with no end date, (B) credit that ends at the end of the month, (C) packs in place of AI use on the
+invoice, and (D) as A with credit that ends 12 months after it was bought, recommended, the operator answered "D: ends
+after 12 months". Thus use above the AI allowance takes from bought credit first, then goes on the monthly invoice up to
+the cap; bought credit does not count against the cap and ends 12 months after it was bought (OFR-087). Counsel must
+check the end date against the rules on prepaid value; nothing here is legal advice.
+OD-CVM2 (2:52 PM PT): asked how a machine in the fixed mode of CVM-029 acts, with (A) the three rules proposed in the
+side chat recommended, against (B) a change of mode at once with the month split pro rata and (C) a fixed machine that
+keeps running after a failed payment until the delete on day 30, the operator answered "A: all three". Thus a failed
+payment still stops a fixed machine, which sleeps with the other paid use and keeps its disk until the delete on day 30;
+a change of mode takes effect at the start of the next billing month; and the warnings at 80% and 100% of the cap show
+fixed machines apart from the cap (CVM-029 of cloud-machines.md).
+OF14 (2:53 PM PT): asked whether to remove the price and cost figures from shared-pool-hosting.md, cloud-machines.md and
+hosted-mode.md, with (A) remove all of them now recommended, against (B) keep the public list prices of suppliers and
+(C) leave them, the operator answered "A: remove all". Thus each price, cost, margin and markup in those three proposals
+is removed; a figure that the business plan does not hold yet is first copied there. The figures stay in the history of
+the repository, because no history is rewritten.
