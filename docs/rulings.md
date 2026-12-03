@@ -4256,3 +4256,28 @@ recommendation of the session). His answer: "d". This decides OD-48 and approves
 the ruling of CON-001 for the views, the columns and the smart tags in K1 and K2, and it amends MCP-044. The operator
 can then save the filters of the device list and let a rule keep a tag, and no device can choose its own maintenance
 or the reach of an agent key.
+
+## R-NEW-settingshistory — A history of each group of hub settings, and a second step only for a change that widens or deletes, as changed
+
+Operator, 2026-12-02, 20:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 7). He was asked OD-60 of the [design specification](spec/design-spec.md): does he approve SET-007 (a settings
+history with a restore that can be undone, and a second step for security settings)? The session found that "the
+settings of the hub" were not named and are five tables in five domains, so one version across them goes against
+CQ-032; that sign-in and API keys, the examples of SET-007, are not hub settings; that the settings that matter for
+security are the extension switches, the retention periods and the switches of MCP-049 and MCP-051; that only the TOTP
+code can be asked again, that a hosted hub needs the approval by a device, and that a tool cannot take a code; that the
+cited source of the second step showed a view before and after, and that RemotePower holds both parts but passes an
+account with no factor; that a restore of a shorter retention cannot bring deleted data back; that the audit log keeps
+the new values and the previous value only for retention; and that a change of K1 and K2 was not stated. The options
+were A (yes, as written; the recommendation of the row), B (the history and the restore as changed, with no second
+step), C (no) and D (yes, as changed: the settings named; 10 versions for each group in the schema of its domain; a
+restore through the mutation of the group with the replaced state kept first and a warning for a shorter retention; a
+second step only for an extension turned on, a shorter retention, the pause of MCP-049 turned off and the review of
+MCP-051 turned off; the TOTP code again or the approval by a device on a hosted hub; no pass for an operator with no
+TOTP; an API key and an agent never pass it; one ruling of CON-001 for K1 and K2; `anima settings history` and
+`restore`, and an MCP read only; RemotePower ported without its pass; the recommendation of the session). His answer:
+"D". This decides OD-60 and approves SET-007 as changed. It is the ruling of CON-001 for the history and the restore in
+K1, the code on the setters that widen, and the tables of versions in K2. The tools `anima_extension_set` and
+`anima_retention_set` can then only turn an extension off and make a period longer. The operator can undo a wrong
+change of the hub settings in one step, and a stolen login token or an agent cannot widen access or delete data
+through the settings without the second step.
