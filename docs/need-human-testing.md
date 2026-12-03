@@ -30,7 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-applicationsinstall | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
+| HT-NEW-applicationsinstall | Manage applications on and off on a Linux machine with the system Docker engine, from the terminal and from the desktop application (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install` with task H33 (`dev` after both merges), and the administrator password | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
@@ -341,7 +341,7 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
-### HT-NEW-applicationsinstall: Manage applications on and off on Linux (H32)
+### HT-NEW-applicationsinstall: Manage applications on and off on Linux, in the terminal and in the app (H32)
 
 - State: Open.
 - Built: on the branch `hosted/h32-applications-install`, `anima-daemon applications on` copies `anima-applications`
@@ -351,7 +351,7 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
   the accepted user, and starts the unit. `off` stops the unit and removes it, the two programs, the settings and
   the record of the pair of a hub. The tests check the commands as text and the refusals; no test ran `sudo`,
   systemd or Docker.
-- Not covered: an engine of a user (a rootless Docker), a Mac, and the screen of the desktop application.
+- Not covered: an engine of a user (a rootless Docker), and a Mac. No test ran `pkexec` or the window of the system.
 - The person must not be in the group `docker`: the applications program refuses a daemon that has the Docker right
   (R-226). After step 3, `docker` commands of that person need `sudo`.
 
@@ -375,6 +375,15 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
    and `sudo docker ps` still shows the containers of step 6.
 9. Run `on` again as in step 4. Expected: it succeeds, and the hub can queue work again (the pair was removed at
    `off`).
+10. Run `target/release/anima-daemon applications off` and answer `y`. Start the desktop application of a build that
+    holds tasks H32 and H33, open Devices, choose this computer, open Settings and go to Hosting. Expected: the row
+    "Manage applications" with its switch off.
+11. Turn the switch on. Expected: the window of the system asks for the password one time. Give it. Expected: the
+    switch is on, and `systemctl status anima-applications.service` shows the unit active.
+12. Turn the switch off and close the password window with Cancel. Expected: the switch stays on, with "Nothing
+    changed: the password was not given."
+13. Turn the switch off and give the password. Expected: the switch is off, and the unit is gone.
+14. Open Settings of a different device. Expected: Hosting says where to set it, with no switch.
 
 ### What a check on the hosted hub needs
 

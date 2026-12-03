@@ -95,6 +95,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         daemon::daemon_bundled,
         daemon::daemon_install,
         daemon::daemon_remove,
+        daemon::manage_applications::daemon_applications_state,
+        daemon::manage_applications::daemon_applications_turn,
         daemon::at_start::daemon_update_notice,
         daemon::keychain::daemon_keychain_waits,
         local_hub::local_hub_carried,

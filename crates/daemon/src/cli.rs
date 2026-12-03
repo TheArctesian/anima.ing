@@ -15,7 +15,8 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon uninstall
        anima-daemon stop
        anima-daemon work <on | off>
-       anima-daemon applications <on | off>
+       anima-daemon applications <on | off> [--dialog]
+       anima-daemon applications state
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
@@ -52,9 +53,7 @@ pub enum Command {
         on: bool,
     },
     /// The setting "Manage applications" of the administrator (task H32).
-    Applications {
-        on: bool,
-    },
+    Applications(Applications),
     KeyRead {
         name: String,
     },
@@ -104,7 +103,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         Some("uninstall") if args.next().is_none() => Ok(Command::Uninstall),
         Some("stop") if args.next().is_none() => Ok(Command::Stop),
         Some("work") => work(args).map(|on| Command::Work { on }),
-        Some("applications") => work(args).map(|on| Command::Applications { on }),
+        Some("applications") => applications(args).map(Command::Applications),
         Some("enrol") => enrol(args),
         Some("install") => install(args),
         Some("key") => key(args),
@@ -174,6 +173,32 @@ fn work(mut args: impl Iterator<Item = String>) -> Result<bool, CliError> {
         return Err(CliError::Usage);
     }
     Ok(on)
+}
+
+/// What `anima-daemon applications` does (task H32).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Applications {
+    /// `on` or `off`. With `--dialog`, the window of the system asks for the password and one word
+    /// on standard output gives the result (the desktop application).
+    Turn { on: bool, dialog: bool },
+    /// `state`: `on` or `off` on standard output.
+    State,
+}
+
+fn applications(mut args: impl Iterator<Item = String>) -> Result<Applications, CliError> {
+    let first = args.next();
+    let rest = (args.next(), args.next());
+    let on = match first.as_deref() {
+        Some("state") if rest == (None, None) => return Ok(Applications::State),
+        Some("on") => true,
+        Some("off") => false,
+        _ => return Err(CliError::Usage),
+    };
+    match rest {
+        (None, None) => Ok(Applications::Turn { on, dialog: false }),
+        (Some(flag), None) if flag == "--dialog" => Ok(Applications::Turn { on, dialog: true }),
+        _ => Err(CliError::Usage),
+    }
 }
 
 fn key(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {

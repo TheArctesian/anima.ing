@@ -43,6 +43,8 @@ const APP_COMMANDS: &[&str] = &[
     "daemon_bundled",
     "daemon_install",
     "daemon_remove",
+    "daemon_applications_state",
+    "daemon_applications_turn",
     "daemon_keychain_waits",
     "daemon_update_notice",
     "local_hub_carried",
