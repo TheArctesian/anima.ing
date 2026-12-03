@@ -134,7 +134,11 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
 **Backups.**
 
 - **OFR-016.** The pool must back up each paid hub each day into the storage of its account (Section 5.2). The backup counts in the included storage.
-- **OFR-017.** A backup must be encrypted before it leaves the host. Staff must not read it (HM-R8). OD-OFR10 asks who holds the key.
+- **OFR-017.** A backup must be encrypted before it leaves the host. Staff must not read it (HM-R8). The pool's key store holds
+  one backup key for each hub, and only the restore job reads it (OD-OFR10). The backup holds the database of the hub, its
+  `vault.key` and its folder `data-keys/` (the sealing keys of the vault contract, Section 1), sealed together with that
+  backup key. The restore job puts all three back. The key store does not hold `vault.key` or the sealing keys
+  (R-NEW-offering, 2026-12-03: "A: in the backup").
 - **OFR-018.** The operator must restore one hub from its backup on a different host each month, and record the time it took.
 
 **Hosted applications and public names.**

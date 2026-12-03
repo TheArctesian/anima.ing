@@ -5188,6 +5188,14 @@ answered "A: all but AI". Thus OFR-001 to OFR-030, OFR-042 to OFR-075 and OFR-07
 OFR-031 to OFR-041, OFR-076 and OFR-077 are not approved; they wait for OD-OFR4. The part of OFR-087 on bought AI credit has no use before hosted AI is
 approved. The prices stay in the business plan (R-434). The next step is the move of the proposal to `plans/` with its
 task rows (PLN-018).
+
+The keys in a backup (3:43 PM PT): asked whether the daily backup of a hub holds its `vault.key` and its folder
+`data-keys/`, with (A) in the backup, sealed together with the database by the backup key of the hub from the pool's key
+store (OD-OFR10), recommended, against (B) not in the backup, with the key store holding each hub's `vault.key` and
+sealing keys, (C) not kept anywhere else and (D) sealed with a recovery key that only the person holds, the operator
+answered "A: in the backup". Thus OFR-017 says that the backup holds the database, `vault.key` and `data-keys/`, sealed
+together with the backup key, and that the restore job puts all three back. The key store holds only the backup key of
+each hub. STO-002 follows.
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,

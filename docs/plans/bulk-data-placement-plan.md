@@ -79,7 +79,8 @@ code; the built state is not verified in code.
   A place holds only ciphertext, and a store machine has no key. Thus a store machine needs no permission
   like FND-003. The hub seals each piece with the data key of its class (FIL-002) for every place; Class A stays
   sealed on the client (VLT-001). The gateway of OFR-088 encrypts again at rest in Anima.ing storage (OFR-029)
-  (OD-STO10). Whether the key store of OD-OFR10 holds the data keys is not decided.
+  (OD-STO10). The sealing keys go into the daily backup, sealed with the backup key of OD-OFR10; the key store holds
+  only that backup key (OFR-017, R-NEW-offering, 2026-12-03).
 - **STO-003.** A policy must select the store machines for each piece. It must be a pure function of the
   free space, the site and the share of time that each machine is on. The person does not select the
   machines of a piece. The person selects the place (OD-STO1).
