@@ -4401,10 +4401,11 @@ and K2 (the due time, "Expired", "Did nothing") need one ruling of CON-001.
 Operator, 2026-12-02, 21:19 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
 decision 1). He was asked OD-AOS11 of [spare-computer-os.md](proposals/spare-computer-os.md): does he change Decision
 26 so that AOS-040 (headless enrolment from a seed partition) is in the first version? The session found that AOS-040
-is option B of Decision 26, which his answer "A" did not select; that the approved AOS-004 asks for an expiring
-pairing session that the owner approves; that the built path (OS3-R7: a QR code and a short code that expires within
-15 minutes, and pasted enrolment) needs a screen, so a machine with no screen cannot join; that AOS-040 said nothing
-of the install disk, while the cited IncusOS seed takes a disk by itself with `force_install`; that `seed.go:33-40` is
+is option B of Decision 26, which his answer "A" did not select; that AOS-004, which is proposed and not approved
+(Section 4 of the document), asks for an expiring pairing session that the owner approves (the brief called it
+approved; corrected the same evening); that the built path (OS3-R7: a QR code and a short code that expires within 15
+minutes, and pasted enrolment) needs a screen, so a machine with no screen cannot join; that AOS-040 said nothing of
+the install disk, while the cited IncusOS seed takes a disk by itself with `force_install`; that `seed.go:33-40` is
 the removal of the install file, not the seed format; that the seed puts a code and a Wi-Fi password in plain text on
 a readable partition and is unsigned input at the first start; that the cited BOT-003 was withdrawn by R-196; that the
 hub writes no image today and AOS-039 is not approved; and that eight of the nineteen tools of the sweep enrol from a
