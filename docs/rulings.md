@@ -3651,3 +3651,28 @@ named as the first checkpoint to the last; the switch of OD-THR19 and the plain 
 kept; the sources added; the recommendation of the session). His answer: "D". This decides OD-M29 and approves MOB-086
 as changed. A phone can show what an agent changed: first from the patches that the hub already holds, and later the
 whole diff of the thread. Step two changes K10 and K1, and that change needs its own ruling (CON-001).
+
+## R-NEW-launchsheet — The launch sheet on a phone: the state of each computer now, the model and the effort later, as changed
+
+Operator, 2026-12-02, 17:59 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 9). He was asked OD-M30 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-087 (a launch sheet on a
+phone with the model, the effort and the state of each computer)? The session found that the "Today" text holds but its
+lines of the contract had moved; that the state of a computer needs no change of the contract, because its status, the
+time last seen and the usage windows are in K1, and that a usage window belongs to the account of a program, shared by
+its devices; that TH30 is done (R-460, version 8), so the model and the effort need a new version of the contract, of
+K10 Section 6.5 as well as K1, within the claim of 8 KiB; that the list of models must come from the record of THR-214
+(R-NEW-capranges), while the daemon does not upload the list of models today; that THR-040 checks each value that
+becomes an argument, so a value from the hub must be checked again at the daemon; that the start target carries no
+ceiling (R-NEW-hubceiling), and a launch on the phone has no step for the question between the subscription and a key
+(R-NEW-apikeychoice); that six sheets differ from C3, which has one button for the model and the effort; and that
+HumanLayer (Apache-2.0) shows the state, the version and the usage in a web menu, with the model elsewhere, while Sheprd
+(Apache-2.0) has an effort card for a running session. The options were A (as written; the recommendation of the row),
+B (the state of each computer only; the model and the effort not approved), C (not approved) and D (approved as
+changed: step one with the state of each computer from the devices and the usage window of the account of the program,
+with no change of the contract; step two with the model and the effort, a new version of K10 Section 6.5 and K1 under
+CON-001, the list from THR-214 uploaded by the daemon, a check at the daemon, a security review and CMD-030; the sheet
+saying that the computer can lower the access and that a thread starts without the key until the question is answered;
+one sheet laid out as C3; the citations corrected; the recommendation of the session). His answer: "d". This decides
+OD-M30 and approves MOB-087 as changed. On a phone, the launch sheet shows whether each computer is up and how much of
+its usage window is left; the choice of the model and the effort comes with step two, whose change of K10 and K1 needs
+its own ruling (CON-001).
