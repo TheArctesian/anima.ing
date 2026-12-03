@@ -4616,3 +4616,27 @@ keeps any trademark finding out of the public repository; and that nothing is pu
 name fixed at OR4 from the business records; the technical names of `branding.nix`; AOR-018 points to this decision;
 the scope is iPhones and iPads; the recommendation of the session). His answer: "d". This decides OD-AOR6. AOR-018
 stays proposed. The result of the check stays in the vault.
+
+## R-NEW-orchardcare — The offline notification names the cable state; Orchard's USB link stays unused; the device keeps its own charge range
+
+Operator, 2026-12-02, 23:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 12). He was asked OD-AOR10 of [anima-os-orchard.md](proposals/anima-os-orchard.md): do you approve AOR-020 to
+AOR-023 (a guided cold start on the phone, a network over the USB cable, recovery by touch, and battery care on the
+charger)? The session found that none of the four is built; that AOR-020 missed the most common case, a device that
+started iOS after a power cut or a restart, and that only a computer on the cable (AOR-025) can report more than
+"offline"; that Orchard's initrd already brings up a USB network and a serial port at every start, so AOR-021's "the
+port only charges" cannot hold, while the image today leaves that link unused (NetworkManager does not manage a gadget
+link by default, sshd listens on localhost and the firewall opens no port); that a network on that link would be a way
+in from the computer on the cable, which can hold Orchard's SSH key; that Orchard's initrd owns the rescue shell and
+has no unlock prompt, and the root is not encrypted, so AOR-022 and the encryption sentence of AOR-018 assumed a
+prompt that does not exist; that AOR-023 and MOB-105 were one rule in two documents (PLN-016), and that its power
+switch is an action with no actor (K10, R-242) on a Home Assistant integration that does not exist; and that the three
+chosen boards mark charging control working and J71b exposes an input-current limit, not yet tried as a charge range,
+which fails unsafe if Linux hangs. The options were A (all four as written; the recommendation of the row), B (defer
+all four until FO1 to FO4), C (AOR-020 and AOR-023 as changed, with a switch and a floor; AOR-021 and AOR-022 parked)
+and D (as changed: AOR-020 extends NOT-010 with the cable state of AOR-025 or "probably started iOS", with the steps
+sealed; AOR-021 keeps Orchard's USB link unused; AOR-022 reworded to Anima's own start and parked until FO2; AOR-023 a
+range of 50 % to 80 % kept inside the device through the charger's input limit, with no switch; FO1 and FO6 gain
+checks; MOB-105 keeps the switch; the recommendation of the session). His answer: "d". This decides OD-AOR10. AOR-020,
+AOR-021 and AOR-023 are approved as changed; AOR-022 is not approved; AOR-011 and AOR-018 stay proposed. No task or
+experiment is authorized: FO6 still needs its own yes, and MOB-105 waits for OD-M38.
