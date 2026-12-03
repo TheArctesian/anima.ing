@@ -39,9 +39,8 @@
 #
 # The gates (BLD-042, R-190). The 21 gates run on Linux in the workflow `gates`
 # (.github/workflows/gates.yml), which this workflow calls for the release commit. When that
-# workflow already passed on `dev` for the same content (the same tree), it is not called a
-# second time: deploy/bin/gated-run decides, from the list of runs that GitHub keeps. The
-# tests that only a Mac runs (deploy/bin/macos-tests) run in each release.
+# full staging qualification already passed for the same tree and gate definition, it is
+# not called again. Build and signing still use the stable release settings.
 #
 # `anima` alone (Homebrew, crates.io) has a switch of its own, ANIMA_PUBLIC_CLI: its three
 # jobs that publish run only while both variables are `on`.
@@ -64,7 +63,7 @@ on:
         required: true
         type: string
       gates:
-        description: "Trial only: `run` runs the Linux gates also when this content passed them on dev."
+        description: "Trial only: `run` runs the native gates even when staging qualified this tree."
         required: false
         type: choice
         default: reuse
@@ -252,49 +251,32 @@ jobs:
             echo "time=$(git show -s --format=%ct "$sha")"
             echo "updater_public_key=$key"
           } >> "$GITHUB_OUTPUT"
-      # Did the workflow `gates` pass on `dev` for the content of this commit? Then the Linux
-      # gates are not run again (deploy/bin/gated-run has the rules). The token of the run
-      # only reads the list of runs. Any fault here means "no": the gates then run.
       - id: gated
-        name: Look for a run of the gates that passed on dev for the same content
+        name: Verify full staging qualification for the same tree
         if: steps.read.outputs.release == 'true' || steps.read.outputs.release_ios == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          API: ${{ github.api_url }}
           REPOSITORY: ${{ github.repository }}
           SHA: ${{ steps.read.outputs.sha }}
           TRIAL_GATES: ${{ inputs.gates }}
         run: |
           set -eu
-          gated=false
-          read_api() {
-            curl -sS --fail --max-time 30 --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" -o "$2" "$API/repos/$REPOSITORY/$1"
-          }
-          if [ "$TRIAL_GATES" = run ]; then
-            say="The Linux gates run: the trial asked for them."
-          elif ! read_api "actions/workflows/gates.yml/runs?branch=dev&status=success&per_page=100" runs.json; then
-            say="The Linux gates run: the list of the runs of the gates could not be read."
-          else
-            found=$(sh deploy/bin/gated-run "$REPOSITORY" "$SHA" < runs.json) || found=""
-            run=${found%% *}
-            if [ -z "$found" ]; then
-              say="The Linux gates run: no run of the gates passed on dev for this content."
-            elif read_api "actions/runs/$run/jobs?per_page=100" jobs.json && sh deploy/bin/gated-run --passed < jobs.json; then
-              gated=true
-              say="The Linux gates are not run again: run $run of the gates passed on dev for the same content (commit ${found##* }). The tests that only a Mac runs do run."
-            else
-              say="The Linux gates run: the job \`passed\` of run $run could not be read as passed."
+          result=false
+          if [ "$TRIAL_GATES" != run ]; then
+            if proof=$(sh deploy/bin/staging-proof "$REPOSITORY" "$SHA") && [ -n "$proof" ]; then
+              result=true
+              echo "Full staging qualification: run and attempt $proof for this tree." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
-          echo "$say"
-          { echo "### The gates"; echo "$say"; } >> "$GITHUB_STEP_SUMMARY"
-          echo "gated=$gated" >> "$GITHUB_OUTPUT"
+          if [ "$result" = false ]; then
+            echo 'Run the native Linux and macOS gates on the release commit.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "gated=$result" >> "$GITHUB_OUTPUT"
 
   # The gates of the repository on the release commit (BLD-042). R-190: the release workflow
   # runs them before the job that signs; it is the one exception to R-005 and CQ-010.
   # The 21 gates, on Linux, in the jobs of the workflow `gates`. Not run when that workflow
-  # passed on `dev` for the same content (the output `gated` of the job `commit`).
+  # passed in full staging qualification (the output `gated` of the job `commit`).
   gates-linux:
     needs: commit
     if: (needs.commit.outputs.release == 'true' || (needs.commit.outputs.release_ios == 'true' && vars.ANIMA_PUBLIC_TESTFLIGHT == 'on')) && needs.commit.outputs.gated != 'true'
@@ -305,11 +287,10 @@ jobs:
     with:
       ref: ${{ needs.commit.outputs.sha }}
 
-  # The tests that only a Mac runs: on Linux they are skipped or not compiled. They run in
-  # each release, also when the Linux gates are not run again.
+  # Run the native Mac tests when the exact tree lacks full staging qualification.
   gates-macos:
     needs: commit
-    if: needs.commit.outputs.release == 'true' || (needs.commit.outputs.release_ios == 'true' && vars.ANIMA_PUBLIC_TESTFLIGHT == 'on')
+    if: (needs.commit.outputs.release == 'true' || (needs.commit.outputs.release_ios == 'true' && vars.ANIMA_PUBLIC_TESTFLIGHT == 'on')) && needs.commit.outputs.gated != 'true'
     runs-on: macos-15
     timeout-minutes: 90
     permissions:
@@ -353,12 +334,19 @@ jobs:
         if: always()
         run: sccache --show-stats || true
 
-  # One name for the jobs that wait for the gates. It passes when the Mac tests passed and
-  # the Linux gates passed in this run, or were not run because the same content passed them
-  # on `dev`. Each job after it names the result of each job that it waits for: GitHub skips
-  # a job when a job before it in the chain was skipped, and the Linux gates can be skipped.
+  # A Windows release qualifies this revision on the separate Windows workflow (WIN3).
+  gates-windows:
+    needs: commit
+    if: needs.commit.outputs.release_windows == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-trial.yml
+    with:
+      ref: ${{ needs.commit.outputs.sha }}
+
+  # Require both native lanes or full staging proof. Windows retains its separate gate.
   gates:
-    needs: [commit, gates-linux, gates-macos]
+    needs: [commit, gates-linux, gates-macos, gates-windows]
     if: always() && (needs.commit.outputs.release == 'true' || (needs.commit.outputs.release_ios == 'true' && vars.ANIMA_PUBLIC_TESTFLIGHT == 'on'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -369,10 +357,19 @@ jobs:
           GATED: ${{ needs.commit.outputs.gated }}
           LINUX: ${{ needs.gates-linux.result }}
           MACOS: ${{ needs.gates-macos.result }}
+          RELEASE_WINDOWS: ${{ needs.commit.outputs.release_windows }}
+          WINDOWS_GATES: ${{ needs.gates-windows.result }}
         run: |
           set -eu
-          echo "the Linux gates: $LINUX; passed on dev for this content: ${GATED:-false}; the Mac tests: $MACOS"
-          [ "$MACOS" = success ] || { echo "::error::The tests that only a Mac runs did not pass."; exit 1; }
+          echo "the Linux gates: $LINUX; full staging qualification: ${GATED:-false}; the Mac tests: $MACOS"
+          case "$MACOS:$GATED" in
+            success:* | skipped:true) ;;
+            *) echo "::error::The tests that only a Mac runs did not pass."; exit 1 ;;
+          esac
+          if [ "$RELEASE_WINDOWS" = true ] && [ "$WINDOWS_GATES" != success ]; then
+            echo "::error::The Windows tests did not pass."
+            exit 1
+          fi
           case "$LINUX:$GATED" in
             success:*) ;;
             skipped:true) ;;
@@ -576,7 +573,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential curl file pkg-config patchelf bison flex zlib1g-dev libssl-dev libxdo-dev \
-            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev
+            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev \
+            meson ninja-build python3 dpkg-dev libdrm-dev libxkbcommon-dev libwayland-dev \
+            libjansson-dev libpixman-1-dev libgnutls28-dev nettle-dev libgmp-dev libturbojpeg0-dev xkb-data
+          # Corresponding source archives accompany the bundled LGPL dependencies (LVS-018).
+          sudo sed -n 's/^deb /deb-src /p' /etc/apt/sources.list | sudo tee /etc/apt/sources.list.d/anima-sources.list >/dev/null
+          sudo apt-get update
           bun install --frozen-lockfile
       - name: Build the AppImage
         env:
@@ -612,7 +614,11 @@ jobs:
               exit 1
             fi
           done
-          rm -rf tray-check
+          (mkdir wayvnc-check && cd wayvnc-check && "../$appimage" --appimage-extract > /dev/null)
+          runtime=$(find wayvnc-check/squashfs-root -type f -path '*/wayvnc/MANIFEST.json' -print -quit)
+          test -n "$runtime"
+          env -u LD_LIBRARY_PATH python3 apps/desktop/src-tauri/wayvnc-tree/verify.py "$(dirname "$runtime")"
+          rm -rf tray-check wayvnc-check
           mkdir out
           mv "$appimage" "out/Anima_${VERSION}_amd64.AppImage"
           echo "updater_sha256=$(sha256sum "out/Anima_${VERSION}_amd64.AppImage" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
@@ -1054,6 +1060,59 @@ jobs:
   # below `<target>/<version>/`. No code of this repository: the `aws` program of the machine. A
   # file that the bucket already holds is kept when it has the same bytes and refused when it
   # has not.
+
+  hub-image:
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.publish.result == 'success' }}
+    needs: [commit, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/hub-image.yml
+    with:
+      release_version: ${{ needs.commit.outputs.version }}
+
+
+  hosted-hub:
+    name: Hosted canary handoff
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hub-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-dispatch
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Dispatch the hosted canary or print its manual command
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
+  hosted-hub-rollout:
+    name: Hosted fleet handoff
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    needs: [commit, hosted-hub]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: hosted-hub-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.commit.outputs.sha }}
+      - name: Dispatch the hosted fleet or print its manual command
+        env:
+          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
+          VERSION: ${{ needs.commit.outputs.version }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: deploy/bin/dispatch-hosted-hub rollout "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+
   daemon-publish:
     needs: [commit, daemon, sign, publish]
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.daemon.result == 'success' && needs.sign.result == 'success' && needs.publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}

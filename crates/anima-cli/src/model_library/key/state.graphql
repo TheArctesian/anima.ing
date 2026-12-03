@@ -1,0 +1,8 @@
+# `anima model key show`: the version of the model key, with no value (model-request Section 3.1).
+query ModelKeyState {
+  modelKey {
+    version
+    createdAt
+    previousEndsAt
+  }
+}

@@ -1,3 +1,4 @@
+use super::super::WORKSPACE_DELIVERY_WINDOW;
 use super::{Error, Result};
 use crate::ids::DeviceId;
 use agent_threads::managed::{
@@ -54,7 +55,7 @@ pub(in crate::fleet) async fn poll(
             .await?;
         (
             Some(serde_json::from_value(payload)?),
-            Some(expires.min(now + TimeDelta::seconds(15))),
+            Some(expires.min(now + WORKSPACE_DELIVERY_WINDOW)),
         )
     } else {
         (None, None)

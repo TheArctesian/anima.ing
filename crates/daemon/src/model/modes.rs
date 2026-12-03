@@ -11,7 +11,13 @@ pub fn dispatch() {
     {
         super::fetch::child::run();
     }
-    if mode.is_some_and(|mode| mode == super::pull::child::PULL_MODE) {
+    if mode
+        .as_ref()
+        .is_some_and(|mode| mode == super::pull::child::PULL_MODE)
+    {
         super::pull::child::run();
+    }
+    if mode.is_some_and(|mode| mode == super::load::probe::PROBE_MODE) {
+        super::load::probe::run();
     }
 }

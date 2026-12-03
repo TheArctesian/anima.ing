@@ -151,4 +151,11 @@ func TestLNK007TwoAddressesAreOneHubOnlyWithTheSameKeys(t *testing.T) {
 	if otherKey.SameHub(hub.Address()) || otherPSK.SameHub(hub.Address()) || (tunnel.Address{}).SameHub(hub.Address()) {
 		t.Error("an address with another key, another pre-shared key or no content is not the same hub")
 	}
+	fingerprint := hub.Address().HubFingerprint()
+	if len(fingerprint) != 64 || elsewhere.HubFingerprint() != fingerprint {
+		t.Error("the hub must keep its full public-key fingerprint across relays")
+	}
+	if otherKey.HubFingerprint() == fingerprint || (tunnel.Address{}).HubFingerprint() != "" {
+		t.Error("another key or a missing hub must not identify this hub")
+	}
 }

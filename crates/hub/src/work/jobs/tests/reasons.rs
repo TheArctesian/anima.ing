@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use daemon_core::wire::{Switch, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
 
 use super::{
     MAC, PVE, at, claim_of, device,
@@ -22,10 +22,14 @@ type Change = fn(&mut daemon_core::wire::Claim);
 #[test]
 fn rou_004_each_requirement_that_fails_is_named_and_the_first_one_is_the_verdict() {
     let job = queued(WorkType::Build);
-    let changes: [(Change, Verdict); 6] = [
+    let changes: [(Change, Verdict); 7] = [
         (|claim| claim.types = vec![WorkType::Runner], Verdict::Type),
         (|claim| claim.kinds = vec![WorkKind::Native], Verdict::Kind),
         (|claim| claim.os = WorkOs::Macos, Verdict::Os),
+        (
+            |claim| claim.architecture = WorkArchitecture::Aarch64,
+            Verdict::Architecture,
+        ),
         (|claim| claim.free.memory_bytes = GB - 1, Verdict::Memory),
         (|claim| claim.free.disk_bytes = 0, Verdict::Disk),
         (|_| (), Verdict::Fits),
@@ -35,6 +39,21 @@ fn rou_004_each_requirement_that_fails_is_named_and_the_first_one_is_the_verdict
         change(&mut claim);
         assert_eq!(placement::alone(&job, None, &offer(&claim)), expected);
     }
+    let any = Job {
+        asked: {
+            let mut asked = job.asked.clone();
+            (asked.os, asked.architecture) = (None, None);
+            asked
+        },
+        ..job.clone()
+    };
+    let mut mac = claim_of(MAC);
+    (mac.os, mac.architecture) = (WorkOs::Macos, WorkArchitecture::Aarch64);
+    assert_eq!(
+        placement::alone(&any, None, &offer(&mac)),
+        Verdict::Fits,
+        "a job that asks no system fits any system"
+    );
     let refused = Job {
         refused_by: vec![device(PVE)],
         ..job

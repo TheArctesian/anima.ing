@@ -83,7 +83,7 @@ Self-hosting is free. The hosted mode is planned to be the default first run: yo
 | Private network | Headscale / WireGuard; `anima-link` by hand | An Anima.ing-operated Tailcat relay; app-started `anima-link` |
 | Hosted mode and Solo | — | Sign in to a hosted hub, free below a usage line; Solo at $19 / month or $199 / year; waitlist only |
 
-The macOS DMG is published at [releases.anima.ing](https://releases.anima.ing) (notarised; the release record in [docs/procedures/releases.md](docs/procedures/releases.md) gives the version and the evidence). A signed Linux build is not published yet, and this repository has no GitHub Releases.
+The macOS DMG is published at [releases.anima.ing](https://releases.anima.ing) (notarised; the release record in [docs/procedures/releases.md](docs/procedures/releases.md) gives the version and the evidence). The [release record](docs/procedures/releases.md#release-record) gives the published Linux versions.
 
 ## Quick start (build from source)
 
@@ -140,6 +140,10 @@ anima ssh <device>
 `anima ssh` needs a login session, not an API key. Use `--help` on any command for its flags. `anima completion <shell>` prints shell completion.
 
 ### Hub
+
+Download the versioned Linux x86-64 hub image and checksum from
+[GitHub Releases](https://github.com/TheArctesian/anima.ing/releases), or build it from source.
+See [the release image procedure](deploy/README.md#use-a-released-hub-image).
 
 The supported way to run the hub is Docker Compose, which starts PostgreSQL 17, the migration job, TLS, `guacd`, and the hub. It expects a Linux host with Docker Engine 28 or later and a WireGuard address for the hub. The full steps, including secrets and the Headscale VPN, are in [deploy/README.md](deploy/README.md) and [docs/procedures/setup/vpn.md](docs/procedures/setup/vpn.md).
 

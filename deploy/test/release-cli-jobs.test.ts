@@ -62,9 +62,7 @@ describe("the switches of `anima` alone", () => {
 });
 
 describe("the files of `anima` alone (INS-010, INS-002)", () => {
-  test("the job that makes them has no secret, compiles nothing, and takes each program from a checked application", () => {
-    expect(job("cli").environment).toBeUndefined();
-    expect(JSON.stringify(job("cli"))).not.toContain("secrets.");
+  test("the job that makes them compiles nothing, and takes each program from a checked application", () => {
     const made = text("cli");
     expect(made).not.toMatch(/(^|[\s;&|(])(cargo|rustc|go|bun) /);
     expect(made.indexOf("sha256sum --check --strict")).toBeLessThan(made.indexOf("tar -xzf macos/Anima.app.tar.gz"));

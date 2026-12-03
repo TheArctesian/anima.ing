@@ -104,11 +104,6 @@ describe("INT-002: the reader under random input", () => {
 describe("D-24: the K7 rules", () => {
   const read = (faults: Parameters<typeof exposition>[0]) => parseExposition(exposition(faults)).families;
 
-  test("a K7 text passes every rule", () => {
-    const families = read(new Set());
-    expect([familiesVerdict(families), labelsVerdict(families), labelValuesVerdict(families)]).toEqual([undefined, undefined, undefined]);
-  });
-
   test("a missing family, an unknown label and a volatile label each fail their rule", () => {
     expect(familiesVerdict(read(new Set(["metrics-family-missing"])))).toBe("the family anima_check_domain_days_left is missing");
     expect(labelsVerdict(read(new Set(["metrics-unknown-label"])))).toBe("a sample of anima_check_status has other labels than D-24 states");

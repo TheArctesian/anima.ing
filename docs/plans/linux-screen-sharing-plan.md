@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Approved by R-475 (operator, 2026-11-28): LVS-001 to LVS-010 and tasks LVS-T1 to LVS-T5; LVS-D1 and LVS-D2 decided. No task is built. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed.
+evidence: Approved by R-475 (operator, 2026-11-28): LVS-001 to LVS-010 and tasks LVS-T1 to LVS-T5; LVS-D1 and LVS-D2 decided. LVS-T1 to LVS-T4 are integrated on dev; their live check HT-209 remains open. R-544 approves LVS-012 to LVS-019 and tasks LVS-W1 to LVS-W3. The operator chose the direction in chat on 2026-11-28 ("ideally the user doesn't have to touch anything"), after the VNC session to pop-os failed.
 ---
 
 # Plan: screen sharing on Linux with no credential to type
@@ -10,13 +10,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: a support session of 2026-11-28 on pop-os (Pop!_OS 24.04, COSMIC, krfb 23.08 through the
 RemoteDesktop portal, reached through the link).
-Version: 2. Date: 2026-12-02.
+Version: 3. Date: 2026-12-02.
 Status: the header of this document holds the state (PLN-020). History: Draft (2026-11-28); Approved by R-475 (2026-11-28). Version 2 (2026-11-28) adds LVS-011 and OD-LVS1 from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault). R-NEW-kdeportal (OD-LVS1, 2026-12-02) approves LVS-011 as changed and adds task LVS-T6.
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.16 (one-click install). It touches the
 one-click remote display ([one-click-plan.md](one-click/one-click-plan.md),
 [s2-vnc-tasks.md](one-click/s2-vnc-tasks.md)), the link ports of the hosted mode
-([hosted-mode.md](../proposals/hosted-mode.md) HMD-048, HMD-049) and the daemon. This plan owns LVS-001 to LVS-011.
-Identifiers: LVS-001 to LVS-010; LVS-011 (approved as changed, R-NEW-kdeportal).
+([hosted-mode.md](../proposals/hosted-mode.md) HMD-048, HMD-049) and the daemon. This plan owns LVS-001 to LVS-019.
+Identifiers: LVS-001 to LVS-010 and LVS-012 to LVS-019 approved; LVS-011 approved as changed (R-NEW-kdeportal).
 
 ## Problem
 
@@ -56,8 +56,7 @@ enough for that, and it never is the operator's login password.
 - **LVS-001.** On Linux, the screen-sharing button turns on VNC with no user name. A user name that
   is already stored for VNC on a Linux device is removed when the button runs.
 - **LVS-002.** The daemon detects a supported VNC server on the computer: krfb through the
-  RemoteDesktop portal (KDE, COSMIC); wayvnc waits for a later ruling (LVS-D2). If krfb is not present, the button
-  says which package to install, in one sentence.
+  RemoteDesktop portal (KDE, COSMIC); the bundled WayVNC backend extends this to a compatible existing Hyprland session (LVS-012 to LVS-019, operator, 2026-12-02). The bundled path requires no separate installation. For a desktop that uses krfb, a missing krfb still gives the package name in one sentence.
 - **LVS-003.** The daemon makes a new password of 8 random characters from a set with no look-alike
   characters. 8 is the longest password that VNC password sign-in uses.
 - **LVS-004.** The daemon writes the password in the format of the server (for krfb:
@@ -107,6 +106,15 @@ enough for that, and it never is the operator's login password.
   verified on a Plasma machine. From the remote access sweep of 2026-11-28 (the note "Ideas from Remote
   Access" of the business vault, idea 35).
 
+- **LVS-012.** The Linux app bundles a pinned private WayVNC executable and its required libraries. No separate installation is required. Anima updates the bundle with the app and does not alter a user's existing WayVNC configuration.
+- **LVS-013.** The host attaches only to the logged-in user's existing Hyprland session. It checks actual capture, input and clipboard protocols and reports missing capabilities. RDP bridging, headless sessions and pre-login access are outside this scope.
+- **LVS-014.** The local Screen sharing choice controls start and stop. Off closes tunnel access and stops the managed server. Pending remote setup or credential refresh must not override local consent.
+- **LVS-015.** The server binds only loopback and requires a generated private VNC credential, published through the existing signed-in daemon report. No credential enters command arguments, the settings file, UI, logs or metrics.
+- **LVS-016.** Ready requires the managed process, its listener and authentication verification. Missing resources, protocol failures, port conflicts, process exit and credential publication failure leave access closed.
+- **LVS-017.** The host shares an existing output. Output selection and changes must not create a display or a new desktop session.
+- **LVS-018.** The package contains pinned source versions and hashes, build inputs and the redistribution notices of each bundled library. Linux packaging verifies the private dependency closure.
+- **LVS-019.** Support is not verified until recorded live checks cover authentication refusal and success, capture, keyboard and pointer, clipboard, monitor changes, reconnect, stop/start and update of the installed bundle.
+
 ## Limits
 
 - The first start of krfb on COSMIC or KDE still shows the portal's permission dialog once, on the
@@ -121,7 +129,7 @@ enough for that, and it never is the operator's login password.
 | ID | Question | Decision |
 | --- | --- | --- |
 | LVS-D1 | Does the daemon carry the patched krfb plugin (portal restore token) for krfb 23.08, or does it need krfb 24.02 or later, which has the restore token? | Decided (R-475): Anima carries the patched plugin for a krfb with no restore token; krfb 24.02 or later uses its own. |
-| LVS-D2 | Which servers in the first release? | Decided (R-475): krfb only. |
+| LVS-D2 | Which servers in the first release? | Decided (R-475): krfb first. Extended by the operator on 2026-12-02 to bundled WayVNC for an existing Hyprland session, tasks LVS-W1 to LVS-W3. |
 | OD-LVS1 | Do you approve LVS-011 (permission for the KDE portal before the first start, after a yes at the computer)? From the remote access sweep of 2026-11-28. | **Decided (R-NEW-kdeportal, operator, 2026-12-02: "B"):** yes, as changed, in task LVS-T6 after a security review. The unit becomes `app-org.kde.krfb.service`, with a move of the old unit; the permission is for `org.kde.krfb` only, never the empty app ID; the yes is a switch on the device in the desktop application (HMD-049), which the hub cannot set, and the desktop application writes the permission; a computer with only the daemon does not get it; the permission is removed when screen sharing is turned off, the device leaves the hub or the daemon is removed; Plasma 6.3 and later only; Sunshine as an idea, with the source corrected. The row said, 2026-11-28: Recommendation: yes, after the security review. It removes the limit "needs a person" on KDE only, and only after a yes of a person at the computer. |
 
 ## Interfaces
@@ -224,3 +232,26 @@ and let the daemon install the file whose krfb version agrees with `dpkg-query`.
 | LVS-T4 | Client: the button and the texts of LVS-001, LVS-008 and LVS-009 | Client tests; no field to type for a Linux VNC password | Review (2026-11-29): integrated with LVS-T1 to LVS-T4 on the branch `lvs/integration`; waits for HT-209 (LVS-T5) |
 | LVS-T5 | Live check | A human check: a new Linux computer, one click, a VNC session with no typed credential | Not started |
 | LVS-T6 | The KDE portal permission (LVS-011, R-NEW-kdeportal): the unit renamed to `app-org.kde.krfb.service` with the move of the old unit, the switch on the device in the desktop application, the permission for `org.kde.krfb` on Plasma 6.3 and later, its removal, and the report of the daemon | A security review of the design first; daemon and desktop tests: no write for the empty app ID, no write on a request of the hub, removal in each of the three cases; a human check on Plasma 6.3 or later | Not started |
+
+## Bundled WayVNC tasks (operator, 2026-12-02)
+
+The operator approved a pinned private WayVNC executable with its required libraries
+in the Linux application. Anima starts and stops it as the logged-in user through
+the Screen sharing control, with access through its authenticated tunnel. This
+extends LVS-D2 for the existing Hyprland session. It does not include RDP bridging,
+headless sessions or pre-login access. These tasks serve priority row 4.16 and do
+not take the existing LVS-T1 to LVS-T5 claims.
+
+| Task | Work | State |
+| --- | --- | --- |
+| LVS-W1 | Pin WayVNC and its dependency sources, record all redistribution notices, bundle a private executable and required libraries with Linux trial and release packages, update it with Anima | Built in `e2eb2b1ce`: pinned private runtime, Linux packaging and dependency notices. Ubuntu baseline build and clean-container smoke passed; installed package check is HT-229 |
+| LVS-W2 | Detect required Wayland protocols, manage the bundled server under the logged-in user, use the existing managed VNC credential and authenticated tunnel, stop it and close access when disabled; preserve existing krfb setup | Built in `e2eb2b1ce`: supervised local host, authenticated publication, local consent and tunnel lifecycle. Validation limits are in the runtime report; HT-229 remains Open |
+| LVS-W3 | Verify the bundled build on installed Hyprland and Guacamole: authentication refusal and acceptance, input, clipboard, monitors, reconnect, start/stop and upgrade. Record physical checks before claiming support | Partial: protocol advertisement and live private-server authentication/reconnect/stop checks passed in the runtime report. Installed Guacamole, input, clipboard, monitors and update checks remain Open in HT-229 |
+
+The partial automated evidence for LVS-W3 is [the bundled runtime check](../research/wayvnc-bundle-check.md). The physical compatibility check is HT-229 and remains Open.
+
+CMD-030: this backend reuses the existing K8 credential report, hub credential store,
+VNC session API and the existing command/MCP setup surface. The internal daemon
+stdio host is an OS process used by the desktop app, not a new hub operation. The
+local Screen sharing choice remains a trust decision; no MCP tool grants it
+(CLI plan Section 7). A remote setup request cannot replace a locally selected host.

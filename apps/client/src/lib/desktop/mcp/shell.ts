@@ -49,7 +49,7 @@ function toolFrom(row: unknown): McpTool | null {
 }
 
 /** The answer crosses a process boundary, so every field is checked. */
-export function permissionsFrom(answer: unknown): McpPermissions | null {
+function permissionsFrom(answer: unknown): McpPermissions | null {
   if (!isRecord(answer) || typeof answer.hub !== 'string' || typeof answer.summary !== 'string' || !Array.isArray(answer.tools)) return null;
   const tools = (answer.tools as unknown[]).map(toolFrom);
   if (tools.some((tool) => tool === null)) return null;

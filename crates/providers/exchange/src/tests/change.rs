@@ -4,9 +4,9 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::{
-    BranchName, Change, ChangePath, ChangeReply, Changes, CommitSha, Fixed, Inputs, IssueState,
-    Labels, MergeMethod, Number, Receipt, RepositoryName, Request, RunId, Settled, StatusContext,
-    StatusState, Text, Title, Verb, WorkflowId,
+    BranchName, Change, ChangePath, CommitSha, Fixed, Inputs, IssueState, Labels, MergeMethod,
+    Number, RepositoryName, Request, RunId, StatusContext, StatusState, Text, Title, Verb,
+    WorkflowId,
 };
 
 const REPOS: Fixed = Fixed::new("repos");
@@ -112,13 +112,6 @@ fn render(change: &Change) -> crate::Rendered {
     crate::Rendered::new(change, path, Some(json!({})))
 }
 
-fn settle(_: &Change, reply: &ChangeReply<'_>) -> Settled {
-    match reply.status {
-        200..=299 => Settled::Done(Receipt::Made),
-        _ => Settled::Unknown,
-    }
-}
-
 #[test]
 fn od_e14_each_change_has_a_fixed_verb_and_no_delete() {
     let changes = every_change(
@@ -187,30 +180,6 @@ fn od_e14_a_fixed_segment_cannot_climb() {
 #[should_panic(expected = "a fixed segment")]
 fn od_e14_a_fixed_segment_cannot_hold_a_slash() {
     let _ = Fixed::new("app/installations");
-}
-
-#[test]
-fn src_001_a_source_that_makes_changes_declares_both_functions() {
-    let changes = Changes { render, settle };
-    let change = &every_change(
-        &repository(),
-        Number::new(1).unwrap(),
-        RunId::parse("1").unwrap(),
-    )[0];
-    assert_eq!(
-        (changes.render)(change).path(),
-        "/repos/octo-org/hello.world/issues"
-    );
-    let reply = ChangeReply {
-        status: 201,
-        body: crate::Body::Read(b"{}"),
-        limit: crate::Limit::default(),
-        at: chrono::DateTime::UNIX_EPOCH,
-    };
-    assert_eq!(
-        (changes.settle)(change, &reply),
-        Settled::Done(Receipt::Made)
-    );
 }
 
 fn hostile() -> impl Strategy<Value = String> {

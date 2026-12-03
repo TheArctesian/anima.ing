@@ -3,7 +3,7 @@ import { AccessTokenError } from '$lib/desktop/token';
 import type { HubResult } from '$lib/hub/hub';
 import { accessApi } from './api';
 import { fakeHub, failure, HUB_ADDRESS, ok } from './access.fixture';
-import { isFirstRun, signInNeeded, startGuard } from './guard';
+import { signInNeeded, startGuard } from './guard';
 import { isSignedOut, routePath } from './routes';
 import { COOKIE_KEPT, COPY_KEPT, signOut, TOKEN_KEPT_AFTER_LOGOUT, TOKEN_KEPT_UNCONFIRMED } from './sign-out';
 
@@ -82,12 +82,6 @@ describe('startGuard on desktop', () => {
 });
 
 describe('the first run (FRN-001, NAV-009)', () => {
-  it('HMD-022: the desktop app shows account sign-in until a hub is chosen', () => {
-    expect(isFirstRun(true, false)).toBe(true);
-    expect(isFirstRun(true, true)).toBe(false);
-    expect(isFirstRun(false, false)).toBe(false);
-  });
-
   function firstStart(addressSaved: boolean, token: string | null | Error) {
     const goToSignIn = vi.fn();
     const goToWelcome = vi.fn();
@@ -123,6 +117,15 @@ describe('the first run (FRN-001, NAV-009)', () => {
     const c = firstStart(true, 'tok');
     await c.run();
     expect([c.goToSignIn.mock.calls.length, c.goToWelcome.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it('HMD-022: a browser with no saved address never opens account sign-in; it asks the hub who is signed in', async () => {
+    const goToSignIn = vi.fn();
+    const goToWelcome = vi.fn();
+    const me = vi.fn(() => Promise.resolve(ok({ me: { username: 'ann' } })));
+    await startGuard({ route: '/devices', address: ADDRESS, token: vi.fn(), desktop: false, me, goToSignIn, firstRun: { addressSaved: false, goToWelcome } });
+    expect(goToWelcome).not.toHaveBeenCalled();
+    expect(me).toHaveBeenCalledOnce();
   });
 });
 

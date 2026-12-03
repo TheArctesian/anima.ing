@@ -69,7 +69,7 @@ fn the_launcher_names_its_protocol() {
     assert!(output.status.success());
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
-        model_launcher::protocol_line()
+        "anima-model-launcher 1"
     );
 }
 

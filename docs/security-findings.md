@@ -289,6 +289,7 @@ that owns the area.
 | SF-334 | An API key can read a vault key offer and can replace or delete a sealed record. Medium | The sealed records (E0-6, K-E5 Section 3) | Open |
 | SF-337 | A reveal with a valid new code passes for a login token that was deleted during the request. Low | The sealed records (E0-6, K-E5 Section 3) | Open |
 | SF-333 | A login token with the declaration of an AI agent can change and grant operational keys. Low | The operational keys (E0-6, K-E5 Section 2.2) | Open |
+| SF-394 | The general operational-key API can change the hub-managed model key. Medium | The model key (L1-9, RTR-004, SEC-C-012) | Open (built) |
 | SF-354 | A connection that is open when its route is removed stays up. Medium | The routes of the hub (task H21) | Open |
 | SF-355 | A removed redirect keeps answering until the proxy reads its table again, or while it cannot. Low | The routes of the hub (task H21) | Open |
 | SF-179 | A program of the same user can listen at the socket of the link and get the daemon token and an enrolment code; on macOS this goes around the Keychain. Medium | The daemon on a computer of a person (task HM-T23) | Open |
@@ -305,6 +306,8 @@ that owns the area.
 | SF-341 | An account with a known password at the first start, on a port that each local user reaches | Excepted entries (proposed text for contract K10 Section 6.4.4, R-247; not built) | Open, narrowed (R-371) |
 | SF-353 | Each local user of the machine reaches the port of the program on `127.0.0.1` | Excepted entries (proposed text for contract K10 Section 6.4.4, R-247; not built) | Open, narrowed (R-371) |
 | SF-393 | A hosted hub reaches the hubs of other accounts and the host of the pool. High | The hubs of the hosted pool (R-030, R-129) | Open |
+| SF-396 | The router control client follows redirects, has no response size cap and relies on prior listener checks | Model work at the machine (L1-20 and L1-11) | Open |
+| SF-395 | The pull and the load check use different case rules for model file names | Model copy validation (L1-8) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -2766,7 +2769,7 @@ Where: `crates/daemon-core/src/model_work/files/`, commit 30d09f830 (branch `com
 
 The correction: The caller of the checks (`model_load`, task L1-8) must read at most 2 MiB of each file (`MAX_CONFIG_BYTES`) and take the length of `chat_template.jinja` from its metadata before it reads it.
 
-State: Open; owned by the `model_load` caller (L1-8). Found by a separate reviewer on 2026-11-22 in 30d09f830.
+State: Open. The bounded read correction is built in `220bf2fd0100e0c7d5034d3b02e5aa0b9daddd86` (`crates/daemon/src/model/load/files.rs`, called before each `model_load`). The human check [HT-222](need-human-testing.md) is Open. Found by a separate reviewer on 2026-11-22 in 30d09f830.
 
 ### SF-374: Tests are missing for a duplicate key, a long `chat_template.jinja` through `check_copy` and a large real tokenizer configuration. Note
 
@@ -3050,7 +3053,7 @@ Where: `crates/daemon/src/model/install.rs`, `unpack.rs`.
 
 What it is: An archive and its unpack could use 16 GiB with no check of the free disk.
 
-The correction: Before the download the daemon checks that the state and runtime folders have `sizeBytes` free above the reserve (default 10 GiB); the unpack checks the reserve before each entry (`limit_disk`). Tests: `the_disk_reserve_stops_the_unpack_and_the_download`, `an_install_with_no_room_for_the_archive_downloads_nothing`.
+The correction: Before the download the daemon checks that the state and runtime folders have `sizeBytes` free above the reserve (default 10 GiB); the unpack checks the reserve before each entry (`limit_disk`). Tests: `the_disk_reserve_stops_the_unpack`, `an_install_with_no_room_for_the_archive_downloads_nothing`.
 
 State: Open. Fixed on the branch `compute/l1-6` (not pushed), with a test. Found by a separate reviewer on 2026-11-20 in commit `95c1a1e8f`. The entry stays Open until the operator closes it.
 
@@ -3791,6 +3794,20 @@ The correction: None needed: the child could already write each word of its fixe
 
 State: Accepted as reviewed. Found by a separate reviewer on 2026-11-22 in `756d64aa6`.
 
+## The security review of the model key (task L1-9, 2026-11-29)
+
+### SF-394: The general operational-key API can change the hub-managed model key. Medium
+
+Requirements: task L1-9 of [compute-plan.md](plans/compute-plan.md), RTR-004, SEC-C-003 and SEC-C-012.
+
+Where: `crates/hub/src/fleet/credentials/graphql.rs`, the operational-key store and the model-key domain.
+
+What it is: The general K1 operations take the name of the model key. A signed-in operator can use those operations instead of the hub generation, rotation and revoke rules of L1-9. A general grant can give a daemon access to the model key through K8.
+
+Built correction: The hub gives the managed row its own identity. The general create refuses the reserved name. General changes identify the row under the write lock and refuse the managed key. A legacy ordinary key with the same name stays under K-E5 and cannot become the model key. K8 fetch and current-version reports exclude the managed key.
+
+State: Open. Built in `cc2ef3e397a5b98bb0652e397a24209d8c40f57e`. Found by a separate security reviewer on 2026-11-29. Acceptance remains with the operator.
+
 ## The security review of the browser session of a hosted hub and of the trust in the gateway (task HM-T32, 2026-11-21)
 
 Task HM-T32 of [hosted-mode.md](proposals/hosted-mode.md) is the review that HMD-067 asks for before a person other than the operator uses `hub.anima.ing`. This part of it is the side of this repository: the browser session of a hosted hub (`hostedBrowserTicket`, `hostedBrowserSignIn`, the cookie, its life, the sign-out), the web client behind the gateway (HM-T27, HM-T30, HM-T31), Connect GitHub on a hosted hub (HM-T29), and what the hub trusts from the gateway: the public origin, the guard of the host name, the check of `Origin`, the cookies, CORS, the security headers and the paths below `/_door/`. It also looks at the move to one address for each hub (`https://<hub id>.hub.anima.ing`, HMD-068, HMD-069). The review read the code on `dev` of 2026-11-21 (`crates/hub/src/fleet/link/graphql/hosted.rs`, `crates/hub/src/fleet/access/`, `crates/hub/src/lib.rs`, `crates/hub/src/config.rs`, `crates/hub/src/web_client/`, `crates/hub/src/engine/sources/registration*`, `crates/hub/src/fleet/sessions/`, `apps/client/src/lib/hub/gateway/`, `apps/client/src/lib/hosted/`). It read the gateway of the private repository to know what the hub may assume; the findings of the gateway are recorded there, not here. It ran the hub tests of `crates/hub/tests/it/link/hosted_origin.rs`; it contacted no server. An agent did it, and a second agent read the same code with only the list of the flows; this list holds the findings of both. "Severity" is the word of the reviewers.
@@ -4526,6 +4543,50 @@ The deploy (2026-11-23, by the orchestrating session with the approval of the op
 Mitigation now: the deny list of the hub on each hub of `pool-hil-1` since 2026-11-23. The ruling of the operator on 2026-11-23, relayed: "B: full fix only". There is no interim block on the server, by his choice; nothing on the server changes until the full fix is ready and he approves the deploy.
 
 State: Open. Found by the orchestrating session on 2026-11-23 from the start warning of the hubs; confirmed from the code on 2026-11-23.
+
+## The security review of model routing and load checks (2026-11-29)
+
+### SF-396: Router control calls depend on previous listener checks
+
+This finding applies to RTC-005 and the router carried by L1-20 of [compute-plan.md](plans/compute-plan.md).
+The client is in `crates/daemon/src/model/load/router.rs`. The selection of ready routers is in
+`crates/daemon/src/model/load.rs`, and periodic listener checks are in `crates/daemon/src/model/supervise.rs`.
+
+The client follows redirects, reads status and metrics response bodies without a byte cap, and does not recheck
+the listener's owner immediately before a control call. If a response comes from an unexpected listener, the
+client can exceed its intended network or memory bounds.
+
+The client starts on loopback, disables proxies, and has connection and request timeouts. The daemon selects
+only a ready `llama_server` router and checks its listener in the supervisor. The separate validation probe checks
+the listener before it sends the request, refuses redirects, and limits the response body
+(`crates/daemon/src/model/load/measure.rs` and `crates/daemon/src/model/load/probe.rs`).
+
+The shared status decoder in `crates/daemon-core/src/model_work/router.rs` can omit a malformed model entry
+from a well-formed list. Load cleanup in `crates/daemon/src/model/load/steps.rs` can then read that copy as
+absent. The FIT-024 repair's evidence covers valid responses from the current router protocol. The wider
+transport review also needs strict status decoding before it uses absence as evidence that a reservation
+can be released.
+
+The review identified redirect refusal, a response byte cap, a listener ownership check before a control
+call, and strict status decoding as follow-up before the sandbox and L1-11 model-address work build on
+this transport.
+
+State: Open. Found by separate review of the L1-20 and L1-8 integration on 2026-11-29.
+
+### SF-395: The pull and the load check use different case rules for file names
+
+This finding applies to SEC-C-008 and L1-8 of [compute-plan.md](plans/compute-plan.md). The pull allowlist in
+`crates/daemon-core/src/model_work/files.rs` compares name spelling without regard to ASCII case. The load check
+in `crates/daemon/src/model/load/files.rs` recognizes the checked JSON and template names by case-sensitive
+comparison. A future runtime that treats the names without regard to case could read content that missed its
+corresponding check.
+
+The current load path selects only the `llama_server` router with GGUF copies
+(`crates/daemon/src/model/load.rs` and `crates/daemon/src/model/load/steps.rs`). The load check bounds reads of the
+files it recognizes. The review identified consistent file name checks as follow-up before routing copies to
+other runtimes.
+
+State: Open. Found by separate review of the L1-8 integration on 2026-11-29.
 
 ## Closed
 

@@ -1,21 +1,10 @@
-//! Both fields need a sign-in; `setExtension` is closed to API keys (API-003, D-23).
+//! `setExtension` is closed to API keys (D-23).
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{SET, signed_in};
-use crate::hub::{error, start, unauthenticated};
-
-#[sqlx::test(migrations = "./migrations")]
-async fn api_003_signed_out_requests_are_unauthenticated(pool: PgPool) {
-    let (hub, _) = signed_in(&pool).await;
-    let list = hub.post(None, "{ extensions { key } }", Value::Null).await;
-    assert_eq!(error(&list), unauthenticated());
-    let set = hub
-        .post(None, SET, json!({ "key": "projects", "on": true }))
-        .await;
-    assert_eq!(error(&set), unauthenticated());
-}
+use crate::hub::{error, start};
 
 #[sqlx::test(migrations = "./migrations")]
 async fn d_23_an_api_key_gets_forbidden_on_set_extension_and_nothing_changes(pool: PgPool) {

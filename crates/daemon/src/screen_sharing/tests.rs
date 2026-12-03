@@ -3,6 +3,7 @@
 //! the real `krfb.service`.
 
 mod krfbrc;
+mod local_choice;
 mod setup;
 
 use std::os::unix::fs::PermissionsExt as _;
@@ -13,7 +14,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::{Json, Router, routing::post};
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{PushAccepted, ScreenSharingAsk, VncPassword, VncReport};
+use daemon_core::wire::{PushAccepted, ScreenSharingAsk, VncReport};
 use reqwest::Url;
 use static_assertions::assert_not_impl_any;
 use uuid::Uuid;
@@ -22,7 +23,6 @@ use super::krfb::{Host, Tools};
 use crate::config::home::Home;
 use crate::hub::{HubClient, TIMEOUT};
 
-assert_not_impl_any!(VncPassword: std::fmt::Debug, std::fmt::Display, Clone);
 assert_not_impl_any!(VncReport: std::fmt::Debug, Clone);
 
 #[test]
@@ -102,6 +102,10 @@ pub(super) struct FakeHub {
 
 impl FakeHub {
     pub(super) async fn start(stale_first: bool) -> (Self, HubClient) {
+        Self::start_status(stale_first, StatusCode::CONFLICT).await
+    }
+
+    async fn start_status(stale_first: bool, status: StatusCode) -> (Self, HubClient) {
         let hub = Self {
             bodies: Arc::default(),
             stale_first: Arc::new(Mutex::new(stale_first)),
@@ -115,10 +119,7 @@ impl FakeHub {
                     kept.bodies.lock().unwrap().push(body);
                     let mut stale = kept.stale_first.lock().unwrap();
                     if std::mem::take(&mut *stale) {
-                        return (
-                            StatusCode::CONFLICT,
-                            Json(serde_json::json!({ "error": "STALE" })),
-                        )
+                        return (status, Json(serde_json::json!({ "error": "STALE" })))
                             .into_response();
                     }
                     StatusCode::NO_CONTENT.into_response()

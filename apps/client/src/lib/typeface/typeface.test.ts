@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { applyTypefaces, storedTypefaces, storeTypeface } from './typeface';
+import { storedTypefaces, storeTypeface } from './typeface';
 
 function memoryStorage(entries: Record<string, string> = {}): Storage {
   const values = new Map(Object.entries(entries));
@@ -63,13 +63,5 @@ describe('storedTypefaces (UI-020)', () => {
 
   it('does not offer ibm-plex-sans as a monospace font', () => {
     expect(storedTypefaces(memoryStorage({ 'anima.typeface.mono': 'ibm-plex-sans' })).mono).toBe('ibm-plex-mono');
-  });
-});
-
-describe('applyTypefaces (UI-020)', () => {
-  it('marks the root with each role’s typeface', () => {
-    const root = document.createElement('html');
-    applyTypefaces(root, { ui: 'opendyslexic', mono: 'ibm-plex-mono' });
-    expect(root.dataset).toMatchObject({ fontUi: 'opendyslexic', fontMono: 'ibm-plex-mono' });
   });
 });

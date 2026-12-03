@@ -48,6 +48,37 @@ and names gates also measure `.go` files.
 `BASE_REF` is read from the environment and defaults to `phase-2` (a local branch; no remote needed).
 A missing executable is a failure, never a skip (CQ-024). The gate list and runner live in `src/gates/gates.ts`.
 
+### Remote gate runs
+
+Follow the SSH guidance in [AGENTS.md](../AGENTS.md). Run the following in a shell
+**on the remote host**, after entering the task worktree and checking that no gate
+run is active there. Use a fresh directory for each run and retain the printed path.
+
+```sh
+job_dir=$(mktemp -d "${TMPDIR:-/tmp}/anima-gates.XXXXXX")
+pwd > "$job_dir/worktree"
+git rev-parse HEAD > "$job_dir/commit"
+nohup sh -c '
+  bun run gates:fast
+  gate_status=$?
+  printf "%s\n" "$gate_status" > "$1/exit-status"
+  exit "$gate_status"
+' sh "$job_dir" < /dev/null > "$job_dir/output.log" 2>&1 &
+printf "%s\n" "$!" > "$job_dir/pid"
+printf "%s\n" "$job_dir"
+```
+
+After reconnecting, inspect `exit-status` and `output.log` in that directory. If no
+exit status exists, inspect the saved PID and its command, start time and working
+directory before deciding whether it still belongs to this run; a PID can be reused.
+A missing exit status is not a pass. If the process ended without recording one,
+record the run as interrupted and preserve its log before starting a new run.
+Do not start a second copy while the first is active. For interactive work, use an
+available persistent remote terminal such as tmux and reconnect to that session.
+
+Detaching the local SSH client does not detach its remote command. This procedure
+mitigates lost work; it does not establish or repair the cause of a disconnect.
+
 ### The fast tier: `bun run gates:fast`
 
 `bun quality/bin/gates.ts --fast` runs a part of the list, chosen by the paths that are different from the
@@ -107,8 +138,8 @@ gate of a merge.
 ### The gates on GitHub
 
 `.github/workflows/gates.yml` runs the full list on `ubuntu-24.04` machines of GitHub for each pushed branch
-but `main` (R-254), and for `dev`, a train and a run started by hand also the Windows gates and the tests that
-only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then four
+with the exclusions in its push trigger (R-254, WIN3). For `dev`, a train and a run started by hand, it also runs
+the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then four
 jobs run at the same time, each on the branch as merged with that commit (`gates-merge.sh`): `rust-lint`
 (`fmt`, `clippy`), `rust-test` (`rust-test`, `doctest`, `pinning`), `go`, and `bun` (the bun gates and the
 quality gates). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
@@ -116,20 +147,19 @@ with `ref`, tests the commit as it is. `deploy/test/gates-workflow.test.ts` chec
 together run each gate one time, that the file holds no secret and no token that can write, that each
 action is pinned to a commit, and that no pull request starts it. A different workflow that needs the
 gates of a commit calls this one (`workflow_call`, inputs `ref` and `base_ref`).
-When the changes need Rust, the job `windows-lint` runs Clippy of the workspace for the target
-`x86_64-pc-windows-gnu` on Linux, with mingw-w64 (`bun quality/bin/gates.ts --windows-lint`,
-`quality/src/gates/windows-lint.ts`): it type-checks and lints the code behind `cfg(windows)`, which no other
-Linux job compiles. It keeps going past a crate with a fault, so one run lists the faults of each crate that
-does not depend on that crate. It runs no Windows test; the job `windows` (MSVC, for `dev`, a train or a call) does.
+The separate `windows-trial.yml` workflow qualifies the exact revision on `platform/windows-desktop`
+(WIN3). It runs Clippy for `x86_64-pc-windows-gnu` on Linux with mingw-w64, native MSVC gates and
+the installer smoke check, then makes the unsigned trial available. For a manual proof run, use
+`gh workflow run windows-trial.yml --ref platform/windows-desktop`.
 
 A Linux machine does not run these: the tests of `check-mach-o.sh`, which skip off macOS; the Keychain store
 of the daemon and its LaunchAgent; the access-control tests of `link/statedir`; the macOS parts of the desktop
 shell, with the trust hook that `pinning` proves. The job `macos` runs them on `macos-15`
-(`deploy/bin/macos-tests`, the same file as the job `gates-macos` of the release) for the same runs as the job
-`windows`: a train, a run that a person starts (`gh workflow run gates.yml --ref <branch>`), and a push to
+(`deploy/bin/macos-tests`, the same file as the job `gates-macos` of the release) for a train, a run that
+a person starts (`gh workflow run gates.yml --ref <branch>`), and a push to
 `dev` that needs each job (`--dev-push`: a tree that no run proved; after a train, `dev` holds the tree that the
 train proved, so the train's run is the one that runs it). A run that a different workflow calls does not run
-either job: the release runs its own. A run that proved a tree before this job existed did not run it, so the
+the Mac job. The release runs its own. A run that proved a tree before this job existed did not run it, so the
 first train after this change is the first proof. The push of a different branch does not run it (R-438: the release failed on a test that only a Mac
 runs and that no run of `dev` had run). So a change of
 that code still needs `bun run gates:fast` on a Mac before the push, or a run started by hand.
@@ -139,8 +169,7 @@ Measured on the job `gates-macos` of the release, which runs the same file with 
 tests took 42.5 minutes: the dependencies took 8 minutes, and the test binaries of the workspace (most of all
 `anima-hub`) took the rest; the tests took 3.5 minutes. A cache of the dependencies from the workflow
 `rust-cache` would save at most those 8 minutes, and a cache of the crates of the workspace is lost at each
-change of `anima-hub`. The job `macos` reads no cache. On `dev` and a train it takes no time from the run:
-the job `windows` takes longer (64 to 92 minutes in the runs of 2026-11-22 and 2026-11-23).
+change of `anima-hub`. The job `macos` reads no cache.
 
 Measured on 2026-11-19, the first run in which each job passed (run 44652644005, commit `152773ff`): 31.5
 minutes from the start of `base` to the end of `passed`. `go` 2 minutes, `bun` with the quality gates 6
@@ -152,12 +181,21 @@ of `deploy`), one for three tests of the daemon that run only on Linux and were 
 
 ### The merge into `dev`: the merge train (R-252)
 
+B8l records which trains could omit macOS. A train classifies the final merged tree
+against its base, including deletions and both paths of a rename. The first rule
+allows only documents and client test files. Other changes require macOS. The
+rule changes the jobs only after `ANIMA_TARGETED_DEV_TRAIN` is enabled and the
+`staging` tree has full qualification. The integration result cannot substitute
+for full qualification in the stable release. See the
+[cutover procedure](../docs/procedures/releases.md#staged-release-cutover-b8l).
+
 A branch does not merge alone. `quality/bin/train.ts` is the conductor; the workflow `merge-to-dev` runs one
 step of it at each start, and `bun quality/bin/train.ts --plan` prints, in any worktree and with no change,
 each train with its state and the branches of the next one.
 
 - **The batch.** Each branch on origin whose tip passed its own run of `gates` (a push, tested as merged with
-  the `dev` of that moment) and that is not in `dev`; the oldest pass first, then the name; at most 12 that
+  the `dev` of that moment) and that is not in `dev`. The Windows platform branch is outside this queue.
+  The oldest pass comes first, then the name. The batch holds at most 12 branches that
   merge with `dev`. The conductor tries each branch on `dev` with `git merge-tree` before it takes it: a branch
   with a conflict that a hand must solve takes no place, the next branch takes it, and the branch is left out
   with its line (below) until it or `dev` moves.
@@ -175,7 +213,10 @@ each train with its state and the branches of the next one.
   `quality/merge-rule.json`, on since 2026-11-20). The run is never stopped. When it passed and `dev` moved,
   the conductor merges the branches of the train that are not in the new `dev` again on it, with the document
   gates on each merge commit, and lands that if each file that is not a document is the one that the gates
-  tested (`src/merge/carry.ts`; a document is one by the rule of the fast tier, `src/gates/tier.ts`). So a
+  tested (`src/merge/carry.ts`; a document is one by the rule of the fast tier, `src/gates/tier.ts`).
+  A later document push can reuse a successful train run when the tested tree differs from the
+  parent only in documents. The gate checks recent train commits by SHA and runs every job when
+  it cannot recover the tested tree or confirm the diff. So a
   `dev` that moved in documents, or by a merge by hand of a branch that the train also holds, does not stop
   the landing. If a file is different (`dev` moved in other code), or a branch does not merge again, it says
   which and lands nothing: the train is made again on the new `dev` and its gates run one more time.

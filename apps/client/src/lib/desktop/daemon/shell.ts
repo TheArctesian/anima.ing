@@ -1,7 +1,11 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { Hub } from '$lib/hub/hub';
 import { capabilities } from '$lib/platform/platform';
-import { readThisMachine, type ThisMachine } from '../this-machine';
+import { isThisComputer } from '$lib/devices/screen-sharing/setup';
+import { comparable } from '$lib/hosted/this-computer';
+import { isOnThisComputer } from '$lib/hub/hub';
+import { thisLinkAddress } from '../link/identity';
+import { readThisMachine } from '../this-machine';
 
 /** The shell's error codes (MET-019, D-10 d, HMD-056); any other answer is `failed`. */
 export type DaemonShellProblem =
@@ -114,7 +118,7 @@ export async function removeDaemon(): Promise<DaemonRemoval> {
 }
 
 export interface ThisComputerShell {
-  readonly thisMachine: () => Promise<ThisMachine | null>;
+  readonly ownsHost: (host: string) => Promise<boolean>;
   readonly bundled: () => Promise<boolean>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
 }
@@ -122,5 +126,11 @@ export interface ThisComputerShell {
 /** `null` outside the desktop app (WP-42 D-4). */
 export function thisComputerShell(hub: Hub): ThisComputerShell | null {
   if (!capabilities().thisMachine) return null;
-  return { thisMachine: () => readThisMachine(hub), bundled: daemonBundled, install: installDaemon };
+  return { ownsHost: (host) => ownsHost(hub, host), bundled: daemonBundled, install: installDaemon };
+}
+
+async function ownsHost(hub: Hub, host: string): Promise<boolean> {
+  if (!isOnThisComputer(hub.address)) return isThisComputer({ host }, await readThisMachine(hub));
+  const link = await thisLinkAddress(hub);
+  return typeof link !== 'string' && comparable(link.address) === comparable(host);
 }

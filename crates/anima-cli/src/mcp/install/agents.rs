@@ -198,7 +198,7 @@ impl State {
         match self {
             Self::NotInstalled => "not on this computer",
             Self::NotSetUp => "not set up",
-            Self::SetUp => "set up",
+            Self::SetUp => "configured",
             Self::Different => "set up, starts a different anima",
             Self::Unreadable => "its file cannot be read",
         }

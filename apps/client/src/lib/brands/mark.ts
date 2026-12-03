@@ -1,14 +1,15 @@
 import type { IconName } from '$lib/icons/icons';
 
 /**
- * The mark of a program in Hosting (HSE-020): its brand mark from Simple Icons (CC0, UI-014), else the first letter of
- * its name. The Library of the models draws the mark of a publisher by the same rule (task L1-20 of compute-plan.md).
+ * The mark of a program in Hosting (HSE-020): its brand mark, else the first letter of its name. A `simple-icons:<slug>`
+ * id selects the brand; the mark is drawn in its own colours (UI-014). The Library of the models draws the mark of a
+ * publisher by the same rule (task L1-20 of compute-plan.md).
  */
 export type BrandMark = { readonly icon: IconName } | { readonly letter: string };
 
 /**
- * The programs that Simple Icons has a mark for, by their name in lower case with no space, dash or dot. A program with
- * no mark in the pinned set (Heimdall, Dawarich, OwnTracks, ...) is not here and keeps its first letter.
+ * The programs that have a Simple Icons slug, by their name in lower case with no space, dash or dot. A program with
+ * no slug in the pinned set (Heimdall, Dawarich, OwnTracks, ...) is not here and keeps its first letter.
  */
 const PROGRAMS: Readonly<Record<string, IconName>> = {
   adguard: 'simple-icons:adguard',

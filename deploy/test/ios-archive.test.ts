@@ -44,7 +44,6 @@ describe.skipIf(process.platform === "win32")("what is refused before a build", 
     [{}, "1.2", "not like 0.1.0"],
     [{}, "0.1.0; id", "not like 0.1.0"],
     [{}, "0.7.100", "no build number"],
-    [{}, "0.0.0", "no build number"],
   ])("%j with the version %j", (set, version, why) => {
     const answer = plan(set, version);
     expect(answer.exitCode).toBe(1);

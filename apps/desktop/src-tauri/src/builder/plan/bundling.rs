@@ -23,6 +23,9 @@ pub fn bundle(
     identity: Option<&str>,
 ) -> Vec<Command> {
     let mut carried = carried::bundle_settings();
+    if target == Target::LinuxX86_64 {
+        carried["resources"]["wayvnc"] = "wayvnc".into();
+    }
     if let (Target::DarwinUniversal, Some(identity)) = (target, identity) {
         carried["macOS"] = serde_json::json!({ "signingIdentity": identity });
     }

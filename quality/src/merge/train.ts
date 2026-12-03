@@ -24,7 +24,7 @@ export interface Tip {
 export type Refused = ReadonlyMap<string, string>;
 
 function isWork(branch: string): boolean {
-  return branch !== "dev" && branch !== "main" && branch !== "HEAD" && !branch.startsWith(TRAIN);
+  return branch !== "dev" && branch !== "staging" && branch !== "main" && branch !== "HEAD" && branch !== "platform/windows-desktop" && !branch.startsWith(TRAIN);
 }
 
 export interface Standing {
@@ -101,7 +101,7 @@ export function verdict(trainSha: string, runs: GatesRun[]): Verdict {
   if (mine.length === 0) return "start-gates";
   if (mine.some((run) => run.status !== "completed")) return "wait";
   if (mine.some((run) => run.conclusion === "success")) return "land";
-  return mine.some((run) => run.conclusion === "failure" || run.conclusion === "timed_out") ? "split" : "build-again";
+  return mine.some((run) => run.conclusion === "failure") ? "split" : "build-again";
 }
 
 export function firstHalf<T>(members: T[]): T[] {

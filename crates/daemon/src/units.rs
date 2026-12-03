@@ -2,6 +2,8 @@
 //! The systemd files end in `.unit` because the name rules ban `service`; `install` writes them
 //! as `anima-daemon.service`.
 
+#[cfg(target_os = "linux")]
+pub mod applications;
 pub mod folders;
 pub mod install;
 #[cfg(target_os = "linux")]
@@ -25,6 +27,25 @@ pub const SYSTEMD_SYSTEM: &str = include_str!("../units/anima-daemon.system.unit
 
 pub const LAUNCH_AGENT: &str = include_str!("../units/ing.anima.daemon.plist");
 
+/// `anima-daemon applications on` or `off` (task H32), with the result or the error on
+/// standard error: Linux only, where the applications program runs.
+pub fn turn_applications(on: bool) -> std::process::ExitCode {
+    #[cfg(target_os = "linux")]
+    let result = applications::offer::turn_and_say(on);
+    #[cfg(not(target_os = "linux"))]
+    let result: Result<(), &str> = {
+        let _ = on;
+        Err("`anima-daemon applications` is built for Linux only")
+    };
+    match result {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
 /// Why the admin step of the model launcher did not complete; it cannot fail off Linux.
 #[cfg(target_os = "linux")]
 pub type LauncherError = launcher::offer::OfferError;
@@ -37,10 +58,7 @@ pub type LauncherError = std::convert::Infallible;
 ///
 /// # Errors
 /// [`LauncherError`] when the launcher file is missing or a command fails.
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(clippy::unnecessary_wraps, reason = "only Linux can fail")
-)]
+#[cfg_attr(not(target_os = "linux"), must_use)]
 pub fn launcher_after_install(host: &install::Host<'_>) -> Result<(), LauncherError> {
     #[cfg(target_os = "linux")]
     {
@@ -62,10 +80,7 @@ pub fn launcher_after_install(host: &install::Host<'_>) -> Result<(), LauncherEr
 ///
 /// # Errors
 /// [`LauncherError`] when a command fails.
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(clippy::unnecessary_wraps, reason = "only Linux can fail")
-)]
+#[cfg_attr(not(target_os = "linux"), must_use)]
 pub fn launcher_after_uninstall(uid: u32) -> Result<(), LauncherError> {
     #[cfg(target_os = "linux")]
     {

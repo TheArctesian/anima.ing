@@ -1,0 +1,13 @@
+# `anima model validate`: validates a copy on the server of its machine that holds it ready (PULL-011, CMP-006).
+mutation ModelCopyValidate($id: ID!) {
+  validateModelCopy(id: $id) {
+    id
+    address
+    state
+    place {
+      kind
+      id
+      name
+    }
+  }
+}

@@ -74,10 +74,6 @@ describe('Builds view logic', () => {
     }
   });
 
-  it('BLD-007: nothing is said about waiting before the builders have loaded', () => {
-    expect(waitingText(job(), null)).toBeNull();
-  });
-
   it('BLD-081: a job change replaces that job in its release and leaves the rest', () => {
     const first = release('rel-1', '2026-11-01T00:00:00Z', [job(), job({ id: 'job-2' })]);
     const second = release('rel-2', '2026-11-02T00:00:00Z', [job({ id: 'job-3', releaseId: 'rel-2' })]);

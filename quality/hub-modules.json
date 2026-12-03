@@ -36,7 +36,8 @@
       "events",
       "metrics",
       "jobs",
-      "access"
+      "access",
+      "credentials"
     ],
     "credentials": [
       "events"

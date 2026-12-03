@@ -1,9 +1,12 @@
 //! `anima model`: the model library of the hub (LIBM-001 to LIBM-008, SEL-003, SEL-005), and
-//! the copies on the machines (`crate::model_copies`).
+//! the copies on the machines (`crate::model_copies`) and the fit of the variants on them
+//! (`crate::model_fits`).
 
 pub mod add;
 pub mod alias;
 pub mod documents;
+pub mod held_key;
+pub mod key;
 pub mod list;
 pub mod show;
 pub mod source;
@@ -21,6 +24,9 @@ pub enum ModelCommand {
     Add(add::AddArgs),
     /// Point an alias, such as coder, at a model.
     Alias(alias::AliasArgs),
+    /// The model key of the model address (show, rotate, revoke).
+    #[command(subcommand)]
+    Key(key::KeyCommand),
     /// The approved organisations of the sources (list, add, mode).
     #[command(subcommand)]
     Source(source::SourceCommand),
@@ -36,6 +42,17 @@ pub enum ModelCommand {
     Find(crate::model_copies::FindArgs),
     /// Use a found model where it is: the machine checks its files at each load.
     Use(crate::model_copies::UseArgs),
+    /// Whether each variant fits each machine: on its GPU, partly in its system memory, or on
+    /// its CPU, and at which context.
+    Fit(crate::model_fits::FitArgs),
+    /// Pin a copy: its machine keeps it loaded, and loads it again when it gets the memory back.
+    Pin(crate::model_copies::KeepArgs),
+    /// Unpin a copy: its machine unloads it after its idle seconds with no use.
+    Unpin(crate::model_copies::KeepArgs),
+    /// Validate a loaded copy: its machine sends a fixed request and the hub records the answer.
+    Validate(crate::model_copies::ValidateArgs),
+    /// List the combinations of a variant, a runtime and a machine, with their state.
+    Combinations(crate::model_copies::CombinationsArgs),
 }
 
 impl ModelCommand {
@@ -49,13 +66,33 @@ impl ModelCommand {
             Self::Show(args) => args.run(invocation).await,
             Self::Add(args) => args.run(invocation).await,
             Self::Alias(args) => args.run(invocation).await,
+            Self::Key(command) => command.run(invocation).await,
             Self::Source(command) => command.run(invocation).await,
+            Self::Fit(args) => args.run(invocation).await,
+            copies => copies.run_on_copies(invocation).await,
+        }
+    }
+
+    /// Runs a command of the copies on the machines (`crate::model_copies`).
+    async fn run_on_copies(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
             Self::Pull(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::Copies(args) => args.run(invocation).await,
             Self::Found(args) => args.run(invocation).await,
             Self::Find(args) => args.run(invocation).await,
             Self::Use(args) => args.run(invocation).await,
+            Self::Pin(args) => args.run(invocation, true).await,
+            Self::Unpin(args) => args.run(invocation, false).await,
+            Self::Validate(args) => args.run(invocation).await,
+            Self::Combinations(args) => args.run(invocation).await,
+            Self::List(_)
+            | Self::Show(_)
+            | Self::Add(_)
+            | Self::Alias(_)
+            | Self::Key(_)
+            | Self::Source(_)
+            | Self::Fit(_) => unreachable!("run gives the commands of the library"),
         }
     }
 }

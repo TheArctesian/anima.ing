@@ -27,6 +27,8 @@ name = "anima"
 path = "src/main.rs"
 
 [dependencies]
+# The model key is compared in constant time (model-request.md Section 3).
+subtle.workspace = true
 whoami.workspace = true
 remote-login = { path = "../remote-login" }
 # One body type for every request: the serialised document is wiped when it drops.

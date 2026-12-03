@@ -73,7 +73,7 @@ async fn met_001_a_round_runs_the_exact_commands_over_one_link_stores_and_publis
     );
     assert_eq!(
         bench.server.heard().len(),
-        21,
+        2 * LINUX_LINES.len() + LINUX_GPU_LINES.len(),
         "no GPU found, so no GPU read the second time"
     );
     let second = bench.feed.try_recv().unwrap();

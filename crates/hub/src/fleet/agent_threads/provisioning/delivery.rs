@@ -1,7 +1,8 @@
+use super::super::WORKSPACE_DELIVERY_WINDOW;
 use super::{Error, Result};
 use crate::{ids::DeviceId, work::checkout::workspace::Binding};
 use agent_threads::managed::workspace::{Action, Capacity, Delivery, Poll, Receipt};
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, types::Json};
 use uuid::Uuid;
@@ -48,7 +49,7 @@ pub(in crate::fleet) async fn poll(
     )) = next
     {
         let command: agent_threads::managed::workspace::Command = serde_json::from_value(payload)?;
-        let valid_until = expires.min(now + TimeDelta::seconds(15));
+        let valid_until = expires.min(now + WORKSPACE_DELIVERY_WINDOW);
         let repository = binding
             .filter(|_| matches!(command.action, Action::Start { .. }))
             .map(|Json(binding)| Uuid::from(binding.repository));

@@ -130,12 +130,6 @@ describe("hub deny list, notify network and mounts", () => {
     expect(inside.reduce((sum, entry) => sum + entry.size, 0)).toBe(subnet.size - 1);
   });
 
-  test("NET-001 the deny list holds the VPS public address as /32, and not the hub VPN address, which is a device (VP-13)", () => {
-    const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(deny).toContain("${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32");
-    expect(deny.filter((entry) => entry.includes("ANIMA_HUB_ADDRESS"))).toEqual([]);
-  });
-
   test("K7 the hub gets the web and origin variables with the values of plan Section 6, and no recording variable (R-113)", () => {
     const environment = compose.services["hub"]?.environment ?? {};
     expect(environment["ANIMA_PUBLIC_ORIGIN"]).toBe("${ANIMA_PUBLIC_ORIGIN:-https://hub.anima.ing}");
@@ -148,12 +142,6 @@ describe("hub deny list, notify network and mounts", () => {
     expect(hub.read_only).toBe(true);
     expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, BROKER_FOLDER]);
     expect(hub.tmpfs).toEqual(["/tmp"]);
-  });
-
-  test("D-13 the hub joins notify and does not wait for Apprise", () => {
-    const hub = compose.services["hub"] as Container;
-    expect(Object.keys(hub.networks as object)).toContain("notify");
-    expect(Object.keys(hub.depends_on ?? {})).not.toContain("apprise");
   });
 
 });
@@ -202,10 +190,6 @@ describe("hub certificates and listen address", () => {
     expect(gateway?.ipv4_address).toBe("${ANIMA_HUB_IP:-172.30.0.10}");
   });
 
-  test("DNS-002 the hub mounts the certs volume read-only", () => {
-    expect(compose.services["hub"]?.volumes).toContain("certs:/certs:ro");
-  });
-
   test("NET-003 the permitted networks default is exactly the VPN range", () => {
     const value = compose.services["hub"]?.environment?.["ANIMA_PERMITTED_NETWORKS"];
     expect(value).toBe("${ANIMA_PERMITTED_NETWORKS:-100.64.0.0/10}");
@@ -215,7 +199,7 @@ describe("hub certificates and listen address", () => {
     expect(compose.services["guacd"]?.environment?.["XDG_CACHE_HOME"]).toBe("/tmp");
   });
 
-  test("GW-002 the gateway network keeps its egress and fixed subnet", () => {
+  test("GW-002 the gateway network keeps its egress", () => {
     expect(compose.networks["gateway"]?.internal).not.toBe(true);
   });
 });

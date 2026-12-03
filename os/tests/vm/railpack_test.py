@@ -13,7 +13,9 @@ import vm_host
 from railpack_checks import BUILD_CPU_MILLIS, BUILD_MEMORY_MIB, PROJECTS, installed_railpack, installed_unsupported_railpack
 
 
-GUEST_MEMORY_MIB = 10_240
+# Leave room for the installed system and Docker after retaining the earlier
+# images, while admission still protects 65% of guest memory.
+GUEST_MEMORY_MIB = 12_288
 GUEST_VCPUS = 4
 
 

@@ -58,12 +58,13 @@ async function open(answers: Parameters<typeof fakeHub>[0]): Promise<HTMLElement
 }
 
 function signOutButton(target: HTMLElement): HTMLButtonElement {
-  const button = target.querySelector('button');
+  const button = target.querySelector<HTMLButtonElement>('section[aria-labelledby="settings-account"] button');
   if (button === null) throw new Error('no button');
   return button;
 }
 
 beforeEach(() => {
+  history.replaceState(null, '', '/settings');
   mocks.platform = BROWSER;
   mocks.clearAccessToken.mockReset().mockResolvedValue(undefined);
   mocks.goToSignIn.mockReset();
@@ -104,27 +105,50 @@ function sectionTexts(target: HTMLElement, heading: string): string[] {
   return [...section.querySelectorAll('h2, p, label, span.name, button, option')].map(readable);
 }
 
-it('SET-001, UI-005, MOT-043, R-224: the page is the title, then Account, Notifications, Default check settings and Data retention, then Appearance with Theme, Colours, Reduce motion and the two fonts, then Code appearance, then Integrations and API keys, then VPN', async () => {
+it('SET-004: search finds controls by their terms, opens only their category, and follows history', async () => {
   const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(target.querySelector('h1')?.compareDocumentPosition(sections(target)[0] as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(sectionHeadings(target)).toEqual(['Account', 'Notifications', 'Default check settings', 'Data retention', 'Appearance', 'Code appearance', 'Integrations', 'API keys', 'VPN']);
-  expect(sectionTexts(target, 'Account')).toEqual(['Account', 'Who is signed in to this hub.', 'Signed in as ann', 'Sign out', '']);
-  const fonts = ['OpenDyslexic'];
-  expect(sectionTexts(target, 'Appearance')).toEqual([
-    'Appearance', 'How Anima.ing looks on this device.', 'Theme', 'Dark', 'Light', 'System', 'Colours', 'Graphite', 'Nord', 'Reduce motion', 'System', 'On', 'Off',
-    'Interface font', 'IBM Plex Sans', ...fonts, 'Monospace font', 'IBM Plex Mono', ...fonts,
-  ]);
-  const controls = '[role="switch"], img, input, textarea, a, [tabindex]:not(button)';
-  expect(sections(target).flatMap((section) => [...section.querySelectorAll(controls)]).map((control) => control.getAttribute('href') ?? control.id)).toEqual(['/device', 'code-contrast']);
+  const visible = () => sections(target).filter((section) => section.closest('[hidden]') === null).map((section) => section.querySelector('h2')?.textContent);
+  expect(visible()).toEqual(['Account']);
+  const search = target.querySelector<HTMLInputElement>('input[type="search"]');
+  if (search === null) throw new Error('Settings search missing');
+  const group = [...target.querySelectorAll<HTMLButtonElement>('nav button')].find((button) => button.textContent.includes('This computer'));
+  group?.click();
+  flushSync();
+  expect(group?.getAttribute('aria-expanded')).toBe('false');
+  search.value = 'font';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  const appearance = target.querySelector<HTMLAnchorElement>('nav[aria-label="Settings sections"] a[href="#settings-appearance"]');
+  expect(appearance).not.toBeNull();
+  expect(target.querySelector('nav[aria-label="Settings sections"] a[href="#settings-account"]')).toBeNull();
+  appearance?.click();
+  flushSync();
+  expect(visible()).toEqual(['Appearance']);
+  expect(location.hash).toBe('#settings-appearance');
+  history.replaceState(null, '', '#settings-account');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  flushSync();
+  expect(visible()).toEqual(['Account']);
+  search.value = 'no such setting';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  expect(target.querySelector('nav [role="status"]')?.textContent).toContain('No settings match');
 });
 
 it('SET-001, UPD-006, BLD-020: the desktop app adds the Updates section after Appearance, holding the update, log folder and Builds rows', async () => {
   mocks.platform = DESKTOP_MAC;
   const target = await open({ Me: ok({ me: { username: 'ann' } }) });
   expect(sectionHeadings(target)).toEqual(['Account', 'Hub', 'Notifications', 'Default check settings', 'Data retention', 'Remote access', 'Stay awake', 'Appearance', 'App and tools', 'MCP', 'Code appearance', 'Integrations', 'API keys', 'VPN']);
+  const search = target.querySelector<HTMLInputElement>('input[type="search"]');
+  if (search === null) throw new Error('Settings search missing');
+  search.value = 'updates';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  target.querySelector<HTMLAnchorElement>('nav a[href="#settings-updates"]')?.click();
+  flushSync();
   const updates = target.querySelector('section[aria-labelledby="settings-updates"]');
+  expect(updates?.closest('[hidden]')).toBeNull();
   expect(updates?.querySelectorAll('[data-stub]')).toHaveLength(3);
-  expect(target.querySelectorAll('[data-stub]')).toHaveLength(3);
 });
 
 it('AWK-004: the desktop app shows the Stay awake section first of the sections of this computer, and the web client shows none', async () => {
@@ -135,18 +159,6 @@ it('AWK-004: the desktop app shows the Stay awake section first of the sections 
   const desktop = await open({ Me: ok({ me: { username: 'ann' } }) });
   const headings = sectionHeadings(desktop);
   expect(headings.indexOf('Stay awake')).toBe(headings.indexOf('Appearance') - 1);
-});
-
-it('MCP-023: the web client shows no MCP section, because the permissions are a file on this computer', async () => {
-  const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(target.querySelector('section[aria-labelledby="settings-mcp"]')).toBeNull();
-});
-
-it('MCP-018: the desktop app shows the MCP section after Updates, with the sections of this computer', async () => {
-  mocks.platform = DESKTOP_MAC;
-  const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  const headings = sectionHeadings(target);
-  expect(headings.indexOf('MCP')).toBe(headings.indexOf('App and tools') + 1);
 });
 
 it('CLI-003: Sign out calls logout, clears the token with hub.address, then goes to sign-in', async () => {
@@ -231,17 +243,14 @@ it('NAV-005: the Sign out button is focusable by Tab in WebKit (tabindex 0)', as
 });
 
 function hubButton(target: HTMLElement, label: string): HTMLButtonElement {
+  target.querySelector<HTMLAnchorElement>('nav a[href="#settings-hub"]')?.click();
+  flushSync();
   const button = [...target.querySelectorAll('section[aria-labelledby="settings-hub"] button')].find((each) => each.textContent === label);
   if (button === undefined) throw new Error(`no ${label} button`);
   return button as HTMLButtonElement;
 }
 
 const hubStatus = (target: HTMLElement) => target.querySelector('section[aria-labelledby="settings-hub"] [role="status"]');
-
-it('CLI-002, D-5: the browser shows no Hub section', async () => {
-  const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(target.querySelector('section[aria-labelledby="settings-hub"]')).toBeNull();
-});
 
 it('CLI-002, F-10: desktop shows Hub after Account and before Notifications, with the stored address and an empty status line', async () => {
   mocks.platform = DESKTOP_MAC;

@@ -32,6 +32,8 @@ fn empty_env_gives_the_documented_defaults() {
     assert_eq!(config.tls_cert_file, None);
     assert_eq!(config.tls_key_file, None);
     assert_eq!(config.probe_deny, vec![]);
+    assert_eq!(config.public_origin, "https://hub.anima.ing");
+    assert_eq!(config.web_root, None);
 }
 
 #[test]
@@ -48,7 +50,7 @@ fn r_030_probe_deny_reads_comma_separated_cidrs_and_empty_means_none() {
 }
 
 #[test]
-fn r_030_probe_deny_rejects_empty_entries_and_bad_cidrs_naming_the_variable() {
+fn r_030_cidr_lists_reject_empty_entries_and_bad_cidrs_naming_the_variable() {
     for bad in [
         "172.30.0.0/24,",
         ",172.30.0.0/24",
@@ -76,6 +78,13 @@ fn r_030_probe_deny_rejects_empty_entries_and_bad_cidrs_naming_the_variable() {
         text.starts_with("ANIMA_PROBE_DENY entry \"172.30.0.0/33\""),
         "{text}"
     );
+    let error = from_env(&env(&[(PERMITTED_NETWORKS, "10.0.0.0/8,")])).unwrap_err();
+    assert!(matches!(
+        error,
+        Error::NetworkEmpty {
+            variable: PERMITTED_NETWORKS
+        }
+    ));
     let error = from_env(&env(&[(PERMITTED_NETWORKS, "nope")])).unwrap_err();
     let text = error.to_string();
     assert!(text.starts_with("ANIMA_PERMITTED_NETWORKS entry"), "{text}");
@@ -169,16 +178,6 @@ fn guacd_without_host_or_valid_port_is_rejected() {
 }
 
 #[test]
-fn permitted_networks_reject_empty_entries_and_bad_cidrs() {
-    for bad in ["10.0.0.0/8,", ",10.0.0.0/8", "10.0.0.0/8,,192.168.0.0/16"] {
-        let error = from_env(&env(&[(PERMITTED_NETWORKS, bad)])).unwrap_err();
-        assert!(matches!(error, Error::NetworkEmpty { .. }), "{bad}");
-    }
-    let error = from_env(&env(&[(PERMITTED_NETWORKS, "10.0.0.0/99")])).unwrap_err();
-    assert!(matches!(error, Error::Network { .. }));
-}
-
-#[test]
 fn empty_value_is_rejected_instead_of_defaulted() {
     let error = from_env(&env(&[(LOG, "")])).unwrap_err();
     assert!(matches!(error, Error::Empty { variable: LOG }));
@@ -224,13 +223,6 @@ fn ra_021_guacd_drive_root_overrides_default_and_must_be_absolute() {
         }
     ));
     assert!(error.to_string().contains(GUACD_DRIVE_ROOT));
-}
-
-#[test]
-fn k7_phase_3_variables_default_when_unset() {
-    let config = from_env(&env(&[])).unwrap();
-    assert_eq!(config.public_origin, "https://hub.anima.ing");
-    assert_eq!(config.web_root, None);
 }
 
 #[test]
