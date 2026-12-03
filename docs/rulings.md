@@ -4037,3 +4037,26 @@ K1 and K2; the recommendation of the session). His answer: "d". This decides OD-
 MET-047 as changed. It is the ruling of CON-001 for their changes of K8, K1 and K2. The owner of a machine can then
 lock it against the hub, a person who accepts a host key sees whether the daemon saw the same key, and a stop of the
 daemon shows its time without hiding an outage.
+
+## R-NEW-diskcopies — A copy of an enrolled disk uses no route of the token, as changed
+
+Operator, 2026-12-02, 19:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 8). He was asked OD-67 of the [design specification](spec/design-spec.md): does he approve MET-049, the copies
+of one disk image, and does the design specification own it? The session found that the daemon keeps no mark of its
+machine; that the daemon token also takes thread entries, renewal, updates, the key fetch, the claims of K10 and model
+work, while MET-049 stopped only the push; that at a renewal the copy that renews first locks the other out; that the
+key of R-058 is in open source, so the mark catches honest copies only; that the instance ID of cloud-init can change
+on one machine and can be read before cloud-init replaces it, and that the daemon of a hosted hub runs in a container;
+that a copied disk of Anima OS keeps its machine ID and so its mark; that "Enrol it again" with a code of the original
+moves the device of the original to the copy; that a daemon enrolled before MET-049 has no mark; that the line of the
+device page named no read of K1, the command line or MCP; and that the source, Orca (MIT), is opt-in, records the first
+value, hashes it and makes a new identity. The options were A (yes, as written; the recommendation of the row), B
+(approved as later work, with the fixes of D), C (no) and D (yes, as changed: on a copy the token goes on no route and
+the key cache is forgotten; the hub refuses a request with another mark with `COPY` and writes an event that the
+device page, `anima events` and MCP show; the mark is its source and an HMAC, compared within one source, "Unknown" when
+none can be read; cloud-init is read after it finishes; a daemon with no mark records the first; the hosted hub is not
+checked; Anima OS gives each copy a new machine ID or declares a mark; the message says to add a new device; the limit
+against a stolen token stated; one ruling of CON-001 for K8, K10 and K-E5; the recommendation of the session). His
+answer: "d". This decides OD-67: the design specification owns MET-049, approved as changed. It is the ruling of
+CON-001 for the member `mark` and the refusal `COPY` in K8, K10 and K-E5. A copy of an enrolled machine then stops
+acting as the original and asks to be added as a device of its own.
