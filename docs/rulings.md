@@ -5241,3 +5241,8 @@ OD-STO6 (3:15 PM PT): asked how long a store machine can have no contact before 
 operator answered "A: 24 hours". Thus the policy makes the missing copies when a store machine has had no contact with
 the hub for 24 hours (STO-006). Own machines need a paid plan (OD-STO4), so the hub is always on and counts the time.
 The value is not measured.
+OD-STO7 (3:16 PM PT): asked which work types the daemon of a store machine needs (USE-006), with (A) two,
+`store-piece` and `send-piece`, (B) one, `piece`, with the verb in its data, and (C) four, `store-piece`, `send-piece`,
+`check-piece` and `delete-piece`, recommended, the operator answered "C: four types". Thus the fixed list of USE-006
+holds these four work types, each with its own limit, and a `check-piece` hashes the piece on the machine and sends
+back only the result (STO-007, STO-010).
