@@ -3295,3 +3295,35 @@ recommendation of the session). His answer: "d". This decides OD-50 and approves
 operator can keep one-line commands that the client types into an SSH session for the person to read and run, and can
 type into several SSH tabs of one client at once. The hub never sends a command by itself, and no tool uses either
 function. The code of Nexterm is ported with its notice.
+
+## R-NEW-clipboardlayout — UTF-8 clipboard over VNC, typing the clipboard, and RDP keyboard layouts, as changed
+
+Operator, 2026-12-02, 17:13 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 2). He was asked OD-70 of the [design specification](spec/design-spec.md): does he approve RA-062 (UTF-8
+clipboard over VNC), RA-063 (type the clipboard as keys) and RA-064 (keyboard layouts on RDP, by `server-layout`)? The
+session found, for RA-062, that the VNC clipboard is Latin-1 both ways today, so é, ü and ñ pass and €, ł, CJK and emoji
+become "?", on VNC only; that guacd 1.6.0 has no Extended Clipboard and later versions use it only with
+`clipboard-encoding` set to `UTF-8`, so the item is for Anima's gateway; that a fallback encoding set by the operator
+would change K1, K3, K2 and K4; that the gateway reads the length of the cut text as unsigned, so the negative length of
+the extended form would stall the session; that rootshell-vnc in OpenScreens (MIT, already accepted for RA-083)
+implements Extended Clipboard; and that a Mac uses Apple's own clipboard messages. For RA-063, it found that the item is
+in the client only and changes no contract; that the relay forwards each key unless the session is view-only, so paste
+off can only be a rule of the client; that the pace, line breaks, held keys and a drop were not defined; that on RDP a
+device with a layout other than US gets the wrong keys until RA-064; that MeshCentral types the text of its dialog, not
+the clipboard; and that the sign-in screen it is for would carry a password with none of the guards of RA-053. For
+RA-064, it found that both gateways use US today; that the row's "RA-064 does not change K4" is wrong, because K4
+Section 3 lists every value that the hub sends, and K1, K3 and K2 have no layout field; that guacd's `server-layout`
+also tells the server the layout and falls back to US for an unknown name; that the cited `keyboard.c:562-588` is the
+fallback for a missing key, not the choice of layout; and that Nexterm sends `server-layout` for each RDP server. The
+options were A (all three as written; the recommendation of the row), B (RA-063 and RA-064 with the fixes of D; RA-062
+not approved and asked again when the lab of RA-076 shows which servers offer Extended Clipboard), C (none) and D (all
+three approved as changed: RA-062 for Anima's gateway only, with no fallback set by the operator, the length read as
+signed, the limit of 1 MiB after inflation, RA-033 on the new messages and the framing of rootshell-vnc ported with its
+notice; RA-063 in the client, at most 2,000 code points at a fixed pace, held keys released, a question before a text
+with line breaks, a stop at a drop, paste off as a rule of the client and a warning that it is not the way to type a
+password; RA-064 under one ruling on K1, K3, K2 and K4, on both gateways, the layout told to the server, unknown names
+refused, the keymaps of guacd 1.6.0 copied with the notice and the source corrected; the recommendation of the
+session). His answer: "d". This decides OD-70 and approves RA-062 to RA-064 as changed. Anima's gateway can carry any
+clipboard text to a VNC server that offers Extended Clipboard; the person can type the clipboard into a remote desktop;
+and the operator can set the keyboard layout of an RDP device. RA-064 waits for the ruling on the contracts. The code of
+rootshell-vnc and the keymaps of guacamole-server are ported with their notices.
