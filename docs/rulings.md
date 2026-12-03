@@ -3730,3 +3730,26 @@ the fixed height; the machine from stage 2, and the lines of the app and of the 
 pictures are made again; the sources completed; the recommendation of the session). His answer: "D". This decides
 OD-THR107 and approves THR-216 as changed. Code shows what an approval approves, with the patch that the client already
 holds, on the desktop and on the phone.
+
+## R-NEW-longthread — A long thread in Code: the count of dropped entries, a measured gate, a reveal only if needed, as changed
+
+Operator, 2026-12-02, 18:24 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 2). He was asked OD-THR109 of [agent-threads.md](proposals/agent-threads.md): what does Code add to the copy of
+the timeline for a long thread (THR-218)? The session found that the client keeps the newest 2,000 entries and counts
+the rest, but that the timeline of Code uses the count only for the keys of its rows, so entries go in silence, while the
+older views already say how many are not shown; that T3 Code at the reference already has "Load earlier turns", so the
+load control is copy work and only the count is new; that the call `earlier` of TH106 is built and no client calls it,
+and that the runner keeps 4,000 updates or 4 MiB of a thread, so older entries often come from the session file; that
+on the phone and through the hub the transcript reads forward only and no contract has a read back (CON-001); that the
+reveal of Paseo (Apache-2.0) draws the text that waits over 150 ms, at most once in a frame of 60 Hz, keeps the full text
+in the store, shows text seen for the first time whole and the rest at the end of the stream, while its history window
+is a window of 20 mounted items and not a limit of entries, and it merges over 60 ms and measures the p95 gap; that
+`$lib/motion/` has no frame clock; and that the count and the reveal differ from T3 Code (THR-148). The options were A
+(the cut shown and the gate now, the reveal only if measured; the recommendation of the row), B (all three now), C
+(nothing beyond the copy) and D (approved as changed: the load control named as copy work and the count with the words
+of the older views as the addition; on this computer the load through `earlier` and the session file, and on the phone
+or through the hub the count only until a read back has its own ruling; the gate a test behind a flag with a seeded
+mock stream that measures the variation of each frame and the p95 gap, never with the data of a person; the reveal
+rewritten with the rules of Paseo and a new frame clock; the sources corrected; THR-148 cited; the recommendation of the
+session). His answer: "D". This decides OD-THR109 and approves THR-218 as changed. A long thread in Code never drops
+entries in silence, and a paced reveal comes only if a measure shows that the text jumps.
