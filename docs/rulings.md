@@ -3488,3 +3488,32 @@ Restart, and the source of Pulse dropped; the recommendation of the session). Hi
 approves MOB-054 to MOB-056 as changed. On a phone, a saved command can be typed from a key under the same rules as a
 paste, the file panel opens from the session bar, and the device list gains favourites, a Logs button and a refresh.
 None changes a contract. A restart of a device from the phone is not approved; it needs a proposal of its own.
+
+## R-NEW-approvalbar — The approval bar, an answer from the inbox row and a press for a destructive request, as changed
+
+Operator, 2026-12-02, 17:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 3). He was asked OD-M23 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-073 (the approval bar in
+the place of the composer), MOB-074 (an answer from the inbox row) and MOB-075 (a press of 800 ms for a destructive
+call)? The session found that the "Today" text holds; that an answer needs the `process` and the `revision` of
+`agentThreadControl`, while the inbox query reads only the summary, and MOB-076 asks the hub for one line of the
+question, not for these; that the contract gives the client only the kind, the subject and the details of a request,
+while the runner knows the tool, so the client cannot mark a request as destructive, and a match on the subject alone
+cannot tell a command from a path; that Agent of Empires (MIT) decides on the server from the name of the tool, holds
+both of its Allow answers, matches only `rm -rf`, `rm -fr` and the literal text `$home/.ssh`, and vibrates with
+`navigator.vibrate`, which WebKit on iOS does not have; that MOB-075 opened a destructive request in full, while MOB-074
+put its answers on the row and MOB-078 on a swipe, past the press; that Anima.ing also has Allow for this session; that
+the row of VS Code (MIT) shows 3 lines with Allow once and the rest in a hover, which a phone does not have, so an
+Allow from the row could approve text that the person never saw; that no competitor puts the bar in the place of the
+composer, and Sheprd's sheet (Apache-2.0) is the closest; that the press is not a guard, because the command line has
+none; and that "no tool answers an approval" comes from THR-031, not MCP-005. The options were A (all three as written;
+the recommendation of the row), B (MOB-073 and MOB-075 approved as changed; MOB-074 not approved, the row staying a
+link), C (not approved) and D (all three approved as changed: the bar with the oldest request and a count, and Details
+for the full text; one control read for each waiting row, Allow once and Decline on the row only when the whole request
+fits on 3 lines, else the row opens the thread; no answer on the row or a swipe for a destructive request; the runner
+marking a destructive request, carried by K10 Section 6.5 and K1 under CON-001, shown by the command line; the patterns
+named; the press for both Allow answers, Decline a tap, the haptics of the shell; the stops, the second step for a
+screen reader and the words "not a guard" kept; the sources and the line ranges corrected; the recommendation of the
+session). His answer: "D". This decides OD-M23 and approves MOB-073 to MOB-075 as changed. On a phone, a waiting request
+sits where the thumb is, a short request can be answered from the inbox, and a destructive request always shows in
+full and needs a press. The mark of a destructive request changes K10 and K1, and that change needs its own ruling
+(CON-001).
