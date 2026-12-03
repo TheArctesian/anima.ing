@@ -5215,6 +5215,12 @@ warns at 80% and deletes the oldest raw samples first before the disk is full, r
 warnings and a guard at 95%, (C) about 40 GB of disk for Solo and (D) a device line of 25 on Solo, the operator answered
 "A: 14 days, guard" (3:52 PM PT). Thus OFR-089 is added and approved: a Solo hub keeps raw samples and heartbeats for 14 days by default, and each
 hosted hub of a paid plan has the disk guard. Task OF17 builds it.
+
+HM-D8 (3:53 PM PT): asked how long a free hub waits before it sleeps and how long a wake may take, after the load test of
+2026-12-03, with (A) keep the 15 minutes of HMD-024 and the 30 seconds of HMD-026 and check them on a pool host,
+recommended, against (B) 5 minutes, (C) 60 minutes and (D) a wake limit of 10 seconds, the operator answered "A: keep 15m and 30s" (3:53 PM PT). Thus
+HMD-024 and HMD-026 keep their numbers. Step 5 of hosted-mode.md checks them on one pool host with a database of full age
+before a page states them.
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,

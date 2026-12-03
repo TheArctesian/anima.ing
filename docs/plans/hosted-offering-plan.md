@@ -367,7 +367,7 @@ These decisions of other documents must also be made before a stage of Section 6
 
 | Owner | Decision | Stage |
 | --- | --- | --- |
-| [hosted-mode.md](../proposals/hosted-mode.md) | HM-D2 (the usage line; decided on 2026-12-03: 10 devices, 14 days of history), HM-D5 (region), HM-D8 (a sleeping hub) | 1 |
+| [hosted-mode.md](../proposals/hosted-mode.md) | HM-D2 (the usage line; decided on 2026-12-03: 10 devices, 14 days of history), HM-D5 (region), HM-D8 (a sleeping hub; decided on 2026-12-03: keep 15 minutes and 30 seconds) | 1 |
 | Design specification Section 3.12 | OD-22: the words of the site about the paid hosted option | 1 |
 | [hosted-applications-plan.md](../plans/hosted-applications-plan.md) | OD-HOST-39, OD-HOST-40 | 1 |
 | Private pool plan | AC-D1, AC-D2, AC-C-D1 | 1 |
