@@ -297,7 +297,7 @@ before each new group of customers.
 
 A stage can be sold when each item of its list is done and checked.
 
-1. **Free hosted and Solo, monthly.** Plan change in place (OFR-012). Daily backups and a restore drill (OFR-016 to OFR-018). The relay with its count (OFR-015, HM-T43 to HM-T54). Storage (OFR-021 to OFR-030, OFR-088). Files on the person's own machines (STO-001 to STO-011 of [bulk-data-placement.md](../plans/bulk-data-placement-plan.md), OD-OFR12), once a ruling approves them. The cap (OFR-042) and the usage lines of storage (OFR-043, OFR-044). Live Stripe with tax, wallets, Portal and webhook (OFR-050 to OFR-058). The pricing page, the legal pages and the account page (OFR-064 to OFR-070). Support and the status page (OFR-080, OFR-081). HM-D2, HM-D5, HM-D8 decided.
+1. **Free hosted and Solo, monthly.** Plan change in place (OFR-012). Daily backups and a restore drill (OFR-016 to OFR-018). The relay with its count (OFR-015, HM-T43 to HM-T54). Storage (OFR-021 to OFR-030, OFR-088). Files on the person's own machines (STO-001 to STO-015 of [bulk-data-placement-plan.md](../plans/bulk-data-placement-plan.md), OD-OFR12), approved by R-NEW-bulkdata; tasks BDP1 to BDP8. The cap (OFR-042) and the usage lines of storage (OFR-043, OFR-044). Live Stripe with tax, wallets, Portal and webhook (OFR-050 to OFR-058). The pricing page, the legal pages and the account page (OFR-064 to OFR-070). Support and the status page (OFR-080, OFR-081). HM-D2, HM-D5, HM-D8 decided.
 2. **Solo yearly.** Private AC-D26.
 3. **Solo Plus.** The load test, then OFR-010, OFR-011 and OFR-014.
 4. **Hosted AI.** OD-OFR2, OD-OFR3, OD-OFR4 and OD-E33 decided; OFR-031 to OFR-041; OFR-076 and OFR-077.
