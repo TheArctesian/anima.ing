@@ -89,7 +89,8 @@ Darwin)
     ;;
 Linux)
     /bin/sh "$HERE/wayvnc-tree/build.sh" "$TARGET_FOLDER/wayvnc-tree" "$HERE/wayvnc"
-    CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\",\"wayvnc\":\"wayvnc\"}"
+    # linuxdeploy relocates ELF dependencies under usr/lib. Keep WayVNC outside that scan.
+    WAYVNC='"linux":{"appimage":{"files":{"/usr/libexec/anima/wayvnc":"wayvnc"}}}'
     triple=$(rustc -vV | sed -n 's/^host: //p')
     case "$triple" in x86_64-*) go_arch=amd64 ;; aarch64-*) go_arch=arm64 ;; *) echo "trial-bundle: no build for $triple" >&2; exit 1 ;; esac
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"
@@ -99,7 +100,7 @@ Linux)
     cp "$ROOT/link/bin/anima-link-linux-$go_arch" "$STAGE/anima-link-$triple"
     tauri build --no-bundle --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"
     APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \
-        --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false,$CARRIED}}"
+        --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false,$WAYVNC,$CARRIED}}"
     echo "trial-bundle: $TARGET_FOLDER/release/bundle/appimage"
     ;;
 *)
