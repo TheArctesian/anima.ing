@@ -4233,3 +4233,26 @@ K1; the recommendation of the session). His answer: "D". This decides OD-47 and 
 changed. It is the ruling of CON-001 for the batch calls and the calls to add and remove tags in K1, and it amends
 MCP-007, CMD-024 and CHK-023 for a batch. The task of MCP-047 can then start, and the operator can act on many devices
 at once with all or nothing on each path.
+
+## R-NEW-smarttags — Views of the device list, and smart tags that a device cannot use to choose its scope, as changed
+
+Operator, 2026-12-02, 20:14 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 6). He was asked OD-48 of the [design specification](spec/design-spec.md): does he approve DEV-035 (views of
+the device list) and DEV-036 (smart tags)? The session found that the parameter `view` is already the switch between
+the grid and the table; that `q` goes to the hub as a part of the name, so `is:` words must be taken out first; that
+`is:pending-updates` and `is:restart-needed` wait for VUL-029 and VUL-030, and `is:offline-30d` has no field today and
+waits for NOT-010 and CHK-016; that views and columns are new in K1 and K2; that a smart tag over facts that the device
+writes (the distribution, the daemon version) would let a device put itself in maintenance or in the reach of an agent
+key, as the smart scopes of RemotePower do; that the rollout step and the reach of an agent key amend ROL-023 and
+MCP-044 without saying so; that a check attached to a tag is a new owner of a check; that the typed fields of DEV-038
+are not approved; and that two citations were wrong or had no file. The options were A (yes to both, as written,
+DEV-035 first; the recommendation of the row), B (DEV-035 as changed, DEV-036 not approved), C (no) and D (yes to both,
+as changed: `saved=<id>`; the `is:` words taken out of the search and each shown when its source is built; views and
+columns in K1 and K2; group by tag counts a device once; `anima` and MCP take the `is:` words; the facts of the operator
+and of the device named; the members of a smart tag kept apart from `Device.tags`; only a rule over facts of the
+operator can be a maintenance target or the reach of an agent key, which amends MCP-044; an event on join and leave;
+the rollout step and the check by tag left out; a login token to set a smart tag; one ruling of CON-001; the
+recommendation of the session). His answer: "d". This decides OD-48 and approves DEV-035 and DEV-036 as changed. It is
+the ruling of CON-001 for the views, the columns and the smart tags in K1 and K2, and it amends MCP-044. The operator
+can then save the filters of the device list and let a rule keep a tag, and no device can choose its own maintenance
+or the reach of an agent key.
