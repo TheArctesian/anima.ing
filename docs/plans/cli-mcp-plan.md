@@ -240,6 +240,9 @@ Not in the command line, with the reason:
   `anima device wake` still apply.
 - Broadcast typing (RA-052, R-NEW-savedcommands): the client sends the keys that a person types in
   one terminal to other terminals of the same client; the hub has no call for it.
+- The phone key row and the compose sheet (MOB-082, MOB-083 of [mobile-plan.md](mobile-plan.md),
+  R-NEW-phoneterminal): keys and text that a person types into a terminal of the client; the hub has
+  no call for them.
 - The appearance settings, the updater and the builder pipeline of the desktop application: they
   are functions of that application, not of the hub.
 - `anima run` (SCR-006) and `anima secrets` (SCR-013): they need the Secrets extension ([XP-04](../work-items/extensions/XP-04.md)). The

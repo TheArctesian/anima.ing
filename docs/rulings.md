@@ -3574,3 +3574,30 @@ that does not follow, with a new follow from the cursor and no new read of the s
 Herdr not ported; the recommendation of the session). His answer: "D". This decides OD-M25 and approves MOB-079 to
 MOB-081 as changed. Code on a phone says whether the phone, the hub or the computer is down, does not flash errors at
 each resume, and marks the entries that it does not show. None changes a contract.
+
+## R-NEW-phoneterminal — Shift+Tab and a repeat on the phone key row, and a compose sheet, as changed
+
+Operator, 2026-12-02, 17:52 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 6). He was asked OD-M26 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-082 (more keys on the
+phone key row) and MOB-083 (a compose sheet)? The session found that the "Today" text holds, but leaves out the Keys
+menu, which already has Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+L, Esc and Tab, while the Ctrl latch types any Ctrl key, so the
+row's reason was wrong and only Shift+Tab and a repeat are missing; that a key already sends on release; that the cap of
+8 keys comes from the toolbar of Agent of Empires and would cut the built row of 12 keys, which scrolls on purpose and
+matches mockup 8, while VibeTunnel allows 12 keys in each of 2 or 3 rows; that the grid of Ctrl keys overlaps the Keys
+menu; that keys that the operator picks would be a second editor beside MOB-054; that MOB-091 reuses the layout of the
+row with its own keys; that MOB-083 did not say that the sheet is refused when paste is off, that text with line breaks
+runs line by line when the shell has not asked for bracketed paste, where the draft is kept, that autocorrect and
+dictation can send text off the phone, or that the text counts as input; that the rule of bracketed paste is in K4
+Section 8.7, which names the paste event and the Keys menu as the paths of paste; that no reason was given for the
+command line (CMD-030); and that the sources of VibeTunnel and Agent of Empires (both MIT) say what is claimed. The
+options were A (both as written; the recommendation of the row), B (MOB-082 approved as changed; MOB-083 not approved),
+C (not approved) and D (both approved as changed: the row keeping its 12 keys and its scroll, Shift+Tab after Tab and
+mockup 8 changed with the build; a repeat after 400 ms and each 80 ms for a key that sends bytes, Ctrl and Alt kept as
+latches; no grid, the Keys menu gaining Ctrl+R, Ctrl+U and Ctrl+W; the keys picked with the editor of MOB-054; SSH only;
+the sheet opened from the Keys menu so that K4 does not change, sending as a paste that is refused when paste is off,
+goes through `safePaste` and counts as input, with Send and Send and Enter; a confirmation for line breaks without
+bracketed paste; the draft in memory only; a warning against passwords; the citations corrected and the reason in
+Section 6 of the command line plan; the recommendation of the session). His answer: "D". This decides OD-M26 and
+approves MOB-082 and MOB-083 as changed. The phone terminal gains Shift+Tab, a repeat and more Ctrl keys without losing
+a key, and a long prompt can be written in a native field and sent under the same rules as a paste. No contract
+changes.
