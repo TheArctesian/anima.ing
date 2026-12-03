@@ -4081,3 +4081,26 @@ never ported; the doctor local to the device, written in the plan of the command
 socket for a link origin; the recommendation of the session). His answer: "d". This decides OD-65 and approves MET-048
 as changed, built with MET-023, and it changes the check of the connection and the exit code of MET-023. A person at a
 machine then sees why an agent thread cannot start, and a missing agent program never rolls back a daemon update.
+
+## R-NEW-updatestate — Restart needed and the update counts, on their own, as changed
+
+Operator, 2026-12-02, 19:38 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 10). He was asked OD-VUL1 of the [CVE watch proposal](proposals/cve-watch-and-network-awareness.md): does he
+approve VUL-029 to VUL-031 (restart needed, the age and the counts of the list, and where they show)? The session found
+that nothing reads packages today and that R-115 lists the restart as later work; that the row tied the three to
+VUL-001, which is not approved, and that VUL-030 also needed the list of VUL-003; that dnf5 run by a user who is not
+root writes about 100 MB into a home folder (MET-002) and that its `needs-restarting` reaches the network (MET-020),
+while the source Webmin falls back to it; that `needrestart` under `ProtectProc=invisible` can judge the kernel only;
+that Arch, rpm-ostree, NixOS, Anima OS and a container had no rule; that VUL-031 cited the wrong line and requirement
+for the boot time, which the daemon already pushes; that a check needs a new `CheckType` and that VUL-031 named no
+hub API, command or MCP read; and that a count that cannot be read must not show 0. The options were A (yes, with
+VUL-001, as written; the recommendation of the row), B (approved as later work, built with VUL-001 and VUL-003), C (no)
+and D (yes, as changed: a standalone update state in one member of K8, sent at a change and each 24 hours; fixed reads
+for each family with no root, no refresh, no network and no write; never `dnf needs-restarting`; dnf5 unknown or "Not
+counted"; Arch from the age of its database; unknown never 0; the card, the page and the "Needs attention" list as
+Warning, with no `CheckType`; the boot time from `UPTIME_SECONDS`; K1 fields, `anima device get` and
+`anima_device_get`; homebutler and the test of Debian of Webmin ported with their notices; the rest of the proposal not
+approved; the recommendation of the session). His answer: "d". This decides OD-VUL1 and approves VUL-029 to VUL-031 as
+changed, on their own; VUL-001 to VUL-028 and ADR-001 to ADR-014 stay not approved. It is the ruling of CON-001 for the
+member of K8 and the fields of K1, and it adds two problems to the list of DEV-026. A machine that installed updates
+and did not restart then shows it.
