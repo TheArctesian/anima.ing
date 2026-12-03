@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/tunnel/testbed"
 )
 
 func register(device *tunnel.Device, limit time.Duration) error {
@@ -134,5 +135,58 @@ func TestPinTheAddressIsTheSameAfterARestartFromSavedState(t *testing.T) {
 	other := startHub(t, identity{saved.Key, tunnel.NewPresharedKey(), saved.Relay}, admitAll)
 	if other.Address() == address {
 		t.Error("a different pre-shared key gave the same address")
+	}
+}
+
+func TestPinTheSecondNodeCarriesTheHubWhenTheFirstIsStopped(t *testing.T) {
+	relay, stopFirst := testbed.StartTwoNodeRelay(t)
+	stopFirst()
+	hub := startHub(t, identity{tunnel.NewPrivateKey(), tunnel.NewPresharedKey(), relay}, admitAll)
+	serveEcho(t, hub)
+	echo(t, dial(t, newDevice(t, hub, tunnel.NewPrivateKey())), "through the second node")
+}
+
+func TestPinTheSecondNodeTakesOverFromAFirstNodeThatStops(t *testing.T) {
+	relay, stopFirst := testbed.StartTwoNodeRelay(t)
+	hub := startHub(t, identity{tunnel.NewPrivateKey(), tunnel.NewPresharedKey(), relay}, admitAll)
+	serveEcho(t, hub)
+	address := hub.Address()
+	echo(t, dial(t, newDevice(t, hub, tunnel.NewPrivateKey())), "through the first node")
+
+	stopFirst()
+
+	after := newDevice(t, hub, tunnel.NewPrivateKey())
+	if err := register(after, 30*time.Second); err != nil {
+		t.Fatalf("a device after the first node stopped: Register = %v", err)
+	}
+	echo(t, dial(t, after), "through the second node")
+	if hub.Address() != address {
+		t.Error("the address changed when a node stopped")
+	}
+}
+
+func TestPinAHubOnTwoNodesKeepsItsAddressAfterARestart(t *testing.T) {
+	relay, _ := testbed.StartTwoNodeRelay(t)
+	id := identity{tunnel.NewPrivateKey(), tunnel.NewPresharedKey(), relay}
+	first := startHub(t, id, admitAll)
+	address := first.Address()
+	first.Close()
+	saved, err := json.Marshal(first.Relay())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id.relay = tunnel.Relay{}
+	if err := json.Unmarshal(saved, &id.relay); err != nil {
+		t.Fatal(err)
+	}
+
+	second := startHub(t, id, admitAll)
+
+	if second.Address() != address || tunnel.AddressOn(id.key, id.psk, relay) != address {
+		t.Error("a hub on a relay of two nodes did not keep its address")
+	}
+	one, _ := testbed.StartTwoNodeRelay(t)
+	if tunnel.AddressOn(id.key, id.psk, one) == address {
+		t.Error("an address does not name the nodes of its relay")
 	}
 }

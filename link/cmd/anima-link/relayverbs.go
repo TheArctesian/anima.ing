@@ -18,7 +18,7 @@ type relayStatus struct {
 }
 
 type relayRequest struct {
-	// Relay is "host" or "host:port".
+	// Relay is "host" or "host:port", or a comma list of them for a relay of more than one node (HMD-077).
 	Relay string `json:"relay"`
 }
 

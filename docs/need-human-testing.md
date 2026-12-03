@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-relaynodes | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
@@ -3902,6 +3903,22 @@ State: Open. Requirements MRDP-001 to MRDP-005, R-451.
 5. Close the Anima window on the Mac. The RDP session continues. Disconnect and open a VNC session to the same device entry. The Mac's VNC settings still work.
 6. Start an RDP session again. Choose Stop Remote Desktop in the Anima menu bar. The RDP session ends, the hub cannot reach the RDP port and VNC still works.
 7. Retry with another application listening on port 3389. Anima reports that its host cannot start and Link never routes RDP to the other application. Use a Developer ID-signed desktop bundle. An ad hoc build cannot open the Link route.
+
+## HT-NEW-relaynodes — A relay of two nodes on two servers
+
+Status: Open. Requirement: HMD-077, HMD-078.
+
+The link takes a list of relay nodes, and the tests show that a device reaches the hub through the
+second node when the first is stopped. The tests run on loopback with two nodes that are not meshed.
+No test ran two `derper` servers with public names, certificates from Let's Encrypt or the mesh.
+
+1. Set up two relay servers as [link.md](procedures/setup/link.md), Section 9.5, says. Each node
+   logs `DERP mesh key configured`, and no new `mesh connect:` line appears.
+2. Start a new hub link with `-relay <RELAY_A>,<RELAY_B>` and join one device on another network.
+   The device reaches the service of the hub.
+3. Stop `derper` on the first server. Within 2 minutes the device reaches the service again, with
+   no change on the hub or the device.
+4. Start it again and stop `derper` on the second server. The device still reaches the service.
 
 ## Deferred
 
