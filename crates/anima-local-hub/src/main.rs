@@ -100,6 +100,7 @@ fn loopback(listen: SocketAddr) -> Result<SocketAddr, Failure> {
 fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCode, Failure> {
     let pool = programs.pool();
     let link_relay = programs.link_relay.clone();
+    let relay_controller = programs.controller();
     let plan = Plan {
         carried: programs.carried()?,
         folders: place.folders()?,
@@ -108,6 +109,7 @@ fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCo
         clock: SystemTime::now,
         pool,
         link_relay,
+        relay_controller,
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

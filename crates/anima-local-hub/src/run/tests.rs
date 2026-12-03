@@ -96,6 +96,7 @@ fn rig() -> Rig {
         listen: "127.0.0.1:8443".parse().unwrap(),
         pool: crate::Pool::default(),
         link_relay: None,
+        relay_controller: None,
         limits: Limits {
             database_ready: limit,
             migration: limit,

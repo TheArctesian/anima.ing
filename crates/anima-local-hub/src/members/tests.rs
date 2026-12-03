@@ -2,16 +2,16 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::{
-    Carried, DAEMON, OwnDaemon, Pool, SOCKET_PATH_LIMIT, database, gateway, gateway_address,
-    hosted, hub, hub_address, link, migration,
+    Carried, DAEMON, OwnDaemon, Pool, database, gateway, gateway_address, hosted, hub, hub_address,
+    migration,
 };
 use crate::Folders;
 
-fn folders() -> Folders {
+pub(super) fn folders() -> Folders {
     Folders::new(PathBuf::from("/srv/hub root"), PathBuf::from("/srv/s")).unwrap()
 }
 
-fn carried() -> Carried {
+pub(super) fn carried() -> Carried {
     Carried::installed_in(Path::new("/srv/hub root/programs/current"))
 }
 
@@ -76,60 +76,6 @@ fn r_016_the_migration_is_the_owner_and_the_hub_is_the_runtime_login() {
         value(&hub.env, "ANIMA_DATABASE_URL_FILE"),
         Some("/srv/hub root/database/urls/hub.url")
     );
-}
-
-#[test]
-fn f_6_the_link_keeps_its_state_below_the_hub_root_and_sends_to_the_hubs_socket() {
-    let spec = link(&carried(), &folders(), None).unwrap();
-
-    assert_eq!(
-        spec.program,
-        PathBuf::from("/srv/hub root/programs/current/bin/anima-link")
-    );
-    assert_eq!(
-        spec.args,
-        [
-            "hub",
-            "-state",
-            "/srv/hub root/link",
-            "-target",
-            "/srv/s/link.sock"
-        ]
-    );
-    assert_eq!(spec.env, []);
-}
-
-#[test]
-fn hmd_076_the_link_is_given_the_relay_list_of_the_run_as_it_is() {
-    let spec = link(&carried(), &folders(), Some("a.example:443,b.example:443")).unwrap();
-
-    assert_eq!(
-        spec.args,
-        [
-            "hub",
-            "-state",
-            "/srv/hub root/link",
-            "-target",
-            "/srv/s/link.sock",
-            "-relay",
-            "a.example:443,b.example:443"
-        ]
-    );
-}
-
-#[test]
-fn f_6_a_socket_path_that_the_system_cannot_have_is_refused_before_the_link_starts() {
-    let root = |length: usize| {
-        let root = PathBuf::from(format!("/{}", "r".repeat(length - 1)));
-        Folders::new(root, PathBuf::from("/srv/s")).unwrap()
-    };
-    let longest = SOCKET_PATH_LIMIT - "/link/control.sock".len();
-
-    let refused = link(&carried(), &root(longest + 1), None).unwrap_err();
-
-    assert_eq!(refused.length, SOCKET_PATH_LIMIT + 1);
-    assert!(refused.to_string().contains("control.sock"), "{refused}");
-    assert!(link(&carried(), &root(longest), None).is_ok());
 }
 
 #[test]

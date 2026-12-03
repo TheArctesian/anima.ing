@@ -10,6 +10,8 @@ use anima_database::Role;
 use crate::Folders;
 use crate::child::Spec;
 
+#[cfg(all(test, unix))]
+mod link_tests;
 mod own_daemon;
 #[cfg(all(test, unix))]
 mod tests;
@@ -145,7 +147,8 @@ pub struct LongSocketPath {
 
 /// `anima-link hub` with its state below the hub root and the hub's socket as its target.
 /// `relay` is passed as it is (HMD-076); with none the link keeps its saved relay, or at its
-/// first start takes the nearest shared one.
+/// first start takes the nearest shared one. With a `controller` the link reports its keys
+/// there (HMD-094).
 ///
 /// # Errors
 /// [`LongSocketPath`] when a socket that the link or the hub makes cannot have its path.
@@ -153,6 +156,7 @@ pub fn link(
     carried: &Carried,
     folders: &Folders,
     relay: Option<&str>,
+    controller: Option<&RelayController>,
 ) -> Result<Spec, LongSocketPath> {
     for path in [folders.link_control(), folders.link_socket()] {
         let length = path.as_os_str().len();
@@ -167,6 +171,12 @@ pub fn link(
     if let Some(relay) = relay {
         args.push("-relay".into());
         args.push(relay.into());
+    }
+    if let Some(controller) = controller {
+        args.push("-relay-keys".into());
+        args.push((&controller.address).into());
+        args.push("-relay-keys-token-file".into());
+        args.push((&controller.token_file).into());
     }
     #[cfg(windows)]
     args.push("-stop-with-stdin".into());
@@ -209,6 +219,15 @@ pub struct Pool {
     /// The networks that the hub never reaches (R-030): the other hubs of the pool's bridge and
     /// its host. The hub reads and checks them; the program passes them as they are.
     pub probe_deny: Option<String>,
+}
+
+/// The relay controller of a relay that admits only known keys (HMD-094), as the link takes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelayController {
+    /// Its `https://` address. The link checks it.
+    pub address: String,
+    /// The file of this hub's token for it. Only the link reads the file.
+    pub token_file: PathBuf,
 }
 
 /// A setting that is not here has the hub's default (K7).
