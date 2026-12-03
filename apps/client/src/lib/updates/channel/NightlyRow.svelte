@@ -1,12 +1,12 @@
 <script lang="ts">
   import { RELEASES_BASE } from '$lib/builds/upload';
-  import { installedChannel } from '$lib/desktop/updater';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import { isMac } from '$lib/platform/mac';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
+  import { readInstalledChannel } from '../desktop.svelte';
   import { isLocalBuild } from '../local-build';
 
   const NIGHTLY_RELEASES = 'https://nightly-releases.anima.ing';
@@ -22,7 +22,7 @@
 
   $effect(() => {
     if (isLocalBuild() || import.meta.env.DEV || (!mac && !linux)) return;
-    void installedChannel().then((channel) => {
+    void readInstalledChannel().then((channel) => {
       if (channel !== null) nightly = channel === 'nightly';
     }).catch(() => {
       console.warn('The installed update channel could not be read.');
