@@ -3180,3 +3180,34 @@ limit of RA-036; Anima's gateway only; the release of held keys on a move of the
 file; the recommendation of the session). His answer: "d". This decides OD-78: RA-078 is not approved, and it comes back
 to the operator, with its text corrected, when RA-054 and RA-060 are built and the count of sessions that come back
 within 60 s is in. Nothing is built for it now.
+
+## R-NEW-rdpoptions — An RDP sign-in audit line and the graphics pipeline, as changed; the sign-in screen and many monitors wait
+
+Operator, 2026-12-02, 16:51 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 11). He was asked OD-79 of the [design specification](spec/design-spec.md): does he approve RA-079 to RA-082
+(RDP: the device's own sign-in screen, an audit line for the sign-in, the graphics pipeline, many monitors)? The session
+found, for RA-079, that the gateway signs in by itself whenever a user name is set
+(`crates/anima-gateway/src/rdp/opening.rs:198`); that Warpgate forks `ironrdp-connector` and `ironrdp-async` 0.12.0, the
+version Anima.ing uses, for a mode with no delegated password; that Warpgate's own help text says the credentials are
+still used for Network Level Authentication, so the hub still stores and uses an account; that on Windows it is the
+restricted admin mode; and that whether the servers then show their sign-in screen was not verified. For RA-080, it found
+that the gateway drops the Save Session Info message (`rdp/device.rs:120-135`); that the gateway reaches the hub only
+through the Guacamole stream, so the signal needs a new instruction, a change of K4; that with the gateway's own sign-in
+the line appears on nearly every RDP session; and that no log receives the message, because the gateway installs no
+subscriber of `tracing`. For RA-081, it found that the pipeline is off in Anima's gateway but on in guacd, which the hub
+never turns off; that `ironrdp-egfx` has no H.264 decoder, so a server that sends only AVC can stay blank; and that
+Warpgate marks it experimental. For RA-082, it found no source that can be checked, that `size` carries one rectangle,
+and that the screen of the gateway is at most 8,192 px a side. The options were A (RA-081 and RA-082 as written, RA-079
+and RA-080 after the security review of the RDP sign-in; the recommendation of the row), B (RA-080 with the fixes of D;
+the rest not approved), C (none) and D (RA-080 first and RA-081 approved as changed; RA-079 to a written security review
+with its text corrected; RA-082 not approved and rewritten: RA-080 through a new gateway instruction that the hub reads,
+under one ruling on K4, an audit line with the time only and no device session ID, Anima's gateway only, no subscriber
+of `tracing`; RA-081 a device setting with guacd's `disable-gfx` meaning, a field of K1 and a value of K4 Section 3
+under the same ruling, marked experimental, with a notice for an area that cannot be drawn and a test with malformed
+messages; RA-079 corrected to say the hub still uses an account, that it is the restricted admin mode on Windows, and
+what the forks cost; RA-082 asked again with a source, a K4 instruction, the limit of 8,192 px and the way the client
+gets the layout; the recommendation of the session). His answer: "d". This decides OD-79: RA-080 and RA-081 are approved
+as changed, and RA-079 and RA-082 are not approved. The audit log records a sign-in that completes on an RDP device, and
+the operator can turn on the graphics pipeline for GNOME Remote Desktop and KRDP; both wait for the ruling on K4. The
+device's own sign-in screen comes back after the security review, and many monitors with a source and a contract path.
+The code of Warpgate for the two approved items is ported with its notice.
