@@ -3797,3 +3797,28 @@ recorded the pull request of the thread; the reads matched to the caches of the 
 corrected; THR-148 cited; the recommendation of the session). His answer: "D". This decides OD-THR111 and approves
 THR-220 as changed. The row of a thread says when the checks of its pull request run or fail, and the review follows a
 change of K1 with its own ruling.
+
+## R-NEW-screencontract — A screen contract and a wait for the agent's device tool, as changed
+
+Operator, 2026-12-02, 18:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 5). He was asked OD-THR112 of [agent-threads.md](proposals/agent-threads.md): does he approve THR-221 (a
+contract for the screen of `anima_device_open`) and THR-222 (wait for the screen), written into TH133 and TH142 before
+they start? The session found that nothing of the agent device tool is built and that each of its tasks is not started;
+that THR-221 cited the reconnect code of crossdesk, and that its note that the operation IDs of crossdesk are for file
+transfer only was false, because the protocol of crossdesk (GPL-3.0-only, idea only) has each rule of THR-221 for each
+input action, with an expiry of 30 s, a frame no older than 2 s, a first result for a repeated ID, a conflict for other
+arguments, and a release of held input; that THR-221 had no time limit, a check at the hub only, no answer for a
+repeated ID, and a rule for held input while THR-177 has no hold action; that QuickDesk (MIT) waits for a change only and
+compares an MD5 of the whole frame, so a caret or a clock never lets a screen be still, while the wait of crossdesk
+takes a change or a still screen over a region and returns a screenshot; and that the rules also land in TH138, TH143,
+TH146, TH150 and the review of TH145, and the new fields of K1 in CMD-031. The options were A (both into TH133 and TH142
+before they start; the recommendation of the row), B (later, after the first version), C (THR-221 only) and D (approved
+as changed: the citation corrected; observations that expire after 30 s and with the generation of the lease, a frame
+no older than 2 s, refused at the daemon and at the hub, points inside the image, a size limit in bytes; operation IDs
+with a first result, a conflict, a scope and a bounded keep, and a result that says whether input may have been sent;
+no input held between two actions; a wait for a change or a still screen over a region with a tolerance, at most 25 s,
+a screenshot with a new observation, ended by a lapse; the rules in TH133 with its K1 and K4 sentences under CON-001,
+TH138, TH142, TH143, TH146, TH150 and TH145, and CMD-031; the wording of the row corrected; the recommendation of the
+session). His answer: "D". This decides OD-THR112 and approves THR-221 and THR-222 as changed. An agent that drives a
+leased device cannot tap twice on a retry, nor tap on a screen that changed its size or whose frame is old, and it can
+wait for the screen to settle.
