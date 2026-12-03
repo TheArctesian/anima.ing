@@ -3950,3 +3950,26 @@ in the output schema; a test of the order of time; the text of the row corrected
 His answer: "D". This decides OD-MCP1 and approves MCP-056 as changed, to be built with MCP-041. It is the ruling of
 CON-001 for the change of the text of K1 that states the unit of each `MetricKind`. An agent or a client then draws a
 series of a device with the right unit and with its peaks, from one form that changes only when `shape` says so.
+
+## R-NEW-listeningports — The listening ports of a device now, without a new privilege, and its cost later, as changed
+
+Operator, 2026-12-02, 19:19 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 4). He was asked OD-42 of the [design specification](spec/design-spec.md): which facts of a device, the
+listening ports with "Add a check" (DEV-031) now and the machine cost (DEV-032) later? The session found that the daemon
+sends no list of listeners, while it has two readers of the socket table for model servers and AnimaOS workspaces
+already report their ports; that the Linux unit of the daemon runs with no capability, hides the processes of other
+users and cannot use netlink, and that on macOS the daemon runs as the user, so the program of most ports cannot be
+read, while the cited Netdata runs its tool as root; that CAP-025 is not the rule against a command line; that a check
+on a port of only this machine is always Down, because a check runs from the hub; that DEV-031 named only K8, with no
+rhythm and no limit; that a program name is text from the device and that the list shows the services of a machine to
+each reader; that R-115 listed listeners for later and R-149 took the containers; that K1 has no price; and that
+homebutler (MIT) classes the addresses and marks an owner that it could not see. The options were A (DEV-031 now and
+DEV-032 later, as written; the recommendation of the row), B (both now), C (neither) and D (A, with fixes: the socket
+table at the start and each 5 minutes, sent on a change; the port, the class of the address and the user, the program
+only when visible, "Not visible" else, never a command line; no new privilege, a name for the ports of root only by a
+ruling of its own; "Add a check" only where the hub reaches; K8 `listeners`, K1 `Device.listeners`, a table of K2,
+`anima device ports` and the MCP read in one ruling; the readers of the daemon reused; the reasons corrected; DEV-032
+later with its notice by the reminder engine and no traffic; the recommendation of the session). His answer: "d". This
+decides OD-42, approves DEV-031 as changed and DEV-032 as later work, and is the ruling of CON-001 for the changes of K8,
+K1 and K2 that DEV-031 makes. The operator then sees each port that listens on a device, and whom it belongs to when the
+daemon may see it, and the daemon gets no new privilege for it.
