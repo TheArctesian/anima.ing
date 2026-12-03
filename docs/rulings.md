@@ -4438,3 +4438,21 @@ the press, the full view and the rules of the row and the swipe kept for a held 
 recommendation of the session). His answer: "d". This decides OD-M40. MOB-108 is approved as changed and amends
 MOB-075 of R-NEW-approvalbar: the mark is `held`, with a reason, and MOB-073, MOB-074 and MOB-078 apply to a held
 request.
+
+## R-NEW-orchardpreview — The Orchard family is a preview only, with an exit rule and a channel of its own
+
+Operator, 2026-12-02, 22:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 3). He was asked OD-AOR1 of [anima-os-orchard.md](proposals/anima-os-orchard.md): is the Orchard family part
+of the first stable Anima OS release, or a preview only? The session found that R-477 already keeps the family out of
+the first version; that the first stable release runs hosted applications (Decision 1) while the Orchard kernel has no
+`CONFIG_VETH`, `CONFIG_BRIDGE` or `CONFIG_CGROUP_BPF`; that each start after a power cut, a crash or a restart needs a
+person and a computer; that Orchard's warm restart cannot apply to A10 and A11 boards, so each update there needs an
+attended start; that the row's reasons were partly wrong (AOR-019 gives a bounded fallback when a person starts the
+device) and that AOS-015, AOS-021 and AOS-023 are proposed, while Decisions 15, 23 and 28 behind them are decided;
+that a preview needs M2, which this family does not use, that the feed accepts only `x86_64-linux`, and that no exit
+rule existed; and that no product read ships a tethered Apple device as stable. The options were A (preview only, as
+written; the recommendation of the row), B (a stable tier with limits), C (no label until FO1 to FO4 report) and D
+(preview only, as changed: the right reasons, a new AOR-024 with the exit rule, the preview text, a preview-scope
+review in place of M2 and an `aarch64-linux` preview channel added by OR4; the recommendation of the session). His
+answer: "D". This decides OD-AOR1. The Orchard family is a preview only, and AOR-024 is approved. No other AOR
+requirement and no OR task or FO test is approved by this ruling.
