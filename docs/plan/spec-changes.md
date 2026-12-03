@@ -52,4 +52,8 @@ Serves priority row 4.1. The operator approved this task on 2026-12-03:
 
 | Task | Work and acceptance | State |
 | --- | --- | --- |
-| PLAN-RETIRE-PHASES | Replace the historical delivery phases with the current priority order and domain owners, without removing requirements or acceptance checks. Replace the Phase 2 baseline ref with the target dev revision for CQ-011, retain a historical tag, and remove the obsolete local baseline branch after verification. | Not started; approved by the operator, 2026-12-03 |
+| PLAN-RETIRE-PHASES | Replace the historical delivery phases with the current priority order and domain owners, without removing requirements or acceptance checks. Replace the Phase 2 baseline ref with the target dev revision for CQ-011, retain a historical tag, and remove the obsolete local baseline branch after verification. | Done: implementation `2f5e95d3b` (CQ-011); 90 focused tests and all five quality gates passed. The historical tag `phase-2` is published and the local branch is removed. Integration still requires the normal CI and merge train. |
+
+Validation, 2026-12-03: lint, type checks and the 294 quality-package tests passed.
+The local fast gate could not pass the deployment suite: the available PostgreSQL 17 build has no XML support.
+The backup and restore tests failed for that reason; the run was stopped after those failures. CI remains required.
