@@ -4745,3 +4745,27 @@ recommendation of the session). His answer: "D". This decides Q7. HWH-010 and HW
 HWH-009 gains one sentence. The scrub state stays inside the ruling of CON-001 that R-NEW-poolhealth made; the member
 of K8 of HWI-008 waits for its own ruling of CON-001. AOS-047 names HWI-008 as the source of the model. HWI-001 to
 HWI-007 and the rest of the plan stay not accepted. No task is authorized (PLN-007).
+
+## R-NEW-roletable — One table of the roots of the hub, with tests in the hub and in `anima`, as changed
+
+Operator, 2026-12-02, 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 17). He was asked OD-CMD11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): do you approve MCP-059 (one role
+table for each hub method and MCP tool, with a test that fails when a rule is missing)? The session found that the
+rule of an API key is a deny list of 85 names, so a new root is open by default; that `createIssue`, `addIssueComment`
+and `setIssueOpen`, which K1 marks closed to API keys with temporary words, are not on the list and have only the
+guard `Authenticated`, so by its reading an API key with write scope can call them today (read, not run); that two
+tests already tie the list to the descriptions of K1, so only a root whose description says nothing slips through;
+that R-NEW-confirmtiers already rules a table of tiers and MCP-044 already needs a name for each operation, so MCP-059
+as written would be a third table; that the hub cannot tell MCP from the web or a script, so an allow list for each
+entry point cannot be enforced in it (MCP-003); that some rules depend on an argument, as `activate` and `rollback` of
+`requestDeviceOsUpdate` (AOS-049); that the MCP tools are marked by hand with no link to the roots that they call,
+while the test of CMD-031 already parses the GraphQL documents; that a list of output fields repeats the GraphQL
+selection; and that the source cited the roles of Talos, not its table. The options were A (as written; the
+recommendation of the row), B (a test only: each root's description says closed or open, and the three issue roots
+closed), C (deferred to the task of R-NEW-confirmtiers or MCP-044) and D (as changed: one table of the roots of K1 in
+the hub that also holds the tier, the operation name of MCP-044 and a mark for an argument checked again; an allow
+list for API keys from it; a hub test in both directions; an `anima` test that ties each MCP tool to its roots and its
+output fields; no allow list for each entry point; the routes of the daemon and the builder out of scope; no change of
+K1; one task with the tier table, before the operation list of MCP-044; the three issue roots closed until then; the
+recommendation of the session). His answer: "D". This decides OD-CMD11 and approves MCP-059 as changed. No contract
+changes. No task is authorized (PLN-007).
