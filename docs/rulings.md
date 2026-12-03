@@ -3039,3 +3039,37 @@ The session toolbar shows where a session is slow, and CMD-043 and MCP-057 get t
 on a local hub; each device gets a quality preset. The build waits for the ruling on K4 and K1. The code of
 guacamole-server for the `sync` answers and the code of Warpgate are ported with their Apache notices; Teleport (AGPL)
 is an idea only.
+
+## R-NEW-sessionview — Notices, pointer settings and a grid in the desktop session view, as changed; drop to upload moves to the remote file drop
+
+Operator, 2026-12-02, 16:42 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 6). He was asked OD-74 of the [design specification](spec/design-spec.md): does he approve RA-070 (notices in an
+open session), RA-071 (pointer and scroll settings), RA-072 (drop to upload) and RA-073 (a grid of sessions)? The
+session found, for RA-070, that "paste refused" and the notice slot are built (`RemoteView.svelte:52,130`); that the
+host of MRDP-001 speaks plain RDP to the gateway and guacd cannot pass a state on, so the path of a notice is a change of
+the contract that the row did not name; that VNC has no signal for a locked screen or a sign-in window, that RDP's
+nearest signal is the logon message of RA-080 (OD-79), and that no API reports the Remote Desktop permission; that
+MRDP-006 ends a session with a reason after 10 s with no capture while `SessionEndReason` has no such reason; and that
+Airhand's notice of a failed capture carries text from the host. For RA-071, it found that neko (Apache-2.0) has the
+scroll sensitivity and the reverse but no pointer speed and no swap; that back and forward need GUACAMOLE-2350 (on
+Apache's `main` only), a guacd newer than 1.6.0 and a change of Anima's gateway (`rdp/pointer.rs:3-29`); that the row did
+not say where the settings live; and that a pointer speed means something only for the phone trackpad. For RA-072, it
+found that selkies is MPL-2.0 and gives an idea only; that the file tunnel needs a live SSH session
+(`contracts/tunnel.md` Section 9); that RA-038 is not built; and that the remote file drop of
+agent-tools-as-extensions.md (AXT-090 to AXT-102, R-435) already covers a drop. For RA-073, it found that the list of
+live sessions shows every session on the hub, so a tile for a session in a different client would need a second
+connection, which on Windows RDP can disconnect the first user; that a hidden tab stays at the full frame rate
+(`RemoteView.svelte:264`); that a later answer to `sync` lowers the rate with no change of the contract; and that the
+claim about Guacamole's thumbnails could not be verified. The options were A (all four as written, RA-070 first; the
+recommendation of the row), B (RA-070 with the fixes of D; the rest not approved), C (none) and D (RA-070, RA-071 and
+RA-073 approved as changed and RA-072 not approved: RA-070 first, only states that a real source reports, fixed text,
+the path from the Mac host under one ruling on the contract, and one new end reason for MRDP-006; RA-071's settings kept
+in each client with the reason for no command or tool, the scroll speed scaling the phone wheel, the pointer speed for
+the phone trackpad only, neko's scroll code copied with its notice, and back and forward for RDP only, waiting for
+GUACAMOLE-2350 and the gateways; RA-072 moved to Section 6.12 of agent-tools-as-extensions.md as a proposal and asked
+again there; RA-073's tiles only for this client's sessions, with fewer frames from a later answer to `sync`; the
+recommendation of the session). His answer: "d". This decides OD-74: RA-070, RA-071 and RA-073 are approved as changed,
+and RA-072 is not approved. An open desktop session shows a notice for a state that a real source reports, and MRDP-006
+gets its notice and its end reason under a ruling on the contract. The pointer and scroll settings live in each client.
+A drop onto a desktop session is asked again with the remote file drop. Neko's scroll code is copied with its notice;
+Airhand, selkies and Guacamole are ideas only.
