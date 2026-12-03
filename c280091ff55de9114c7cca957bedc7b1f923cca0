@@ -1,2 +1,2 @@
-2026-12-02T23:27:48.998Z
+2026-12-03T00:54:19.976Z
 `bun run quality:documents` failed on the merge commit: docs/mockup/records/site-language.md: screen-changed-after-mockup apps/client/src/routes/specimen has 2 layout file(s) that changed after c10213cef; compare [site-language/index.html](site-language/index.html) again
