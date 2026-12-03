@@ -4808,3 +4808,25 @@ with AOS-030; MOB-101 rules through the hub after OD-AOS13, with no web server o
 recovery screens; the recommendation of the session). His answer: "D". This decides OD-M37, approves MOB-098 to
 MOB-101 as changed and extends MOB-070. No contract changes now; the kind and the stored result of MOB-098 wait for
 their ruling of CON-001. No task is authorized (PLN-007).
+
+## R-NEW-phonepanel — A spare phone as a panel, as changed: a panel key first, Android panel mode and standby, and battery care with no switch
+
+Operator, 2026-12-02, 23:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 19). He was asked OD-M38 of [mobile-plan.md](plans/mobile-plan.md): do you approve MOB-102 to MOB-105 (a
+spare phone as a panel that is always on: panel mode, standby from presence, a panel key with a read-only list, and
+battery care)? The session found that no panel code exists; that MOB-105, first in the row, needs a charge level that
+the phone does not report, a power switch that Anima does not have, a Home Assistant token that the hub would hold,
+and a new hub action that cuts the power of a device, with no rule in MCP-006, R-NEW-confirmtiers or MCP-046; that
+AOR-023 chose, the same night, a range kept inside the device with no switch, which an Android phone cannot do without
+root, while many recent phones have a charge limit of their own (general knowledge, not checked); that the panel key
+of MOB-104 would be a second key system beside the operation list of MCP-044 and the table of MCP-059, and that the
+list of phonebox for its phone key also holds actions; that a screen that is always on shows fleet data in a room;
+that the ADB parts of MOB-102 are the USB link of MOB-107; and that MOB-102 and MOB-103 are Android only. The options
+were A (all four as written, MOB-105 first; the recommendation of the row), B (MOB-102 to MOB-104 as written, MOB-105
+not now), C (the panel deferred until the core tasks of the phone app are built) and D (as changed: MOB-104 first, a
+key made for a panel on the operation list of MCP-044 in the table of MCP-059, paired as MOB-088, listed in MOB-090,
+nothing shown in standby; MOB-102 and MOB-103 on Android, the ADB parts with MOB-107, never a PIN; MOB-105 only for
+its part with no switch, the phone's own charge limit, and the switch not approved until a ruling on a power switch
+that the hub controls; the recommendation of the session). His answer: "D". This decides OD-M38 and approves MOB-102
+to MOB-105 as changed; the switch of MOB-105 is not approved. AOR-023 now says so. The new value of `MadeFor` of
+MOB-104 waits for its ruling of CON-001. No task is authorized (PLN-007).
