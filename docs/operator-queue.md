@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients (Phase 5) and site operations (Phase 6) | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (256)
+## 2. Open decisions (255)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -204,7 +204,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AOR4 | Can an Anima device that holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-AOR5 | Do hosted applications wait for kernel options in an Orchard release, or does Anima carry its own kernel? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-AOR6 | What is the product name of the family? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
-| OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-AOR8 | Do you authorize FO1 to FO4 on one J71b that holds no data of value? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-AOR9 | postmarketOS has a testing port for Apple devices that starts through m1n1. Does Anima OS build on it, contribute to it, or keep to Orchard alone? | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
 | OD-AOR10 | Do you approve AOR-020 to AOR-023 (a guided cold start on the phone, a network over the USB cable, recovery by touch, and battery care on the charger)? From the… | Open | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) |
@@ -313,7 +312,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/agent-threads.md](proposals/agent-threads.md) | Proposal | Direction decided |
 | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) | Proposal, with a task table | Direction decided |
 | [proposals/ai-direction.md](proposals/ai-direction.md) | Proposal | Draft |
-| [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-NEW-orchardpreview keeps the family a preview and approves AOR-024; no other requirement is approved and no task is authorized |
+| [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-NEW-orchardpreview keeps the family a preview and approves AOR-024; R-NEW-aarch64build authorizes OR1a; no other requirement is approved and no other task is authorized |
 | [proposals/bots.md](proposals/bots.md) | Proposal, with a task table | Draft |
 | [proposals/cloud-machines.md](proposals/cloud-machines.md) | Proposal | Draft |
 | [proposals/clusters.md](proposals/clusters.md) | Proposal | Direction decided |

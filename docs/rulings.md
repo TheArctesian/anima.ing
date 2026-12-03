@@ -4456,3 +4456,25 @@ written; the recommendation of the row), B (a stable tier with limits), C (no la
 review in place of M2 and an `aarch64-linux` preview channel added by OR4; the recommendation of the session). His
 answer: "D". This decides OD-AOR1. The Orchard family is a preview only, and AOR-024 is approved. No other AOR
 requirement and no OR task or FO test is approved by this ruling.
+
+## R-NEW-aarch64build — OR1 is split: an aarch64 build tested on both page sizes goes first, and the release waits for OD-ROL-8
+
+Operator, 2026-12-02, 22:23 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 4). He was asked OD-AOR7 of [anima-os-orchard.md](proposals/anima-os-orchard.md): does OR1 go first, so that
+Omarchy A devices can enrol before the image exists? The session found that the image does not use the daemon release,
+because `os/release/prepare-runtime.sh` builds the daemon and the link from source, for x86-64 only, so the first
+reason of the row was wrong; that OR1 publishes files and runs no test, while AOR-014 asks the build to test 16 KiB
+and 4 KiB pages and no task does; that publishing a `linux-aarch64` target goes against OD-ROL-8, which adds a target
+only when the operator has such a machine and a builder for it (ETH-009), and no such machine is in use; that the
+Linux daemon is built only inside the x86-64 AppImage, the hub and ROL-003 accept a release record only for
+`linux-x86_64` and `darwin-universal`, `deploy/bin/anima-install` refuses Linux on aarch64 and the feeds have no such
+target; that a daemon built for aarch64 outside the release can enrol and gets no updates, so FO4 needs the programs
+and not the release; and that R-477 had offered the daemon on Omarchy A as option A, which the operator did not
+choose. The options were A (OR1 first, as written; the recommendation of the row), B (OR1 after FO4, with a build made
+by hand for FO4), C (defer until OD-AOR8) and D (as changed: OR1 is split; OR1a, an aarch64 build of both programs in
+CI that is not published and is tested under a kernel with 16 KiB pages and one with 4 KiB pages, goes first; OR1b,
+the release, the feed and the target of the install script, waits for a Linux machine on aarch64 in use and a ruling
+that amends OD-ROL-8 and the `target` list of ROL-003; the recommendation of the session). His answer: "D". This
+decides OD-AOR7. OR1a is authorized, on a builder of the release workflow's supplier (a cross-compile on its Linux
+runner, or GitHub's arm64 runner if the repository has one). OR1b is not authorized, and OD-ROL-8 and ROL-003 do not
+change. No AOR requirement, no other OR task and no FO test is approved or authorized by this ruling.

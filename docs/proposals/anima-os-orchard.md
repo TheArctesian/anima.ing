@@ -1,7 +1,7 @@
 ---
 kind: Proposal
-state: Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-NEW-orchardpreview keeps the family a preview and approves AOR-024; no other requirement is approved and no task is authorized
-evidence: Version 0.4 (2026-12-02): R-NEW-orchardpreview (OD-AOR1) keeps the family a preview only, records the reasons, and approves AOR-024 (the exit rule, the preview text, the preview-scope review and the `aarch64-linux` preview channel). Version 0.3 (2026-11-29) adds AOR-020 to AOR-023 and OD-AOR10 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.2 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. Orchard's boot contract (`docs/boot-contract.md` at `2f0a37b8`) says that m1n1 does not count boot tries. The Anima facts are from `dev` at `5814c71eb`, which holds the Anima OS redesign (merge `c6314dbe6`) and its Rust controllers in `crates/anima-os-*`.
+state: Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-NEW-orchardpreview keeps the family a preview and approves AOR-024; R-NEW-aarch64build authorizes OR1a; no other requirement is approved and no other task is authorized
+evidence: Version 0.5 (2026-12-02): R-NEW-aarch64build (OD-AOR7) splits OR1. OR1a, an aarch64 build of `anima-daemon` and `anima-link` in CI that is not published and is tested on 16 KiB and 4 KiB pages, goes first and is authorized; OR1b, the release, waits for OD-ROL-8 to be amended. The image builds its own daemon (`os/release/prepare-runtime.sh:10-18`). Version 0.4 (2026-12-02): R-NEW-orchardpreview (OD-AOR1) keeps the family a preview only, records the reasons, and approves AOR-024 (the exit rule, the preview text, the preview-scope review and the `aarch64-linux` preview channel). Version 0.3 (2026-11-29) adds AOR-020 to AOR-023 and OD-AOR10 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.2 (2026-11-29). The agent read OrchardLinux/orchard at `2f0a37b8`, OrchardLinux/tools at `b128ea48`, OrchardLinux/omarchy-a at `fefb3233` and OrchardLinux/minimal-linux at `080f81df`, and the release manifests of Omarchy A v0.4.0 and minimal-linux v0.3.3. No Orchard device was connected, so nothing ran on hardware. Orchard's boot contract (`docs/boot-contract.md` at `2f0a37b8`) says that m1n1 does not count boot tries. The Anima facts are from `dev` at `5814c71eb`, which holds the Anima OS redesign (merge `c6314dbe6`) and its Rust controllers in `crates/anima-os-*`.
 ---
 
 # Proposal: Anima OS on iPhones and iPads (Orchard)
@@ -10,12 +10,12 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 | Item | Value |
 | --- | --- |
-| Version | 0.4 |
+| Version | 0.5 |
 | Date | 2026-12-02 |
-| Status | The header holds the state (PLN-020). R-477 decides the direction; R-NEW-orchardpreview (OD-AOR1) keeps the family a preview. |
+| Status | The header holds the state (PLN-020). R-477 decides the direction; R-NEW-orchardpreview (OD-AOR1) keeps the family a preview; R-NEW-aarch64build (OD-AOR7) authorizes OR1a. |
 | Serves | [Priority 4.16](../plan/priorities.md), the dedicated-machine installation path, as [spare-computer-os.md](spare-computer-os.md) does. This proposal adds no tier and changes no task order. |
 | Owner | This proposal owns the Orchard target family of Anima OS: the aarch64 Orchard image, its boot entries, its release format and the hub facts for these devices. [spare-computer-os.md](spare-computer-os.md) keeps the image, the installer, the host state and recovery for every other family. |
-| Identifiers | AOR-001 to AOR-023; open decisions OD-AOR1 to OD-AOR10; feasibility experiments FO1 to FO6; proposed tasks OR1 to OR9 |
+| Identifiers | AOR-001 to AOR-024; open decisions OD-AOR1 to OD-AOR10; feasibility experiments FO1 to FO6; proposed tasks OR1a, OR1b and OR2 to OR9 |
 | Source | Operator, 2026-11-29 (R-477). The feasibility research of the same day compared Orchard with Anima. |
 
 ## 1. Goal and scope
@@ -55,7 +55,7 @@ Out of scope: cellular, cameras, Touch ID, the GPU desktop of Omarchy A, Apple S
 | Installer | Calamares gives the reviewed disks to `crates/anima-os-install`. It needs a live UEFI environment (`src/linux/install.rs:33`) and makes an ESP and a Btrfs partition (`install.rs:165-177`). The pairing session of AOS-004 follows | Orchard's host installer makes the partitions. The Orchard family does not use `anima-os-install` |
 | Other controllers | `anima-osd`, `anima-os-storage`, `anima-os-maintenance`, `anima-os-execution`, `anima-os-session` and `anima-applications` (the table of owners in `os/README.md`). `git grep target_arch` over them finds no code for one architecture | `aarch64-linux` builds in the image, tested on 16 KiB pages (AOR-014) |
 | Storage | Btrfs subvolumes (AOS-006) | ext4 only, until the kernel has Btrfs |
-| Daemon release | `linux-x86_64` and `darwin-universal` only; `deploy/bin/anima-install` refuses other machines | `linux-aarch64` builds of `anima-daemon` and `anima-link` |
+| Daemon release | `linux-x86_64` and `darwin-universal` only; `deploy/bin/anima-install` refuses other machines | `linux-aarch64` builds of `anima-daemon` and `anima-link`: built and tested in CI by OR1a for the image and FO4, and published by OR1b only after OD-ROL-8 is amended |
 | Hosted applications | Docker deployments in `anima-applications` | No bridge networking in the kernel |
 | Allocator and page size | No jemalloc or mimalloc in any `Cargo.toml`. `anima-link` is Go | Test on 16 KiB pages |
 
@@ -107,21 +107,22 @@ FO5 depends on Orchard. Its kexec work must be on Orchard's `main` before FO5 st
 
 ## 6. Proposed tasks
 
-No task is authorized (PLN-007). A task starts only when a ruling names it.
+No task is authorized (PLN-007), except OR1a (R-NEW-aarch64build, OD-AOR7). A task starts only when a ruling names it.
 
 | Task | Work | Depends on | State | Completion evidence |
 | --- | --- | --- | --- | --- |
-| OR1 | Publish `linux-aarch64` builds of `anima-daemon` and `anima-link`, and accept `linux-aarch64` in `deploy/bin/anima-install` | The owner of the daemon release ([daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md)) | Not started | |
+| OR1a | Build `anima-daemon` and `anima-link` for `linux-aarch64` in CI, outside the AppImage, as files that are not published. A CI job runs the tests of both programs under an aarch64 kernel with 16 KiB pages and under one with 4 KiB pages (AOR-014). FO4 and OR3 use these files. The builder is the release workflow's supplier: a cross-compile on its Linux runner, or GitHub's arm64 runner if the repository has one. Authorized by R-NEW-aarch64build (OD-AOR7). | Nothing | Not started | |
+| OR1b | Publish the `linux-aarch64` builds of OR1a: add the target to the release record (ROL-003) and to the update feed, and accept `linux-aarch64` in `deploy/bin/anima-install`. Not authorized. | OR1a; a Linux machine on aarch64 in use and a ruling that amends OD-ROL-8 and the `target` list of ROL-003 (ETH-009); the owner of the daemon release ([daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md)) | Not started | |
 | OR2 | Package Orchard's platform layer as a Nix derivation. Change `anima-os-update` so that it writes the BLS entries in Orchard's form, with no `bootctl` and no boot counter (AOR-004, AOR-019) | FO1, FO3; agreement with Orchard on the entries | Not started | |
-| OR3 | Add the aarch64 Orchard profile to `os/flake.nix` and make `root.blocks.zst` with Orchard's producers | OR2 | Not started | |
+| OR3 | Add the aarch64 Orchard profile to `os/flake.nix`, make `os/release/prepare-runtime.sh` accept an aarch64 builder or take the files of OR1a (today it refuses, `:4-7`), and make `root.blocks.zst` with Orchard's producers | OR2 | Not started | |
 | OR4 | Publish a release: manifests, `install.sh`, signed provenance and the release text of AOR-008, AOR-018 and AOR-024, on the `aarch64-linux` preview channel of AOR-024 | OR3; release owner | Not started | |
 | OR5 | Pair at first boot on the touch screen | FO2; AOS-004 contract work | Not started | |
 | OR6 | Hub facts for Orchard devices (board, tethered boot, battery) and the alert of AOR-011 | Hub owner of devices and checks | Not started | |
 | OR7 | Updates by kexec where FO5 passes, and attended updates elsewhere | FO5; [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) | Not started | |
 | OR8 | Pull requests to Orchard for `CONFIG_VETH`, `CONFIG_BRIDGE`, `CONFIG_CGROUP_BPF` and `CONFIG_BTRFS_FS` | OD-AOR5 | Not started | |
-| OR9 | Hardware qualification on J71b and one more board, with an entry in [need-human-testing.md](../need-human-testing.md) | OR1 to OR6 | Not started | |
+| OR9 | Hardware qualification on J71b and one more board, with an entry in [need-human-testing.md](../need-human-testing.md) | OR1a and OR2 to OR6 | Not started | |
 
-OR1 also lets a person enrol Omarchy A (Orchard's Arch Linux ARM system) as an ordinary Linux device. OD-AOR7 asks whether OR1 goes first for that reason.
+OR1b also lets a person enrol Omarchy A (Orchard's Arch Linux ARM system) as an ordinary Linux device. The image does not need OR1b: it builds its own daemon and link (`os/release/prepare-runtime.sh:10-18`). R-NEW-aarch64build (OD-AOR7) puts OR1a first and keeps OR1b waiting.
 
 ## 7. Open decisions
 
@@ -133,7 +134,7 @@ OR1 also lets a person enrol Omarchy A (Orchard's Arch Linux ARM system) as an o
 | OD-AOR4 | Can an Anima device that holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? | Yes, as a later task, with a grant from the owner for each device. A person still presses the buttons. | Open |
 | OD-AOR5 | Do hosted applications wait for kernel options in an Orchard release, or does Anima carry its own kernel? | Wait for Orchard. OR8 sends the pull requests. Jobs and agents run until then. | Open |
 | OD-AOR6 | What is the product name of the family? | "iPhone and iPad (Linux)", after a trademark check in the business records. | Open |
-| OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Yes. OR1 is needed for the image too, and it tests the daemon on 16 KiB pages early. | Open |
+| OD-AOR7 | Does OR1 go first, so that Omarchy A devices can enrol before the image exists? | Decided (R-NEW-aarch64build, operator, 2026-12-02: "D"): as changed, OR1 is split. OR1a (an aarch64 build in CI, not published, tested on 16 KiB and 4 KiB pages) goes first and is authorized; OR1b (the release) waits for a Linux machine on aarch64 in use and a ruling that amends OD-ROL-8. The first reason of the row was wrong: the image builds its own daemon. The row said, 2026-11-29: Yes. OR1 is needed for the image too, and it tests the daemon on 16 KiB pages early. | Decided |
 | OD-AOR8 | Do you authorize FO1 to FO4 on one J71b that holds no data of value? | Yes. FO5 waits for Orchard, and FO6 follows FO4. | Open |
 | OD-AOR9 | postmarketOS has a testing port for Apple devices that starts through m1n1. Does Anima OS build on it, contribute to it, or keep to Orchard alone? | Keep to Orchard for the image, because Orchard owns the boot contract and the board data. Compare the two kernels in FO1, and send fixes to both projects. | Open |
 | OD-AOR10 | Do you approve AOR-020 to AOR-023 (a guided cold start on the phone, a network over the USB cable, recovery by touch, and battery care on the charger)? From the operating systems sweep of 2026-11-29. | Yes, AOR-023 and AOR-020 first. A device that stays on a charger can swell, and a device that stopped at the boot loader needs a person who knows which buttons to push. | Open |
