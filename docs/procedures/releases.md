@@ -294,7 +294,7 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
    through the normal release path.
 2. Check that each required job passed. Use a protected `staging-advance` environment on
    `main`, then enable `ANIMA_STAGING_ADVANCE` to advance `staging` only after qualification.
-   `ANIMA_STAGING_QUALIFICATION` enables the 03:15 Pacific nightly schedule. Review the train's
+   `ANIMA_STAGING_QUALIFICATION` enables the 03:00 Pacific nightly schedule. Review the train's
    macOS shadow reports before setting `ANIMA_TARGETED_DEV_TRAIN`. The train requires a
    qualified staging tree before it can skip macOS. Its first allowlist covers document and
    client test files. Other batches retain the full native check.
@@ -312,7 +312,7 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
 4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
    commit or exact source input. It computes the merge with `main` first and `staging`
    second. A conflict, changed tree, or missing full qualification stops it. Manual runs
-   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 09:00 Sunday Pacific.
+   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Sunday Pacific. It selects the latest qualified staging tree available when the run starts.
 5. After an approved rehearsal, configure `stable-promotion` with the repo-scoped
    `ANIMA_STABLE_PROMOTION_TOKEN`, an external GitHub credential with contents write
    permission and permission to advance protected `main`. Keep the environment limited
