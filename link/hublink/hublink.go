@@ -181,7 +181,10 @@ func (l *Link) accept(listener net.Listener, handle func(net.Conn)) {
 			}
 			return
 		}
-		go handle(stream)
+		go func() {
+			l.saw(stream)
+			handle(stream)
+		}()
 	}
 }
 

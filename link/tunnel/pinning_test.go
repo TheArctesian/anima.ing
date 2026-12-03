@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"testing"
 	"time"
@@ -68,6 +69,48 @@ func TestPinTheHubKnowsTheKeyOfEachStream(t *testing.T) {
 		if !ok || got != key.Public() {
 			t.Errorf("the hub names device %s for the stream (known: %v), want %s", got.Fingerprint(), ok, key.Public().Fingerprint())
 		}
+	}
+}
+
+// readOneLineThenClose does what a device does on the notice port.
+func readOneLineThenClose(device *tunnel.Device) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	stream, err := device.Dial(ctx, echoPort)
+	if err != nil {
+		return err
+	}
+	_, err = io.ReadFull(stream, make([]byte, len("notice")))
+	return errors.Join(err, stream.Close())
+}
+
+func TestPinAStreamThatTheDeviceClosesEndsOnTheHub(t *testing.T) {
+	hub := startHub(t, newIdentity(t), admitAll)
+	ln, err := hub.Listen(echoPort)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	device := newDevice(t, hub, tunnel.NewPrivateKey())
+	closed := make(chan error, 1)
+	go func() { closed <- readOneLineThenClose(device) }()
+	stream, err := ln.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	if err := stream.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := stream.Write([]byte("notice")); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := io.Copy(io.Discard, stream); err != nil {
+		t.Errorf("after the device closed the stream the hub got %v, want an end of stream", err)
+	}
+	if err := <-closed; err != nil {
+		t.Fatal(err)
 	}
 }
 

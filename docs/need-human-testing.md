@@ -31,6 +31,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-relaynodes | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
+| HT-NEW-relaymove | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
@@ -3919,6 +3920,30 @@ No test ran two `derper` servers with public names, certificates from Let's Encr
 3. Stop `derper` on the first server. Within 2 minutes the device reaches the service again, with
    no change on the hub or the device.
 4. Start it again and stop `derper` on the second server. The device still reaches the service.
+
+## HT-NEW-relaymove — A hub that moves to a new relay by itself
+
+Status: Open. Requirement: HMD-079, HMD-080, HMD-081.
+
+The tests move a hub between two test relays on one computer, with one device. No test moved a hub
+between relays with public names, with a device on another network or a device that was off. The
+7-day period and the 30-day rule ran only with a clock of the test. HM-T54 is the later check on a
+hub of the pool.
+
+Use a hub with a relay of your own (`<OLD_RELAY>`, [link.md](procedures/setup/link.md), Section 9)
+and a second relay (`<NEW_RELAY>`). Join two devices on another network. Do steps 1 to 4 with a
+copy of the setup that you can lose.
+
+1. Turn one device off. Stop the hub link and start it with `-relay <NEW_RELAY>`. `relay.show` still
+   names `<OLD_RELAY>`, with `next` and a `started` event. The device that is on reaches the hub.
+2. Turn the second device on, wait 10 minutes. Within 1 minute more the log holds `the relay move
+   ended`, and `relay.show` names `<NEW_RELAY>`. Both devices reach the hub within 2 minutes, with no
+   new invite.
+3. Start the hub link with `-relay <OLD_RELAY>` while `derper` on that server is stopped, and wait
+   until it switches. The log holds `the hub went back to its relay of before` within 10 minutes,
+   and both devices reach the hub again.
+4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
+   the hub and the link stay up through the switch.
 
 ## Deferred
 
