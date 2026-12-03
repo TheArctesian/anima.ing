@@ -3379,3 +3379,29 @@ verified; the recommendation of the session). His answer: "D". This decides OD-M
 changed. On a phone the keyboard no longer shrinks or resizes a remote desktop, two fingers either zoom or move without
 mixing, and an iPad's mouse, trackpad and Pencil point where they are. None changes a contract. The code of QuickDesk is
 ported with its notice.
+
+## R-NEW-sessionscreen — The screen stays on during a remote desktop session; the background session on Android waits for a test
+
+Operator, 2026-12-02, 17:23 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 5). He was asked OD-M35 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-096 (a live session in
+the background, on Android)? The session found that nothing keeps the screen on today and that no foreground service or
+background task exists; that the link starts again after 10 s away, on Android as on iOS, because Tauri maps the pause
+and the resume of Android to the same events (`apps/desktop/src-tauri/src/phone_resume.rs:9-12`, `mobile.rs:63-70`), so
+a session kept in the background would likely drop on the return; that wry pauses the web view when the application
+leaves the screen, while the hub ends a session after 15 s of silence and the keepalive of the tunnel is a JavaScript
+timer, so whether the connection survives in the background is not verified; that Termix Mobile's service works because
+its connections are native; that from Android 14 a foreground service needs a declared type and its permission, that
+`dataSync` may run 6 hours in 24 in the background, and that `remoteMessaging` and `specialUse` are calls of policy;
+that the Android project is generated at build time, so the entries need a plugin manifest; that a desktop session in
+the background had no end, and a notice that names the device would show on the lock screen; that keeping the screen on
+is a matter of the foreground and is needed on iOS too; that RA-054 and RA-060 are approved and not built, and MOB-022
+and MOB-036 hold the return on iOS today; and that aspia and Moonlight were cited with no file and Termix Mobile not at
+all. The options were A (as written, Android only; the recommendation of the row), B (the screen part approved for both
+platforms; the background part not approved, rewritten with the fixes of D and asked again after a test on a device), C
+(not approved) and D (approved as changed, with the background part built only after that test, a `remoteMessaging`
+service in a plugin manifest, no restart of the link while a session is held, an end after 15 minutes and on a
+swipe-away, a Disconnect action, a private notice with fixed words, the row's iOS claim corrected and the sources
+named). The session recommended B. His answer: "b". This decides OD-M35: MOB-096 is approved as changed for the screen
+only, so the screen stays on during a live VNC or RDP session in the foreground on Android and iOS. The session in the
+background on Android is not approved; its text is rewritten as a proposal, and it comes back to the operator when a
+test on an Android phone shows whether the web view keeps its connection in the background.
