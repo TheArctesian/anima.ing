@@ -102,9 +102,9 @@ the facts that the build needs.
 6. The memory that one hub uses is not measured. All costs of a hosted hub are estimates.
 7. WorkOS AuthKit, read on 2026-11-16 from <https://workos.com/pricing> and
    <https://workos.com/docs/authkit/cli-auth>:
-   - It is free for the first 1,000,000 monthly active users, then $2,500 for each further
-     1,000,000. Enterprise single sign-on and directory sync are $125 for each connection a month
-     (1 to 15 connections). A staging environment is free.
+   - It is free for the first 1,000,000 monthly active users, then it has a price for each
+     further 1,000,000. Enterprise single sign-on and directory sync have a monthly price for
+     each connection. A staging environment is free. The prices are in the vault note Shared Pool Hosting.
    - It includes email and password, social sign-in, passkeys, multi-factor authentication, magic
      auth and enterprise single sign-on. The list of social providers, TOTP and how to require
      multi-factor authentication for each user are not checked.
@@ -113,7 +113,7 @@ the facts that the build needs.
      and polls until the person signs in. The response holds an access token and a refresh token.
      The application must replace the stored refresh token after each exchange. The lives of the
      tokens and how to end the sessions of a user are not checked.
-   - A custom domain for the sign-in pages is $99 a month. What it covers is not checked.
+   - A custom domain for the sign-in pages has a monthly price (vault note Shared Pool Hosting). What it covers is not checked.
 
 ## 4. The flow
 
@@ -640,12 +640,12 @@ Recommendation: **B**. R-128 is first-hand and in force. The professional view i
 
 | ID | Decision | Facts | Proposal |
 | --- | --- | --- | --- |
-| HM-D1 | How can each free hub cost less than the paid hubs earn? | Estimates: a paid Solo hub earns about $13 a month after its hardware and the payment fee. A free always-on slice costs about $2 to $3. At a conversion of 1% to 3%, one paid hub carries 33 to 99 free hubs, so a free hub must cost less than about $0.13 to $0.40 a month. | Decided: HM-R6. The free hub sleeps. |
+| HM-D1 | How can each free hub cost less than the paid hubs earn? | Estimates: a paid Solo hub earns a small amount each month after its hardware and the payment fee. A free always-on slice costs a part of that. At a low conversion, one paid hub carries many free hubs, so a free hub must cost very little each month. The figures are in the vault note Shared Pool Hosting. | Decided: HM-R6. The free hub sleeps. |
 | HM-D8 | What does a hub that sleeps cost, and how fast does it start? | The cost is the disk of the hub and its share of memory while it is on. One hub with no device, on the first pool host on 2026-11-17 (the private service's plan, T5): 308 MiB of memory and 56 MiB of disk in use, a sleep in 1.3 seconds, a wake in 0.2 seconds, and about 10 seconds from a make to a ready hub. Not measured: a hub with devices, and many hubs on one host. | Measure on one pool host in step 5. Change the 15 minutes of HMD-024 and the 30 seconds of HMD-026 from the result. |
 | HM-D2 | Where does the usage line sit? | Hub memory is not measured. | Set it after the load test of [shared-pool-hosting.md](shared-pool-hosting.md). |
 | HM-D3 | Which identity service does the site use? | The operator planned single sign-on on the Vercel site. | Decided: HM-R9, WorkOS AuthKit. |
 | HM-D9 | Which sign-in methods does AuthKit show? | AuthKit includes email and password, social sign-in, passkeys and magic auth (fact 7). The beachhead is agentic coders. The sign-in page of the site has three doors since 2026-11-17: GitHub, Google and email. The session that built the app reports that GitHub, Google and passkeys are not on in WorkOS Production. | GitHub, Google and email with a code; passkeys offered after the first sign-in. |
-| HM-D10 | Do the sign-in pages use a domain of Anima.ing, for example `auth.anima.ing`? | A custom domain is $99 a month (fact 7). Without it the browser shows a WorkOS address during sign-in. | Not at the launch. Add it when the cost is small against revenue. |
+| HM-D10 | Do the sign-in pages use a domain of Anima.ing, for example `auth.anima.ing`? | A custom domain has a monthly price (fact 7). Without it the browser shows a WorkOS address during sign-in. | Not at the launch. Add it when the cost is small against revenue. |
 | HM-D4 | Is the second factor (HMD-006) required for each account? | Without it, one stolen sign-on session opens each device of a hub. AuthKit includes multi-factor authentication at no extra price (fact 7). | Decided (R-159, operator, 2026-11-18: "C: required later"). The sign-in stays one step. A second factor is required before the first device with remote access is added, not for each account at the sign-in. The meaning of "remote access" is HM-D14. |
 | HM-D5 | In which region is the first pool host? | The priced hosts are in the EU. No US host is priced. For the build and the first tests the operator rented a cloud server in the US on 2026-11-17; the host for paying customers is not decided. | Price a US host before the launch. |
 | HM-D6 | Is the directory and billing code open source? | OR-5: not open source. The operator decided the same for the cloud on 2026-11-16 (fact 5). | Decided. No change. |

@@ -46,10 +46,10 @@ example Hetzner Cloud.
 Offer the add-on in two parts:
 
 1. **Monthly machines from Hetzner first.** Hetzner's terms already allow Anima.ing to let a
-   customer use a machine that it rents. A mid-size cloud computer at about $59 a month is
-   the first product.
+   customer use a machine that it rents. A mid-size cloud computer with a
+   monthly price is the first product.
 2. **GPUs by the hour later**, and only after a written reseller agreement. A full-time H100
-   costs a few thousand dollars a month if it stays on, so GPU add-ons must be billed by the
+   costs a large amount each month if it stays on, so GPU add-ons must be billed by the
    hour with automatic shutdown, never as a flat monthly fee.
 
 The rented computer installs the daemon on first boot, joins Headscale, and becomes an
@@ -58,38 +58,14 @@ attention" list or on the failed job. It names what is missing, suggests the ope
 machines first, and is limited to one offer a week for the same cause. It must never pitch
 more machines to a person who is already over the overload warning (AIS-017, withdrawn by R-196; see CVM-008).
 
-## Prices (checked 2026-11-16)
+## Prices
 
-Euro figures in this section use 1.1052 USD per EUR, the ECB reference rate of 13 November
-2026.
-
-### GPU rental, per GPU-hour
-
-RunPod's Secure Cloud (its reliable data centres) is the cheapest source that this draft
-uses for a resale comparison. Community Cloud is cheaper and less reliable; do not use it
-as the cost basis. The RunPod page was updated 12 November 2026:
-[runpod.io/pricing](https://www.runpod.io/pricing).
-
-| GPU | RunPod Secure Cloud | Community Cloud | AWS (about) | Azure / Google |
-| --- | --- | --- | --- | --- |
-| RTX 4090 | $0.89 | $0.34 | — | — |
-| L40S 48 GB | $1.09 | $0.79 | — | — |
-| H100 80 GB | $2.89 (PCIe Secure Cloud) | $1.99 | about $6.88 per GPU-hour | Only in 8-GPU machines, about $11 to $12 per GPU-hour |
-
-An H100 left on all month at $2.89 per hour is about $2,100 before Anima.ing's margin. That
-is why it must not be sold as a monthly plan.
-
-### Suggested Anima.ing prices, about cost plus 30%
-
-| Add-on | Suggested price | How it is shown |
-| --- | --- | --- |
-| RTX 4090 | about $1.15 per hour | Hourly |
-| L40S 48 GB | about $1.45 per hour | Hourly |
-| H100 80 GB | about $3.80 per hour | Hourly, and "about $91 a day if you leave it on". Never as a monthly plan. |
-| Hetzner cloud computer | about $59 a month | Monthly |
-| 10 TB of storage | about $35 a month | Monthly. A Hetzner Storage Box BX31 is €20.80 a month (net), from [hetzner.com/storage/storage-box](https://www.hetzner.com/storage/storage-box/). |
-
-These suggested prices are a starting point for a ruling. They are not published prices.
+The supplier prices, the suggested Anima.ing prices and the margins are in the business plan,
+outside this repository (R-434). The vault notes Cloud Machines Finance and Cloud Computer
+Pricing Model hold them. The suggested prices are a starting point for a ruling. They are not
+published prices. RunPod's Secure Cloud (its reliable data centres) is the cost basis for GPUs.
+Community Cloud is cheaper and less reliable; do not use it as the cost basis. AWS, Azure and
+Google Cloud prices are a comparison only.
 
 ## Providers and resale
 
@@ -127,17 +103,17 @@ Operator direction of the same day:
 
 | Product | Supplier | Resale | Cost to Anima.ing | State |
 | --- | --- | --- | --- | --- |
-| Linux, small and always on | Hetzner Cloud CPX22 (2 vCPU, 4 GB) | Allowed by the standard terms | €16.99 to €19.99 a month | Ready |
-| Linux, larger | Hetzner Cloud CCX33 (8 dedicated vCPU, 32 GB) | Allowed | €117.99 to €138.99 a month | Ready; stock not confirmed |
-| Linux, for minutes or hours | Hetzner Cloud, by the hour, one hour minimum | Allowed | About €0.027 an hour for CPX22 | Ready; a new account has a low machine limit |
-| Sandboxes | Hetzner dedicated servers, divided by the pool service | Allowed | From about €78.70 a month for a server | Our own work |
-| PostgreSQL | PostgreSQL with pgBackRest, and Patroni for a standby, on Hetzner | The licence allows a paid hosted service | About €18 to €21 a month, or €38 to €45 with a standby | Our own work |
+| Linux, small and always on | Hetzner Cloud CPX22 (2 vCPU, 4 GB) | Allowed by the standard terms | In the business plan | Ready |
+| Linux, larger | Hetzner Cloud CCX33 (8 dedicated vCPU, 32 GB) | Allowed | In the business plan | Ready; stock not confirmed |
+| Linux, for minutes or hours | Hetzner Cloud, by the hour, one hour minimum | Allowed | In the business plan | Ready; a new account has a low machine limit |
+| Sandboxes | Hetzner dedicated servers, divided by the pool service | Allowed | In the business plan | Our own work |
+| PostgreSQL | PostgreSQL with pgBackRest, and Patroni for a standby, on Hetzner | The licence allows a paid hosted service | In the business plan | Our own work |
 | Cache | Valkey on Hetzner | The licence (BSD-3) allows it | A part of a machine | Our own work |
-| Object storage | Hetzner Object Storage | Allowed | €6.49 a month with 1 TB | Ready; 100 buckets for each account |
-| More disk | Hetzner volumes | Allowed | About €0.057 a GB a month (not from Hetzner's own page) | Ready; Hetzner snapshots do not include volumes |
-| Windows Server | Vultr ($16 a vCPU a month for the licence) or OVHcloud | Needs written permission (Vultr) or the partner programme (OVHcloud) | Machine and licence | Agreement first |
-| GPU | RunPod or Hyperstack | Needs a signed reseller agreement | H100: $2.50 (Hyperstack) to $2.89 (RunPod) an hour | Agreement first |
-| Mac | Own Mac mini computers in a data centre | They are ours; Apple must be told first | $899 to $1,800 one time, about $60 a month each | Left out for now |
+| Object storage | Hetzner Object Storage | Allowed | In the business plan | Ready; 100 buckets for each account |
+| More disk | Hetzner volumes | Allowed | In the business plan | Ready; Hetzner snapshots do not include volumes |
+| Windows Server | Vultr (a licence fee for each vCPU) or OVHcloud | Needs written permission (Vultr) or the partner programme (OVHcloud) | Machine and licence | Agreement first |
+| GPU | RunPod or Hyperstack | Needs a signed reseller agreement | In the business plan | Agreement first |
+| Mac | Own Mac mini computers in a data centre | They are ours; Apple must be told first | In the business plan | Left out for now |
 
 ### Who allows resale
 
@@ -157,17 +133,16 @@ This cap is part of the one spending cap of the account (OD-OFR5 of [hosted-offe
 - **Hetzner is the only Linux supplier whose terms plainly allow resale.** Each "Ready" row of
   the map is on Hetzner. A second Linux supplier needs an agreement.
 - **Hetzner raised prices on 1 April and 15 June 2026**, and its cheapest plans (CX, CAX) show
-  as not available for new orders. The price of about $59 a month in "Prices" must be
+  as not available for new orders. The suggested monthly price of a cloud computer must be
   calculated again from today's figures before it is used.
 - **A new Hetzner account has a machine limit.** Hetzner raises it only after one month and a
   paid invoice. Ask early.
 - **Hetzner is not a supplier of GPUs by the hour**: a GPU server has a setup fee of about one
   month.
-- **The margin of plain GPU resale is thin**: an estimate of 20 to 40% before costs and 10 to
-  25% after card fees, idle minutes and fraud. This is an estimate of the research, not a
+- **The margin of plain GPU resale is thin**: the research estimate is in the business plan. It is lower
+  after card fees, idle minutes and fraud. It is not a
   figure from a supplier.
-- **A small PostgreSQL costs Anima.ing about one third of the market price** ($60 to $145 a
-  month elsewhere). The figure does not include our own engineering and on-call time.
+- **A small PostgreSQL costs Anima.ing much less than the market price**. This does not include our own engineering and on-call time.
 
 ### Software that must not be used for a hosted service
 
@@ -248,7 +223,7 @@ a reseller; get that in writing first.
 - **CVM-003.** GPU machines come later, billed by the hour, and only after a written reseller
   agreement with a provider that permits resale.
 - **CVM-004.** A GPU add-on must never be sold as a monthly plan. The client must show a
-  daily cost if the machine stays on, for example "about $91 a day" for an H100 at the
+  daily cost if the machine stays on, for example the cost of a day for an H100 at the
   suggested price.
 - **CVM-005.** When a job cannot run on the machines the customer already has, the "Needs
   attention" list or the failed job may offer a rented computer. The offer must name what is
@@ -311,7 +286,7 @@ The operator wants two options, like a model provider's flat plan next to its pa
   only if the customer has turned that on; otherwise they wait. A running computer is never
   stopped mid-task for passing a limit; the next start waits instead.
 - **CVM-022.** GPUs are never part of the flat subscription. They stay prepaid and hourly
-  (CVM-003, CVM-004, CVM-009), because one H100 left on costs about $2,100 a month.
+  (CVM-003, CVM-004, CVM-009), because one H100 that is left on costs a large amount each month.
 - **CVM-023.** The client must show the customer their use against the subscription's limits,
   in the same gauge style as hosted hubs ([shared-pool-hosting.md](shared-pool-hosting.md)), and
   suggest pay per use when they use little, or the subscription when pay per use would cost more.

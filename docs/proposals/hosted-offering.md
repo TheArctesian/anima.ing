@@ -378,7 +378,7 @@ The tasks of the private repositories are in their own plans (Section 10). No ta
 | OF11 | The relay counts relayed bytes for each hub (with HM-T43 to HM-T54) | OFR-015 | HM-T43 | Not started |
 | OF12 | The text of the Terms, Privacy, Acceptable use, Refunds and DMCA pages, for counsel | OFR-067 to OFR-069, OFR-077, OFR-078 | Counsel | Not started |
 | OF13 | The questions to DeepInfra: a service order, the current subprocessors, the SOC 2 report, where the GPUs run | OFR-076, OD-OFR4 | The operator sends them | Not started |
-| OF14 | Remove the price and cost figures from shared-pool-hosting.md, hosted-mode.md and cloud-machines.md (R-434) | None | Nothing: the operator agreed (R-NEW-offering, 2026-12-03) | Not started |
+| OF14 | Remove the price and cost figures from shared-pool-hosting.md, hosted-mode.md and cloud-machines.md (R-434) | None | Nothing: the operator agreed (R-NEW-offering, 2026-12-03) | Done (R-NEW-offering): the figures are in the business plan |
 | OF15 | A status page for the pool, the relay, the gateway and the site | OFR-081 | A ruling | Not started |
 | OF16 | The support address and the response target in the documentation | OFR-080 | The operator sets the target | Not started |
 
