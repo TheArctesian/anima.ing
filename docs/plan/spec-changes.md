@@ -18,7 +18,7 @@ Each row gives the state of one change. A row that says "Not made" needs the app
 | --- | --- |
 | Design specification 1.1 | Add the purpose line and the three resource types of Section 1. [SPEC](../work-items/extensions/SPEC.md) and [SPEC-C](../work-items/compute/SPEC-C.md) already change this section. |
 | Design specification 4.2 and OD-9 | Call the Hostinger VPS the reference setup (ETH-002). |
-| Design specification 9 | Add a pointer to the priority order of this plan. |
+| Design specification 9 | PLAN-RETIRE-PHASES replaces the delivery phases with the priority order and domain owners. |
 | Extensions plan 4.2 and 9 | Add Cloudflare after verification ([new-sources.md](../proposals/new-sources.md)). |
 | Extensions plan 4 and 9 | Add Spotify and Screen Time after verification ([new-sources.md](../proposals/new-sources.md)). |
 | Extensions plan PRJ-010 and Section 4.4 | Permit an action on a rented service through its CLI tool with `anima run` (OD-W1). |

@@ -5048,3 +5048,15 @@ distro.watch carry no licence, so the marks come from the sources of UI-014; iPa
 system in the contract and is not in this change. Asked whether to download the colour logo of Bazzite (Apache-2.0)
 from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
 to `design/brand/upstream/` and drawn as `upstream:bazzite`.
+
+
+## R-NEW-retirephases — Plan by domain and compare the quality baseline with dev
+
+Operator, first-hand, 2026-12-03: "okay lets remove them and the phases from the plan".
+This accepts the preceding recommendation to retire the Phase 2 gate dependency, keep its historical checkpoint as a tag,
+and compare baseline changes with the target dev revision. Task PLAN-RETIRE-PHASES serves priority row 4.1.
+The work plan's priority order and each domain's tasks replace the numbered delivery phases in the active delivery map.
+Requirements, acceptance checks, historical evidence paths and internal stages of domain plans remain in force.
+The audit checkpoints of CQ-050 and Section 5.8 of the specification now use the owning plan's acceptance checkpoints, not phase completion.
+CQ-011 compares with the target dev revision, pinned in CI; a push to dev compares with its previous tip.
+An explicit baseline ref remains available. No baseline allowance increases, and no task becomes accepted by this cleanup.

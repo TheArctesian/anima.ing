@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Work plan: the entry point to all planning documents |
-| Version | 3.3 |
-| Date | 2026-11-17 |
+| Version | 3.4 |
+| Date | 2026-12-03 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | Approved. The operator approved the principles and the priority order on 2026-11-13. Version 1.1 added the plan register and the rules for plans (operator, 2026-11-15). Version 1.2 recorded OD-W13 to OD-W21 (operator, 2026-11-16). Version 1.3 corrected the states in Sections 4 and 9 to agree with the commits on `main`, moved each GitHub issue into the planning documents and added PLN-012 to PLN-017 (operator, 2026-11-16, R-119). Version 2.0 gives each section its own document in [plan/](plan/), with no change to the text (operator, 2026-11-16). Version 2.1 corrected the state of row 4.17, put the rows of tier 1 in order, added the column "Waits for" to Section 4 and added the one-click plan to Section 9 (audit that the operator asked for, 2026-11-17). It also took in the two proposals of the branch `claude/watchdog-autoupdate-proposals`: the watchdog (row 4.19, OD-W22, open) and the update of the daemon and the hub (row 4.18, OD-W23). Version 2.2 adds PLN-018 (the path of an idea) and PLN-019 (mockups), the folder `ideas/`, the index of the mockups, and moves the approved builds proposal to [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) (operator, 2026-11-17). Version 3.0 puts each document in the folder of its stage, archives the finished phases, and generates Section 9 from the header of each plan (PLN-020, operator, 2026-11-17: "lets do all five in that order"). Version 3.1 adds the start of a session and the claims (PLN-022), the mockup check, the idea intake, and version 0.2 of the extensions plan with the Bots proposal in its own document (operator, 2026-11-17). Version 3.2 corrects what a council of four reviewers found: the release record is the one place for the state of a release, the column "Waits for" names exact tasks, PLN-007 says what each state permits, and the operator queue is generated (PLN-023, R-123). Version 3.3 has the program under its new name `anima-daemon` (R-126) and the corrections of the second review: the queue lists each open decision with its recommendation and each open check, and each task for an agent is a real task row. |
 | Related | [design-spec.md](spec/design-spec.md), [extensions-plan.md](plans/extensions-plan.md), [compute-plan.md](plans/compute-plan.md), [vpn-plan.md](plans/vpn-plan.md), [handoff.md](plans/phase-3/handoff.md), [programme/proposals/](proposals/) |
@@ -16,6 +16,9 @@ This document is the entry point. Start here. Each section below is one document
 The work plan contains no build requirements. Each requirement is in the plan or the proposal that owns it (Section 5). GitHub issues are not a store (R-119, PLN-012). The planning documents in this repository are the one source of truth.
 
 ## 0. Start here
+
+Plan work by the priorities in Section 4 and the owning task tables in Section 9.
+The numbered delivery phases are retired (R-NEW-retirephases); historical records remain evidence, not a second delivery order.
 
 | You want to | Read |
 | --- | --- |
