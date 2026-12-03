@@ -5236,3 +5236,8 @@ decided.
 OD-STO5 (3:14 PM PT): asked how big one piece of a file is, with (A) 4 MiB, (B) 16 MiB, recommended, (C) 64 MiB and
 (D) a size scaled by the size of the file, the operator answered "B: 16 MiB". Thus the hub cuts a file into pieces of
 16 MiB, and a smaller file or the last part of a file makes a smaller piece (STO-001). The size is not measured yet.
+OD-STO6 (3:15 PM PT): asked how long a store machine can have no contact before the policy makes new copies, with
+(A) 24 hours since the last contact, recommended, (B) 1 hour, (C) 7 days and (D) a time for each kind of machine, the
+operator answered "A: 24 hours". Thus the policy makes the missing copies when a store machine has had no contact with
+the hub for 24 hours (STO-006). Own machines need a paid plan (OD-STO4), so the hub is always on and counts the time.
+The value is not measured.
