@@ -4370,3 +4370,28 @@ to a recorded intent with `up --no-start`; skip as HOST-056 and notes from the r
 the recommendation of the session). His answer: "D". This decides OD-HOST-65. HOST-054 and HOST-055 are approved as
 changed, HOST-056 and HOST-057 are approved, and task H60 is named. No contract text changes with this ruling: the K10
 text of HOST-054 and HOST-055 and the K1 and K2 text of HOST-056 each need their own ruling of CON-001.
+
+## R-NEW-jobrules — Seven rules of each job type, as changed; two of them conditions on functions that are not approved
+
+Operator, 2026-12-02, 21:10 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 4). He was asked OD-JOB1 of [jobs.md](proposals/jobs.md): does he approve JOB-028 to JOB-034 as rules of the
+first job types? The session found that R-440 approves only ROU-001 to ROU-016, and that USE-001 to USE-009 and
+JOB-001 to JOB-027 are not approved, while the first work types are built; that JOB-028, JOB-032 and JOB-033 already
+hold (the outcome `idle` of K10, the journal of the daemon at `crates/daemon/src/source_work/journal.rs:130-144`, and
+the rule that an `Item` never holds a command, an argument, a path, an address, an image name or an environment
+variable); that the Semaphore source of JOB-028 is a temporary file for each run, that the `agent/` of everwas is
+Apache-2.0 and not AGPL, and that the everwas source of JOB-030 is a publisher that retries; that the inputs of
+Semaphore reach the job as arguments and environment variables; that JOB-030 changed ROU-007 and OD-ROU8 of R-440
+without saying so, with no limit on the due time and with a scope that reached container items; that JOB-031 brought
+in schedules on the clock of the device, against the claim and the lease of K10 and USE-003; that JOB-029 is a rule
+for a function that does not exist; that JOB-034 is built on AnimaOS and not stated for a Linux desktop or a Mac; and
+that "each is small" is wrong for JOB-029 and JOB-031. The options were A (as written; the recommendation of the row),
+B (JOB-028, JOB-032 and JOB-033 only, the others parked), C (no) and D (as changed: "Did nothing" for `idle`; JOB-029
+and JOB-031 as conditions on functions that are not approved; JOB-030 as an amendment of ROU-007 and OD-ROU8 for jobs,
+with a due time of at most 24 hours, the end "Expired" and Cancel on the page of the machine; JOB-032 and JOB-033 as
+rules of each job type, with a closed schema and no input that the operator defines; JOB-034 with the slice of
+AnimaOS, a top-level slice on a Linux desktop and the background policy of macOS; one ruling of CON-001 for K1 and K2;
+the citations corrected; the recommendation of the session). His answer: "D". This decides OD-JOB1. JOB-028, JOB-030,
+JOB-032, JOB-033 and JOB-034 are approved as changed; JOB-029 and JOB-031 are approved only as conditions, and approve
+no function; ROU-007 is amended for jobs. JOB-001 to JOB-027 and USE-001 to USE-009 stay not approved. The parts of K1
+and K2 (the due time, "Expired", "Did nothing") need one ruling of CON-001.
