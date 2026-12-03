@@ -3429,3 +3429,31 @@ named; the recommendation of the session). His answer: "d". This decides OD-M36:
 MOB-109, split from it, is approved. A composed word typed on a phone reaches a remote desktop once, whatever order the
 browser sends its events in, and a person checks the input of WebKit when a new major release of iOS ships. The code
 of QuickDesk and the test cases of neko are ported with their notices.
+
+## R-NEW-applock — An optional lock of the phone application, with the hub token bound to the person, as changed
+
+Operator, 2026-12-02, 17:32 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 1). He was asked OD-M15 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-053 (a lock of the
+application with Face ID or a fingerprint)? The session found that there is no lock, no biometric code and no cover in
+the app switcher today; that the "Today" of MOB-053 left out the plugins `runner` and `workspace-preview` of the shell;
+that what the phone holds is the sign-in token of the hub, a Keychain item readable whenever the phone is unlocked on
+iOS and a file sealed by a key of the Android Keystore on Android, neither bound to the person, and that the token
+opens a session to each device through the hub, while the phone holds no SSH password or key (SEC-005); that the
+device key of the link must stay readable while the phone is locked (MOB-059), so sealing "the local store" would stop
+the link, and only the hub token can be bound to the person; that a PIN of the application would be a new secret to
+store and to guard against guessing, while iOS and Android fall back to the passcode of the phone (not checked in
+code); that the text did not make the lock optional, while Termix Mobile (Apache-2.0, React Native, so the idea only)
+makes it an option with a delay and a separate cover in the switcher, and seals its database because it holds SSH
+credentials; that on Android `FLAG_SECURE` also blocks screenshots; that a key bound to biometrics can become invalid
+when a face or a fingerprint is added; and that the biometric plugin that Tauri publishes was not checked. The options
+were A (as written; the recommendation of the row), B (an optional lock screen with biometrics, the passcode as
+fallback, a delay and a cover, the token not bound to the person), C (not approved) and D (approved as changed: an
+option, off by default, on the phone and the iPad; Face ID or a fingerprint with the passcode of the phone as fallback
+and no PIN of the application; a delay from at once to 15 minutes; the unlock asked on an open from a notice and on the
+approval screen of MOB-061; a cover in the switcher as a switch of its own, with `FLAG_SECURE` on Android only where
+the system offers nothing else; the hub token bound to the person while the lock is on, the keys of the link and of
+the pushes left readable; a new sign-in after a change of the biometrics, said in the setting; the "Today" and the
+sources corrected; the recommendation of the session). His answer: "D". This decides OD-M15 and approves MOB-053 as
+changed. With the lock on, a person holding an unlocked phone cannot open sessions to the devices without the owner's
+face, fingerprint or passcode, and the link and the pushes keep working while the phone is locked. No contract
+changes.
