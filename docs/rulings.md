@@ -3517,3 +3517,33 @@ session). His answer: "D". This decides OD-M23 and approves MOB-073 to MOB-075 a
 sits where the thumb is, a short request can be answered from the inbox, and a destructive request always shows in
 full and needs a press. The mark of a destructive request changes K10 and K1, and that change needs its own ruling
 (CON-001).
+
+## R-NEW-inboxrow — The question, the branch and the line counts on the phone inbox row, and a swipe that only shows, as changed
+
+Operator, 2026-12-02, 17:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 4). He was asked OD-M24 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-076 (the question, the
+branch and the line counts on the phone inbox row) and MOB-078 (a swipe that only shows actions)? The session found
+that the "Today" text holds but its citation of `AgentThreadSummary` had moved to `schema.graphql:4329-4338`; that for a
+thread launched through the hub the text of the request already reaches the phone through `agentThreadControl`, which
+MOB-074 reads for each waiting row, while other threads need a field of the summary of the hub from a device whose
+switch of OD-THR19 is on; that the branch on the desktop comes from the runner on the computer, and a branch field of
+the hub needs CON-001 and CMD-030, because THR-018 keeps the branch out of the MCP tool; that nothing counts the lines
+of a thread, so the counts need work in the runner; that Agent Manager (Apache-2.0) shows the launch prompt or the last
+line of the pane, not the question, and Claude Squad (AGPL-3.0, idea only) shows a branch and counts; that the hub
+offers only prompt, answer and stop, for threads launched through it, while settle, snooze, rename and archive work
+only on the computer, and the end of a session needs a step to confirm; that the answers on a swipe must follow
+R-NEW-approvalbar; that T3 Code (MIT), the product that Code copies, does an action on a full swipe, while Multica dropped
+its full swipe after archives set off by a scroll and Happy (MIT) only shows an action; and that, with MOB-074 needing no
+change of the contract, MOB-078 is work of the client. The options were A (both as written; the recommendation of the
+row), B (MOB-078 approved as changed and MOB-076 for the question line only, from the read of MOB-074; the branch and the
+counts not approved), C (not approved) and D (both approved as changed: the question of a thread launched through the
+hub from the read of MOB-074, the request of MOB-074 taking the place of the line; the other question, the branch and
+the counts as fields of the summary of the hub under TH21, THR-012 and CON-001, the counts from new work in the runner;
+the command line showing the fields and the MCP tool giving no branch, with the reason in Section 7 of the command line
+plan; a missing field not shown; the citations corrected; the swipe showing the answers of MOB-074 with its rules, Stop
+and End session with its confirm, and no actions of the runner on the computer and none for a thread not launched
+through the hub; no action on a long swipe, no open on a vertical scroll, each action also in a menu; the difference
+from T3 Code stated; the recommendation of the session). His answer: "D". This decides OD-M24 and approves MOB-076 and
+MOB-078 as changed. A phone inbox row shows what the agent waits on, and, once the hub carries them, its branch and its
+line counts; a swipe shows the actions and never does one by itself. The fields of the summary change K1 and need
+their own ruling (CON-001).
