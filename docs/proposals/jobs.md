@@ -318,7 +318,7 @@ A job builds a commit. The working tree of the operator has changes that are not
 - **JOB-022.** The hub must record each artifact with its job, its project, its commit, its
   build target, its size and its SHA-256.
 - **JOB-023.** Artifacts are bulk data. They must use the store of
-  [bulk-data-placement.md](bulk-data-placement.md). The hub must not keep them on its own disk.
+  [bulk-data-placement.md](../plans/bulk-data-placement-plan.md). The hub must not keep them on its own disk.
 - **JOB-024.** Until that store exists, the machine that made an artifact keeps it. When a
   request for it comes, the machine uploads the file through the hub. The daemon must not listen
   on a port for this (MET-020).
@@ -343,7 +343,7 @@ R-115 (operator, 2026-11-12) listed as **not taken**: "a command channel from th
 hub, because it would make the daemon a remote-execution endpoint (MET-013, MET-020); anything
 that changes a device". K8 says that the daemon makes no request other than enrol, push and renew.
 A job is remote execution. So are CAG-003 of the compute plan (install a runtime, start a
-server), HOST-002 and the store machines of [bulk-data-placement.md](bulk-data-placement.md).
+server), HOST-002 and the store machines of [bulk-data-placement.md](../plans/bulk-data-placement-plan.md).
 
 The options were: one daemon with work off by default (the recommendation), a second program
 for compute machines, or R-115 kept as it is. The operator selected one daemon and changed the

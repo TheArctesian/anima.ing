@@ -220,7 +220,7 @@ The hub runs on the Hostinger VPS (OD-9). A VPS breach must not expose the most 
 
 Photos, PDFs and export archives use one file store.
 
-- **FIL-001.** The hub must store files by content hash, as sealed pieces in a folder of the hub (a named Docker volume on a server), behind one store interface. The database keeps the metadata. (R-145; [bulk-data-placement.md](../proposals/bulk-data-placement.md) can change the place of the pieces later.)
+- **FIL-001.** The hub must store files by content hash, as sealed pieces in a folder of the hub (a named Docker volume on a server), behind one store interface. The database keeps the metadata. (R-145; [bulk-data-placement.md](bulk-data-placement-plan.md) can change the place of the pieces later.)
 - **FIL-002.** The hub must seal each file with the data key of its class.
 - **FIL-003.** The hub must remove the location metadata (EXIF GPS) from a photo copy that it shows. It can keep the location as a field of the record, if the operator permits it.
 - **FIL-004.** An export archive is the unit of deletion. If the operator deletes an archive, the hub must delete all records that came from it.
