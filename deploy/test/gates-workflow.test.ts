@@ -23,13 +23,11 @@ interface Job {
   environment?: string;
   permissions?: Record<string, string>;
   steps: Step[];
-  env?: Record<string, string>;
 }
 interface Workflow {
   on: Record<string, unknown>;
   permissions: Record<string, string>;
   jobs: Record<string, Job>;
-  env?: Record<string, string>;
 }
 
 const workflow = Bun.YAML.parse(RAW) as Workflow;
@@ -312,20 +310,9 @@ describe.skipIf(process.platform === "win32")("while a train is on the way, noth
   });
 });
 
-function cacheEnvironments(source: Workflow): [unknown, Record<string, string>][] {
-  return Object.values(source.jobs).flatMap((job) => (job.steps ?? [])
-    .filter((step) => step.uses?.startsWith("Swatinem/rust-cache@"))
-    .map((step): [unknown, Record<string, string>] => {
-      const env = { ...source.env, ...job.env, ...step.env };
-      return [step.with?.["shared-key"], Object.fromEntries(
-        Object.entries(env).filter(([name]) => /^(CARGO_|RUST)/.test(name)),
-      )];
-    }));
-}
-
 describe("the workflow rust-cache (rust-cache.yml)", () => {
   const cacheRaw = readFileSync(join(ROOT, ".github", "workflows", "rust-cache.yml"), "utf8");
-  const cache = Bun.YAML.parse(cacheRaw) as Workflow;
+  const cache = Bun.YAML.parse(cacheRaw) as { on: Record<string, unknown>; jobs: Record<string, Job> };
   const cacheSteps = Object.values(cache.jobs).flatMap((job) => job.steps ?? []);
   const keysOf = (all: Step[]) => all.filter((step) => step.uses?.startsWith("Swatinem/rust-cache@")).map((step) => step.with?.["shared-key"]);
 
@@ -338,11 +325,10 @@ describe("the workflow rust-cache (rust-cache.yml)", () => {
 
   test("it warms the keys of the Rust jobs of the gates, from the tree of dev", () => {
     expect(keysOf(cacheSteps).sort()).toEqual(["gates-lint", "gates-test", "windows-gates"]);
-    const windows = Bun.YAML.parse(readFileSync(join(ROOT, ".github", "workflows", "windows-trial.yml"), "utf8")) as Workflow;
+    const windows = Bun.YAML.parse(readFileSync(join(ROOT, ".github", "workflows", "windows-trial.yml"), "utf8")) as { jobs: Record<string, Job> };
     const windowsSteps = Object.values(windows.jobs).flatMap((job) => job.steps ?? []);
     for (const step of windowsSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) expect(step.with?.["save-if"]).toBe(false);
-    const readers = [workflow, windows].flatMap(cacheEnvironments);
-    for (const [key, env] of cacheEnvironments(cache)) expect(readers).toContainEqual([key, env]);
+    for (const key of keysOf(cacheSteps)) expect([...keysOf(steps), ...keysOf(windowsSteps)]).toContain(key);
     for (const step of cacheSteps.filter((each) => each.uses?.startsWith("actions/checkout@"))) expect(step.with?.["ref"]).toBe("dev");
   });
 

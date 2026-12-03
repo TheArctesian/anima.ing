@@ -70,7 +70,7 @@ function jobsAfterPush(root: string, before: string, tested: string): unknown {
   const bin = join(root, ".git", "test-bin");
   mkdirSync(bin, { recursive: true });
   writeFileSync(join(bin, "gh"), '#!/bin/sh\nprintf "%s\\n" "$TEST_GATE_RUNS"\n', { mode: 0o755 });
-  const modulePath = join(import.meta.dir, "../../src/gates/dev-proof.ts");
+  const modulePath = join(import.meta.dir, "../../src/gates/jobs.ts");
   const program = `import { devJobs } from ${JSON.stringify(modulePath)};
     console.log(JSON.stringify(devJobs(process.cwd(), process.argv[1])));`;
   const result = Bun.spawnSync([process.execPath, "-e", program, before], {
