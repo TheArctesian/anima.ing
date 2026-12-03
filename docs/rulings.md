@@ -2949,3 +2949,33 @@ Anima's own design with a named checker, and asked again when RA-038 is built; t
 answer: "d". This decides OD-52, approves RA-054 as changed and does not approve RA-055. A session that drops for a
 reason that can be retried comes back by itself, at most 10 times, and on a phone only when the link is Up. Resumable
 transfers come back to the operator when the safe upload of RA-038 is built.
+
+## R-NEW-troubleshooter — The client gets a connection troubleshooter, as changed
+
+Operator, 2026-12-02, 16:11 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 3). He was asked OD-66 of the [design specification](spec/design-spec.md): does the client get a connection
+troubleshooter (RA-056 to RA-059)? The session found that nothing of it is built; that the data of hops 2 and 3 is in K1
+today (the VPN picture and the path and the relay of a link device), and that only the hub can test hops 2 to 4; that
+CMD-039 (R-NEW-linkwhy) and LNK-018 and LNK-019 (R-NEW-linkdiagnostics), all approved, already give the reasons why a
+device cannot be reached, so the list of RA-057 would be a second list; that hop 1 named only the relay of the hub
+(HMD-083), which is not built, and not the states of the link of MOB-058 and LNK-028; that a live hop 4 is
+`testConnection`, a mutation that signs in with the stored credential and is open to an API key
+(`crates/hub/src/fleet/access/tests/key_roots.rs:56`), while RA-059 limited only the MCP tool; that a sign-in leaves a
+line in the log of the device, so "the tests change nothing on the device" was not exact; that K1 has the version of
+the daemon (`Device.daemonVersion`) but no field for the version of the hub, and that RA-058 left out the version of
+`anima-link`; that the redaction function of VS Code (MIT, `connectionDiagnostics.ts@5b559f5:76-88`) does not remove
+user names in general, SSH keys or IP addresses, which RA-058 requires; that the connection test shows the hub's
+`message` text today (`connection-test.ts:42-48`); and that two citations were out of date. The options were A (yes as
+written; the recommendation of the row), B (only hop 1, tested in the client, with no change of the hub), C (no) and D
+(yes, with fixes: the next steps reuse the codes of CMD-039 and the reasons of LNK-018 and LNK-019, and a row never shows
+text that the hub or the device sent; hop 1 from MOB-058 on a phone and from LNK-028 on a desktop with the link, with
+the relay of HMD-083 Unknown until it is built; a live hop 4 is a mutation refused to an API key, run by the client with
+a login or a browser token and by the command only with a login token, and the MCP tool reads hop 4 from the last check
+or session; the sign-in that a live hop 4 leaves in the log of the device stated and accepted; the report with the
+versions of the client, the hub, the daemon and `anima-link`, made only from fixed values, and its redaction a copy of VS
+Code's function with its MIT notice and Anima's own patterns for user names, keys and addresses, with tests; the
+citations corrected; one ruling on K1 under CON-001 for the result, the call of hop 4 and the version of the hub; the
+recommendation of the session). His answer: "d". This decides OD-66 and approves RA-056 to RA-059 as changed. The
+client, `anima device troubleshoot` and the MCP read tool `anima_device_troubleshoot` show which of four hops failed and
+one fixed next step; an API key cannot run a live test of the service. The build waits for the ruling on K1. The
+redaction function of VS Code is copied with its notice; the rest of VS Code's page is an idea.

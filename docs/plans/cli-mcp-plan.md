@@ -1497,10 +1497,12 @@ rights reserved"). This is an idea only: no code and no form is copied from it.
 
 ### 15.2 Reserved names (proposed, not built)
 
-- `anima device troubleshoot <device>` and the read tool `anima_device_troubleshoot`: the
-  connection troubleshooter, RA-056 to RA-059 of the design specification (OD-66). The tool gives
-  hop 4 only from the last check or session of the device: it opens no connection to the service
-  (MCP-006) and accepts no host key (MCP-005).
+- `anima device troubleshoot <device>` and the read tool `anima_device_troubleshoot`: the connection
+  troubleshooter, RA-056 to RA-059 of the design specification (approved as changed,
+  R-NEW-troubleshooter, OD-66; not built). The tool gives hop 4 only from the last check or session
+  of the device: it opens no connection to the service (MCP-006) and accepts no host key (MCP-005).
+  The command runs a live hop 4 only with a login token, and the hub refuses a live hop 4 to an API
+  key (RA-059).
 - `anima device stay-awake <device> [never|mains|always]` and the change tool
   `anima_stay_awake_set`: the setting of AWK-010 of the design specification (R-NEW-agentawake, OD-61). The state of
   the hold is in `anima device get` and in `anima_device_get` (AWK-013).
