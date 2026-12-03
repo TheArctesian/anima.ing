@@ -73,13 +73,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential curl file pkg-config patchelf bison flex zlib1g-dev libssl-dev libxdo-dev \
-            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev
+            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev \
+            meson ninja-build python3 dpkg-dev libdrm-dev libxkbcommon-dev libwayland-dev \
+            libjansson-dev libpixman-1-dev libgnutls28-dev nettle-dev libgmp-dev libturbojpeg0-dev xkb-data
+          # Corresponding source archives accompany the bundled LGPL dependencies (LVS-018).
+          sudo sed -n 's/^deb /deb-src /p' /etc/apt/sources.list | sudo tee /etc/apt/sources.list.d/anima-sources.list >/dev/null
+          sudo apt-get update
           ANIMA_RELEASE_BUILD=1 sh apps/desktop/src-tauri/trial-bundle.sh "$VERSION"
           mkdir out tool
           name="Anima_${VERSION}_amd64.AppImage"
           set -- target/release/bundle/appimage/*"_${VERSION}_amd64.AppImage"
           [ "$#" -eq 1 ] && [ -f "$1" ] || exit 1
-          mv "$1" "out/$name"
+          appimage=$1
+          (mkdir wayvnc-check && cd wayvnc-check && "../$appimage" --appimage-extract > /dev/null)
+          runtime=$(find wayvnc-check/squashfs-root -type f -path '*/wayvnc/MANIFEST.json' -print -quit)
+          test -n "$runtime"
+          env -u LD_LIBRARY_PATH python3 apps/desktop/src-tauri/wayvnc-tree/verify.py "$(dirname "$runtime")"
+          rm -rf wayvnc-check
+          mv "$appimage" "out/$name"
           (cd out && sha256sum "$name" > SHA256SUMS)
           cp target/release/anima-hub tool/anima-hub
           (cd tool && sha256sum anima-hub > SHA256SUMS)

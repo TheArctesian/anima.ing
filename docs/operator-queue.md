@@ -440,10 +440,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/user-documentation.md](proposals/user-documentation.md) | Proposal, with a task table | Direction decided |
 | [proposals/watchdog.md](proposals/watchdog.md) | Proposal, with a task table | Direction decided |
 
-## 4. Checks that only the operator can do (133)
+## 4. Checks that only the operator can do (135)
 
 | Check | What |
 | --- | --- |
+| HT-228 | Settings navigation and editable file |
+| HT-229 | Bundled WayVNC in an existing Hyprland session |
 | HT-181 | the runner relay with real agent programs (TH118) |
 | HT-186 | one VNC monitor at a time on iPad |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |

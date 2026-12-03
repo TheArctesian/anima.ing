@@ -39,6 +39,9 @@
 
   $effect(() => {
     void load();
+    const refresh = () => { void load(); };
+    window.addEventListener('anima-hub-settings-applied', refresh);
+    return () => window.removeEventListener('anima-hub-settings-applied', refresh);
   });
 
   /** Shows the period the hub returns (HUB-005). */

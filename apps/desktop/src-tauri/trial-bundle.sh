@@ -88,6 +88,8 @@ Darwin)
     echo "trial-bundle: $TARGET_FOLDER/universal-apple-darwin/release/bundle/macos and .../dmg"
     ;;
 Linux)
+    /bin/sh "$HERE/wayvnc-tree/build.sh" "$TARGET_FOLDER/wayvnc-tree" "$HERE/wayvnc"
+    CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\",\"wayvnc\":\"wayvnc\"}"
     triple=$(rustc -vV | sed -n 's/^host: //p')
     case "$triple" in x86_64-*) go_arch=amd64 ;; aarch64-*) go_arch=arm64 ;; *) echo "trial-bundle: no build for $triple" >&2; exit 1 ;; esac
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"
