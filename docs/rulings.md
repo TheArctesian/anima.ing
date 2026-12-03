@@ -4663,3 +4663,25 @@ and AOS-034 after a ruling that extends VUL-030, as later work; Decisions 15 and
 the session). His answer: "D". This decides OD-AOS9. AOS-026 to AOS-029 and AOS-031 to AOS-033 are approved as
 changed; AOS-030 and AOS-034 are approved as later work, and each needs its ruling under CON-001 before its task.
 AOS-015 to AOS-017 stay proposed. No task is authorized (PLN-007).
+
+## R-NEW-installstart — Install and first start, as changed: a mark for copies, a boot-disk rule, the boot entry, a preflight, and the ISO in Add device
+
+Operator, 2026-12-02, 23:25 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 14). He was asked OD-AOS10 of [spare-computer-os.md](proposals/spare-computer-os.md): do you approve AOS-035
+to AOS-039 (install and first start: a new identity for each copy, mounts by UUID, the UEFI boot entry, the installer
+preflight, the install path in Add device with progress to the hub)? The session found that AOS-003 and AOS-004 are
+proposed; that Decision 26 selects pairing in the live installer while the build installs offline and enrols on the
+installed console, which is option C; that each installation already makes a new GPT and filesystems and systemd makes
+the machine ID, so a reset at the first start does not reach a copy of an installed disk, which MET-049 already covers
+with a mark whose raw value never leaves the machine; that one signed system serves each device, so it cannot mount by
+a device's UUID, while a disk with the label `ANIMA_OS` attached at a start can be mounted as `/` and `/persist`; that
+no UEFI boot entry is written today; that the ISO likely starts in BIOS mode, where the installer refuses with an
+unclear message, and the disk inventory reads no filesystem type; and that AOS-039 copied a USB-or-ISO text from
+IncusOS, that the ISO manifest is not signed, and that progress to the hub needs the pairing that is not built. The
+options were A (all five as written; the recommendation of the row), B (only AOS-037 and the image check of AOS-035),
+C (no) and D (all five as changed: the release check and the mark of MET-049; a rule of the boot disk in the initrd;
+the boot entry with its test; the preflight with BIOS mode, other systems and reasons; the ISO offer with a signed
+checksum and CMD-030 parity, its progress as later work; a new open decision OD-AOS13 on the mismatch with Decision
+26; the recommendation of the session). His answer: "D". This decides OD-AOS10. AOS-035 to AOS-039 are approved as
+changed, and the progress part of AOS-039 is later work that waits for OD-AOS13 and a ruling of CON-001. MET-049 now
+names the mark that Anima OS declares. AOS-003 and AOS-004 stay proposed. No task is authorized (PLN-007).
