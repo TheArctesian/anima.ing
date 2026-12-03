@@ -32,6 +32,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
+| HT-230 | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
@@ -398,6 +399,41 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - On a physical iPhone, scroll Devices and focus and dismiss Search. Check that the background continues behind the status bar and the navigation surface reaches the bottom. The tab icons must clear the home indicator.
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
+
+### HT-230: Manage applications on and off on Linux (H32)
+
+- State: Open.
+- Built: on the branch `hosted/h32-applications-install`, `anima-daemon applications on` copies `anima-applications`
+  and `anima-hosting-settings` from beside the daemon program to `/usr/local/libexec/anima/`, makes
+  `/var/lib/anima-applications`, writes an empty Docker client configuration and the system unit
+  `anima-applications.service`, records the settings for the system Docker engine with the user of the daemon as
+  the accepted user, and starts the unit. `off` stops the unit and removes it, the two programs, the settings and
+  the record of the pair of a hub. The tests check the commands as text and the refusals; no test ran `sudo`,
+  systemd or Docker.
+- Not covered: an engine of a user (a rootless Docker), a Mac, and the screen of the desktop application.
+- The person must not be in the group `docker`: the applications program refuses a daemon that has the Docker right
+  (R-226). After step 3, `docker` commands of that person need `sudo`.
+
+1. Build the branch: `cargo build --release -p anima-daemon -p anima-applications`. Make sure that the daemon of
+   this person runs (`systemctl --user status anima-daemon`) and is enrolled at the test hub.
+2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
+   says that this user can use Docker directly, with no `sudo` question.
+3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
+4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+   "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
+   "Manage applications is on."
+5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
+   active, and `control.sock` is there.
+6. Run `systemctl --user restart anima-daemon`. In the desktop application, open Hosting, choose this machine and
+   install an entry of the catalogue that the hub can install (H60), or start and stop a container that Anima
+   installed. Expected: the work completes, and `sudo docker ps` shows the containers of the application.
+7. Run `target/release/anima-daemon applications on` again. Expected: "Manage applications is already on.", with no
+   question.
+8. Run `target/release/anima-daemon applications off`, answer `y`. Expected: "Manage applications is off. The
+   applications that Anima installed keep running." `systemctl status anima-applications.service` finds no unit,
+   and `sudo docker ps` still shows the containers of step 6.
+9. Run `on` again as in step 4. Expected: it succeeds, and the hub can queue work again (the pair was removed at
+   `off`).
 
 ### What a check on the hosted hub needs
 

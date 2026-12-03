@@ -231,3 +231,22 @@ fn use_004_work_takes_on_or_off() {
         assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
     }
 }
+
+#[test]
+fn h32_applications_takes_on_or_off() {
+    assert!(matches!(
+        parse(args("applications on")),
+        Ok(Command::Applications { on: true })
+    ));
+    assert!(matches!(
+        parse(args("applications off")),
+        Ok(Command::Applications { on: false })
+    ));
+    for line in [
+        "applications",
+        "applications yes",
+        "applications on --user 1",
+    ] {
+        assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
+    }
+}
