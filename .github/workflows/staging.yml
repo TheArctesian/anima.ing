@@ -3,7 +3,7 @@ name: Staging qualification
 
 on:
   schedule:
-    - cron: '15 3 * * *'
+    - cron: '0 3 * * *'
       timezone: America/Los_Angeles
   workflow_dispatch:
 
