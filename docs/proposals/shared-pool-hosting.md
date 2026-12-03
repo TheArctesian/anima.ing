@@ -161,6 +161,7 @@ launch.
   tested under load, not assumed.
 - **Capacity numbers are unmeasured.** Hub memory, devices per slice and disk growth per device
   all need a load test before any price goes on the site.
+  A first test of one hub on a Mac, not on a pool host: [the record of 2026-12-03](../research/hosting/hub-load-test-2026-12-03.md).
 - **Provider terms.** Check that Hetzner and any US host allow reselling capacity as a hosted
   service (overlaps with the reselling task in the vault's Hosting Costs note).
 - **Region.** The pool prices are for Hetzner in the EU; no US dedicated host is priced yet.
