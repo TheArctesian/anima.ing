@@ -4830,3 +4830,25 @@ its part with no switch, the phone's own charge limit, and the switch not approv
 that the hub controls; the recommendation of the session). His answer: "D". This decides OD-M38 and approves MOB-102
 to MOB-105 as changed; the switch of MOB-105 is not approved. AOR-023 now says so. The new value of `MadeFor` of
 MOB-104 waits for its ruling of CON-001. No task is authorized (PLN-007).
+
+## R-NEW-phonewake — Wake-on-LAN from the phone, as changed, and no USB link to the phone yet
+
+Operator, 2026-12-03, 00:04 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 20). He was asked OD-M39 of [mobile-plan.md](plans/mobile-plan.md): do you approve MOB-106 (Wake-on-LAN from
+the phone) and MOB-107 (a USB link to an Android phone)? The session found that a wake is sent today only by the
+site's wake relay over the hub's SSH link, which fails when no computer at the site is awake or the hub cannot be
+reached; that the device record holds the MAC address and an `ip`; that phonebox sends only on a link whose subnet
+holds the computer's stored IPv4 address, while RustDesk and Moonlight send on any network; that MOB-106 did not say
+when the phone sends, where it gets the MAC address when the hub cannot answer, that its send writes no audit entry,
+its platforms, or why the command line and MCP do not get it; that Anima OS does not turn on Wake-on-LAN on its
+network card; that MOB-107 has no purpose in Anima, where the phone talks to the hub and the daemon serves no endpoint
+for a phone; that its order after MOB-102 cannot hold, because R-NEW-phonepanel builds the ADB parts of MOB-102 on its
+link; and that USB debugging gives every computer that the person authorized a shell on the phone. The options were A
+(MOB-106 as written, MOB-107 later after MOB-102; the recommendation of the row), B (MOB-106 as written on Android
+only, MOB-107 not approved), C (both deferred) and D (MOB-106 as changed: the send offered only when the hub cannot
+wake the device, only on a link whose subnet holds the device's IPv4 `ip`, the MAC address and that address kept in
+protected storage and removed on sign-out and on Revoke, the screen saying sent and not woken, the send reported to
+the audit by a new mutation of K1, Android first, the command line and MCP keeping `wakeDevice`; MOB-107 not approved,
+to be rewritten with the ADB parts of MOB-102; the recommendation of the session). His answer: "d". This decides
+OD-M39, approves MOB-106 as changed and leaves MOB-107 not approved; the ADB parts of MOB-102 wait for its rewrite,
+and MOB-102 now says so. The new mutation of MOB-106 waits for its ruling of CON-001. No task is authorized (PLN-007).
