@@ -3097,3 +3097,34 @@ connection is not recorded; Warpgate as an idea; the recommendation of the sessi
 and approves RA-074 as changed. The device page gives the lines to connect with the operator's own `ssh`, `scp`, RDP and
 VNC programs, with the fingerprint to compare, and a button that opens the device where the client can reach it. No code
 of Warpgate is copied.
+
+## R-NEW-wakeandtests — Gateway tests against real servers, and Wake-on-LAN with the MAC address from the daemon, as changed
+
+Operator, 2026-12-02, 16:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 8). He was asked OD-76 of the [design specification](spec/design-spec.md): does he approve RA-075 (Wake-on-LAN
+with the MAC address from the daemon) and RA-076 (gateway tests against real servers)? The session found, for RA-076,
+that the gateway is tested against a fake VNC server and a loopback RDP device only and that no workflow runs a real
+server; that R7 checked RDP only, while TigerVNC and macOS Screen Sharing were checked by hand elsewhere and x11vnc and
+wayvnc never; that Warpgate's test images (Apache-2.0) cover xrdp and TigerVNC only and that its RDP image calls itself a
+candidate; that OpenScreens (MIT) has a compatibility lab with TigerVNC in eight set-ups, x11vnc and wayvnc, which the
+row missed; that no source covers the slow link; that of the four items the row named, RA-061 and RA-068 are approved
+and not built and RA-062 and RA-064 are open (OD-70); and that images built from `apt` during a gate depend on the
+network. For RA-075, it found that the daemon reports the name and the byte counts of each interface only
+(`crates/daemon-core/src/readings/reading.rs:37-41`), so the MAC addresses are a new field of K8 that needs a ruling
+(CON-001); that RA-031 stores one MAC address while a computer has several, and Wake-on-LAN normally works on the wired
+card only; that the relay runs `wakeonlan <mac>` once and the hub does not know the relay's interfaces; and that
+MeshCentral (Apache-2.0) cited no file and does not send to the broadcast address of each interface, which is
+Moonlight's way (GPL-3.0). The options were A (both as written, RA-076 first; the recommendation of the row), B (RA-076
+with the fixes of D; RA-075 not approved), C (no to both) and D (both, with fixes, RA-076 first: Warpgate's images for
+xrdp and TigerVNC and OpenScreens' lab for x11vnc, wayvnc and the TigerVNC set-ups, copied with their notices, the tests
+in Rust; pinned images in a CI job of its own, not the fast gate; the slow link through a proxy of the test; what the
+tests prove stated, with RA-062 and RA-064 only if OD-70 approves them, and R7 corrected; the MAC addresses as a new
+field of K8 under its ruling and out of logs; the hub fills RA-031 only when it is empty, from the wired interface of the
+default route, leaving out virtual, bridge, VPN, Docker and randomized addresses; the relay's fan-out as fixed commands
+after a read of its interfaces, each with the limit of 10 s, with no wait for the site daemon of VPN-006; MeshCentral by
+file and the fan-out credited to Moonlight, as ideas; the recommendation of the session). His answer: "d". This decides
+OD-76 and approves RA-075 and RA-076 as changed. The gateway gets tests against real RDP and VNC servers in a CI job of
+its own. The daemon reports the MAC addresses of its computer, the hub fills an empty MAC address from the wired card,
+and the relay sends the wake packet on each of its networks; the daemon's part waits for the ruling on K8. The test
+images of Warpgate and the lab of OpenScreens are copied with their notices; MeshCentral, Moonlight and RustDesk are
+ideas only.
