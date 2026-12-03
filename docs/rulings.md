@@ -4416,3 +4416,25 @@ used once, no hub token, API key or sign-in in the seed, no disk erased without 
 Wi-Fi secret deleted from the stick after enrolment, one validation path with a fuzz test, AOS-039 and its own
 security review first, and the citations corrected; the recommendation of the session). His answer: "D". This decides
 OD-AOS11. Decision 26 stands for the first version. AOS-040 is approved as changed for the release after it.
+
+## R-NEW-heldtools — A tool that the runner does not know is held, beside the patterns of MOB-075; the mark is `held`, with a reason
+
+Operator, 2026-12-02, 22:15 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 2). He was asked OD-M40 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-108 (a list of known
+read tools that closes by default) in place of the list of destructive patterns of MOB-075? The session found that
+MOB-075 was approved as changed the same day (R-NEW-approvalbar) and that MOB-108 did not say it amends it; that the
+runner gives each Claude Code tool that is not Bash, a file change or a question the kind `Tool` with its input as
+JSON for the subject, so no pattern of MOB-075 ever matches an MCP tool or a new tool; that the program asks only
+about the tools that it does not hold for safe, so a list of read tools alone would hold almost every command and file
+change, spend the press on each of them and take the answer on the row (MOB-074) and on a swipe (MOB-078) from most
+requests; that a Codex request has no tool name and the subject of a Codex file change is its reason, not a path; that
+MOB-108 called WebFetch low risk; that the field `destructive` would then name requests that only read; and that each
+option needs the same change of K10 Section 6.5 and K1 under CON-001. The options were A (as written; the
+recommendation of the row), B (the closed list only, with every command and file change held and the fixes), C (no:
+MOB-075 as approved) and D (as changed, both rules: a tool that Anima does not know is held, with each MCP tool, each
+new tool, WebFetch and a Codex request of another kind; the patterns of MOB-075 stay for commands and file writes,
+with the Codex paths from the diff; the list grows only by a ruling; the field `held` with a reason from a fixed list;
+the press, the full view and the rules of the row and the swipe kept for a held request; one ruling of CON-001; the
+recommendation of the session). His answer: "d". This decides OD-M40. MOB-108 is approved as changed and amends
+MOB-075 of R-NEW-approvalbar: the mark is `held`, with a reason, and MOB-073, MOB-074 and MOB-078 apply to a held
+request.
