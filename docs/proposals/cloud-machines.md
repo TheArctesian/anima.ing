@@ -148,7 +148,7 @@ Operator direction of the same day:
 
 Each supplier makes the reseller responsible for all that its customers do. Prepayment, a
 card check and a spending cap (CVM-009, CVM-010, CVM-014) must be in place before the first sale.
-OD-OFR5 of [hosted-offering.md](hosted-offering.md) asks if this cap becomes part of one cap for the account.
+This cap is part of the one spending cap of the account (OD-OFR5 of [hosted-offering.md](hosted-offering.md), decided by R-NEW-offering, 2026-12-03).
 
 ### What changed since version 1
 

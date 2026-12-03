@@ -5056,3 +5056,43 @@ Operator, 2026-12-03, first-hand in the chat of the orchestrating session that w
 recommendation. OD-OFR1 (1:40 PM PT): asked "Does the hosted offering stay under row 4.17 (A), or take B or C?", where
 B was a row of its own and C a split of 4.17 into hosting and selling, the operator answered "A: row 4.17". Thus the
 proposal serves row 4.17 of [priorities.md](plan/priorities.md), the hosted mode and the shared pool.
+OD-OFR2 (1:42 PM PT): asked "Does the AI gateway run in the pool service (A), or B or C?", where B was a scoped
+provider token for each account, given to its hub, and C the provider key on each hosted hub, the operator answered
+"A: pool service". Thus the private pool service holds the provider key and gives each account a gateway token
+(OFR-032, OFR-033).
+OD-OFR3 (1:43 PM PT): asked "Does the line change so hosted plans include AI (A), or B or C?", where A was to change
+the line of Section 3 of [ai-direction.md](proposals/ai-direction.md), "Anima does not sell tokens", so that hosted plans
+include model access through the Anima.ing gateway and the person's own keys stay the default on a self-hosted hub; B
+was the same change with own keys the default on hosted plans too; and C was to keep the line and drop the AI allowance
+of hosted plans, the operator answered "A". Thus that line of ai-direction.md changes as A said.
+OD-OFR5 (1:53 PM PT): asked "Is the spending cap one number for the account (A), or B or C?", where A was one cap for
+the account with the use of each kind shown, B one cap for each kind of use, and C one account cap with optional caps
+for each kind, the operator answered "A: one account cap". Thus OFR-042 applies one monthly cap to storage, AI and cloud
+machines together, and the cap of cloud machines (CVM-010) becomes part of it.
+OD-OFR6 (1:55 PM PT): asked "What stops at the cap: all new paid use (A), or B or C?", where A stopped all new paid use
+(AI falls back to the cheap-model pool, storage refuses new writes above the included size, a running cloud machine
+stops and keeps its disk), B was A with cloud machines running on, and C only warned, the operator wrote "I think allow a
+grace period to get certain work done but if they don't buy more credits or upgrade a plan within x hrs everything
+breaks", then "we can do enable auto upgrade or auto api billing", then "and let them set the limit". Thus at the cap a
+grace period lets work finish; if the person does not raise the cap or buy credit, or upgrade the plan, in that period,
+paid use stops (read as the stops of A, cloud machines included); and the person can turn on an automatic upgrade or
+automatic billing with a limit that the person sets. Not decided: the length of the grace period (OD-OFR15), and whether
+use above the allowances is paid on the invoice or from prepaid credit, and what the automatic upgrade changes
+(OD-OFR16).
+OD-OFR16 (about 2:00 PM PT): asked "Is extra use billed on the monthly invoice up to the cap (A), or prepaid as credit (B), or
+both (C)?", where A kept the monthly invoice of 2026-12-02 and let automatic billing go on past the cap up to a second,
+hard limit that the person sets, B was prepaid credit with automatic reload, and C prepaid credit for AI and cloud
+machines with the invoice for storage, the operator answered "A: monthly invoice". Thus use above the allowances stays
+on the one monthly invoice (OFR-044); "buy more credits" in the answer to OD-OFR6 means raising the cap. What the
+automatic upgrade changes is open (OD-OFR17).
+OD-OFR15 (2:08 PM PT): asked how long the grace period at the cap is, after the operator had asked "the overruns they
+will have to pay for yes?" and was told that, as the decisions stand, use in the grace period goes on the monthly
+invoice, the operator wrote "Give warnings at 80%, 100% say they get 102.5% percent grace before charging ontop or shut
+down gives (depending on what they have set) them a chance to upgrade the account use a reset (which we should also
+implement) or stop/transfer the work". Thus the app and email warn at 80% and at 100%; the grace period lasts until use
+reaches 102.5% of the cap; in it the person can upgrade the account, use a reset, or stop or move the work; at 102.5%,
+use goes on billed on top if the person turned on automatic billing, else the stops of OD-OFR6 apply. A reset is to be
+built (OFR-085); what it does is open (OD-OFR18).
+Asked then "Is the use from 100% to 102.5% billed (A), or a free buffer (B)?", the operator answered "B: free buffer".
+Thus the use in the grace period is not billed; Anima.ing absorbs it, and no use on top is billed above the cap unless the
+person turned on automatic billing.
