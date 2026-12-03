@@ -1,7 +1,7 @@
 ---
 kind: Proposal
-state: Draft
-evidence: Draft, version 1, 2026-12-03. Not approved. It turns the business decisions of 2026-12-02 (the vault notes "Packaging Research 2026-12-02" and "Pricing") into the work that makes the hosted offering ready to sell, in ten sections. OFR-001 to OFR-088, OD-OFR1 to OD-OFR20 and tasks OF1 to OF16 are proposed. Row 4.17. R-NEW-offering (2026-12-03) decides OD-OFR1 (the proposal serves row 4.17), OD-OFR2 (the inference gateway runs in the private pool service) OD-OFR3 (hosted plans include model access through that gateway) OD-OFR5 (one spending cap for the account) OD-OFR6 (a grace period at the cap, then the stops) OD-OFR15 (the grace period lasts to 102.5% of the cap) OD-OFR16 (use above the allowances stays on the monthly invoice) OD-OFR17 (the automatic upgrade moves free to Solo and Solo to Solo Plus) OD-OFR18 (a reset pays the use so far and starts the meter again) OD-OFR7 (the plan and the size of a hub change in place) OD-OFR8 (a paid hub sleeps when Stripe's retries end) OD-OFR9 (storage, AI and cloud machines stop and keep their data until day 30) OD-OFR10 (a paid hub is backed up each day; a free hub has no backup) and OD-OFR11 (Hetzner Object Storage first, Tigris as the option to move toward). It decides OD-OFR19 (a storage gateway in the pool service) OD-OFR14 (the team hub has the allowances of one Solo hub, shared by the team) OD-OFR12 (files on the person's own machines at launch: bulk-data-placement.md is unparked) OD-OFR13 (form entries go to the store of the account site) and OD-OFR20 (bought AI credit is used first and ends 12 months after it was bought). It names the result of OD-OFR18 "Pay now" and adds a bought allowance reset and bought units beside it (OFR-086, OFR-087).
+state: Direction decided. R-NEW-offering approves OFR-001 to OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI), which wait for OD-OFR4; the move to `plans/` with task rows is next (PLN-018)
+evidence: Version 1, 2026-12-03. R-NEW-offering (operator, 2026-12-03: "A: all but AI") approves OFR-001 to OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI, Sections 5.3 and 5.9), which wait for OD-OFR4. It turns the business decisions of 2026-12-02 (the vault notes "Packaging Research 2026-12-02" and "Pricing") into the work that makes the hosted offering ready to sell, in ten sections. OD-OFR1 to OD-OFR20 and tasks OF1 to OF16 are in it. Row 4.17. R-NEW-offering (2026-12-03) decides OD-OFR1 (the proposal serves row 4.17), OD-OFR2 (the inference gateway runs in the private pool service) OD-OFR3 (hosted plans include model access through that gateway) OD-OFR5 (one spending cap for the account) OD-OFR6 (a grace period at the cap, then the stops) OD-OFR15 (the grace period lasts to 102.5% of the cap) OD-OFR16 (use above the allowances stays on the monthly invoice) OD-OFR17 (the automatic upgrade moves free to Solo and Solo to Solo Plus) OD-OFR18 (a reset pays the use so far and starts the meter again) OD-OFR7 (the plan and the size of a hub change in place) OD-OFR8 (a paid hub sleeps when Stripe's retries end) OD-OFR9 (storage, AI and cloud machines stop and keep their data until day 30) OD-OFR10 (a paid hub is backed up each day; a free hub has no backup) and OD-OFR11 (Hetzner Object Storage first, Tigris as the option to move toward). It decides OD-OFR19 (a storage gateway in the pool service) OD-OFR14 (the team hub has the allowances of one Solo hub, shared by the team) OD-OFR12 (files on the person's own machines at launch: bulk-data-placement.md is unparked) OD-OFR13 (form entries go to the store of the account site) and OD-OFR20 (bought AI credit is used first and ends 12 months after it was bought). It names the result of OD-OFR18 "Pay now" and adds a bought allowance reset and bought units beside it (OFR-086, OFR-087).
 ---
 
 # Proposal: the hosted offering and the work to sell it
@@ -14,8 +14,8 @@ in sections (operator, 2026-12-02 at 23:57 PST, first-hand in the planning sessi
 like) with all of the resource / Infrenece Plan (am going to use DeepInfra) / Anima-Cloud work / Stripe set
 Up / Marketing Site / You may find more catgoreis add that along while you do".
 Version: 1. Date: 2026-12-03.
-Status: the header of this document holds the state (PLN-020). Draft: no requirement is approved, and no
-task may be built until a ruling names it (PLN-007).
+Status: the header of this document holds the state (PLN-020). R-NEW-offering (2026-12-03) approves OFR-001 to
+OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077, which wait for OD-OFR4. Build a task only from its task row (PLN-007).
 Map: [work-plan.md](../work-plan.md) row 4.17, the hosted mode and the shared pool (hosting and billing).
 OD-OFR1 asks if the offering gets a row of its own.
 Identifiers: OFR-001 to OFR-088, OD-OFR1 to OD-OFR20, tasks OF1 to OF16.
@@ -168,6 +168,9 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
 CVM-017 (a storage add-on for cloud machines) must use this storage, not a second store.
 
 ### 5.3 Inference: hosted AI through DeepInfra
+
+Not approved: OFR-031 to OFR-041 wait for OD-OFR4 and the reply of DeepInfra (task OF13). R-NEW-offering approves the
+other sections.
 
 Facts read on 2026-12-02 (DeepInfra documentation and terms; not legal advice):
 

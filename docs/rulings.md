@@ -5179,6 +5179,15 @@ hosted-mode.md, with (A) remove all of them now recommended, against (B) keep th
 (C) leave them, the operator answered "A: remove all". Thus each price, cost, margin and markup in those three proposals
 is removed; a figure that the business plan does not hold yet is first copied there. The figures stay in the history of
 the repository, because no history is rewritten.
+
+OFR-001 to OFR-088 (3:30 PM PT): asked whether to approve the requirements of
+[hosted-offering.md](proposals/hosted-offering.md), with (A) approve OFR-001 to OFR-088 as changed, except the hosted AI
+rules (OFR-031 to OFR-041, OFR-076 and OFR-077), which wait for OD-OFR4 and the reply of DeepInfra, recommended, against (B) approve all 88 now, (C)
+approve section by section and (D) keep the proposal a Draft until the prices and the load test are done, the operator
+answered "A: all but AI". Thus OFR-001 to OFR-030, OFR-042 to OFR-075 and OFR-078 to OFR-088 are approved as changed.
+OFR-031 to OFR-041, OFR-076 and OFR-077 are not approved; they wait for OD-OFR4. The part of OFR-087 on bought AI credit has no use before hosted AI is
+approved. The prices stay in the business plan (R-434). The next step is the move of the proposal to `plans/` with its
+task rows (PLN-018).
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
