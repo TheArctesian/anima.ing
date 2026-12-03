@@ -3822,3 +3822,30 @@ TH138, TH142, TH143, TH146, TH150 and TH145, and CMD-031; the wording of the row
 session). His answer: "D". This decides OD-THR112 and approves THR-221 and THR-222 as changed. An agent that drives a
 leased device cannot tap twice on a retry, nor tap on a screen that changed its size or whose frame is old, and it can
 wait for the screen to settle.
+
+## R-NEW-signinrequest — A sign-in that the person types for the agent, and the agent's current action, as changed
+
+Operator, 2026-12-02, 18:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 6). He was asked OD-THR113 of [agent-threads.md](proposals/agent-threads.md): does he approve THR-223 (a request
+for a sign-in that the person answers) and THR-224 (the current action of the agent in the panel)? The session found
+that neither the device panel nor the tool is built, and that the panel is task TH144; that the value the person types
+would pass through the memory of the hub, which THR-223 did not say, nor that it is never logged; that R-439 (OD-THR82)
+lets the person and the holder tap at the same time, so the agent could move the focus or show the password while the
+person types, while crossdesk, neko and Jump Desktop block the agent during a sign-in; that the agent runs as the user
+of the machine and can read the screen of the device with its own shell, so the placeholder holds for the tool only;
+that an agent can install its own app from its worktree and show a false form, with a reason that it writes; that the
+placeholder had to last the whole request and a wait must not report changes; that a value must go as key events and
+never as an argument of a command; that the closest precedent, the unlock of crossdesk, was not cited; and that the
+caption of QuickDesk is a design document only, while crossdesk has a built mark. The options were A (both in the first
+version of the panel, THR-223 in the review of TH145; the recommendation of the row), B (THR-224 only), C (neither now)
+and D (approved as changed: a masked field sent once as key events; the input of the agent refused while a request is
+open, an exception to OD-THR82 of R-439 for that time; a placeholder over screenshots and waits from the opening to the
+end; the value never stored, logged, audited or in an event, the hub having it in memory; an audit without the value;
+one request for each lease, a limit of rate, an end after 5 minutes; fixed words, the reason of the agent quoted and
+marked, the app in front named and whether this lease installed it, a test account suggested, only the person answers,
+"Needs you" and a notice; the risk of the own shell of the agent recorded in TH134 and TH145; the current action from
+fixed templates that name the holder token, the tap mapped to the video, carried by a field of K1 or a message of K4
+under CON-001; the tasks named; the sources completed; the recommendation of the session). His answer: "D". This decides
+OD-THR113, approves THR-223 and THR-224 as changed, and makes an exception to OD-THR82 of R-439: while a request for a
+sign-in is open, the input of the agent is refused. An agent that meets a sign-in on a leased device can ask the
+person, who types it where the agent cannot act or see it through the tool.
