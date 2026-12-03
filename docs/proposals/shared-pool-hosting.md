@@ -77,6 +77,9 @@ metrics store exhausts first.
 
 ## 5. Packaging and device capacity
 
+Note of 2026-12-03: [hosted-offering.md](hosted-offering.md) Section 4 owns what each hosted plan includes
+(OFR-001 to OFR-003). This section keeps the slice sizes and the device capacity.
+
 Working capacity numbers: a shared CPU slice handles about 10 devices, one dedicated core about
 100 to 200, and beyond that the hub needs a bigger instance (vertical scaling) at a higher cost.
 
