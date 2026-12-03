@@ -4721,6 +4721,13 @@ as changed. The contract parts (the reported setting and the refusal of AOS-049;
 AOS-046 with the `hubConfirmed` push of AOS-026; the model of AOS-047; the pending change of AOS-042) each wait for a
 ruling of CON-001. AOS-001 to AOS-024 stay proposed. No task is authorized (PLN-007).
 
+Correction, 2026-12-02, 23:44 PST, by the same session, found while checking the brief of OD-M37: the finding that an
+API key with write scope can ask `requestDeviceOsUpdate` for `activate` or `rollback` was wrong. The resolver calls
+`person_only` (`crates/hub/src/fleet/os_updates/graphql.rs:54`), which refuses an API key and a builder token
+(`crates/hub/src/fleet/access/guard.rs:264-269`), so the part of AOS-049 that keeps a restart from an API key is met
+today; AOS-049 now says so. The other half of that finding, the `admin` SSH path of the hub, stands. The answer and
+the rest of this ruling are unchanged.
+
 ## R-NEW-scrubfacts — A monthly scrub on Anima OS, and machine facts read with no root, as changed
 
 Operator, 2026-12-02, 23:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
@@ -4769,3 +4776,9 @@ output fields; no allow list for each entry point; the routes of the daemon and 
 K1; one task with the tier table, before the operation list of MCP-044; the three issue roots closed until then; the
 recommendation of the session). His answer: "D". This decides OD-CMD11 and approves MCP-059 as changed. No contract
 changes. No task is authorized (PLN-007).
+
+Correction, 2026-12-02, 23:44 PST, by the same session, found while checking the brief of OD-M37:
+`requestDeviceOsUpdate` refuses an API key in its resolver (`person_only`,
+`crates/hub/src/fleet/os_updates/graphql.rs:54`), so it is an example of a second check of the token, not of a rule
+that depends on an argument; MCP-059 now says so. The finding on the three issue roots stands. The answer is
+unchanged.
