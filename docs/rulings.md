@@ -3128,3 +3128,31 @@ its own. The daemon reports the MAC addresses of its computer, the hub fills an 
 and the relay sends the wake packet on each of its networks; the daemon's part waits for the ruling on K8. The test
 images of Warpgate and the lab of OpenScreens are copied with their notices; MeshCentral, Moonlight and RustDesk are
 ideas only.
+
+## R-NEW-sshcert — Short-lived SSH certificates for one device at a time, as an option, as changed
+
+Operator, 2026-12-02, 16:48 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 9). He was asked OD-77 of the [design specification](spec/design-spec.md): does he approve RA-077 (a
+short-lived SSH certificate for each session, as an option)? The session found that Warpgate (Apache-2.0,
+`warpgate-protocol-ssh/src/client/certificate.rs:16-110`) makes a key for each try, has Vault sign it, caps it at 24 h,
+names the user and the session in the key ID and checks the returned certificate, but holds no SSH key of its own to
+sign with, so the signing in the hub is new code; that `ssh-key` (a release candidate) can sign and `russh` can sign in
+with a certificate, and that it was not checked that the hub's features build the Ed25519 signing; that Anima.ing
+already writes the `sshd` configuration of a one-click device (`crates/remote-login/src/linux.sh:41-53`), while on a
+plain SSH device the operator must change the system `sshd` (MET-002); that a key trusted by `TrustedUserCAKeys` accepts
+each certificate it signed on every device that trusts it, while SEC-011 binds each stored key to one device host; that
+the custody, the rotation and the revocation of the hub's key, the skew of a clock and the uses of SSH besides a session
+were not specified; that `SshAuth` (K1) has no certificate method and K4 Section 8.2 says that SSH certificates are not
+used in Phase 1, so both need a ruling (CON-001); that the key ID puts the operator's name in the log of the device; and
+that the security review had no owner. The options were A (as written, an option after the security review; the
+recommendation of the row), B (not approved now, kept as a proposal until the review is written), C (no) and D (yes,
+with fixes: one-click devices first and plain SSH devices later by the operator's own change; each certificate bound to
+one device with one principal, `source-address` and no forwarding; valid for at most 5 minutes from 2 minutes before its
+signing; every SSH connection of the hub to the device uses one when the option is on, so no stored key is needed; the
+key ID `anima:<operator>:<session>` or `anima:hub:<job>`, escaped; the security review written in
+`docs/security-findings.md` before the build, for the custody, the rotation and the revocation; the changes of K1 and
+K4 Section 8.2 under one ruling, and the read of the public key with its command and MCP tool; Warpgate's checks ported
+with its notice; the points not verified stated; the recommendation of the session). His answer: "d". This decides
+OD-77 and approves RA-077 as changed. A device can use a fresh certificate of minutes for each SSH connection of the
+hub, bound to that device, in place of a stored key; one-click devices come first. The build waits for the written
+security review and the ruling on the contract. The checks of Warpgate are ported with its notice.
