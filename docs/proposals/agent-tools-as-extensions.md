@@ -461,6 +461,8 @@ Code state checked on 2026-11-22 against `origin/dev` at `218481bee` (a search a
 - **AXT-101.** AXT-012, AXT-015, RA-008 and LOG-007 apply. The hub writes no file content, no local path of the operator's computer, and no session bytes. The audit entry holds the device path and the size. Recording of session content stays deferred (RA-040, R-113): a drop must not become a quiet recording of clipboard bytes.
 - **AXT-102.** The drop onto the SFTP panel of a live SSH session stays as it is built: the file is uploaded to the directory that the panel shows, under its own name, with no rewrite for an agent. The new drop (AXT-090) is onto the session or the Code thread, not onto the panel.
 
+**Proposal from RA-072 (not approved; R-646, OD-74, 2026-12-02).** RA-072 of the design specification moves here: a drop of files or of a folder onto the picture of a VNC or RDP session, uploaded through the files tunnel to the device. It is asked again with this section, and it must say: that it needs the short-lived SSH session of AXT-093, because K4 Section 9 needs a live SSH session; that RA-038 applies (AXT-095); that the upload flag of the device applies (RA-032); whether the files go to the inbox of AXT-092 or to a folder that the operator selects; that a view-only session refuses a drop; and the limits of a folder: the number of files, the depth and links. Source: selkies (MPL-2.0, idea only).
+
 ## 7. Changes to other documents (R-196)
 
 
