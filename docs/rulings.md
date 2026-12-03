@@ -3237,3 +3237,31 @@ OD-80: RA-083 is approved as changed, and RA-084 is not approved. The gateway ca
 RSA-AES, encrypts the whole session when it can, and pins the server's key; the build waits for the ruling on the
 contract and the security review. The code of rootshell-vnc and OpenScreens is ported with their notices. Apple's own
 protocol stays a proposal.
+
+## R-NEW-sessionguards — A phone yes for a session, a "Not shared" switch and session notifications, as changed
+
+Operator, 2026-12-02, 16:55 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 13). He was asked OD-81 of the [design specification](spec/design-spec.md): does he approve RA-085 (a yes on the
+phone for each new session), RA-086 (a "Not shared" switch on the device) and RA-087 (a notification when a session
+starts or ends)? The session found, for RA-085, that no session needs an approval today; that no MCP tool opens a
+session, because `startSession` and `openFiles` are refused to an API key (`refused.rs:40-41`), while the row named one
+and left out `openFiles`; that `startSession` would need a pending state, a change of K1; that MOB-061
+(R-NEW-phoneapproval) already defines a yes on the phone, with the fixed words of MOB-070 and an answer in the
+application, and that its push task M7-2 is not started; and that the row did not cover a yes from the device that asks,
+a lock-out with no phone, or a switch-off by a stolen login. For RA-086, it found that HMD-049 already lets a person at
+the computer turn the ports of the link off, which the hub cannot change, and that the Mac tray can stop the RDP host;
+that off the link nothing can enforce a refusal, because the daemon is not in the path and MET-002 bars it from changing
+the device; and that R-NEW-kdeportal put its switch in the desktop application. For RA-087, it found that no notification
+for a session exists; that a new kind changes K1; that MOB-070 keeps the name of a device out of a push through the
+relay; and that R-NEW-macsessions rules how the holder of a session is stored and shown. The options were A (RA-086 and
+RA-087 as written, RA-085 as an option off by default; the recommendation of the row), B (RA-087 with the fixes of D;
+RA-085 and RA-086 not approved), C (none) and D (all three, with fixes: RA-085 checked in `startSession` and `openFiles`,
+with a pending state in K1, the yes as MOB-061 after M7-2, no yes from the device that asks, the same yes to turn it off,
+and the way back settled in a security review written before the build; RA-086 as one switch in the desktop application
+that the hub cannot set, over the ports of HMD-049 and the Mac host, with the `ports` command of the link where there is
+no desktop application, and not covering a device reached directly; RA-087 as a new kind, off by default, with a
+priority under NOT-011, fixed words on the relay and the holder by R-NEW-macsessions; one ruling on K1; the
+recommendation of the session). His answer: "d". This decides OD-81 and approves RA-085 to RA-087 as changed. A device
+can need a yes from another signed-in phone for each new session; a person at a computer can refuse remote access with
+one switch on the paths that Anima.ing controls; and the hub can tell the operator when a session starts or ends. The
+build waits for the ruling on K1, task M7-2 and the security review.
