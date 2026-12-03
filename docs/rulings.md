@@ -4166,3 +4166,28 @@ and LabTether ported, Checkmate an idea; the recommendation of the session). His
 approves SEC-012 as changed. It is the ruling of CON-001 for the variable `ANIMA_RETIRED_KEY_FILES` of K7 and for the
 layout of the keys of the one-click hub. The operator can then replace a hub key that may have leaked without typing
 each credential again, and the hub refuses to start on a value whose key it does not hold.
+
+## R-NEW-confirmtiers — Confirmation tiers that the hub keeps, and a CSV export that blocks formulas, as changed
+
+Operator, 2026-12-02, 20:03 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 3). He was asked OD-45 of the [design specification](spec/design-spec.md): does he approve UI-033
+(confirmation tiers that the hub keeps) and UI-035 (a CSV export that blocks formulas)? The session found that the
+client has one plain confirmation, used in 16 places; that the name check of MCP-007 runs only in the MCP server, so the
+hub never sees a name, and an API key with write scope can call `deleteCheck` and the other destructive mutations that
+are not in `API_KEY_REFUSED_ROOTS` with no name; that the hub has no registry of mutations to keep a tier in; that a
+check of the name by the hub needs a `confirm` argument in K1 and a rollout; that "no confirmation if it can be undone"
+would remove the confirmations of EXT-011, MCP-020 and the approval of a VPN route; that "CMD-024 stays" leaves `--yes`
+deleting data; that MCP-025 is ruled but not built; that only Devices is a table; and that the formula rule of UI-035
+left out the line feed and the parts after a separator, turned numbers into text, and named no quoting and no encoding.
+The options were A (yes to both, as written, UI-033 first; the recommendation of the row), B (only the check of a typed
+name by the hub for a loss of data, with UI-035 as changed), C (no) and D (yes to both, as changed: the tiers `none`,
+`confirm` and `name`; the confirmations of other requirements stay; the hub keeps the tiers in one table with a test; a
+mutation of the tier `name` takes `confirm` and the hub checks it for each token, after one release that accepts a
+missing `confirm` with an event; `anima` takes `--confirm <name>`, which `--yes` does not waive; the MCP check moves to
+the hub and MCP-025 asks before `confirm` and `name`; a typed-name dialog in the client, and DEV-014 names the device;
+UI-035 exports Devices, the checks and metrics of a device and the Logs page, at most 10,000 rows, with the formula rule
+completed, numbers kept, RFC 4180 and UTF-8 with a BOM; "no CSV" moved to the plan of the command line and MCP; one
+ruling of CON-001 for K1; the recommendation of the session). His answer: "d". This decides OD-45 and approves UI-033
+and UI-035 as changed. It is the ruling of CON-001 for the argument `confirm` of the mutations of the tier `name` in K1.
+A delete that cannot be undone then asks for the typed name on every path, and a device that puts a formula in its name
+cannot run it in the operator's spreadsheet.

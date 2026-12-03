@@ -151,12 +151,16 @@ The hub has two tokens that a program can hold (design specification INT-003):
   characters before it reaches a terminal.
 - **CMD-023.** A command asks a question only when standard input is a terminal. `--no-input`
   never asks and fails with the flag that is missing.
-- **CMD-024.** A command that deletes must ask for confirmation, or get `--yes` (DEV-014). Every
-  confirmation ends the same way: an answer other than `y` or `yes` is `DECLINED`, exit 1 with a
-  message on standard error (and the JSON error under `--json`), so a script can tell that the
-  delete did not run. Nothing is sent to the hub after a decline. What a question is about
-  (a merge summary, the heads of a bulk merge) is shown on standard error before it is asked,
-  with `--json` too: the operator never answers a question about something they were not shown.
+- **CMD-024.** A command that deletes must ask for confirmation, or get `--yes` (DEV-014). For an
+  action of the tier `name` of UI-033 of the [design specification](../spec/design-spec.md)
+  (R-NEW-confirmtiers), the question asks for the exact name of the thing, or the command takes
+  `--confirm <name>`, and `--yes` does not waive it; the command sends the name in the argument
+  `confirm` of the mutation, and the hub checks it. Every confirmation ends the same way: an answer
+  other than `y` or `yes`, or other than the exact name for the tier `name`, is `DECLINED`, exit 1
+  with a message on standard error (and the JSON error under `--json`), so a script can tell that
+  the delete did not run. Nothing is sent to the hub after a decline. What a question is about (a
+  merge summary, the heads of a bulk merge) is shown on standard error before it is asked, with
+  `--json` too: the operator never answers a question about something they were not shown.
 - **CMD-025.** A secret that a command takes (a device password, a private key) comes from a
   prompt, from standard input (`-`) or from `--from-file`. Never from an argument.
 - **CMD-026.** Lists take `--limit` and `--after` (the K1 cursor) and `--all`. `--all` stops
@@ -259,6 +263,9 @@ Not in the command line, with the reason:
 - The change of the hub key (SEC-012 of the [design specification](../spec/design-spec.md), R-NEW-keyset):
   `anima-hub key rekey` and `anima-hub key check` stay on the hub host. They handle key material and
   change how the hub starts, so they have no MCP tool (MCP-004).
+- An export as CSV (UI-035 of the [design specification](../spec/design-spec.md),
+  R-NEW-confirmtiers): `--json` gives the same rows. A CSV file is for a spreadsheet, and the client
+  makes it.
 
 Managed AnimaOS Code previews use `anima code node preview list|create|close`
 for human-owned grant metadata and access changes. The dedicated browser/native
@@ -337,7 +344,10 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   thread's own worktree. The tool has no device selector and no command line. It must not
   confirm the wipe of a phone (THR-187). Each start, end and install is audited (THR-174).
   No effect before the security review TH145 passes with no High finding open.
-- **MCP-007.** A tool that deletes takes `confirm`, which must be the name of the thing.
+- **MCP-007.** A tool that deletes takes `confirm`, which must be the name of the thing. The tool
+  passes it to the argument `confirm` of the mutation, and the hub makes the check (UI-033 of the
+  [design specification](../spec/design-spec.md), R-NEW-confirmtiers), so that the client, `anima`,
+  an API key and a tool get the same rule.
 - **MCP-008.** Text that comes from a device or a check (names, log lines, messages) is data. Each
   result gives it in named fields with a length limit, and the server instructions tell the agent
   not to obey it.
@@ -464,8 +474,10 @@ auto by default)".
   too (MCP-012).
 - **MCP-025.** Settings and `anima mcp permissions set` have one switch, "Ask before destructive
   actions". It is off for a new user. When it is on, every tool with `destructiveHint` (MCP-009) is
-  in state `ask` (MCP-013) unless the operator chose a state for that tool. The operator's choices
-  for single tools still win, and `off` still hides a tool.
+  in state `ask` (MCP-013) unless the operator chose a state for that tool. A tool has
+  `destructiveHint` when its mutation has the tier `confirm` or `name` of UI-033 of the design
+  specification (R-NEW-confirmtiers). The operator's choices for single tools still win, and `off`
+  still hides a tool.
 - **MCP-026.** Every destructive call that runs without a question must be in the hub's audit log
   with the tool, its arguments (cleaned, as in MCP-013) and the MCP client name, so the operator
   can see what an agent deleted.
@@ -554,7 +566,7 @@ device with the estimate of its cost and each daemon's state (R-135; AIS-020, AI
 and returns no secret, and the model, repository and device names are named fields capped by
 `mcp/untrusted.rs` (MCP-008). `anima_agents_sessions` (read, tool set `devices`) gives the single sessions
 that the daemons counted, the newest use first, with the same limits (AIS-025, AIS-026). `anima snapshot` has no tool: it changes no hub state and acts on a folder of
-the computer that runs `anima mcp`, and an agent with a shell can run the command. `anima-daemon doctor` (MET-023 and MET-048 of the [design specification](../spec/design-spec.md)) has no tool and no hub API: it runs only on the device and changes nothing, and the view of the agent programs of all machines is AGL-014 of [agent-layer.md](../proposals/agent-layer.md) (R-NEW-agentdoctor).
+the computer that runs `anima mcp`, and an agent with a shell can run the command. `anima-daemon doctor` (MET-023 and MET-048 of the [design specification](../spec/design-spec.md)) has no tool and no hub API: it runs only on the device and changes nothing, and the view of the agent programs of all machines is AGL-014 of [agent-layer.md](../proposals/agent-layer.md) (R-NEW-agentdoctor). No tool exports CSV (UI-035, R-NEW-confirmtiers): an MCP tool returns JSON.
 
 The source-build commands `anima project build download` and `anima project build inspect-image`
 use the private HTTP routes of [K10](../../contracts/work-route.md#inspect-the-image-of-a-completed-source-build).
