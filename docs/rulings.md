@@ -4928,3 +4928,21 @@ a note of what is left; the recommendation of the session). His answer: "d". Thi
 TH90, TH95, the row of HMD-073 in Section 11 and the row G17 of Section 9.1 of the proposal, which goes to version
 4.37. It decides nothing new: each change follows from R-304 and R-309. SF-196 stays open until the contract of TH90
 and the security read of TH91. No task is authorized (PLN-007).
+
+## R-NEW-agentpicker — The rules that named the withdrawn configurator name each place where a person picks an agent program
+
+Operator, 2026-12-03, 01:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (a finding
+of group 16, decision 2, that was noted and not decided). He was asked what the live requirements of
+[bots.md](proposals/bots.md) should name in place of "the configurator", which R-196 withdrew with BOT-014 to BOT-018.
+The session found that R-196 kept status, terms, catalogue and install; that nine mentions in eight live requirements
+still name the configurator (BOT-019, BOT-024, BOT-033, BOT-036 twice, BOT-037, BOT-041, BOT-044 and BOT-046), wider
+than the five the vault note named; that BOT-024 also ran its probe "when the operator makes a bot"; and that a person
+picks an agent program today in the program picker of Code
+(`apps/client/src/lib/code/composer/picker/ModelPicker.svelte`) and in the agent list of the device (BOT-024), where
+THR-233 and THR-234 of [agent-threads.md](proposals/agent-threads.md) put the terms confirmation. The options were A
+(the text left until its owner changes it), B (each mention marked as the withdrawn configurator), C (the rules that
+name it withdrawn) and D (the nine mentions reworded to name each place where a person picks an agent program, and the
+probe of BOT-024 run when a person opens that picker; the recommendation of the session). His answer: "d". This
+rewords BOT-019, BOT-024, BOT-033, BOT-036, BOT-037, BOT-041, BOT-044 and BOT-046, and bots.md goes to version 6.5. No
+rule changes in substance; R-196 is not reversed, and bots.md stays a proposal. It decides no OD row. No task is
+authorized (PLN-007).

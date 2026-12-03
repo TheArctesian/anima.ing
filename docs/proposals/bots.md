@@ -1,7 +1,7 @@
 ---
 kind: Proposal, with a task table
 state: Draft
-evidence: Version 6.4 (2026-11-29). R-NEW-loginban restores the login rule of BOT-003 and the login rule of BOT-025 (both withdrawn, R-196) as BOT-079, a terms rule; text that is not withdrawn cites BOT-079, not the withdrawn rules; no requirement is approved. Version 6.3 (2026-11-29): BOT-038 and BOT-024 take the one-time terms confirmation in the device's agent list, and the vendor terms table gets a "Reading usage and limits" column dated 2026-11-29 from the public sources in the Provider Terms Warnings brief. The place of the confirmation is OD-THR116 in [agent-threads.md](agent-threads.md) Section 4.19 (open; recommendation: the list only). No requirement is approved. Version 6.2 (2026-11-23): R-389 amends R-196: Code replaces Herdr and T3 Code, so their recipes leave BOT-077, the named exception for T3 Code is withdrawn, and BOT-039 and BOT-069 keep only the `tmux` session; the Hermes Agent recipe stays; no requirement is approved. Version 6 (2026-11-18): R-196 withdraws BOT-001 to BOT-018 and BOT-025 to BOT-028 (Hermes Agent is the assistant), parks BOT-047 to BOT-057, replaces Aider with Pi in BOT-077 (OD-AXT16), adds the recipes of Hermes Agent, Herdr and T3 Code to the catalogue with a named exception for T3 Code (OD-AXT15), and adds an exception to BOT-065 for Hermes (OD-AXT5); no requirement is approved. Version 5 (2026-11-18): the operator decided OD-BOT15 to OD-BOT20 (R-153); the section "Install an agent on a machine" now names six agents for the first version, BOT-065 follows the MCP setting, and OD-BOT21 to OD-BOT23 are open; no requirement is approved. Version 4 (2026-11-18) added the section "Install an agent on a machine" (BOT-058 to BOT-078, OD-BOT15 to OD-BOT20, tasks BI0 to BI11, all Not started), checked against origin/main at 7342500c. Version 3 (2026-11-18). Direction of the operator of 2026-11-16; not approved. BOT-001 to BOT-078 (BOT-058 to BOT-078, install an agent, are proposed; OD-BOT15 to OD-BOT20 are decided by R-153, OD-BOT21 to OD-BOT23 are open; BOT-039 to BOT-046, agent coverage against Orca, and BOT-047 to BOT-057, the fallback to a local model, are proposed with OD-BOT1 to OD-BOT14). It was Section 4.16 of [extensions-plan.md](../plans/extensions-plan.md) until 2026-11-17 (PLN-018). Its work package XP-16 is proposed and is not in the tables of Section 5 of that plan. No tier in Section 4 of the work plan yet.
+evidence: Version 6.5 (2026-12-03). R-NEW-agentpicker: the nine mentions of the withdrawn configurator in BOT-019, BOT-024, BOT-033, BOT-036, BOT-037, BOT-041, BOT-044 and BOT-046 name each place where a person picks an agent program (the program picker of Code and the agent list of the device, BOT-024). Version 6.4 (2026-11-29). R-NEW-loginban restores the login rule of BOT-003 and the login rule of BOT-025 (both withdrawn, R-196) as BOT-079, a terms rule; text that is not withdrawn cites BOT-079, not the withdrawn rules; no requirement is approved. Version 6.3 (2026-11-29): BOT-038 and BOT-024 take the one-time terms confirmation in the device's agent list, and the vendor terms table gets a "Reading usage and limits" column dated 2026-11-29 from the public sources in the Provider Terms Warnings brief. The place of the confirmation is OD-THR116 in [agent-threads.md](agent-threads.md) Section 4.19 (open; recommendation: the list only). No requirement is approved. Version 6.2 (2026-11-23): R-389 amends R-196: Code replaces Herdr and T3 Code, so their recipes leave BOT-077, the named exception for T3 Code is withdrawn, and BOT-039 and BOT-069 keep only the `tmux` session; the Hermes Agent recipe stays; no requirement is approved. Version 6 (2026-11-18): R-196 withdraws BOT-001 to BOT-018 and BOT-025 to BOT-028 (Hermes Agent is the assistant), parks BOT-047 to BOT-057, replaces Aider with Pi in BOT-077 (OD-AXT16), adds the recipes of Hermes Agent, Herdr and T3 Code to the catalogue with a named exception for T3 Code (OD-AXT15), and adds an exception to BOT-065 for Hermes (OD-AXT5); no requirement is approved. Version 5 (2026-11-18): the operator decided OD-BOT15 to OD-BOT20 (R-153); the section "Install an agent on a machine" now names six agents for the first version, BOT-065 follows the MCP setting, and OD-BOT21 to OD-BOT23 are open; no requirement is approved. Version 4 (2026-11-18) added the section "Install an agent on a machine" (BOT-058 to BOT-078, OD-BOT15 to OD-BOT20, tasks BI0 to BI11, all Not started), checked against origin/main at 7342500c. Version 3 (2026-11-18). Direction of the operator of 2026-11-16; not approved. BOT-001 to BOT-078 (BOT-058 to BOT-078, install an agent, are proposed; OD-BOT15 to OD-BOT20 are decided by R-153, OD-BOT21 to OD-BOT23 are open; BOT-039 to BOT-046, agent coverage against Orca, and BOT-047 to BOT-057, the fallback to a local model, are proposed with OD-BOT1 to OD-BOT14). It was Section 4.16 of [extensions-plan.md](../plans/extensions-plan.md) until 2026-11-17 (PLN-018). Its work package XP-16 is proposed and is not in the tables of Section 5 of that plan. No tier in Section 4 of the work plan yet.
 ---
 
 # Proposal: Bots
@@ -11,8 +11,8 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Proposal: the Bots extension (XP-16, proposed) |
-| Version | 6.4 |
-| Date | 2026-11-29 |
+| Version | 6.5 |
+| Date | 2026-12-03 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft. Direction of the operator of 2026-11-16. Version 2 adds BOT-039 to BOT-046, version 3 adds BOT-047 to BOT-057, version 4 adds BOT-058 to BOT-078 and version 5 adds BOT-078 and decides OD-BOT15 to OD-BOT20 (R-153). Requirements are proposed; no requirement is approved. Version 6 records R-196 (agent tools as extensions); no requirement is approved. Version 6.3 records R-NEW-loginban (BOT-079); no requirement is approved. |
 | Related | [extensions-plan.md](../plans/extensions-plan.md) Sections 4.12.1 (agent panes) and 4.15 (model gateway); [agent-tools-as-extensions.md](agent-tools-as-extensions.md): R-196 withdraws the native bot runtime (OD-AXT3) and adds Hermes Agent, Herdr and T3 Code to the catalogue; R-389 takes Herdr and T3 Code out again (Code replaces them) |
@@ -111,7 +111,7 @@ ChatGPT", which keeps the login in the server (`apps/server/src/provider/CodexCh
 BOT-020 keeps the ban. Anima.ing takes the T3 Code design rules and the wording of its documents. It
 takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub is Rust).
 
-- **BOT-019.** The configurator must offer one adapter for each of these agents: Claude Code
+- **BOT-019.** Each place where a person picks an agent program (the program picker of Code and the agent list of the device, BOT-024; R-NEW-agentpicker) must offer one adapter for each of these agents: Claude Code
   (`claude`), Codex (`codex`), Cursor (`agent`), Grok Build (`grok`) and any ACP agent. Each adapter must
   start the vendor's own program on the chosen machine, as the operator's own user, and must use the
   login that this program holds. This extended the rule of BOT-003 (withdrawn, R-196: a fixed model, the cheapest model,
@@ -144,8 +144,8 @@ takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub 
 - **BOT-024.** The device page must show, for each device, a list of agents with one state each: not
   installed, installed and signed out, installed and signed in (with the method: subscription, API key or
   other), or installed and not checked. The probe of BOT-022 must run when the agent starts, when
-  the operator opens the page and when the operator makes a bot. The configurator (BOT-015 (withdrawn, R-196), BOT-017 (withdrawn, R-196))
-  must use the same result. The state must not show the name or the email of the account.
+  the operator opens the page and when a person opens the program picker of Code. Each place where a person picks an agent program (BOT-019)
+  must use the same result (R-NEW-agentpicker). The state must not show the name or the email of the account.
   The one-time terms confirmation of BOT-038 appears in this list, once for each agent on each device,
   and again when the terms row of that agent changes. The copy, the first-thread gate and the audit
   entry are THR-233 to THR-235 of [agent-threads.md](agent-threads.md) Section 4.19. The place of the
@@ -200,7 +200,7 @@ takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub 
   account methods of `codex app-server` (`account/login/start`, `chatgptAuthTokens`), because OpenAI does
   not permit them for a commercial or hosted service. When the login is a ChatGPT login, a bot must not start a
   Codex run from an event that a stranger can create, for example an issue or a pull request in a public
-  repository. The configurator must offer an API key as the other choice, set by the operator in the Codex
+  repository. Each place where a person picks an agent program (BOT-019) must offer an API key as the other choice, set by the operator in the Codex
   configuration of the machine and not seen by Anima.ing.
 - **BOT-034.** Cursor: the adapter must run only `agent -p` of the Cursor CLI. `agent` is the main name of the program. The installer of Cursor also makes the older name `cursor-agent` as a second link to the same program (checked 2026-11-17: `https://cursor.com/install`). The detection (BOT-022, BOT-040) must accept both names and must run the one that it found. It must treat the error
   of a team that disabled headless mode as a stop, tell the operator, and not try another way. It must not use the
@@ -208,12 +208,12 @@ takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub 
 - **BOT-035.** Grok Build: the adapter must run only `grok -p` or `grok agent stdio` (ACP). Anima.ing
   must not read `~/.grok/auth.json`. For a business use of Grok Build, the operator must check the enterprise terms
   of the vendor (not checked in the table below).
-- **BOT-036.** Google Antigravity and Gemini CLI: the configurator must not offer a Google account
+- **BOT-036.** Google Antigravity and Gemini CLI: no place where a person picks an agent program (BOT-019) may offer a Google account
   (consumer OAuth) login for a bot, because Google does not support the wrap of `agy` or Gemini CLI in a
-  third-party agent on consumer plans. The configurator can offer them only with a Gemini API key,
+  third-party agent on consumer plans. Such a place can offer them only with a Gemini API key,
   Vertex AI or Gemini Enterprise that the operator set in the program on the machine. The operator must
   confirm this before the bot starts, and the confirmation goes in the audit log.
-- **BOT-037.** ACP agent that is not in the table: the configurator must show "terms not checked" with
+- **BOT-037.** ACP agent that is not in the table: each place where a person picks an agent program (BOT-019) must show "terms not checked" with
   the link to the terms of the vendor of the agent. The operator must confirm that the agent uses his own
   login or key, and the confirmation goes in the audit log. Anima.ing must call the ACP `authenticate`
   method only with a method that needs no secret from Anima.ing (for example a cached login that the
@@ -290,7 +290,7 @@ BOT-038.
   programs with the steps of BOT-022 and must not read a login file (BOT-023). The state of each agent
   shows on the device page (BOT-024).
 - **BOT-041.** The terms gate of BOT-037 and BOT-038 applies to each catalog entry and each custom entry,
-  not only to an ACP agent. The configurator must show "terms not checked" and the link to the terms of
+  not only to an ACP agent. Each place where a person picks an agent program (BOT-019) must show "terms not checked" and the link to the terms of
   the vendor, or the verdict and its date. The operator must confirm once for each agent that the login
   is his own, and the confirmation goes in the audit log. An entry whose verdict is "restricted" for the
   use that the entry makes must be off.
@@ -307,7 +307,7 @@ BOT-038.
   verdict and date, or "terms not checked" (BOT-041). A person must write its row in the vendor terms
   table before the release that lists it by name (BOT-038), except for the entries that the operator
   chooses to run with "terms not checked".
-- **BOT-044.** Tier 3. The configurator must not list these agents by name until a person has read the
+- **BOT-044.** Tier 3. No place where a person picks an agent program (BOT-019) may list these agents by name until a person has read the
   terms of the vendor and has written a dated row in the vendor terms table (BOT-038): DeepSeek Harness,
   ZCode, MiMo Code, OpenClaude, Devin, Auggie, Autohand Code, Charm (Crush), CodeBuddy, Codebuff,
   Freebuff, Command Code, Rovo Dev and Muse. The operator can still run any of them as a custom entry
@@ -318,7 +318,7 @@ BOT-038.
   the machine. A catalog entry or a custom entry for these programs must not give a bot a consumer
   Google login. The generic runner (BOT-039) must not be a way around BOT-036.
 - **BOT-046.** A catalog entry must not set up a second login of the same vendor, and it must not
-  rotate or pool logins (BOT-029, BOT-079). The configurator must keep to one login of each vendor on
+  rotate or pool logins (BOT-029, BOT-079). Each place where a person picks an agent program (BOT-019) must keep to one login of each vendor on
   each machine until open decision 8 is ruled. A multi-account switcher is not a feature of any entry.
 
 Terms limits that the note found, and that the requirements above already carry: Claude only through the
@@ -970,3 +970,4 @@ Each row has one question and a recommendation. OD-BOT15 to OD-BOT20 are decided
 - 2026-11-18, version 6.1. A follow-up pass after R-196: the requirements that stay (BOT-019, BOT-024, BOT-030, BOT-039, BOT-046, BOT-065), the overlap table, the "Depends on" line and task BI9 now say where they cite a withdrawn requirement or the withdrawn agent panes. BOT-039 is marked for re-planning: a Herdr pane or `tmux`, with a [NEEDS CLARIFICATION] marker for the state of the runner. No requirement is approved.
 - 2026-11-23, version 6.2. R-389 (operator, relayed; a reading of the orchestrating session) amends R-196 for Herdr and T3 Code: Code replaces both. BOT-077 keeps the recipe of Hermes Agent and loses the recipes of Herdr and T3 Code; the named exception for T3 Code is withdrawn; BOT-039 and BOT-069 keep the `tmux` session only. The other lines that name a Herdr pane are a record. No requirement is approved.
 - 2026-11-28, version 6.3. R-NEW-loginban (operator, first-hand): BOT-079 restores the login rule of BOT-003 and the login rule of BOT-025 (both withdrawn, R-196) as a terms rule. The section "Bring your own subscription", BOT-019, BOT-046, the risks and open decision 8 cite BOT-079 in place of the withdrawn rules. No requirement is approved.
+- 2026-12-03, version 6.5. R-NEW-agentpicker (operator, first-hand): R-196 withdrew the configurator (BOT-014 to BOT-018), but nine mentions in BOT-019, BOT-024, BOT-033, BOT-036, BOT-037, BOT-041, BOT-044 and BOT-046 still named it. They now name each place where a person picks an agent program: the program picker of Code and the agent list of the device (BOT-024). The probe of BOT-024 runs when a person opens that picker, not when the operator makes a bot. No rule changes in substance; this document stays a proposal.
