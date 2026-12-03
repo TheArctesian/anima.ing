@@ -4580,3 +4580,23 @@ paper as the evidence of OR8 and no FO1 scope; each fix to the tree that holds t
 AI-assisted work, sent by the operator; postmarketOS a competitor read again at each Orchard pin; the recommendation
 of the session). His answer: "D". This decides OD-AOR9. No AOR requirement, no OR task and no experiment is approved
 or authorized by this ruling.
+
+## R-NEW-orchardlaunch — The computer on the cable reports the cable state; a later launch only under a grant made at that computer
+
+Operator, 2026-12-02, 22:59 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 10). He was asked OD-AOR4 of [anima-os-orchard.md](proposals/anima-os-orchard.md): can an Anima device that
+holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? The session found that nothing is
+built, while AOR-019, AOR-012 and AOR-023 already need someone at the computer on the cable; that any computer with
+Orchard can launch any installed system, that the same command can send a kernel in the payload, and that the same
+computer can hold the SSH key of `orchard shell` and `exec`, so a computer that may launch becomes the boot authority
+of the device; that a failed default leaves m1n1 waiting in its proxy, so an automatic launch could loop, and that
+Orchard's own practice is one attempt for each go; that MCP-006 and K10 forbid a launch that the hub starts, while K10
+already has a setting made at the machine that the hub cannot set (SF-007); that the cable state can be read from USB
+identities with no launch, and AOR-020 needs it; and that A12 boards need an extra board to start. The options were A
+(yes, as a later task with a grant for each device, as written; the recommendation of the row), B (read only), C (no,
+or defer until FO3) and D (as changed, in two steps: the cable state first, approved as AOR-025; a later launch as
+task OR10 under the rules of AOR-026, with the grant at the computer, one attempt for each entry into DFU, a fixed
+payload, no RAM boot, disk option or entry, no shell, and no grant or launch from the hub, an API key or an MCP tool;
+the recommendation of the session). His answer: "d". This decides OD-AOR4. AOR-025 and AOR-026 are approved; AOR-018
+and AOR-019 gain a sentence each and stay proposed. Task OR10 is added and is not authorized: AOR-026 waits for its
+own security review and a contract ruling (CON-001).
