@@ -3973,3 +3973,21 @@ later with its notice by the reminder engine and no traffic; the recommendation 
 decides OD-42, approves DEV-031 as changed and DEV-032 as later work, and is the ruling of CON-001 for the changes of K8,
 K1 and K2 that DEV-031 makes. The operator then sees each port that listens on a device, and whom it belongs to when the
 daemon may see it, and the daemon gets no new privilege for it.
+
+## R-NEW-knownservices — A table of known services names containers by their image now and ports later, as changed
+
+Operator, 2026-12-02, 19:21 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 5). He was asked OD-53 of the [design specification](spec/design-spec.md): does he approve WEB-012, the table
+of known services? The session found that nothing names a port today, that the hub reads the image and the published
+ports of each container over SSH and keeps no list; that the source, LabTether (Apache-2.0), has 172 entries, names by
+the image first and never by the port alone, and fixed a lookup by port as a fault; that matching by image needs only
+the list of containers, which exists, while DEV-031 adds ports that can be named only by number, and many entries share
+one port; that the catalogue of HOST-012 is a second table of known applications; that a device with only the daemon
+gets no names of images; that a stored suggestion with an image would break the rule that the hub keeps no list; that
+the client has no icons for these names; and that a new field of K1 needs a ruling. The options were A (yes, after
+DEV-031, as written; the recommendation of the row), B (yes now, containers by image only), C (no) and D (yes, as
+changed: containers by image now; a port by number only when one entry alone has it, with DEV-031; the catalogue first
+and the table second; no image or name of a container stored; no icon until a checked set; `service` on a suggestion in
+K1 under CON-001, `anima` and MCP; the recommendation of the session). His answer: "D". This decides OD-53 and approves
+WEB-012 as changed. It is the ruling of CON-001 for the field `service` of K1. A container then shows the name of its
+service, and a port shows one only when its number cannot mean another.
