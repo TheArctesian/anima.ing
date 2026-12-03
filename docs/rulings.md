@@ -4303,3 +4303,25 @@ desktop, not on a phone, from the key table, with the guard of Pulse ported; tas
 change; the recommendation of the session). His answer: "d". This decides OD-PAL5 and changes the key of NAV-011
 (R-115). OD-PAL1 to OD-PAL4 stay open. The client then has one palette with one key on each platform, and `?` never
 fires while the operator types.
+
+## R-NEW-ownaccount — Cloud machines from the person's own Hetzner account, run on the person's computer with no key kept, as changed
+
+Operator, 2026-12-02, 20:54 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 1). He was asked OD-CVM1 of [cloud-machines.md](proposals/cloud-machines.md): does the proposal take the route
+of the person's own provider account (CVM-025 to CVM-027)? The session found that R-294 (OD-THR26) already puts the own
+cloud account first for a machine that an agent asks for, so the open question was the mechanism; that ETH-007 and
+OD-W1 bring the key of a rented resource through the hub (`anima run`, JOB-010, VLT-007), so "in a job" contradicts
+"no key kept"; that with no holder of the key nothing removes an idle machine or caps the spending while the person's
+computer is off, against THR-081 and THR-078; that CVM-027 misstated MET-049 as approved today and rested on CVM-016,
+which is not approved; that `hcloud server delete` asks nothing and no command reads the rights of a token; that no
+list of providers excluded AWS, Azure and Google Cloud, and that CVM-002 (resale) is not the reason for Hetzner; and
+that SF-196 is open. The options were A (yes, as written: Hetzner and `hcloud` first, on the computer or in a job; the
+recommendation of the row), B (the hub keeps the token sealed and runs `hcloud` in a job), C (no) and D (yes, as
+changed: Hetzner Cloud only and `hcloud` on the person's computer only, with no job and no key kept; a check with fixed
+sentences and no output shown; the enrolment code of MET-012 through standard input, `--ssh-key` and a stock image;
+removal with the typed name of UI-033 and then the device deleted on the hub; a label on each machine, a limit on their
+number and the plain text that nothing removes a machine while the computer is off; an agent request always asks; AWS,
+Azure and Google Cloud not offered; the recommendation of the session). His answer: "d". This decides OD-CVM1 and
+approves CVM-025 to CVM-027 as changed and the new CVM-028. It amends THR-078, THR-079 and THR-081 for a machine of the
+own account. CVM-001 to CVM-024 stay not approved, and SF-196 stays open. A person can then add a Hetzner machine from
+their own project without Anima.ing holding a key that could rent machines on their bill.
