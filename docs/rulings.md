@@ -4685,3 +4685,38 @@ checksum and CMD-030 parity, its progress as later work; a new open decision OD-
 26; the recommendation of the session). His answer: "D". This decides OD-AOS10. AOS-035 to AOS-039 are approved as
 changed, and the progress part of AOS-039 is later work that waits for OD-AOS13 and a ruling of CON-001. MET-049 now
 names the mark that Anima OS declares. AOS-003 and AOS-004 stay proposed. No task is authorized (PLN-007).
+
+## R-NEW-unattendedos — Unattended operation and recovery, as changed: network settings, a device setting for hub requests, try mode, the console, restarts without force, warnings, two resets, USB recovery and the support list
+
+Operator, 2026-12-02, 23:30 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 15). He was asked OD-AOS12 of [spare-computer-os.md](proposals/spare-computer-os.md): do you approve AOS-041
+to AOS-049 (unattended operation and recovery: network defaults, try mode, the local console, recovery from USB,
+factory reset scopes, restart locks and planned restarts, the hardware support list, warnings and diagnostics, the
+device-side list of hub requests)? The session found that the hub signs in to an Anima OS device over SSH as `admin`,
+which is in `wheel`, so a list kept by the daemon cannot limit that path, and that by its reading an API key with
+write scope can ask `requestDeviceOsUpdate` for `activate` or `rollback`, both of which restart the device (read, not
+run); that AOS-049 as written is a second permission store against Decision 17, while K10 Section 3 already holds a
+setting at the machine that the hub cannot set; that the copied network file of Home Assistant OS turns on mDNS and
+LLMNR against R-NEW-localname and checks a server of a third party, and that the bridge rule had no source; that the
+installed console already has a Network page and that there is no console URL; that the network check-in of TrueNAS is
+LGPL-3.0 with no "or later" and the network reset of XCP-ng restarts the host; that the recovery of IncusOS runs a
+signed root script and that an initrd shell after Enter goes against OD-AOS3; that the factory reset as written
+conflicts with Decision 9 D and would leave a device with no screen without a network or a sign-in; that the restart
+locks of balena have an override and forced restarts that Decision 27 forbids, and that the drain receipt is lost at a
+restart; that the support list needs a model that the daemon does not report; and that a journal and a support bundle
+are logs, which MCP-004 closes to API keys and MCP. The options were A (all nine as written, in the order of the row;
+the recommendation of the row), B (AOS-041, AOS-042, AOS-043, AOS-046 and AOS-049 as changed; the other four not
+approved), C (only the settings of AOS-041 and AOS-049) and D (all nine as changed, in the order AOS-041, AOS-049,
+AOS-042, AOS-043, AOS-046, AOS-048, AOS-045, AOS-044, AOS-047: the NetworkManager settings with no mDNS, LLMNR or
+third-party check, and the name pinning through `/persist` second; AOS-049 extending K10 Section 3, refusing all when
+its setting cannot be read, one SSH key restricted to `anima-os-update remote-*` in place of the `admin` password, and
+no `activate` or `rollback` for an API key; try mode confirmed only at the console or by the operator in the client; a
+network reset that never restarts and a USB file bounded to wired DHCP after 10 minutes with no hub link; restart
+locks with no override and no forced restart, the drain record in `/persist`, Offline in place of Down, and the notice
+and the boot state under one contract ruling; warnings in DEV-026 and logs closed to API keys and MCP; Reset settings
+and Factory reset with a first-run setup, the tier of the typed name and the token ended at the hub; recovery from USB
+by a signed release only, with a shell only after the admin password and a new repair mode; the support list after
+OD-AOS4; the recommendation of the session). His answer: "d". This decides OD-AOS12. AOS-041 to AOS-049 are approved
+as changed. The contract parts (the reported setting and the refusal of AOS-049; the notice and the boot state of
+AOS-046 with the `hubConfirmed` push of AOS-026; the model of AOS-047; the pending change of AOS-042) each wait for a
+ruling of CON-001. AOS-001 to AOS-024 stay proposed. No task is authorized (PLN-007).
