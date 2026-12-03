@@ -5128,5 +5128,20 @@ It decides: HM-D30 is B. The relay of Anima.ing admits only keys that it knows, 
 answer, and is not opened to any hub before the check works. The check is to be built. The limits for each source address
 (bytes and connections, from the host firewall, because `derper` has none, SF-398) and the monitoring stay.
 
-It does not decide the words of the new requirement and contract texts: they are proposed until HM-D39 is decided
-(CON-001). No code starts before that (R-155, PLN-007). HM-D31 stays open.
+These words did not decide the words of the new requirement and contract texts, which the operator approved later the
+same day (below). HM-D31 stays open.
+
+**The texts are approved (HM-D39).** Operator, 2026-12-03, 3:06 PM PT (23:06Z), in the chat of the orchestrating
+session, first-hand there and relayed to the session that records it. The question: "approve the relay key-check texts?
+(HM-D39)". The options: A, approve as written (recommended): HMD-093 to HMD-098,
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), tasks HM-T59 to HM-T65 in five waves; B, an independent
+review of the contract first; C, hold. The question showed the values (30 days, 24 hours, 5 seconds, 1,024 keys), the
+new flow of the public keys of devices to the pool service, that no invite is given and no key is renewed while the
+controller is down, and that no hub gets the relay until HM-T64 passes. The operator wrote:
+
+"A: approve"
+
+Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6, the contract
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), version 0.1, and tasks HM-T59 to HM-T65 in the waves of its
+Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
+are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.

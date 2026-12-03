@@ -4668,7 +4668,7 @@ stops each new connection, also the start of a hub.
 
 Decision (R-NEW-relaykeys, 2026-12-03): the relay checks keys, admits none when the controller does not answer, and no hub uses
 it before the check works. What will fix this finding: HMD-093 to HMD-096 of
-[hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6 (proposed, HM-D39) and tasks HM-T59 to HM-T64. The limits
+[hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6 (approved, HM-D39) and tasks HM-T59 to HM-T64. The limits
 for each source address (SF-398) are part of it.
 
 State: Open until the check is built and passes on the pool host. Found by the review of task HM-T44 (2026-12-03).

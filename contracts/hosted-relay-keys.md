@@ -1,6 +1,6 @@
 # The report of the keys of a hub to the relay of Anima.ing
 
-Status: **proposed**, version 0.1, 2026-12-03. R-NEW-relaykeys asks for the check of keys; the words of this text are not approved (HM-D39 of [hosted-mode.md](../docs/proposals/hosted-mode.md), Section 6.13.6). Task HM-T60 builds the half of the hub. The relay controller is in the private pool service. After approval this text changes only by a ruling (CON-001).
+Status: **accepted** (R-NEW-relaykeys, operator, 2026-12-03: the text as written, HM-D39), version 0.1, 2026-12-03. The requirements are HMD-093 to HMD-098 of [hosted-mode.md](../docs/proposals/hosted-mode.md), Section 6.13.6. Task HM-T60 builds the half of the hub. The relay controller is in the private pool service. It changes only by a ruling (CON-001).
 
 ## 1. Who reports
 
