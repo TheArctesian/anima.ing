@@ -3211,3 +3211,29 @@ as changed, and RA-079 and RA-082 are not approved. The audit log records a sign
 the operator can turn on the graphics pipeline for GNOME Remote Desktop and KRDP; both wait for the ruling on K4. The
 device's own sign-in screen comes back after the security review, and many monitors with a source and a contract path.
 The code of Warpgate for the two approved items is ported with its notice.
+
+## R-NEW-vncrsa — The gateway offers the RSA-AES sign-in of VNC with a pinned server key, as changed; Apple's protocol stays a proposal
+
+Operator, 2026-12-02, 16:53 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 12). He was asked OD-80 of the [design specification](spec/design-spec.md): does he approve RA-083 (RSA-AES
+sign-in for VNC) and RA-084 (the protocol of Apple's Screen Sharing)? The session found, for RA-083, that the gateway
+already has VeNCrypt X509Plain with a certificate pin (`crates/anima-gateway/src/vnc/vencrypt.rs:7`), which the row left
+out; that OpenScreens' lab sets up wayvnc as Raspberry Pi OS does, with both TLS and RSA-AES, that RealVNC was not
+tested by the source, and that it is not verified whether such a wayvnc already connects through VeNCrypt; that RA2ne
+protects only the sign-in, by the source's own comment, and that the row left out RA2_256 and RA2ne_256; that the source
+accepts server keys from 1,024 bits; that the `rsa` crate has a timing advisory to check; that the pin needs a K1
+mutation, a read in the connection test and a K4 value, which need a ruling (CON-001); and that the authenticator is in
+the vendored rootshell-vnc, whose MIT notice is Rootshell LLC's. For RA-084, it found that the protocol is
+reverse-engineered, that High Performance mode needs UDP and HEVC, which the link and the Guacamole path do not carry,
+that it needs Apple silicon and macOS 14, that its display privacy overlaps MRDP-010, and that the effort is larger than
+L. The options were A (RA-083 as written and RA-084 later; the recommendation of the row), B (neither now; first test
+wayvnc through VeNCrypt with the lab of RA-076), C (no to both) and D (RA-083 approved as changed, RA-084 not approved
+and kept as a proposal: the "Today" corrected; RA2_256 then RA2 preferred, RA2ne and RA2ne_256 counted as VNC without TLS
+with the badge of RA-020, no server key under 2,048 bits; the SHA-256 of the server key pinned as SEC-006 does; the K1
+mutation, the read in the connection test and the K4 value under one ruling; the timing advisory checked and a new
+client key for each session; the notices of rootshell-vnc and OpenScreens kept; the tests in the lab of RA-076, with the
+RealVNC claim removed; RA-084's gaps written down; the recommendation of the session). His answer: "d". This decides
+OD-80: RA-083 is approved as changed, and RA-084 is not approved. The gateway can sign in to a VNC server that offers
+RSA-AES, encrypts the whole session when it can, and pins the server's key; the build waits for the ruling on the
+contract and the security review. The code of rootshell-vnc and OpenScreens is ported with their notices. Apple's own
+protocol stays a proposal.
