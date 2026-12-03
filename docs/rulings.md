@@ -5233,3 +5233,6 @@ seals everything and (C) as A but the gateway skips sealed pieces, the operator 
 seals each piece for every place (FIL-002), Class A stays sealed on the client (VLT-001), and the gateway of OFR-088
 encrypts again at rest in Anima.ing storage (STO-002). Whether the key store of OD-OFR10 holds the data keys is not
 decided.
+OD-STO5 (3:14 PM PT): asked how big one piece of a file is, with (A) 4 MiB, (B) 16 MiB, recommended, (C) 64 MiB and
+(D) a size scaled by the size of the file, the operator answered "B: 16 MiB". Thus the hub cuts a file into pieces of
+16 MiB, and a smaller file or the last part of a file makes a smaller piece (STO-001). The size is not measured yet.
