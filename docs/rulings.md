@@ -4125,3 +4125,23 @@ corrected; the rest of the plan a draft; the recommendation of the session). His
 approves HWH-009 as changed, as a part of P2; the rest of the plan, HWH-010 (Q7) included, is not accepted. It is the
 ruling of CON-001 for the changes of K8, K1 and K2 of HWH-009, and it adds two problems to the list of DEV-026. A
 degraded mirror then shows before the second disk fails.
+
+## R-NEW-manifestgate — A web app manifest, and a gate against the documents of the released clients, as changed
+
+Operator, 2026-12-02, 19:58 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 1). He was asked OD-43 of the [design specification](spec/design-spec.md): does he approve CLI-005 (a web
+application manifest with no service worker) and API-011 (a gate against the schema of the released applications)? The
+session found that the client has a favicon and an `apple-touch-icon` and no manifest; that K7 already permits a
+manifest and that the hub serves its type; that CLI-005 named no `start_url` and no icon for `any`, so Chromium may not
+install it; that iOS already makes an icon from the `apple-touch-icon` and that a session of a hosted hub ends after 30
+minutes with no request; that the desktop and iOS releases have no tags, so API-011 could not find their schema; that
+API-011 left out `anima` and repeated the floor of ROL-061 and the rule of RLS-009; and that a diff of two schemas
+fails on a removed field that no client uses, while a check of the documents of each client fails only on a real
+break. The options were A (yes to both, as written; the recommendation of the row), B (API-011 as changed, no
+CLI-005), C (no) and D (yes to both, as changed: CLI-005 with `start_url`, `scope`, icons for `any` and separate
+maskable icons, no service worker, HMD-062 unchanged; API-011 checks the documents of each published desktop, phone
+and `anima` version with `validate()` of `graphql` 17, finds a commit by its place on `main` or by the Android tag,
+fails only on a real break, cites ROL-061 and RLS-009 in place of a list of the operator; no change of a contract; the
+recommendation of the session). His answer: "D". This decides OD-43 and approves CLI-005 and API-011 as changed. A
+person can then install the hub in Chromium, and a change of the hub that breaks a published client fails before it
+lands.
