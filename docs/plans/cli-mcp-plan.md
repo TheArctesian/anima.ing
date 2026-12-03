@@ -256,6 +256,9 @@ Not in the command line, with the reason:
   JOB-027). The command names are reserved.
 - The operator password and the authenticator setup: they stay on the hub host
   (`anima-hub operator`).
+- The change of the hub key (SEC-012 of the [design specification](../spec/design-spec.md), R-NEW-keyset):
+  `anima-hub key rekey` and `anima-hub key check` stay on the hub host. They handle key material and
+  change how the hub starts, so they have no MCP tool (MCP-004).
 
 Managed AnimaOS Code previews use `anima code node preview list|create|close`
 for human-owned grant metadata and access changes. The dedicated browser/native

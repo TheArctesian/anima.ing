@@ -4145,3 +4145,24 @@ fails only on a real break, cites ROL-061 and RLS-009 in place of a list of the 
 recommendation of the session). His answer: "D". This decides OD-43 and approves CLI-005 and API-011 as changed. A
 person can then install the hub in Chromium, and a change of the hub that breaks a published client fails before it
 lands.
+
+## R-NEW-keyset — A set of hub keys read at start, a rekey and a check, as changed
+
+Operator, 2026-12-02, 20:01 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 2). He was asked OD-44 of the [design specification](spec/design-spec.md): does he approve SEC-012 (change the
+hub key with no down time, and a check of the key of each value)? The session found that the hub reads one key, once,
+at start, and that `Vault` refuses each other key; that each sealed value already keeps its key identifier, in ten
+tables; that SEC-012 cited the data keys of VLT-003, a second system; that "no down time" needs a change of the rule of
+K7 that the configuration is read once, or else one restart; that a backup from before a rekey needs the old key, and
+that the off-site backups are kept 90 days; that a leaked key still opens each backup from before the rekey; that a
+rekey while the hub serves needs a compare-and-set through the store of each domain; that a hosted operator has no
+shell and no key file; that the command belongs on the hub host with no MCP tool; and that the one-click save copies
+the hub key but not the data keys. The options were A (yes, as written; the recommendation of the row), B (as D, with a
+reload of the key set while the hub runs), C (no) and D (yes, as changed: a key set read at start, so one restart;
+`anima-hub key rekey` with a compare-and-set, `anima-hub key check` and a refusal to start on an unknown key; no key in
+an argument, the output or a log; retired keys kept 90 days; the text on a leak; data keys out of scope; the pool on a
+hosted hub; on the hub host only; the one-click save also copies `data-keys/`; one ruling of CON-001 for K7; Semaphore
+and LabTether ported, Checkmate an idea; the recommendation of the session). His answer: "d". This decides OD-44 and
+approves SEC-012 as changed. It is the ruling of CON-001 for the variable `ANIMA_RETIRED_KEY_FILES` of K7 and for the
+layout of the keys of the one-click hub. The operator can then replace a hub key that may have leaked without typing
+each credential again, and the hub refuses to start on a value whose key it does not hold.
