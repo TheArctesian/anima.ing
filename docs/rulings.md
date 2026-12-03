@@ -5061,3 +5061,14 @@ place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
 [hosted-access.md](../contracts/hosted-access.md), the answer of `POST /v1/hub/access` with the new optional secret
 member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
 (HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
+
+## R-668 — Plan by domain and compare the quality baseline with dev
+
+Operator, first-hand, 2026-12-03: "okay lets remove them and the phases from the plan".
+This accepts the preceding recommendation to retire the Phase 2 gate dependency, keep its historical checkpoint as a tag,
+and compare baseline changes with the target dev revision. Task PLAN-RETIRE-PHASES serves priority row 4.1.
+The work plan's priority order and each domain's tasks replace the numbered delivery phases in the active delivery map.
+Requirements, acceptance checks, historical evidence paths and internal stages of domain plans remain in force.
+The audit checkpoints of CQ-050 and Section 5.8 of the specification now use the owning plan's acceptance checkpoints, not phase completion.
+CQ-011 compares with the target dev revision, pinned in CI; a push to dev compares with its previous tip.
+An explicit baseline ref remains available. No baseline allowance increases, and no task becomes accepted by this cleanup.

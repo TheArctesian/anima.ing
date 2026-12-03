@@ -83,7 +83,7 @@ The operator commissions the stages in the [cutover procedure](docs/procedures/r
 Until staging promotion is enabled, an approved release can still promote an exact candidate
 from `dev` through the current release procedure. Use the merge train for development work.
 Staging holds full release qualification. An integration pass on `dev` proves only its selected
-checks. The baseline gate still compares with `BASE_REF`, which defaults to `phase-2`.
+checks. The baseline gate still compares with `BASE_REF`, which defaults to `origin/dev`.
 
 ## Before you change code
 
@@ -300,7 +300,7 @@ gate at a time on one computer.
 
 ```sh
 bun run gates
-BASE_REF=my-branch bun run gates   # baseline gate compares against this ref (default: phase-2)
+BASE_REF=my-branch bun run gates   # baseline gate compares against this ref (default: origin/dev)
 bun run gates:fast                 # while you work: only what your changed paths need
 ```
 
