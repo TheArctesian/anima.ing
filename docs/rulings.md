@@ -3627,3 +3627,27 @@ only and VS Code cited for the rules; the recommendation of the session). His an
 approves MOB-084 as changed. On a phone, a typed character shows at once over the terminal when the echo is slow, and
 never on a prompt that does not echo. The overlay of Codeman is a dependency with its notice; no code of cmux is taken.
 No contract changes.
+
+## R-NEW-phonechanges — A Changes view of a thread on a phone, in two steps, as changed
+
+Operator, 2026-12-02, 17:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 8). He was asked OD-M29 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-086 (a Changes view of a
+thread on a phone)? The session found that the phone shows a change only as plain text inside a request; that K1 has
+no read of the changes of a thread, but the hub already stores the patch of each edit and the turn diffs of Codex,
+redacted and at most 32 KiB each, and K10 requires the sharing of the transcript for each thread that the phone starts;
+that the whole diff of a thread is only on the runner, through its local socket, so relaying it changes K10 Section 6.5
+and K1 (CON-001) and needs CMD-030, which the row did not name, and agent-threads.md does not name MOB-086; that "the
+files that the agent wrote" matches no scope, while Happy compares with the branch base or shows uncommitted files and
+reads each file live, and Sheprd shows the whole change against either base; that no MCP tool returns the content of a
+file; that the code leaves the computer behind the switch of OD-THR19 and is kept in plain form on a hosted hub
+(R-292); and that the sources of VS Code and Happy (MIT) say what is claimed, while Sheprd (Apache-2.0), OpenChamber
+(MIT) and the review diff of T3 Code (MIT), the reference of the layout, were not cited. The options were A (as written,
+waiting for a read that agent-threads.md adds; the recommendation of the row), B (approved as changed, built only from
+the stored entries), C (not approved) and D (approved as changed: the "Today" corrected; step one built from the stored
+entries with no change of the contract, saying that it is partial; step two the whole diff of the thread relayed from the
+runner at the request of the daemon, with a change of K10 Section 6.5 and K1 under CON-001, limits of size, a read in
+the command line and no MCP tool, and a task of agent-threads.md; threads with no checkpoints keeping step one; the scope
+named as the first checkpoint to the last; the switch of OD-THR19 and the plain form on a hosted hub stated; the layout
+kept; the sources added; the recommendation of the session). His answer: "D". This decides OD-M29 and approves MOB-086
+as changed. A phone can show what an agent changed: first from the patches that the hub already holds, and later the
+whole diff of the thread. Step two changes K10 and K1, and that change needs its own ruling (CON-001).
