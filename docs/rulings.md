@@ -3156,3 +3156,27 @@ with its notice; the points not verified stated; the recommendation of the sessi
 OD-77 and approves RA-077 as changed. A device can use a fresh certificate of minutes for each SSH connection of the
 hub, bound to that device, in place of a stored key; one-click devices come first. The build waits for the written
 security review and the ruling on the contract. The checks of Warpgate are ported with its notice.
+
+## R-NEW-desktophold — A desktop session is not held across a drop for now; the text is corrected and the need counted
+
+Operator, 2026-12-02, 16:49 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 10). He was asked OD-78 of the [design specification](spec/design-spec.md): does he approve RA-078 (the gateway
+keeps a desktop session for 60 s after the client drops)? The session found that today a dropped desktop tunnel ends the
+session (TIMEOUT after 15 s of silence, OPERATOR on a close; K4 Sections 4 and 5); that RA-054 and RA-060, which the row
+wanted built first, are now approved and not built; that the session table already keeps the operator, the device, the
+protocol, the start, the end and the end reason (`crates/hub/migrations/0600_sessions_schema.sql`), so the need can be
+counted with no new code; that the row cited THR-162 and RA-037, while the rules that a hold changes are K4 Sections 4
+and 5, RA-007 and RA-036; that a ticket for a session that exists, from a new address, changes K1 as well as K4, which is
+frozen for Phase 3; that a 60 s hold conflicts with the lock of MRDP-009 30 s after a drop (R-NEW-maclock); that a clean
+close of a phone cannot be told from the operator's end today, while the client's `disconnect` is the operator's end
+(`crates/hub/src/fleet/sessions/tunnel/client.rs:40-43`); that the item covers Anima's gateway only, not guacd; that a
+held session is a signed-in desktop with nobody watching; and that Warpgate's design (Apache-2.0, `lib.rs:38-40`) holds
+for 60 s with a bounded replay and a full picture, in its own protocol. The options were A (not now: build RA-060 and
+measure; the recommendation of the row), B (approved now, with the corrections of D), C (no; RA-078 withdrawn) and D
+(not approved now, with the text corrected: the count from the session table now, and asked again when RA-054 and RA-060
+are built and the count is in; the rules that a hold changes named; K1 as well as K4 under one ruling; a close with no
+`disconnect` is a drop; only the same operator comes back; on a Mac the hold is 30 s; a held session counts toward the
+limit of RA-036; Anima's gateway only; the release of held keys on a move of the input comes with it; Warpgate cited by
+file; the recommendation of the session). His answer: "d". This decides OD-78: RA-078 is not approved, and it comes back
+to the operator, with its text corrected, when RA-054 and RA-060 are built and the count of sessions that come back
+within 60 s is in. Nothing is built for it now.
