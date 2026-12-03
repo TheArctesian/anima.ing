@@ -4881,3 +4881,29 @@ MOB-099 left with MOB-061 and HM-D29; the recommendation of the session). His an
 Decision 26 changes to C, as built, for the first version; its first answer, A, is kept in its row as the record; A is
 not selected, and AOS-040 stays for the release after. AOS-004 is approved as changed. The progress part of AOS-039 is
 not built. No task is authorized (PLN-007).
+
+## R-NEW-daybuffer — The daemon buffer of 24 hours, as changed: reduced as it ages, written once a minute, no late alerts
+
+Operator, 2026-12-03, 00:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (an open
+item outside its 168 decisions, found while the brief of OD-33 was checked). He was asked which changes: MET-017 and
+MET-022 of the [design specification](spec/design-spec.md), which promise 24 hours of points in a buffer file, or K8
+and the daemon, which keep 1 hour in memory? The session found that R-115 (2026-11-12) approved MET-022 and changed
+MET-014 and MET-017, and said that K8 changes with the code; that no task built it, and the approved Phase 3 daemon
+plan says 1 hour in memory; that K8 (frozen for Phase 3, CON-001) holds a batch to 360 points, refuses a point more
+than 1 hour old and keeps 360 points (Sections 4, 6 and 7); that the daemon keeps 360 points in memory and drops a
+point older than 59 minutes (`crates/daemon-core/src/points/backlog.rs:10-18`), writes no buffer file, and that the
+hub refuses a point more than 1 hour old (`crates/daemon-core/src/wire/check.rs:26`); that WDG-033 keeps the
+watchdog's reports in that file for 24 hours; that the hub can store a late point and merge it into the aggregates;
+and that a hub outage or an offline computer of more than an hour leaves a gap, and a restart loses the unsent points.
+The options were A (MET-022 built as written, with K8 changed), B (MET-014, MET-017 and MET-022 changed to K8 and the
+code: 1 hour in memory), C (the unsent hour kept on disk, with no change of the wire) and D (24 hours built, as
+changed: 10-second points for the last hour and one point for each 60 seconds past it, reduced as they age, at most
+1,740 points for each series; the file written at most once a minute and only while points are unsent, atomically,
+readable only by the daemon's user, in one fixed format with a size cap, read back through the K8 checks; K8 changed
+by one ruling of CON-001, with `OUT_OF_RANGE` at 24 hours, a point older than 1 hour on a multiple of 60 seconds,
+Section 7 rewritten and the batch limits unchanged; the hub storing a late point and no check or metric alert firing
+on a point more than 1 hour old; MET-014, MET-017 and MET-022 rewritten; a task named; the recommendation of the
+session). His answer: "d". This changes MET-017 and MET-022 and keeps R-115's 24 hours. It is the ruling of CON-001
+for that change of K8: K8 is edited in the commit that changes the code, so that it never describes a daemon that does
+not exist. No plan has a task table for the daemon push, so the work is recorded in [deferred.md](deferred.md) as
+approved and not scheduled; no task is authorized until a priority row or a plan task schedules it (PLN-007).
