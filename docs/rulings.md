@@ -3352,3 +3352,30 @@ double tap at the first pixel in a wrapper, two fingers as today until MOB-094, 
 corrected; the recommendation of the session). His answer: "d". This decides OD-M33 and approves MOB-091 and MOB-092
 as changed. A phone gets the keys that it cannot type in a remote desktop today, and the application on a phone or an
 iPad can click where the person taps. Neither changes a contract.
+
+## R-NEW-phonegestures — The iPad pointer, gestures with two fingers and the keyboard in a remote desktop, as changed
+
+Operator, 2026-12-02, 17:20 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 4). He was asked OD-M34 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-093 (the pointer of an
+iPad and the Pencil), MOB-094 (gestures with two fingers) and MOB-095 (the keyboard and the caret)? The session found,
+for MOB-095, that `visualViewport` sizes the remote pane as well as the navigation bar, and that on Android the keyboard
+plugin shrinks the web view, so the keyboard makes VNC fit smaller and RDP change its resolution, while the row's reason
+was a field that the keyboard hides; that no protocol sends the place of the remote text caret; and that QuickDesk's
+`setKeyboardMode` (MIT) keeps the remote pointer in view at the pixel scale from before. For MOB-094, it found that two
+fingers pinch and pan at once today; that QuickDesk's lock sends a remote wheel in its scroll mode, which would stop the
+two-finger pan that HT-171-touch expects; that the gateways carry no sideways wheel; that the view already follows the
+pointer near the edge; and that QuickDesk's shared fixture counts 12 px a notch, where Anima.ing counts 14 px. For
+MOB-093, it found that an iPad counts as mobile and the touch input ignores pens and mice; that the gateways carry the
+left, middle and right buttons and the vertical wheel only; that OpenScreens' code is native; and that the hover of a
+Pencil in WebKit was not verified. The options were A (all three as written, MOB-095 first; the recommendation of the
+row), B (MOB-094 and MOB-095 with the fixes of D; MOB-093 not approved), C (none) and D (all three approved as changed:
+MOB-095 first, the view keeping its pixel scale and the remote pointer above the keyboard, no new size for RDP while the
+keyboard is open, the view restored after, the "Today" corrected and QuickDesk ported with its notice; MOB-094 with a
+lock to a pinch or a move, a move that pans when zoomed in and scrolls the remote screen when the picture fits, no
+sideways scroll, the right click of a two-finger tap kept, the edge rule replaced by the pointer follow of today, and
+QuickDesk's cases redone for 14 px; MOB-093 with a mouse, a trackpad or a Pencil at its exact position and the drawn
+pointer following it, three buttons and the vertical wheel, other buttons left to a K4 ruling, the Pencil hover not
+verified; the recommendation of the session). His answer: "D". This decides OD-M34 and approves MOB-093 to MOB-095 as
+changed. On a phone the keyboard no longer shrinks or resizes a remote desktop, two fingers either zoom or move without
+mixing, and an iPad's mouse, trackpad and Pencil point where they are. None changes a contract. The code of QuickDesk is
+ported with its notice.
