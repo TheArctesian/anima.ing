@@ -320,7 +320,7 @@ relay steps (OFR-075). Cloud machines follow [cloud-machines.md](cloud-machines.
 | [one-click-plan.md](../plans/one-click/one-click-plan.md) MBR-002 | A password for each member | HMD-038: the account is the only way into a hosted hub. | Team uses accounts (OFR-059). |
 | [cloud-machines.md](cloud-machines.md) CVM-010, CVM-019 to CVM-024 | A spending cap for cloud machines | The offering has one cap for the account. | OD-OFR5 |
 | [shared-pool-hosting.md](shared-pool-hosting.md), [hosted-mode.md](hosted-mode.md), [cloud-machines.md](cloud-machines.md) | Price and cost figures | R-434: no price or cost in this repository. | Task OF14 |
-| [bulk-data-placement.md](bulk-data-placement.md) | Parked until after the hosted launch (R-161) | Decision 3 lets a hub keep files on the person's own machines (OD-W9). | Resolved: OD-OFR12 decided B (R-NEW-offering); the proposal is unparked. Version 2 of the proposal holds the open decisions OD-STO1 to OD-STO10. |
+| [bulk-data-placement.md](bulk-data-placement.md) | Parked until after the hosted launch (R-161) | Decision 3 lets a hub keep files on the person's own machines (OD-W9). | Resolved: OD-OFR12 decided B (R-NEW-offering); the proposal is unparked. Version 2 of the proposal holds the open decisions OD-STO1 to OD-STO11. |
 
 ## 8. Open decisions
 

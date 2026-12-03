@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided
-evidence: Version 2, 2026-12-03, rewritten for the hosted offering; no requirement is approved. Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). OD-STO1 to OD-STO10 are open.
+evidence: Version 2, 2026-12-03, rewritten for the hosted offering; no requirement is approved. R-NEW-bulkdata decides OD-STO1 (one place for each hub) OD-STO2 (two copies in any place), OD-STO3 (an extra backup copy on own machines) OD-STO4 (own machines on paid plans only) and OD-STO11 (a downgrade waits; a failed payment makes the files read-only). Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). OD-STO1 to OD-STO11 are open.
 ---
 
 # Proposal: bulk data in encrypted pieces, in the places that the hosted offering gives
@@ -19,9 +19,9 @@ written when the self-hosted operator was the only user. Parked (R-161, operator
 2026-12-03: "B: unpark it now"): a hub keeps files on the person's own machines from the hosted launch.
 Version 2 (2026-12-03) fits the proposal to the hosted offering. It changes the wording of STO-001 to
 STO-004, STO-006 to STO-011, adds STO-012 to STO-015, and turns each real choice into an open decision
-(OD-STO1 to OD-STO10). STO-005 keeps its words. STO-001 to STO-015 are not approved; build nothing until a
+(OD-STO1 to OD-STO11). STO-005 keeps its words. STO-001 to STO-015 are not approved; build nothing until a
 ruling approves them or names a task (PLN-007). The proposal changes FIL-001 of the extensions plan.
-Identifiers: STO-001 to STO-015, OD-STO1 to OD-STO10.
+Identifiers: STO-001 to STO-015, OD-STO1 to OD-STO11.
 Map: [work-plan.md](../work-plan.md), principles ETH-003 and ETH-005.
 Related: [hosted-offering.md](hosted-offering.md) (OFR-021 to OFR-030, OFR-088, OD-OFR9 to OD-OFR12),
 [hosted-mode.md](hosted-mode.md) (HMD-014, HMD-024), [jobs.md](jobs.md) (USE-006),
@@ -39,7 +39,8 @@ hosted offering gives a hub three places for files:
 1. Anima.ing storage, behind the storage gateway of the pool service (OFR-021, OFR-088). It is included
    in a paid plan. A free hub has none.
 2. The person's own S3-compatible bucket (OFR-028, OFR-073).
-3. The person's own machines (this proposal).
+3. The person's own machines (this proposal). A hosted hub offers this place on a paid plan only (OD-STO4); a
+   self-hosted hub can always use it.
 
 Version 1 knew only the third place, and it said that the hub keeps no bulk data. The rules for copies, backups,
 free hubs, checks and the cache must now work with all three places.
@@ -79,7 +80,9 @@ code; the built state is not verified in code.
   free space, the site and the share of time that each machine is on. The person does not select the
   machines of a piece. The person selects the place (OD-STO1).
 - **STO-004.** Each piece must have at least two copies, at two different sites when that is possible.
-  What counts as a copy, and whether Anima.ing storage or the own bucket can be one of them, is OD-STO2.
+  A copy may be in any place: when the place of the hub is the person's own machines, the second copy may be
+  in Anima.ing storage, where it counts in the storage of the account (STO-015), or in the person's own bucket
+  (OD-STO2).
   Copies on a laptop or a phone are additional copies and do not count.
 - **STO-005.** The operator must be able to set a storage limit for each machine. The default
   must leave free space on the machine (as the disk share of CAP-010 does for model files).
@@ -87,7 +90,7 @@ code; the built state is not verified in code.
   the policy must make the missing copies in other places. A hub that sleeps does not make copies (OD-STO4).
   Writes in Anima.ing storage follow the stops of OD-OFR6 and OD-OFR9 (OD-STO9).
 - **STO-007.** The hub must check each copy against its hash at intervals, and replace a copy
-  that is damaged or missing. A free hub checks only while it is awake (OD-STO4).
+  that is damaged or missing.
 - **STO-008.** When the person opens a file, the hub must get the piece from a place that is available.
   If no place with the piece is available, the client must say which machine it waits for. A hub that
   sleeps wakes for a request from a device or a browser (HMD-024, HMD-064).
@@ -96,12 +99,19 @@ code; the built state is not verified in code.
 - **STO-010.** When the person deletes a record, the hub must delete its pieces in all places
   (FIL-004). When an account is deleted, its storage is deleted with its hub (OFR-030).
 - **STO-011.** For a self-hosted hub, the daily database backup (VPS-006) is bulk data. It goes to the
-  store machines as pieces. IOS-004 is one case of this. For a hosted hub, OD-STO3 decides.
+  store machines as pieces. IOS-004 is one case of this. For a paid hosted hub, the daily backup goes to
+  Anima.ing storage (OD-OFR10), and an extra copy goes to the person's own machines as pieces when the hub has
+  store machines (OD-STO3). The restore drill (OFR-016 to OFR-018) uses the copy in Anima.ing storage. A free
+  hosted hub has no backup (OD-OFR10).
 - **STO-012.** A hosted hub must have a setting for the place of its files, with the choices of OD-STO1.
   The client must show the place and the use of it. A change of place must move the pieces, and the hub must
-  not delete a piece before the new place holds a checked copy of it.
+  not delete a piece before the new place holds a checked copy of it. The choice of the person's own machines
+  is offered on a paid plan only (OD-STO4). When such a hub goes back to free (OD-STO11): a downgrade must wait
+  until the files are in a different place, and the client must say what to move first; after a failed payment,
+  the files become read-only, stay readable, and the client asks the person to move them, within the delete on
+  day 30 of OD-OFR9.
 - **STO-013.** The index must be a part of the database of the hub. A paid hub has it in the daily backup
-  (OD-OFR10). The client of a free hub must tell the person that the index has no backup (OD-STO4).
+  (OD-OFR10). A free hosted hub has no backup, so it cannot keep files on own machines (OD-STO4).
 - **STO-014.** The hub must keep the cache and the pieces in transit in an area of a fixed size. When the area
   is full, the hub must refuse new uploads. It must not use the space of the database (OD-STO8).
 - **STO-015.** The pieces in Anima.ing storage must count in the storage of the account (OFR-027) and in its
@@ -146,13 +156,14 @@ The operator answers these one at a time. No row is approved by this document.
 
 | Number | Decision | Recommendation | State |
 | --- | --- | --- | --- |
-| OD-STO1 | Who chooses the place of the files, and for what? (A) The person chooses one place for each hub; the choice covers all files of the hub. (B) The person chooses for each kind of data (files, archives, model files, backups). (C) The plan decides: paid plans use Anima.ing storage, and a free hub uses own machines. (D) The hub chooses by a policy over all three places. | A. It matches OFR-028, which moves a hub as a whole to its own bucket; the backup follows OD-STO3, so no second choice is needed. | Open |
-| OD-STO2 | What is a copy for STO-004? (A) Keep version 1: two copies on always-on machines at two sites; with less, the hub warns and stays under-replicated. (B) Two copies in any place: Anima.ing storage or the own bucket counts as one copy, and the person with one home server meets the rule. (C) One copy is allowed, with a clear warning in the client. (D) The person needs two machines before the feature turns on. | B. The person with one home server can meet the rule, and a copy outside all sites is what version 1 asked for as optional. | Open |
-| OD-STO3 | What does a copy of the daily backup on the person's own machines mean for a paid hosted hub (OD-OFR10: backed up daily to Anima.ing storage, counted in the storage)? (A) An extra copy, in addition to Anima.ing storage. (B) A replacement for it. (C) Not offered at launch for a hosted hub; STO-011 holds for a self-hosted hub only. (D) The person chooses between Anima.ing storage, the own bucket (OFR-028), or both. | C. It keeps OD-OFR10 as decided and the key store with the restore job (OFR-017), and an extra copy can be a later decision. | Open |
-| OD-STO4 | Can a free hosted hub (no included storage, no backup, sleeps: HMD-024) use own machines, and what happens to the piece checks (STO-006, STO-007) while it sleeps? (A) Yes. The checks run only while the hub is awake, and at each wake; the hub does not wake for a check. The client shows "not checked since" and warns that the index has no backup. (B) No. Own machines need a paid plan. (C) Yes, and the hub wakes on a schedule to run the checks. (D) Yes, and the daemon of each store machine checks its own pieces and reports at the next wake. | A, with the D check added later if the report is simple to build. Free hubs cannot be backed up (OD-OFR10), so the warning is needed; a wake for a check would make the hub run without a device (HMD-024). I did not verify the load of a wake on the pool. | Open |
+| OD-STO1 | Who chooses the place of the files, and for what? (A) The person chooses one place for each hub; the choice covers all files of the hub. (B) The person chooses for each kind of data (files, archives, model files, backups). (C) The plan decides: paid plans use Anima.ing storage, and a free hub uses own machines. (D) The hub chooses by a policy over all three places. | A. It matches OFR-028, which moves a hub as a whole to its own bucket; the backup follows OD-STO3, so no second choice is needed. | Decided (R-NEW-bulkdata, 2026-12-03): A. The operator answered "A: one place per hub". |
+| OD-STO2 | What is a copy for STO-004? (A) Keep version 1: two copies on always-on machines at two sites; with less, the hub warns and stays under-replicated. (B) Two copies in any place: Anima.ing storage or the own bucket counts as one copy, and the person with one home server meets the rule. (C) One copy is allowed, with a clear warning in the client. (D) The person needs two machines before the feature turns on. | B. The person with one home server can meet the rule, and a copy outside all sites is what version 1 asked for as optional. | Decided (R-NEW-bulkdata, 2026-12-03): B. The operator answered "B: two anywhere". |
+| OD-STO3 | What does a copy of the daily backup on the person's own machines mean for a paid hosted hub (OD-OFR10: backed up daily to Anima.ing storage, counted in the storage)? (A) An extra copy, in addition to Anima.ing storage. (B) A replacement for it. (C) Not offered at launch for a hosted hub; STO-011 holds for a self-hosted hub only. (D) The person chooses between Anima.ing storage, the own bucket (OFR-028), or both. | C. It keeps OD-OFR10 as decided and the key store with the restore job (OFR-017), and an extra copy can be a later decision. | Decided (R-NEW-bulkdata, 2026-12-03): A. The operator answered "A: extra copy". |
+| OD-STO4 | Can a free hosted hub (no included storage, no backup, sleeps: HMD-024) use own machines, and what happens to the piece checks (STO-006, STO-007) while it sleeps? (A) Yes. The checks run only while the hub is awake, and at each wake; the hub does not wake for a check. The client shows "not checked since" and warns that the index has no backup. (B) No. Own machines need a paid plan. (C) Yes, and the hub wakes on a schedule to run the checks. (D) Yes, and the daemon of each store machine checks its own pieces and reports at the next wake. | A, with the D check added later if the report is simple to build. Free hubs cannot be backed up (OD-OFR10), so the warning is needed; a wake for a check would make the hub run without a device (HMD-024). I did not verify the load of a wake on the pool. | Decided (R-NEW-bulkdata, 2026-12-03): B. The index and the keys of a free hub have no backup, and an unused free hub is deleted after 60 days (R-164), so files on own machines could become unreadable. The operator answered "B: paid plans only". |
 | OD-STO5 | What is the size of a piece? (A) 4 MiB. (B) 16 MiB. (C) 64 MiB. (D) By the size of the file, within the 256 MB upload limit (FIL-005). | B, to measure first. A small piece means many requests to the gateway; a large piece means a long repair on a machine with a slow link. The sizes are not measured. | Open |
 | OD-STO6 | What is the "set time" of STO-006, after which the policy makes new copies? (A) 24 hours since the last contact of the machine. (B) 1 hour. (C) 7 days. (D) A time for each kind of machine (server, laptop). | A, counted from the last contact, and only while the hub is awake. A hub that sleeps cannot see a machine stop (OD-STO4), and a short time repairs for a machine that only restarts. The value is not measured. | Open |
 | OD-STO7 | Which work types does the daemon need (USE-006)? (A) Two: `store-piece` and `send-piece`, as in version 1. (B) One: `piece`, with a verb in its data. (C) Four: `store-piece`, `send-piece`, `check-piece`, `delete-piece`. | C. STO-007 and STO-010 need a check and a delete, and each work type can have its own limit in the fixed list. | Open |
 | OD-STO8 | How does the cache of STO-001 work against the 20 GiB disk of a hosted hub (not verified in a requirement)? (A) A cache and a staging area of a fixed size, set below the free disk; when it is full, new uploads are refused (STO-014); the least used piece goes first. (B) No cache: the hub streams each piece. (C) A staging area for pieces in transit only; no read cache. (D) No limit; the plan size is the limit. | A. A fixed area keeps the database from a full disk, and it covers the sweep of failed uploads that E0-5 has not built. The size of the area is not set. | Open |
 | OD-STO9 | At the cap (OD-OFR6) and at a failed payment (OD-OFR9), Anima.ing storage refuses new writes. What do repair copies (STO-006) and deletes (STO-010) do? (A) Both go on. (B) Deletes go on; repair copies in Anima.ing storage stop, and the client warns; repair on own machines goes on. (C) All writes stop. | B. A delete always frees space, and a repair copy would add stored use above the cap. | Open |
 | OD-STO10 | The hub seals each piece (STO-002), and the gateway encrypts at rest again (OFR-029). Who holds which key, and what leaves the hub? (A) The hub seals with the data key of the class (FIL-002) for every place; the gateway encrypts again for Anima.ing storage only. (B) The client seals everything; the hub cannot read a piece. (C) As A, but the gateway does not encrypt a piece that is already sealed. | A. It keeps the sealing that E0-5 already builds and keeps staff from reading a file (HM-R8). Class A stays sealed on the client (VLT-001). Whether the key store of OD-OFR10 holds these keys is not decided. | Open |
+| OD-STO11 | A paid hosted hub keeps its files on the person's own machines (OD-STO4), then goes back to free: by a downgrade, or as a team member hub after a failed payment (OFR-047). What happens to the files? (A) The files become read-only; the client asks the person to move them to an own bucket, and the hub keeps the index until they are moved. (B) A downgrade is refused until the files are moved; a failed payment follows OD-OFR9 (the data is kept until day 30). (C) Both: A for a failed payment, B for a downgrade. | C. A person cannot be stopped from losing a card, but a downgrade can wait until the files are safe. | Decided (R-NEW-bulkdata, 2026-12-03): C. The operator answered "C: both". |

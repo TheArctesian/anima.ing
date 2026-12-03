@@ -5191,3 +5191,34 @@ place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
 [hosted-access.md](../contracts/hosted-access.md), the answer of `POST /v1/hub/access` with the new optional secret
 member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
 (HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
+
+## R-NEW-bulkdata — The open decisions of bulk data placement, version 2
+
+Operator, 2026-12-03, first-hand in the chat of the orchestrating session; each question was put alone, with options
+and a recommendation, from version 2 of [bulk-data-placement.md](proposals/bulk-data-placement.md). No requirement of
+STO-001 to STO-015 is approved by this ruling. OD-STO1 (3:01 PM PT): asked who chooses where the files of a hub live,
+with (A) one place for each hub, chosen by the person, recommended, against (B) a place for each kind of data, (C) the
+plan decides and (D) the hub decides by a policy over all three places, the operator answered "A: one place per hub".
+Thus the person chooses one place for each hub (Anima.ing storage, the person's own bucket or the person's own
+machines), and the choice covers all files of the hub.
+OD-STO2 (3:02 PM PT): asked what counts as the second copy of STO-004, with (B) two copies in any place, where Anima.ing
+storage or the person's own bucket can hold the second copy, recommended, against (A) two always-on machines at two
+sites, (C) one copy with a warning and (D) two machines before the feature turns on, the operator answered "B: two
+anywhere". Thus each piece has two copies in any places; when the place of the hub is the person's own machines, the
+second copy may be in Anima.ing storage, where it counts in the storage of the account, or in the person's own bucket.
+OD-STO3 (3:02 PM PT): asked whether the daily backup of a paid hosted hub can also go to the person's own machines,
+with (C) not at launch recommended, against (A) an extra copy, (B) a replacement for Anima.ing storage and (D) a choice
+of places, the operator answered "A: extra copy". Thus a paid hosted hub keeps its daily backup in Anima.ing storage
+(OD-OFR10), and an extra copy goes to the person's own machines as pieces when the hub has store machines (STO-011).
+The restore drill uses the copy in Anima.ing storage.
+OD-STO4 (3:03 PM PT): told that the index and the keys of a free hosted hub have no backup and that an unused free hub
+is deleted after 60 days (R-164), so files on own machines could become unreadable, and asked whether a free hosted hub
+can keep files on the person's own machines, with (B) paid plans only recommended, against (A) yes with warnings, (C)
+yes with scheduled wakes and (D) yes with checks by each machine, the operator answered "B: paid plans only". Thus a
+hosted hub offers the person's own machines as the place of its files on a paid plan only. A self-hosted hub is not
+changed. What happens when such a hub goes back to free is open (OD-STO11).
+OD-STO11 (3:04 PM PT): asked what happens to files on the person's own machines when a paid hosted hub goes back to
+free, with (C) both of the other options recommended, against (A) read-only files with a prompt to move them and (B) a
+downgrade that waits until the files are moved, the operator answered "C: both". Thus a downgrade waits until the files
+are in a different place, and after a failed payment the files become read-only, stay readable, and the client asks the
+person to move them, within the delete on day 30 of OD-OFR9 (STO-012).
