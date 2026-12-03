@@ -1,3 +1,5 @@
+import { isTauri } from '@tauri-apps/api/core';
+
 export interface AvailableUpdate {
   readonly version: string;
   /** Downloads, verifies the signature (UPD-002) and installs. Rejects when any of that fails. */
@@ -51,6 +53,16 @@ async function inShell<T>(step: UpdaterStep, call: () => Promise<T>): Promise<T>
   } catch (error) {
     throw new UpdaterError(step, failureOf(error));
   }
+}
+
+/** B8l: the updater's feed and signing key belong to the installed bundle. */
+export async function installedChannel(): Promise<'stable' | 'nightly' | null> {
+  if (!isTauri()) return null;
+  const { getIdentifier } = await import('@tauri-apps/api/app');
+  const identifier = await getIdentifier();
+  if (identifier === 'ing.anima.desktop.nightly') return 'nightly';
+  if (identifier === 'ing.anima.desktop') return 'stable';
+  return null;
 }
 
 /**
