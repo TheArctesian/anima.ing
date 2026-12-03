@@ -4325,3 +4325,24 @@ Azure and Google Cloud not offered; the recommendation of the session). His answ
 approves CVM-025 to CVM-027 as changed and the new CVM-028. It amends THR-078, THR-079 and THR-081 for a machine of the
 own account. CVM-001 to CVM-024 stay not approved, and SF-196 stays open. A person can then add a Hetzner machine from
 their own project without Anima.ing holding a key that could rent machines on their bill.
+
+## R-NEW-restoresafety — A restore that ends each sign-in and key, and a release gate that restores, as changed; the backup screen parked
+
+Operator, 2026-12-02, 20:58 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 2). He was asked OD-FND-5 of [coordinator-standby.md](proposals/coordinator-standby.md): does he approve
+FND-015 and FND-016 now, and FND-013 and FND-014 after the hosted launch? The session found that R-161 parks only
+FND-001 to FND-005, FND-008 to FND-012 and the bulk storage items, so the ground of the split was R-130 and R-169 and
+row 4.2 ("Nothing now"), which apply to all four; that "after the hosted launch" had no trigger; that the pool restores
+a hosted hub (HMD-014) and HMD-016 moves one, so FND-015 protects each restore only in the hub program; that FND-015
+missed builder tokens and preview links, gave no way in when the password or the TOTP changed after the backup, would
+end each sign-in at each rollback of R-189, and named no mechanism; that the proof of task F1 was one run by hand and
+no restore gate exists, and that task U9 already plans the fixtures; that a drill hub starts every loop and that the
+cited drill keeps its way out; that the Nezha lines of FND-013 were wrong and no source does SFTP; and that DEV-037
+waits for FND-013. The options were A (as written; the recommendation of the row), B (park all four with the items of
+R-161), C (no) and D (as changed: FND-015 now in the hub program, with a mark written by each tool that restores, the
+revocation in one transaction at start, no mark on a copy of ROL-054, builder tokens and preview links included and
+daemon tokens not; the release gate of FND-016 now, as part of U9; the drill of FND-016, FND-013 and FND-014 parked
+with their changes written; DEV-037's backup step hidden; the ground R-130 and R-169; the recommendation of the
+session). His answer: "d". This decides OD-FND-5. FND-015 and the gate of FND-016 are approved as changed; FND-013,
+FND-014 and the drill of FND-016 are parked with the items of R-161 until the operator unparks them. A key that was
+revoked after a backup can then not come back with any restore, and each release is proved to restore.
