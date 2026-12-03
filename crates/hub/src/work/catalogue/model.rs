@@ -15,6 +15,9 @@ pub struct Listed {
     pub compose: String,
     /// The names of the variables of the example environment file, in its order. Never a value.
     pub variables: Vec<String>,
+    /// The example environment file. It holds no secret: the install gives each variable of
+    /// `generated` a new value (task H60).
+    pub environment: String,
 }
 
 impl Listed {

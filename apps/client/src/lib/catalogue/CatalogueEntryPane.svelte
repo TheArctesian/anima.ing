@@ -5,13 +5,29 @@
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueEntry } from './api';
   import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
+  import type { Installs } from './install/installs.svelte';
 
   /**
-   * Tasks H38 and H39: the description of one entry. The install button is present and refused with the hub's fixed
-   * reason until the install exists (task H6 of the hosted applications plan). The tier, the class, the streams and the
-   * optional parts say what the entry needs beyond an application that Anima tested. Nothing here reaches the device.
+   * Tasks H38, H39 and H60: the description of one entry. Install queues the entry on the machine that the picker chose
+   * and the line under the head follows the apply; with a refusal, or with no machine chosen, Install is off and the line
+   * gives the reason. The tier, the class, the streams and the optional parts say what the entry needs beyond an
+   * application that Anima tested.
    */
-  const { entry, installOn = null, onclose }: { entry: CatalogueEntry; installOn?: string | null; onclose: () => void } = $props();
+  const { entry, installOn = null, installs = null, onclose }: {
+    entry: CatalogueEntry;
+    installOn?: { readonly id: string; readonly name: string } | null;
+    installs?: Installs | null;
+    onclose: () => void;
+  } = $props();
+  const progress = $derived(installs?.of(entry.id) ?? null);
+  const off = $derived(entry.install.refusal !== null || installOn === null || installs === null || progress?.running === true);
+  const line = $derived(
+    progress?.line ?? entry.install.reason ?? (installOn === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
+  );
+
+  function install(): void {
+    if (installOn !== null) void installs?.start(entry, installOn.id);
+  }
 </script>
 
 <section class="pane" aria-label="About {entry.name}">
@@ -21,10 +37,10 @@
     <span class="mark">{TIER_LABELS[entry.tier]}</span>
     {#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}
     {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
-    <FormButton size="sm" tone="primary" aria-disabled={entry.install.refusal !== null} aria-describedby="install-reason">{installOn === null ? 'Install' : `Install on ${installOn}`}</FormButton>
+    <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installOn === null ? 'Install' : `Install on ${installOn.name}`}</FormButton>
     <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
   </header>
-  <p class="reason" id="install-reason" role="note"><Icon name="carbon:information" size="sm" />{entry.install.reason ?? 'The hub can install this entry.'}</p>
+  <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>
   {/if}

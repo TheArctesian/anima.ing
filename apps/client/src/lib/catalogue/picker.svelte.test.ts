@@ -51,7 +51,7 @@ it('HSE-022: Install here opens the catalogue with that machine chosen, and each
   expect(row('PostgreSQL')?.textContent).toContain('Runs on pop-os');
 });
 
-it('HSE-022: the arrow keys move from the search into the list, and Enter opens the entry with Install off and its reason', async () => {
+it('HSE-022: the arrow keys move from the search into the list, and Enter opens the entry with Install on the chosen machine', async () => {
   await pick('m-nas');
   key(document.querySelector('input[type="search"]'), 'ArrowDown');
   await settle();
@@ -63,6 +63,28 @@ it('HSE-022: the arrow keys move from the search into the list, and Enter opens 
   const name = document.activeElement?.querySelector('.name')?.textContent ?? '';
   expect(document.querySelector(`section[aria-label="About ${name}"]`)).not.toBeNull();
   const install = [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === 'Install on nas');
-  expect(install?.getAttribute('aria-disabled')).toBe('true');
-  expect(document.getElementById('install-reason')?.textContent).toContain('task H6');
+  expect(install).not.toBeUndefined();
+});
+
+it('H60: Install queues the entry on the chosen machine and the line follows the apply until it ends', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  try {
+    await pick('m-nas');
+    row('OwnTracks Recorder')?.click();
+    flushSync();
+    const install = () => [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === 'Install on nas');
+    expect(install()?.getAttribute('aria-disabled')).toBe('false');
+    install()?.click();
+    await settle();
+    expect(calls.installsAsked).toEqual([['owntracks-recorder', 'm-nas', null]]);
+    const line = () => document.getElementById('install-reason')?.textContent ?? '';
+    expect(line()).toContain('Queued for the device.');
+    expect(install()?.getAttribute('aria-disabled')).toBe('true');
+    await vi.advanceTimersByTimeAsync(2000);
+    await settle();
+    expect(line()).toContain('Applied. The application is healthy.');
+    expect(install()?.getAttribute('aria-disabled')).toBe('false');
+  } finally {
+    vi.useRealTimers();
+  }
 });

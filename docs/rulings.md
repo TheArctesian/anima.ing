@@ -1757,3 +1757,23 @@ the conductor excludes that branch from automatic merges into `dev`. The Windows
 workflow can be run by hand for a selected revision. An enabled public Windows release
 requires Windows qualification for the exact release commit. Windows publication
 remains a separate operator decision.
+
+## R-NEW-catalogueinstall — The install of a catalogue entry gives its queued apply (contract K1)
+
+Operator, 2026-12-02, first-hand in the session "Hosting: catalogue install" (task H60 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked whether contract K1 may change so
+that `CatalogueInstall` gives the managed apply that `installCatalogueEntry` queues, the operator chose "Yes, change K1
+(Recommended)". `CatalogueInstall` gets the field `apply` (an `ApplicationApplyRequest`, null with a refusal). An entry
+that no refusal stops is queued as a new managed application on the machine, with a new random value for each
+variable that the entry lists as generated. The queue needs an operator session: an API key or an agent gets the
+refusals of task H38 and FORBIDDEN for the queue (R-234 stands for the refusals). An entry that is a database waits for
+task H6.
+
+## R-NEW-unixorigin — Contract K10 gets the origin `unix:<path>` (OD-HOST-34)
+
+Operator, 2026-12-02, first-hand in the same session (OD-HOST-34 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked how a machine of a hosted hub, whose
+origin is `unix:<path>`, gets container work, the operator chose "A: allow unix: origin (Recommended)". Contract K10
+Section 6.4.2 gets the form `unix:<path>` beside the scheme, the host and the port, and the applications program of
+such a machine stops the refusal `applications_off` for that reason. Until that change is built, the code refuses
+(SF-135).

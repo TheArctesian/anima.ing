@@ -11,9 +11,13 @@
   /**
    * Tasks H38, H39 and H55: the catalogue of applications that ships with Anima, the list on the left and the
    * description of the selected entry on the right. `machines` says where each program runs; `installOn` names the
-   * machine that the picker chose (HSE-022). Nothing here reaches a machine.
+   * machine that the picker chose (HSE-022), where Install queues the entry (task H60).
    */
-  const { store, machines = [], installOn = null }: { store: CatalogueStore; machines?: readonly MachineImages[]; installOn?: string | null } = $props();
+  const { store, machines = [], installOn = null }: {
+    store: CatalogueStore;
+    machines?: readonly MachineImages[];
+    installOn?: { readonly id: string; readonly name: string } | null;
+  } = $props();
   const shown = $derived(store.shown);
 </script>
 
@@ -36,7 +40,7 @@
     <div class="split">
       <CatalogueList {store} {machines} />
       {#if shown !== null}
-        <CatalogueEntryPane entry={shown} {installOn} onclose={() => { store.select(null); }} />
+        <CatalogueEntryPane entry={shown} {installOn} installs={store.installs} onclose={() => { store.select(null); }} />
       {/if}
     </div>
   {/if}
