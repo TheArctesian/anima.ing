@@ -4346,3 +4346,27 @@ with their changes written; DEV-037's backup step hidden; the ground R-130 and R
 session). His answer: "d". This decides OD-FND-5. FND-015 and the gate of FND-016 are approved as changed; FND-013,
 FND-014 and the drill of FND-016 are parked with the items of R-161 until the operator unparks them. A key that was
 revoked after a backup can then not come back with any restore, and each release is proved to restore.
+
+## R-NEW-updatecopy — A copy of the data before an update, the run state kept, skip and notes, as changed; task H60
+
+Operator, 2026-12-02, 21:06 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 3). He was asked OD-HOST-65 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md):
+does he approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a
+stopped application stays stopped; skip a version; notes before an update)? The session found that the pull while the
+old version runs is already built (`crates/anima-applications/src/control/apply.rs:156-179`; K10 Section 6.4.6); that
+no data is copied today and `application_back` brings back images only (`dataNotRestored`); that the copy had no
+mechanism (named volumes inside the VM of an engine of a user, no helper image under SF-041, no stop for a consistent
+copy, a disk check only before a pull); that "the two newest copies" had no source and did not fit `keep` 1; that
+`application_remove` deletes `files/`; that a restore replaces volumes (R-230) and that `application_back` is open to
+an API key and an MCP tool; that `up -d` starts each service, so a stopped application cannot stay stopped without a
+change of K10, and that the observed state STOPPED includes a crash; that skip and notes had no identity and no
+source; that "with task H19" mis-sized the work, which needs a ruling of CON-001 and a security read; and that each
+source is GPL-3.0, AGPL-3.0 or PolyForm (ideas only). The options were A (as written, with task H19; the
+recommendation of the row), B (HOST-054 parked with HOST-042, HOST-055 as changed), C (no) and D (as changed: one copy
+tied to the kept version, after a stop, with `cache` not copied, the disk check with the volumes, no other image, and
+`copies/` removed only with `volumes`; a restore by `application_back` with `data: true`, by a login only, with "The
+hub may delete volumes" and the tier `name`; the K10 change by its own ruling after a separate read; HOST-055 narrowed
+to a recorded intent with `up --no-start`; skip as HOST-056 and notes from the recipe as HOST-057; task H60 after H19;
+the recommendation of the session). His answer: "D". This decides OD-HOST-65. HOST-054 and HOST-055 are approved as
+changed, HOST-056 and HOST-057 are approved, and task H60 is named. No contract text changes with this ruling: the K10
+text of HOST-054 and HOST-055 and the K1 and K2 text of HOST-056 each need their own ruling of CON-001.
