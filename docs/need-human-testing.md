@@ -2901,7 +2901,7 @@ Result: Open.
 
 Two release paths have separate acceptance. The earlier `release.yml` path (B8i)
 uses `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; the branch `testflight.yml`
-path (M5-8) uses `ANIMA_TESTFLIGHT_DEV` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
+path (M5-8) uses `ANIMA_TESTFLIGHT_STAGING` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
 environment. Follow the current configuration in [releases.md](procedures/releases.md)
 and [mobile-build.md](procedures/setup/mobile-build.md), not the former two-environment
 setup. The archive script exists. M5-8 records signed internal build 0.8.40
@@ -2921,7 +2921,7 @@ Legacy release-workflow acceptance (B8i, only when exercising that path):
 
 Current branch TestFlight acceptance (M5-8):
 
-1. Follow an authorized `dev` run with `ANIMA_TESTFLIGHT_DEV` enabled. Expected:
+1. Follow an authorized `staging` run with `ANIMA_TESTFLIGHT_STAGING` enabled. Expected:
    signing and export compliance pass and the build is assigned to Anima Internal.
    Record source SHA, workflow/artifact link, version and build number.
 2. Install that exact build on a real iPhone or iPad. Expected: it starts and shows
