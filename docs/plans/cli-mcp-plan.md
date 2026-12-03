@@ -185,6 +185,7 @@ read key; change commands with a write key).
 | `event` | `list`, `watch` |
 | `audit` | `list` (`--actor user\|agent\|hub`, LOG-020), `verify` (the hash chain, LOG-027, R-138) |
 | `session` | `list`, `end`, `watch` |
+| `session command` | `list`, `add`, `remove`, `import <file>`, `export` (RA-051, R-NEW-savedcommands; not built): the saved commands of the operator, one line each. No command types one into a session: the person does it in a terminal of the client. |
 | `ssh <device>` L | A terminal on the device through the hub (K4 Section 8). The credential stays on the hub. |
 | `files` L | `ls`, `get`, `put` (K4 Section 9) |
 | `web` | `list`, `create`, `update`, `delete`, `suggestion accept\|dismiss`, `accept-certificate` L |
@@ -237,6 +238,8 @@ Not in the command line, with the reason:
 
 - RDP and VNC displays, and web interface tabs: they draw pixels. `anima session list|end` and
   `anima device wake` still apply.
+- Broadcast typing (RA-052, R-NEW-savedcommands): the client sends the keys that a person types in
+  one terminal to other terminals of the same client; the hub has no call for it.
 - The appearance settings, the updater and the builder pipeline of the desktop application: they
   are functions of that application, not of the hub.
 - `anima run` (SCR-006) and `anima secrets` (SCR-013): they need the Secrets extension ([XP-04](../work-items/extensions/XP-04.md)). The
@@ -478,7 +481,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138) | |
-| `sessions` | `anima_sessions_list` | `anima_session_end`. No command and no tool types the stored password of a device into a terminal (RA-053, R-NEW-sudopassword): the person taps it in a terminal of the client, and an API key cannot hold a session. No command and no tool sets the pointer and scroll settings of RA-071 (R-NEW-sessionview): they are settings of the graphical view of a session, kept in each client, and the command line and MCP show no desktop session. |
+| `sessions` | `anima_sessions_list` | `anima_session_end`. No command and no tool types the stored password of a device into a terminal (RA-053, R-NEW-sudopassword): the person taps it in a terminal of the client, and an API key cannot hold a session. No command and no tool sets the pointer and scroll settings of RA-071 (R-NEW-sessionview): they are settings of the graphical view of a session, kept in each client, and the command line and MCP show no desktop session. No tool reads or types the saved commands of RA-051 (R-NEW-savedcommands): no tool types into a session (MCP-006), and a saved command is for a person to type; the command line keeps them (`anima session command`). No command and no tool does the broadcast typing of RA-052: it exists only in the client, which sends the keys of a person on the tunnels that it already holds. |
 | `notifications` | `anima_notifications_overview` (channels with no addresses, settings, deliveries) | `anima_notification_send_test`, `anima_check_set_notifications` |
 | `web` | (in `anima_device_get`), `anima_route_list`, `anima_route_get` (a public name with its proof and state; never its certificate or key) | `anima_web_interface_create`, `anima_web_interface_update`, `anima_web_interface_delete`. `addApplicationRoute`, `checkApplicationRoute` and `removeApplicationRoute` have no tool: publishing a name to the internet is a trust decision (MCP-005), and the hub refuses every API key and asks for a second factor (hosted-applications plan, Section 12, SF-232) |
 | `releases` | `anima_releases_list`, `anima_release_publishing` (PRO-037), `anima_build_log` | `anima_release_create` L, `anima_build_cancel` L |

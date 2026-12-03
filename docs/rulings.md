@@ -3265,3 +3265,33 @@ recommendation of the session). His answer: "d". This decides OD-81 and approves
 can need a yes from another signed-in phone for each new session; a person at a computer can refuse remote access with
 one switch on the paths that Anima.ing controls; and the hub can tell the operator when a session starts or ends. The
 build waits for the ruling on K1, task M7-2 and the security review.
+
+## R-NEW-savedcommands — Saved commands typed with no Enter, and broadcast typing by a person, as changed
+
+Operator, 2026-12-02, 17:03 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 1). He was asked OD-50 of the [design specification](spec/design-spec.md): does he approve RA-051 (saved
+commands, typed with no Enter) and RA-052 (broadcast typing by a person)? The session found that the client has
+neither today; that a paste goes through `safePaste`, which keeps tab, newline and carriage return
+(`apps/client/src/lib/sessions/screen/operator/paste.ts:1-5`), so a saved command with a line break would run its first
+line at once unless the shell asks for bracketed paste; that a paste is refused when paste is off for the device
+(RA-033); that the client shows one session tab at a time and keeps the hidden ones live
+(`apps/client/src/lib/sessions/strip/SessionPanes.svelte:28-29`), so most targets of a broadcast are out of sight; that
+Nexterm's snippet model (MIT, `server/models/Snippet.js:4-44`) holds a name, a command, a description, an order and an
+operating system filter, that Nexterm adds a newline to each snippet, and that its broadcast sends each keystroke to
+every other open terminal, only in a split view, with no choice of targets; that Termix (Apache-2.0) keeps snippets in
+folders with an order; that 1Panel's groups and CSV export are GPL-3.0, an idea only, and its import is not in the cited
+file; that K1 has the `os` of a device to filter on; that the saved commands are new in K1 and need a ruling (CON-001)
+and a command and an MCP tool or a reason (CMD-030), which the row did not name; and that a password typed by hand
+during a broadcast would go to each target, and a target that reconnects (RA-054) gets a new shell. The options were A
+(both as written, after a design check against MET-020 and MCP-006; the recommendation of the row), B (RA-051 with the
+fixes of D; RA-052 not approved), C (neither) and D (both approved as changed: RA-051 one line only, typed as a paste
+with no Enter, refused when paste is off and counted as input for RA-037, the filter on the `os` of K1 and DEV-016, no
+secret in a command, a JSON import with limits that runs nothing, one K1 ruling, commands on the command line and no
+MCP tool with the reason, the sources corrected; RA-052 in the desktop client only, targets chosen each time from the
+SSH tabs of this client, only keystrokes typed by hand, none while the source shows the password hint of RA-053, a
+target leaves on a close, an end or a reconnect, never a session that an agent holds or a tab of another client, a
+strong mark on each target and a list in the source, no contract change, no command and no tool with the reason; the
+recommendation of the session). His answer: "d". This decides OD-50 and approves RA-051 and RA-052 as changed. The
+operator can keep one-line commands that the client types into an SSH session for the person to read and run, and can
+type into several SSH tabs of one client at once. The hub never sends a command by itself, and no tool uses either
+function. The code of Nexterm is ported with its notice.
