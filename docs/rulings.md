@@ -4500,3 +4500,24 @@ recommendation of the session). His answer: "D". This decides OD-AOR8. FO1 to FO
 changed. No agent session downloads or runs the `orchard` command, palera1n, checkra1n or another program from outside
 Anima. FO5, FO6, the tasks OR1b and OR2 to OR9 and every AOR requirement are not approved or authorized by this
 ruling.
+
+## R-NEW-orchardinit — The image starts through Orchard's initrd, with a start script that mounts what NixOS's stage 1 would
+
+Operator, 2026-12-02, 22:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 6). He was asked OD-AOR2 of [anima-os-orchard.md](proposals/anima-os-orchard.md): does the image start
+through Orchard's initrd with `init=`, or through NixOS's own stage 1? The session found that the x86-64 image uses
+NixOS's systemd stage 1 and that its boot entries carry the generation's own kernel and initrd; that Orchard's initrd
+reads `root=PARTUUID=` and `init=`, mounts the root and moves only `/dev`, `/proc` and `/sys` into it; that NixOS's
+stage 2 supports a start with no NixOS stage 1 but mounts its special file systems only when `/proc/1` is missing,
+while NixOS's own stage 1 also moves a tmpfs `/run`, so that `/run/booted-system` would be written into the plain
+`/run` folder of the root and could be hidden when systemd mounts `/run`; that Orchard's initrd rules out
+`system.etc.overlay` and every other feature that needs NixOS's systemd stage 1, and needs `/nix` and the state on the
+one root partition; that the entries need Orchard's agreement in each option; that the `init` of the first entry that
+`orchard install` writes was not defined; and that the fallback of FO1 would break AOR-002 and lose Orchard's USB
+network and serial console. The options were A (Orchard's initrd with `init=` set to the generation, as written; the
+recommendation of the row), B (NixOS's own stage 1 with Orchard's storage modules), C (decide after FO1) and D (as
+changed: Orchard's initrd; `init=` names a start script of the generation that mounts `/run`, `/dev/shm`, `/dev/pts`
+and `/run/keys` as NixOS's stage 1 would and then runs the generation's `init`; NixOS's scripted stage 2 and one root
+partition; checks in FO1 and FO2; a pull request to Orchard that moves `/run`, sent by the operator; the
+recommendation of the session). His answer: "d". This decides OD-AOR2. AOR-005 is approved as changed. AOR-002, the
+tasks OR2 and OR8 and every other AOR requirement are not approved or authorized by this ruling.
