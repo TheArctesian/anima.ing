@@ -5208,6 +5208,13 @@ OD-OFR21 (3:48 PM PT, in the same side chat, first-hand): asked whether a free h
 approved, with (A) none and (B) a small capped pool of cheap models that slows down at its cap and never bills, the
 operator answered "Small capped pool" (3:48 PM PT). Thus a free hub gets B once OFR-031 to OFR-041 are approved (OD-OFR4). The size of the pool is not
 set.
+
+OD-OFR22 (3:52 PM PT): asked what protects the disk of a Solo hub, which fills at about 35 devices with 30 days of raw
+samples (load test of 2026-12-03), with (A) 14 days of raw samples by default, a longer period by choice, and a guard that
+warns at 80% and deletes the oldest raw samples first before the disk is full, recommended, against (B) 30 days with
+warnings and a guard at 95%, (C) about 40 GB of disk for Solo and (D) a device line of 25 on Solo, the operator answered
+"A: 14 days, guard" (3:52 PM PT). Thus OFR-089 is added and approved: a Solo hub keeps raw samples and heartbeats for 14 days by default, and each
+hosted hub of a paid plan has the disk guard. Task OF17 builds it.
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
