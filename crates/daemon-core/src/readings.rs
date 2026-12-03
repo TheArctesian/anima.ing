@@ -12,6 +12,7 @@ pub mod drives;
 pub mod gpu;
 pub mod linux;
 pub mod macos;
+pub mod mounts;
 mod reading;
 #[cfg(test)]
 mod tests;

@@ -48,6 +48,37 @@ and names gates also measure `.go` files.
 `BASE_REF` is read from the environment and defaults to `phase-2` (a local branch; no remote needed).
 A missing executable is a failure, never a skip (CQ-024). The gate list and runner live in `src/gates/gates.ts`.
 
+### Remote gate runs
+
+Follow the SSH guidance in [AGENTS.md](../AGENTS.md). Run the following in a shell
+**on the remote host**, after entering the task worktree and checking that no gate
+run is active there. Use a fresh directory for each run and retain the printed path.
+
+```sh
+job_dir=$(mktemp -d "${TMPDIR:-/tmp}/anima-gates.XXXXXX")
+pwd > "$job_dir/worktree"
+git rev-parse HEAD > "$job_dir/commit"
+nohup sh -c '
+  bun run gates:fast
+  gate_status=$?
+  printf "%s\n" "$gate_status" > "$1/exit-status"
+  exit "$gate_status"
+' sh "$job_dir" < /dev/null > "$job_dir/output.log" 2>&1 &
+printf "%s\n" "$!" > "$job_dir/pid"
+printf "%s\n" "$job_dir"
+```
+
+After reconnecting, inspect `exit-status` and `output.log` in that directory. If no
+exit status exists, inspect the saved PID and its command, start time and working
+directory before deciding whether it still belongs to this run; a PID can be reused.
+A missing exit status is not a pass. If the process ended without recording one,
+record the run as interrupted and preserve its log before starting a new run.
+Do not start a second copy while the first is active. For interactive work, use an
+available persistent remote terminal such as tmux and reconnect to that session.
+
+Detaching the local SSH client does not detach its remote command. This procedure
+mitigates lost work; it does not establish or repair the cause of a disconnect.
+
 ### The fast tier: `bun run gates:fast`
 
 `bun quality/bin/gates.ts --fast` runs a part of the list, chosen by the paths that are different from the
@@ -150,6 +181,14 @@ of `deploy`), one for three tests of the daemon that run only on Linux and were 
 
 ### The merge into `dev`: the merge train (R-252)
 
+B8l records which trains could omit macOS. A train classifies the final merged tree
+against its base, including deletions and both paths of a rename. The first rule
+allows only documents and client test files. Other changes require macOS. The
+rule changes the jobs only after `ANIMA_TARGETED_DEV_TRAIN` is enabled and the
+`staging` tree has full qualification. The integration result cannot substitute
+for full qualification in the stable release. See the
+[cutover procedure](../docs/procedures/releases.md#staged-release-cutover-b8l).
+
 A branch does not merge alone. `quality/bin/train.ts` is the conductor; the workflow `merge-to-dev` runs one
 step of it at each start, and `bun quality/bin/train.ts --plan` prints, in any worktree and with no change,
 each train with its state and the branches of the next one.
@@ -174,7 +213,10 @@ each train with its state and the branches of the next one.
   `quality/merge-rule.json`, on since 2026-11-20). The run is never stopped. When it passed and `dev` moved,
   the conductor merges the branches of the train that are not in the new `dev` again on it, with the document
   gates on each merge commit, and lands that if each file that is not a document is the one that the gates
-  tested (`src/merge/carry.ts`; a document is one by the rule of the fast tier, `src/gates/tier.ts`). So a
+  tested (`src/merge/carry.ts`; a document is one by the rule of the fast tier, `src/gates/tier.ts`).
+  A later document push can reuse a successful train run when the tested tree differs from the
+  parent only in documents. The gate checks recent train commits by SHA and runs every job when
+  it cannot recover the tested tree or confirm the diff. So a
   `dev` that moved in documents, or by a merge by hand of a branch that the train also holds, does not stop
   the landing. If a file is different (`dev` moved in other code), or a branch does not merge again, it says
   which and lands nothing: the train is made again on the new `dev` and its gates run one more time.

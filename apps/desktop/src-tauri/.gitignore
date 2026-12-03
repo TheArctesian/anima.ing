@@ -14,3 +14,6 @@
 # `database-tree/build.sh`, which writes the tree here; `bundle.resources` carries it as
 # `database`.
 /database/
+
+# Private Linux screen-sharing runtime (LVS-012).
+/wayvnc/

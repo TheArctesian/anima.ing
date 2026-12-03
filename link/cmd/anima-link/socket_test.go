@@ -218,7 +218,12 @@ func TestK8TheDaemonReachesTheHubThroughTheSocketOfTheDeviceLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	forDaemon := filepath.Join(folder, "link.sock")
-	startDevice(t, hub, "-daemon-socket", forDaemon)
+	deviceState, _ := startDevice(t, hub, "-daemon-socket", forDaemon)
+	var fingerprint string
+	body, code := (runningHub{state: deviceState}).ctl(t, "hub.fingerprint")
+	if code != 0 || json.Unmarshal([]byte(body), &fingerprint) != nil || len(fingerprint) != 64 {
+		t.Fatal("the running device link did not return a hub fingerprint")
+	}
 
 	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {

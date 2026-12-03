@@ -10,6 +10,7 @@ const RESERVE: &str = "ANIMA_ARTIFACTS_RESERVE_BYTES";
 const ORIGIN: &str = "ANIMA_ARTIFACT_REGISTRY_ORIGIN";
 const REPOSITORY: &str = "ANIMA_ARTIFACT_REGISTRY_REPOSITORY";
 const AUTHORIZATION: &str = "ANIMA_ARTIFACT_REGISTRY_AUTHORIZATION_FILE";
+const CA_FILE: &str = "ANIMA_ARTIFACT_REGISTRY_CA_FILE";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ArtifactStorage {
@@ -24,19 +25,22 @@ pub struct ArtifactRegistry {
     pub origin: String,
     pub repository: String,
     pub authorization: Option<PathBuf>,
+    pub ca_file: Option<PathBuf>,
 }
 
 pub(super) fn from_env(env: &BTreeMap<String, String>) -> Result<Option<ArtifactStorage>, Error> {
     let read = |key| env.get(key).filter(|value| !value.is_empty());
     let root = optional_root(env, ROOT)?;
     let authorization = optional_socket(env, AUTHORIZATION)?;
-    let registry = match (read(ORIGIN), read(REPOSITORY), authorization) {
-        (None, None, None) => None,
-        (Some(origin), Some(repository), authorization) if root.is_some() => {
+    let ca_file = optional_socket(env, CA_FILE)?;
+    let registry = match (read(ORIGIN), read(REPOSITORY), authorization, ca_file) {
+        (None, None, None, None) => None,
+        (Some(origin), Some(repository), authorization, ca_file) if root.is_some() => {
             Some(ArtifactRegistry {
                 origin: origin.clone(),
                 repository: repository.clone(),
                 authorization,
+                ca_file,
             })
         }
         _ => return Err(Error::ArtifactRegistry),

@@ -1,3 +1,5 @@
+mod tls;
+
 use std::{
     io::{Seek as _, Write as _},
     sync::Mutex,
@@ -98,7 +100,22 @@ async fn server(
     let origin = format!("http://{}/", listener.local_addr().unwrap())
         .parse()
         .unwrap();
-    let app = Router::new()
+    let app = app(state.clone());
+    let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let publisher = Publisher::new(
+        Destination {
+            origin,
+            repository: "builds/private".to_owned(),
+        },
+        Some(HeaderValue::from_static(BEARER)),
+        None,
+    )
+    .unwrap();
+    (publisher, task, state)
+}
+
+fn app(state: Arc<Mutex<Registry>>) -> Router {
+    Router::new()
         .route(&format!("{BASE}/blobs/uploads/"), post(open_upload))
         .route(&format!("{BASE}/blobs/uploads/session"), put(write_blob))
         .route(&format!("{BASE}/blobs/{{digest}}"), head(read_blob))
@@ -108,17 +125,7 @@ async fn server(
         )
         .fallback(unexpected)
         .layer(from_fn(authenticated))
-        .with_state(state.clone());
-    let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let publisher = Publisher::new(
-        Destination {
-            origin,
-            repository: "builds/private".to_owned(),
-        },
-        Some(HeaderValue::from_static(BEARER)),
-    )
-    .unwrap();
-    (publisher, task, state)
+        .with_state(state)
 }
 
 type RegistryState = State<Arc<Mutex<Registry>>>;

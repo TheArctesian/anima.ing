@@ -30,6 +30,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
+| HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
+| HT-230 | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
+| HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
 | HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
@@ -163,6 +167,63 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-104 | Connect GitHub on a hosted hub through the gateway at `hub.anima.ing` (HMD-068, HMD-069; task HM-T29) | A hub of the pool started with its own public origin `https://<hub id>.hub.anima.ing` and an image of this build, the door of the pool for that address, an application of this build, and a GitHub account that may get a new App | Open |
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
+
+### HT-228: Settings navigation and editable file
+
+State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
+Built on `settings/refresh`: separate searchable settings panels, collapsible lists,
+account spacing and command-line return, local JSON preferences and explicit shared
+hub export/apply. Automated checks do not prove native file opening, real account
+permissions, visual layout or physical remote desktop setup.
+
+1. On a desktop build, open Settings. Select each category, collapse a group, then
+   search for logs, updates, SSH and config. Expect one content panel at a time,
+   matching categories even in a collapsed group, and usable keyboard focus.
+2. Open command-line approval from Account and use Back to Settings. Expect to return
+   to Account. Expand a linked device. Expect its details and revoke action in the row.
+3. In Appearance, open the settings file. Change a local preference, reload, then
+   restart the app. Expect the selected appearance to remain. Change it through the
+   graphical control and expect the file to agree. Enter invalid JSON, then try a
+   graphical change: expect an error and the invalid file to remain unchanged.
+4. On a disposable hub, export hub settings. Edit notification defaults and a valid
+   retention period, then apply. Expect another client to read the new values. Try an
+   invalid period: expect no hub writes. Switch hub: expect no application of the
+   first hub's settings. Use only disposable records when testing shorter retention.
+5. On Arch without an RDP installer or a VNC listener, try the two sharing actions.
+   Expect a specific unsupported-setup or missing-server message and no new port.
+   This correction does not add Hyprland desktop hosting. On a supported machine,
+   check that an already configured authenticated server can still be enabled.
+
+
+### HT-229: Bundled WayVNC in an existing Hyprland session
+
+State: Open. Added 2026-12-02. Owner: LVS-W3 of linux-screen-sharing-plan.md.
+The new Linux application carries a private WayVNC tree and a supervised user
+process. Unit and packaging tests cannot prove capture, input, clipboard or desktop
+consent on a real installed compositor. Support remains unverified until this check
+passes. Use a test account and non-sensitive desktop content.
+
+1. Install the Linux package on Hyprland without a system WayVNC package. In Settings,
+   enable Screen sharing. Expect no package installation and no password to type.
+   The existing desktop remains active; no new display or login session is created.
+2. Check that the private server listens only on loopback. From a second enrolled
+   device, connect through Anima. Expect the current desktop. A wrong VNC password
+   and an anonymous VNC connection must fail; the enrolled connection must succeed.
+3. In an empty test editor, type letters, punctuation and keyboard shortcuts, move
+   the pointer, click and scroll. Expect the intended input only in that editor.
+4. Copy short and large non-sensitive text in both directions repeatedly. Close the
+   clipboard owner, disconnect and reconnect. Expect continued capture and input,
+   with no server crash or accidental clipboard content in process logs.
+5. With two physical monitors, verify which existing output is shared. Disconnect
+   and reconnect a monitor. Expect the documented output behavior and no new display.
+6. Turn Screen sharing off while connected. Expect the session to end, tunnel access
+   to close and the Anima-owned WayVNC process to stop. A queued remote setup request
+   must not start it again. Turn it on and expect a new authenticated session.
+7. Quit the app while sharing, then reopen it. Expect no orphaned host. Follow the
+   displayed state to enable sharing again. Update the app and repeat the connection:
+   expect the new bundled runtime, not an executable installed on the system.
+8. Repeat with a missing required Wayland protocol and a conflicting local port.
+   Expect a useful failure and no unauthenticated or external listener.
 
 ### HT-181: the runner relay with real agent programs (TH118)
 
@@ -338,6 +399,41 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - On a physical iPhone, scroll Devices and focus and dismiss Search. Check that the background continues behind the status bar and the navigation surface reaches the bottom. The tab icons must clear the home indicator.
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
+
+### HT-230: Manage applications on and off on Linux (H32)
+
+- State: Open.
+- Built: on the branch `hosted/h32-applications-install`, `anima-daemon applications on` copies `anima-applications`
+  and `anima-hosting-settings` from beside the daemon program to `/usr/local/libexec/anima/`, makes
+  `/var/lib/anima-applications`, writes an empty Docker client configuration and the system unit
+  `anima-applications.service`, records the settings for the system Docker engine with the user of the daemon as
+  the accepted user, and starts the unit. `off` stops the unit and removes it, the two programs, the settings and
+  the record of the pair of a hub. The tests check the commands as text and the refusals; no test ran `sudo`,
+  systemd or Docker.
+- Not covered: an engine of a user (a rootless Docker), a Mac, and the screen of the desktop application.
+- The person must not be in the group `docker`: the applications program refuses a daemon that has the Docker right
+  (R-226). After step 3, `docker` commands of that person need `sudo`.
+
+1. Build the branch: `cargo build --release -p anima-daemon -p anima-applications`. Make sure that the daemon of
+   this person runs (`systemctl --user status anima-daemon`) and is enrolled at the test hub.
+2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
+   says that this user can use Docker directly, with no `sudo` question.
+3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
+4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+   "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
+   "Manage applications is on."
+5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
+   active, and `control.sock` is there.
+6. Run `systemctl --user restart anima-daemon`. In the desktop application, open Hosting, choose this machine and
+   install an entry of the catalogue that the hub can install (H60), or start and stop a container that Anima
+   installed. Expected: the work completes, and `sudo docker ps` shows the containers of the application.
+7. Run `target/release/anima-daemon applications on` again. Expected: "Manage applications is already on.", with no
+   question.
+8. Run `target/release/anima-daemon applications off`, answer `y`. Expected: "Manage applications is off. The
+   applications that Anima installed keep running." `systemctl status anima-applications.service` finds no unit,
+   and `sudo docker ps` still shows the containers of step 6.
+9. Run `on` again as in step 4. Expected: it succeeds, and the hub can queue work again (the pair was removed at
+   `off`).
 
 ### What a check on the hosted hub needs
 
@@ -2900,7 +2996,7 @@ Result: Open.
 
 Two release paths have separate acceptance. The earlier `release.yml` path (B8i)
 uses `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; the branch `testflight.yml`
-path (M5-8) uses `ANIMA_TESTFLIGHT_DEV` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
+path (M5-8) uses `ANIMA_TESTFLIGHT_STAGING` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
 environment. Follow the current configuration in [releases.md](procedures/releases.md)
 and [mobile-build.md](procedures/setup/mobile-build.md), not the former two-environment
 setup. The archive script exists. M5-8 records signed internal build 0.8.40
@@ -2920,7 +3016,7 @@ Legacy release-workflow acceptance (B8i, only when exercising that path):
 
 Current branch TestFlight acceptance (M5-8):
 
-1. Follow an authorized `dev` run with `ANIMA_TESTFLIGHT_DEV` enabled. Expected:
+1. Follow an authorized `staging` run with `ANIMA_TESTFLIGHT_STAGING` enabled. Expected:
    signing and export compliance pass and the build is assigned to Anima Internal.
    Record source SHA, workflow/artifact link, version and build number.
 2. Install that exact build on a real iPhone or iPad. Expected: it starts and shows
@@ -3489,7 +3585,17 @@ One visit to a machine can close many rows.
 
 ## HT-190 — AnimaOS Hosting container actions
 
-**State.** Open. The installed VM check is deferred until implementation is complete.
+**State.** Open for the Anima client journey and hardware measurements.
+See the VM results under **Resource pressure check** below.
+
+A disposable VM on `cc4e4c297` enrolled through the packaged private link.
+A missing fingerprint held the restart at attempt zero. After restoring
+the socket, Docker recorded one restart. The Hub accepted the same
+terminal report when the daemon restarted after an HTTP 503. A protected
+container remained available. A different authenticated Hub key was
+refused and the new request stayed queued at attempt zero. The guest
+shut down cleanly and preserved the unselected disk.
+[Private-link Hosting results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
 
 **Steps.** With a disposable installed AnimaOS VM, turn on Manage applications for the enrolled daemon. Open the device's Containers panel in Anima. Start, restart and stop a disposable container permitted by local policy. Confirm that the dialog identifies the device and container, shows the queued state first, and shows the result before the list refreshes. Turn off Manage applications and refresh after the last advertisement becomes stale. The action control should disappear. Repeat with a protected container and confirm the device refuses the action.
 
@@ -3620,14 +3726,45 @@ offline hosted HTTP container and two managed workspaces. It checks the
 zero-capacity offer and workspace preparation refusal, then confirms one
 workspace can be removed while the other still serves its preview and
 answers the runner protocol. Starting the controller must restore a
-capacity offer and admit a new preparation. Actual memory contention,
-SSH latency and the active-pressure hold require the checks above.
+capacity offer and admit a new preparation.
+
+A later installed VM run on preview `20261201030023` covered cgroup memory
+pressure, recovery, hosted HTTP, and private SSH commands during the hold. The local `92c9134d514` package passed source-build recovery and
+cancellation while hosting stayed available. Its fixture-signed installed
+system repeated recovery and verified an OCI export after one dispatch.
+The enrolled Hub and Code steps and latency on representative hardware
+remain open. See the [qualification record](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification).
 
 
 
 ## HT-191 — Deploy Compose from AnimaOS Hosting
 
-**State.** Open. The installed VM check is deferred until implementation is complete.
+**State.** Open for the Anima client journey.
+The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
+exercised the installed applications service through Podman cutover and
+the application terminal. A separate [installed startup recovery check](research/spare-computer-os/redesign-implementation.md#hosting-startup-recovery-2026-11-26)
+verified that Hosting reopened its control socket after a startup timeout
+while Docker kept serving the existing app. The installed `68c0ab343`
+guest deployed and updated the same application through an enrolled
+private-link Hub. Both applies completed healthy. The update reused
+the pinned digest with the loopback registry stopped and pulls disabled.
+An unrelated container kept serving throughout.
+[Installed Compose results](research/spare-computer-os/redesign-implementation.md#hosting-pairing-on-the-installed-private-link).
+
+The corrected installed `e76ef39ba` node completed attempt 1 and the
+Hub retained its verified OCI archive. The authenticated private
+registry and Hosting fixture deployed that exact manifest digest, and
+the service answered HTTP while an unrelated container kept its
+process. The separate installed `a2ac46c9d` check verified that
+persisted private registry trust and pull credentials survived a cold
+boot. Docker pulled a different digest and served HTTP with the
+credential disk absent.
+[Installed source and registry results](research/spare-computer-os/redesign-implementation.md#source-archive-ownership-at-the-broker-boundary).
+The installed memory-limit fixture also recovered the original Projects
+job, recorded `oom-kill` at 512 MiB, released the reservation, and
+returned `limit_memory` with no retained image. The Projects component
+test verifies the failure text. The enrolled client journey remains
+open. [Memory failure results](research/spare-computer-os/redesign-implementation.md#installed-projects-build-memory-failure).
 
 **Steps.** In a fresh disposable enrolled AnimaOS VM, check that the node has
 yet to advertise managed Hosting. From the local administration terminal run
@@ -3650,7 +3787,23 @@ off Pull images again. Watch an unrelated container throughout both applies.
 
 **Expected.** The apply shows its progress and reports service health. The Docker inventory refreshes on completion. The update uses the recorded image digest for the same application. The unrelated container stays running. The operator can read status without the submitted files.
 
-**Private image.** Open a connected public repository in Projects > Overview. Queue a commit from Source builds and interrupt the response after the Hub accepts the request. Reopen the project and select Recover build request. The original job ID appears, with one build in the queue. Wait for Image ready, then inspect that job's retained image. Use a disposable private registry to publish with the exact receipt and digest, and repeat the publication with the same confirmation. Configure pull access on the VM and submit the returned digest reference through Hosting. Both publication requests return the same reference. Docker pulls that exact digest and the current application records the digest after the apply.
+**Private image.** Use an installed AnimaOS builder enrolled through the
+private link. Allow the public repository in the node's work policy.
+Open the connected repository in Projects > Overview. Queue a commit
+from Source builds and interrupt the response after the Hub accepts the
+request. Reopen the project and select **Recover build request**. The
+original job ID appears, with one build in the queue. Wait for **Image
+ready** and inspect that job's retained image. Confirm the enrolled
+builder holds the same attempt throughout artifact delivery. Use a
+disposable private registry to publish with the exact receipt and digest,
+and repeat the publication with the same confirmation. Give the Hub
+its write credential and CA bundle. On the VM, install the registry CA
+under `/persist/anima-applications/registry-certificates` and configure
+the separate pull credential. Submit the returned digest reference
+through Hosting. Both publication requests return the same reference.
+Docker pulls that exact digest and the current application records it
+after the apply. Reboot the VM and pull from the same registry with a
+fresh image reference to verify the persisted trust configuration.
 
 **Build memory limit.** Submit a synthetic build whose allocation exceeds
 its cgroup limit in the disposable VM. Confirm the build unit reports
@@ -3660,7 +3813,11 @@ builds should explain that the build ran out of memory.
 
 ## HT-192 — Migrate Podman data to Docker Hosting
 
-**State.** Open. The application store imports prepared binds, requires local authorization before starting the Docker candidate, and records final Docker authority after health and write verification. Installed cutover and rollback qualification remain open.
+**State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts and rootless Quadlet cutover. The complete generation from `133c9589a` passed Startup candidates on the installed console. A separate [signed delivery and rollback rehearsal](research/spare-computer-os/redesign-implementation.md#signed-delivery-of-the-complete-quadlet-inventory-generation) used that exact generation, a disposable signing key and both migrated workloads. The installed updater held both transitions until Hosting stopped the workloads. Both applications resumed with their data and Docker authority intact after each boot.
+
+The later `68c0ab343` Hosting and Compose generation also passed the
+signed upgrade and rollback rehearsal with both migrated workloads.
+[Signed private-link Hosting generation results](research/spare-computer-os/redesign-implementation.md#signed-upgrade-and-rollback-for-the-private-link-hosting-generation).
 
 The frozen fresh-install VM includes a rootful named-volume smoke on the
 same guest. It requires a hold before authorization and when the source
@@ -3669,6 +3826,38 @@ Hosting apply, a persistent write and Docker confirmation. Reboot must
 preserve the Docker write while Podman stays stopped and its source volume
 and independent backup keep the original value. The smoke is a subset of
 the rootless, Quadlet and previous-generation scenarios below.
+
+A separate installed rootless fixture captured an auto-remove Quadlet and
+refused a runtime mask and a simulated version 1 boot entry. After a cold
+boot, the same captured import passed the persistent mask check. Docker
+authority, the new write and the original backup survived a second reboot
+of the same preview. A follow-up reproduced the same-boot refusal
+with a persistently masked launcher whose state was still `failed`.
+Clearing the failed state after checking the stopped source let
+authorization succeed without rebooting. A separate VM unmasked the
+launcher during an actual Docker pull and confirmed the existing
+deployment and authority receipt stayed intact. The signed upgrade and
+rollback fixture kept the same Docker container, authority record and
+migrated write. Podman stayed masked and the source volume and backup kept
+the original data. The updater refused simulated version 1 entries and
+held both transitions while the Docker workload was running.
+[Installed Quadlet results](research/spare-computer-os/redesign-implementation.md#installed-rootless-quadlet-cutover-across-reboots),
+[image-pull results](research/spare-computer-os/redesign-implementation.md#rootless-launcher-change-during-an-installed-image-pull)
+and [signed upgrade and rollback results](research/spare-computer-os/redesign-implementation.md#signed-upgrade-and-rollback-with-confirmed-docker-authority).
+
+The patched inventory returned the real rootless Quadlet and the rootful
+unit found by its container label. Stopping the user manager made both
+startup observations unavailable. The mixed-mount overlay held a source
+revived during the image pull, then deployed the independently staged
+named volume and read-only configuration. A cold boot kept the rootful
+system mask and the same Docker container, saved write, loopback HTTP
+response and confirmation. The source volume, configuration and backup
+retained their original contents.
+[Installed inventory results](research/spare-computer-os/redesign-implementation.md#quadlet-startup-inventory-against-installed-podman)
+and [mixed-mount results](research/spare-computer-os/redesign-implementation.md#rootful-mixed-mount-migration-and-cold-boot).
+The complete generation reported both launcher types through the packaged
+backend, rendered the rootless Quadlet definition in Workloads, and
+retained the Docker authority and write. [Complete-generation results](research/spare-computer-os/redesign-implementation.md#complete-generation-with-the-quadlet-inventory-fix)
 
 **Steps.** In disposable AnimaOS guests, exercise a stateful Podman workload under the root and an ordinary local account. Open the startup candidates report in the corresponding account. Match a Quadlet definition and a labeled or conventionally named systemd unit against the actual startup configuration. Verify that an unavailable user manager appears as unavailable. Record external automation, volume and bind ownership, port mapping and permitted image. Quiesce the workload, take an application-consistent recovery backup, and stage an independent copy with the destination ownership. Import the copy with the new application UUID. Replay the import after an interrupted response. Prepare a Compose candidate from the original project and an explicit bind map. Include a named volume, a read-only bind with an interpolated source, a fixed loopback port with an interpolated host port, a restart policy, an environment placeholder and an internal network alias. Confirm the prepared manifest keeps those settings, maps both mounts to the imported copy, and keeps the placeholder unresolved. Try a missing bind mapping and a network with static IPAM and confirm both are refused. Check that Hosting holds the apply before authorization. Disable the source's external starters and engine restart. For a retained source with a systemd unit label, try authorization with the unit disabled and then with a runtime-only mask. Both should be refused. Authorize with an inactive, persistently masked unit. Unmask the launcher during a disposable attempt after the candidate starts pulling, and verify the final check prevents Compose execution. Restore the mask and repeat with a test source container revived independently. The same final check should hold the attempt. With the source stopped again, deploy the managed Docker candidate, read back a new persistent write, and run `confirm-cutover` with the exact final-form hash. Repeat the same confirmation and try a different hash.
 
@@ -5320,7 +5509,7 @@ Result: Open. No physical-hardware, real-account, full-appliance UI, speed or IS
 
 ### HT-127: final graphical and hardware acceptance of the Rust OS continuation (OS3-R4/R5/R6/R7)
 
-Built: four-destination graphical console and native session/update/install controllers. OS3-R5 rebuilds the Qt Python bindings with build-only generator dependencies; use the [smaller preview and its validation record](research/spare-computer-os/runtime-packaging-2026-11-21.md) for this check. Automated checks use disposable virtual disks, synthetic account services and headless rendered UI. They cannot qualify the user's physical Wi-Fi/display/touch hardware, real account or perceived responsiveness. The operator moved this check to the last step; that is scheduling, not a reported pass.
+The preview includes a graphical node console and native session, update, and install controllers. OS3-R5 rebuilds the Qt Python bindings with build-only generator dependencies. The [smaller preview validation record](research/spare-computer-os/runtime-packaging-2026-11-21.md) documents the packaging baseline. The [integration candidate results](research/spare-computer-os/redesign-implementation.md#signed-update-of-the-frozen-integration-candidate-2026-12-02) record the fresh install and signed rehearsal. The [revised Calamares review](research/spare-computer-os/redesign-implementation.md#installer-authorization-feedback-2026-12-02) records the authorization styling on the rebuilt ISO. The operator deferred physical Wi-Fi, display, touch, real account, and responsiveness acceptance to the final step.
 
 1. Boot the locally built preview ISO on an explicitly selected spare UEFI machine. In Calamares, connect Wi-Fi, change orientation, let one preview expire and keep another. Review storage without authorizing any disk until its identity is correct.
    Expected: controls remain reachable; orientation restores after timeout and persists only after Keep; unselected/USB/busy disks are not erase targets.
@@ -6575,7 +6764,29 @@ Result: Open.
 
 Claude follow-on: use `--provider claude` and the Code panel on desktop/mobile. Verify the external verification page, hidden returned-code entry, one reply only, cancellation during input, expiry while typing, changing providers/workspaces, and refusal after reconnect or routing to another hub process. Verify that malformed and foreign-principal replies never reach the worker, and that no reply or challenge appears in logs or persistent client/hub storage. Real account completion and in-container process cleanup remain required.
 
-State: Open. Hub subscription, private-link transport, root workspace worker and interactive CLI are implemented in `os/redesign-p0-baseline`; real provider sign-in and installed-container cleanup are not qualified.
+State: Open for real provider sign-in and end-to-end Hub and Code behavior.
+
+The Hub's enrolled poll and installed broker checks cover workspace and Code
+command deadlines with a two-second clock offset. The packaged AnimaOS daemon
+also enrolled against the disposable Hub and returned prepare, start, Code,
+stop and delete receipts. See the
+[clock skew results](research/spare-computer-os/redesign-implementation.md#clock-skew-in-workspace-and-code-command-delivery)
+and the
+[installed lifecycle results](research/spare-computer-os/redesign-implementation.md#installed-daemon-and-hub-workspace-lifecycle).
+
+The local signed upgrade rehearsal verified that the packaged broker
+settled a workspace stop after lock contention, refused an expired offer,
+and returned to the published preview without losing identity or work.
+[Signed broker rehearsal](research/spare-computer-os/redesign-implementation.md#signed-upgrade-with-the-packaged-workspace-broker).
+
+On preview `20261201030023`, an offline installed VM exercised the packaged
+Codex and Claude login workers. Closing broker input ended both workers
+and their provider process groups. The broker also ended a Claude login
+at expiry with the client input still open. The same workspace runner
+answered after each case. See the
+[installed cleanup results](research/spare-computer-os/redesign-implementation.md#installed-provider-sign-in-cleanup).
+A further offline run exercised opening and cleanup through the private link
+with a two-second clock offset. See the [provider deadline results](research/spare-computer-os/redesign-implementation.md#provider-sign-in-deadlines-over-private-link).
 
 The frozen fresh-install harness exercises two owned workspaces through the
 installed lifecycle and preview sockets. Each replies to the runner's list
@@ -6607,8 +6818,8 @@ token in Git configuration, runner environment, logs, or workspace files.
    Expected: the displayed code is cleared, the operation does not restart after reconnect, and the previous workspace never receives events for a new selection. Repeat on desktop and mobile; confirm the verification link opens correctly and keyboard/screen-reader access works.
 
 Visual and end-to-end qualification of the Code app adapter remains open.
-Claude supports the return-code flow in source. Completion with a real
-account and provider-process cleanup still need qualification.
+For the Claude return-code flow, verify successful sign-in with a real
+account and cleanup when Code or the Hub closes an active attempt.
 
 
 **Choose an available destination.** With hosted load active on two
@@ -6642,8 +6853,23 @@ Code again to verify the destination receipt and transcript remain discoverable.
 Repeat with Claude, with continuation unchecked, and with withdrawal winning
 before activation. Verify provider credentials stay in their original workspace.
 
-**Managed preview and forwarding.** In two disposable workspaces, serve
-different responses on IPv4 loopback port 3000. From Mac Code, select each
+**Managed preview and forwarding.** The installed preview `20261201030023`
+passed two-workspace isolation, application 401, live revocation and refusal
+without host-port fallback over synthetic private peers. See the
+[installed private-link results](research/spare-computer-os/redesign-implementation.md#installed-private-link-workspace-previews).
+A separate PostgreSQL-backed check exercised the Hub's HTTP handoff and
+WebSocket revocation with a fixture dial peer. See the
+[Hub handoff results](research/spare-computer-os/redesign-implementation.md#hub-http-preview-handoff-and-revocation).
+A joined fixture also ran the Hub handoff through the private link to a
+workspace on the installed preview, with a two-second node clock offset.
+See the [joined fixture results](research/spare-computer-os/redesign-implementation.md#joined-hub-and-installed-workspace-preview).
+The Mac transport also passed the joined path with an occupied local port,
+a separate curl process, chunked HTTP, development WebSocket and live
+revocation. See the [Mac forwarding fixture](research/spare-computer-os/redesign-implementation.md#mac-forwarding-through-the-hub-to-an-installed-workspace).
+Continue through the enrolled Code app below.
+
+In two disposable workspaces, serve different responses on IPv4 loopback
+port 3000. From Mac Code, select each
 workspace and check that its detected port opens the matching private preview.
 Occupy local port 3000 with a disposable Mac service, then try to forward the
 workspace port. Code should report the conflict. Choose local port 3001 and
@@ -6751,7 +6977,12 @@ On a disposable installed VM with the latest execution package, start a syntheti
 
 Expected: cancellation remains authoritative; reconciliation ends at `cancelled`, never `verified`. The build cgroup must be empty before capacity and source leases are released. Repeated cancellation/reconciliation is safe, export refuses the cancelled attempt, and unrelated hosted applications remain running. A failed termination observation keeps capacity reserved. Do not synthesize a successful receipt or weaken the termination checks to make the scenario pass.
 
-Source implementation and strict Linux Clippy are complete; interrupted-process and reboot acceptance have not run.
+The disposable VM on preview `20261201030023` passed direct build
+cancellation, caller interruption, reboot recovery, and retry after
+failed termination observation. It also exercised interrupted artifact
+release and retry after a Btrfs deletion refusal. The hosted HTTP sentinel
+kept its PID and continued serving. The enrolled job lifecycle remains
+open. See the [qualification record](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification).
 
 For the same build-lifecycle check, interrupt a confirmed artifact release after `deleting` is durable, both before and after subvolume deletion. Exercise explicit reconciliation, cancellation retry and boot recovery. Expect `deleted`, absent scratch/artifact storage, released capacity and source lease, and export refusal. No recovery path may promote this attempt back to `verified` or replace its deletion intent with cancellation. Verify repeated cleanup and a refused Btrfs deletion without removing unrelated workspace or hosting storage.
 
@@ -6882,3 +7113,70 @@ The operator checks the published path and upgrade from the preceding release.
 3. Check a device that was enrolled before the upgrade. It stays enrolled and
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
+
+
+## HT-225 — Nightly updater isolation and stable promotion rehearsal
+
+Status: Open. Plan: [B8l](plans/projects-and-builds-plan.md#tasks).
+
+The gates exercise full staging proof, the local promotion, and the nightly bundle
+configuration. Only an operator can verify the installed clients and publishing access.
+
+1. Keep `ANIMA_NIGHTLY_PUBLISH` and `ANIMA_SUNDAY_PROMOTION` off. Build a signed nightly.
+   Check the notarized Mac bundle and signed Linux AppImage in disposable environments.
+   The Mac bundle identifies itself as Anima.ing Nightly. Both apps use the separate updater key.
+2. Use a disposable nightly publication destination and publish an update. A nightly
+   install receives the update. A stable install requests its stable feed and receives
+   no nightly. A stable verifier refuses the nightly signature.
+3. Use the configured nightly identity for the boundary check. In a disposable storage
+   fixture with the production policy, the nightly identity writes to the nightly bucket
+   and is refused access to the stable bucket. Confirm the production permission grant
+   has the same scope before enabling publication.
+4. Rehearse promotion of the qualified tree, including a held run and an unchanged
+   staging tree. The workflow shows the exact parents, tree, version, and staging run.
+   The manual rehearsal changes no refs or public feeds. Confirm the configured
+   promotion identity can trigger the public push workflows during the approved pilot.
+## HT-226 — Brand marks in their real colours
+
+State: Open.
+
+Phase J of the [site-language plan](plans/ui-site-language-plan.md) (UI-014, UI-016). The client draws each brand
+mark in the colours of the brand, from the table `apps/client/src/lib/icons/shapes.ts` that `design/bin/icons.ts`
+writes. A mark that is only black or only white is drawn in the text colour. The tests prove the table and the
+SVG that the client writes. A colour mark under 3:1 on a surface of an appearance sits on a light or dark tile in
+that appearance (UI-014); the tests prove which marks get a tile and where. They do not prove how the marks and the
+tiles look on the screen in the two appearances and the two palettes. This check records the marks that are hard to
+see.
+
+1. Open the desktop application in the dark appearance. Open Devices. Expected: the mark of each operating
+   system has the colours of its brand (for example Ubuntu orange, Windows blue, Tux black, white and yellow).
+   The Apple mark has the text colour. A Pop!_OS computer shows the Pop!_OS mark, an Omarchy computer the Omarchy
+   mark, an Anima OS computer the blue doorway mark of Anima, and a Bazzite computer the blue and violet Bazzite mark.
+2. Open Hosting. Expected: the mark of each program in Applications and in the Catalogue, and the mark of each
+   publisher in Library, has the colours of its brand. The marks of GitHub, Vercel and Ollama have the text
+   colour.
+3. Open Code. Expected: the Claude mark is orange and the OpenAI mark has the text colour.
+4. Open `/specimen`. Expected: the section "Icons · Carbon and brand marks" shows the Carbon icons in the text
+   colour and the brand marks in their colours.
+5. In the dark appearance, look at the marks of Debian, MySQL and Qwen. Expected: each sits on a light rounded tile,
+   a little smaller than a mark without a tile. Tux sits on a light tile, so its black body shows.
+6. Do steps 1 to 4 again in the light appearance. Expected: the same marks, in the same colours. The marks of
+   Grafana, MongoDB and Pop!_OS sit on a dark rounded tile; Debian, MySQL and Qwen have no tile.
+7. In Settings, choose the palette Nord and do steps 1 to 6 again. Expected: the same tiles as in Graphite (the marks
+   are measured on Graphite only), in the tile colours of Nord. Some marks without a tile can be fainter in Nord, and
+   on a dialog in each palette.
+8. Write each mark that you cannot see well, or whose tile looks wrong, on its row in this entry. The operator
+   decides whether such a mark gets a different source or stays as it is.
+## HT-227 — Read-only file systems are not disks
+
+Status: Open. Requirement: MET-027 (the read-only rule).
+
+The daemon and the SSH collector now read `/proc/mounts` (Linux) or `mount` (macOS) and leave out
+each read-only file system: a disk series, the Disk value of the fleet list and the mounts of a
+drive. The tests use captured outputs; they did not run on a real Fedora Atomic computer or a Mac.
+
+1. Update the daemon on `bazzite` (Fedora Atomic). Open the device. Storage shows no `/` row of
+   43.2 MiB, and `/sysroot` is not a mount of `nvme0n1`. The fleet list shows Disk near 52 %, not 100 %.
+2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
+   image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
+3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.

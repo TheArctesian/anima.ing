@@ -1,19 +1,28 @@
 <script lang="ts">
+  import { saveLocalPreference } from '$lib/settings/file/bridge';
+  import { settingsFileState } from '$lib/settings/file/state.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { applyMotion, MOTION_CHOICES, storedMotion, storeMotion, type MotionChoice } from './motion-choice';
 
   let motion = $state<MotionChoice>(storedMotion(localStorage));
   let problem = $state<string | null>(null);
+  $effect(() => {
+    if (settingsFileState.revision > 0) {
+      motion = storedMotion(localStorage);
+      problem = null;
+    }
+  });
 
-  function choose(chosen: MotionChoice): void {
+  async function choose(chosen: MotionChoice): Promise<void> {
     motion = chosen;
     applyMotion(document.documentElement, chosen);
     try {
       storeMotion(localStorage, chosen);
       problem = null;
+      await saveLocalPreference('appearance', { motion: chosen });
     } catch {
-      problem = 'Not saved on this device. Lasts until restart.';
+      problem = settingsFileState.problem || 'Not saved on this device. Lasts until restart.';
     }
   }
 </script>

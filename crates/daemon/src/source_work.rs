@@ -9,13 +9,20 @@ mod lifecycle;
 mod reporting;
 mod retirement;
 mod terminal;
-use crate::config::{home::Home, origin::Origin};
+use crate::{
+    config::{
+        home::Home,
+        origin::{Origin, Reach},
+    },
+    hub::link_identity::LinkIdentity,
+};
 use daemon_core::{
     source_jobs::{Action, MAX_REPLY_BYTES, MAX_REQUEST_BYTES, Request, SOCKET},
     wire::{Held, WorkJob, WorkReport},
 };
 use journal::{Entry, Journal};
 use serde_json::Value;
+use std::sync::Arc;
 use uuid::Uuid;
 
 #[derive(Debug, thiserror::Error)]
@@ -40,6 +47,7 @@ pub struct Coordinator {
     journal: Journal,
     device: Uuid,
     origin: String,
+    link: Option<LinkIdentity>,
 }
 
 impl Coordinator {
@@ -48,15 +56,54 @@ impl Coordinator {
     /// # Errors
     /// Refuses invalid enrollment, exposed/corrupt storage or another coordinator.
     pub fn open(home: &Home, device: Uuid, origin: &Origin) -> Result<Self, Error> {
-        let origin = origin.as_text();
-        if device.is_nil() || !origin.starts_with("https://") || origin.len() > 512 {
+        let wire = origin.as_text();
+        if device.is_nil() || !matches!(origin.reach(), Reach::Https(_)) || wire.len() > 512 {
             return Err(Error::Conflict);
         }
         Ok(Self {
             journal: Journal::open(home)?,
             device,
-            origin,
+            origin: wire,
+            link: None,
         })
+    }
+
+    pub(crate) fn open_link(
+        home: &Home,
+        device: Uuid,
+        observed: LinkIdentity,
+    ) -> Result<Self, Error> {
+        if device.is_nil() {
+            return Err(Error::Conflict);
+        }
+        let journal = Journal::open(home)?;
+        let link = journal.bind_link(device, observed)?;
+        Ok(Self {
+            journal,
+            device,
+            origin: link.origin().to_owned(),
+            link: Some(link),
+        })
+    }
+
+    pub(crate) async fn current(&self) -> bool {
+        match &self.link {
+            None => true,
+            Some(link) => link.current().await,
+        }
+    }
+
+    pub(crate) fn hub(
+        &self,
+        enrolled: &Arc<crate::hub::HubClient>,
+    ) -> Result<Arc<crate::hub::HubClient>, Error> {
+        match &self.link {
+            Some(link) => enrolled
+                .bound_link(link.clone())
+                .map(Arc::new)
+                .ok_or(Error::Conflict),
+            None => Ok(enrolled.clone()),
+        }
     }
 
     /// Persists the intent before registration. Retries reuse the original body and UUID.

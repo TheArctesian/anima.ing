@@ -50,8 +50,10 @@
 <SettingRow>
   {#snippet label()}
     <p class="who" class:pending={username === null}>
-      Signed in as <strong>{username ?? ''}</strong>{#if hosted}&#32;with your Anima.ing account{/if}
+      Signed in as&#32;<strong>{username ?? ''}</strong>{#if hosted}&#32;with your Anima.ing account{/if}
     </p>
+  {/snippet}
+  {#snippet hint()}
     {#if hosted}
       <!-- The hub knows no email of the account (the gateway's ticket names none, HMD-061): the account page has it. -->
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the account on cloud.anima.ing, not a route of this app -->

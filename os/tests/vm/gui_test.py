@@ -17,7 +17,8 @@ GUEST_MEMORY_MIB = 8192
 
 def qmp(directory, command, arguments):
     with socket.socket(socket.AF_UNIX) as connection:
-        connection.connect(str(directory / 'qmp.sock'))
+        path = directory / 'qmp.sock'
+        connection.connect(str(path.readlink() if path.is_symlink() else path))
         with connection.makefile('rwb', buffering=0) as stream:
             stream.readline()
             for request in ({'execute': 'qmp_capabilities'}, {'execute': command, 'arguments': arguments}):

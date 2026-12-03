@@ -29,7 +29,7 @@ fn command(source: Source, words: &[&'static str], seconds: u64) -> Command {
 }
 
 #[test]
-fn met_002_linux_runs_the_cat_df_and_lsblk_commands_then_reads_os_release_in_order() {
+fn met_002_linux_runs_the_cat_mounts_df_and_lsblk_commands_then_reads_os_release_in_order() {
     let lsblk = |columns| ["lsblk", "-J", "-b", "-o", columns];
     assert_eq!(
         commands(OperatingSystem::Linux),
@@ -39,6 +39,7 @@ fn met_002_linux_runs_the_cat_df_and_lsblk_commands_then_reads_os_release_in_ord
             command(Source::NetDev, &["cat", "/proc/net/dev"], 5),
             command(Source::Uptime, &["cat", "/proc/uptime"], 5),
             command(Source::Loadavg, &["cat", "/proc/loadavg"], 5),
+            command(Source::Mounts, &["cat", "/proc/mounts"], 5),
             command(Source::DiskBytes, &["df", "-P", "-B1"], 5),
             command(Source::Diskstats, &["cat", "/proc/diskstats"], 5),
             command(
@@ -57,7 +58,8 @@ fn met_002_linux_runs_the_cat_df_and_lsblk_commands_then_reads_os_release_in_ord
 }
 
 #[test]
-fn met_027_only_the_distribution_and_the_drive_reads_may_fail_without_ending_a_collection() {
+fn met_027_only_the_distribution_the_drive_and_the_mount_reads_may_fail_without_ending_a_collection()
+ {
     let optional: Vec<Source> = commands(OperatingSystem::Linux)
         .into_iter()
         .chain(commands(OperatingSystem::Macos))
@@ -67,10 +69,12 @@ fn met_027_only_the_distribution_and_the_drive_reads_may_fail_without_ending_a_c
     assert_eq!(
         optional,
         [
+            Source::Mounts,
             Source::Diskstats,
             Source::Drives,
             Source::DrivesOld,
-            Source::OsRelease
+            Source::OsRelease,
+            Source::MountList,
         ]
     );
 }
@@ -93,7 +97,7 @@ fn dev_016_only_linux_reads_os_release() {
 }
 
 #[test]
-fn met_002_macos_runs_sysctl_vm_stat_df_netstat_and_top_in_order() {
+fn met_002_macos_runs_sysctl_vm_stat_mount_df_netstat_and_top_in_order() {
     let sysctl = [
         "sysctl",
         "-n",
@@ -107,6 +111,7 @@ fn met_002_macos_runs_sysctl_vm_stat_df_netstat_and_top_in_order() {
         [
             command(Source::Sysctl, &sysctl, 5),
             command(Source::VmStat, &["vm_stat"], 5),
+            command(Source::MountList, &["mount"], 5),
             command(Source::DiskKilobytes, &["df", "-P", "-k"], 5),
             command(Source::Netstat, &["netstat", "-ib", "-n"], 5),
             command(Source::Top, &["top", "-l", "2", "-n", "0", "-s", "1"], 8),

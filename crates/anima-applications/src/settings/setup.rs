@@ -25,7 +25,7 @@ pub enum SetupObservation {
 pub enum SetupError {
     #[error("run Hosting setup as root")]
     Root,
-    #[error("the Anima daemon system account could not be resolved")]
+    #[error("the account of the Anima daemon could not be resolved, or it is root")]
     DaemonUser,
     #[error("Hosting settings or pairing state already exist. Review them locally.")]
     Existing,
@@ -64,20 +64,27 @@ fn require_root() -> Result<(), SetupError> {
 }
 
 /// Create the first local settings file for the installed daemon and the system Docker engine.
+/// `accepted` names the account whose daemon may use the socket: the `anima-daemon` system
+/// account when it is `None` (`AnimaOS`), else the account with that user id (the daemon of a
+/// person, task H32).
 ///
 /// # Errors
-/// The caller lacks local authority, existing configuration is present, or the settings
-/// cannot be validated or committed.
+/// The caller lacks local authority, the account is root or unknown, existing configuration is
+/// present, or the settings cannot be validated or committed.
 pub fn install_system_docker(
     root: &Path,
     (docker, compose): (&str, &str),
+    accepted: Option<u32>,
 ) -> Result<(), SetupError> {
     require_root()?;
-    let user = nix::unistd::User::from_name("anima-daemon")
-        .ok()
-        .flatten()
-        .filter(|user| !user.uid.is_root())
-        .ok_or(SetupError::DaemonUser)?;
+    let user = match accepted {
+        None => nix::unistd::User::from_name("anima-daemon"),
+        Some(uid) => nix::unistd::User::from_uid(nix::unistd::Uid::from_raw(uid)),
+    }
+    .ok()
+    .flatten()
+    .filter(|user| !user.uid.is_root())
+    .ok_or(SetupError::DaemonUser)?;
     let set_on_at = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| SetupError::Clock)?

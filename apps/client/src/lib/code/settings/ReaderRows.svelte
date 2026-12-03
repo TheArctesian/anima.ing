@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { saveLocalPreference } from '$lib/settings/file/bridge';
+  import { settingsFileState } from '$lib/settings/file/state.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { applyReader, CHAT_WIDTHS, CONTRAST, DEFAULT_READER, FONT_SIZES, storedReader, storeReader, type ChatWidth, type Reader } from './reader';
@@ -6,15 +8,22 @@
 
   let reader = $state<Reader>(storedReader(localStorage));
   let problem = $state<string | null>(null);
+  $effect(() => {
+    if (settingsFileState.revision > 0) {
+      reader = storedReader(localStorage);
+      problem = null;
+    }
+  });
 
-  function change(next: Partial<Reader>): void {
+  async function change(next: Partial<Reader>): Promise<void> {
     reader = { ...reader, ...next };
     applyReader(document.documentElement, reader);
     try {
       storeReader(localStorage, reader);
       problem = null;
+      await saveLocalPreference('code', next);
     } catch {
-      problem = 'Not saved on this device. Lasts until restart.';
+      problem = settingsFileState.problem || 'Not saved on this device. Lasts until restart.';
     }
   }
 </script>

@@ -7,7 +7,10 @@ mod transport;
 use std::{fs::File, sync::Arc, time::Duration};
 
 use oci_artifact::Publication;
-use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
+use reqwest::{
+    Certificate,
+    header::{AUTHORIZATION, HeaderMap, HeaderValue},
+};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use super::Error;
@@ -28,23 +31,37 @@ impl Publisher {
             .as_deref()
             .map(destination::authorization)
             .transpose()?;
-        Self::new(destination, authorization)
+        let roots = settings
+            .ca_file
+            .as_deref()
+            .map(destination::trust_roots)
+            .transpose()?;
+        Self::new(destination, authorization, roots)
     }
 
-    fn new(destination: Destination, authorization: Option<HeaderValue>) -> Result<Self, Error> {
+    fn new(
+        destination: Destination,
+        authorization: Option<HeaderValue>,
+        roots: Option<Vec<Certificate>>,
+    ) -> Result<Self, Error> {
         let mut headers = HeaderMap::new();
         if let Some(authorization) = authorization {
             headers.insert(AUTHORIZATION, authorization);
         }
-        let client = reqwest::Client::builder()
+        let mut client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
             .connect_timeout(Duration::from_secs(10))
             .read_timeout(Duration::from_secs(60))
-            .default_headers(headers)
-            .build()
-            .map_err(|_| Error::RegistryConfig)?;
+            .default_headers(headers);
+        if let Some(roots) = roots {
+            client = client.tls_built_in_root_certs(false);
+            for root in roots {
+                client = client.add_root_certificate(root);
+            }
+        }
+        let client = client.build().map_err(|_| Error::RegistryConfig)?;
         Ok(Self {
             transport: Transport::new(client, destination),
             turn: Arc::new(Semaphore::new(1)),

@@ -59,6 +59,30 @@ fn durable_dispatch_reuses_identity_after_restart_and_rejects_conflicting_retrie
 }
 
 #[test]
+fn a_reopened_private_link_journal_keeps_the_first_hub_and_attempt() {
+    let temporary = tempfile::tempdir().unwrap();
+    let home = Home::at(temporary.path().join("daemon"));
+    let device = Uuid::now_v7();
+    let first = format!("link:sha256:{}", "a".repeat(64));
+    let changed = format!("link:sha256:{}", "b".repeat(64));
+    let job = job();
+    let mut owner =
+        Coordinator::open_link(&home, device, LinkIdentity::parse(first.clone()).unwrap()).unwrap();
+    let entry = owner.journal.reserve(device, &first, &job).unwrap();
+    drop(owner);
+    let recovered =
+        Coordinator::open_link(&home, device, LinkIdentity::parse(changed).unwrap()).unwrap();
+    assert_eq!(recovered.owned(entry.execution).unwrap().origin, first);
+    assert_eq!(
+        recovered.holds().unwrap(),
+        [Held {
+            id: job.id,
+            attempt: 1
+        }]
+    );
+}
+
+#[test]
 fn report_outbox_replays_after_restart_and_requires_the_exact_acknowledgement() {
     let temporary = tempfile::tempdir().unwrap();
     let home = Home::at(temporary.path().join("daemon"));

@@ -1,7 +1,7 @@
 //! Keep registry requests and credentials at the administrator-configured origin.
 use std::{fs::OpenOptions, io::Read as _, os::unix::fs::OpenOptionsExt as _, path::Path};
 
-use reqwest::{Url, header::HeaderValue};
+use reqwest::{Certificate, Url, header::HeaderValue};
 use zeroize::Zeroizing;
 
 use super::Error;
@@ -86,23 +86,7 @@ fn valid_repository(repository: &str) -> bool {
 }
 
 pub(super) fn authorization(path: &Path) -> Result<HeaderValue, Error> {
-    const LIMIT: usize = 8192;
-    let flags = rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK;
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(flags.bits().cast_signed())
-        .open(path)
-        .map_err(|_| Error::RegistryConfig)?;
-    if !file.metadata().is_ok_and(|metadata| metadata.is_file()) {
-        return Err(Error::RegistryConfig);
-    }
-    let mut bytes = Zeroizing::new(Vec::new());
-    file.take((LIMIT + 1) as u64)
-        .read_to_end(&mut bytes)
-        .map_err(|_| Error::RegistryConfig)?;
-    if bytes.len() > LIMIT {
-        return Err(Error::RegistryConfig);
-    }
+    let bytes = read_file(path, 8192)?;
     let text = std::str::from_utf8(&bytes)
         .map_err(|_| Error::RegistryConfig)?
         .trim_end_matches(['\r', '\n']);
@@ -116,4 +100,33 @@ pub(super) fn authorization(path: &Path) -> Result<HeaderValue, Error> {
     let mut value = HeaderValue::from_str(text).map_err(|_| Error::RegistryConfig)?;
     value.set_sensitive(true);
     Ok(value)
+}
+
+pub(super) fn trust_roots(path: &Path) -> Result<Vec<Certificate>, Error> {
+    let pem = read_file(path, 64 * 1024)?;
+    let roots = Certificate::from_pem_bundle(&pem).map_err(|_| Error::RegistryConfig)?;
+    if roots.is_empty() {
+        return Err(Error::RegistryConfig);
+    }
+    Ok(roots)
+}
+
+fn read_file(path: &Path, limit: u64) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let flags = rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(flags.bits().cast_signed())
+        .open(path)
+        .map_err(|_| Error::RegistryConfig)?;
+    if !file.metadata().is_ok_and(|metadata| metadata.is_file()) {
+        return Err(Error::RegistryConfig);
+    }
+    let mut bytes = Zeroizing::new(Vec::new());
+    file.take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Error::RegistryConfig)?;
+    if bytes.len() as u64 > limit {
+        return Err(Error::RegistryConfig);
+    }
+    Ok(bytes)
 }

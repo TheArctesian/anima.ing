@@ -51,6 +51,18 @@ pub fn ask(
     folder: &Path,
     change: Option<(u16, bool)>,
 ) -> Result<OpenPorts, LinkError> {
+    #[cfg(target_os = "linux")]
+    if change == Some((5900, true)) && super::wayvnc::applicable() {
+        return super::wayvnc::admit(program, folder);
+    }
+    ask_unchecked(program, folder, change)
+}
+
+pub(super) fn ask_unchecked(
+    program: &Path,
+    folder: &Path,
+    change: Option<(u16, bool)>,
+) -> Result<OpenPorts, LinkError> {
     let rdp = RDP_SUPPORTED;
     if change.is_some_and(|(port, _)| !may_open(port, rdp)) {
         return Err(LinkError::Failed);
@@ -96,6 +108,10 @@ pub async fn link_ports<R: Runtime>(
             .await
             .map_err(|_| LinkError::DesktopSetup)?;
     }
+    #[cfg(target_os = "linux")]
+    if change == Some((5900, false)) {
+        super::wayvnc::off(&folders.device)?;
+    }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     if change == Some((3389, false)) {
         super::rdp::close();
@@ -108,6 +124,10 @@ pub async fn link_ports<R: Runtime>(
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         if result.is_err() && change == Some((3389, true)) {
             super::rdp::close();
+        }
+        #[cfg(target_os = "linux")]
+        if result.is_err() && change == Some((5900, true)) {
+            super::wayvnc::close();
         }
         result
     })

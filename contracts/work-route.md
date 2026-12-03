@@ -379,9 +379,12 @@ authority and requires the settings file and pairing record to be absent.
   for an engine of a user, the sentence of Section 6.4.1.
 - To set "Manage applications" off does not stop a container. The applications program then shows
   each application that Anima installed and asks if it stops them (SF-030).
-- The settings are made for one hub. The daemon sends the origin of its hub and its device
-  identifier with each request. The origin is the scheme, the host in lower case and the port,
-  always written. The record of the pair is deleted when the administrator sets "Manage
+- The settings are made for one hub. The daemon sends the hub identity and its device identifier
+  with each request. An HTTPS enrollment uses the scheme, host in lower case and explicit
+  port. AnimaOS's installed private-link enrollment uses `link:sha256:` followed by 64 lowercase
+  hexadecimal characters for the authenticated hub's transport public key. The daemon obtains
+  the fingerprint from the local link owner and checks it again before starting work. A missing
+  or changed identity holds new dispatches. The record of the pair is deleted when the administrator sets "Manage
   applications" on again. The daemon sends `applications` `on` in a claim only when the
   applications program answered on the socket that the setting is on and that the pair is the
   recorded one. The applications program records the first pair in a file of its
@@ -1129,6 +1132,13 @@ For node cleanup, the daemon presents the saved receipt to the enrolled root bro
 
 An AnimaOS daemon offers the source-image recipe only when its root broker reports one free slot and owner repository permission is configured. A hub without private artifact storage returns `UNAVAILABLE` to a source-capable claim and leaves the build queued. The daemon validates the returned repository, architecture, public-source policy, lease and resource limits. It journals the attempt before contacting the root executor and starts only after an accepted report confirms the hub still holds it. An expired unstarted intent can retire after a complete root inventory proves absence. A confirmed `NOT_HOLDER` stops local work. Cleanup or a root-owned retained artifact must be established before the daemon clears the hold.
 
+For a public source-image job over the installed private link, the daemon
+records the authenticated Hub fingerprint for that enrollment. Claims,
+reports and artifact uploads use a Unix peer that matches the relay's
+control socket and the saved fingerprint. An unconfirmed or changed Hub
+pauses source work under the existing node lease deadline. Jobs that
+require provider checkout credentials use the HTTPS enrollment path.
+
 Once a coordinated execution is settled and its last lease has expired, the daemon may ask the local source broker to retire the execution metadata. The request and its acknowledgement carry the exact execution, job and attempt IDs. The root owner checks the enrollment and the released phase before removing a present record, then syncs its directory. An absent record with no pending write permits acknowledgement replay. The daemon removes its own settled entry only after an exact reply. Ready output without a delivery receipt remains under root ownership.
 
 The hub accepts the first successful source-image report only when private storage confirms the retained receipt for that device, job and attempt. The report must declare a succeeded outcome and completed checkout and isolation cleanup. A premature or incomplete success report is malformed and leaves the job held. Exact replay of an accepted terminal report still returns its stored acknowledgement.
@@ -1148,6 +1158,12 @@ A retained archive that cannot be verified as a runnable image returns 422. The 
 ### Publish a completed source-build image
 
 On a Unix hub with private artifact storage, set `ANIMA_ARTIFACT_REGISTRY_ORIGIN` to the HTTPS origin of an OCI Distribution registry and `ANIMA_ARTIFACT_REGISTRY_REPOSITORY` to one private repository. When the registry requires a write credential, `ANIMA_ARTIFACT_REGISTRY_AUTHORIZATION_FILE` names a private file containing a single `Basic …` or `Bearer …` authorization value. The hub loads it at startup. Use a credential scoped to read and write that repository. The registry must accept digest-addressed writes, serve uploads from the same origin and repository, and accept the configured authorization directly.
+
+When the registry uses an internal certificate authority, set
+`ANIMA_ARTIFACT_REGISTRY_CA_FILE` to an absolute path to its PEM trust bundle.
+The Hub uses that bundle for this registry connection and still checks the
+registry hostname. Configure the Docker host to trust the same CA when it pulls
+the published image by digest.
 
 `POST /builds/v1/source-artifacts/{job}/{attempt}/publish` requires a signed-in operator on a permitted network. Send JSON with the exact `receipt` UUID and `imageDigest` returned by image inspection. The hub checks the completed attempt, verifies the archive on its retained handle, rechecks operator authority, and audits the request before sending bytes. A mismatch returns 409. An unsupported publication graph returns 422. A disabled or busy writer returns 503. A registry failure returns 502. A subsequent request with the same confirmation can verify objects left by a previous request.
 

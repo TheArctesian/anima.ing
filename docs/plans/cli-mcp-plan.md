@@ -1291,6 +1291,7 @@ decides differently.
 | MI4 | The shell commands of the desktop application and the part "Coding agents" of the Settings section (MCP-039) | In progress | `3ed276d2` on the branch `mcp/install`: built, with tests of the client part and of the answer of the shell. Not seen: the part is in the desktop application only, and no desktop build was made. The shell commands were not in the review of 12.6 |
 | MI5 | The security review of 12.3 by a reviewer that did not write the code; its findings and the corrections, before the merge | In progress | The review of the command line part is done and its corrections are `5b10f6a6` (12.6). The review of the Settings part (MI4) is done (12.7); its corrections are on the branch `mcp/settings-review`. Two findings are open (12.7, rows 2 and 5). The exact group check (R-442) is on the branch `cli/mcp-install-exact-group`, with its own review (12.8) |
 | MI6 | The entry HT-062: each agent of 12.2 on a real Mac and a real Linux computer | Not started | |
+| MI7 | Linux MCP startup with a reduced environment: preserve access to the existing key store, distinguish an unavailable store from a missing sign-in, and expose a bounded connection check in the command and Settings (CMD-012, CMD-014, MCP-027, MCP-039, MCP-040). No credential copy. | Not started | Operator approved the product repair, 2026-12-02, after a Codex startup failure was reproduced. |
 
 ### 12.6 The security review of the command line part (2026-11-19)
 
@@ -1552,3 +1553,15 @@ Not in this section: `anima ssh-config` with a ProxyCommand through the hub, so 
 | ID | Question | Recommendation | State |
 | --- | --- | --- | --- |
 | OD-CMD11 | Do you approve MCP-059 (one role table for each hub method and MCP tool, with a test that fails when a rule is missing)? From the operating systems sweep of 2026-11-29. | Yes. Today a new root field of the API-key rule is permitted by default; a test that fails closes that gap before more tools come. | Open. |
+
+## 18. Durable MCP remote jobs (operator approved, 2026-12-02)
+
+This work serves priority row 4.3. The operator explicitly approved automatic durable remote
+execution, in a separate task branch, integrated with MI7 without changing its claim or work.
+The implementation records the narrow exception to MCP-006 and its contract before code.
+The owner of command execution remains [routed-command-lines.md](../proposals/routed-command-lines.md).
+Interactive attach and tasks TH121 to TH128 are not this task.
+
+| Task | Work | State | Evidence |
+| --- | --- | --- | --- |
+| MRJ1 | Durable non-interactive remote jobs: remote supervision, stable idempotent identity, host/cwd/commit and PID/start identity, bounded recoverable output, atomic final status, unknown without completion, status/output and explicit cancellation. Keep authorization, secret and trust rules. Build hub API, command, then MCP (CMD-030). | Not started | Operator implementation approval, 2026-12-02. Separate branch from `origin/dev`; integrate with `fix/mcp-linux-auth`, without changing MI7. |

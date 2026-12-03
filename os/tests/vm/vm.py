@@ -1,6 +1,7 @@
 """Disposable serial-console VM harness; no physical disks or host shares."""
 import argparse
 import base64
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -60,13 +61,10 @@ class Machine:
         self.directory = directory
         self.buffer = ''
         self.offset = 0
-        self.log = (directory / 'serial.log').open('a')
-        self.master, slave = pty.openpty()
         accelerator = vm_host.accelerator()
         args = [
             'qemu-system-x86_64', '-accel', accelerator, '-machine', 'q35',
             '-m', str(memory_mib), '-smp', str(vcpus), '-display', 'none', '-monitor', 'none',
-            '-qmp', f'unix:{directory / "qmp.sock"},server=on,wait=off',
             '-serial', 'stdio', '-device', 'i6300esb', '-watchdog-action', 'reset',
             '-drive', f'if=pflash,format=raw,readonly=on,file={code}',
             '-drive', f'if=pflash,format=raw,file={directory / "vars.fd"}',
@@ -91,8 +89,17 @@ class Machine:
         if boot_iso is not None:
             args.extend(['-drive', f'file={boot_iso},format=raw,media=cdrom,if=none,id=installer',
                          '-device', 'ide-cd,drive=installer,bootindex=0'])
-        self.process = subprocess.Popen(args, stdin=slave, stdout=slave, stderr=slave)
-        os.close(slave)
+        with ExitStack() as resources:
+            endpoint = resources.enter_context(vm_host.qmp_socket(directory))
+            args.extend(['-qmp', f'unix:{endpoint},server=on,wait=off'])
+            self.log = resources.enter_context((directory / 'serial.log').open('a'))
+            self.master, slave = pty.openpty()
+            resources.callback(os.close, self.master)
+            try:
+                self.process = subprocess.Popen(args, stdin=slave, stdout=slave, stderr=slave)
+            finally:
+                os.close(slave)
+            self.resources = resources.pop_all()
 
     def expect(self, pattern, timeout=180):
         deadline = time.monotonic() + timeout
@@ -183,8 +190,7 @@ class Machine:
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait()
-        os.close(self.master)
-        self.log.close()
+        self.resources.close()
 
 
 def prepare(image, output):
