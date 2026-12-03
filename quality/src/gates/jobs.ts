@@ -54,6 +54,7 @@ export interface DevPush {
   tree: string;
   before?: { tree: string; changed: string[] };
   proved: ReadonlyMap<string, number>;
+  carriedProof?: number;
 }
 
 export interface DevJobs {
@@ -62,13 +63,20 @@ export interface DevJobs {
   reason: string;
 }
 
-export function devPushJobs({ tree, before, proved }: DevPush): DevJobs {
+export function devPushJobs({ tree, before, proved, carriedProof }: DevPush): DevJobs {
   const same = proved.get(tree);
   if (same !== undefined) return { jobs: { rust: false, go: false, documentsOnly: true }, provedBy: same, reason: `run ${String(same)} passed for this tree` };
   const parent = before === undefined ? undefined : proved.get(before.tree);
   const documents = before !== undefined && before.changed.length > 0 && before.changed.every(isDocument);
   if (parent !== undefined && documents) {
     return { jobs: { rust: false, go: false, documentsOnly: true }, reason: `only documents changed on the tree that run ${String(parent)} proved` };
+  }
+  if (carriedProof !== undefined && documents) {
+    return {
+      jobs: { rust: false, go: false, documentsOnly: true },
+      provedBy: carriedProof,
+      reason: `only documents differ from the tree tested by train run ${String(carriedProof)}`,
+    };
   }
   return { jobs: EACH_JOB, reason: parent === undefined ? "no run proved the tree before this push" : "the push changed more than documents" };
 }

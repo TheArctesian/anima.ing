@@ -66,6 +66,47 @@ function devMoves(at: { conductor: string; session: string }, path: string, text
   git(at.conductor, "pull", "--quiet", "origin", "dev");
 }
 
+function jobsAfterPush(root: string, before: string, tested: string): unknown {
+  const bin = join(root, ".git", "test-bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "gh"), '#!/bin/sh\nprintf "%s\\n" "$TEST_GATE_RUNS"\n', { mode: 0o755 });
+  const modulePath = join(import.meta.dir, "../../src/gates/dev-proof.ts");
+  const program = `import { devJobs } from ${JSON.stringify(modulePath)};
+    console.log(JSON.stringify(devJobs(process.cwd(), process.argv[1])));`;
+  const result = Bun.spawnSync([process.execPath, "-e", program, before], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env["PATH"] ?? ""}`,
+      TEST_GATE_RUNS: JSON.stringify([{
+        databaseId: 42, headBranch: "train/00000000-20261202t000000", headSha: tested,
+        status: "completed", conclusion: "success", event: "workflow_dispatch",
+      }]),
+    },
+  });
+  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+  return JSON.parse(result.stdout.toString()) as unknown;
+}
+
+test("a claim after a carried landing reuses the deleted train's proof only while both diffs are documents", () => {
+  const at = world();
+  git(at.conductor, "push", "--quiet", "origin", `${at.tested}:refs/heads/train/00000000-20261202t000000`);
+  git(at.conductor, "push", "--quiet", "origin", ":refs/heads/train/00000000-20261202t000000");
+  devMoves(at, "docs/ideas/spare-computer/idea.md", "# An idea\n");
+  expect(carry(at.conductor, { into: "dev", tested: at.tested, held: at.held }, at.rules).outcome).toBe("landed");
+  const reader = clone(at.origin, "reader");
+  const landed = git(reader, "rev-parse", "HEAD");
+  commit(reader, "docs/claims/example.md", "# A claim\n");
+  expect(jobsAfterPush(reader, landed, at.tested)).toMatchObject({
+    jobs: { rust: false, go: false, documentsOnly: true },
+    provedBy: 42,
+  });
+  const codePush = commit(reader, "crates/hub/src/main.rs", "fn main() { panic!(); }\n");
+  expect(jobsAfterPush(reader, landed, at.tested)).toMatchObject({ jobs: { rust: true, go: true, documentsOnly: false } });
+  commit(reader, "docs/claims/another.md", "# A second claim\n");
+  expect(jobsAfterPush(reader, codePush, at.tested)).toMatchObject({ jobs: { rust: true, go: true, documentsOnly: false } });
+}, SLOW);
+
 describe("R-NEW-traincarry a train that passed lands over a dev that moved in documents or by its own branches", () => {
   test("it lands on the new dev with each branch, the pushed document, and the code that the gates tested", () => {
     const at = world();
