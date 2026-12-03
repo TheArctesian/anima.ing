@@ -3547,3 +3547,30 @@ from T3 Code stated; the recommendation of the session). His answer: "D". This d
 MOB-078 as changed. A phone inbox row shows what the agent waits on, and, once the hub carries them, its branch and its
 line counts; a swipe shows the actions and never does one by itself. The fields of the summary change K1 and need
 their own ruling (CON-001).
+
+## R-NEW-codeconnection — The connection state of Code on a phone: three cases, notices after a resume and the marks of gaps, as changed
+
+Operator, 2026-12-02, 17:50 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 5). He was asked OD-M25 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-079 to MOB-081 (the
+connection state on a phone: three named cases, a wait of 2 s before the notice, and a mark for a gap)? The session
+found that the "Today" text holds; that MOB-079 overlaps MOB-058 (R-NEW-phonelinkstate), which already sets the states of
+a phone for "no network" and "the hub does not answer", with a different rule; that one failed request makes the shared
+status of the hub unreachable at once, and that status also drives the NET-004 strip of the desktop; that
+`Device.metricsStale` gives the third case with no change of the contract; that Agent Orchestrator (Apache-2.0) gives no
+Retry while the phone is offline and waits for 3 failures and 15 s; that the source of MOB-080 was wrong, because the
+`wsBackoff.ts` of Agent of Empires (MIT) is a schedule of retries and its banner shows at once, while its 2 s hold back
+error toasts after the page hides or shows (`fetchInterceptor.ts:6`); that copying `wsBackoff.ts` would conflict with
+R-NEW-phonelinkstate, and a blank 2 s after a resume would conflict with MOB-058; that the gap of MOB-081 cannot happen,
+because the daemon assigns contiguous sequences and the hub refuses a skip (K8 Section 4.2), and that reading the
+snapshot again would skip entries, because it holds only the newest 64; that the real gaps are entries older than the
+snapshot with no mark, a gap of the runner on the synced path with no mark, and no check that each entry follows; and
+that Herdr's `events_lost` would add an error to the contract for a case that the hub cannot reach. The options were A
+(all three as written; the recommendation of the row), B (MOB-079 approved as changed; MOB-080 and MOB-081 not
+approved), C (not approved) and D (all three approved as changed: the first two cases on the states and limits of
+MOB-058, with the desktop strip unchanged; the third case from `metricsStale`; Retry only where it helps; error messages
+held back for 2 s after a resume, with Reconnecting shown and the backoff of the client socket kept, the code of Agent of
+Empires ported with its notice; marks for older entries, for a gap of the runner on the synced path and for an entry
+that does not follow, with a new follow from the cursor and no new read of the snapshot; the citations corrected and
+Herdr not ported; the recommendation of the session). His answer: "D". This decides OD-M25 and approves MOB-079 to
+MOB-081 as changed. Code on a phone says whether the phone, the hub or the computer is down, does not flash errors at
+each resume, and marks the entries that it does not show. None changes a contract.
