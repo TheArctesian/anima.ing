@@ -27,8 +27,8 @@ operator set it.
 ## 1. Goal
 
 Sell the hosted plans that the operator decided on 2026-12-02. Before a plan is offered, it must be built,
-measured, billed and described. This proposal lists that work in ten sections. It names the owner of each
-part and the open decisions. Where a different document owns a part, this proposal points to it and does
+measured, billed and described. This plan lists that work in ten sections. It names the owner of each
+part and the open decisions. Where a different document owns a part, this plan points to it and does
 not copy it (PLN-016).
 
 The sections:
@@ -80,8 +80,8 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | A failed payment | The site answers 402 and sends sleep for a past-due account (HUB-D2). Tested against fakes. | Warning emails and the delete job of R-159 (e) (private HUB-T4 to HUB-T6). No state "suspended". | `anima-site`; `anima-cloud` |
 | The relay of a paid hub | Approved (R-454, HMD-075 to HMD-087) | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](../proposals/hosted-mode.md) Section 6.13 |
 | Backups of a hosted hub | Snapshots during a release only | The backup of HMD-014 | `anima-cloud` |
-| S3-compatible storage | Nothing | All of it | This proposal |
-| Hosted AI | Nothing. Until R-NEW-offering (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This proposal |
+| S3-compatible storage | Nothing | All of it | This plan |
+| Hosted AI | Nothing. Until R-NEW-offering (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This plan |
 | Hosted applications | Stage 2 parts on `dev`: Storage and Machines screens, the Catalogue as a list, the overview, the managed Compose apply. On branches for the train: `hosted/h60-catalogue-install`, `hosted/h6-remove`, `hosted/h32-applications-install` (part 2), `hosted/h33-bundle-applications`. | Stage 3, the parts that Coolify and Dokploy have | [hosted-applications-plan.md](../plans/hosted-applications-plan.md), [hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md) |
 | Cloud machines | Nothing | All of it (Draft; OD-CVM1 open) | [cloud-machines.md](../proposals/cloud-machines.md) |
 | The marketing site | The home page with Sign up and Install | A pricing page (SITE-012, OD-22), legal pages, an Enterprise contact form, the waitlist toggle | Design specification Section 3.12; `anima-site` |
@@ -117,7 +117,7 @@ does not run them. HOST-011 says that applications run on the person's own machi
 never in the container of the hosted hub. A person with no machine of their own runs applications on a
 cloud machine (Section 5.4 and [cloud-machines.md](../proposals/cloud-machines.md)). The parts that Coolify and Dokploy
 have (a reverse proxy, domains and certificates, deployment from git, databases) are stage 3 of
-[hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md). This proposal does not copy them.
+[hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md). This plan does not copy them.
 
 **The hub on the pool.**
 
@@ -127,7 +127,7 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
 - **OFR-013.** The pool must measure the CPU, memory and disk of each hub against its slice. It must send the figures to the hub, for the card of HMD-017, and to the usage record of the account. The prompts of [shared-pool-hosting.md](../proposals/shared-pool-hosting.md) Section 3 use them.
 - **OFR-014.** A busy hub must get an offer of Solo Plus. The load of a hub must never be billed on top.
 
-**The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). This proposal adds the count.
+**The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). This plan adds the count.
 
 - **OFR-015.** The relay must count the relayed bytes of each hub in each month. Above the allowance of OFR-002, the relay must slow the relayed traffic of that hub. It must not bill it and must not cut it off.
 
