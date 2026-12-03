@@ -3849,3 +3849,29 @@ under CON-001; the tasks named; the sources completed; the recommendation of the
 OD-THR113, approves THR-223 and THR-224 as changed, and makes an exception to OD-THR82 of R-439: while a request for a
 sign-in is open, the input of the agent is refused. An agent that meets a sign-in on a leased device can ask the
 person, who types it where the agent cannot act or see it through the tool.
+
+## R-NEW-traycounts — The tray shows the threads that need the person, the threads that work and the limit of each account, as changed
+
+Operator, 2026-12-02, 18:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 7). He was asked OD-62 of the [design specification](spec/design-spec.md): does the tray item of the desktop
+application show the thread counts and the highest limit (CLI-006, CLI-007)? The session found that the tray today has
+the lines of stay-awake, "Open Anima.ing", "Stop Remote Desktop" and a fixed tooltip, and that R-NEW-linktray (LNK-024)
+already makes it the one tray with the lines of CLI-006; that CLI-006 asks for the count of "Needs you" of THR-057 while
+the row asks for the same count as the dock of slice C7, which copies the badge of T3 Code, a count of the notifications
+that are not read that is 0 while a window has focus, so both cannot hold; that the list of threads is read only while
+the page is visible and the state Working is a rule of time, so the counts freeze when the window is hidden, and the
+window closes, not hides, except on a Mac with Apple silicon while Remote Desktop runs; that the limits are read only by
+the Usage screen, the share can be empty and the address of an account is its email; that Tauri 2.12.5 has no tooltip of
+a tray on Linux and no text beside the icon on Windows; that no change of the hub or of K1 is necessary; and that
+Nimbalyst, VibeTunnel, happy-agent and OpenChamber (each MIT) show such counts or limits in a tray, while T3 Code has no
+tray. The options were A (yes, as written; the recommendation of the row), B (no: the tray keeps only its lines), C (the
+counts only, not the limits) and D (yes, with fixes: one count, "Needs you" of THR-057 as the navigation shows it, with
+the rule of the dock of C7 removed and the dock kept as the copy; the group Working of the list, Starting and Working,
+with the states of THR-190 to THR-192 counted where the list puts them; the counts kept current while the window is
+hidden, a timer for the rule of 2 minutes, a new Tauri command, and the time of the read once the page is gone; text
+beside the icon and a tooltip on macOS, the first line of the menu on Linux, a tooltip and the first line on Windows; for
+CLI-007, the window that holds each account back by the rule of happy-agent, the program, the plan and `shortKey`, never
+the email, the age of an old report, and the limits read live; a setting that hides the text beside the icon; the
+evidence corrected; the recommendation of the session). His answer: "D". This decides OD-62 and approves CLI-006 and
+CLI-007 as changed. The person sees, with the window hidden, how many threads need them, how many work, and how near each
+account is to its limit, with the same count as the navigation.
