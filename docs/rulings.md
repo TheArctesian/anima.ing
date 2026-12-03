@@ -5061,3 +5061,46 @@ place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
 [hosted-access.md](../contracts/hosted-access.md), the answer of `POST /v1/hub/access` with the new optional secret
 member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
 (HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
+
+## R-NEW-relaydefaults — The relay of Anima.ing is the default; a free hosted hub gets it with an allowance
+
+Operator, 2026-12-03, about 1:00 to 1:38 PM PT, written in a side chat of the orchestrating session. Two hops: the side
+chat relayed the words to the orchestrating session, and that session relayed them to the session that records them.
+They are not first-hand here. The orchestrating session reports that it checked each quote against the transcript of
+the side chat. The quoted words are the operator's (HM-D21, HM-D34 to HM-D38 and HMD-075 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); R-454; R-667; R-434; CON-001; PLN-007; PLN-021).
+
+The words from about 1:00 to 1:30 PM PT, in order:
+
+1. "check which public relays the free tier uses, also the default should be the server we have only using the public
+   relay if the user chooses it can be burried away in the settings"
+2. "and a docker config flag"
+3. "anima as the default is their own self hosted server."
+4. "I think for the free hosted version they also use our server we want to insentivist them to use the paid version"
+5. "A: allowance". The options of that question were: A, a small monthly allowance on our relay, then slower; B, always
+   slower; C, lower priority.
+
+The words shortly before 1:38 PM PT, on what a self-hosted server that cannot be a relay uses:
+
+6. "Give users the option between A, B and C show A as we can not confirm the privacy or security of these servers and
+   then our relay or fix the server/sign up for a free hosted plan"
+
+The options of that question were: A, fall back to the public Tailcat relays, with a nudge to the paid add-on; B, our
+relay, with a small allowance, then slower; C, no relay: connect directly only, with a prompt to open a port or buy the
+add-on. The paid add-on that A and C name is still only a waitlist toggle (decided 2026-12-02; OFR-071 and OFR-074 of
+the draft [hosted-offering.md](proposals/hosted-offering.md)).
+
+It decides: (a) a free hosted hub uses the relay of Anima.ing by default, with a monthly allowance, and is slower after
+it. This reverses HM-D21. (b) Nothing changes for a paid hosted hub. (c) A self-hosted hub uses by default a relay that
+its own server runs, and a Docker configuration flag can choose a different one. (d) The public relays are used only
+when the person chooses them, and that choice is kept out of the way in the settings. (e) When a self-hosted server
+cannot be a relay, the person chooses among the three. The setup shows the public relays (A) with a warning that
+Anima.ing cannot confirm the privacy or security of those servers. It then offers the relay of Anima.ing (B), or to fix
+the server or to sign up for a free hosted plan (C).
+
+It does not decide: the size of an allowance (a pricing figure, which is not written in this repository, R-434);
+whether one of the three of (e) is selected by default (HM-D35); how a self-hosted hub gets an allowance on the relay
+of Anima.ing and how its traffic is counted, when it can have no Anima.ing account (HM-D38); the default relay of the
+free hub in the application (HM-D36); the name or the values of the flag (HM-D37); or HM-D30. The new texts of
+requirements and contracts are proposed, not approved, until HM-D34 is decided (CON-001). This ruling starts no code.

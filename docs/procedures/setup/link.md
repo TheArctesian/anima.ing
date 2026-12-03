@@ -45,9 +45,9 @@ anima-link hub -state <HUB_STATE_DIR> -target 127.0.0.1:<PORT>
   If the relay does not carry it, the start fails with "the relay does not carry this hub's
   messages". The relay is then not reachable, or it refuses this hub's key.
 
-Relays. With no `-relay`, the hub uses the nearest of Tailscale's shared relays. A relay cannot
-read traffic, but Tailscale can record which keys and addresses connect, and the shared relays
-have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
+Relays. With no `-relay`, the hub uses the nearest of the shared relays in the default relay map of
+Tailcat (`https://tailcat.dev/derpmap.json`). A relay cannot read traffic, but whoever runs it can
+record which keys and addresses connect, and these relays have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
 adds 40 ms; spike report `docs/plans/one-click/spike-link.md`, on its branch). To use a relay
 of your own, start the first time with `-relay <HOST>[:<PORT>]` (9). The Headscale relay of the VPN
 setup does not work as it is: it accepts only the keys of its own network.
