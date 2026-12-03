@@ -4395,3 +4395,23 @@ the citations corrected; the recommendation of the session). His answer: "D". Th
 JOB-032, JOB-033 and JOB-034 are approved as changed; JOB-029 and JOB-031 are approved only as conditions, and approve
 no function; ROU-007 is amended for jobs. JOB-001 to JOB-027 and USE-001 to USE-009 stay not approved. The parts of K1
 and K2 (the due time, "Expired", "Did nothing") need one ruling of CON-001.
+
+## R-NEW-seedenrol — Decision 26 stands for the first version; headless enrolment from a seed, as changed, in the release after it
+
+Operator, 2026-12-02, 21:19 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 1). He was asked OD-AOS11 of [spare-computer-os.md](proposals/spare-computer-os.md): does he change Decision
+26 so that AOS-040 (headless enrolment from a seed partition) is in the first version? The session found that AOS-040
+is option B of Decision 26, which his answer "A" did not select; that the approved AOS-004 asks for an expiring
+pairing session that the owner approves; that the built path (OS3-R7: a QR code and a short code that expires within
+15 minutes, and pasted enrolment) needs a screen, so a machine with no screen cannot join; that AOS-040 said nothing
+of the install disk, while the cited IncusOS seed takes a disk by itself with `force_install`; that `seed.go:33-40` is
+the removal of the install file, not the seed format; that the seed puts a code and a Wi-Fi password in plain text on
+a readable partition and is unsigned input at the first start; that the cited BOT-003 was withdrawn by R-196; that the
+hub writes no image today and AOS-039 is not approved; and that eight of the nineteen tools of the sweep enrol from a
+seed or a preset. The options were A (yes, as written), B (no; AOS-040 as written in the release after; the
+recommendation of the row), C (defer, with no release named) and D (no for the first version, as changed: Decision 26
+stands, and AOS-040 is approved for the release after it with the code made by the owner in a signed-in session and
+used once, no hub token, API key or sign-in in the seed, no disk erased without the owner's choice, the code and the
+Wi-Fi secret deleted from the stick after enrolment, one validation path with a fuzz test, AOS-039 and its own
+security review first, and the citations corrected; the recommendation of the session). His answer: "D". This decides
+OD-AOS11. Decision 26 stands for the first version. AOS-040 is approved as changed for the release after it.
