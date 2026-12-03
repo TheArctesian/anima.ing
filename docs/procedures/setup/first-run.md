@@ -14,8 +14,9 @@ Related guides: [local-hub.md](local-hub.md) (the program that runs the hub),
 
 ## 1. The first start
 
-When no hub address is saved, the app shows "Welcome to Anima.ing" (FRN-001,
-[HMD-022](../../proposals/hosted-mode.md#64-first-run)). "Sign in" is the primary choice.
+An app with a key store opens "Welcome to Anima.ing" when it has no saved hub address (FRN-001,
+[HMD-022](../../proposals/hosted-mode.md#64-first-run)). A browser normally opens the sign-in page
+of the hub that served it. On the welcome screen, "Sign in" is the primary choice.
 "Sign in" and "Sign up" open the same Anima.ing account page in an app that supports account sign-in
 and the device link. If either capability is missing, both choices are off and the screen says
 "Needs the Anima.ing app." The welcome screen also shows "Scan enrollment QR" when the device link
@@ -149,12 +150,11 @@ Use this on a second computer. The hub must run, and its link must be up.
 2. Copy the invite text. It starts with `anima-invite.1.`.
 3. On the new computer, select "Join a hub", then "Join with an invite".
 4. Paste the invite into the field.
-5. Select "Join". The screen says "Joining. This can take a minute."
-6. Read the screen "This device joined the hub". It shows the key of this device.
+5. Select "Join hub". The screen shows "Joining the hub".
+6. Read the device key fingerprint in the link step.
 7. Compare that key with the device list on the hub. If the hub does not list the key, the invite
    did not come from your hub. Select "Leave this hub" in Settings, then ask for a new invite.
-8. Select "Continue to sign in". Sign in with the user name, the password and a code of the
-   operator account.
+8. When the "Sign in" button appears, select it. Sign in to the hub with your account.
 
 Rules for an invite:
 

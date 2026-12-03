@@ -6,7 +6,7 @@
 | Version | 1.0 |
 | Date | 2026-11-17 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | Approved (operator, 2026-11-17: a light commit to the documents on `main` when a session starts the work) |
+| Status | Approved (operator, 2026-11-17). R-198 moved the claim commits from `main` to `dev`. |
 
 Claims are on the branch `dev`, the branch of the daily work (R-198, AGENTS.md). A claim is one small file in this folder. It says which machine and which coding agent builds one task now. The files in this folder on `origin/dev` are the list of the work that is taken. There is no second list.
 
