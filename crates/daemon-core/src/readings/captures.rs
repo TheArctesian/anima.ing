@@ -216,3 +216,41 @@ pub const PROC_DISKSTATS: &[u8] = b"   7       0 loop0 52 0 2180 11 0 0 0 0 0 40
  259       1 nvme1n1p1 300 0 20000 100 2 0 16 1 0 120 101 0 0 0 0 0 0\n\
    8       0 sda 4000 10 800000 30000 100 5 20000 4000 0 21000 34000 0 0 0 0 0 0\n\
  253       0 dm-0 110000 0 8800000 39000 89000 0 6000000 90000 0 52000 129000 0 0 0 0 0 0\n";
+
+/// Bazzite (Fedora Atomic): `/` is a read-only composefs image, the files are on btrfs `/var`.
+pub const DF_BAZZITE: &[u8] =
+    b"Filesystem         1-blocks          Used     Available Capacity Mounted on\n\
+composefs           45297664      45297664             0     100% /\n\
+/dev/nvme0n1p3 2000398934016 1046574276608  949362020352      53% /sysroot\n\
+/dev/nvme0n1p3 2000398934016 1046574276608  949362020352      53% /var\n\
+/dev/nvme0n1p2     950206464     521043968     429162496      55% /boot\n";
+
+pub const PROC_MOUNTS_BAZZITE: &[u8] =
+    b"composefs / overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower 0 0\n\
+/dev/nvme0n1p3 /sysroot btrfs ro,relatime,seclabel,compress=zstd:1,ssd,subvol=/root 0 0\n\
+/dev/nvme0n1p3 /var btrfs rw,relatime,seclabel,compress=zstd:1,ssd,subvol=/var 0 0\n\
+/dev/nvme0n1p2 /boot ext4 rw,relatime,seclabel 0 0\n\
+/dev/sdb1 /mnt/Backup\\040Drive ext4 ro,relatime 0 0\n\
+/dev/sdc1 /mnt/remounted ext4 ro,relatime 0 0\n\
+/dev/sdc1 /mnt/remounted ext4 rw,relatime 0 0\n";
+
+/// Two mounted disk images (an installer and an unnamed one) beside the APFS system.
+pub const DF_MACOS_IMAGES: &[u8] =
+    b"Filesystem     1024-blocks      Used Available Capacity  Mounted on\n\
+/dev/disk3s1s1   971350180  11284156  53252424    18%    /\n\
+/dev/disk3s5     971350180 883437936  53252424    95%    /System/Volumes/Data\n\
+/dev/disk8s1        527360    481408     45952    92%    /Volumes/Anima.ing\n\
+/dev/disk11s1       628736    628736         0   100%    /Volumes/163F0416-FFAB-4D8E-A4AB-D7D69613ED03\n";
+
+pub const MOUNT_MACOS: &[u8] = b"/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n\
+devfs on /dev (devfs, local, nobrowse)\n\
+/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect, root data)\n\
+/dev/disk8s1 on /Volumes/Anima.ing (apfs, local, nodev, nosuid, read-only, journaled, noowners, quarantine, mounted by okita)\n\
+/dev/disk11s1 on /Volumes/163F0416-FFAB-4D8E-A4AB-D7D69613ED03 (apfs, local, nodev, nosuid, read-only, journaled, noowners, nobrowse)\n";
+
+/// The mount table that goes with [`DF_LINUX`]: each disk can be written.
+pub const PROC_MOUNTS_POP_OS: &[u8] = b"sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0\n\
+udev /dev devtmpfs rw,nosuid,relatime 0 0\n\
+/dev/nvme0n1p2 / ext4 rw,relatime,errors=remount-ro 0 0\n\
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime 0 0\n\
+/dev/sdb1 /mnt/Backup\\040Drive ext4 rw,relatime 0 0\n";
