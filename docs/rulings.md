@@ -4540,3 +4540,24 @@ J171 after its charge control test; the recommendation of the session). His answ
 boards come in the order J71b, J71t (TSMC, S8003, checked in DFU) and J81. AOR-012 and AOR-014 gain a sentence each
 and stay proposed, with AOR-013; FO5 and OR9 name their boards. No AOR requirement, no OR task and no experiment
 beyond R-NEW-j71btests is approved or authorized by this ruling.
+
+## R-NEW-orchardkernel — Anima waits for Orchard's kernel options; hosting, agents and builds stay off until then
+
+Operator, 2026-12-02, 22:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 8). He was asked OD-AOR5 of [anima-os-orchard.md](proposals/anima-os-orchard.md): do hosted applications wait
+for kernel options in an Orchard release, or does Anima carry its own kernel? The session found that Orchard's kernel
+(7.3.0-rc1) has no `CFS_BANDWIDTH`, `CPUSETS`, `CGROUP_BPF`, `BRIDGE`, `NET_SCHED`, `VETH` or `BTRFS_FS`, and no
+legacy xtables; that agent workspaces make a Docker bridge network with `enable_icc=false` and run with `--cpus`, and
+that builds and source jobs set `CPUQuota=`, so the row's "jobs and agents run until then" was wrong for any work in a
+container; that the daemon's own `IPAddressDeny` and `SocketBindDeny` rest on cgroup BPF and would likely not apply,
+with no error; that Home Assistant OS, balenaOS and the postmarketOS containers check also ask for `BRIDGE_NETFILTER`
+and `CFS_BANDWIDTH`; that the postmarketOS Apple kernel of the same Hoolock line sets every option; that an option
+change is a pull request to the defconfig of OrchardLinux/linux; that a kernel of Anima's own breaks AOR-002 and the
+boot contract of R-477; and that nothing refuses hosting on a kernel that cannot run it. The options were A (wait for
+Orchard, as written; the recommendation of the row), B (Anima builds Orchard's kernel source with its own config), C
+(defer until FO4) and D (wait for Orchard, as changed: the full list; hosting, agent workspaces and builds off until a
+release has it, with the missing options named; the preview text names the IP filters; FO4 records what could not
+start; OR8 as one pull request to OrchardLinux/linux, sent by the operator; AOR-024's exit rule (a) pointed at
+AOR-016; the recommendation of the session). His answer: "d". This decides OD-AOR5. Anima carries no kernel of its
+own. AOR-024 is amended in its exit rule (a) and its preview text. AOR-003 and AOR-016 are rewritten and stay
+proposed, and AOS-029 is left to OD-AOS9. OR8 is rewritten and is not authorized by this ruling.
