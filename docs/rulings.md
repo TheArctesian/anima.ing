@@ -4561,3 +4561,22 @@ start; OR8 as one pull request to OrchardLinux/linux, sent by the operator; AOR-
 AOR-016; the recommendation of the session). His answer: "d". This decides OD-AOR5. Anima carries no kernel of its
 own. AOR-024 is amended in its exit rule (a) and its preview text. AOR-003 and AOR-016 are rewritten and stay
 proposed, and AOS-029 is left to OD-AOS9. OR8 is rewritten and is not authorized by this ruling.
+
+## R-NEW-orchardonly — The image keeps to Orchard; fixes go to the tree that holds the code, under each project's rule
+
+Operator, 2026-12-02, 22:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 9). He was asked OD-AOR9 of [anima-os-orchard.md](proposals/anima-os-orchard.md): postmarketOS has a testing
+port for Apple devices that starts through m1n1; does Anima OS build on it, contribute to it, or keep to Orchard
+alone? The session found that the port is one generic package in postmarketOS's testing tier, with its own m1n1 fork
+from HoolockLinux and HoolockLinux kernels for 4 KiB and 16 KiB pages; that its wiki, as read in the vault, marks
+Wi-Fi and touch not working and has no prebuilt images, while Wi-Fi is the only network of these devices and pairing
+on the screen needs touch; that building on it goes against R-477, AOR-001 and AOR-002; that a kernel comparison in
+FO1 would need a kernel that AOR-002 forbids, and that the comparison of the configs is already the evidence of OR8
+(R-NEW-orchardkernel); that "both projects" means one kernel upstream, two configs and three m1n1 forks; that Orchard
+asks for commits marked `Assisted-by` while Asahi's m1n1 forbids AI tools; and that the dates of the prior-art row
+come only from the vault. The options were A (as written; the recommendation of the row), B (build on the postmarketOS
+port), C (keep to Orchard and also send findings to pmaports) and D (as changed: keep to Orchard; the comparison on
+paper as the evidence of OR8 and no FO1 scope; each fix to the tree that holds the code, under that project's rule on
+AI-assisted work, sent by the operator; postmarketOS a competitor read again at each Orchard pin; the recommendation
+of the session). His answer: "D". This decides OD-AOR9. No AOR requirement, no OR task and no experiment is approved
+or authorized by this ruling.
