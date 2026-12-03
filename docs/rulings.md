@@ -5222,3 +5222,8 @@ free, with (C) both of the other options recommended, against (A) read-only file
 downgrade that waits until the files are moved, the operator answered "C: both". Thus a downgrade waits until the files
 are in a different place, and after a failed payment the files become read-only, stay readable, and the client asks the
 person to move them, within the delete on day 30 of OD-OFR9 (STO-012).
+OD-STO9 (3:06 PM PT): asked what repair copies (STO-006) and deletes (STO-010) do while Anima.ing storage refuses new
+writes at the cap or after a failed payment, with (B) deletes go on, repair copies into Anima.ing storage stop with a
+warning, and repair copies between the person's own machines go on, recommended, against (A) both go on and (C) all
+writes stop, the operator answered "B". Thus nothing new is billed above the cap, space can always be freed, and repair
+on the person's own machines goes on (STO-006).
