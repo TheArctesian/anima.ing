@@ -168,7 +168,7 @@ pub fn mac_executable(clone: &Path, app: &Path) -> Result<PathBuf, BuilderError>
         .collect::<Result<Vec<OsString>, _>>()
         .map_err(|_| BuilderError::Bundle)?;
     names.sort();
-    let mut expected: Vec<&str> = carried::programs().collect();
+    let mut expected: Vec<&str> = carried::programs(Target::DarwinUniversal).collect();
     expected.push(MAC_EXECUTABLE);
     expected.sort_unstable();
     if names != expected {
