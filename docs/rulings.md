@@ -4281,3 +4281,25 @@ K1, the code on the setters that widen, and the tables of versions in K2. The to
 `anima_retention_set` can then only turn an extension off and make a period longer. The operator can undo a wrong
 change of the hub settings in one step, and a stolen login token or an agent cannot widen access or delete data
 through the settings without the second step.
+
+## R-NEW-paletteextras — One palette with the key of each platform, and the actions of a device, recent connections, Settings by key words and a sheet of the keys, as changed
+
+Operator, 2026-12-02, 20:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 8). He was asked OD-PAL5 of [PAL-1](work-items/device-manager/PAL-1.md): does the palette also offer the other
+actions of a device, the recent connections, the sections of Settings by key words, and a sheet of the shortcuts on
+`?`? The session found that PAL-1 was wrong that the client has no palette: the Code section has one on ⌘K, on
+Alt+Shift+K in a browser on Windows and Linux (R-398), with a key table, so a second palette would clash with it; that
+NAV-011 says Ctrl+K on the web, against R-398; that OD-PAL1 to OD-PAL4 are still open; that "the other actions" were
+not named and a delete needs the dialog of UI-033; that the data of the recent connections is in `sessions` of K1 but
+"recent" was not defined; that the sections of Settings are already data; and that `?` is typed text in each field and
+each SSH tab, and the pane of a remote desktop is not a text field, so the guard of RemotePower is too weak and the
+guard of Pulse, with its tests, fits better. The options were A (yes, after T4, as written; the recommendation of the
+row), B (only the corrections now: one palette and the web key; the four parts asked again after T1), C (no) and D
+(yes, as changed: one palette; NAV-011 with Ctrl+K in the desktop application on Linux and Windows and the web key of
+R-398 in a browser, only the modifier of the platform; Edit, maintenance on and off, copy the address, and Delete with
+the typed name; the last 5 ended sessions with a deleted device left out, a row opening the same protocol; key words
+beside each section of Settings; `?` with no modifier, never in an editable target, a terminal or the pane of a remote
+desktop, not on a phone, from the key table, with the guard of Pulse ported; task T6 after T4, T1 first; no hub
+change; the recommendation of the session). His answer: "d". This decides OD-PAL5 and changes the key of NAV-011
+(R-115). OD-PAL1 to OD-PAL4 stay open. The client then has one palette with one key on each platform, and `?` never
+fires while the operator types.
