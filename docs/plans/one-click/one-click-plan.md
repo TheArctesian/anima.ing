@@ -9,7 +9,7 @@ evidence: Its status: the operator accepted the direction and the spikes on 2026
 | Item | Value |
 | --- | --- |
 | Document | One-click install plan: Tailcat link, hub in the application, native remote display, stay awake, many hubs, shares and teams |
-| Version | 0.6 (the new text of LNK-007 for the relay of a hosted hub, approved by R-NEW-relaytexts; before: 0.5, with the operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2; OD-LNK2 to OD-LNK8 decided on 2026-12-02) |
+| Version | 0.6 (the new text of LNK-007 for the relay of a hosted hub, approved by R-667; before: 0.5, with the operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2; OD-LNK2 to OD-LNK8 decided on 2026-12-02) |
 | Date | 2026-12-03 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. Version 0.5 (2026-12-02) records the decisions of OD-LNK2 (R-587), OD-LNK3 (R-648), OD-LNK4 (R-584), OD-LNK5 (R-586), OD-LNK6 (R-588), OD-LNK7 (R-585) and OD-LNK8 (R-629): LNK-010 to LNK-029 are approved as changed, and they are not built. |
@@ -155,7 +155,7 @@ Proposed requirements (prefix `LNK`, free on `main`):
   there, it must go back to the relay of before (HMD-079 to HMD-081). The operator can still
   replace a relay by force; the devices then cannot follow. A paid hosted hub uses a relay that
   Anima.ing runs ([hosted-mode.md](../../proposals/hosted-mode.md) Section 6.13, HMD-075).
-  This text is approved (R-NEW-relaytexts).
+  This text is approved (R-667).
 - **LNK-008.** The invite, the keys and the pre-shared key must not be in logs or command lines (LOG-007).
 
 ### 4.1.1 Proposed from the mesh VPN sweep (2026-11-28; LNK-010 to LNK-028 approved as changed)

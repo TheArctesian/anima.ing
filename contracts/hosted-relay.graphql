@@ -1,5 +1,5 @@
 # HM-T43, the text of the read of the hub's own relay (HMD-083, HMD-087; hosted-mode.md Section 6.13).
-# Accepted as written (R-NEW-relaytexts); it changes only by a ruling (CON-001). It is not served yet. HM-T48 moves these definitions into
+# Accepted as written (R-667); it changes only by a ruling (CON-001). It is not served yet. HM-T48 moves these definitions into
 # schema.graphql with the hub code, and HM-T49 and HM-T50 add the command and the MCP read (CMD-030).
 # Compose with schema.graphql. No value here is a hub address, a key or an invite (LNK-008).
 

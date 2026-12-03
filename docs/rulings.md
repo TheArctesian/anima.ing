@@ -5049,7 +5049,7 @@ system in the contract and is not in this change. Asked whether to download the 
 from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
 to `design/brand/upstream/` and drawn as `upstream:bazzite`.
 
-## R-NEW-relaytexts — The texts of the relay of a hosted hub are approved as written
+## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
 not first-hand in the session that records it; the quoted word is the operator's (HM-T43 of
