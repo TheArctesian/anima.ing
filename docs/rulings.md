@@ -3405,3 +3405,27 @@ named). The session recommended B. His answer: "b". This decides OD-M35: MOB-096
 only, so the screen stays on during a live VNC or RDP session in the foreground on Android and iOS. The session in the
 background on Android is not approved; its text is rewritten as a proposal, and it comes back to the operator when a
 test on an Android phone shows whether the web view keeps its connection in the background.
+
+## R-NEW-webkitinput — A check of WebKit input for each iOS release, and composed text sent once, as changed
+
+Operator, 2026-12-02, 17:25 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 6). He was asked OD-M36 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-097 (a check of WebKit
+input for each iOS release)? The session found that the row's claim, that the most frequent faults fixed in Guacamole and
+neko came from changes of iOS, is not supported: 6 of the 2,234 commits of neko name iOS, iPad, Safari or WebKit, and 2
+of 27 release summaries of Guacamole name iOS, while neko's composition fix `7d9553b7` concerns on-screen keyboards and
+the sweep claimed only that Guacamole's most-voted fixed issue was a regression of touch on iOS (GUACAMOLE-883, not
+checked); that the phone text field has no handler for `compositionend`, so a composed word goes out only when a later
+plain `input` comes; that the vendored `Guacamole.Keyboard` on the pane removes its `input` listener after the first
+composition (`guacamole.js:7887`), the fault that neko fixed, and that the vendored file is not edited; that Android's
+web view can show the same fault; that HT-171-touch already has one composition check but not for the iPhone, that the
+id HT-192 is used twice, and that the queue reads numeric HT ids only; that the text named no owner, trigger, place or
+record for the check, and no CI job runs WebKit or an iOS simulator; and that QuickDesk's flush (MIT) and neko's test
+file (Apache-2.0) can be ported. The options were A (as written; the recommendation of the row), B (the fix of composed
+text approved as its own item; the recurring check not approved), C (not approved) and D (approved as changed: the row's
+claim corrected; the fix split into its own item for the phone text field and, in a wrapper, the keyboard of the pane,
+with tests that replay orders of events; the check by a person on an iPhone and an iPad at each new major release of
+iOS, as a recurring HT entry with a numeric id and its result written in it; the duplicate HT-192 noted; the sources
+named; the recommendation of the session). His answer: "d". This decides OD-M36: MOB-097 is approved as changed, and
+MOB-109, split from it, is approved. A composed word typed on a phone reaches a remote desktop once, whatever order the
+browser sends its events in, and a person checks the input of WebKit when a new major release of iOS ships. The code
+of QuickDesk and the test cases of neko are ported with their notices.
