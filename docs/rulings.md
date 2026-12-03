@@ -4782,3 +4782,29 @@ Correction, 2026-12-02, 23:44 PST, by the same session, found while checking the
 `crates/hub/src/fleet/os_updates/graphql.rs:54`), so it is an example of a second check of the token, not of a rule
 that depends on an argument; MCP-059 now says so. The finding on the three issue roots stands. The answer is
 unchanged.
+
+## R-NEW-phoneosupdates — Anima OS updates on the phone, as changed: the result as a hub notification, rules for the pairing and the install, and the restart
+
+Operator, 2026-12-02, 23:49 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 18). He was asked OD-M37 of [mobile-plan.md](plans/mobile-plan.md): do you approve MOB-098 to MOB-101 (Anima
+OS updates on the phone: the result of each update as a push, a pairing approval that names the device, an action on
+an update, and an install that ends on the phone)? The session found that the device records the result of an update
+in its own state file while the hub reads it live and stores nothing, so MOB-098 had no path for the result; that
+AOS-046, approved the same night, already gives the notice of a planned restart with its deadline, "ready" after the
+start and the boot state; that the notification model has no OS kind and that MOB-070 allows no version, reason or
+steps in clear and seals only a check alert; that an Anima OS device enrols through a WorkOS device flow or a pasted
+hub address, with no queue for the owner, while MOB-061 waits for HM-D29 and AOS-004 and OD-AOS13 are open; that the
+certificate fingerprint of MOB-099 would be a second compared value beside the code of MOB-088; that the single-device
+action of MOB-100 is built and its group part depends on AOS-030, approved as later work; that the source of MOB-101
+is a web server on the local network that checks nothing when no token is set, while nothing of Anima listens on the
+local network (OS3-R8) and the progress of AOS-039 is later work; and that no tool read pushes an update result. The
+options were A (all four as written, after M7-2, MOB-098 first; the recommendation of the row), B (MOB-098 as changed;
+the other three asked again with OD-AOS13 and AOS-030), C (all deferred until M7-2 is built) and D (all four as
+changed: MOB-098 a hub notification of a new kind on each channel, its result from AOS-046 and AOS-026, "not back" at
+the deadline of AOS-046, fixed words with the version and the cause sealed by an extended MOB-070, one notice for each
+version, CMD-030 parity, one ruling of CON-001; MOB-099 rules on the screen of MOB-061 with the model and the end of
+the serial, the code of MOB-088 the one compared value; MOB-100 the built restart for one device and the group pause
+with AOS-030; MOB-101 rules through the hub after OD-AOS13, with no web server on the local network and no scan on the
+recovery screens; the recommendation of the session). His answer: "D". This decides OD-M37, approves MOB-098 to
+MOB-101 as changed and extends MOB-070. No contract changes now; the kind and the stored result of MOB-098 wait for
+their ruling of CON-001. No task is authorized (PLN-007).
