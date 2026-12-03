@@ -5246,3 +5246,9 @@ OD-STO7 (3:16 PM PT): asked which work types the daemon of a store machine needs
 `check-piece` and `delete-piece`, recommended, the operator answered "C: four types". Thus the fixed list of USE-006
 holds these four work types, each with its own limit, and a `check-piece` hashes the piece on the machine and sends
 back only the result (STO-007, STO-010).
+OD-STO8 (3:17 PM PT): asked how the cache of STO-001 works against the small disk of a hosted hub, with (A) one area of
+a fixed size for the cache and the pieces in transit, where the least used piece leaves first and new uploads are
+refused when it is full, recommended, (B) no cache, (C) a staging area for uploads only and (D) no limit, the operator
+answered "A: fixed area". Thus STO-014 keeps the cache and the pieces in transit in one area of a fixed size, set below
+the free disk, and the client says why an upload is refused. The size of the area is not set. With OD-STO8, each open
+decision of bulk-data-placement.md is decided; STO-001 to STO-015 are not approved.
