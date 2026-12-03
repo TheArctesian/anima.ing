@@ -3707,3 +3707,26 @@ citations and the "Today" corrected; the recommendation of the session). His ans
 approves MOB-088 to MOB-090 as changed. A phone signs in with a short-lived QR and an approval that shows who asks and
 needs the unlock; the code for an enrolment waits for the queue of HM-D29; and a lost phone can be cut off in one step,
 once the change of K1 and K2 has its own ruling (CON-001).
+
+## R-NEW-approvalcontext — The approval row of Code shows the machine, the folder, the tool and the patch, as changed
+
+Operator, 2026-12-02, 18:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 1). He was asked OD-THR107 of [agent-threads.md](proposals/agent-threads.md): does he approve THR-216 (the
+approval row of Code shows the machine, the folder, the tool and the patch, folded, beside the copy of the row of T3
+Code)? The session found that the runner already passes the diff of a request to the client (THR-032), but that the
+timeline gives the approval row only the subject and the tool, so a change of a file shows only its path; that the
+desktop owner TH15 is the side of the runner, while the row on the screen is TC3, whose approvals are in place; that the
+phone already puts a request in an approval bar with a Details control (MOB-073, R-NEW-approvalbar), and that K10 calls
+`details` the complete review text of the adapter, so the patch reaches the phone with no change of the contract; that
+T3 Code at the reference shows the detail only, and a later version adds the app and the reason, which the row of Code
+has already; that HumanLayer (Apache-2.0) folds a command or an input past 8 lines or 600 characters and shows an edit as
+a diff card, and that OpenChamber (MIT), which the row did not cite, shows the working directory and the patch; that the
+fold of THR-216 counted only the lines of a patch; and that the addition makes the pictures of the row again (THR-148).
+The options were A (as written; the recommendation of the row), B (no: the row of T3 Code only), C (not now: the copy
+first) and D (approved as changed: the desktop row owned by TC3 and the phone form inside the Details control of MOB-073
+in TH52; the patch from the `diff` of the request, and from `details` of K10 for another machine, with no change of the
+contract; a fold for a command, an input or a patch past 12 lines or 600 characters, with the open content scrolling in
+the fixed height; the machine from stage 2, and the lines of the app and of the reason kept; the branch saying that the
+pictures are made again; the sources completed; the recommendation of the session). His answer: "D". This decides
+OD-THR107 and approves THR-216 as changed. Code shows what an approval approves, with the patch that the client already
+holds, on the desktop and on the phone.
