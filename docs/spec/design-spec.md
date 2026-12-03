@@ -376,7 +376,7 @@ desktop app ── at start and every 4 hours ── GET latest.json ── vers
 | Feed URL | `https://releases.anima.ing/{{target}}-{{arch}}/latest.json`, one feed for each target (BLD-067) |
 | Version | Builds: chosen in the release form (BLD-001, BLD-002). Public workflow: derived from the first-parent commit count of `main` (R-183, R-201). |
 | Platforms | macOS universal (`.app.tar.gz` for the updater, `Anima.dmg` for people), Linux x86_64 (`.AppImage`) |
-| Updater signature | Tauri updater key pair. The public key is in `tauri.conf.json`. The private key is a secret file of the hub, which signs each release (BLD-045, R-117). For a release that a workflow builds, the job signs with a copy of the key that is a secret of GitHub (R-173; not built). |
+| Updater signature | Tauri verifies with the public key in `tauri.conf.json`. The hub signs on the Builds path (BLD-045, R-117). The workflow signs in the `sign` job (R-173, R-180). |
 | macOS signature | Developer ID Application certificate of team `7GDLG48PV6`, named in `bundle.macOS.signingIdentity` of `tauri.conf.json`, and notarization with the `notarytool` keychain profile `anima-notary` (BLD-083 to BLD-085, R-116). |
 | Rollback | `allowDowngrades: true`. To roll back, the operator writes an older `latest.json` to the target by hand (BLD-069). |
 
@@ -386,12 +386,12 @@ desktop app ── at start and every 4 hours ── GET latest.json ── vers
 - **UPD-004.** When an update is downloaded and verified, the client must show a banner with the text "Anima <version> is ready" and a "Restart to update" button (changed by R-533; the first form: "When an update is installed", "Anima <version> is installed"). The banner must have `role="status"`.
 - **UPD-005.** After one update is downloaded, the app must stop checking until it restarts (changed by R-533; the first form: "After one update is installed").
 - **UPD-006.** The Settings page must show an "Updates" row with the current version, the update state and a "Check for updates" button. A failed check must not show an error dialog; the next check runs at the usual time.
-- **UPD-007.** The Builds path starts from the Builds view (BLD-001). When public releases are enabled, a push to `main` starts the release workflow for the affected applications (R-184, R-198, R-199). A manual workflow run is a trial and must not publish (R-179).
-- **UPD-008.** The hub on the Builds path must write `latest.json` only after it verifies the job files (BLD-064 to BLD-066). On the workflow path, the publish job must verify the target files before it writes the feed (R-191).
+- **UPD-007.** The Builds path starts from the Builds view (BLD-001). Each push to `main` starts the release workflow. The first job compares the pushed commit with the published feeds. Desktop publication requires `ANIMA_PUBLIC_RELEASES` to be on and a change that affects the application (R-184, R-198, R-199). A manual run is a trial and must not publish.
+- **UPD-008.** The hub on the Builds path must verify all job files before it writes `latest.json` (BLD-064 to BLD-066). The workflow publish job uses `anima-hub release publish` to apply the shared checks of BLD-064 to BLD-069. It verifies all target files and writes the feed last (R-191).
 - **UPD-009.** Each `latest.json` must list only the platform keys of its own target. A target that did not build keeps its older feed (changed by R-107).
 - **UPD-010.** Each release must have versioned updater files, stable-named files for people (`Anima.dmg`, `Anima-x86_64.AppImage`) and a `SHA256SUMS` file.
 - **UPD-011.** The macOS builder must verify the bundle with `codesign --verify --deep --strict` and must verify that `lipo -archs` gives `x86_64` and `arm64`. After notarization it must verify the app and the DMG with `xcrun stapler validate` (BLD-085, R-116).
-- **UPD-012.** Only the operator makes the updater key pair. For the Builds path, the operator installs the private key and its password as the hub's secret files `updater_key` and `updater_key_password`. For the workflow path, the signing job uses the protected release environment (R-173, R-180, R-182). Agents must not read the private key file. The operator must keep a backup of the private key: if it is lost, each installed app must be installed again by hand (changed by R-107 and R-117).
+- **UPD-012.** Only the operator makes the updater key pair. For the Builds path, the operator installs the private key and its password as the hub's secret files `updater_key` and `updater_key_password`. For the workflow path, the signing job uses the protected `release-sign` environment. The environment has no required reviewer for a release (R-173, R-180, R-182). Agents must not read the private key file. The operator must keep a backup of the private key: if it is lost, each installed app must be installed again by hand (changed by R-107 and R-117).
 
 Update safety. UPD-013 and UPD-014 are approved as changed (R-659, OD-63 option D). They are not built. OD-64 is decided: UPD-003, UPD-004 and UPD-005 change (R-533). Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers, item 29).
 
@@ -410,7 +410,7 @@ Evidence for UPD-015 and UPD-016. No requirement gives a lowest client version (
 ### 3.10 Builds
 
 The public release workflow (`.github/workflows/release.yml`) runs on GitHub runners (R-179).
-It runs the required gates before signing and publishing (R-190). The publish job uses the shared hub publishing checks (R-191).
+Desktop updater signing and publication require passing gates for the release tree (R-190). The workflow can reuse full staging qualification for that tree (B8l).
 The version is `0.<N div 100>.<N mod 100>`, where N is the first-parent commit count of `main` (R-183, R-201).
 See the [release procedure](../procedures/releases.md#the-release-workflow-r-179-r-180-r-182-to-r-184-r-190-to-r-195-r-198-to-r-204) for the switches and published results.
 
