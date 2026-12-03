@@ -7,6 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -134,5 +137,31 @@ func TestPinTheAddressIsTheSameAfterARestartFromSavedState(t *testing.T) {
 	other := startHub(t, identity{saved.Key, tunnel.NewPresharedKey(), saved.Relay}, admitAll)
 	if other.Address() == address {
 		t.Error("a different pre-shared key gave the same address")
+	}
+}
+
+func TestPinAHubThatIsGivenARelayFetchesNoRelayMap(t *testing.T) {
+	var asked atomic.Int32
+	relayMap := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked.Add(1)
+		http.Error(w, "no map", http.StatusInternalServerError)
+	}))
+	defer relayMap.Close()
+	id := newIdentity(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	hub, err := tunnel.StartHub(ctx, tunnel.HubConfig{
+		Key: id.key, PresharedKey: id.psk, Relay: id.relay, RelayMapURL: relayMap.URL, Admit: admitAll,
+	})
+	if err != nil {
+		t.Fatalf("StartHub: %v", err)
+	}
+	defer hub.Close()
+	serveEcho(t, hub)
+	echo(t, dial(t, newDevice(t, hub, tunnel.NewPrivateKey())), "over the given relay")
+
+	if count := asked.Load(); count != 0 {
+		t.Errorf("the relay map was fetched %d times", count)
 	}
 }

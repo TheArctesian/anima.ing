@@ -70,6 +70,8 @@ pub struct Plan {
     pub clock: fn() -> SystemTime,
     /// What only a hub of the pool is told (R-129, R-239); empty on the desktop.
     pub pool: members::Pool,
+    /// The relay that the link is given (HMD-076); `None` on the desktop and on a free hosted hub.
+    pub link_relay: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -181,7 +183,7 @@ impl Group {
         hub.stop_reading();
 
         // The group is ready without it: the hub serves this computer while the link waits.
-        let link = members::link(carried, folders);
+        let link = members::link(carried, folders, plan.link_relay.as_deref());
         let link = LinkMember::start(link, log_path(plan, members::LINK), *limits, plan.clock);
         let link = self.link.insert(link).state();
         if let Some((own, enrolled)) = own_daemon {

@@ -144,10 +144,16 @@ pub struct LongSocketPath {
 }
 
 /// `anima-link hub` with its state below the hub root and the hub's socket as its target.
+/// `relay` is passed as it is (HMD-076); with none the link keeps its saved relay, or at its
+/// first start takes the nearest shared one.
 ///
 /// # Errors
 /// [`LongSocketPath`] when a socket that the link or the hub makes cannot have its path.
-pub fn link(carried: &Carried, folders: &Folders) -> Result<Spec, LongSocketPath> {
+pub fn link(
+    carried: &Carried,
+    folders: &Folders,
+    relay: Option<&str>,
+) -> Result<Spec, LongSocketPath> {
     for path in [folders.link_control(), folders.link_socket()] {
         let length = path.as_os_str().len();
         if length > SOCKET_PATH_LIMIT {
@@ -158,6 +164,10 @@ pub fn link(carried: &Carried, folders: &Folders) -> Result<Spec, LongSocketPath
     args.push(folders.link().into());
     args.push("-target".into());
     args.push(folders.link_socket().into());
+    if let Some(relay) = relay {
+        args.push("-relay".into());
+        args.push(relay.into());
+    }
     #[cfg(windows)]
     args.push("-stop-with-stdin".into());
     Ok(Spec {

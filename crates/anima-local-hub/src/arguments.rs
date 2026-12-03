@@ -156,6 +156,11 @@ pub(crate) struct RunFiles {
     /// would read as no list at all
     #[arg(long, value_parser = denied_networks)]
     pub(crate) probe_deny: Option<String>,
+    /// The relay of the link, in place of the nearest shared relay: `HOST[:PORT]`, with commas
+    /// between more than one (HMD-076). The link checks it; this program refuses an empty value,
+    /// which the link would read as no relay at all
+    #[arg(long, value_parser = given_relay)]
+    pub(crate) link_relay: Option<String>,
 }
 
 /// `text` unless it is blank: an unset variable in the unit of a hub of the pool must stop the
@@ -163,6 +168,16 @@ pub(crate) struct RunFiles {
 fn denied_networks(text: &str) -> Result<String, &'static str> {
     if text.trim().is_empty() {
         Err("give at least one network, such as 10.130.6.0/24")
+    } else {
+        Ok(text.to_owned())
+    }
+}
+
+/// `text` unless it is blank: an unset variable in the unit of a paid hosted hub must stop the
+/// hub, not leave it on a shared relay (HMD-075).
+fn given_relay(text: &str) -> Result<String, &'static str> {
+    if text.trim().is_empty() {
+        Err("give a relay, such as relay.example.net:443")
     } else {
         Ok(text.to_owned())
     }
@@ -190,7 +205,28 @@ impl RunFiles {
 
 #[cfg(test)]
 mod tests {
-    use super::denied_networks;
+    use clap::Parser as _;
+
+    use super::{Arguments, Command, denied_networks, given_relay};
+
+    #[test]
+    fn hmd_076_run_takes_the_relay_list_of_the_link_and_refuses_a_blank_one() {
+        let run = ["anima-local-hub", "run"];
+        let told = |more: &[&str]| match Arguments::try_parse_from(run.iter().chain(more)) {
+            Ok(Arguments {
+                command: Command::Run { programs, .. },
+            }) => programs.link_relay,
+            _ => panic!("run was refused"),
+        };
+
+        assert_eq!(told(&[]), None);
+        assert_eq!(
+            told(&["--link-relay", "a.example:443,b.example:443"]),
+            Some("a.example:443,b.example:443".to_owned())
+        );
+        assert!(given_relay("").is_err());
+        assert!(given_relay("  ").is_err());
+    }
 
     #[test]
     fn r_030_a_blank_list_of_denied_networks_is_refused() {

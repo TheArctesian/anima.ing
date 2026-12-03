@@ -80,7 +80,7 @@ fn r_016_the_migration_is_the_owner_and_the_hub_is_the_runtime_login() {
 
 #[test]
 fn f_6_the_link_keeps_its_state_below_the_hub_root_and_sends_to_the_hubs_socket() {
-    let spec = link(&carried(), &folders()).unwrap();
+    let spec = link(&carried(), &folders(), None).unwrap();
 
     assert_eq!(
         spec.program,
@@ -100,6 +100,24 @@ fn f_6_the_link_keeps_its_state_below_the_hub_root_and_sends_to_the_hubs_socket(
 }
 
 #[test]
+fn hmd_076_the_link_is_given_the_relay_list_of_the_run_as_it_is() {
+    let spec = link(&carried(), &folders(), Some("a.example:443,b.example:443")).unwrap();
+
+    assert_eq!(
+        spec.args,
+        [
+            "hub",
+            "-state",
+            "/srv/hub root/link",
+            "-target",
+            "/srv/s/link.sock",
+            "-relay",
+            "a.example:443,b.example:443"
+        ]
+    );
+}
+
+#[test]
 fn f_6_a_socket_path_that_the_system_cannot_have_is_refused_before_the_link_starts() {
     let root = |length: usize| {
         let root = PathBuf::from(format!("/{}", "r".repeat(length - 1)));
@@ -107,11 +125,11 @@ fn f_6_a_socket_path_that_the_system_cannot_have_is_refused_before_the_link_star
     };
     let longest = SOCKET_PATH_LIMIT - "/link/control.sock".len();
 
-    let refused = link(&carried(), &root(longest + 1)).unwrap_err();
+    let refused = link(&carried(), &root(longest + 1), None).unwrap_err();
 
     assert_eq!(refused.length, SOCKET_PATH_LIMIT + 1);
     assert!(refused.to_string().contains("control.sock"), "{refused}");
-    assert!(link(&carried(), &root(longest)).is_ok());
+    assert!(link(&carried(), &root(longest), None).is_ok());
 }
 
 #[test]

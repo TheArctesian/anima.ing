@@ -24,6 +24,7 @@ changes one must fail there.
 | `DisconnectClient` stops the traffic of a device and does not close its streams. | The link closes the streams itself, before the call (LNK-004). |
 | The same key, pre-shared key and relay region give the same address. | LNK-001 |
 | `Status` shows a direct or a relayed path for each device, with the relay's name. `DiscoPing` shows it on the device. | LNK-006 |
+| A server that is given a relay region fetches no relay map. | HMD-075 |
 
 ## Known faults of the library (spike K-A, 2026-11-14)
 
