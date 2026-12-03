@@ -65,7 +65,8 @@ for an AI agent to each function. They are built.
 - The beachhead is the person who runs AI coding agents on more than one machine (operator,
   2026-11-16, business vault).
 - Anima does not sell tokens. The operator uses the subscriptions and the keys that the operator
-  already has.
+  already has. Note of 2026-12-03, not a change: OD-OFR3 of [hosted-offering.md](hosted-offering.md) asks to
+  change this line for hosted plans, which include an AI allowance (decision of 2026-12-02).
 - Anima must not read, keep or move the login of a vendor program ([bots.md](bots.md)), and must
   not read the usage limit of an account ([agent-runs.md](agent-runs.md); CAP-025).
 - The operator installs Anima and no second program.

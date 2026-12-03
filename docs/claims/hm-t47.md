@@ -8,3 +8,5 @@ started: 2026-12-03
 ---
 
 anima-local-hub run --link-relay (HMD-075, HMD-076).
+
+Its branch is built and local: it waits for the ruling on HM-T43, because a contract text and its ruling merge before the code that depends on it (PLN-011). Do not land it before. A copy of the branch was pushed before this hold; its gates run is cancelled, so the merge train does not take it. Do not run its gates again.

@@ -186,7 +186,7 @@ that owns the area.
 | SF-193 | Where the settings "ask first" and the limits are kept was not said; the hub or a steered agent could loosen them (Medium) | Agent threads, version 2 (proposal, no code) | Accepted by the operator (2026-11-20, relayed; R-292, OD-THR18: "Accept it across any device."). The weakness stays; Section 8.2 of the proposal has the guard that is left |
 | SF-194 | The turned OD-THR7 had no condition for a prompt from the hub; the environment of a child on a different machine was not defined (Medium) | Agent threads, version 2 (proposal, no code) | Accepted by the operator (2026-11-20, relayed; R-290, OD-THR7: "Your login's environment"). The weakness stays; Section 8.2 of the proposal has the guard that is left |
 | SF-195 | The one stop of the turned OD-THR21 (trust a folder one time) does not fit a worktree, a fresh clone or a machine with no person (Medium) | Agent threads, version 2 (proposal, no code) | Accepted by the operator (2026-11-20, relayed; R-290, OD-THR21: "Yes, with a notice"). The weakness stays; Section 8.2 of the proposal has the guard that is left |
-| SF-196 | Stage 8 disagreed with cloud-machines.md and HMD-073, and Section 11 did not list it (Medium) | Agent threads, version 2 (proposal, no code) | Open |
+| SF-196 | Stage 8 disagreed with cloud-machines.md and HMD-073, and Section 11 did not list it (Medium) | Agent threads, version 2 (proposal, no code) | Open. 2026-12-03 (R-630): the text is corrected to form B of HMD-073 and to R-309; left: the allowance in the contract of TH90 and the security read of TH91 |
 | SF-197 | The turned text of OD-THR8 was in the wrong table; some rows of Section 8 were stale (Low) | Agent threads, version 2 (proposal, no code) | Open |
 | SF-198 | A side chat with a different program or model sends the whole conversation to a second vendor (Low) | Agent threads, version 2 (proposal, no code) | Open |
 | SF-199 | A stop by one process group leaves commands alive (High; stage 1b) | Agent threads, version 3 (proposal; no code of the drive side) | Open |
@@ -308,11 +308,11 @@ that owns the area.
 | SF-393 | A hosted hub reaches the hubs of other accounts and the host of the pool. High | The hubs of the hosted pool (R-030, R-129) | Open |
 | SF-396 | The router control client follows redirects, has no response size cap and relies on prior listener checks | Model work at the machine (L1-20 and L1-11) | Open |
 | SF-395 | The pull and the load check use different case rules for model file names | Model copy validation (L1-8) | Open |
-| SF-NEW-relayopen | The relay of a paid hosted hub admits each client, and a relay that verifies keys refuses the hub itself. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
-| SF-NEW-relaylimits | `derper` at the pinned version has no limit of connections for each client. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
-| SF-NEW-relayflood | One hub or one client can use the capacity of both relay nodes and of the pool host. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
-| SF-NEW-relaymesh | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
-| SF-NEW-relaylog | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-401 | The relay of a paid hosted hub admits each client, and a relay that verifies keys refuses the hub itself. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-398 | `derper` at the pinned version has no limit of connections for each client. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-397 | One hub or one client can use the capacity of both relay nodes and of the pool host. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-400 | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-399 | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -4604,11 +4604,11 @@ deployed (tasks T40 to T44 of the private pool service), so each "Mitigation now
 
 | Question of task HM-T44 | Answer |
 | --- | --- |
-| 1. What does a relay see? | **No finding** for the content of the traffic. It sees metadata (below). One gap of the log: SF-NEW-relaylog. |
-| 2. Does the relay admit only known keys? | No. SF-NEW-relayopen. |
-| 3. Which limits for each client does `derper` have at the pinned version? | A limit of the bytes that each connection sends. No limit of the connections of one client. SF-NEW-relaylimits. |
-| 4. What can a hub that floods do? | It can use the capacity of the relay nodes and of the uplink of the pool host. SF-NEW-relayflood. |
-| Found with these: two nodes of one relay (HMD-077). | SF-NEW-relaymesh. |
+| 1. What does a relay see? | **No finding** for the content of the traffic. It sees metadata (below). One gap of the log: SF-399. |
+| 2. Does the relay admit only known keys? | No. SF-401. |
+| 3. Which limits for each client does `derper` have at the pinned version? | A limit of the bytes that each connection sends. No limit of the connections of one client. SF-398. |
+| 4. What can a hub that floods do? | It can use the capacity of the relay nodes and of the uplink of the pool host. SF-397. |
+| Found with these: two nodes of one relay (HMD-077). | SF-400. |
 
 ### Question 1: what a relay sees (no finding for the content)
 
@@ -4624,7 +4624,7 @@ only); the source IP address and port of each; the time of each connection and i
 the packets; which key sends to which key; and the version and application name that the client gives. Section 6.13.2
 names the same list but for the second key and the pairs of keys. One relay sees this for each hub that uses it.
 
-### SF-NEW-relayopen: The relay of a paid hosted hub admits each client, and a relay that verifies keys refuses the hub itself. Medium
+### SF-401: The relay of a paid hosted hub admits each client, and a relay that verifies keys refuses the hub itself. Medium
 
 Requirements: HMD-075; the open decision HM-D30.
 
@@ -4657,7 +4657,7 @@ permitted keys (LNK-002).
 Mitigation now: None, no relay is deployed. LNK-002 keeps each hub closed.
 
 Recommendation for HM-D30 (the operator decides): do not turn the verification on for the first move. Start the relay
-open, with the limits of SF-NEW-relaylimits and the monitoring of HMD-085. Verification needs first: (1) the hub
+open, with the limits of SF-398 and the monitoring of HMD-085. Verification needs first: (1) the hub
 gives the permitted keys, the keys of its open invites and the key of its start check to the relay controller; (2)
 the start check uses a key that follows from the key of the hub, so that the controller can know it; (3) a renewed key
 reaches the controller before the device connects with it. This sends the public keys of devices from the hub to the
@@ -4667,7 +4667,7 @@ stops each new connection, also the start of a hub.
 
 State: Open. Found by the review of task HM-T44 (2026-12-03).
 
-### SF-NEW-relaylimits: `derper` at the pinned version has no limit of connections for each client. Medium
+### SF-398: `derper` at the pinned version has no limit of connections for each client. Medium
 
 Requirements: HMD-085.
 
@@ -4698,7 +4698,7 @@ as a guard of the host only; count the connections and bytes of each node (HMD-0
 
 State: Open. Found by the review of task HM-T44 (2026-12-03).
 
-### SF-NEW-relayflood: One hub or one client can use the capacity of both relay nodes and of the pool host. Medium
+### SF-397: One hub or one client can use the capacity of both relay nodes and of the pool host. Medium
 
 Requirements: HMD-085; Section 6.13.2, the failure case "A hub sends a flood".
 
@@ -4712,20 +4712,20 @@ that hub drops them (LNK-002), so no data passes.
 
 Where: `derp/derpserver/derpserver.go` of the pinned module.
 
-Effect, and who can cause it: An account that controls a hub, or each client of the relay (SF-NEW-relayopen). Effect:
+Effect, and who can cause it: An account that controls a hub, or each client of the relay (SF-401). Effect:
 the relayed paths of the other hubs get slow or stop, and the uplink of the host fills. Direct paths are not affected
 in the relay.
 
 Mitigation now: None, no relay is deployed. A measurement of 4 to 9 Mbit/s on a relayed path at 40 ms
 ([spike-link.md](plans/one-click/spike-link.md) Section 8, item 9) is not a limit.
 
-Recommendation: the byte limit **and** the connection limit for each source address of SF-NEW-relaylimits (without the
+Recommendation: the byte limit **and** the connection limit for each source address of SF-398 (without the
 second, the first limits no attacker); an alarm on the connections and bytes of each node (HMD-085); a way for the
 pool service to stop the hub of one account.
 
 State: Open. Found by the review of task HM-T44 (2026-12-03).
 
-### SF-NEW-relaymesh: Two relay nodes that are not meshed split a hub from its device. Medium
+### SF-400: Two relay nodes that are not meshed split a hub from its device. Medium
 
 Requirements: HMD-077, HMD-078; HM-D22, HM-D23; the open decision HM-D31.
 
@@ -4758,7 +4758,7 @@ HM-D31 stays open: the try ran on one computer, not on the pool host.
 
 State: Open. Found by the review of task HM-T44 (2026-12-03).
 
-### SF-NEW-relaylog: The pinned `derper` writes no log of connection events. Low
+### SF-399: The pinned `derper` writes no log of connection events. Low
 
 Requirements: HMD-084 (a log of connection events: time, node key, client address and port, bytes, reason of the
 end; kept 30 days).

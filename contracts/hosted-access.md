@@ -1,6 +1,6 @@
 # The answer of the account that gives a device access to its hosted hub
 
-Status: **proposed**, version 0.1, 2026-12-03. Task HM-T43 of [hosted-mode.md](../docs/proposals/hosted-mode.md). It writes down the answer that the application reads today (HMD-043, R-130) and adds one member for HMD-082 (R-454, HM-D27). It waits for the operator's ruling (CON-001) and changes only by a ruling after that. The account site and the pool service, in the private repositories, make the answer; HM-T52 builds both halves against this text.
+Status: **accepted** (R-NEW-relaytexts, operator, 2026-12-03: the text as written), version 0.1, 2026-12-03. Task HM-T43 of [hosted-mode.md](../docs/proposals/hosted-mode.md). It writes down the answer that the application reads today (HMD-043, R-130) and adds one member for HMD-082 (R-454, HM-D27). It changes only by a ruling (CON-001). The account site and the pool service, in the private repositories, make the answer; HM-T52 builds both halves against this text.
 
 ## 1. Request
 

@@ -49,7 +49,7 @@ Relays. With no `-relay`, the hub uses the nearest of Tailscale's shared relays.
 read traffic, but Tailscale can record which keys and addresses connect, and the shared relays
 have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
 adds 40 ms; spike report `docs/plans/one-click/spike-link.md`, on its branch). To use a relay
-of your own, start the first time with `-relay <HOST>[:<PORT>]`. The Headscale relay of the VPN
+of your own, start the first time with `-relay <HOST>[:<PORT>]` (9). The Headscale relay of the VPN
 setup does not work as it is: it accepts only the keys of its own network.
 
 ## 3. Add a device
@@ -247,3 +247,117 @@ Other limits:
   cause is in the library and is not known).
 - No more than 128 open connections for each device and 1024 for all devices.
 - `anima-link` uses an unreleased version of the Tailcat library. See `link/UPSTREAM.md`.
+
+## 9. Run a relay of your own
+
+A relay of your own carries the relayed traffic of your hub and its devices in place of the shared
+relays (HMD-086). The relay is `derper`, a program of Tailscale. It sees which keys and addresses
+connect. It cannot read the traffic.
+
+**Who can use it.** `derper` admits each client that connects to it, so a person who knows its name
+can send traffic through your server. Do not use the option `-verify-client-url` of `derper`: at
+its start the hub link sends a message to itself with a new key that no list holds, and a relay
+that checks keys refuses that key, so the start fails. See
+[security-findings.md](../../security-findings.md), "The security review of the relay path of a
+paid hosted hub".
+
+You need:
+
+- a server with a public IPv4 address that runs only this relay on ports 80, 443 and 3478;
+- a DNS name for it (`<RELAY_NAME>`, for example `relay.example.net`);
+- these ports open from the internet: TCP 443 (the relay), TCP 80 (the certificate) and UDP 3478
+  (STUN, which helps devices to find a direct path).
+
+The STUN port must stay 3478: `-relay` has no way to name another STUN port. With a certificate
+from Let's Encrypt the relay port must be 443.
+
+### 9.1 The name and the ports
+
+Add an `A` record of `<RELAY_NAME>` to the public address of the server. Do not put a proxy in
+front of it.
+
+```sh
+# On any computer.
+dig +short <RELAY_NAME>
+```
+
+Expected output: the public address of the server, one line.
+
+### 9.2 Install `derper`
+
+```sh
+# On the relay server. Go is necessary, as in 1.
+go install tailscale.com/cmd/derper@latest
+sudo install -m 0755 "$(go env GOPATH)/bin/derper" /usr/local/bin/derper
+derper -version
+```
+
+Expected output: nothing from the first two commands (`go` can report the modules that it gets),
+then a version line.
+
+### 9.3 Start the relay with a certificate
+
+```sh
+# On the relay server. derper gets a certificate from Let's Encrypt for <RELAY_NAME> and renews it.
+# It accepts the terms of Let's Encrypt for you: read them first.
+sudo derper -hostname <RELAY_NAME> -a :443 -http-port 80 -stun-port 3478 \
+  -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs
+```
+
+Expected output, with the date and time at the start of each line (the first of the three can come
+later than the others):
+
+```text
+STUN server listening on [::]:3478
+No mesh key configured
+derper: serving on :443 with TLS
+```
+
+The program stays in the foreground. For a relay that must stay up, start the same command from the
+service manager of the server. `/var/lib/derper/derper.key` is a secret of the relay.
+
+With a certificate of your own, use `-certmode manual` and put `<RELAY_NAME>.crt` and
+`<RELAY_NAME>.key` in the folder of `-certdir`. The relay can then use a different port than 443
+(`-a :<PORT>`).
+
+Check the relay from another computer. The first request can take some seconds while the relay
+gets its certificate:
+
+```sh
+# On any computer other than the relay server.
+curl -sS -o /dev/null -w '%{http_code}\n' https://<RELAY_NAME>/derp/probe
+```
+
+Expected output:
+
+```text
+200
+```
+
+### 9.4 Give the relay to the hub
+
+For a hub link that you start by hand, at its first start:
+
+```sh
+# On the hub computer.
+anima-link hub -state <HUB_STATE_DIR> -target <SOCKET> -relay <RELAY_NAME>
+```
+
+Expected output: a log line that holds `msg="the hub link is ready" relay=<RELAY_NAME>`. The hub
+link sends a message to itself through the relay before it writes that line, so the line shows that
+the relay carries the hub. For a relay on a port other than 443, give `<RELAY_NAME>:<PORT>`.
+
+```sh
+# On the hub computer, in a second shell.
+anima-link ctl -state <HUB_STATE_DIR> relay.show
+```
+
+Expected output:
+
+```json
+{"relay":"<RELAY_NAME>"}
+```
+
+A hub that `anima-local-hub` runs has no option for a relay yet (HM-T47).
+
+A hub that saved a different relay before does not take a new one with `-relay`: see 6.

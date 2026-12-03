@@ -37,6 +37,12 @@ Anima.ing is a self-hosted device manager for the computers and servers you alre
 
 A signed, notarised release of the macOS client is published at [releases.anima.ing](https://releases.anima.ing); [docs/procedures/releases.md](docs/procedures/releases.md) gives the newest version. A signed Linux build is still to come; until then, you can build from this repository.
 
+## Release countdowns
+
+[![Snapshot of the nightly and Sunday release countdowns](https://www.anima.ing/releases/clock.svg)](https://www.anima.ing/releases)
+
+[Open the live countdowns](https://www.anima.ing/releases). GitHub may queue builds after their scheduled start. The Sunday release runs when stable promotion is enabled.
+
 ## Features
 
 **Reach a machine**

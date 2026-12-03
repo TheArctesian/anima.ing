@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. Not approved. CVM-001 to CVM-027. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,11 +12,13 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 3. Date: 2026-11-28. Version 3 adds the section "The person's own provider account" (CVM-025 to
-CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer sweep of 2026-11-28
-(the vault note Ideas from Agent Multiplexers). None of them is approved. Version 2 adds the section
+Version: 4. Date: 2026-12-02. Version 4 records R-614 (OD-CVM1): the route of the
+person's own provider account (CVM-025 to CVM-028) is approved as changed, with Hetzner Cloud only
+and `hcloud` on the person's computer only. Version 3 adds the section "The person's own provider
+account" (CVM-025 to CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer
+sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). Version 2 adds the section
 "Supply (checked 2026-11-20)".
-Status: the header of this document holds the state (PLN-020). History: Draft. The requirements are not yet approved. No ruling.
+Status: the header of this document holds the state (PLN-020). History: Draft. CVM-025 to CVM-028 are approved as changed (R-614, 2026-12-02) and not built; CVM-001 to CVM-024 are not approved.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
@@ -146,6 +148,7 @@ Operator direction of the same day:
 
 Each supplier makes the reseller responsible for all that its customers do. Prepayment, a
 card check and a spending cap (CVM-009, CVM-010, CVM-014) must be in place before the first sale.
+OD-OFR5 of [hosted-offering.md](hosted-offering.md) asks if this cap becomes part of one cap for the account.
 
 ### What changed since version 1
 
@@ -332,36 +335,68 @@ Risks of the flat subscription:
 - The concurrency limit needs a hard check in the control plane (CVM-015), not only in the
   client.
 
-## The person's own provider account (proposed, not approved)
+## The person's own provider account (approved as changed, R-614)
 
-Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers,
-a bet). CVM-025 to CVM-027 have no ruling (OD-CVM1). This is a third route beside the two ways to
-pay: the person rents the machine in their own account at a provider, and Anima.ing rents nothing.
-The route follows ETH-007 as it is written, and it does not need the control plane of CVM-015.
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers, a
+bet). CVM-025 to CVM-028 are approved as changed by R-614 (OD-CVM1, 2026-12-02), and they
+are not built. This is a third route beside the two ways to pay: the person rents the machine in
+their own account at a provider, and Anima.ing rents nothing. R-294 (OD-THR26) already puts the own
+account of the person first for a machine that an agent asks for (THR-084 of
+[agent-threads.md](agent-threads.md)); this route is its mechanism. It does not need the control
+plane of CVM-015, which stays for the routes in which Anima.ing rents the machine. ETH-007 and OD-W1
+bring the key of a rented resource through the hub (SCR-006, JOB-010, VLT-007), so this route uses
+only the CLI tool's own context on the person's computer (see "Conflicts that need a ruling").
 
-- **CVM-025.** A person can add a cloud machine from their own account at a provider. The CLI tool
-  of the provider makes, starts, stops and removes the machine, on the person's computer or in a
-  job (ETH-007). The hub only reads the machine, as a device, after it has joined. The hub and
-  Anima.ing must keep no key of the provider account, and no MCP tool takes the key (MCP-004).
-  Proposed, not approved (OD-CVM1).
-- **CVM-026.** Before the first machine, the client must check the account with one read command
-  of the CLI tool of the provider, on the person's computer. It must give the result in one plain
-  sentence from a fixed list, for example "The provider refused this key", "This key cannot reach
-  the project" or "The API of the provider did not answer". It must not show the raw output of
-  the CLI tool (LOG-007). Proposed, not approved (OD-CVM1).
-- **CVM-027.** A machine made this way enrols as CVM-016 says, and each copy of one image gets an
-  identity of its own (MET-049 of the [design specification](../spec/design-spec.md)). The removal
-  of the machine is a command of the CLI tool of the provider that the person confirms. The client
-  must say that the provider, not Anima, wipes its disks (compare CVM-012). Proposed, not approved
-  (OD-CVM1).
+- **CVM-025.** Approved as changed (R-614, OD-CVM1). A person can add a cloud machine
+  from their own Hetzner Cloud project. The client runs `hcloud` on the person's computer, with a
+  context that the person made in `hcloud` (`hcloud context create`). Anima.ing, the hub and the
+  client keep no token of the project, and no MCP tool takes one (MCP-004). In this version no job
+  runs `hcloud`, because a job would need the hub to open the token (JOB-010, VLT-007). The hub
+  never calls the provider. After the machine joins, it is a device like any other (ETH-007,
+  USE-004). Hetzner is the provider because each "Ready" row of the supply map is Hetzner and AWS,
+  Azure and Google Cloud are not suppliers (operator, 2026-11-20), not because of CVM-002, which is
+  about resale. Each other provider needs its own ruling, and AWS, Azure and Google Cloud are not
+  offered.
+- **CVM-026.** Approved as changed (R-614, OD-CVM1). Before the first machine, the client
+  runs `hcloud server list -o json` on the person's computer. It gives one sentence from a fixed
+  list: "Hetzner refused this token", "This token cannot reach the project", "Hetzner did not
+  answer" or "The check passed. It cannot tell whether the token may create machines." The client
+  shows none of the output of `hcloud`, because it can hold account data, and writes none of it to a
+  log (LOG-007).
+- **CVM-027.** Approved as changed (R-614, OD-CVM1). Just before `hcloud server create`,
+  the client makes an enrolment code of MET-012 for a new device and passes the cloud-init user data
+  through standard input (`--user-data-from-file -`), never as an argument. It always gives
+  `--ssh-key`. The machine is made from a stock image, never from a snapshot of an enrolled machine:
+  a copy of an enrolled machine is refused by MET-049 of the [design
+  specification](../spec/design-spec.md) and must be added as a new device. When the code expires
+  before the machine joins, the client says "The machine did not join in 15 minutes" and offers
+  "Remove machine". A short-lived machine joins the VPN with the ephemeral key of VPN-024. Removal
+  is one action in the client: it asks for the typed name of the machine (the tier `name` of
+  UI-033), runs `hcloud server delete <id>`, and then deletes the device on the hub, which ends its
+  daemon token. The client says: "Hetzner, not Anima, deletes the disk. Snapshots and backups of
+  this machine at Hetzner are not removed." No agent and no MCP tool can confirm the removal.
+- **CVM-028.** Approved (R-614, OD-CVM1). Removal and cost with no holder of the key.
+  Each machine gets the label `anima.ing/device=<device id>` (`--label`), and the client lists and
+  removes only machines with that label. The client shows the size of each machine and its hourly
+  price from its last read, and says: "Anima cannot stop or remove this machine while this computer
+  is off. Hetzner bills it until you remove it." For these machines, the removal of THR-081 when the
+  hub cannot be reached does not apply, and the cap of THR-078 is a limit on the number of labelled
+  machines that the person sets (default 1): the client refuses a new machine at the limit. When an
+  agent asks for a machine and the own account comes first (R-294), the person is always asked, and
+  the client of the person runs `hcloud`; the default of THR-079 (no question inside the allowance)
+  does not apply, because an own account has no allowance.
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
 the key as one plain sentence (`internal/machinepool/manager.go@2ef7f95:754-850`, for example
 lines 814 and 845). Its licence is Apache-2.0. This is an idea, with no copy: Omnara keeps the key
-of the account, and CVM-025 does not. Not verified: which read command of `hcloud` checks a key and
-changes nothing, and whether the CLI tool of a provider can run in a job of Anima with a key that
-the job does not keep.
+of the account, and CVM-025 does not. Checked 2026-12-02 (R-614): `hcloud` v1.70.2 (MIT), read offline: `server create` takes
+`--user-data-from-file -`, `--label` and `--ssh-key`; `server delete` asks nothing; no command reads the
+rights of a token. Fleet's Hetzner guide (MIT) shows cloud-init done at about 95 seconds
+(`articles/deploy-fleet-on-hetzner-cloud.md@99425786:687`). Not verified: the error texts and exit codes
+of `hcloud`, whether the scopes of a token can be read, whether `server delete` removes snapshots,
+backups, volumes and addresses, whether Hetzner sets a root password with no SSH key, and whether the
+terms of Hetzner allow a third-party client to do this.
 
 ## Conflicts that need a ruling
 
@@ -374,12 +409,15 @@ the job does not keep.
   network should not count (CVM-018), but the wording should say so.
 - **MET-012:** Enrolment codes expire after 15 minutes and work only once. A slow GPU start
   can miss that window (CVM-016).
+- **ETH-007 and the own account (decided, R-614):** ETH-007 and OD-W1 bring the key of a
+  rented resource through the hub (SCR-006, JOB-010, VLT-007). CVM-025 keeps no key, so it uses only
+  the CLI tool's own context on the person's computer, and no job runs it.
 
 ## Open decisions
 
 | Number | Decision | Recommendation | State |
 | --- | --- | --- | --- |
-| OD-CVM1 | Does this proposal take the route of the person's own provider account (CVM-025 to CVM-027)? CVM-015 says that "Anima.ing's own control plane, not the customer's hub, creates, starts, stops and destroys rented machines"; in this route, the CLI tool of the provider does it on the person's computer or in a job. | Yes, with one provider first: Hetzner Cloud and its CLI tool `hcloud`, because CVM-002 names Hetzner first. The route follows ETH-007 as written and needs no control plane. CVM-015 stays for the routes in which Anima.ing rents the machine. | Open |
+| OD-CVM1 | Does this proposal take the route of the person's own provider account (CVM-025 to CVM-027)? CVM-015 says that "Anima.ing's own control plane, not the customer's hub, creates, starts, stops and destroys rented machines"; in this route, the CLI tool of the provider does it on the person's computer or in a job. | Yes, with one provider first: Hetzner Cloud and its CLI tool `hcloud`, because CVM-002 names Hetzner first. The route follows ETH-007 as written and needs no control plane. CVM-015 stays for the routes in which Anima.ing rents the machine. | **Decided (R-614, operator, 2026-12-02: "d"):** yes, as changed. R-294 (OD-THR26) already put the own account first for agent machines; this sets the mechanism. Hetzner Cloud only, `hcloud` on the person's computer only, no job and no key kept; a check with fixed sentences and no output shown; the enrolment code through standard input, `--ssh-key`, a stock image; removal with the typed name, then the device deleted; a label on each machine and a limit on their number; the client says that nothing removes a machine while the computer is off; an agent request always asks. SF-196 stays open. The state said, 2026-11-28: Open |
 
 ## Needs
 
