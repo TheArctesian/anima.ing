@@ -92,7 +92,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
             .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
-        Command::Applications { on } => applications(on),
+        Command::Applications { on } => units::turn_applications(on),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE
@@ -210,36 +210,6 @@ fn install(target: Target, home: &Home) -> ExitCode {
         }
         Err(error) => failure(&error),
     }
-}
-
-/// Task H32: the setting "Manage applications" of the administrator, on Linux only.
-#[cfg(target_os = "linux")]
-fn applications(on: bool) -> ExitCode {
-    use anima_daemon::units::applications::offer;
-    let uid = match private_file::running_user() {
-        Ok(uid) => uid,
-        Err(error) => return failure(&error),
-    };
-    let result = if on {
-        std::env::current_exe()
-            .map_err(offer::Error::Temporary)
-            .and_then(|program| offer::on(&program.canonicalize().unwrap_or(program), uid))
-    } else {
-        offer::off(uid)
-    };
-    match result {
-        Ok(done) => {
-            eprintln!("{}", offer::said(on, &done));
-            ExitCode::SUCCESS
-        }
-        Err(error) => failure(&error),
-    }
-}
-
-#[cfg(not(target_os = "linux"))]
-fn applications(_on: bool) -> ExitCode {
-    eprintln!("`anima-daemon applications` is built for Linux only.");
-    ExitCode::FAILURE
 }
 
 /// HMD-056.

@@ -33,6 +33,8 @@ pub enum Error {
         "this user can use Docker directly, most often as a member of the group docker. The applications program refuses a daemon that has the Docker right (R-226). Remove the user from the group, log in again, and run this command again."
     )]
     DockerRight,
+    #[error("this program or its user could not be read: {0}")]
+    Program(io::Error),
     #[error("a temporary file: {0}")]
     Temporary(io::Error),
     #[error(transparent)]
@@ -103,9 +105,26 @@ pub fn off(uid: u32) -> Result<Offer, Error> {
     )?)
 }
 
+/// Sets "Manage applications" on or off for the user that runs this program, and says the result
+/// on standard error.
+///
+/// # Errors
+/// As [`on`] and [`off`].
+pub fn turn_and_say(turn_on: bool) -> Result<(), Error> {
+    let uid = crate::config::private_file::running_user().map_err(Error::Program)?;
+    let done = if turn_on {
+        let program = std::env::current_exe().map_err(Error::Program)?;
+        on(&program.canonicalize().unwrap_or(program), uid)?
+    } else {
+        off(uid)?
+    };
+    eprintln!("{}", said(turn_on, &done));
+    Ok(())
+}
+
 /// The line on standard error for each result of [`on`] or [`off`].
 #[must_use]
-pub fn said(turned_on: bool, offer: &Offer) -> &'static str {
+fn said(turned_on: bool, offer: &Offer) -> &'static str {
     match (turned_on, offer) {
         (true, Offer::NotNeeded) => "Manage applications is already on.",
         (true, Offer::Done) => {

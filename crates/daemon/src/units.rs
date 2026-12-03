@@ -27,6 +27,25 @@ pub const SYSTEMD_SYSTEM: &str = include_str!("../units/anima-daemon.system.unit
 
 pub const LAUNCH_AGENT: &str = include_str!("../units/ing.anima.daemon.plist");
 
+/// `anima-daemon applications on` or `off` (task H32), with the result or the error on
+/// standard error: Linux only, where the applications program runs.
+pub fn turn_applications(on: bool) -> std::process::ExitCode {
+    #[cfg(target_os = "linux")]
+    let result = applications::offer::turn_and_say(on);
+    #[cfg(not(target_os = "linux"))]
+    let result: Result<(), &str> = {
+        let _ = on;
+        Err("`anima-daemon applications` is built for Linux only")
+    };
+    match result {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
 /// Why the admin step of the model launcher did not complete; it cannot fail off Linux.
 #[cfg(target_os = "linux")]
 pub type LauncherError = launcher::offer::OfferError;
