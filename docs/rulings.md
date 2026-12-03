@@ -3929,3 +3929,24 @@ the four; the recommendation of the session). His answer: "D". This decides OD-3
 and DEV-030 as changed and MET-042 as later work, and changes MCP-041 to reach as far back as the longest range of
 MET-003. It is the ruling of CON-001 for the changes of K1 and K2 that MET-040, MET-041, DEV-029 and DEV-030 make. A chart
 then shows a year, a zoom keeps its detail, and a check shows its response time on a time axis with true gaps.
+
+## R-NEW-metricsform — A fixed form of the metrics tool for a line chart, built with MCP-041, as changed
+
+Operator, 2026-12-02, 19:17 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 3). He was asked OD-MCP1 of the [command line and MCP plan](plans/cli-mcp-plan.md): does
+`anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? The session
+found that the tool keeps at most 60 points by taking each n-th one, so that for a week it drops two buckets of three
+and the two newest, and a chart can disagree with the highest and the last value of the same answer; that the hub
+already sorts the points, which K1 does not promise; that `anima` has no table of units, only the graphical client has
+one, and that most kinds of K1 do not state their unit, the network not even bytes or bits; that MCP-056 kept only `at`
+and `value` for a point, while the approved MCP-041 asks for the average, the maximum and the peak with its time, so the
+form would change twice; that the output schema declares only `device` and `series` (MCP-009); and that Pulse (MIT)
+returns `unit` and `downsampled` and merges buckets with the newest kept, and Netdata (GPL) reduces by the average, the
+minimum or the maximum. The options were A (yes, as written; the recommendation of the row), B (no), C (the units
+only) and D (yes, as changed: `min` and `max` kept, `shape` 1 with the peak of MCP-041, the two built together; a merge
+of buckets that keeps the newest, with `downsampled` and `pointCount`; a closed list of units in `anima`, `unit: null`
+for an unknown kind and a test, the unit of each kind stated in K1 as a change of text under CON-001; the form declared
+in the output schema; a test of the order of time; the text of the row corrected; the recommendation of the session).
+His answer: "D". This decides OD-MCP1 and approves MCP-056 as changed, to be built with MCP-041. It is the ruling of
+CON-001 for the change of the text of K1 that states the unit of each `MetricKind`. An agent or a client then draws a
+series of a device with the right unit and with its peaks, from one form that changes only when `shape` says so.

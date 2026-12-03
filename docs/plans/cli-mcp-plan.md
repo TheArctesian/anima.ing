@@ -576,7 +576,7 @@ not approved.
 - **MCP-041.** A time in the past. Approved (R-NEW-agentwindow, OD-MR1). `anima_device_metrics` must take `from`
   and `to`, back as far as the longest range of MET-003 (1 year, MET-040; R-NEW-longcharts, OD-34), in place of a
   range. Until MET-040 is built, the window reaches back at most 7 days, the longest range of today (`MetricRange`
-  of K1, `contracts/schema.graphql:818-822`). The `from` and `to` of K1 that MET-041 adds serve this tool too. For each series it gives the highest
+  of K1, `contracts/schema.graphql:818-822`). The `from` and `to` of K1 that MET-041 adds serve this tool too. It is built with MCP-056, in one form of the result (R-NEW-metricsform). For each series it gives the highest
   value with its time, and for each bucket the average and the maximum. `anima_events_search` gets
   a limit for a search of all devices, 200 entries, and gives `truncated: true` and the full count
   when it cuts. `anima device metrics` and `anima event list` take the same (CMD-030). Today the tool
@@ -1484,18 +1484,34 @@ Idea 32 of the sweep, a golden file of the MCP surface, is MCP-054 (Section 13).
 ## 15. Items from the agent multiplexer sweep (proposed, not approved)
 
 Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers).
-MCP-056 has no ruling (OD-MCP1). CMD-042 is approved as changed (R-NEW-oldclient, OD-68 of the design specification) and waits for ROL-061. The reserved names in 15.2 follow the open decisions of the design
+MCP-056 is approved as changed (R-NEW-metricsform, OD-MCP1) and is built with MCP-041. CMD-042 is approved as changed (R-NEW-oldclient, OD-68 of the design specification) and waits for ROL-061. The reserved names in 15.2 follow the open decisions of the design
 specification that own their functions; they add no tool before those decisions.
 
 ### 15.1 Metrics in a form for a line chart
 
-- **MCP-056.** The result of `anima_device_metrics` must have a fixed form that a client can draw
-  as a line chart with no guess: a member `shape` with the version of the form (first `1`); for each
-  series, `kind`, `label`, the GPU index when there is one, and `unit` (for example `percent`,
-  `bytes` or `bytesPerSecond`); and, with `detail`, the points in the order of time, each with `at`
-  and `value`, at most 60 (as today). The command line takes the unit from the kind, so K1 does not
-  change. A change of the form raises `shape`. `anima device metrics --json` keeps the field names
-  of K1 (CMD-020) and does not get `shape` or `unit`. (Not approved: OD-MCP1.)
+- **MCP-056.** Approved as changed (R-NEW-metricsform, OD-MCP1). The result of `anima_device_metrics` must have
+  a fixed form that a client can draw as a line chart with no guess: a member `shape` with the version of the
+  form (first `1`); for each series, `kind`, `label`, the GPU index when there is one, `unit`, and the highest
+  value with its time (MCP-041); and, with `detail`, the points in the order of time, each with `at`, `value` (the
+  average), `min` and `max`. MCP-041 and MCP-056 are built together, so that the form changes once. With
+  `detail`, a series has at most 60 points. When it has more, neighbouring buckets are merged, not skipped: the
+  average of their values, the least minimum, the greatest maximum and the time of the first; the newest bucket
+  is always kept, and `downsampled: true` and `pointCount` say so. Today the tool keeps each n-th point
+  (`crates/anima-cli/src/mcp/tools/devices/metrics.rs:38,101`), so a peak and the newest bucket can be lost.
+  `anima` gives each `MetricKind` one unit of a closed list: `percent`, `bytes`, `bytesPerSecond`, `seconds`,
+  `celsius`, `watts`, and `none` for the load. This table is new code in `anima`; today only the graphical
+  client has one (`apps/client/src/lib/metrics/overview-charts.ts`). A kind that this `anima` does not know has
+  `unit: null`, and a test fails when a `MetricKind` of the schema of the command line has no unit. The
+  description of each `MetricKind` in K1 states its unit, the network in bytes for each second; this is a change
+  of the text of K1 only, and R-NEW-metricsform is its ruling (CON-001). The output schema of the tool declares
+  `shape` and the members of a series and of a point (MCP-009). The points stay in the order of time (the hub
+  sorts them, `crates/hub/src/fleet/metrics/store/chart.rs:37`), and a test holds it. A change of the form raises
+  `shape`. `anima device metrics --json` keeps the field names of K1 (CMD-020) and does not get `shape` or
+  `unit`. Source: Pulse `internal/ai/tools/tools_metrics.go:804-835` and
+  `internal/ai/tools/storage_metrics_history.go:66-77` at `rcourtman/Pulse@e6d4b3a` (MIT, port with the notice:
+  the merge of buckets that keeps the newest, and `unit` and `downsampled` in the result); Netdata
+  `src/web/mcp/mcp-tools-query-metrics.c:179-217` at `netdata/netdata@8939dfd3` (GPL-3.0, idea only: a reduction
+  to the points asked for by the average, the minimum or the maximum).
 
 Evidence. Today the tool gives, for each series, the last, lowest and highest value and the count
 of points, and with `detail` at most 60 points
@@ -1534,7 +1550,7 @@ rights reserved"). This is an idea only: no code and no form is copied from it.
 
 | Id | Question | Recommendation | State |
 | --- | --- | --- | --- |
-| OD-MCP1 | Does `anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? | Yes. It is a change of the MCP tool only, with no change of K1 and of the command line, and an agent or a client can then draw the series with no table of kinds. | Open. |
+| OD-MCP1 | Does `anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? | Yes. It is a change of the MCP tool only, with no change of K1 and of the command line, and an agent or a client can then draw the series with no table of kinds. | Decided (R-NEW-metricsform, operator, 2026-12-02: "D"): yes, as changed. The points keep `min` and `max`; `shape` 1 carries the peak of MCP-041, and MCP-041 and MCP-056 are built together; the 60 points are made by a merge of buckets that keeps the newest, with `downsampled` and `pointCount`; `anima` maps each kind to a unit of a closed list, with `unit: null` for a kind it does not know and a test, and K1 states the unit of each kind (a change of text, CON-001); the output schema declares the form (MCP-009); a test holds the order of time. The row said that the command line takes the unit from the kind: that table is new code. |
 
 ## 16. From the remote access sweep (2026-11-28; not approved)
 
