@@ -2919,3 +2919,33 @@ the recommendation of the session). His answer: "d". This decides OD-51 and appr
 terminal of the client, a person can tap to have the hub type the stored password of a device that signs in with a
 password; the client never receives it, and the first tap in a session states the risk. The build waits for the
 written security review and the ruling on K1. No code of Nexterm is copied.
+
+## R-NEW-autoreconnect — A dropped session reconnects by itself, as changed; resumable transfers wait for RA-038
+
+Operator, 2026-12-02, 16:08 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 2). He was asked OD-52 of the [design specification](spec/design-spec.md): does he approve RA-054 (automatic
+reconnect) and RA-055 (resumable transfers)? The session found, for RA-054, that the row named no end reasons, so the
+idle end of RA-037 and a refused hub token could start a reconnect; that the session limit of RA-036 refuses each try
+while the dropped session stays live until the hub's TIMEOUT after 15 s of silence
+(`crates/hub/src/fleet/sessions/start/limit.rs:15-27`); that nothing limits the tries, while each try writes a session
+row, an audit entry and an event and sends Wake-on-LAN again to a device that is down; that Termix (Apache-2.0,
+`1244705`) has the right steps and jitter in `reconnectDelay` but decides what can be retried from the text of an error
+(`reconnect.ts:25-36`); that the hub socket of the client already backs off with no jitter
+(`apps/client/src/lib/hub/socket/socket.ts:48-52`); that a phone must wait for its link to be Up (MOB-058); that the
+Reconnect button is at `EndedPanel.svelte:32-35`; that the held session of THR-151 is approved but not built; and that
+MRDP-009 already skips the lock of a Mac when a session comes back within 30 s. For RA-055, it found that RA-038
+(approved, not built) removes the temporary file when an upload fails or stops, while a resume must keep it; that
+Tactical RMM keeps one hash of the whole file, not a hash of each part of 8 MiB, and gives an idea only; that the file
+tunnel of K4 Section 9 has no offset, part or hash, so a resume needs a ruling on the contract (CON-001); and that the
+text did not say who checks a hash on the device, how the client gets the file again after a reload, or how long a
+partial file may stay. The options were A (yes to both as written; the recommendation of the row), B (RA-054 with the
+fixes of D; RA-055 withdrawn), C (no to both) and D (RA-054 now with fixes: the reasons that can be retried and those
+that cannot named by `SessionEndReason`, with the idle end and a refused token excluded; a refusal for the session
+limit tried again until the old session ends, with no change of the contract; at most 10 tries, then the button of
+RA-007; a phone waits for the link to be Up; one back-off helper for sessions and the hub socket; only `reconnectDelay`
+of Termix copied, with its notice; the text of "Today" and of THR-151 corrected; RA-055 not approved, rewritten to amend
+RA-038 with a hold time for the partial file, to name the messages of K4 Section 9 and to make the hash of each part
+Anima's own design with a named checker, and asked again when RA-038 is built; the recommendation of the session). His
+answer: "d". This decides OD-52, approves RA-054 as changed and does not approve RA-055. A session that drops for a
+reason that can be retried comes back by itself, at most 10 times, and on a phone only when the link is Up. Resumable
+transfers come back to the operator when the safe upload of RA-038 is built.
