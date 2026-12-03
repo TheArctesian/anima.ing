@@ -73,7 +73,7 @@ The table gives the order. The section of each row below the table gives the wor
 
 The draft [spare-computer OS proposal](../proposals/spare-computer-os.md) also serves row 4.16 as a dedicated-machine installation path. Its OS0 to OS8 tasks are not approved or started. This reference changes no tier or active task order; proposal adoption and feasibility authorization remain open.
 
-The [Orchard proposal](../proposals/anima-os-orchard.md) serves row 4.16 in the same way, for old iPhones and iPads. R-477 decides its direction, and R-NEW-orchardpreview keeps it a preview. Its tasks OR1b and OR2 to OR9 are not authorized (R-NEW-aarch64build authorizes OR1a), and it changes no tier or task order.
+The [Orchard proposal](../proposals/anima-os-orchard.md) serves row 4.16 in the same way, for old iPhones and iPads. R-477 decides its direction, and R-NEW-orchardpreview keeps it a preview. Its tasks OR1b and OR2 to OR9 are not authorized (R-NEW-aarch64build authorizes OR1a, and R-NEW-j71btests the experiments FO1 to FO4), and it changes no tier or task order.
 
 ### 4.17 The hosted mode and the shared pool
 

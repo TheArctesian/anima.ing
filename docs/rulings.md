@@ -4478,3 +4478,25 @@ that amends OD-ROL-8 and the `target` list of ROL-003; the recommendation of the
 decides OD-AOR7. OR1a is authorized, on a builder of the release workflow's supplier (a cross-compile on its Linux
 runner, or GitHub's arm64 runner if the repository has one). OR1b is not authorized, and OD-ROL-8 and ROL-003 do not
 change. No AOR requirement, no other OR task and no FO test is approved or authorized by this ruling.
+
+## R-NEW-j71btests — FO1 to FO4 on one J71b, with FO2 first, the operator at each physical step and stop rules
+
+Operator, 2026-12-02, 22:27 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 5). He was asked OD-AOR8 of [anima-os-orchard.md](proposals/anima-os-orchard.md): does he authorize FO1 to
+FO4 on one J71b that holds no data of value? The session found that each start is made by hand through DFU, checkm8,
+PongoOS and m1n1 and leaves nothing in the boot chain; that the install writes a new partition table, a boot partition
+and a root partition in free space and never touches APFS, that the free space comes from iOS's resize step, and that
+a disk error can leave the table half written; that each way back ends in a DFU restore, which erases the device and
+needs a signed restore and a device signed out of iCloud; that FO1 cannot run before FO2, because a full system does
+not fit in RAM and Orchard has no live root; that the J71b is Orchard's one supported board and has 16 KiB pages; that
+FO4 needs the aarch64 programs of OR1a, a test hub and a model account, which the row did not name; that the `orchard`
+command, palera1n or checkra1n and the typed account secrets are the operator's; that the records path was wrong; and
+that there was no stop rule. The options were A (FO1 to FO4 as written; the recommendation of the row), B (Omarchy A
+first, then the Anima root as a second system), C (not now: wait for Orchard's agreement on the entries) and D (as
+changed: FO2, FO1, FO3 and FO4 in that order; the operator does each physical step and runs each program from outside
+Anima; an agent may build the image and the release files and write the records; stop rules; FO4 with the programs of
+OR1a, a local test hub and a model account that the operator names; FO5 and FO6 each need their own yes; the
+recommendation of the session). His answer: "D". This decides OD-AOR8. FO1 to FO4 are authorized on one J71b, as
+changed. No agent session downloads or runs the `orchard` command, palera1n, checkra1n or another program from outside
+Anima. FO5, FO6, the tasks OR1b and OR2 to OR9 and every AOR requirement are not approved or authorized by this
+ruling.
