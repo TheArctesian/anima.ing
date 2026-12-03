@@ -308,6 +308,11 @@ that owns the area.
 | SF-393 | A hosted hub reaches the hubs of other accounts and the host of the pool. High | The hubs of the hosted pool (R-030, R-129) | Open |
 | SF-396 | The router control client follows redirects, has no response size cap and relies on prior listener checks | Model work at the machine (L1-20 and L1-11) | Open |
 | SF-395 | The pull and the load check use different case rules for model file names | Model copy validation (L1-8) | Open |
+| SF-NEW-relayopen | The relay of a paid hosted hub admits each client, and a relay that verifies keys refuses the hub itself. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-NEW-relaylimits | `derper` at the pinned version has no limit of connections for each client. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-NEW-relayflood | One hub or one client can use the capacity of both relay nodes and of the pool host. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-NEW-relaymesh | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-NEW-relaylog | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -4587,6 +4592,206 @@ files it recognizes. The review identified consistent file name checks as follow
 other runtimes.
 
 State: Open. Found by separate review of the L1-8 integration on 2026-11-29.
+
+## The security review of the relay path of a paid hosted hub (task HM-T44, 2026-12-03)
+
+Scope: [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.2 and HMD-075 to HMD-087 (R-454). Read from the
+code at `dev` `f80a9db3f` and from the two pinned modules of `link/go.mod`: `tailscale.com`
+`v1.105.0-pre.0.20261013225543-fb79793d99f5` (the programs `derper`, `derpserver`, `derphttp`) and
+`github.com/tailscale/tailcat` `e00cdde6ff78`. Three tries ran on one computer, on loopback, with the test relay of
+that module; their code is not in the repository. No live host was read or changed. The relay of the pool is not
+deployed (tasks T40 to T44 of the private pool service), so each "Mitigation now" is about the code.
+
+| Question of task HM-T44 | Answer |
+| --- | --- |
+| 1. What does a relay see? | **No finding** for the content of the traffic. It sees metadata (below). One gap of the log: SF-NEW-relaylog. |
+| 2. Does the relay admit only known keys? | No. SF-NEW-relayopen. |
+| 3. Which limits for each client does `derper` have at the pinned version? | A limit of the bytes that each connection sends. No limit of the connections of one client. SF-NEW-relaylimits. |
+| 4. What can a hub that floods do? | It can use the capacity of the relay nodes and of the uplink of the pool host. SF-NEW-relayflood. |
+| Found with these: two nodes of one relay (HMD-077). | SF-NEW-relaymesh. |
+
+### Question 1: what a relay sees (no finding for the content)
+
+Evidence: `derpserver` sends a frame on to its destination by the public key in the frame
+(`derpserver.go`, `handleFrameSendPacket`) and does not decode the content. The content is WireGuard traffic with
+the pre-shared key of the hub (`link/tunnel/hub.go`, `HubConfig.PresharedKey`) or a path message that the two ends
+seal. The relay does not get the hub address, the pre-shared key or an invite: a device that joins sends its invite
+data inside the tunnel.
+
+A relay sees: the public key of the hub and of each device; the second public key that each client uses to find a
+direct path (Tailcat sends its first announce as a plain relay packet, `disco.go` of Tailcat; it holds public keys
+only); the source IP address and port of each; the time of each connection and its end; the number and the size of
+the packets; which key sends to which key; and the version and application name that the client gives. Section 6.13.2
+names the same list but for the second key and the pairs of keys. One relay sees this for each hub that uses it.
+
+### SF-NEW-relayopen: The relay of a paid hosted hub admits each client, and a relay that verifies keys refuses the hub itself. Medium
+
+Requirements: HMD-075; the open decision HM-D30.
+
+What it is: With no `-verify-client-url`, `derper` admits each client (`derpserver.go`, `verifyClient`). A person on the
+internet can connect two clients of their own and move their own traffic through the relay of the pool, or send
+packets to each key that is connected. With `-verify-client-url`, `-verify-client-url-fail-open` is **true by
+default** (`cmd/derper/derper.go`), so a controller that does not answer lets each client in. The check runs one time,
+at the connection, with the key and the source address. It does not end an open connection when a device is revoked.
+
+The link of today does not pass a relay that verifies:
+
+- At each start the hub sends a message to itself through its relay with a **new random key**
+  (`link/tunnel/hub.go`, `checkRelay`). A relay that admits only the keys of the hubs refuses it, and the link does
+  not start (`ErrRelay`). A try with a test relay that admitted only the key of the hub saw two keys ask, the key of
+  the hub and a second one, and the start of the hub gave `ErrRelay`.
+- A device that joins connects first with the temporary key of its invite (`link/devicelink/join.go`), which only the
+  hub knows (`link/hublink/enrol.go`, `admitted`).
+- A device that renews its key (LNK-005) gives the next key to the hub and then connects with it. A list that the
+  relay uses must follow in seconds.
+- The keys of the devices are only on the hubs (`devices.json`). The pool service has none.
+
+Where: `link/tunnel/hub.go`, `link/devicelink/join.go`, `link/hublink/enrol.go`; `cmd/derper/derper.go` and
+`derp/derpserver/derpserver.go` of the pinned module.
+
+Effect, and who can cause it: Each person who knows the name of a node. The name is not a secret: it is in the address
+of each hub, and the log of a certificate authority shows it. Effect: use of the capacity of the pool host and of
+its uplink, and packets that no one asked for, to hubs and devices. No session can open: the hub admits only its
+permitted keys (LNK-002).
+
+Mitigation now: None, no relay is deployed. LNK-002 keeps each hub closed.
+
+Recommendation for HM-D30 (the operator decides): do not turn the verification on for the first move. Start the relay
+open, with the limits of SF-NEW-relaylimits and the monitoring of HMD-085. Verification needs first: (1) the hub
+gives the permitted keys, the keys of its open invites and the key of its start check to the relay controller; (2)
+the start check uses a key that follows from the key of the hub, so that the controller can know it; (3) a renewed key
+reaches the controller before the device connects with it. This sends the public keys of devices from the hub to the
+pool service, which is a new flow of data: it needs its own requirement and a ruling (CON-001). When it is built, set
+`-verify-client-url-fail-open=false`, and monitor the controller, because with it a controller that does not answer
+stops each new connection, also the start of a hub.
+
+State: Open. Found by the review of task HM-T44 (2026-12-03).
+
+### SF-NEW-relaylimits: `derper` at the pinned version has no limit of connections for each client. Medium
+
+Requirements: HMD-085.
+
+What it is: The flags of `cmd/derper/derper.go` at the pinned version:
+
+- `-accept-connection-limit` and `-accept-connection-burst` are **one** limit for the whole listener, only with TLS
+  (`newRateLimitedListener`). A client that opens many connections uses all of it, so that hubs that connect again are
+  refused.
+- `-rate-config FILE` takes `PerClientRateLimitBytesPerSec` and `PerClientRateBurstBytes` (the burst is at least
+  64 KiB and 32 bytes). It limits the bytes that **each connection sends** into the relay
+  (`derpserver.go`, `setRateLimit`). There is one budget for each connection, not for each key or address. Peers of a
+  mesh are exempt. Its help text says that it is experimental. `derper` reads the file again on SIGHUP. No flag limits
+  what a client receives.
+- Each destination has a queue of 32 packets, the oldest are dropped; `-tcp-write-timeout` (2 s) drops a slow client.
+- No flag limits the number of connections of one client or of one source address.
+
+Where: `cmd/derper/derper.go` and `derp/derpserver/derpserver.go` of the pinned module.
+
+Effect, and who can cause it: Each client of the relay. HMD-085 asks for a limit of connections and of bytes for each
+client. `derper` gives the bytes for each connection, and no limit of connections. A client with many keys gets a new
+byte budget for each one.
+
+Mitigation now: None, no relay is deployed.
+
+Recommendation for the pool service: set `-rate-config`; limit the TCP connections from one source address with the
+host firewall (permit several, because devices behind one NAT share an address); keep `-accept-connection-limit` high,
+as a guard of the host only; count the connections and bytes of each node (HMD-085).
+
+State: Open. Found by the review of task HM-T44 (2026-12-03).
+
+### SF-NEW-relayflood: One hub or one client can use the capacity of both relay nodes and of the pool host. Medium
+
+Requirements: HMD-085; Section 6.13.2, the failure case "A hub sends a flood".
+
+What it is: The relay has no rule for who may send to whom: it sends to each connected key. A client can send as fast
+as its TCP connection permits. Without `-rate-config` there is no limit. With it, the limit is for each connection, so
+that a broken or hostile hub that opens many connections with many keys gets many times the limit. Both nodes run on
+the pool host (HM-D23), so the traffic of the relay uses the processor and the uplink that the hubs use, and relayed
+traffic from a hub to a device outside leaves the host on that uplink. A slow receiver does not block the sender: the
+queue of the destination drops packets. A hub can also send packets to the key of a different hub if it knows the key;
+that hub drops them (LNK-002), so no data passes.
+
+Where: `derp/derpserver/derpserver.go` of the pinned module.
+
+Effect, and who can cause it: An account that controls a hub, or each client of the relay (SF-NEW-relayopen). Effect:
+the relayed paths of the other hubs get slow or stop, and the uplink of the host fills. Direct paths are not affected
+in the relay.
+
+Mitigation now: None, no relay is deployed. A measurement of 4 to 9 Mbit/s on a relayed path at 40 ms
+([spike-link.md](plans/one-click/spike-link.md) Section 8, item 9) is not a limit.
+
+Recommendation: the byte limit **and** the connection limit for each source address of SF-NEW-relaylimits (without the
+second, the first limits no attacker); an alarm on the connections and bytes of each node (HMD-085); a way for the
+pool service to stop the hub of one account.
+
+State: Open. Found by the review of task HM-T44 (2026-12-03).
+
+### SF-NEW-relaymesh: Two relay nodes that are not meshed split a hub from its device. Medium
+
+Requirements: HMD-077, HMD-078; HM-D22, HM-D23; the open decision HM-D31.
+
+What it is: A client of the relay tries the nodes of a region in their order and takes the first that accepts a TCP
+connection (`derp/derphttp/derphttp_client.go`, `dialRegion`). A `derper` sends only to clients that are connected to
+it, unless the nodes are a mesh (`-mesh-with` with `-mesh-psk-file`; `cmd/derper/mesh.go`). A hub and a device can be
+on different nodes: one node fails for one side only, or a node comes back and the hub keeps its connection to the
+second. Upstream says that nodes of one region need to be meshed and monitored (`cmd/derper/README.md`). A try on
+loopback with two test relays: a client on the first sent to a client on the second. Not meshed, nothing arrived in
+3 s. Meshed, it arrived.
+
+A second limit of the same client: it takes the next node only when the TCP connection fails. A node that accepts TCP
+and then does not answer as a relay (a program that hangs, a certificate that expired) is **not** skipped. A try on
+loopback with a first node that closed each connection and a good second node: the hub link did not start
+(`ErrRelay`).
+
+A mesh needs a shared mesh key. A client that has it passes the verification and the byte limit, and learns each
+connection of the node (`derpserver.go`, `verifyClient` and the watch of connections).
+
+Where: `derp/derphttp/derphttp_client.go`, `derp/derpserver/derpserver.go`, `cmd/derper/mesh.go` of the pinned module.
+
+Effect, and who can cause it: Availability: relayed devices lose their hub while the two sides are on different
+nodes, also when HMD-077 is built. Whoever reads the mesh key sees all metadata of the relay and sends past the limits.
+
+Mitigation now: None, no relay is deployed. Task HM-T45 gives the link its list of nodes; it cannot mesh them.
+
+Recommendation for the pool service: mesh the two nodes (the mesh key readable only by `derper`); monitor each node
+as a relay (a DERP probe, not only HTTPS); take a node out of its DNS name when it accepts TCP but does not relay.
+HM-D31 stays open: the try ran on one computer, not on the pool host.
+
+State: Open. Found by the review of task HM-T44 (2026-12-03).
+
+### SF-NEW-relaylog: The pinned `derper` writes no log of connection events. Low
+
+Requirements: HMD-084 (a log of connection events: time, node key, client address and port, bytes, reason of the
+end; kept 30 days).
+
+What it is: `derper` writes a line only when a connection ends with an error, with the remote address and the error
+(`derpserver.go`, `Accept`). A connection and a normal end write nothing. No flag gives such a log. The debug page
+`/debug/clients/` gives the key, the address, the connected time and the bytes, for a connection that is open only
+(`derp/derpserver/debugclients.go`). The controller of `-verify-client-url` sees the key and the address at the
+connection, not the bytes or the end.
+
+Where: `derp/derpserver/` of the pinned module.
+
+Effect, and who can cause it: An abuse report or an incident cannot be answered from the relay, and `derper` alone
+does not meet HMD-084.
+
+Mitigation now: None, no relay is deployed.
+
+Recommendation for the pool service: write the log from a reader of the debug page, or from a small change of
+`derper`, and say in the retention list what it holds.
+
+State: Open. Found by the review of task HM-T44 (2026-12-03).
+
+### For the pool service: three facts for the deployment
+
+These are notes for tasks T40 to T44 of the private pool service. They are not findings.
+
+- A hub reaches a relay on its own host through the bridge of the hubs. A host firewall that permits only DNS, DHCP
+  and ICMPv6 from the bridge (the fix of SF-393) would stop it, if that wall is deployed (not verified). Permit the TCP
+  ports of the relay and UDP 3478 from the bridge.
+- Two nodes on one host need two pairs of address and port. `derper` gets its own certificate only on port 443; another
+  port needs `-certmode manual`. Each node serves STUN on UDP 3478 by default; one of them needs `-stun=false` on a
+  shared address.
+- Upstream says that a DERP server should not share an IP address with a second one (`cmd/derper/README.md`).
 
 ## Closed
 
