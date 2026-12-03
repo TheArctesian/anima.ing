@@ -2979,3 +2979,34 @@ recommendation of the session). His answer: "d". This decides OD-66 and approves
 client, `anima device troubleshoot` and the MCP read tool `anima_device_troubleshoot` show which of four hops failed and
 one fixed next step; an API key cannot run a live test of the service. The build waits for the ruling on K1. The
 redaction function of VS Code is copied with its notice; the rest of VS Code's page is an idea.
+
+## R-NEW-reconnectkeys — A dropped desktop session retries at once on a real signal, and the hub releases held keys, as changed
+
+Operator, 2026-12-02, 16:36 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 4). He was asked OD-69 of the [design specification](spec/design-spec.md): does he approve RA-060 (more
+triggers for the automatic reconnect of RA-054) and RA-061 (release of held keys)? The session found that RA-054 is now
+approved as changed (R-NEW-autoreconnect) and that neither is built; that on a phone the `online` event of the browser
+does not say that the link is back, while the state Up of MOB-058 does, and that the hub socket already tries again when
+the page shows (`apps/client/src/lib/hub/socket/socket.ts:95-99`); that the remote view draws the display only while the
+session is ready (`RemoteView.svelte:279-298`), so keeping the last picture is new; that selkies is MPL-2.0 and gives an
+idea only, and that OpenScreens is Swift in a vendored MIT library and is an idea for a web view; that Anima's gateway
+releases the held keys of RDP only when a resize ends (`crates/anima-gateway/src/rdp/device.rs:100-104,143-151`), that
+VNC keeps no record, and that Anima cannot add a record inside guacd 1.6.0; that the relay of the hub forwards each
+`key` and `mouse` instruction for either gateway (K4 Section 4), so one record there covers both, as a change of K4;
+that "when the input moves to a different client" has no case before RA-078; that it is not verified whether the
+servers keep a key down after a connection closes; that in Airhand, the source of MOB-091, a latch stays on the phone
+and each key goes as one whole chord (`SessionController.swift:126-131`), as Anima's Keys menu does
+(`keys.ts:47-51`), so MOB-091 does not make RA-061 urgent; and that RA-061 cited no files of Wolf and neko. The options
+were A (both as written, RA-061 first; the recommendation of the row), B (RA-061 with the fixes of D; RA-060 not
+approved), C (no to both) and D (both, with fixes: a trigger starts the next try of RA-054 at once, within its limit
+and rules; on a phone the link Up of MOB-058, on a desktop `online` or the tab becoming visible; the last frame kept as
+a copy in memory, dimmed, and dropped when the session ends for good; selkies and OpenScreens as ideas; the record of
+keys and buttons in the relay of the hub for either gateway, with a release before the hub closes the connection to the
+gateway, as a change of K4 Sections 4 and 5 with its ruling (CON-001), and the release after a resize kept; the release
+when the input moves waits for RA-078; "a gap in the input" defined as a reconnect or a return to the front, after which
+the client sends the state of the modifiers again; Wolf and neko cited by file and line as ideas; the sentence of MOB-091
+corrected; what is not verified stated; the recommendation of the session). His answer: "d". This decides OD-69 and
+approves RA-060 and RA-061 as changed. A dropped desktop session tries again at once when the network or the link comes
+back or the app returns to the front, within the limits of RA-054. The hub releases each key and button that is down
+before it closes a connection to the gateway; the build waits for the ruling on K4. MOB-091 stays open (OD-M33), with
+its sentence on RA-061 corrected. No code of selkies, OpenScreens, CrossDesk, Wolf or neko is copied.
