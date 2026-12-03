@@ -3902,3 +3902,30 @@ server (CMD-030); the recommendation of the session). His answer: "D". This deci
 MET-039 as changed: MET-033 to MET-036 now, MET-037 to MET-039 as later work. It is the ruling of CON-001 for the change
 of K8 that MET-033 to MET-036 make. A device then shows its pressure, the use of each container, a drive under one key
 and a clock that is wrong, and the daemon gets no root access for it.
+
+## R-NEW-longcharts — Long ranges, zoom, a response chart and a heartbeat detail now, a live chart later, as changed
+
+Operator, 2026-12-02, 19:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 2). He was asked OD-34 of the [design specification](spec/design-spec.md): which chart changes, of long ranges
+(MET-040), zoom (MET-041), the live chart (MET-042), the response chart (DEV-029) and the heartbeat detail (DEV-030)?
+The session found that the hub keeps the hour aggregates 90 days and the day aggregates 730 days, but that its reader of
+a chart knows only the minute and the hour tables, and that `MetricRange` of K1 has only `HOUR`, `DAY` and `WEEK`; that
+MCP-041 reaches 90 days back and MET-040 1 year, and that MCP-041 cites a stale line; that K1 takes only a range, so a
+zoom inside a week gives hourly points and cannot keep 12 points without `from` and `to`, the change that MCP-041 also
+needs; that a drag is the only way to zoom, with no path for the keyboard or one tap, and that a pinch can take the
+pinch zoom of the page; that the aggregates of a check keep only the average, that a Down beat feeds it today, and that
+the migration of Uptime Kuma gives its new columns a default of 0; that the hub keeps no attempt and no notification for
+a beat and cannot find them again; that the bar of the device card is inside a link; that the row gave MET-013 as what
+stops MET-042, while the hub already sends instructions in its answer to a push, and the real costs are a member of K8,
+MET-014, MET-015 and a count of viewers; and that the sources in Vue and React are ports, not copies. The options were A
+(MET-040, MET-041, DEV-029 and DEV-030 now, MET-042 later, as written; the recommendation of the row), B (all five now),
+C (none) and D (A, with fixes: `MONTH`, `QUARTER` and `YEAR` in `MetricRange` with a reader of the day table, the command
+line and MCP-041 to the same reach; `from` and `to` in K1, the finest table that holds them, buttons and a typed start
+and end, the pinch zoom of the page kept, one history entry for each zoom, no live points while zoomed; a minimum and a
+maximum that can be empty, only Up and Degraded beats in them, a response series in K1, the command line and MCP; the
+attempt and `notified` for each beat, "Not recorded" before, only the bars of the check history and of the header, one
+stop of the Tab key; MET-042 later with its true costs; this ruling the ruling of CON-001 for the changes of K1 and K2 of
+the four; the recommendation of the session). His answer: "D". This decides OD-34, approves MET-040, MET-041, DEV-029
+and DEV-030 as changed and MET-042 as later work, and changes MCP-041 to reach as far back as the longest range of
+MET-003. It is the ruling of CON-001 for the changes of K1 and K2 that MET-040, MET-041, DEV-029 and DEV-030 make. A chart
+then shows a year, a zoom keeps its detail, and a check shows its response time on a time axis with true gaps.

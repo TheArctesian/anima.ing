@@ -574,8 +574,9 @@ they read are in Section 6 of the design specification (CHK-016, CHK-021, MET-04
 not approved.
 
 - **MCP-041.** A time in the past. Approved (R-NEW-agentwindow, OD-MR1). `anima_device_metrics` must take `from`
-  and `to`, up to 90 days back (MET-040), in place of a range. Until MET-040 is decided, the window reaches back at
-  most 7 days, the longest range of today (`MetricRange` of K1, `contracts/schema.graphql:788-792`). For each series it gives the highest
+  and `to`, back as far as the longest range of MET-003 (1 year, MET-040; R-NEW-longcharts, OD-34), in place of a
+  range. Until MET-040 is built, the window reaches back at most 7 days, the longest range of today (`MetricRange`
+  of K1, `contracts/schema.graphql:818-822`). The `from` and `to` of K1 that MET-041 adds serve this tool too. For each series it gives the highest
   value with its time, and for each bucket the average and the maximum. `anima_events_search` gets
   a limit for a search of all devices, 200 entries, and gives `truncated: true` and the full count
   when it cuts. `anima device metrics` and `anima event list` take the same (CMD-030). Today the tool
