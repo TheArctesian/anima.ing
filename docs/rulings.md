@@ -5227,3 +5227,9 @@ writes at the cap or after a failed payment, with (B) deletes go on, repair copi
 warning, and repair copies between the person's own machines go on, recommended, against (A) both go on and (C) all
 writes stop, the operator answered "B". Thus nothing new is billed above the cap, space can always be freed, and repair
 on the person's own machines goes on (STO-006).
+OD-STO10 (3:12 PM PT): asked who seals the pieces and with which key, with (A) the hub seals each piece with the data key
+of its class for every place and the gateway encrypts again in Anima.ing storage, recommended, against (B) the client
+seals everything and (C) as A but the gateway skips sealed pieces, the operator answered "A: hub seals". Thus the hub
+seals each piece for every place (FIL-002), Class A stays sealed on the client (VLT-001), and the gateway of OFR-088
+encrypts again at rest in Anima.ing storage (STO-002). Whether the key store of OD-OFR10 holds the data keys is not
+decided.
