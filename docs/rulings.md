@@ -3676,3 +3676,34 @@ one sheet laid out as C3; the citations corrected; the recommendation of the ses
 OD-M30 and approves MOB-087 as changed. On a phone, the launch sheet shows whether each computer is up and how much of
 its usage window is left; the choice of the model and the effort comes with step two, whose change of K10 and K1 needs
 its own ruling (CON-001).
+
+## R-NEW-phonepairing — Pairing a phone: a code for each direction, a sign-in QR of 60 s, and a list of phones with Revoke, as changed
+
+Operator, 2026-12-02, 18:04 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 10). He was asked OD-M31 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-088 to MOB-090 (a code
+on both screens when a phone pairs, a sign-in QR valid for 60 s and one use, and a list of phones with Revoke)? The
+session found that link devices already have a list with Revoke, which ends only the link (LNK-004), and that
+command-line sessions have their own, but that nothing lists the sign-in of a phone or ends it by itself; that the
+removal of a device row ends neither its link nor its sign-in; that a login token lives 30 days, names its link device
+only after a sign-in with the account on a hosted hub, and is joined to no push install, so a Revoke that ends all three
+needs a change of K2 and K1 (CON-001), CMD-030 and a task, none of which the row named; that the app lock is off by
+default and R-459 makes Full access the default ceiling, so a lost phone has no remedy of its own; that Sheprd
+(Apache-2.0) binds its six digits to the key of the phone, keeps a QR 60 s and an approval 120 s, and ends a revoked
+phone on each machine, while Happy (MIT) compares four emoji from a key exchange in which the phone commits first; that
+in an enrolment a code helps only when a join waits for Allow, which is the queue of HM-D29 and HMD-009, while an
+invite admits a device by itself (LNK-003) and its QR carries the pre-shared key of the hub; that in a sign-in a code
+does not stop a QR that a phishing page relays, while the client that asks, the words "approve only a sign-in you
+started", the unlock before Allow and a short life do help; that MOB-061 already shows a fingerprint, so one value
+should serve both; that the enrolment part also touches tasks M3-3 and M3-6; and that the hub's device code of the
+command line already keeps only digests with states and attempts. The options were A (as written, in task M3-7; the
+recommendation of the row), B (MOB-089 and MOB-090 only; the code not approved), C (not approved) and D (approved as
+changed: MOB-089 built as the device code of the command line, in M3-7; MOB-088 for a sign-in with the client that asks,
+a code bound to its key, the unlock before Allow, and Deny, 120 s or a second scan ending it; MOB-088 for an enrolment
+only when a join waits, after HM-D29, with the text saying that an invite admits a device by itself and that a
+photographed invite exposes the pre-shared key; one value to compare, shown by MOB-061 too; MOB-090 a list of phones
+whose Revoke ends the sign-in, the push install and the link in one step, with a migration of K2 and a query and a
+mutation of K1 under CON-001, a login or browser token only (D-23), CMD-030 and a new task; the scope named; the
+citations and the "Today" corrected; the recommendation of the session). His answer: "D". This decides OD-M31 and
+approves MOB-088 to MOB-090 as changed. A phone signs in with a short-lived QR and an approval that shows who asks and
+needs the unlock; the code for an enrolment waits for the queue of HM-D29; and a lost phone can be cut off in one step,
+once the change of K1 and K2 has its own ruling (CON-001).
