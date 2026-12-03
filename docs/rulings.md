@@ -3010,3 +3010,32 @@ approves RA-060 and RA-061 as changed. A dropped desktop session tries again at 
 back or the app returns to the front, within the limits of RA-054. The hub releases each key and button that is down
 before it closes a connection to the gateway; the build waits for the ruling on K4. MOB-091 stays open (OD-M33), with
 its sentence on RA-061 corrected. No code of selkies, OpenScreens, CrossDesk, Wolf or neko is copied.
+
+## R-NEW-sessionmetrics — Session quality numbers, a sharper still picture and quality presets, as changed
+
+Operator, 2026-12-02, 16:39 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 5). He was asked OD-73 of the [design specification](spec/design-spec.md): does he approve RA-067 (session
+quality in the toolbar), RA-068 (sharpen when still) and RA-069 (quality presets)? The session found that RA-067 did not
+say who measures each number: that the client's tunnel already sends a `ping` every 500 ms that the hub answers
+(`guacamole.js:15108,15163`; K4 Section 4), so the round trip to the hub needs no change of the contract; that
+guacamole-server computes the processing lag and the round trip from the `sync` replies (`user-handlers.c:120-151`,
+Apache-2.0) and that Anima's gateway already tracks those replies (`frames/pacing.rs:91-98`), while guacd does not give
+them to the hub; that nothing measures the round trip to the device, except the latency of LNK-019 for a link device;
+that only the viewer sees the frames and the bytes; that the numbers cross K4 and K1, which needs a ruling (CON-001);
+that CMD-043 and MCP-057, approved by R-NEW-sessionquality, wait for RA-067; that Anima's gateway sends text as PNG and
+only areas that look like a photograph as JPEG (`frames/picture.rs:33`), so RA-068 helps only those areas, on local hubs,
+and needs a timer path; that Warpgate's tile size is at line 15 of `dirty.rs`; that the RDP performance flags of Section
+6.3.2 are not built (`sessions/tunnel/arguments.rs`, `fn rdp`) and that JPEG quality is fixed at 80 (`picture.rs:7`);
+and that a preset for each device is a K1 field with its command and MCP tool (CMD-030), while a change during a session
+needs a new instruction in the allow-list of K4, and works on guacd only at the next session. The options were A (all
+three as written, RA-068 first; the recommendation of the row), B (RA-067 with the fixes of D; RA-068 and RA-069 not
+approved), C (none) and D (all three, with fixes, RA-067 first: the source of each number named, with Unknown on guacd
+and for a device without LNK-019; the path of the link or of the VPN; the changes of K4 and K1 under one ruling; RA-068
+for Anima's gateway and areas sent as JPEG only, with a timer path, off in the Low preset, and Warpgate's notice kept;
+RA-069 a K1 field with its command and MCP change tool, the RDP flags of Section 6.3.2 built with it, a change during a
+session through a new K4 instruction on Anima's gateway and at the next session on guacd; guacamole-server cited by
+file; the recommendation of the session). His answer: "d". This decides OD-73 and approves RA-067 to RA-069 as changed.
+The session toolbar shows where a session is slow, and CMD-043 and MCP-057 get their numbers; a still photograph sharpens
+on a local hub; each device gets a quality preset. The build waits for the ruling on K4 and K1. The code of
+guacamole-server for the `sync` answers and the code of Warpgate are ported with their Apache notices; Teleport (AGPL)
+is an idea only.
