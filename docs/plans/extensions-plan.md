@@ -203,7 +203,7 @@ The hub runs on the Hostinger VPS (OD-9). A VPS breach must not expose the most 
 
 - **VLT-001.** The vault key for Class A must be in the operating system key store of each client (CLI-003). The hub must never receive it.
 - **VLT-002.** The operator must be able to add a client to the vault with a QR code from a client that already has the key. Recovery uses a printed recovery key.
-- **VLT-003.** Class B data keys must be different from the credential key (SEC-004). Each data key must be in a separate file or Docker secret.
+- **VLT-003.** Class B data keys must be different from the credential key (SEC-004). With the key set of SEC-012 of the design specification (R-581), a data key must be different from each key of the set. Each data key must be in a separate file or Docker secret.
 - **VLT-004.** The hub must record a reveal of a Class A record in the audit log. Do not log the value (LOG-007).
 - **VLT-005.** A reveal of a Class A record must ask for the TOTP code again if the last TOTP code is older than 5 minutes.
 - **VLT-006.** Search on sealed text must use a search index that is also sealed, or search on the client. Do not keep plain text copies for search.

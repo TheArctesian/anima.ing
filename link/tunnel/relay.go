@@ -3,42 +3,66 @@ package tunnel
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
+	"slices"
 	"strconv"
+	"strings"
 
 	"tailscale.com/tailcfg"
 )
 
 // ErrBadRelay means that a text does not name a relay.
-var ErrBadRelay = errors.New("tunnel: a relay is a host name, or a host name and a port")
+var ErrBadRelay = errors.New("tunnel: a relay is a host name, or a host name and a port; more than one node is a list of these with commas, each node once")
 
 // ownRegion is the region number of a relay that is not in Tailscale's map.
 const ownRegion = 900
 
 // OwnRelay describes an operator-run relay (LNK-007) from "host" or "host:port"; the port defaults to 443.
-func OwnRelay(hostPort string) (Relay, error) {
+// A comma list gives one relay of more than one node (HMD-077). A device takes the nodes in this order.
+func OwnRelay(list string) (Relay, error) {
+	var nodes []*tailcfg.DERPNode
+	for text := range strings.SplitSeq(list, ",") {
+		node, err := ownNode(text)
+		if err != nil || slices.ContainsFunc(nodes, func(held *tailcfg.DERPNode) bool { return sameNode(held, node) }) {
+			return Relay{}, ErrBadRelay
+		}
+		if len(nodes) > 0 {
+			// The first node keeps the name "own", so that a relay of one node is saved as before (LNK-001).
+			node.Name = fmt.Sprintf("own%d", len(nodes)+1)
+		}
+		nodes = append(nodes, node)
+	}
+	name := nodes[0].HostName
+	return Relay{&tailcfg.DERPRegion{RegionID: ownRegion, RegionCode: name, RegionName: name, Nodes: nodes}}, nil
+}
+
+func ownNode(hostPort string) (*tailcfg.DERPNode, error) {
 	host, port := hostPort, 443
 	if h, p, err := net.SplitHostPort(hostPort); err == nil {
 		number, err := strconv.Atoi(p)
 		if err != nil || number < 1 || number > 65535 {
-			return Relay{}, ErrBadRelay
+			return nil, ErrBadRelay
 		}
 		host, port = h, number
 	}
 	if host == "" || net.ParseIP(host) == nil && !ValidHostName(host) {
-		return Relay{}, ErrBadRelay
+		return nil, ErrBadRelay
 	}
-	node := &tailcfg.DERPNode{Name: "own", RegionID: ownRegion, HostName: host, DERPPort: port}
-	return Relay{&tailcfg.DERPRegion{RegionID: ownRegion, RegionCode: host, RegionName: host, Nodes: []*tailcfg.DERPNode{node}}}, nil
+	return &tailcfg.DERPNode{Name: "own", RegionID: ownRegion, HostName: host, DERPPort: port}, nil
 }
 
-// SameAs reports whether two relays are one relay: the same host and port.
+func sameNode(one, two *tailcfg.DERPNode) bool {
+	return one.HostName == two.HostName && one.DERPPort == two.DERPPort
+}
+
+// SameAs reports whether two relays are one relay: the same nodes, each with its host and port, in the same order
+// (HMD-077). The hub address holds the nodes in that order.
 func (r Relay) SameAs(other Relay) bool {
-	if r.region == nil || other.region == nil || len(r.region.Nodes) == 0 || len(other.region.Nodes) == 0 {
+	if r.region == nil || other.region == nil {
 		return r.region == nil && other.region == nil
 	}
-	one, two := r.region.Nodes[0], other.region.Nodes[0]
-	return one.HostName == two.HostName && one.DERPPort == two.DERPPort
+	return slices.EqualFunc(r.region.Nodes, other.region.Nodes, sameNode)
 }
 
 // ValidHostName reports whether a text can be a host name.
