@@ -3601,3 +3601,29 @@ Section 6 of the command line plan; the recommendation of the session). His answ
 approves MOB-082 and MOB-083 as changed. The phone terminal gains Shift+Tab, a repeat and more Ctrl keys without losing
 a key, and a long prompt can be written in a native field and sent under the same rules as a paste. No contract
 changes.
+
+## R-NEW-localecho — Local echo in the phone terminal, with its rules written down, as changed
+
+Operator, 2026-12-02, 17:55 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 7). He was asked OD-M27 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-084 (local echo in the
+phone terminal), with the overlay of Codeman (MIT) as a dependency and the rules of cmux (GPL-3.0-or-later) as an idea
+only? The session found that the client has no local echo and detects no alternate screen; that the package
+`xterm-zerolag-input` is real, at 0.4.3, MIT with its own licence, with no dependencies and one maintainer, still 0.x;
+that it names xterm.js v5 and v7 and later, and on xterm.js 6.0.0, which has no public `dimensions`, reads the size of a
+cell from a private field; that it has two addons, the text named neither, and `PredictiveEchoAddon` has none of the
+rules of MOB-084, only a hook; that the client cannot see the echo setting of the remote terminal, so the password rule
+needs a mechanism, which in cmux is four rules (output that was not predicted ends the run, Return and keys that are not
+printable end it, an echoed `*` never counts, and drawing starts after two echoes), of which MOB-084 named one; that
+the text gave no numbers, while cmux starts above 25 ms, stops for 30 s after 4 misses in 10 s and keeps a guess 1.5 s
+with at most 40 in flight; that the terminal type-ahead of VS Code (MIT) is a source of rules but writes into the
+buffer; that no contract changes; and that a program that turns echo off with no output first was not tested. The
+options were A (as written; the recommendation of the row), B (approved as changed with the rules and numbers, the
+overlay written in the client with no dependency), C (not approved) and D (approved as changed: `PredictiveEchoAddon`
+pinned at 0.4.3 with its licence beside its user, a spike on xterm.js 6.0.0 with WebGL before the build and a check at
+each upgrade, and the overlay of B if the spike fails; the rules and the numbers written into MOB-084, with a start
+above 30 ms; a test of `sudo`, `read -s` and typing ahead after Return; the phone layout and SSH only, with a setting to
+turn it off; no contract change, with the reason for no command in Section 6 of the command line plan; cmux an idea
+only and VS Code cited for the rules; the recommendation of the session). His answer: "D". This decides OD-M27 and
+approves MOB-084 as changed. On a phone, a typed character shows at once over the terminal when the echo is slow, and
+never on a prompt that does not echo. The overlay of Codeman is a dependency with its notice; no code of cmux is taken.
+No contract changes.
