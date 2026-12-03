@@ -3457,3 +3457,34 @@ sources corrected; the recommendation of the session). His answer: "D". This dec
 changed. With the lock on, a person holding an unlocked phone cannot open sessions to the devices without the owner's
 face, fingerprint or passcode, and the link and the pushes keep working while the phone is locked. No contract
 changes.
+
+## R-NEW-phonetools — Saved commands as keys, the file panel as a drawer and the phone device list, as changed
+
+Operator, 2026-12-02, 17:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 2). He was asked OD-M16 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-054 (saved commands as
+keys over the phone keyboard), MOB-055 (the file panel as a drawer) and MOB-056 (the phone device list: favourites, two
+card buttons, pull to refresh)? The session found, for MOB-054, that the text said only "no Enter", while RA-051 as
+changed also makes a saved command one line, typed as a paste, refused when paste is off (RA-033) and counted as input;
+that the key row of the phone sends raw bytes to the tunnel, past the paste-off rule and `safePaste`; that "a key can
+type a text" was a second store of commands with none of the limits of RA-051; that the text did not say where the
+layout is kept or that it covers SSH only; that THR-162 is proposed and bans a second multiplexer, not keys; and that
+Termix Mobile (Apache-2.0) has one key that opens a panel of snippets, so only its editable layout can be ported. For
+MOB-055, it found that the text relied on RA-055, which R-NEW-autoreconnect did not approve; that a phone cannot open
+the file panel today; that Nezha's drawer has a minimum height of 60% and is React code under WTFPL; and that saving a
+downloaded file in the web view of the application is not verified. For MOB-056, it found that the contract has no
+restart of a device, only `wakeDevice` and the restart of a container, and that a restart runs a privileged command, so
+it needs its own ruling, work in the daemon, a command and a security review; that no source was cited for the two
+card buttons; that favourites pinned above "Needs a look" would push problems down; that the list is already live, so a
+pull must say what it reads again, and needs a button besides the gesture; and that the source of Pulse concerns the
+bottom bar, which MOB-056 leaves out. The options were A (all three as written; the recommendation of the row), B
+(MOB-054 and MOB-055 approved as changed; MOB-056 not approved), C (not approved) and D (all three approved as changed:
+a key types a saved command of RA-051 as a paste and never as raw bytes, with no free text, the layout kept on the
+phone for each device, keys of removed or filtered commands hidden, SSH only, no `tmux` keys as a choice of design, and
+Termix's layout ported with its notice; a control in the phone session bar that opens the file panel as a drawer of at
+least 60% of the height, with the upload-off and download-off of RA-032, the sentence on RA-055 removed, the saving of
+a download checked on a device with the share sheet as fallback, and Nezha cited as an idea; favourites kept on the
+phone for each account and placed after "Needs a look", a Logs button, a pull to refresh with a Refresh button, no
+Restart, and the source of Pulse dropped; the recommendation of the session). His answer: "d". This decides OD-M16 and
+approves MOB-054 to MOB-056 as changed. On a phone, a saved command can be typed from a key under the same rules as a
+paste, the file panel opens from the session bar, and the device list gains favourites, a Logs button and a refresh.
+None changes a contract. A restart of a device from the phone is not approved; it needs a proposal of its own.
