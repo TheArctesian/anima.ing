@@ -71,3 +71,32 @@ pub(super) async fn clear(conn: &mut PgConnection, job: JobId) -> Result<(), Err
         .await?;
     Ok(())
 }
+
+/// The machine that a managed application is bound to.
+pub(in crate::work::jobs) async fn machine_of(
+    conn: &mut PgConnection,
+    application: Uuid,
+) -> Result<Option<DeviceId>, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT device_id FROM jobs.application_machines WHERE application_id = $1",
+    )
+    .bind(application)
+    .fetch_optional(conn)
+    .await?)
+}
+
+/// After a removal that ended well, the application can be installed on any machine again.
+pub(super) async fn unbind(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+) -> Result<(), Error> {
+    sqlx::query(
+        "DELETE FROM jobs.application_machines WHERE application_id = $1 AND device_id = $2",
+    )
+    .bind(application)
+    .bind(device)
+    .execute(conn)
+    .await?;
+    Ok(())
+}

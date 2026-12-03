@@ -1,0 +1,17 @@
+query ApplicationRemoveStatus($id: ID!) {
+  applicationRemove(id: $id) {
+    id
+    applicationId
+    deviceId
+    state
+    reason
+    volumes
+    images
+    removed {
+      containers { count bytes }
+      networks { count bytes }
+      volumes { count bytes }
+      images { count bytes }
+    }
+  }
+}
