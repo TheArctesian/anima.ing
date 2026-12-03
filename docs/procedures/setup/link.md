@@ -358,7 +358,6 @@ Expected output:
 {"relay":"<RELAY_NAME>"}
 ```
 
-A hub that `anima-local-hub` runs has no option for a relay yet (HM-T47, which waits for the
-contract texts of HM-T43).
+A hub that `anima-local-hub` runs has no option for a relay yet (HM-T47).
 
 A hub that saved a different relay before does not take a new one with `-relay`: see 6.

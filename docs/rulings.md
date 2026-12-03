@@ -5049,6 +5049,18 @@ system in the contract and is not in this change. Asked whether to download the 
 from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
 to `design/brand/upstream/` and drawn as `upstream:bazzite`.
 
+## R-667 — The texts of the relay of a hosted hub are approved as written
+
+Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
+not first-hand in the session that records it; the quoted word is the operator's (HM-T43 of
+[hosted-mode.md](proposals/hosted-mode.md); HMD-075 to HMD-087; R-454; CON-001; PLN-021). The question: "Do you approve
+the HM-T43 texts as written (A), or choose B or C?" Option A was: approve all three texts as written; HM-T43 is then
+pushed and lands, and HM-T45, HM-T46 and HM-T47 follow in waves. The operator answered "A". Thus these texts are
+approved: (1) LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md), a relay of one node or more, a move in
+place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
+[hosted-access.md](../contracts/hosted-access.md), the answer of `POST /v1/hub/access` with the new optional secret
+member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
+(HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
 
 ## R-NEW-retirephases — Plan by domain and compare the quality baseline with dev
 
