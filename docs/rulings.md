@@ -4600,3 +4600,19 @@ payload, no RAM boot, disk option or entry, no shell, and no grant or launch fro
 the recommendation of the session). His answer: "d". This decides OD-AOR4. AOR-025 and AOR-026 are approved; AOR-018
 and AOR-019 gain a sentence each and stay proposed. Task OR10 is added and is not authorized: AOR-026 waits for its
 own security review and a contract ruling (CON-001).
+
+## R-NEW-orchardname — "iPhone and iPad" is the working label; the public name is fixed at OR4
+
+Operator, 2026-12-02, 23:02 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 11). He was asked OD-AOR6 of [anima-os-orchard.md](proposals/anima-os-orchard.md): what is the product name
+of the family? The session gave no legal analysis. It found that the business records hold no check of how to name the
+family yet; that AOR-018 already fixed the name that OD-AOR6 asks for, so the fact had two owners (PLN-016); that the
+scope, the devices that Orchard can install, includes the iPod touch 6 while the selected boards are iPads; that the
+image takes its technical names from `os/modules/branding.nix`, and Orchard's initrd shows the os-release `NAME` to a
+host as the USB product name; that Anima already names the family "Intel Macs" in the x86-64 proposal; that R-434
+keeps any trademark finding out of the public repository; and that nothing is public before OR4. The options were A
+("iPhone and iPad (Linux)" after a check in the business records, as written; the recommendation of the row), B
+("Apple devices (Linux)"), C (a name of its own) and D (as changed: "iPhone and iPad" as the working label; the public
+name fixed at OR4 from the business records; the technical names of `branding.nix`; AOR-018 points to this decision;
+the scope is iPhones and iPads; the recommendation of the session). His answer: "d". This decides OD-AOR6. AOR-018
+stays proposed. The result of the check stays in the vault.
