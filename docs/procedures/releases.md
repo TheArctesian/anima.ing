@@ -284,8 +284,8 @@ If a second account gets write access: add "Require a pull request before mergin
 
 Run this sequence after these workflows are on `main`. Existing `main` pushes use the
 normal public workflows. The new schedules, nightly publication, and targeted `dev`
-checks are off until their switches are set. Keep the Windows branch, App Store Connect,
-and OS preview procedures while commissioning the desktop pipeline.
+checks are off until their switches are set. B8n moves the two publishers of `dev`,
+internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
 
 1. Run **Staging qualification** by hand on `main`. It pins one `dev` commit and uses
    the full Linux and native macOS suites. The run summary and `staging-qualification`
@@ -321,6 +321,22 @@ and OS preview procedures while commissioning the desktop pipeline.
    push workflows publish, including the private hosted canary and fleet handoff. Check
    each publication's outcome and rerun its failed jobs on the same commit if necessary.
    `ANIMA_STABLE_RELEASE_HOLD=on` stops the scheduled promotion before it moves `main`.
+
+#### Preview distribution from staging (B8n)
+
+After the first successful advance, allow `staging` in the protected `release` and
+`os-preview` environments. Enable `ANIMA_TESTFLIGHT_STAGING` for Anima Internal
+and retain `ANIMA_OS_RELEASES` for the OS preview. Retire `ANIMA_TESTFLIGHT_DEV`.
+Keep the stable `main` configuration for external TestFlight and the other stable lanes.
+
+**Staging distribution** checks the current qualified `staging` commit after qualification.
+A schedule catches up when GitHub does not deliver the completion event. Each dispatch
+carries the source SHA. Each publisher verifies that SHA and its full qualification
+before it starts. The merge train does not queue a release. The `os/automatic-releases`
+branch and manual proof runs outside `staging` can build the OS preview for testing.
+The public OS preview feed is written only from `staging` after its install, upgrade and
+Railpack checks pass. Verify the first staged TestFlight build under HT-046 and the
+first staged OS preview under HT-069.
 
 ### A trial that publishes nothing
 
@@ -477,10 +493,8 @@ What is not known until the first run: if the Linux program starts on a computer
 
 ### The iOS application: TestFlight (R-203; task B8i)
 
-The branch workflow [TestFlight](../../.github/workflows/testflight.yml) runs on a push to
-`dev` or `main`. Once the workflow is on `main`, GitHub enables manual dispatch and
-the scheduled check. The check runs every 20 minutes and dispatches any new `dev`
-revision that the merge train pushed with GitHub's workflow token. Each build gets a
+The branch workflow [TestFlight](../../.github/workflows/testflight.yml) runs on an eligible
+push to `main` and on dispatch of a qualified `staging` revision. Each build gets a
 unique number from the workflow run sequence. Public builds take their version from
 the first-parent history of `main`. Internal builds use the same number with a minimum
 version of 0.8.40, which sorts above the old manual build 0.8.39.
@@ -490,18 +504,18 @@ target of iOS 15 for uploads from April 2027.
 
 | Branch | GitHub environment | GitHub variable | TestFlight group |
 | --- | --- | --- | --- |
-| `dev` | `release` | `ANIMA_TESTFLIGHT_DEV=on` | Anima Internal |
+| `staging` | `release` | `ANIMA_TESTFLIGHT_STAGING=on` | Anima Internal |
 | `main` | `release` | `ANIMA_TESTFLIGHT_MAIN=on` | [Public TestFlight beta](https://testflight.apple.com/join/SwDsVg4Z) |
 
-The operator authorized the `release` environment to allow deployments from `dev` and
-`main`. Both jobs use the existing iOS secrets. The operator supplies
+At cutover, permit `staging` and `main` in the `release` environment. Both jobs use
+the existing iOS secrets. The operator supplies
 `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`,
 `IOS_PROVISIONING_PROFILE_BASE64`, `ASC_API_PRIVATE_KEY`, `ASC_API_KEY_ID` and
 `ASC_API_ISSUER_ID` in `release`. The key is an App Store Connect team key
 with App Manager access. The old `ANIMA_PUBLIC_TESTFLIGHT` switch stays off when
 using the branch workflow.
 
-Keep automatic distribution off for Anima Internal. Xcode marks `dev` uploads as
+Keep automatic distribution off for Anima Internal. Xcode marks `staging` uploads as
 TestFlight Internal Only. The signed archive carries the export exemption recorded for
 build 900.0.4. Review that declaration before releasing changes that affect the app's
 encryption or its linked libraries. If the operator confirms the exemption for the public

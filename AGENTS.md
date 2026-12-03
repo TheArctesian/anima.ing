@@ -70,8 +70,9 @@ open decisions of the plan, run `bun run quality:register` so that it is in
   `dev` to the tested result when its required gates pass (R-252).
 - **`staging`** is the nightly qualification branch (B8l). The staging workflow pins a `dev`
   commit and runs the full Linux and macOS gates. Only that workflow advances `staging` after
-  qualification. The opt-in nightly has separate updater keys, feeds and storage. A failed
-  qualification leaves the last qualified staging tree in place.
+  qualification. It supplies the opt-in desktop nightly, internal TestFlight and Anima OS preview (B8n).
+  The desktop nightly has separate updater keys, feeds and storage. A failed qualification leaves the
+  last qualified staging tree in place.
 - **`main`** serves the signed stable release. A push that changes an application can publish
   production updates (R-182, R-198). Once the operator enables Sunday promotion, it selects a
   fully qualified staging tree. Each promotion uses current `main` as its first parent and the
