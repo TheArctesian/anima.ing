@@ -5104,3 +5104,29 @@ whether one of the three of (e) is selected by default (HM-D35); how a self-host
 of Anima.ing and how its traffic is counted, when it can have no Anima.ing account (HM-D38); the default relay of the
 free hub in the application (HM-D36); the name or the values of the flag (HM-D37); or HM-D30. The new texts of
 requirements and contracts are proposed, not approved, until HM-D34 is decided (CON-001). This ruling starts no code.
+
+## R-NEW-relaykeys — The relay of Anima.ing admits only known keys, and no hub uses it before the check works
+
+Operator, 2026-12-03, 1:38 PM PT (21:38Z), in the chat of the orchestrating session. The words are first-hand there and
+were relayed to the session that records them (HM-D30, HM-D39 and HMD-093 to HMD-098 of
+[hosted-mode.md](proposals/hosted-mode.md); SF-401, SF-398 of [security-findings.md](security-findings.md); CON-001;
+R-155; PLN-007; PLN-021). The question was "Do you choose B for HM-D30?". The options: A, start open with limits and
+check keys later; B, check keys from the start, refuse unknown keys, and do not open the relay to any hub before the
+check works; C, open with limits and no key check.
+
+The operator wrote:
+
+1. "A: paid hubs only". The operator stopped this message. It is withdrawn.
+2. "Actually no B and build it out"
+
+The orchestrating session recommended B. Its reasons: an allowance cannot be counted for a hub on an open relay; the
+count needs the same map of keys as the check; nothing is sold yet; the verifier sits on the pool host beside both relay
+nodes, in one failure domain (HM-D23); and a self-hosted hub that falls back to the relay of Anima.ing registers its
+keys.
+
+It decides: HM-D30 is B. The relay of Anima.ing admits only keys that it knows, admits none when the verifier does not
+answer, and is not opened to any hub before the check works. The check is to be built. The limits for each source address
+(bytes and connections, from the host firewall, because `derper` has none, SF-398) and the monitoring stay.
+
+It does not decide the words of the new requirement and contract texts: they are proposed until HM-D39 is decided
+(CON-001). No code starts before that (R-155, PLN-007). HM-D31 stays open.
