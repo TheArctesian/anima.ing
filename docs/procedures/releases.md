@@ -301,9 +301,10 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
 3. Set up `https://nightly-releases.anima.ing` and the separate `anima-nightlies` bucket.
    Set the repository variable `NIGHTLY_UPDATER_PUBLIC_KEY`. Put the corresponding
    `NIGHTLY_UPDATER_PRIVATE_KEY` and optional `NIGHTLY_UPDATER_PASSWORD` in `nightly-sign`.
-   Configure the Developer ID
-   and notary inputs in `nightly-macos` with the `NIGHTLY_APPLE_` names in the workflow.
-   Restrict these environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
+   The Mac nightly build uses the Developer ID and notary inputs in the existing
+   `release` environment. The nightly workflow takes only these Apple credentials
+   from that environment, and it runs only on `main`.
+   Restrict the nightly environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
    sign artifacts. Use disposable GUI environments for install checks. Complete the
    isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
    `nightly-publish` uses `NIGHTLY_RELEASES_ENDPOINT`, `NIGHTLY_R2_ACCESS_KEY_ID` and
