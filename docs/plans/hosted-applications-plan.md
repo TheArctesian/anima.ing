@@ -78,6 +78,9 @@ rules apply:
   identifier only if it is 12 to 64 hexadecimal characters.
 - The hub does not keep the list or the log, and does not write them to its own log (LOG-007). A log
   of a container can hold a secret, so no MCP tool returns it (MCP-004); the list has an MCP tool.
+  One exception (R-NEW-changereport, OD-57 of the design specification): for the change report of
+  DEV-039, the hub keeps snapshots of the name, the image ID, the state and the published ports of
+  each container, never its labels, its environment or its log.
 - A machine with no SSH credential in Anima has no list in stage 1. The answer says so. Stage 2 can
   read such a machine through the daemon.
 - The log query is closed to every API key, as the file content of a repository is (D-23): a login

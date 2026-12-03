@@ -3991,3 +3991,24 @@ and the table second; no image or name of a container stored; no icon until a ch
 K1 under CON-001, `anima` and MCP; the recommendation of the session). His answer: "D". This decides OD-53 and approves
 WEB-012 as changed. It is the ruling of CON-001 for the field `service` of K1. A container then shows the name of its
 service, and a port shows one only when its number cannot mean another.
+
+## R-NEW-changereport — A report of what changed on a device, without its programs, as changed
+
+Operator, 2026-12-02, 19:22 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 6). He was asked OD-57 of the [design specification](spec/design-spec.md): does he approve DEV-039, a change
+report between snapshots and its MCP read? The session found that nothing compares two states of a device; that the
+containers come over SSH, not from the daemon, and that the hub keeps no list of them (R-149,
+`hosted-applications-plan.md`), so their snapshots change that rule; that the daemon has no reader of processes and its
+unit hides the processes of other users, and that snapshots of programs on a workstation record what a person runs;
+that homebutler (MIT) runs on the server, keeps its snapshots there and hashes the whole command of a process, which a
+guess of short arguments can reverse; that DEV-039 cited CAP-025, named no query of K1, no command, no tables and no
+retention; and that development servers make noise. The options were A (yes, after DEV-031, as written; the
+recommendation of the row), B (containers and mounts only), C (no) and D (yes, as changed: containers, ports and mounts;
+programs later after a ruling on a reader of processes, with a keyed hash of the arguments; a container snapshot of
+name, image ID, state and ports only, as an exception to the rule of the hosting plan; snapshots kept for a time of
+retention in tables of K2; K1 `deviceChanges`, `anima device changes` and the MCP read under CON-001; the eight words of
+homebutler; a new port waits 10 minutes; the citations corrected; built after DEV-031; the recommendation of the
+session). His answer: "d". This decides OD-57 and approves DEV-039 as changed. It changes the rule of the hosting plan
+that the hub keeps no list of containers, for the snapshots of DEV-039 only, and it is the ruling of CON-001 for the
+changes of K1 and K2 of DEV-039. At an alert, the operator and an agent can see what moved on a device since the snapshot
+before.
