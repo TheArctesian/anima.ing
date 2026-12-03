@@ -5252,3 +5252,11 @@ refused when it is full, recommended, (B) no cache, (C) a staging area for uploa
 answered "A: fixed area". Thus STO-014 keeps the cache and the pieces in transit in one area of a fixed size, set below
 the free disk, and the client says why an upload is refused. The size of the area is not set. With OD-STO8, each open
 decision of bulk-data-placement.md is decided; STO-001 to STO-015 are not approved.
+STO-001 to STO-015 (3:18 PM PT): asked whether to approve STO-001 to STO-015 as they now read, with (A) approve all
+fifteen now, and the tasks that rest on a rule of hosted-offering.md wait for that rule, recommended, against (B) approve
+them later with the storage rules of hosted-offering.md, (C) approve now only the rules that cite no rule of
+hosted-offering.md and (D) wait for a measurement of the piece size and the cache size, the operator answered
+"A: approve all". Thus STO-001 to STO-015 are approved as changed. STO-002, STO-011, STO-012 and STO-015 cite rules of
+hosted-offering.md (OFR-016 to OFR-018, OFR-027 to OFR-029, OFR-042, OFR-088), which is a Draft; a task that rests on
+such a rule waits for it. The next step is the move of the proposal to `plans/` with task rows (PLN-018). The piece
+size and the size of the cache area are settings to measure.

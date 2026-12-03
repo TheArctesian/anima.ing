@@ -1,7 +1,7 @@
 ---
 kind: Proposal
-state: Direction decided
-evidence: Version 2, 2026-12-03, rewritten for the hosted offering; no requirement is approved. R-NEW-bulkdata decides OD-STO1 (one place for each hub), OD-STO2 (two copies in any place), OD-STO3 (an extra backup copy on own machines), OD-STO4 (own machines on paid plans only), OD-STO11 (a downgrade waits; a failed payment makes the files read-only), OD-STO9 (at the cap, deletes and repairs at home go on), OD-STO10 (the hub seals; the gateway encrypts again), OD-STO5 (a piece is 16 MiB), OD-STO6 (new copies after 24 hours with no contact), OD-STO7 (four work types) and OD-STO8 (a cache of a fixed size). Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). Each open decision is decided; STO-001 to STO-015 wait for a ruling.
+state: Direction decided. R-NEW-bulkdata approves STO-001 to STO-015 as changed; the move to `plans/` with task rows is next (PLN-018)
+evidence: Version 2, 2026-12-03, rewritten for the hosted offering. R-NEW-bulkdata (operator, 2026-12-03: "A: approve all") approves STO-001 to STO-015 as changed; a task that rests on a rule of hosted-offering.md waits for that rule. R-NEW-bulkdata decides OD-STO1 (one place for each hub), OD-STO2 (two copies in any place), OD-STO3 (an extra backup copy on own machines), OD-STO4 (own machines on paid plans only), OD-STO11 (a downgrade waits; a failed payment makes the files read-only), OD-STO9 (at the cap, deletes and repairs at home go on), OD-STO10 (the hub seals; the gateway encrypts again), OD-STO5 (a piece is 16 MiB), OD-STO6 (new copies after 24 hours with no contact), OD-STO7 (four work types) and OD-STO8 (a cache of a fixed size). Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). Each open decision is decided.
 ---
 
 # Proposal: bulk data in encrypted pieces, in the places that the hosted offering gives
@@ -19,8 +19,9 @@ written when the self-hosted operator was the only user. Parked (R-161, operator
 2026-12-03: "B: unpark it now"): a hub keeps files on the person's own machines from the hosted launch.
 Version 2 (2026-12-03) fits the proposal to the hosted offering. It changes the wording of STO-001 to
 STO-004, STO-006 to STO-011, adds STO-012 to STO-015, and turns each real choice into an open decision
-(OD-STO1 to OD-STO11). STO-005 keeps its words. STO-001 to STO-015 are not approved; build nothing until a
-ruling approves them or names a task (PLN-007). The proposal changes FIL-001 of the extensions plan.
+(OD-STO1 to OD-STO11). STO-005 keeps its words. R-NEW-bulkdata approves STO-001 to STO-015 as changed (2026-12-03). Build nothing until
+the plan in `plans/` has task rows (PLN-007, PLN-018). A task that rests on a rule of hosted-offering.md (OFR-016 to
+OFR-018, OFR-027 to OFR-029, OFR-042, OFR-088), which is a Draft, waits for that rule. The proposal changes FIL-001 of the extensions plan.
 Identifiers: STO-001 to STO-015, OD-STO1 to OD-STO11.
 Map: [work-plan.md](../work-plan.md), principles ETH-003 and ETH-005.
 Related: [hosted-offering.md](hosted-offering.md) (OFR-021 to OFR-030, OFR-088, OD-OFR9 to OD-OFR12),
