@@ -1,14 +1,11 @@
-import { readCloudDevice, type CloudDevice } from '$lib/desktop/cloud/device';
 import { devicesApi } from '$lib/devices/client';
+import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { comparable } from '$lib/hosted/this-computer';
 import type { MetricsSource } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult } from '$lib/hub/hub';
-import { linkApi } from '$lib/link/api';
+import { isOnThisComputer, type Hub, type HubResult } from '$lib/hub/hub';
 import { metricsApi } from '$lib/metrics/api';
 import { warnToProcessLog } from '../process-log';
 import { daemonBundled, daemonKeychainWaits, installDaemon, type DaemonShellProblem, type DaemonShellResult } from './shell';
-
-const ONE_PAGE = 200;
 
 export interface HubDevice {
   readonly id: string;
@@ -18,9 +15,7 @@ export interface HubDevice {
 
 export interface DaemonHereParts {
   readonly bundled: () => Promise<boolean>;
-  readonly device: () => Promise<CloudDevice | null>;
-  readonly linkDevices: () => Promise<HubResult<readonly { readonly name: string; readonly address: string }[]>>;
-  /** A hub with more than one page of devices gives the first page. */
+  readonly linkAddress: () => Promise<LinkAddress>;
   readonly devices: () => Promise<HubResult<readonly HubDevice[]>>;
   /** The code works once. */
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
@@ -33,7 +28,7 @@ export interface DaemonHereParts {
   readonly log?: (line: string) => void;
 }
 
-export type NotFound = 'shell-does-not-read-this-computer' | 'link-list-not-read' | 'not-on-the-link' | 'device-list-not-read' | 'not-a-device-yet';
+export type NotFound = Extract<LinkAddress, string> | 'device-list-not-read' | 'not-a-device-yet' | 'ambiguous-device';
 
 /** The install can start before this computer is a device (HMD-044) or the link has a daemon socket (HMD-058). */
 const TRIES = 5;
@@ -47,19 +42,17 @@ export type DaemonHere =
   | { readonly kind: 'not-ready' }
   | { readonly kind: 'failed'; readonly step: 'enrol' | DaemonShellProblem };
 
-export type FindHereParts = Pick<DaemonHereParts, 'device' | 'linkDevices' | 'devices'>;
+export type FindHereParts = Pick<DaemonHereParts, 'linkAddress' | 'devices'>;
 
 export async function deviceHere(parts: FindHereParts): Promise<HubDevice | NotFound> {
-  const computer = await parts.device();
-  if (computer === null) return 'shell-does-not-read-this-computer';
-  const linked = await parts.linkDevices();
-  if (!linked.ok) return 'link-list-not-read';
-  const address = linked.value.find((link) => link.name === computer.name)?.address;
-  if (address === undefined || address === '') return 'not-on-the-link';
+  const link = await parts.linkAddress();
+  if (typeof link === 'string') return link;
   const devices = await parts.devices();
   if (!devices.ok) return 'device-list-not-read';
-  const mine = comparable(address);
-  return devices.value.find((device) => comparable(device.host) === mine) ?? 'not-a-device-yet';
+  const mine = comparable(link.address);
+  const matches = devices.value.filter((device) => comparable(device.host) === mine);
+  if (matches.length > 1) return 'ambiguous-device';
+  return matches[0] ?? 'not-a-device-yet';
 }
 
 interface Turn {
@@ -122,7 +115,8 @@ export function installDaemonHere(parts: DaemonHereParts): Promise<DaemonHere> {
   return running;
 }
 
-export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> {
+export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> | undefined {
+  if (!isOnThisComputer(hub.address)) return;
   show('installing');
   const done = installDaemonHere({
     bundled: daemonBundled,
@@ -139,12 +133,8 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
 
 export function findHereParts(hub: Hub): FindHereParts {
   return {
-    device: readCloudDevice,
-    linkDevices: () => linkApi(hub).devices(),
-    devices: async () => {
-      const page = await devicesApi(hub).list({ first: ONE_PAGE });
-      return page.ok ? { ok: true, value: page.value.edges.map((edge) => edge.node) } : page;
-    },
+    linkAddress: () => thisLinkAddress(hub),
+    devices: () => devicesApi(hub).deviceHosts(),
   };
 }
 

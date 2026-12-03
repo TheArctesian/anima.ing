@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CloudDevice } from '$lib/desktop/cloud/device';
 import type { DaemonNeed } from '$lib/hub/generated/graphql';
 import type { HubResult } from '$lib/hub/hub';
 import type { HubDevice } from './here';
 import { NEED_EVERY_MS, NEED_TURN_MS, reportDaemonNeed, watchDaemonNeed, type DaemonNeedParts } from './need';
 import type { KeychainMark } from './shell';
 
-const MAC: CloudDevice = { name: 'stephen-s-macbook-pro', computer: "Stephen's MacBook Pro", os: 'MACOS' };
 const ADDRESS = 'fd41:4e49:4d41::7';
 const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 const refused = (code: 'NOT_FOUND' | 'FORBIDDEN'): HubResult<DaemonNeed | null> => ({ ok: false, error: { code, message: 'x' } });
@@ -14,8 +12,7 @@ const UNREACHABLE: HubResult<DaemonNeed | null> = { ok: false, error: { code: 'u
 
 function parts(mark: () => KeychainMark, source: HubDevice['metricsSource'] = 'DAEMON') {
   return {
-    device: vi.fn(() => Promise.resolve(MAC)),
-    linkDevices: vi.fn(() => Promise.resolve(ok([{ name: MAC.name, address: ADDRESS }]))),
+    linkAddress: vi.fn(() => Promise.resolve({ address: ADDRESS })),
     devices: vi.fn(() => Promise.resolve(ok([{ id: 'mac', host: ADDRESS, metricsSource: source }]))),
     keychainMark: vi.fn(() => Promise.resolve(mark())),
     report: vi.fn<DaemonNeedParts['report']>((_, need) => Promise.resolve(ok(need))),

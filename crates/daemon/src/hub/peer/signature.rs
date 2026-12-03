@@ -3,8 +3,8 @@
 use super::{PeerError, Program};
 #[cfg(target_os = "macos")]
 use std::{
-    io::{self, Read as _},
-    process::Stdio,
+    io::{self, Read as _, Seek as _},
+    process::{Command, ExitStatus, Stdio},
     time::{Duration, Instant},
 };
 
@@ -110,21 +110,28 @@ async fn codesign(args: &[&str]) -> io::Result<Option<(bool, String)>> {
 
 #[cfg(target_os = "macos")]
 fn codesign_now(args: &[String]) -> io::Result<(bool, String)> {
-    let mut child = std::process::Command::new(CODESIGN)
+    let mut command = Command::new(CODESIGN);
+    command
         .args(args)
         .env_clear()
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()?;
+        .stdout(Stdio::null());
+    let (status, text) = signature_output(&mut command)?;
+    Ok((status.success(), text))
+}
+
+#[cfg(target_os = "macos")]
+fn signature_output(command: &mut Command) -> io::Result<(ExitStatus, String)> {
+    // codesign must be able to finish writing before the synchronous caller reads.
+    let mut errors = tempfile::tempfile()?;
+    let mut child = command.stderr(errors.try_clone()?).spawn()?;
     let end = Instant::now() + SIGNATURE_LIMIT;
     loop {
         if let Some(status) = child.try_wait()? {
+            errors.rewind()?;
             let mut text = String::new();
-            if let Some(mut errors) = child.stderr.take() {
-                errors.read_to_string(&mut text)?;
-            }
-            return Ok((status.success(), text));
+            errors.read_to_string(&mut text)?;
+            return Ok((status, text));
         }
         if Instant::now() >= end {
             // The time limit is the caller's error; a failed kill or wait of an ending program adds nothing.
@@ -232,6 +239,16 @@ mod tests {
 
     fn team() -> TeamId {
         TeamId::parse("ABCDE12345").expect("a team")
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn signature_output_captures_more_than_a_pipe_can_hold() {
+        let mut command = Command::new("/usr/bin/awk");
+        command.args([r#"BEGIN { for (i = 0; i < 65536; i++) print "line" > "/dev/stderr" }"#]);
+        let (status, output) = signature_output(&mut command).expect("capture completes");
+        assert!(status.success());
+        assert_eq!(output, "line\n".repeat(65536));
     }
 
     #[test]
