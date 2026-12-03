@@ -3775,3 +3775,25 @@ that follows its exact text when found once and is outdated otherwise, with its 
 comment handled, and the prompt of Agent Manager not ported; THR-148 and OpenChamber cited; the recommendation of the
 session). His answer: "D". This decides OD-THR110 and approves THR-219 as changed. In a long review the person sees
 which files changed since they looked, and which comments the agent's changes made outdated.
+
+## R-NEW-prchecks — The checks of a pull request on the row of a thread, the review after its own ruling, as changed
+
+Operator, 2026-12-02, 18:30 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 4). He was asked OD-THR111 of [agent-threads.md](proposals/agent-threads.md): does the badge of a pull request
+on the row show its checks and its review (THR-220)? The session found that the row of Code shows a branch and no pull
+request, and that T3 Code shows the state of the pull request only; that "where the details card reads them" names a
+reader that does not exist, because no production code gives the details card its checks, while K1 has
+`PullRequest.checks`, which the Projects page reads; that K1 has no state of a review and the hub reads none, so
+"changes asked, approved" needs a read of the hub and a field of K1 (CON-001); that a thread does not know its pull
+request, because the runner calls no forge and K1 has no lookup by branch, and TH45 is not started; that the hub keeps a
+pull request 15 s and its checks 30 s or 600 s, so a poll each 15 s repeats the cache or costs GitHub requests; that
+Kilo Code (MIT) shows icons only, orders failure, changes requested and approved, and pauses while hidden; that THR-220
+still called THR-211 "the wake"; and that Orca (MIT) shows the checks in words. The options were A (as written; the
+recommendation of the row), B (no: the state only, as T3 Code), C (the checks only; the review not approved) and D
+(approved as changed: the checks now through K1 `pullRequest.checks` and the forge module of Projects; the review
+approved and built after a read of the hub and a field of K1 have their own ruling (CON-001); a badge when TH45 has
+recorded the pull request of the thread; the reads matched to the caches of the hub, one list for each repository,
+`fresh` only on a refresh, no read while hidden; one word in the order of Kilo, never a pulsing colour alone; the text
+corrected; THR-148 cited; the recommendation of the session). His answer: "D". This decides OD-THR111 and approves
+THR-220 as changed. The row of a thread says when the checks of its pull request run or fail, and the review follows a
+change of K1 with its own ruling.
