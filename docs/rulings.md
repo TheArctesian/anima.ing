@@ -4191,3 +4191,23 @@ ruling of CON-001 for K1; the recommendation of the session). His answer: "d". T
 and UI-035 as changed. It is the ruling of CON-001 for the argument `confirm` of the mutations of the tier `name` in K1.
 A delete that cannot be undone then asks for the typed name on every path, and a device that puts a formula in its name
 cannot run it in the operator's spreadsheet.
+
+## R-NEW-catalogue — A catalogue of the client texts and a shrink-only gate now; translation later
+
+Operator, 2026-12-02, 20:09 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 4). He was asked OD-46 of the [design specification](spec/design-spec.md): translations (UI-034), step 1 now,
+or both steps later? The session found that the client is not small (605 `.svelte` files and 752 `.ts` files, about
+4,000 to 5,000 visible texts by a search), so step 1 in full is effort L; that a scan of the markup cannot find the text
+built in `.ts`, and only a render in a test language finds it; that an error sent as a key breaks the rule of K7 that
+messages are plain sentences, and breaks the text of `anima` and MCP unless `message` stays; that step 1 alone gives an
+English-only user nothing, and its value now is a gate against new raw text; that UI-034 named no rule for values and
+plurals and no scope; that at least fifteen of the twenty tools ship translations, not twelve; and that the source of
+step 2 sends the English text to a model service. The options were A (step 1 now, step 2 later, as written; the
+recommendation of the row), B (step 1 now in full, as changed), C (both steps later) and D (step 1 as changed: a
+catalogue with English as the source, typed keys and the ICU form; a gate now with `svelte/compiler` and a shrink-only
+list of the files that still hold raw text, moved file by file; a render test in a test language when the list is
+empty; no change of K7 now, and the error keys beside `message` move to step 2; the desktop shell, the phone usage
+strings and the hub notifications out of scope; rules 1 to 4, 6 and 7 of Section 0; step 2 keeps its own ruling, which
+also decides the mark of an unreviewed language, the fonts and where the model runs; the recommendation of the
+session). His answer: "D". This decides OD-46 and approves step 1 of UI-034 as changed. Step 2 is not approved. No
+contract changes. New text of the client then goes into the catalogue, and the raw text that is left only shrinks.
