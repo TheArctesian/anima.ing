@@ -2,6 +2,8 @@
 //! The systemd files end in `.unit` because the name rules ban `service`; `install` writes them
 //! as `anima-daemon.service`.
 
+#[cfg(target_os = "linux")]
+pub mod applications;
 pub mod folders;
 pub mod install;
 #[cfg(target_os = "linux")]

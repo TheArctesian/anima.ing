@@ -1,0 +1,28 @@
+# The applications program of Anima as a systemd system unit (task H32, Section 4.1 of the stage 2
+# proposal of the hosted applications). `anima-daemon applications on` installs this file with the
+# program and the settings of the machine; `anima-daemon applications off` removes it. The program
+# runs as the administrator with the system Docker engine (R-226) and accepts on its socket only the
+# user that the settings name. It refuses to start when a startup check fails; exit 75 is a probe
+# that ran out of time, and systemd starts it again.
+[Unit]
+Description=Anima applications: container work of the daemon on the system Docker engine
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/var/lib/anima-applications/settings.json
+StartLimitIntervalSec=2min
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+UMask=0077
+RuntimeDirectory=anima-applications
+RuntimeDirectoryMode=0755
+Environment=PATH=/usr/sbin:/usr/bin
+ExecStart=/usr/local/libexec/anima/anima-applications serve /var/lib/anima-applications/settings.json /etc/anima/docker-client /var/lib/anima-applications /run/anima-applications
+Restart=on-abnormal
+RestartForceExitStatus=75
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
