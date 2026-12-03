@@ -163,7 +163,7 @@ failure-rate bands come from data of Backblaze, whose terms were not checked. Be
 `henrygd/beszel@9305992` (MIT): `agent/smart.go` keeps the last reading of a drive in standby. Pulse
 at `rcourtman/Pulse@e6d4b3a` (MIT): `internal/hostagent` runs `smartctl` through a helper path, one
 form of the root helper of Section 4. Drive identity comes first: MET-035 of the design
-specification, not approved.
+specification, approved as changed (R-NEW-newreadings, OD-33).
 - **HWH-005.** For a battery, the hub must store the cycle count and the full capacity as a
   percentage of the design capacity. The client must show both.
 - **HWH-006.** The hub must store temperatures and fan speeds where the device gives them, and

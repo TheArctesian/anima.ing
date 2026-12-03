@@ -3875,3 +3875,30 @@ the email, the age of an old report, and the limits read live; a setting that hi
 evidence corrected; the recommendation of the session). His answer: "D". This decides OD-62 and approves CLI-006 and
 CLI-007 as changed. The person sees, with the window hidden, how many threads need them, how many work, and how near each
 account is to its limit, with the same count as the navigation.
+
+## R-NEW-newreadings — Seven new readings of a device: four now and three later, as changed
+
+Operator, 2026-12-02, 18:54 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 1). He was asked OD-33 of the [design specification](spec/design-spec.md): which new readings, of pressure
+(MET-033), the series of containers (MET-034), the identity of drives (MET-035), the offset of the clock (MET-036),
+inodes and folders (MET-037), values in a container (MET-038) and values from a file (MET-039)? The session found that
+the CPU percent counts iowait as idle and that the daemon reads no steal, swap, pressure or OOM kills; that the
+Containers tab reads only `docker ps -a` over the SSH link of the hub, while the sources of MET-034 read the socket of
+Docker, which needs the group `docker` (root on the host) and breaks MET-020, and that the daemon already reads the
+cgroup files of the container of a hosted hub (HMD-071), as Netdata reads the cgroups of containers; that drives are
+keyed by their kernel name and HWH-001 is in a draft; that the hub refuses a whole batch when one point is more than
+60 seconds in the future or more than 1 hour old, so a fast clock loses each batch and a time of sending in a refused
+batch never reaches the hub; that in an LXC container the ZFS ARC of `arcstats` is the ARC of the host (Beszel); that
+`df -P -B1` gives no inodes and the reads of the sampling have 1.5 seconds; and that MET-039 gave no format. The options
+were A (MET-033 to MET-036 now and MET-037 to MET-039 later, as written; the recommendation of the row), B (all seven
+now), C (none) and D (A, with fixes: the CPU percent kept and iowait and steal as series beside it; the series of
+containers from their cgroup files with the reader of HMD-071, keyed by the container ID, no socket of Docker, the
+network absent where files cannot give it; the drive key as written with its citation corrected; the offset of the
+clock read before the range check and from a refused batch, with "Clock not synchronised" and the offset; MET-037 to
+MET-039 approved as later work with inodes from `df -P -i`, folders measured outside the sampling with limits, the CPU
+of LXC from the cgroup and the ARC subtracted only outside a container, and a fixed line format for the file; one ruling
+for the change of K8 of the four built now (CON-001), and the new series in the hub API, the command line and the MCP
+server (CMD-030); the recommendation of the session). His answer: "D". This decides OD-33 and approves MET-033 to
+MET-039 as changed: MET-033 to MET-036 now, MET-037 to MET-039 as later work. It is the ruling of CON-001 for the change
+of K8 that MET-033 to MET-036 make. A device then shows its pressure, the use of each container, a drive under one key
+and a clock that is wrong, and the daemon gets no root access for it.
