@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-phone-name-read"
+description = "Enables the phone_name_read command without any pre-configured scope."
+commands.allow = ["phone_name_read"]
+
+[[permission]]
+identifier = "deny-phone-name-read"
+description = "Denies the phone_name_read command without any pre-configured scope."
+commands.deny = ["phone_name_read"]

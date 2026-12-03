@@ -40,6 +40,7 @@ members = [
     "apps/desktop/keyboard",
     "apps/desktop/account-session",
     "apps/desktop/haptics",
+    "apps/desktop/phone-name",
     "apps/desktop/runner",
     "apps/desktop/workspace-preview",
 ]

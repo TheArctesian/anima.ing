@@ -10,6 +10,7 @@ pub(crate) mod account_session;
 #[cfg(target_os = "ios")]
 mod haptics;
 mod metrics;
+pub(crate) mod phone_name;
 mod preview;
 mod runner;
 pub(crate) mod tokens;
@@ -23,6 +24,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_account_session::init())
         .plugin(tauri_plugin_haptics::init())
+        .plugin(tauri_plugin_phone_name::init())
         .manage(cloud::Cloud::default())
         .manage(Away::default())
         .setup(|app| {
@@ -37,6 +39,7 @@ pub fn run() {
             phone_link::link_status,
             phone_link::hub_listener_check,
             phone_link::link_leave,
+            phone_name::phone_name_read,
             cloud::cloud_sign_in_start,
             cloud::cloud_sign_in_poll,
             cloud::cloud_sign_in_resume,
