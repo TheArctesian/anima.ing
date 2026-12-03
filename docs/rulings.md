@@ -4104,3 +4104,24 @@ approved; the recommendation of the session). His answer: "d". This decides OD-V
 changed, on their own; VUL-001 to VUL-028 and ADR-001 to ADR-014 stay not approved. It is the ruling of CON-001 for the
 member of K8 and the fields of K1, and it adds two problems to the list of DEV-026. A machine that installed updates
 and did not restart then shows it.
+
+## R-NEW-poolhealth — ZFS, btrfs and mdadm health in P2, read with no root, as changed
+
+Operator, 2026-12-02, 19:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 11). He was asked Q6 of the [power and hardware health plan](proposals/power-health.md): is HWH-009 (ZFS,
+btrfs and mdadm health) a part of P2? The session found that nothing reads a pool today and that Anima OS keeps its
+own data on btrfs; that the count of 5 of 15 tools holds but the list named Scrutiny, which has no pool health, in
+place of Pulse, and that only 2 tools read btrfs; that mdadm from md sysfs needs no root, the btrfs counts need kernel
+5.13 or root, the state of a btrfs scrub has no source without root, and ZFS without root depends on the system; that
+`mdadm --detail` needs root and opening `/dev/mdN` makes an empty md device (MET-002); that `zpool status` can hang on a
+suspended pool; that HWH-009 named no contracts, no rate and no problem of DEV-026; that HWH-010 reports its scrub
+with HWH-009; and that the row of MET-013 in Section 2 of the plan is out of date. The options were A (yes, as
+written; the recommendation of the row), B (approved as later work, after the plan and its root helper), C (no) and D
+(yes, as changed: a basic level with no root and a full level through the root helper; never `/dev/mdN` or `mdadm
+--detail`; a read each 5 minutes, sent at a change; a notification at the first unhealthy state or a worse one;
+Degraded and Down on the list of DEV-026; Linux only; one ruling of CON-001 for K8, K1 and K2; Beszel and Pulse ported
+with their notices, Netdata, Glances and Capture ideas only; the row and the vault note corrected; the row of MET-013
+corrected; the rest of the plan a draft; the recommendation of the session). His answer: "d". This decides Q6 and
+approves HWH-009 as changed, as a part of P2; the rest of the plan, HWH-010 (Q7) included, is not accepted. It is the
+ruling of CON-001 for the changes of K8, K1 and K2 of HWH-009, and it adds two problems to the list of DEV-026. A
+degraded mirror then shows before the second disk fails.

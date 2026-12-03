@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems", ideas 14 and 16); they are not approved. Version 0.2 (2026-11-28) adds HWH-009 (storage pools and RAID, not approved, Q6) and the sources of HWH-001 to HWH-004 and HWH-006 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"). Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` until 2026-11-17: nothing in it is approved, so it is a proposal (PLN-018). Its header says: for operator review, nothing in this plan is accepted. `PWR`, `HWH`, `HWI` are proposed. `HWH-001` to `HWH-008` are its requirements; `HWH-001` to `HWH-007` had the prefix `HLT` until 2026-11-17; the Health extension of the extensions plan owns `HLT` (PLN-016). No tier in Section 4 yet.
+evidence: Version 0.4 (2026-12-02) approves HWH-009 as changed (R-NEW-poolhealth, Q6); nothing else is accepted. Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems", ideas 14 and 16); they are not approved. Version 0.2 (2026-11-28) adds HWH-009 (storage pools and RAID, not approved, Q6) and the sources of HWH-001 to HWH-004 and HWH-006 from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"). Version 0.1 (2026-11-14). It was `power-health-plan.md` in `plans/` until 2026-11-17: nothing in it is approved, so it is a proposal (PLN-018). Its header says: for operator review, nothing in this plan is accepted. `PWR`, `HWH`, `HWI` are proposed. `HWH-001` to `HWH-008` are its requirements; `HWH-001` to `HWH-007` had the prefix `HLT` until 2026-11-17; the Health extension of the extensions plan owns `HLT` (PLN-016). No tier in Section 4 yet.
 ---
 
 # Anima Power and Hardware Health Plan
@@ -9,10 +9,10 @@ evidence: Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operati
 | Item | Value |
 | --- | --- |
 | Document | Power use, hardware health and hardware inventory for each device |
-| Version | 0.3 (no ruling yet) |
-| Date | 2026-11-29 |
+| Version | 0.4 (R-NEW-poolhealth) |
+| Date | 2026-12-02 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Draft. For operator review. Nothing in this plan is accepted. Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems", ideas 14 and 16). Version 0.2 (2026-11-28) adds HWH-009 and Q6, and the sources of HWH-001 to HWH-004 and HWH-006, from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring", ideas 12, 13 and 26). Version 0.1 (2026-11-14) was a draft from an ideation session. |
+| Status | The header of this document holds the state (PLN-020). History: Draft. For operator review. Nothing in this plan is accepted, except HWH-009 (approved as changed, R-NEW-poolhealth, Q6). Version 0.4 (2026-12-02) records R-NEW-poolhealth: HWH-009 is approved as changed, and the row of MET-013 in Section 2 is corrected. Version 0.3 (2026-11-29) adds HWH-010, HWI-008 and Q7 from the operating systems sweep of 2026-11-29 (vault note "Ideas from Operating Systems", ideas 14 and 16). Version 0.2 (2026-11-28) adds HWH-009 and Q6, and the sources of HWH-001 to HWH-004 and HWH-006, from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring", ideas 12, 13 and 26). Version 0.1 (2026-11-14) was a draft from an ideation session. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../spec/design-spec.md) Section 6 (MET-*), [compute-plan.md](../plans/compute-plan.md) Section 3.1 (CAP-*), [extensions-plan.md](../plans/extensions-plan.md), [one-click-plan.md](../plans/one-click/one-click-plan.md), `contracts/daemon-push.md` (K8) |
 
@@ -57,7 +57,7 @@ These limits are facts of the hardware. The interface must say them plainly.
 | --- | --- | --- |
 | MET-002 | spec Section 6 | The daemon and the SSH collector must only read. All readers in this plan only read. |
 | MET-016 | spec Section 6 | A parser is a pure function in `daemon-core`. The daemon and the SSH collector both call it. |
-| MET-013, K8 | `contracts/daemon-push.md` | The daemon token permits only push and renew. New readings go in the push body. K8 is a frozen contract; a change needs a programme ruling. |
+| MET-013, K8 | `contracts/daemon-push.md` | The daemon token permits push and renew, and also thread entries, the update record and file and the key fetch (`daemon-push.md:107-113`), the claims of K10 and model work (corrected by R-NEW-poolhealth). New readings go in the push body. K8 is a frozen contract; a change needs a programme ruling. |
 | MET-014, MET-015 | spec Section 6 | Points are at 10 seconds. Health and inventory change slowly and must not use this rate. |
 | MET-026 to MET-029 | spec Section 6 | Storage is shown drive by drive. Drive health joins these rows. |
 | CAP-004 | compute-plan.md | The daemon already reports mains or battery and the thermal state for compute nodes. This plan uses the same readers; it does not make a second set. |
@@ -180,15 +180,37 @@ specification, approved as changed (R-NEW-newreadings, OD-33).
   counts. For memory without ECC, the client must show "This memory cannot report errors". Do
   not show "Healthy".
 - **HWH-008.** A health event must go to notifications as a check event does.
-- **HWH-009.** Storage pools. Not approved (Q6; monitoring sweep of 2026-11-28, idea 26). For each
-  ZFS pool (`zpool status`), btrfs file system (sysfs) and mdadm array (md sysfs), the hub must
-  store the state, the state of a scrub or a sync, and the error counts of each member. The
-  Storage section (MET-029) shows them with the drives. A notification (HWH-008) goes out only
-  when the state gets worse. P0 proves which of these reads need root. Source: Beszel at
+- **HWH-009.** Storage pools. Approved as changed (R-NEW-poolhealth, Q6); a part of P2 (monitoring
+  sweep of 2026-11-28, idea 26). For each ZFS pool, btrfs file system and mdadm array, the hub must
+  store the state, the state of a scrub or a sync where it can be read, and the error counts of each
+  member. The Storage section (MET-029) shows them with the drives. At the basic level the daemon
+  reads with no root: mdadm from md sysfs only (the state of the array, degraded, the sync action
+  and its progress, the mismatch count and the state of each member); the btrfs error counts from
+  `/sys/fs/btrfs/<uuid>/devinfo/*/error_stats` on kernel 5.13 and later; ZFS from `zpool status -p`,
+  with fixed arguments and a time limit (a suspended pool can make it hang), where it runs without
+  root. At the full level, through the root helper (Q1): the state of a btrfs scrub, and the btrfs
+  counts on older kernels. Each other pool shows "Not covered" with the reason (as PWR-008). The
+  daemon never opens `/dev/mdN` and never runs `mdadm --detail`: opening the device makes an empty
+  md device (MET-002). The daemon reads each 5 minutes and sends the state when it changes, not at
+  the hourly rate of HWH-002. A notification (HWH-008) goes out at the first unhealthy state and
+  when the state gets worse. On the "Needs attention" list (DEV-026), a degraded pool or array is
+  Degraded, and a faulted or unavailable one is Down. Linux only: macOS (APFS, AppleRAID) and
+  Windows (R-076) show "Not covered". Contracts: a slow body of K8, the pools in the field `health`
+  of a device in K1, and tables of K2, under one ruling of CON-001 (R-NEW-poolhealth); `anima device
+  get` and `anima_device_get` give them (CMD-030). Today nothing reads a pool
+  (`crates/daemon-core/src/readings/drives.rs` reads `lsblk` only); Anima OS keeps `/persist` on
+  btrfs (`os/images/appliance.nix:21`), so it is the first user. Source: Beszel at
   `henrygd/beszel@9305992` (MIT, copy with the notice): `agent/zfs/zfs_status.go:15-135`,
-  `agent/btrfs/btrfs_linux.go`, `agent/mdraid_linux.go:108-193`, and
-  `internal/alerts/alerts_zfs.go:11-100` for "only when it gets worse". Beszel has no alert on the
-  btrfs error counts.
+  `agent/btrfs/btrfs_linux.go` (sysfs at :117-133, the ioctl of older kernels at :137-140),
+  `agent/mdraid_linux.go:108-193`, and `internal/alerts/alerts_zfs.go:91-93` for "only when it gets
+  worse"; Beszel has no alert on the btrfs error counts and reads no btrfs scrub. Pulse at
+  `rcourtman/Pulse@e6d4b3a` (MIT, copy with the notice): `internal/hostagent/zfs.go:37-73` and
+  `internal/hostagent/mdadm.go:53` (`/proc/mdstat`; its `mdadm --detail` at :395-411 is not copied).
+  Ideas only: Netdata (GPL-3.0; it runs `zpool list -p` without root,
+  `src/go/plugin/go.d/collector/zfspool/exec.go:33-39`), Glances (LGPL-3.0-only; mdadm) and Capture
+  of Checkmate (AGPL-3.0; `internal/metric/raid.go:36-92`, the warning on `/dev/mdN` at :80). Not
+  verified: `zpool status` without root on Debian, Ubuntu and Fedora, and the capability that the
+  ioctl of the state of a btrfs scrub needs.
 - **HWH-010.** Scheduled scrub and trim. Not approved (Q7; operating systems sweep of 2026-11-29,
   idea 16). On a device with Btrfs, the daemon (on Anima OS, the OS) must run a scrub and a trim of
   the system and data volumes each week at idle I/O priority, and skip a run when one ran in the
@@ -291,5 +313,5 @@ engine. They can start after a ruling.
 | Q3 | Power meters: which plug types first? | Decide after the research task in P4. |
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. |
-| Q6 | Is HWH-009 (ZFS, btrfs and mdadm health) a part of P2? | Yes. 5 of the 15 tools of the monitoring sweep of 2026-11-28 have it, and a degraded pool is the health fact that a home server needs most. |
+| Q6 | Is HWH-009 (ZFS, btrfs and mdadm health) a part of P2? | **Decided (R-NEW-poolhealth, operator, 2026-12-02: "d"):** yes, as changed. A basic level with no root (md sysfs, btrfs sysfs on kernel 5.13 and later, `zpool status -p` with a time limit) and a full level through the root helper (the btrfs scrub, older kernels); never `/dev/mdN` or `mdadm --detail`; a read each 5 minutes, sent at a change; a notification at the first unhealthy state or a worse one; Degraded and Down on DEV-026; Linux only; one ruling of CON-001 for K8, K1 and K2; Beszel and Pulse ported. 5 of the 15 tools read pool or RAID health: Beszel and Netdata (ZFS, btrfs, mdadm), Pulse (ZFS, mdadm), Glances and Capture (mdadm only); only 2 read btrfs. The row said, 2026-11-28: Yes. 5 of the 15 tools of the monitoring sweep of 2026-11-28 have it, and a degraded pool is the health fact that a home server needs most. |
 | Q7 | Do you approve HWH-010 (a scheduled scrub and trim) and HWI-008 (machine facts and trust state)? From the operating systems sweep of 2026-11-29. | Yes. HWH-010 runs the scrub whose state HWH-009 reads, and HWI-008 gives the hub the model and the trust state that the support list (AOS-047 of spare-computer-os.md) and the board read on Orchard (task OR6) need. |
