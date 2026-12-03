@@ -551,7 +551,7 @@ device with the estimate of its cost and each daemon's state (R-135; AIS-020, AI
 and returns no secret, and the model, repository and device names are named fields capped by
 `mcp/untrusted.rs` (MCP-008). `anima_agents_sessions` (read, tool set `devices`) gives the single sessions
 that the daemons counted, the newest use first, with the same limits (AIS-025, AIS-026). `anima snapshot` has no tool: it changes no hub state and acts on a folder of
-the computer that runs `anima mcp`, and an agent with a shell can run the command.
+the computer that runs `anima mcp`, and an agent with a shell can run the command. `anima-daemon doctor` (MET-023 and MET-048 of the [design specification](../spec/design-spec.md)) has no tool and no hub API: it runs only on the device and changes nothing, and the view of the agent programs of all machines is AGL-014 of [agent-layer.md](../proposals/agent-layer.md) (R-NEW-agentdoctor).
 
 The source-build commands `anima project build download` and `anima project build inspect-image`
 use the private HTTP routes of [K10](../../contracts/work-route.md#inspect-the-image-of-a-completed-source-build).

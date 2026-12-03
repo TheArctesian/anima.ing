@@ -4060,3 +4060,24 @@ against a stolen token stated; one ruling of CON-001 for K8, K10 and K-E5; the r
 answer: "d". This decides OD-67: the design specification owns MET-049, approved as changed. It is the ruling of
 CON-001 for the member `mark` and the refusal `COPY` in K8, K10 and K-E5. A copy of an enrolled machine then stops
 acting as the original and asks to be added as a device of its own.
+
+## R-NEW-agentdoctor — An agent section of the doctor that never fails an update, as changed
+
+Operator, 2026-12-02, 19:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 9). He was asked OD-65 of the [design specification](spec/design-spec.md): does `anima-daemon doctor` get an
+agent section (MET-048)? The session found that the doctor is not built; that ROL-029 rolls a daemon update back unless
+the doctor passes, so a missing agent program counted as a failure would roll back an update that the daemon did not
+cause; that the runner starts Claude Code, Codex and Grok; that there is no probe of `gh` or Grok, that the look at the
+sign-in covers only Claude Code on macOS, and that no list of tested versions exists; that the system unit runs as
+another user with another PATH and no home, so a person who runs the doctor checks the wrong copies; that an upper
+warning of version would almost always show; that the source, Agent Orchestrator (Apache-2.0), counts a missing agent
+as a warning, asks the running daemon, and reads and sends a GitHub token in a part that must not be ported; and that
+MET-023 names tcp 443 where a link origin uses a Unix socket. The options were A (yes, as written; the recommendation
+of the row), B (approved as later work, with the fixes of D), C (no) and D (yes, as changed: Claude Code, Codex and
+Grok; read as the user of the runner, never as root; sign-in Kept, Missing or Unknown; a lowest tested version and no
+upper warning; new fixed probes of `gh` and Grok, never `gh auth`; an agent line never a failure, so the exit code and
+ROL-029 count only MET-023; `--json` with no value of the environment, account or token; the token check of the source
+never ported; the doctor local to the device, written in the plan of the command line and MCP; MET-023 checks the link
+socket for a link origin; the recommendation of the session). His answer: "d". This decides OD-65 and approves MET-048
+as changed, built with MET-023, and it changes the check of the connection and the exit code of MET-023. A person at a
+machine then sees why an agent thread cannot start, and a missing agent program never rolls back a daemon update.
