@@ -3327,3 +3327,28 @@ session). His answer: "d". This decides OD-70 and approves RA-062 to RA-064 as c
 clipboard text to a VNC server that offers Extended Clipboard; the person can type the clipboard into a remote desktop;
 and the operator can set the keyboard layout of an RDP device. RA-064 waits for the ruling on the contracts. The code of
 rootshell-vnc and the keymaps of guacamole-server are ported with their notices.
+
+## R-NEW-phonekeybar — A key bar for a remote desktop on the phone, and Touch or Trackpad, as changed
+
+Operator, 2026-12-02, 17:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 3). He was asked OD-M33 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-091 (a key bar for a
+remote desktop) and MOB-092 (Touch or Trackpad)? The session found that the row's "Ctrl+C, Alt+Tab and the F-keys are
+not possible" is partly wrong, because the Keys menu of the phone already has Ctrl+Alt+Delete, Alt+Tab, Alt+F4, the
+Windows key, Print Screen, Esc and Tab (`apps/client/src/lib/sessions/view/guacamole/keys.ts:33-46`), while Ctrl+C, the
+other F-keys and the arrows cannot be typed; that the row's "MOB-091 waits for RA-061" contradicts MOB-091's corrected
+text and R-NEW-reconnectkeys, which make RA-061 a second guard; that the latched row of SSH has on and off only; that
+Airhand (MIT) has off, once and locked, and sends typed text as chords while a modifier is on, which MOB-091 did not
+say; that the labels can follow the `os` of K1, with RA-065 for a Mac; that the application on a phone or an iPad gets
+the trackpad and a phone browser already gets the direct touch of the vendored Guacamole Touchscreen, whose double tap
+clicks where the second tap lands; that OpenScreens (MIT) keeps the switch for each connection in the client, Trackpad
+by default, and clicks a double tap at the pixel of the first; that MOB-092 did not say where the switch is kept; and
+that Touch mode did not define a drag, a right click or a scroll, and one finger clashes with pinch zoom and the pan. The
+options were A (both as written; the recommendation of the row), B (MOB-091 with the fixes of D; MOB-092 not approved),
+C (neither) and D (both approved as changed: the row corrected; MOB-091 with the arrows, F1 to F12 and Ctrl+Alt+Del,
+"locked" as a new state, the Keys menu kept, typed text as chords while a modifier is on, labels by the `os` of K1 and
+RA-065, Ctrl+Alt+Del hidden for a Mac, latches cleared at a reconnect and at the end, in the client only; MOB-092 with
+the switch kept on the phone for each device, Trackpad by default, Touch mode from the vendored Touchscreen with the
+double tap at the first pixel in a wrapper, two fingers as today until MOB-094, and the "Today" and the source
+corrected; the recommendation of the session). His answer: "d". This decides OD-M33 and approves MOB-091 and MOB-092
+as changed. A phone gets the keys that it cannot type in a remote desktop today, and the application on a phone or an
+iPad can click where the person taps. Neither changes a contract.
