@@ -4907,3 +4907,24 @@ session). His answer: "d". This changes MET-017 and MET-022 and keeps R-115's 24
 for that change of K8: K8 is edited in the commit that changes the code, so that it never describes a daemon that does
 not exist. No plan has a task table for the daemon push, so the work is recorded in [deferred.md](deferred.md) as
 approved and not scheduled; no task is authorized until a priority row or a plan task schedules it (PLN-007).
+
+## R-NEW-poolfigures — SF-196: stage 8 reads the allowance by the route of HMD-073, and the entry stays open until TH90
+
+Operator, 2026-12-03, 00:51 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (an open
+item outside its 168 decisions, left open by R-NEW-ownaccount). He was asked what happens to SF-196 of
+[security-findings.md](security-findings.md): stage 8 of [agent-threads.md](proposals/agent-threads.md) (a machine
+that an agent asks for) disagreed with [cloud-machines.md](proposals/cloud-machines.md) and HMD-073 of
+[hosted-mode.md](proposals/hosted-mode.md), and Section 11 did not list it. The session found that the correction of
+2026-11-20 is in Section 2, in Section 11 and in task TH90, and that the decisions of stage 8 are made (R-292, R-294,
+R-309, R-NEW-ownaccount); that three points still disagree: THR-078, THR-082, THR-108, TH90 and TH95 have the hub hold
+or show the allowance, while HMD-073, approved in form B (R-304), says that the hub holds no figure of the plan and
+that the figures reach the client through a route of the account site or a path of the gateway; THR-078 says that text
+that steers an agent cannot make a bill beyond the plan, while THR-108 (R-309) accepts that it can with billing by use
+or the automatic change to the next plan on; and the row of HMD-073 in Section 11 does not say how its sentence on a
+fault of the hub meets R-309; and that only the contract of TH90 and the security read of TH91 can close the entry.
+The options were A (SF-196 left open with no change of the text), B (SF-196 accepted now), C (the text corrected and
+SF-196 set to Corrected, against the definition of the list) and D (the text corrected now, and SF-196 kept open with
+a note of what is left; the recommendation of the session). His answer: "d". This corrects THR-078, THR-082, THR-108,
+TH90, TH95, the row of HMD-073 in Section 11 and the row G17 of Section 9.1 of the proposal, which goes to version
+4.37. It decides nothing new: each change follows from R-304 and R-309. SF-196 stays open until the contract of TH90
+and the security read of TH91. No task is authorized (PLN-007).
