@@ -4852,3 +4852,32 @@ the audit by a new mutation of K1, Android first, the command line and MCP keepi
 to be rewritten with the ADB parts of MOB-102; the recommendation of the session). His answer: "d". This decides
 OD-M39, approves MOB-106 as changed and leaves MOB-107 not approved; the ADB parts of MOB-102 wait for its rewrite,
 and MOB-102 now says so. The new mutation of MOB-106 waits for its ruling of CON-001. No task is authorized (PLN-007).
+
+## R-NEW-consoleenrol — The first version enrols on the installed console: Decision 26 changes to C, and AOS-004 as changed
+
+Operator, 2026-12-03, 00:36 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (an open
+item outside its 168 decisions, raised by R-NEW-installstart). He was asked OD-AOS13 of
+[spare-computer-os.md](proposals/spare-computer-os.md): Decision 26 selects pairing in the live installer for the
+first version, while the build installs offline and enrols on the installed console; which changes, the build or
+Decision 26? The session found that the Calamares installer in `os/installer` has no pairing and installs offline
+(`os/ISO.md:121-125`), the disk chosen and its erase confirmed at the machine; that the installed console enrols by
+three paths, a sign-in of the owner from another device by a QR code or a short code (OS3-R7), an enrolment code from
+the device's page in a self-hosted hub (one use, 15 minutes, only its SHA-256 kept), and an install code made in the
+hub (HM-T33, R-240 c; its invite works once and ends after 15 minutes, and its claim comes only from the computer that
+joined with it), each refusing a computer already enrolled (`crates/anima-os-session/src/linux/enrollment.rs:16-23`);
+that these meet most of AOS-004, but after the installation and on the console, with no confirmation of the disk from
+a signed-in session; that A would need a network before the installation, an outbound pairing session (OS3-R8), a
+queue of waiting machines and an approval page that do not exist, a remote confirmation of the disk and an enrolment
+carried onto the installed disk; and that Kairos pairs in its live installer by a QR code, Talos with no Omni link
+listens on every address for a first config, and Incus OS reads a seed at the installation. The options were A (the
+build changes to Decision 26: pairing in the live installer for the first version), B (Decision 26 changes to C as
+built, with nothing else), C (deferred until AOS-040) and D (Decision 26 changes to C, as changed: the three built
+paths in the first version and AOS-004 rewritten to rules that hold them, each code made by the owner in a signed-in
+session or approved in the owner's own sign-in, working once, expiring within 15 minutes and kept by the hub only as a
+digest, an enrolled computer refusing a new owner, a claim refused from a computer that did not join with its invite;
+the machine checked after enrolment on its device page; the disk confirmed at the installer only; the progress of
+AOS-039 replaced by a wait for the claim of its install code; MOB-101 through an install code made on the phone, and
+MOB-099 left with MOB-061 and HM-D29; the recommendation of the session). His answer: "d". This decides OD-AOS13.
+Decision 26 changes to C, as built, for the first version; its first answer, A, is kept in its row as the record; A is
+not selected, and AOS-040 stays for the release after. AOS-004 is approved as changed. The progress part of AOS-039 is
+not built. No task is authorized (PLN-007).
