@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided
-evidence: Version 2, 2026-12-03, rewritten for the hosted offering; no requirement is approved. R-NEW-bulkdata decides OD-STO1 (one place for each hub) OD-STO2 (two copies in any place), OD-STO3 (an extra backup copy on own machines) OD-STO4 (own machines on paid plans only) OD-STO11 (a downgrade waits; a failed payment makes the files read-only) OD-STO9 (at the cap, deletes and repairs at home go on) and OD-STO10 (the hub seals; the gateway encrypts again). Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). OD-STO1 to OD-STO11 are open.
+evidence: Version 2, 2026-12-03, rewritten for the hosted offering; no requirement is approved. R-NEW-bulkdata decides OD-STO1 (one place for each hub), OD-STO2 (two copies in any place), OD-STO3 (an extra backup copy on own machines), OD-STO4 (own machines on paid plans only), OD-STO11 (a downgrade waits; a failed payment makes the files read-only), OD-STO9 (at the cap, deletes and repairs at home go on) and OD-STO10 (the hub seals; the gateway encrypts again). Unparked for the hosted launch (R-NEW-offering, OD-OFR12 of hosted-offering.md, operator, 2026-12-03: "B: unpark it now"); R-161 had parked it on 2026-11-18. Its direction is decided (OD-W9). OD-STO5 to OD-STO8 are open.
 ---
 
 # Proposal: bulk data in encrypted pieces, in the places that the hosted offering gives
