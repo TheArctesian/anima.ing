@@ -84,3 +84,8 @@ export function deviceLinkAddress(port: number): HubAddress | null {
   const parsed = parseHubAddress(`http://127.0.0.1:${String(port)}`);
   return parsed.ok ? parsed.value : null;
 }
+
+export function activeLinkKey(origin: string, { joined, state, port, publicKey }: DeviceLinkStatus): string | undefined {
+  if (!joined || state !== 'up' || port === undefined || deviceLinkAddress(port)?.origin !== origin) return undefined;
+  return publicKey;
+}
