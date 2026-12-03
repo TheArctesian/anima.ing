@@ -3753,3 +3753,25 @@ mock stream that measures the variation of each frame and the p95 gap, never wit
 rewritten with the rules of Paseo and a new frame clock; the sources corrected; THR-148 cited; the recommendation of the
 session). His answer: "D". This decides OD-THR109 and approves THR-218 as changed. A long thread in Code never drops
 entries in silence, and a paced reveal comes only if a measure shows that the text jumps.
+
+## R-NEW-viewedmarks — Viewed marks and kept comments in the diff of Code, as changed
+
+Operator, 2026-12-02, 18:28 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 3). He was asked OD-THR110 of [agent-threads.md](proposals/agent-threads.md): does the diff of Code keep a
+viewed mark for each file and mark outdated comments (THR-219)? The session found that the diff panel of Code has no
+comment, no viewed mark and no outdated state; that T3 Code at the reference has viewed marks with "Changed" on its pull
+request page, not on the diff of a thread, so the row was right only for the diff of a thread, and the copy of TH66
+brings them; that Agent Manager (Apache-2.0, with a NOTICE) keys a mark by scope and path with the hash of the diff as
+its value, moves a comment to its new line when its excerpt is found once, and lets the agent mark a comment handled;
+that THR-031 covers approvals and questions, not comments, so the rule for the person needs an action of the runner for
+the person and no MCP tool; that THR-219 named no store, and a change from the phone needs a change of K10 and K1
+(CON-001); that the Git stage already keeps a reviewed snapshot for `commit --reviewed`; that OpenChamber (MIT) clears a
+mark when the file changes; and that the check boxes and the comments change the copied diff (THR-148). The options were
+A (as written; the recommendation of the row), B (no: the comments of T3 Code only), C (viewed marks only, copied from
+the pull request page of T3 Code) and D (approved as changed: the check box and the words of T3 Code; a mark for each
+scope and path with the hash as its value; the store in the record of the thread through an action of the runner for
+the person, no MCP tool, and the phone after a change of K10 and K1; words apart from the reviewed snapshot; a comment
+that follows its exact text when found once and is outdated otherwise, with its review round; only the person marks a
+comment handled, and the prompt of Agent Manager not ported; THR-148 and OpenChamber cited; the recommendation of the
+session). His answer: "D". This decides OD-THR110 and approves THR-219 as changed. In a long review the person sees
+which files changed since they looked, and which comments the agent's changes made outdated.
