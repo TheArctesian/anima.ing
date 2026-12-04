@@ -6,7 +6,7 @@
   import SideChatButton from '../../timeline/meta/SideChatButton.svelte';
   import Timeline from '../../timeline/Timeline.svelte';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
-  import RetainedCodex from './RetainedCodex.svelte';
+  import RetainedSession from './RetainedSession.svelte';
   import { works } from '../../timeline/turns';
 
   interface Props {
@@ -31,6 +31,7 @@
   ).length);
   const notShown = $derived(Math.max(0, thread.dropped - recoveredDrops));
   const mayHaveEarlier = $derived(thread.dropped > 0 || (thread.firstSeq ?? 0) > 1);
+  const provider = $derived(thread.row.program);
   const canLoad = $derived(mayHaveEarlier && history.canLoad(thread));
 </script>
 
@@ -71,8 +72,8 @@
         {:else if history.exhausted}
           <p>No more earlier turns are available from the local runner.</p>
         {/if}
-        {#if (history.exhausted || history.limited) && thread.row.program === 'codex' && thread.row.session !== null}
-          {#key thread.row.session}<RetainedCodex session={thread.row.session} onOpen={pauseFollowing} />{/key}
+        {#if (history.exhausted || history.limited) && (provider === 'codex' || provider === 'claude_code') && thread.row.session !== null}
+          {#key `${provider}:${thread.row.session}`}<RetainedSession {provider} session={thread.row.session} onOpen={pauseFollowing} />{/key}
         {/if}
       </div>
     {/if}

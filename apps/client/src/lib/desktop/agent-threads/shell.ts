@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { retainedCodexFrom, type RetainedCodex } from '$lib/agent-threads/live/history/retained';
+import { retainedSessionFrom, type RetainedProvider, type RetainedSession } from '$lib/agent-threads/live/history/retained';
 import { rowsFrom, threadFrom, type ThreadsShell } from '$lib/agent-threads/thread';
 
 /** The shell's error codes (THR-011). */
@@ -42,9 +42,9 @@ export const desktopThreadsShell: ThreadsShell = {
   read: (id) => ask('agent_thread_read', { id }, threadFrom),
 };
 
-/** Uses the existing local transcript command and requires an exact Codex session result. */
-export function readRetainedCodex(session: string): Promise<RetainedCodex> {
-  return ask('agent_thread_read', { id: session, retained: true }, (answer) => retainedCodexFrom(session, answer));
+export function readRetainedSession(provider: RetainedProvider, session: string): Promise<RetainedSession> {
+  return ask('agent_thread_read', { id: session, retained: true, retainedProvider: provider },
+    (answer) => retainedSessionFrom(provider, session, answer));
 }
 
 /** The event contains only watch health, never a session path or text. */

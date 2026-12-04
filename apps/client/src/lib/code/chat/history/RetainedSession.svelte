@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import type { RetainedCodex } from '$lib/agent-threads/live/history/retained';
+  import type { RetainedProvider, RetainedSession } from '$lib/agent-threads/live/history/retained';
   import { parts } from '$lib/agent-threads/thread';
   import Markdown from '$lib/agent-threads/view/Markdown.svelte';
   import ToolBlock from '$lib/agent-threads/view/ToolBlock.svelte';
-  import { readRetainedCodex } from '$lib/desktop/agent-threads/shell';
+  import { readRetainedSession } from '$lib/desktop/agent-threads/shell';
 
-  const { session, onOpen }: { session: string; onOpen: () => void } = $props();
-  type Read = { phase: 'loading' } | { phase: 'failed' } | { phase: 'ready'; excerpt: RetainedCodex };
+  const { provider, session, onOpen }: { provider: RetainedProvider; session: string; onOpen: () => void } = $props();
+  const name = $derived(provider === 'codex' ? 'Codex' : 'Claude Code');
+  type Read = { phase: 'loading' } | { phase: 'failed' } | { phase: 'ready'; excerpt: RetainedSession };
   let read = $state<Read>();
   let active = true;
   onDestroy(() => { active = false; });
@@ -18,7 +19,7 @@
     if (read?.phase === 'loading' || read?.phase === 'ready') return;
     read = { phase: 'loading' };
     try {
-      const excerpt = await readRetainedCodex(session);
+      const excerpt = await readRetainedSession(provider, session);
       if (active) read = { phase: 'ready', excerpt };
     } catch {
       if (active) read = { phase: 'failed' };
@@ -27,7 +28,7 @@
 </script>
 
 <details class="retained" ontoggle={open}>
-  <summary>View local Codex session file</summary>
+  <summary>View local {name} session file</summary>
   {#if read?.phase === 'loading'}
     <p role="status">Reading the local session file…</p>
   {:else if read?.phase === 'failed'}
@@ -43,7 +44,7 @@
           {:else if part.entry.kind === 'prompt'}
             <p class="speaker">You</p><Markdown text={part.entry.text} />
           {:else if part.entry.kind === 'reply'}
-            <p class="speaker">Codex</p><Markdown text={part.entry.text} />
+            <p class="speaker">{name}</p><Markdown text={part.entry.text} />
           {:else if part.entry.kind === 'reasoning'}
             <details><summary>Reasoning</summary><Markdown text={part.entry.text} /></details>
           {/if}

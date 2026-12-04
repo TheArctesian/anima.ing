@@ -12,7 +12,7 @@ pub mod watch;
 
 use anima_cli::agents::threads::shown::Shown;
 use anima_cli::agents::threads::{self, Program, ThreadRow, files};
-use serde::{Serialize, Serializer, ser::SerializeStruct};
+use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
 use tauri::{Runtime, Webview};
 use tauri_plugin_log::log;
 
@@ -101,7 +101,14 @@ pub async fn agent_threads_list<R: Runtime>(
 #[serde(untagged)]
 pub enum ThreadRead {
     Thread(Shown),
-    Retained(files::RetainedCodex),
+    Retained(files::RetainedSession),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RetainedProvider {
+    Codex,
+    ClaudeCode,
 }
 
 /// One thread of this computer with its entries (THR-011).
@@ -110,12 +117,17 @@ pub async fn agent_thread_read<R: Runtime>(
     webview: Webview<R>,
     id: String,
     retained: Option<bool>,
+    retained_provider: Option<RetainedProvider>,
 ) -> Result<ThreadRead, ThreadsError> {
     with(&webview, move || {
         let home = threads::home().map_err(|_| ThreadsError::Home)?;
         let file = threads::find(&home, &id).map_err(|_| ThreadsError::NotFound)?;
         if retained.unwrap_or(false) {
-            let excerpt = files::retained_codex(&file, &id).map_err(|_| ThreadsError::Failed)?;
+            let excerpt = match retained_provider.unwrap_or(RetainedProvider::Codex) {
+                RetainedProvider::Codex => files::retained_codex(&file, &id),
+                RetainedProvider::ClaudeCode => files::retained_claude(&file, &id),
+            }
+            .map_err(|_| ThreadsError::Failed)?;
             return Ok(ThreadRead::Retained(excerpt));
         }
         let thread = files::read(&file).map_err(|_| ThreadsError::Failed)?;

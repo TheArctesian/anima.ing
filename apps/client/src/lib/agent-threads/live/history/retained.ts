@@ -5,7 +5,9 @@ export interface RetainedTurn {
   readonly entries: readonly Entry[];
 }
 
-export interface RetainedCodex {
+export type RetainedProvider = 'codex' | 'claude_code';
+
+export interface RetainedSession {
   readonly turns: readonly RetainedTurn[];
   readonly limited: boolean;
 }
@@ -23,8 +25,9 @@ function turnFrom(value: unknown): RetainedTurn | null {
     : null;
 }
 
-export function retainedCodexFrom(session: string, value: unknown): RetainedCodex | null {
-  if (!record(value) || value.format !== 'codex_retained' || value.session !== session
+export function retainedSessionFrom(provider: RetainedProvider, session: string, value: unknown): RetainedSession | null {
+  const format = provider === 'codex' ? 'codex_retained' : 'claude_retained';
+  if (!record(value) || value.format !== format || value.session !== session
     || typeof value.limited !== 'boolean' || !Array.isArray(value.turns)) return null;
   const turns = value.turns.map(turnFrom);
   if (!turns.every((turn): turn is RetainedTurn => turn !== null)) return null;
