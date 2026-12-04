@@ -32,6 +32,41 @@ function burstStream(): readonly Chunk[] {
   return chunks;
 }
 
+interface Readings {
+  readonly initial: number;
+  readonly expected: number;
+  readonly frames: readonly { at: number; length: number }[];
+}
+
+function visibleMetrics(readings: Readings) {
+  let previous = readings.initial;
+  let lastUpdate: number | undefined;
+  const gaps: number[] = [];
+  const characters = readings.frames.map(({ at, length }) => {
+    const added = length - previous;
+    previous = length;
+    if (added > 0) {
+      if (lastUpdate !== undefined) gaps.push(at - lastUpdate);
+      lastUpdate = at;
+    }
+    return added;
+  });
+  expect(previous).toBe(readings.expected);
+  expect(Math.min(...characters)).toBeGreaterThanOrEqual(0);
+  expect(gaps.length).toBeGreaterThan(20);
+  gaps.sort((a, b) => a - b);
+  const mean = characters.reduce((sum, count) => sum + count, 0) / characters.length;
+  const deviation = Math.sqrt(characters.reduce((sum, count) => sum + (count - mean) ** 2, 0) / characters.length);
+  return {
+    seed: SEED,
+    frames: characters.length,
+    visibleUpdates: gaps.length + 1,
+    p95GapMs: gaps[Math.ceil(gaps.length * 0.95) - 1] ?? Number.POSITIVE_INFINITY,
+    charactersPerFrameSd: deviation,
+    largestFrame: Math.max(...characters),
+  };
+}
+
 test.setTimeout(25_000);
 test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
 test.skip(process.env['MEASURE_CODE_STREAM'] !== '1', 'The seeded stream timing check runs only when requested.');
@@ -80,32 +115,7 @@ test('measures visible characters per frame and p95 update gap in a bursty Code 
     return { initial, expected, frames };
   }, { chunks, selector: STREAM, thread: IDS.talked });
 
-  let previous = readings.initial;
-  let lastUpdate: number | undefined;
-  const gaps: number[] = [];
-  const characters = readings.frames.map(({ at, length }) => {
-    const added = length - previous;
-    previous = length;
-    if (added > 0) {
-      if (lastUpdate !== undefined) gaps.push(at - lastUpdate);
-      lastUpdate = at;
-    }
-    return added;
-  });
-  expect(previous).toBe(readings.expected);
-  expect(Math.min(...characters)).toBeGreaterThanOrEqual(0);
-  expect(gaps.length).toBeGreaterThan(20);
-  gaps.sort((a, b) => a - b);
-  const mean = characters.reduce((sum, count) => sum + count, 0) / characters.length;
-  const deviation = Math.sqrt(characters.reduce((sum, count) => sum + (count - mean) ** 2, 0) / characters.length);
-  const metrics = {
-    seed: SEED,
-    frames: characters.length,
-    visibleUpdates: gaps.length + 1,
-    p95GapMs: gaps[Math.ceil(gaps.length * 0.95) - 1] ?? Number.POSITIVE_INFINITY,
-    charactersPerFrameSd: deviation,
-    largestFrame: Math.max(...characters),
-  };
+  const metrics = visibleMetrics(readings);
   await test.info().attach('visible stream metrics', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
   console.log(JSON.stringify(metrics));
   expect(metrics.p95GapMs).toBeLessThanOrEqual(LIMITS.p95GapMs);
