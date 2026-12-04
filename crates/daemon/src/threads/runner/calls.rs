@@ -86,6 +86,7 @@ impl Runner {
                     Ok(()) => return None,
                     Err(why) => Outcome::Refused { why },
                 },
+                Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
@@ -321,6 +322,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Unattach { thread, .. }
         | Action::Git { thread, .. } => Some(*thread),
         Action::WorkspaceChanges(request) => Some(request.thread),
+        Action::WorkspaceViewed(request) => Some(request.thread),
         _ => None,
     }
 }

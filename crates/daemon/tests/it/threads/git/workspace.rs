@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use agent_threads::control::{Action, Outcome, RunState};
 use agent_threads::drive::{Mode, Program};
 use agent_threads::git::Scope;
-use agent_threads::git::workspace::{Outcome as Read, Refusal, Request};
+use agent_threads::git::workspace::{
+    Outcome as Read, Refusal, Request, ViewRequest, ViewScope, ViewState, Viewable,
+};
 use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, git, one_commit, state_is, turns_of};
@@ -60,6 +62,7 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
     let Read::Ready {
         turns,
         changes: shown,
+        viewed,
     } = changes(&mut client, registered, Scope::Uncommitted).await
     else {
         panic!("read the registered worktree");
@@ -74,6 +77,7 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
             .is_some_and(|patch| patch.contains("+registered worktree edit"))
     );
     assert_eq!(shown.snapshot, None);
+    assert!(viewed.is_empty());
     assert_eq!(
         std::fs::read_to_string(checkout.join("a")).expect("original checkout"),
         "a"
@@ -108,4 +112,154 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
             why: Refusal::NoWorktree
         }
     );
+}
+
+async fn finish_checkpoint(client: &mut Client, thread: Uuid, turn: u32) {
+    let asked = client
+        .call(Action::Send {
+            thread,
+            text: "Capture the next checkpoint".to_owned(),
+            attachments: Vec::new(),
+            skills: Vec::new(),
+        })
+        .await;
+    assert_eq!(client.done(asked).await, Outcome::Ok);
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            if matches!(
+                changes(client, thread, Scope::Turn { turn }).await,
+                Read::Ready { .. }
+            ) {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+        }
+    })
+    .await
+    .expect("checkpoint available");
+}
+
+async fn viewable(client: &mut Client, thread: Uuid, scope: Scope) -> Viewable {
+    let Read::Ready { mut viewed, .. } = changes(client, thread, scope).await else {
+        panic!("read the checkpoint diff");
+    };
+    assert_eq!(viewed.len(), 1);
+    viewed.pop().expect("viewable fixture file")
+}
+
+async fn view(client: &mut Client, request: ViewRequest) -> Outcome {
+    let sent = client.call(Action::WorkspaceViewed(request)).await;
+    client.done(sent).await
+}
+
+#[tokio::test]
+async fn th43_viewed_keeps_the_exact_accepted_patch_and_scope_across_restart() {
+    let mut kit = Kit::with(CLAUDE_TURNS);
+    let checkout = kit.path("work");
+    one_commit(&checkout);
+    let mut client = kit.client().await;
+    let watch = client.call(Action::Watch).await;
+    client.done(watch).await;
+    let (thread, folder) = start(&mut client, &checkout, true).await;
+    assert_eq!(turns_of(&mut client, thread).await, [0, 1]);
+    std::fs::write(folder.join("a"), "checkpoint once\n").expect("edit worktree");
+    finish_checkpoint(&mut client, thread, 2).await;
+
+    let first = viewable(&mut client, thread, Scope::Thread).await;
+    assert_eq!(first.state, ViewState::Unviewed);
+    let request = ViewRequest {
+        thread,
+        scope: ViewScope::Thread,
+        path: first.path,
+        proof: first.proof,
+        viewed: true,
+    };
+    assert!(matches!(
+        view(
+            &mut client,
+            ViewRequest {
+                scope: ViewScope::Turn { turn: 2 },
+                ..request.clone()
+            }
+        )
+        .await,
+        Outcome::Refused { .. }
+    ));
+    assert!(matches!(
+        view(
+            &mut client,
+            ViewRequest {
+                path: "another".into(),
+                ..request.clone()
+            }
+        )
+        .await,
+        Outcome::Refused { .. }
+    ));
+    assert_eq!(view(&mut client, request.clone()).await, Outcome::Ok);
+    assert_eq!(
+        viewable(&mut client, thread, Scope::Thread).await.state,
+        ViewState::Viewed
+    );
+    assert_eq!(
+        viewable(&mut client, thread, Scope::Turn { turn: 2 })
+            .await
+            .state,
+        ViewState::Unviewed
+    );
+
+    std::fs::write(folder.join("a"), "checkpoint again\n").expect("edit worktree again");
+    std::fs::write(folder.join("binary"), b"\0binary\n").expect("binary fixture");
+    finish_checkpoint(&mut client, thread, 3).await;
+    assert_eq!(
+        viewable(&mut client, thread, Scope::Thread).await.state,
+        ViewState::Changed
+    );
+    assert_eq!(
+        viewable(&mut client, thread, Scope::Turn { turn: 2 })
+            .await
+            .state,
+        ViewState::Unviewed
+    );
+
+    drop(client);
+    kit.end_runner();
+    kit.start();
+    let mut client = kit.client().await;
+    let changed = viewable(&mut client, thread, Scope::Thread).await;
+    assert_eq!(changed.state, ViewState::Changed);
+    assert!(matches!(
+        view(&mut client, request.clone()).await,
+        Outcome::Refused { .. }
+    ));
+    let next = ViewRequest {
+        proof: changed.proof,
+        ..request
+    };
+    assert_eq!(view(&mut client, next.clone()).await, Outcome::Ok);
+    assert_eq!(
+        viewable(&mut client, thread, Scope::Thread).await.state,
+        ViewState::Viewed
+    );
+    assert_eq!(
+        view(
+            &mut client,
+            ViewRequest {
+                viewed: false,
+                ..next
+            }
+        )
+        .await,
+        Outcome::Ok
+    );
+    assert_eq!(
+        viewable(&mut client, thread, Scope::Thread).await.state,
+        ViewState::Unviewed
+    );
+    std::fs::write(folder.join("a"), "m\n".repeat(1600)).expect("over-limit checkpoint patch");
+    finish_checkpoint(&mut client, thread, 4).await;
+    assert!(matches!(
+        changes(&mut client, thread, Scope::Thread).await,
+        Read::Ready { changes, viewed, .. } if changes.truncated && viewed.is_empty()
+    ));
 }

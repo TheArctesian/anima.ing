@@ -6,7 +6,10 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         Action::StartManaged { .. }
         | Action::ManagedTranscript { .. }
         | Action::ManagedAttention => managed_owner,
-        Action::WorkspaceFile { .. } | Action::LocalTerminal { .. } => !managed_owner,
+        Action::WorkspaceFile { .. }
+        | Action::LocalTerminal { .. }
+        | Action::WorkspaceChanges(_)
+        | Action::WorkspaceViewed(_) => !managed_owner,
         _ => true,
     }
 }
@@ -32,6 +35,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
+            | Action::WorkspaceViewed(_)
             | Action::WorkspaceFile { .. }
             | Action::Files { .. }
             | Action::Folders { .. }
@@ -213,10 +217,19 @@ mod tests {
         let person_only = person_only_on_threads(thread, other)
             .into_iter()
             .chain(person_only_on_projects_queue_and_files(thread, other))
-            .chain([Action::WorkspaceChanges(workspace::Request {
-                thread,
-                scope: Scope::Uncommitted,
-            })]);
+            .chain([
+                Action::WorkspaceChanges(workspace::Request {
+                    thread,
+                    scope: Scope::Uncommitted,
+                }),
+                Action::WorkspaceViewed(workspace::ViewRequest {
+                    thread,
+                    scope: workspace::ViewScope::Thread,
+                    path: "notes.txt".into(),
+                    proof: String::new(),
+                    viewed: true,
+                }),
+            ]);
         for action in person_only {
             assert!(
                 super::for_the_person(&action),
