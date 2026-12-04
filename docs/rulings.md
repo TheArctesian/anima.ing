@@ -5458,6 +5458,13 @@ the door limits of the free plan, (C) yes with a warning page in front of browse
 for each free hub, the operator answered "A: paid only" (7:58 PM PT). Thus R-324's answer B for OD-HOST-39 is
 confirmed: a public name for an application only on a paid plan, and a free hosted hub has none.
 
+OD-HOST-40 of hosted-applications-plan.md (8:00 PM PT): asked which limits the public traffic of the applications
+of a paid hub has, with (A) the relay allowance of the plan, then slower and never billed, and connection limits
+that the build sets from a load test, recommended, against (B) a separate allowance for public traffic, (C) an
+allowance and then a charge for each byte as use on top, or (D) no limit of bytes, the operator answered "A: relay
+allowance" (8:00 PM PT). Thus OFR-015 counts the bytes of public names in the relay allowance, and the connection
+limits come back to the operator only if a normal small site would feel them.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,

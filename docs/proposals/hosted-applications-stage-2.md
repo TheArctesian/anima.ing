@@ -1387,7 +1387,8 @@ through the hub, through the link, and out the same way. The design:
 - **Limits for each plan.** The door counts bytes and connections for each hub and each name. Each
   plan has a limit of bytes for each month, of connections at one time and of new connections each
   second for each name. The numbers are a decision of the operator with the prices (OD-HOST-40);
-  this text gives none.
+  this text gives none. Decided (R-NEW-offering, 2026-12-03): the bytes count in the relay allowance
+  of the plan, and the connection limits come from a load test.
 - **Over a limit.** The door slows the name, then closes new connections of that name. With option
   R1 the door cannot answer a page inside TLS; the proxy of the hub answers the page when the hub
   is awake.
@@ -1451,7 +1452,8 @@ note for the orchestrating session; it did not change that plan.
   paid plan. Recommendation: B. All public traffic goes through the pool, and an always-on route is
   the paid step (HM-R6). Decided (R-NEW-offering, 2026-12-03): B.
 - **OD-HOST-40: the numbers of the limits of each plan** (bytes each month, connections). A
-  decision with the prices. No recommendation in this text.
+  decision with the prices. No recommendation in this text. Decided (R-NEW-offering, 2026-12-03):
+  the bytes count in the relay allowance of the plan; the connection limits come from a load test.
 - **OD-HOST-43: a second consent at the machine before an application is public?** A: yes; the
   administrator turns on "public" for the port at the machine, beside the consent of OD-HOST-29.
   B: no; the consent of OD-HOST-29 and the second factor at the hub are enough.
