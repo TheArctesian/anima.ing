@@ -1,3 +1,4 @@
+use agent_threads::control::terminal;
 use agent_threads::files::FilePreview;
 
 use super::{Action, Client, Outcome, Path, Uuid, call};
@@ -26,7 +27,6 @@ pub(super) async fn assert_workspace_scope(
             result: FilePreview::Unavailable
         }
     );
-    use agent_threads::control::terminal;
     let opening = Action::LocalTerminal {
         terminal: terminal::Action::Open {
             thread: child,
