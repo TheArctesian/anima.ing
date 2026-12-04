@@ -5237,6 +5237,14 @@ recommended, against (B) the pool service also starts the payment, with a key th
 (4:06 PM PT). Thus OFR-085 says how the charge is made. The test in the Stripe sandbox (task T15 of the pool service)
 shows when the charge is made; if the key cannot do it, the operator decides again.
 
+OD-CVM3 (4:07 PM PT): asked whether CVM-029, which is in the Draft cloud-machines.md, is built before a machine that
+Anima.ing rents is approved (CVM-015), with (A) it waits and is built with the rented machine, recommended, against (B) a
+ruling approves CVM-029 and both modes are built now, (C) a ruling approves CVM-029 and only the metered mode is built
+now, with the one cap of the account, and (D) the whole proposal is approved now, the operator answered "C: metered only"
+(4:07 PM PT). Thus CVM-029 is approved for its metered mode: the cap of OFR-042 counts the hours of a metered machine, and
+this part is built with the cap. The fixed mode and OD-CVM2 wait until a machine that Anima.ing rents is approved.
+CVM-001 to CVM-024 stay not approved.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
