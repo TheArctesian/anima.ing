@@ -105,7 +105,7 @@ async fn call(client: &mut Client, action: Action) -> Outcome {
     client.done(id).await
 }
 
-fn refused(outcome: Outcome) -> bool {
+fn refused(outcome: &Outcome) -> bool {
     matches!(
         outcome,
         Outcome::Refused {
@@ -177,25 +177,8 @@ async fn goal_requested(folder: &Path) {
     .expect("side chat sends its goal check");
 }
 
-#[tokio::test]
-async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
-    let kit = kit();
-    let folder = kit.path("work");
-    let mut calls = kit.client().await;
-    let mut watch = kit.client().await;
-    let parent = parent(&kit, &mut calls, &mut watch).await;
-    let opening = calls.call(request(parent, FIRST)).await;
-    goal_requested(&folder).await;
-
-    let list = calls.call(Action::List).await;
-    let ready = calls
-        .until(|reply| matches!(reply, Reply::Done { id, .. } if *id == opening || *id == list))
-        .await;
-    assert!(
-        matches!(ready, Reply::Done { id, .. } if id == list),
-        "the side chat cannot start before Codex returns a null goal: {ready:?}"
-    );
-    let forks = wire(&folder, "thread/fork");
+fn assert_fork_wire(folder: &Path) {
+    let forks = wire(folder, "thread/fork");
     assert_eq!(forks.len(), 1);
     let params = &forks[0]["params"];
     assert_eq!(params["threadId"], PARENT);
@@ -205,16 +188,14 @@ async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
     assert_eq!(params["approvalPolicy"], "never");
     assert_eq!(params["config"]["features"]["goals"], false);
     assert_eq!(
-        wire(&folder, "thread/goal/get")[0]["params"]["threadId"],
+        wire(folder, "thread/goal/get")[0]["params"]["threadId"],
         CHILD
     );
-    assert_eq!(wire(&folder, "turn/start").len(), 2, "only the parent ran");
+    assert_eq!(wire(folder, "turn/start").len(), 2, "only the parent ran");
+}
 
-    std::fs::write(folder.join("release-goal"), "").expect("allow null goal receipt");
-    let Outcome::Started { thread: child, .. } = calls.done(opening).await else {
-        panic!("the verified side chat starts");
-    };
-    let Outcome::Threads { threads, .. } = call(&mut calls, Action::List).await else {
+async fn assert_saved_child(kit: &Kit, calls: &mut Client, parent: Uuid, child: Uuid) {
+    let Outcome::Threads { threads, .. } = call(calls, Action::List).await else {
         panic!("list the runner rows");
     };
     let row = threads
@@ -243,6 +224,33 @@ async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
         saved["row"]["lineage"],
         serde_json::to_value(&row.lineage).expect("lineage wire shape")
     );
+}
+
+#[tokio::test]
+async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
+    let kit = kit();
+    let folder = kit.path("work");
+    let mut calls = kit.client().await;
+    let mut watch = kit.client().await;
+    let parent = parent(&kit, &mut calls, &mut watch).await;
+    let opening = calls.call(request(parent, FIRST)).await;
+    goal_requested(&folder).await;
+
+    let list = calls.call(Action::List).await;
+    let ready = calls
+        .until(|reply| matches!(reply, Reply::Done { id, .. } if *id == opening || *id == list))
+        .await;
+    assert!(
+        matches!(ready, Reply::Done { id, .. } if id == list),
+        "the side chat cannot start before Codex returns a null goal: {ready:?}"
+    );
+    assert_fork_wire(&folder);
+
+    std::fs::write(folder.join("release-goal"), "").expect("allow null goal receipt");
+    let Outcome::Started { thread: child, .. } = calls.done(opening).await else {
+        panic!("the verified side chat starts");
+    };
+    assert_saved_child(&kit, &mut calls, parent, child).await;
     assert_eq!(
         wire(&folder, "turn/start").len(),
         2,
@@ -277,14 +285,14 @@ async fn th81_side_chat_refuses_unknown_anchors_and_unverified_forks() {
     let mut watch = kit.client().await;
     let parent = parent(&kit, &mut calls, &mut watch).await;
     assert!(refused(
-        call(&mut calls, request(parent, "unknown-turn")).await
+        &call(&mut calls, request(parent, "unknown-turn")).await
     ));
-    assert!(wire(&folder, "thread/fork").is_empty());
+    assert_eq!(wire(&folder, "thread/fork"), [] as [Value; 0]);
 
     let enabled_mcp = folder.join("enabled-mcp");
     std::fs::write(&enabled_mcp, "").expect("enable synthetic MCP");
     assert!(
-        refused(call(&mut calls, request(parent, FIRST)).await),
+        refused(&call(&mut calls, request(parent, FIRST)).await),
         "a configured MCP server makes the side chat unavailable"
     );
     assert_eq!(wire(&folder, "config/read").len(), 1);
@@ -303,7 +311,7 @@ async fn th81_side_chat_refuses_unknown_anchors_and_unverified_forks() {
         let flag = folder.join(case);
         std::fs::write(&flag, "").expect("select invalid provider response");
         assert!(
-            refused(call(&mut calls, request(parent, FIRST)).await),
+            refused(&call(&mut calls, request(parent, FIRST)).await),
             "the runner refuses {case}"
         );
         assert_eq!(wire(&folder, "thread/goal/get").len(), checks, "{case}");
