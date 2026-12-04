@@ -5432,6 +5432,13 @@ beta, no service level and a public status page, recommended, against (B) no lab
 PT). Thus OFR-081 says that the status page is public from the launch and that the hosted plans are a beta until
 the monthly restore runs and paid hubs have a second server.
 
+OD-OFR47 (7:29 PM PT): asked which supplier sends the automated emails, after the operator asked "We can't just
+use my proton?", with (B) Scaleway Transactional Email from the launch and Proton for the mail that people write,
+recommended, against (A) Proton at the launch and Scaleway before the first warning of a delete, (C) Proton only,
+or (D) SMTP2GO, Lettermint or Cloudflare Email Service, the operator answered "B: Scaleway now" (7:30 PM PT). Thus
+OFR-092 sends the warnings, the emails of a failed payment and the undo link of a deleted account through Scaleway,
+records each bounce, and keeps Proton for support, and OFR-069 names the email supplier on the Privacy page.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
