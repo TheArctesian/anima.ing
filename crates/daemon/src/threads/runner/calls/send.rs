@@ -165,7 +165,7 @@ impl Runner {
         sender: Sender,
     ) -> Result<(Vec<String>, bool), Refusal> {
         let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
-        if !person && thread.row.lineage.is_some() {
+        if sender == Sender::Agent && thread.row.lineage.is_some() {
             return Err(Refusal::FromAnAgent);
         }
         let before = thread.turns_waiting();

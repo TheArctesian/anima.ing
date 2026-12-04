@@ -240,16 +240,6 @@ pub async fn run(
 }
 
 impl Runner {
-    /// An event of the holder, or a new link when the old one closed.
-    /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
-    /// an older holder, and the records of the Git engine.
-    async fn look_around(&mut self) {
-        self.end_the_silent().await;
-        self.attached.expire(std::time::Instant::now());
-        self.replace_older_holder().await;
-        self.git_touch();
-    }
-
     /// Does a step of a thread that is not a command to the holder.
     fn own_step(&mut self, id: Uuid, step: Step, last_write: Option<u64>) {
         let program = self.threads.get(&id).map(|thread| thread.row.program);

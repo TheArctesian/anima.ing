@@ -54,6 +54,15 @@ impl Sources {
 }
 
 impl Runner {
+    /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
+    /// an older holder, and the records of the Git engine.
+    async fn look_around(&mut self) {
+        self.end_the_silent().await;
+        self.attached.expire(std::time::Instant::now());
+        self.replace_older_holder().await;
+        self.git_touch();
+    }
+
     pub(super) async fn listen(
         &mut self,
         stop: impl Future<Output = ()>,
