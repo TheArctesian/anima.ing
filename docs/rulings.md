@@ -5146,14 +5146,15 @@ Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.
 Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
 are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.
 
-## R-NEW-relayanswers — The default-relay texts are approved; free hubs wait for the byte counter; the flag, the choice and the registration
+## R-NEW-relayanswers — The default-relay texts are approved; free hubs wait for the byte counter and the slowing; the flag, the choice and the registration
 
-Operator, 2026-12-03, 3:07 to 3:11 PM PT (23:07Z to 23:11Z), in the chat of the orchestrating session. The words are
-first-hand there and were relayed to the session that records them (HM-D34 to HM-D38 and HM-D40, HMD-075, HMD-076,
-HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of [hosted-mode.md](proposals/hosted-mode.md); LNK-007 of
-[one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006 to HUB-009 of [design-spec.md](spec/design-spec.md);
-SF-398, SF-399 of [security-findings.md](security-findings.md); R-NEW-relaydefaults; R-NEW-relaykeys; CON-001; PLN-007;
-PLN-021). The options are as the orchestrating session reports that it gave them.
+Operator, 2026-12-03, 3:07 to 3:11 PM PT (23:07Z to 23:11Z) and 4:03 PM PT (2026-12-04T00:03Z), in the chat of the
+orchestrating session. The words are first-hand there and were relayed to the session that records them (HM-D34 to
+HM-D38 and HM-D40, HMD-075, HMD-076, HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); SF-398, SF-399 of [security-findings.md](security-findings.md);
+R-NEW-relaydefaults; R-NEW-relaykeys; CON-001; PLN-007; PLN-021). The options are as the orchestrating session reports
+that it gave them.
 
 1. HM-D34, the texts of R-NEW-relaydefaults. The options: A, approve as written, with HMD-092 only once its contract
    text exists; B (recommended), as A, but free hosted hubs move to the relay of Anima.ing only once the byte counter for
@@ -5175,22 +5176,31 @@ PLN-021). The options are as the orchestrating session reports that it gave them
    for each hub; C, no free allowance, only through the paid relay and backup add-on. The operator wrote:
    "A: per account"
 
-It decides: (a) the texts of HMD-075, HMD-076, HMD-080, HMD-084 and HMD-087 as changed, the new sentence of LNK-007, the
-note in `contracts/hosted-relay.graphql` and HUB-006 to HUB-009 are approved. HMD-092 is approved together with its
-contract text. (b) Free hosted hubs stay on the public relays until the byte counter works; paid hosted hubs move first.
-(c) The byte counter is to be built. (d) None of the three choices of HUB-009 is preselected, and the setup goes on only
-after the person picks one. (e) The free hub in the application keeps the public relays and the disclosure of HMD-087;
-once the counter works, the application hub of a signed-in person gets the relay of Anima.ing with the free allowance.
-(f) The setting is `ANIMA_LINK_RELAY`, with `self` (the default), `public`, `anima`, or a list
-`host[:port],host[:port]`. `anima` needs the registration of (g); until then the hub refuses it and says why, with no
-silent use of a different relay. (g) A self-hosted hub that picks the relay of Anima.ing is registered by a sign-in with
-a free Anima.ing account; there is one free allowance for each account, whatever the number of hubs; the count uses the
-keys that the hub registers and the byte counter.
+It decides: (a) the texts of HMD-075, HMD-076, HMD-080, HMD-084 and HMD-087 as changed, the new sentence of LNK-007,
+the note in `contracts/hosted-relay.graphql` and HUB-006 to HUB-009 are approved. HMD-092 is approved together with its
+contract text. (b) Free hosted hubs stay on the public relays until the byte counter and the slowing work (answer 6);
+paid hosted hubs move first. (c) The byte counter is to be built, and the slowing with it. (d) None of the three
+choices of HUB-009 is preselected, and the setup goes on only after the person picks one. (e) The free hub in the
+application keeps the public relays and the disclosure of HMD-087; once the counter and the slowing work, the
+application hub of a signed-in person gets the relay of Anima.ing with the free allowance. (f) The setting is
+`ANIMA_LINK_RELAY`, with `self` (the default), `public`, `anima`, or a list `host[:port],host[:port]`. `anima` needs
+the registration of (g); until then the hub refuses it and says why, with no silent use of a different relay. (g) A
+self-hosted hub that picks the relay of Anima.ing is registered by a sign-in with a free Anima.ing account; there is
+one free allowance for each account, whatever the number of hubs; the count uses the keys that the hub registers and
+the byte counter.
 
-How the recording session reads (b), (c) and (e). The words name the byte counter. HMD-075, which these words approve,
-also requires that the relay slow a hub above its allowance. A count alone does not enforce the allowance, so the record
-holds two tasks, HM-T66 (the count) and HM-T67 (the slowing), and the free hubs wait for both. The operator can change
-this.
+6. The slowing, asked after answers 1 to 5. The words of answer 1 name the byte counter only. HMD-075, which they
+   approve, also requires that the relay slow a hub above its allowance, and a count alone does not do that, so the
+   recording session recorded HM-T66 (the count) and HM-T67 (the slowing) and asked whether free hubs wait for both.
+   The options: A (recommended), free hubs move only once both the count and the slowing work, and above the allowance
+   the hub is slowed; B, they move once the count works, with a notice above the allowance, and the slowing comes
+   later; C, they move once the count works, and above the allowance the hub goes back to the shared public relays for
+   the rest of the month; D, they move once the count works, and above the allowance the relay stops carrying the
+   traffic of the hub until the next month. The operator wrote: "A: count and slowing". The recording session read the
+   question and these words in the transcript of the orchestrating session.
+
+It decides, for (b), (c) and (e): a free hosted hub, and the application hub of a signed-in person, gets the relay of
+Anima.ing only once both HM-T66 and HM-T67 work, and above its allowance such a hub is slowed.
 
 It does not decide: the words of the contract text of HMD-092,
 [hosted-relay-choice.md](../contracts/hosted-relay-choice.md), which is written and proposed (HM-D40); the texts of the
