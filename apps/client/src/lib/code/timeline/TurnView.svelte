@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { OpenAsk } from '$lib/agent-threads/live/timeline';
   import ApprovalRow from '../approval/ApprovalRow.svelte';
-  import type { ApprovalKind } from '../approval/approval';
+  import { approvalContext, type ApprovalKind, type ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import CopyButton from './meta/CopyButton.svelte';
   import Stamp from './meta/Stamp.svelte';
@@ -14,13 +14,14 @@
   interface Props {
     turn: Turn;
     now: Date;
+    approvalThread?: ApprovalThread;
     /** The newest turn of the thread: only its stop reads "You stopped…" (fidelity 7). */
     latest?: boolean;
     /** The person's answer to a request of the agent: "decline", "accept" or a choice of the "More" menu. */
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { turn, now, latest = false, onDecide }: Props = $props();
+  const { turn, now, approvalThread, latest = false, onDecide }: Props = $props();
   let open = $state(false);
   const fold = $derived(folded(turn));
   const shown = $derived(turn.running ? turn.parts : open ? fold.hidden : []);
@@ -43,7 +44,7 @@
     <p class="work question"><span class="slot"><CodeIcon name="message-circle" /></span>{each.open.ask.questions[0]?.text ?? each.open.ask.subject}</p>
   {:else if each.kind === 'ask' && each.open.ask.kind !== 'question'}
     <div class="work approval" data-request={each.open.request}>
-      <ApprovalRow kind={APPROVALS[each.open.ask.kind]} detail={each.open.ask.subject} app={each.open.ask.tool} onDecide={(decision) => { onDecide(each.open.request, decision); }} />
+      <ApprovalRow kind={APPROVALS[each.open.ask.kind]} {...approvalContext(each.open.ask, approvalThread)} onDecide={(decision) => { onDecide(each.open.request, decision); }} />
     </div>
   {:else if each.kind === 'divider'}
     <!-- Fidelity 21: T3 Code's "Context compacted" separator with its 12 px icon. -->
