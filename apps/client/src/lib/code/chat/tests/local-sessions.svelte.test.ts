@@ -34,21 +34,24 @@ async function settle(): Promise<void> { flushSync(); await tick(); await tick()
 function thread(id: string): Thread {
   return { id, program: 'codex', title: `${id} title`, folder: `/projects/${id}`, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
 }
-async function open(chosen: string | null = null) {
+async function open(chosen: string | null = null, native: { running?: readonly unknown[]; listings?: readonly unknown[] } = {}) {
   const rows = [thread('local'), thread('imported')];
   const read = vi.fn(async (id: string) => rows.find((row) => row.id === id) ?? expect.fail('Unknown fixture thread'));
-  const live = new LiveThreads({ call: async () => {
-    const result = outcomeFrom({ outcome: 'listings', listings: [{ thread: 'local', started_by_anima: true }] });
+  const live = new LiveThreads({ call: async (action) => {
+    const result = outcomeFrom(action.call === 'list'
+      ? { outcome: 'threads', threads: native.running ?? [] }
+      : { outcome: 'listings', listings: [{ thread: 'local', started_by_anima: true }, ...(native.listings ?? [])] });
     if (result === null) throw new Error('Invalid fixture');
     return result;
   }, watch: async () => () => undefined, notify: async () => undefined }, () => ({ front: true, chosen: null }));
   await live.readListings();
+  await live.readRows();
   const store = new ThreadsStore({ list: async () => rows, read }, localStorage, () => NOW, live);
   await store.loadList();
   if (chosen !== null) await store.open(chosen);
   app = mount(CodePage, { target: document.body, props: { store } });
   await settle();
-  return { store, read };
+  return { store, read, live };
 }
 it('does not reveal a previously selected imported session when Code reopens', async () => {
   const { store } = await open('imported');
@@ -94,4 +97,55 @@ it('keeps imported sessions out of palette search and recent chats', async () =>
   input.value = 'imported'; input.dispatchEvent(new Event('input', { bubbles: true }));
   await settle();
   expect(palette.textContent).not.toContain('imported title');
+});
+
+const lineageId = (last: number): string => `0190a000-0000-7000-8000-${String(last).padStart(12, '0')}`;
+
+function run(id: string, title: string, state: string, parent?: string) {
+  return { id, title, state, mode: 'ask', program: 'codex', folder: '/projects/sample', started: NOW.toISOString(), open: [], ...(parent === undefined ? {} : { lineage: { parent, source_turn: 'exact-provider-turn' } }) };
+}
+
+function sidebarThread(id: string): HTMLElement {
+  return document.querySelector<HTMLElement>(`[data-thread="${id}"]`) ?? expect.fail(`Missing row ${id}`);
+}
+
+it('THR-066 shows a nested waiting thread under its renamed ancestor and lets the person collapse and follow that branch', async () => {
+  const [parent, child, grandchild] = [lineageId(1), lineageId(2), lineageId(3)];
+  const listings = [{ thread: parent, title: 'Renamed ancestor', settled_at: NOW.toISOString() }];
+  const { store, live } = await open(grandchild, { listings, running: [run(child, 'Side chat', 'stopped', parent), run(grandchild, 'Waiting descendant', 'needs_you', child), run(parent, 'Old ancestor', 'stopped')] });
+  const trail = document.querySelector('[aria-label="Thread breadcrumb"]') ?? expect.fail('Missing breadcrumb');
+  expect(trail.textContent).toContain('Renamed ancestor');
+  expect(trail.textContent).toContain('Side chat');
+  expect(sidebarThread(parent).textContent).toContain('1 child needs you');
+  expect(sidebarThread(parent).nextElementSibling).toBe(sidebarThread(child));
+  expect(sidebarThread(child).nextElementSibling).toBe(sidebarThread(grandchild));
+  const branch = sidebarThread(parent).querySelector<HTMLButtonElement>('button[aria-expanded]') ?? expect.fail('Missing branch toggle');
+  branch.click();
+  await settle();
+  expect(branch.getAttribute('aria-expanded')).toBe('false');
+  expect(document.querySelector(`[data-thread="${grandchild}"]`)).toBeNull();
+  expect(trail.querySelector<HTMLButtonElement>('button[aria-label="Open parent thread: Side chat"]')).not.toBeNull();
+  trail.querySelector<HTMLButtonElement>('button[aria-label="Open parent thread: Side chat"]')?.click();
+  await settle();
+  expect(store.chosen).toBe(child);
+  const details = document.querySelector<HTMLButtonElement>('[aria-label="Toggle thread details"]') ?? expect.fail('Missing details toggle');
+  details.click();
+  await settle();
+  expect(document.querySelector('section[aria-label="Lineage"]')?.textContent).toContain('Renamed ancestor');
+  expect(document.querySelector('section[aria-label="Side chats"]')?.textContent).toContain('Waiting descendant');
+  Object.assign(listings[0] ?? expect.fail('Missing listing'), { archived: true });
+  await live.readListings();
+  await settle();
+  expect(document.body.textContent).not.toContain('Renamed ancestor');
+  expect(sidebarThread(child).textContent).not.toContain('Child of');
+  expect(sidebarThread(child).textContent).toContain('1 child needs you');
+});
+
+it('THR-066 renders invalid cycles as independent roots and hides the title of a missing parent', async () => {
+  const [first, second, missing] = [lineageId(1), lineageId(2), lineageId(3)];
+  await open(first, { running: [run(first, 'First root', 'needs_you', second), run(second, 'Second root', 'needs_you', first), run(lineageId(4), 'Missing-parent root', 'needs_you', missing)] });
+  expect(document.querySelector('[aria-label="Thread breadcrumb"]')?.textContent).not.toContain('Second root');
+  expect(sidebarThread(first).querySelector('button[aria-expanded]')).toBeNull();
+  expect(sidebarThread(second).querySelector('button[aria-expanded]')).toBeNull();
+  expect(sidebarThread(lineageId(4)).textContent).not.toContain('Child of');
 });

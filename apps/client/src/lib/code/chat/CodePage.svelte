@@ -15,6 +15,8 @@
   import { DetailsShown } from '../aside/shown.svelte';
   import ThreadAside from '../aside/ThreadAside.svelte';
   import { inboxEngine } from '../inbox/engine';
+  import { ancestorsOf } from '../inbox/lineage/forest';
+  import { relatedOf } from '../inbox/lineage/related';
   import { projectsOf } from '../inbox/inbox';
   import PanelToggles from '../panel/PanelToggles.svelte';
   import InboxColumn from '../inbox/InboxColumn.svelte';
@@ -85,7 +87,10 @@
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
-  const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices));
+  const lineageId = $derived(draft === null && selected ? store.chosen : null);
+  const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
+  const related = $derived(relatedOf(view.forest, lineageId));
+  const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
@@ -222,6 +227,8 @@
     {#snippet header()}
       <ChatHeader
         thread={draft === null ? open : undefined}
+        {ancestors}
+        onancestor={(id) => void choose(id)}
         end={detailed === undefined ? undefined : toggles}
         inset={!shown || narrow}
         onproject={newOff === null ? newThread : undefined}
@@ -231,7 +238,7 @@
         onrenaming={(on) => (renaming = on)}
       />
     {/snippet}
-    {#snippet aside()}{#if detailed !== undefined}<ThreadAside row={detailed} shown={details} />{/if}{/snippet}
+    {#snippet aside()}{#if detailed !== undefined}<ThreadAside row={detailed} shown={details} {related} onOpen={(row, other) => (other ? undefined : void choose(row.id))} />{/if}{/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
     {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
@@ -254,16 +261,6 @@
     overflow: hidden;
     background: var(--surface-base);
     transition: grid-template-columns var(--spring-default);
-  }
-
-  /* Code fills the window beside Anima's bar edge to edge, its band at the top of the window, with no frame (02 section
-     4; decision 1: the band starts at the inbox column's left edge). The page room of the root layout is left out. */
-  :global(:root main:has([data-code-page])) {
-    padding: 0;
-  }
-
-  :global(:root .pages:has([data-code-page])) {
-    padding-inline: 0;
   }
 
   /* The list slides shut, as T3's offcanvas sidebar; it goes from sight when the slide ends. */

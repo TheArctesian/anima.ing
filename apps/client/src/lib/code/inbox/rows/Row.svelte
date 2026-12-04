@@ -7,7 +7,8 @@
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
   import type { InboxRow } from '../inbox';
-  import Tooltip from '../../kit/Tooltip.svelte';
+  import RowPin from './RowPin.svelte';
+  import BranchToggle from './BranchToggle.svelte';
   import RowActions from './RowActions.svelte';
   import RowTitle from './RowTitle.svelte';
 
@@ -30,11 +31,14 @@
     onRename: (title: string | null) => void;
     /** The person saw the wake: Woke goes (T3's "Dismiss Woke notification"). */
     onDismiss: () => void;
+    onToggleBranch?: () => void;
   }
 
-  const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss }: Props = $props();
+  const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss, onToggleBranch }: Props = $props();
   let actionsWidth = $state(0);
-  const { row } = $derived(item);
+  const { row, lineage } = $derived(item);
+  const indent = $derived(lineage === undefined ? 0 : Math.min(lineage.depth, 3) + 1);
+  const waiting = $derived(lineage?.waiting ?? 0);
   const title = $derived(shownTitle(row));
   const age = $derived(item.since === null ? '' : shortAge(item.since.getTime(), now.getTime()));
   /** The time left until a snoozed thread wakes, as T3 Code writes it: "now", "45m", "3h", "2d" (08 inbox 7). */
@@ -71,7 +75,10 @@
 </script>
 
 <!-- One thread of the inbox (02 sections 5.5 and 5.7). The row is one button; its hover actions sit beside it, not in it. -->
-<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} style:--row-actions-width="{renaming ? 0 : actionsWidth}px" {oncontextmenu}>
+<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} style:--lineage-indent={indent} style:--row-actions-width="{renaming ? 0 : actionsWidth}px" {oncontextmenu}>
+  {#if lineage?.expanded !== undefined}
+    <BranchToggle {title} expanded={lineage.expanded} onclick={onToggleBranch} />
+  {/if}
   <svelte:element
     this={renaming ? 'div' : 'button'}
     class="main"
@@ -84,12 +91,14 @@
     role={renaming ? 'group' : undefined}
     aria-label={renaming ? 'Rename thread' : undefined}
   >
+    {#if lineage?.parentTitle !== undefined}<span class="hidden">Child of {lineage.parentTitle}.</span>{/if}
     {#if kind === 'card'}
       <span class="line one">
         <CodeIcon name="folder" />
         <!-- The room of the pin: its button sits over it, beside the row's button, not in it (08 inbox 8). -->
         {#if row.pinned}<span class="pin-room" aria-hidden="true"></span><span class="hidden">Pinned.</span>{/if}
         <span class="project">{item.project}</span>
+        {@render waitCount()}
         <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} />{:else}<span class="age">{age}</span>{/if}</span>
         {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       </span>
@@ -106,6 +115,7 @@
     {:else}
       <CodeIcon name="folder" />
       <RowTitle {title} {renaming} {onRename} />
+      {@render waitCount()}
       <span class="hidden">{item.project}.</span>
       {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       <span class="slot" aria-hidden="true">
@@ -117,16 +127,29 @@
   </svelte:element>
   {#if !renaming}
     {#if kind === 'card' && row.pinned}
-      <span class="pin"><Tooltip text="Unpin thread"><button type="button" aria-label="Unpin thread" onclick={() => onAct('unpin')}><CodeIcon name="pin" /><CodeIcon name="pin-off" /></button></Tooltip></span>
+      <RowPin onclick={() => onAct('unpin')} />
     {/if}
     <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
   {/if}
 </li>
 
+{#snippet waitCount()}
+  {#if waiting > 0}
+    <span class="waiting"><span aria-hidden="true">{waiting} waiting</span><span class="hidden">{`${String(waiting)} ${waiting === 1 ? 'child needs you' : 'children need you'}`}.</span></span>
+  {/if}
+{/snippet}
+
 <style>
+  .waiting {
+    flex: none;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
   .row {
     position: relative;
     padding-block: var(--border-focus);
+    padding-inline-start: calc(var(--lineage-indent) * var(--space-6));
     /* No content-visibility as in T3: its paint containment would clip the hover tips of the row. */
     list-style: none;
   }
@@ -217,7 +240,6 @@
   }
 
   .three :global(.code-icon),
-  .pin :global(.code-icon),
   .wakes :global(.code-icon) {
     inline-size: var(--text-xs);
     block-size: var(--text-xs);
@@ -226,46 +248,6 @@
   .pin-room {
     flex: none;
     inline-size: var(--text-xs);
-  }
-
-  /* The 12 px pin is a button over its room in line one: Pin at rest, Pin off on hover or focus (T3 Code). */
-  .pin {
-    position: absolute;
-    inset-block-start: calc(var(--border-focus) + var(--code-card-pad-block));
-    inset-inline-start: calc(var(--code-row-pad-inline) + var(--icon-sm) + var(--space-1) * 1.5);
-    display: flex;
-    align-items: center;
-    block-size: var(--space-5);
-  }
-
-  .pin button {
-    display: inline-flex;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--code-quiet-text);
-    cursor: pointer;
-  }
-
-  .pin button:hover,
-  .pin button:focus-visible {
-    color: var(--text);
-  }
-
-  .pin button:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .pin button > :global(.code-icon:last-child),
-  .pin button:hover > :global(.code-icon:first-child),
-  .pin button:focus-visible > :global(.code-icon:first-child) {
-    display: none;
-  }
-
-  .pin button:hover > :global(.code-icon:last-child),
-  .pin button:focus-visible > :global(.code-icon:last-child) {
-    display: inline-flex;
   }
 
   .project,

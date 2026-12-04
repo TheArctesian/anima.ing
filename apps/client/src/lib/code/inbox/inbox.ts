@@ -7,11 +7,13 @@ import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import { NO_MARKS, shelfOf, type Activity, type Marks } from '$lib/agent-threads/listing/shelf';
 import { needsYou, threadState, type Seen, type ThreadState } from '$lib/agent-threads/state';
 import { folderName, scratchHome } from '$lib/agent-threads/thread';
+import type { InboxLineage } from './lineage/grouped';
 import type { ChatStatus } from '../status/status';
 
 /** One row of the inbox with what its look needs. */
 export interface InboxRow {
   readonly row: ListedRow;
+  readonly lineage?: InboxLineage;
   readonly state: ThreadState;
   /** The status the row shows; `null` shows the age of the thread. */
   readonly status: ChatStatus | null;
