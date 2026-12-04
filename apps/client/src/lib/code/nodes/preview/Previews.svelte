@@ -33,6 +33,7 @@
   let reading = false;
   let stopWindow: (() => void) | undefined;
   let openedEndpoint: string | null = null;
+  const browserEndpoints = new Set<string>();
   let grantsRevision = 0;
   const available = $derived(device === scope.device && workspace.workspace === scope.workspace &&
     workspace.generation === scope.generation && workspace.enabled && workspace.ready);
@@ -127,10 +128,14 @@
     onclosed?.(endpoint);
     if (prepared?.endpoint === endpoint) prepared = null;
     if (forward?.endpoint === endpoint) forward = null;
-    if (openedEndpoint === endpoint) {
+    const openedInBrowser = browserEndpoints.delete(endpoint);
+    const latestWindow = openedEndpoint === endpoint;
+    if (latestWindow) {
       stopWindow?.();
       stopWindow = undefined;
       openedEndpoint = null;
+    }
+    if (openedInBrowser || latestWindow) {
       notice = accessClosed
         ? 'Preview access closed. Close any preview window still open.'
         : 'This preview is no longer listed in Code. Close any preview window still open.';
@@ -145,7 +150,12 @@
     if (native && onnative) { onnative(prepared.endpoint, prepared.handoff); prepared = null; return; }
     openedEndpoint = prepared.endpoint;
     const report = (message: string) => { if (alive) error = message; };
-    stopWindow = capabilities().workspacePreviews ? openMobilePreview(prepared.endpoint, prepared.handoff, report) : native ? openNativePreview(scope.device, prepared.endpoint, prepared.handoff, report) : openPreview(prepared.handoff, report);
+    if (capabilities().workspacePreviews) stopWindow = openMobilePreview(prepared.endpoint, prepared.handoff, report);
+    else if (native) stopWindow = openNativePreview(scope.device, prepared.endpoint, prepared.handoff, report);
+    else {
+      browserEndpoints.add(prepared.endpoint);
+      stopWindow = openPreview(prepared.handoff, report);
+    }
     prepared = null;
   }
   onMount(() => {
