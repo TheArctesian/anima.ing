@@ -5259,6 +5259,14 @@ and keep the last backup for 30 more days after the delete and (D) leave it not 
 for a failed payment, its owner can download the data of the hub until the delete of day 30. Task OF18 builds it. What
 the download holds, its form and where it is offered are not decided.
 
+OD-OFR27 (4:15 PM PT): asked what the download of OFR-090 holds, with (A) a whole-hub copy, the latest daily backup with
+its backup key shown once to the owner after a fresh sign-in, which a self-hosted hub restores with a restore command,
+recommended, against (B) a readable export of the CSV files of UI-035 and the checks document of CHK-024 with no
+secrets, (C) both and (D) a read-only wake of the hub so that its own exports work, the operator answered
+"A: whole-hub copy" (4:15 PM PT). Thus OFR-090 says what the download holds, and OFR-017 has one exception: the owner of
+a hub that sleeps for a failed payment gets its backup key once, after a fresh sign-in. Task OF18 builds the download
+and the restore command of a self-hosted hub. Where the download is offered is not decided.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
