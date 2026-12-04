@@ -47,7 +47,7 @@
   const branch = $derived(row.branch === null || row.branch === 'HEAD' ? null : row.branch);
   const meta = $derived(kind === 'card' && branch !== null);
   /** What the slot shows, in words: the slot itself is hidden while the row has focus, so the name keeps this copy (09 finding 5). */
-  const said = $derived(kind === 'slim' && shelf === 'snoozed' ? (wakes === 'now' ? 'Wakes now' : `Wakes in ${wakes}`) : item.status !== null && (kind === 'card' || item.status === 'woke') ? STATUS_LOOKS[item.status].label : age);
+  const said = $derived(kind === 'slim' && shelf === 'snoozed' ? (wakes === 'now' ? 'Wakes now' : `Wakes in ${wakes}`) : item.status !== null && (kind === 'card' || item.status === 'woke' || item.status === 'ready') ? STATUS_LOOKS[item.status].label : age);
 
   function oncontextmenu(event: MouseEvent): void {
     event.preventDefault();
@@ -120,7 +120,7 @@
       {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       <span class="slot" aria-hidden="true">
         {#if shelf === 'snoozed'}<span class="wakes"><CodeIcon name="alarm-clock" />{wakes}</span>
-        {:else if item.status === 'woke'}<StatusMark status="woke" />
+        {:else if item.status === 'woke' || item.status === 'ready'}<StatusMark status={item.status} />
         {:else}<span class="age">{age}</span>{/if}
       </span>
     {/if}

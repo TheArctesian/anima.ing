@@ -128,7 +128,7 @@ function placed(row: ListedRow, at: Arranging): { readonly item: InboxRow; reado
   const marks = at.marks.get(row.id) ?? NO_MARKS;
   const ruled = shelfOf({ pinned: row.pinned, archived: row.archived, marks }, activityOf(row, state, at), at.now);
   const shelf = ruled.shelf === 'active' && outside(row, state, marks, at) ? { shelf: 'settled' as const, since: row.last ?? row.started ?? at.now, auto: true } : ruled;
-  const status = shelf.shelf === 'active' && wokeUnseen(row.id, marks, at) ? 'woke' : statusOf(state);
+  const status = shelf.shelf === 'active' && wokeUnseen(row.id, marks, at) ? 'woke' : row.sideChatReady === true ? 'ready' : statusOf(state);
   const wakes = shelf.shelf === 'snoozed' ? shelf.until : null;
   const since = shelf.shelf === 'settled' ? shelf.since : row.last;
   const item: InboxRow = { row, state, status, project: folderName(row.folder), recedes: !needsYou(state) && status !== 'woke', since, wakes };

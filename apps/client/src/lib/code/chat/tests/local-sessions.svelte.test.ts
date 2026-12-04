@@ -216,9 +216,17 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   expect(store.chosen).toBe(child);
   await vi.waitFor(() => expect(live.threads.has(child)).toBe(true));
   await settle();
+  expect(sidebarThread(child).textContent).toContain('Ready');
+  expect(sidebarThread(parent).textContent).not.toContain('child needs you');
   expect(document.body.textContent).toContain('Read-only Side Chat');
   expect(document.querySelector('button[aria-label="Default model"]')?.getAttribute('aria-disabled')).toBe('true');
   expect(sideChats()).toHaveLength(0);
+  vi.setSystemTime(new Date(NOW.getTime() + 1000));
+  const finished = { ...run(child, 'Read-only child', 'idle', parent), mode: 'plan', last_turn: 'done' };
+  live.take(updateFrom({ thread: child, seq: 1, change: 'state', state: 'idle', row: finished }) ?? expect.fail('Invalid finished child'));
+  await settle();
+  expect(sidebarThread(child).textContent).not.toContain('Ready');
+  expect(sidebarThread(parent).textContent).toContain('1 child needs you');
 });
 
 it('THR-067 hides fork actions without capability or Codex and keeps a newer selection on a late fork reply', async () => {
