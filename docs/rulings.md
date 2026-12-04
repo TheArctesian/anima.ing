@@ -5267,6 +5267,11 @@ secrets, (C) both and (D) a read-only wake of the hub so that its own exports wo
 a hub that sleeps for a failed payment gets its backup key once, after a fresh sign-in. Task OF18 builds the download
 and the restore command of a self-hosted hub. Where the download is offered is not decided.
 
+OD-OFR28 (4:16 PM PT): asked where the owner gets the download of OFR-090, with (A) the account page of the site after a
+fresh sign-in, with links in the emails of days 14 and 27, recommended, against (B) the card of the hub in the
+application, (C) both and (D) only a short-lived link in the emails, the operator answered "A: account page"
+(4:16 PM PT). Thus OFR-090 says where the download is offered, and task OF18 builds it there.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
