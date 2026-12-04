@@ -101,7 +101,7 @@ pub(super) fn commands(os: OperatingSystem) -> Vec<Command> {
     match os {
         OperatingSystem::Linux => linux(),
         OperatingSystem::Macos => macos(),
-        OperatingSystem::Windows | OperatingSystem::Other => Vec::new(),
+        OperatingSystem::Windows | OperatingSystem::Ipados | OperatingSystem::Other => Vec::new(),
     }
 }
 
@@ -222,7 +222,7 @@ pub(super) fn gpu_commands(os: OperatingSystem) -> Vec<GpuCommand> {
             gpu(GpuVendor::Intel, intel_gpu_top(), INTEL),
         ],
         OperatingSystem::Macos => vec![gpu(GpuVendor::Apple, ioreg(), QUICK)],
-        OperatingSystem::Windows | OperatingSystem::Other => Vec::new(),
+        OperatingSystem::Windows | OperatingSystem::Ipados | OperatingSystem::Other => Vec::new(),
     }
 }
 

@@ -9,7 +9,8 @@ use crate::builder::{
 };
 
 /// The bundle carries the programs and database.
-const CARRIED: &str = r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"],"resources":{"../../../LICENSE":"licences/LICENSE","../../../crates/shortening/LICENSE-APACHE":"licences/LICENSE-APACHE","../../../crates/shortening/NOTICE":"licences/NOTICE","database":"database"}}"#;
+/// The Linux bundle also carries the programs of Manage applications (H33).
+const CARRIED: &str = r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-applications","binaries/anima-hosting-settings","binaries/anima-link"],"resources":{"../../../LICENSE":"licences/LICENSE","../../../crates/shortening/LICENSE-APACHE":"licences/LICENSE-APACHE","../../../crates/shortening/NOTICE":"licences/NOTICE","database":"database"}}"#;
 
 fn args(command: &plan::Command) -> Vec<&str> {
     command.args.iter().map(|a| a.to_str().unwrap()).collect()

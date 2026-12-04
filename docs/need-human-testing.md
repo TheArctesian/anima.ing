@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
 | HT-238 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
@@ -38,7 +39,19 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-236 | The cancel of Solo and its refund (OFR-054) | The setup of HT-241 | Open |
 | HT-244 | The warnings of a failed payment (OFR-056) | The setup of HT-241, a Stripe test clock, HT-240 passed | Open |
 | HT-237 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-244, a test hub that may be lost | Open |
+| HT-253 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
+| HT-250 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
+| HT-248 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
+| HT-249 | The legal pages after the agent review (OFR-067 to OFR-069) | The drafts of the pages, the review agent of the operator, the EU and UK representatives | Open |
+| HT-252 | The move to Solo with consent and the first charge (OFR-052) | A local run of the account site, the Stripe sandbox, a test pool service | Open |
+| HT-246 | The cancel of Solo and its refund (OFR-054) | The setup of HT-252 | Open |
+| HT-254 | The warnings of a failed payment (OFR-056) | The setup of HT-252, a Stripe test clock, HT-250 passed | Open |
+| HT-247 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-254, a test hub that may be lost | Open |
+| HT-245 | The close, reopen and delete of the hubs of an account on the pool server (private pool plan AC-OF21, ACL-062) | A deploy of the pool service with the account close, a test account with two test hubs, one device joined to one of them, and the operator on `pool-hil-1` | Open |
+| HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
+| HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
@@ -58,7 +71,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
-| HT-190 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
+| HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
 | HT-185-create | Create a local Code project (TH60A) | CLI and daemon from code/project-create on Linux or macOS | Open |
 | HT-204 | RDP and VNC from one installation on Apple Silicon (MRDP-T2) | A signed desktop build, the linked Mac and a second Anima client | Open |
@@ -440,6 +453,26 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
 ### HT-230: Manage applications on and off on Linux, in the terminal and in the app (H32)
+### HT-260: The AppImage carries the programs of Manage applications (H33)
+
+- State: Open.
+- Built: on the branch `hosted/h33-bundle-applications`, the Linux bundle carries `anima-applications` and
+  `anima-hosting-settings` in `usr/bin/`. At the install of the daemon, and at each start of the application with a
+  sealed bundle, the application copies them beside `~/.local/bin/anima-daemon`. The tests check the builder's list
+  of programs; no test made an AppImage or started the application.
+- Not covered: the Mac (OD-HOST-25), and the daemon of the install command.
+
+1. Run `apps/desktop/src-tauri/trial-bundle.sh` on the branch. Expected: it ends with the folder of the AppImage.
+2. Run `./Anima.ing_*_amd64.AppImage --appimage-extract 'usr/bin/*'` in an empty folder. Expected:
+   `squashfs-root/usr/bin/` holds `anima-applications` and `anima-hosting-settings`.
+3. Remove `~/.local/bin/anima-applications` and `~/.local/bin/anima-hosting-settings` if they are there. Start the
+   AppImage, with the daemon installed and enrolled. Expected: after the start, both files are in `~/.local/bin/`,
+   with mode `rwxr-xr-x`, and `cmp` finds them equal to the files of step 2.
+4. On a computer with no daemon, install the daemon from the application (Add this computer). Expected: both files
+   are in `~/.local/bin/` beside `anima-daemon`.
+5. With a daemon built from the branch `hosted/h32-applications-install` or from `dev` after its merge, do steps 3 and
+   4 of HT-259 with `~/.local/bin/anima-daemon`. Expected: the same results.
+### HT-230: Manage applications on and off on Linux (H32)
 
 - State: Open.
 - Built: on the branch `hosted/h32-applications-install`, `anima-daemon applications on` copies `anima-applications`
@@ -3652,6 +3685,71 @@ Use the setup of HT-244 with the switch of the delete on too, and a test hub tha
 5. In Stripe's settings, check what happens to an invoice after its last retry. Expected: it stays open (not marked
    uncollectible). Write what you see.
 
+## HT-245 — The close, reopen and delete of an account on the pool server
+
+Status: Open. Requirement: OFR-030 (private pool plan, AC-OF21, ACL-062).
+
+The private pool service has `POST /v1/accounts/{account}/close`, `.../reopen` and
+`DELETE /v1/accounts/{account}`. The tests use a fake pool server and check the commands as text. No
+test ran `incus config set user.anima.closing`, stopped a real hub for a close, or released a hub image
+over a closed hub. Not covered: the site (its account delete is in a pull request that is not merged),
+storage, backups and the key store (none exists), and an account that pays for the hub of another
+person (private AC-D63: the pool refuses the close).
+
+Use test accounts and test hubs only: step 7 deletes the hubs for ever. Each request has the token of
+the site, and a signature when the signing key is set (README of the pool service, "Signed requests").
+Do not write the token or the key in the result.
+
+1. Make two hubs for one test account. Join a device to the first. Put the second to sleep.
+2. Send the close. Expected: 200, both hubs `asleep` with `"closing": true`. On the server,
+   `incus config get hub-<id> user.anima.closing` says `ran` for the first and `slept` for the second,
+   and `incus list` shows both Stopped. The device shows the hub as not reached.
+3. Wait 5 minutes. Read the usage of the account two times. Expected: the seconds of the two reads are
+   the same, and the usage log has one `closed` line for each hub.
+4. Send a wake of the first hub. Expected: 409 `account_closing`. Open the hub in a browser at
+   `hub.anima.ing`. Expected today: the general error page; write down what it says.
+5. Send the reopen. Expected: the first hub runs, the second sleeps, and neither has the key. The
+   device connects again with no new invite, and the data of the hub is as before. The usage log has
+   `reopened`.
+6. Send the close again. When a newer hub release exists, run the release of the hub image
+   (`deploy/hub-image/release-pool.py`) over the two hubs. Expected: it ends well, both hubs keep
+   `user.anima.closing` and are Stopped, and the seconds in the usage of the account do not grow.
+7. Send the delete of the account. Expected: 200 with `"hubs": []`. `incus list` has neither hub,
+   `incus storage volume list hubs` has no state volume of them, `/run/anima-door/` has no socket of
+   them, and the usage log has two `deleted` lines.
+
+## HT-251 — The command lines of a paid hub on a real Incus remote
+
+Status: Open. Requirement: OFR-012 (private pool plan, AC-OF23, AC-OF24, ACL-060).
+
+The private pool service has the command lines for a hub that is a virtual machine on an Incus remote,
+and a wait for the agent of the machine. The service does not run them yet. The tests check them as
+text. None ran against a server. Not covered: the image of a paid hub, the way from the door to the
+machine (private AC-D58), and the move of a hub (private AC-D59).
+
+Run the commands on `pool-hil-1` as the account of the service. `<r>` is the name of the remote. Use
+a plain Debian 13 image. The account `cus_Test01` is not a real one. `<cpu>`, `<memory>` and `<disk>`
+are the size of Solo in the private pool plan. The listing of the service does not read the remote, so
+the test machine is on no invoice. Delete it at the end all the same: it uses the server.
+
+1. `incus list <r>: --format json`. Expected: a list in JSON, with no error.
+2. `incus launch images:debian/13 <r>:hub-httest --vm --config limits.cpu=<cpu> --config
+   limits.memory=<memory> --config user.anima.size=solo --config user.anima.account=cus_Test01
+   --config user.anima.plan=solo --device root,size=<disk>`. Expected: the machine is made. Write down
+   the time it takes.
+3. At once, run `incus exec <r>:hub-httest --force-noninteractive -- /usr/bin/true` again each 2
+   seconds. Expected: it fails, then succeeds. Write down the time until it succeeds. The service gives
+   up after 90 tries.
+4. In the machine, run `df -h /`, `nproc` and `free -m`. Expected: about `<disk>`, `<cpu>` processors
+   and about `<memory>`.
+5. `incus config set <r>:hub-httest user.anima.suspended=payment`, then
+   `incus config unset <r>:hub-httest user.anima.suspended`. Expected: both succeed.
+6. `incus query <r>:/1.0/metrics`. Expected: lines with `name="hub-httest"`, among them
+   `incus_cpu_seconds_total` and `incus_memory_MemTotal_bytes`.
+7. `incus stop <r>:hub-httest`, `incus start <r>:hub-httest`, then step 3 again. Expected: both
+   succeed.
+8. `incus delete <r>:hub-httest --force`. Expected: step 1 no longer lists it.
+
 ## Not built yet
 
 The Tools section of the Device page and the Tools filter of the device list
@@ -3803,7 +3901,7 @@ One visit to a machine can close many rows.
 | --- | --- | --- | --- |
 | REL-1 | A real release confirms the signature, the notarization and the AppImage launcher (OD-16 to OD-18) | [design-spec.md](spec/design-spec.md), Section 11 | Open. For macOS 0.2.0 and 0.2.1, the signature and the notarization are checked ([releases.md](procedures/releases.md), "Release record"). Not recorded here: the update of an installed application, and the AppImage launcher on Linux |
 
-## HT-190 — AnimaOS Hosting container actions
+## HT-258 — AnimaOS Hosting container actions
 
 **State.** Open for the Anima client journey and hardware measurements.
 See the VM results under **Resource pressure check** below.
@@ -4135,6 +4233,23 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+
+## HT-256 — A device that missed a move takes the new address of its hub
+
+Status: Open. Requirement: HMD-082.
+
+The tests move a hub between two test relays on one computer and give the address to the link in the
+same process or on one computer. No test did it on a device on another network, and the account does
+not send an address yet (the hub half of HM-T52 is not built).
+
+Use the setup of HT-234. Turn one device off before the move and leave it off until the hub moved.
+
+1. Turn the device on. It does not reach the hub.
+2. On the hub, read the address with `anima-link ctl -state <HUB_STATE> address.show`. It is a secret:
+   do not put it in a file, a message or a shell argument.
+3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
+   quotes and press Enter. The command ends with no output.
+4. Within 2 minutes the device reaches the hub, with no new invite.
 
 ## Deferred
 
@@ -7382,6 +7497,22 @@ The operator checks the published path and upgrade from the preceding release.
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
 
+## HT-257 — An iPad enrolls as iPadOS (M3-9)
+
+Status: Open. Plan: M3-9 of [mobile-plan.md](plans/mobile-plan.md) (R-677, MOB-044).
+
+Built: the operating system iPadOS in the hub contract (`IPADOS`), the hub and its database, `anima device create`
+and `anima device update` (`--os ipados`), the MCP tools that create and change a device, and the client. The Anima
+app on an iPad now enrolls its own device with iPadOS; the Devices list shows the Apple mark and the label "iPadOS".
+The client tests cover the label, the mark and the value that enrolment sends. No test ran the app on a real iPad.
+
+1. On a test hub that runs this build, remove the device of the iPad if it is in the list.
+2. Install a build of this branch on an iPad, sign in to the test hub and join its link. Open Devices, then Add
+   device, then "Enroll this iPad". Expected: the new row of the iPad shows the Apple mark and "iPadOS".
+3. Open the device and its Settings. Expected: Operating system says iPadOS, and the list also offers it for a
+   different device.
+4. On a computer, run `anima device get <the iPad>`. Expected: the operating system is `IPADOS`.
+5. Enroll an iPhone the same way. Expected: its row still says "Other OS".
 
 ## HT-225 — Nightly updater isolation and stable promotion rehearsal
 
@@ -7482,3 +7613,28 @@ installer links after nightly publication has passed the isolation check in HT-2
    The switch is on. Use the same test hub and confirm the devices and projects are still available.
 3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
    from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.
+
+## HT-255 — The load and the numbers of each machine in Hosting > Machines
+
+Built on the branch `hosted/h50-machine-load` (task H50, HSE-017): each row of Hosting > Machines has the meters of the
+Devices list, the numbers of its applications, models and volumes, and the age of its last reading. The hub reads the
+containers and the volumes of each machine through SSH; the models come from the hub. The tests use a fake hub; nobody
+has seen the columns with real machines.
+
+1. In the desktop application of this build, signed in to a hub with a machine that has SSH on and sends metrics (for
+   example `pop-os`), open Devices, then Hosting > Machines.
+   Expected: the row of the machine has the same CPU, memory and disk values as its row in Devices, and VRAM when it
+   has a GPU with its own memory. A value over 85 % has the warning colour in both places.
+2. Read the numbers of the row while the page loads, then after it loads.
+   Expected: each number says Reading, then a number. Applications is the number of rows of the machine in Hosting >
+   Applications; Models is the number of its copies in Hosting > Models; Volumes is the number of its volumes in
+   Hosting > Storage.
+3. Read Last read.
+   Expected: a time such as "30 s ago", no older than the time since the last metrics of the machine.
+4. Turn off a machine that has SSH on, wait until Devices says Down, then press Refresh in Hosting > Machines.
+   Expected: the row says Down; Applications and Volumes say Not read, and the pointer over them shows "The machine is
+   offline, so the hub cannot read it."; Models still has a number; the page does not wait for the machine.
+5. Make the window narrower than a phone (below 768 px).
+   Expected: each row keeps the name, the status and the meters; the numbers and Last read are not shown.
+
+Result: Open.

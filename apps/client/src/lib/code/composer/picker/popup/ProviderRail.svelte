@@ -106,6 +106,10 @@
     background: var(--surface-hover);
   }
 
+  button[aria-pressed='true'] {
+    background: var(--surface-selected);
+  }
+
   /* The open tab: a 3 px by 20 px mark at the end edge (03 A.2.3). It does not slide: no motion of position. */
   button[aria-pressed='true']::after {
     position: absolute;

@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 /** The composer of a chat as the chat column mounts it, over the runner's adapter and the queue of the window. */
-function composer(row: RunRow) {
+function composer(row: RunRow, outcome: CallResult = WENT) {
   const sent: string[] = [];
   const calls: string[] = [];
   const props = $state({
@@ -34,7 +34,7 @@ function composer(row: RunRow) {
     draft: row.id,
     onSend: (text: string) => {
       sent.push(`${props.row?.id ?? 'none'}: ${text}`);
-      return Promise.resolve(WENT);
+      return Promise.resolve(outcome);
     },
     onInterrupt: () => {
       calls.push('interrupt');
@@ -79,6 +79,30 @@ const bubbles = (): string[] => Array.from(document.querySelectorAll('ol > li .b
 const button = (name: string): HTMLButtonElement | null => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 
 describe('the composer of a chat that the runner drives', () => {
+  it('keeps the draft and unknown-delivery warning when switching threads', async () => {
+    const words = 'The prompt may already have reached the runner. Check the thread before sending it again.';
+    const unknown = { ok: false, words, delivery: 'unknown' } as const;
+    const { props, sent } = composer({ ...ROW, id: 'c-delivery', state: 'idle' }, unknown);
+    type('Check the test output');
+    press('Enter');
+    await settled();
+    expect(sent).toEqual(['c-delivery: Check the test output']);
+    expect(box().textContent).toBe('Check the test output');
+    expect(document.body.textContent).toContain(words);
+    expect(Array.from(document.querySelectorAll('button')).some((item) => item.textContent.trim() === 'Retry')).toBe(false);
+    props.draft = 'c-separate';
+    props.row = { ...ROW, id: 'c-separate', state: 'idle' };
+    await settled();
+    expect(document.body.textContent).not.toContain(words);
+    props.draft = 'c-delivery';
+    props.row = { ...ROW, id: 'c-delivery', state: 'idle' };
+    await settled();
+    expect(box().textContent).toBe('Check the test output');
+    expect(document.body.textContent).toContain(words);
+    expect(Array.from(document.querySelectorAll('button')).some((item) => item.textContent.trim() === 'Retry')).toBe(false);
+    expect(sent).toEqual(['c-delivery: Check the test output']);
+  });
+
   it('steers with Enter and queues with the modifier, and sends the queued message when the turn ends', async () => {
     const { props, sent } = composer({ ...ROW, id: 'c-queue' });
     type('look at the log');

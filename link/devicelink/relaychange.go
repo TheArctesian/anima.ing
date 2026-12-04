@@ -4,12 +4,46 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/TheArctesian/anima/link/invites"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
 const failuresBeforeNextHub = 3
+
+// ErrOtherHub means that an address is not one of the hub that this device joined.
+var ErrOtherHub = errors.New("devicelink: this is not an address of the hub of this device")
+
+// Offer gives the link an address of its hub that the account holds (HMD-082). The link keeps it as it keeps an
+// address that the hub announced, and moves when the address of now does not answer. A text that is no address,
+// and an address of a different hub, change nothing.
+func (l *Link) Offer(text string) error {
+	address, err := tunnel.ParseAddress(text)
+	if err != nil {
+		return err
+	}
+	if !address.SameHub(l.identity().Hub) {
+		return ErrOtherHub
+	}
+	// Only the keepalive goroutine saves the identity; the newest offer replaces one that waits.
+	select {
+	case <-l.offered:
+	default:
+	}
+	select {
+	case l.offered <- address:
+	default:
+	}
+	return nil
+}
+
+func (l *Link) keepNext(next tunnel.Address) {
+	kept, changed := l.identity().WithNextHub(next)
+	if changed && l.save != nil && l.save(kept) == nil {
+		l.setIdentity(kept)
+	}
+}
 
 // readNotice asks the hub for its next address and keeps it (LNK-007).
 func (l *Link) readNotice(ctx context.Context) {
@@ -31,14 +65,8 @@ func (l *Link) readNotice(ctx context.Context) {
 	if err != nil || json.Unmarshal(line, &notice) != nil || notice.NextHub == "" {
 		return
 	}
-	next, err := tunnel.ParseAddress(notice.NextHub)
-	current := l.identity()
-	if err != nil || next == current.NextHub || next == current.Hub || !next.SameHub(current.Hub) {
-		return
-	}
-	current.NextHub = next
-	if l.save(current) == nil {
-		l.setIdentity(current)
+	if next, err := tunnel.ParseAddress(notice.NextHub); err == nil {
+		l.keepNext(next)
 	}
 }
 

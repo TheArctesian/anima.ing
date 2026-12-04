@@ -15,9 +15,6 @@ desktop out docs/
 desktop out quality/
 desktop out deploy/
 desktop out crates/rdp-test-device/
-# The bundle does not carry the applications program yet; task H33 of the hosted applications
-# plan adds it and removes this line.
-desktop out crates/anima-applications/
 desktop out crates/anima-osd/
 desktop out crates/anima-os-session/
 desktop out crates/anima-os-update/

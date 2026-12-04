@@ -3,6 +3,8 @@
 //! daemon on standard input only; no log line, error or argument holds it (LOG-007).
 //! Only the shell's own copy of the code is wiped (`Zeroizing`); the IPC message and the web view keep theirs.
 
+#[cfg(target_os = "linux")]
+mod applications;
 #[cfg(unix)]
 pub(crate) mod at_start;
 mod error;
@@ -90,6 +92,8 @@ fn install_here(
     #[cfg(windows)]
     let placed = placement::place(&here.source, &destination);
     let installed = placed.map_err(DaemonError::of_placement)?;
+    #[cfg(target_os = "linux")]
+    applications::place_beside(&here.source, &installed, here.user);
     let input = code.input_line();
     let enrol = Run {
         program: &installed,
