@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::io::{self, BufRead, BufReader, Read as _};
+use std::ops::ControlFlow;
 
 use agent_threads::{Source, ThreadReader};
 use serde::Serialize;
@@ -64,8 +65,7 @@ fn scan(input: &mut impl BufRead, session: &str, limited: bool) -> io::Result<Re
         turns: Vec::new(),
         limited,
     };
-    let mut pending: Option<Pending> = None;
-    let mut identified = BTreeSet::new();
+    let mut boundaries = TurnBoundaries::default();
     let mut used = 0;
     let mut entries = 0;
     while let Some((record, full)) = complete_line(input, &mut line)? {
@@ -73,6 +73,43 @@ fn scan(input: &mut impl BufRead, session: &str, limited: bool) -> io::Result<Re
             excerpt.limited = true;
             break;
         }
+        match boundaries.accept(&record, &line, session)? {
+            ControlFlow::Continue(Some(turn)) => {
+                used += serde_json::to_vec(&turn)?.len();
+                entries += turn.entries.len();
+                if used > MAX_DISPLAY_BYTES
+                    || entries > MAX_ENTRIES
+                    || excerpt.turns.len() >= MAX_TURNS
+                {
+                    excerpt.limited = true;
+                    break;
+                }
+                excerpt.turns.push(turn);
+            }
+            ControlFlow::Continue(None) => {}
+            ControlFlow::Break(()) => {
+                excerpt.limited = true;
+                break;
+            }
+        }
+    }
+    excerpt.limited |= boundaries.pending.is_some();
+    Ok(excerpt)
+}
+
+#[derive(Default)]
+struct TurnBoundaries {
+    pending: Option<Pending>,
+    identified: BTreeSet<String>,
+}
+
+impl TurnBoundaries {
+    fn accept(
+        &mut self,
+        record: &Value,
+        line: &[u8],
+        session: &str,
+    ) -> io::Result<ControlFlow<(), Option<RetainedTurn>>> {
         let fields = &record["payload"];
         if fields
             .get("thread_id")
@@ -86,62 +123,45 @@ fn scan(input: &mut impl BufRead, session: &str, limited: bool) -> io::Result<Re
         let named = fields["turn_id"].as_str();
         if kind == Some("task_started") {
             let Some(turn) = named.filter(|turn| valid_turn(turn)) else {
-                excerpt.limited = true;
-                break;
+                return Ok(ControlFlow::Break(()));
             };
-            if !identified.insert(turn.to_owned()) {
+            if !self.identified.insert(turn.to_owned()) {
                 return Err(invalid());
             }
-            if pending.is_some() {
-                excerpt.limited = true;
-                break;
+            if self.pending.is_some() {
+                return Ok(ControlFlow::Break(()));
             }
-            pending = Some(Pending {
+            self.pending = Some(Pending {
                 turn: turn.to_owned(),
                 reader: ThreadReader::new(Source::Codex),
             });
         }
-        let Some(current) = &mut pending else {
-            if matches!(kind, Some("task_complete" | "turn_aborted")) {
-                excerpt.limited = true;
-                break;
-            }
-            continue;
+        let ending = matches!(kind, Some("task_complete" | "turn_aborted"));
+        let Some(current) = &mut self.pending else {
+            return Ok(if ending {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(None)
+            });
         };
         if fields
             .get("turn_id")
             .is_some_and(|id| id.as_str() != Some(current.turn.as_str()))
         {
-            excerpt.limited = true;
-            break;
+            return Ok(ControlFlow::Break(()));
         }
-        current.reader.feed(&line);
-        match kind {
+        current.reader.feed(line);
+        Ok(match kind {
             Some("task_complete") if named.is_some() => {
-                let Some(turn) = pending.take().and_then(Pending::completed) else {
-                    excerpt.limited = true;
-                    break;
-                };
-                used += serde_json::to_vec(&turn)?.len();
-                entries += turn.entries.len();
-                if used > MAX_DISPLAY_BYTES
-                    || entries > MAX_ENTRIES
-                    || excerpt.turns.len() >= MAX_TURNS
-                {
-                    excerpt.limited = true;
-                    break;
+                match self.pending.take().and_then(Pending::completed) {
+                    Some(turn) => ControlFlow::Continue(Some(turn)),
+                    None => ControlFlow::Break(()),
                 }
-                excerpt.turns.push(turn);
             }
-            Some("task_complete" | "turn_aborted") => {
-                excerpt.limited = true;
-                break;
-            }
-            _ => {}
-        }
+            Some("task_complete" | "turn_aborted") => ControlFlow::Break(()),
+            _ => ControlFlow::Continue(None),
+        })
     }
-    excerpt.limited |= pending.is_some();
-    Ok(excerpt)
 }
 
 fn complete_line(
