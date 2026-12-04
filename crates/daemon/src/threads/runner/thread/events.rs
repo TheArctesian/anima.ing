@@ -10,12 +10,13 @@ use super::{Driver, Step, Thread, closed, said};
 impl Thread {
     /// One line of standard output of the program.
     pub fn line(&mut self, text: &str, new_id: &mut impl FnMut() -> Uuid) -> Vec<Step> {
+        let receipt = self.confirm_queued_input(text);
         let events = self.decode(text.as_bytes());
         let ended = events
             .iter()
             .any(|event| matches!(event, DriveEvent::TurnEnded { .. }));
         let used = self.row.usage.clone();
-        let mut steps = Vec::new();
+        let mut steps: Vec<_> = receipt.into_iter().collect();
         for event in events {
             steps.extend(self.event(event, text, new_id));
         }
@@ -51,6 +52,9 @@ impl Thread {
         line: &str,
         new_id: &mut impl FnMut() -> Uuid,
     ) -> Vec<Step> {
+        if let Some(guarded) = self.guard_side_chat_event(&event) {
+            return guarded;
+        }
         match event {
             DriveEvent::Request(request) => self.asked(request, line, new_id()),
             DriveEvent::RequestClosed { id } => self.program_closed(&id),
@@ -94,6 +98,10 @@ impl Thread {
     fn track(&mut self, event: &DriveEvent) {
         match event {
             DriveEvent::Session { id, model, .. } => {
+                if self.row.session.as_deref() != Some(id) {
+                    self.codex_turns.clear();
+                    self.row.usage = None;
+                }
                 self.row.session = Some(id.clone());
                 if model.is_some() {
                     self.row.model.clone_from(model);
@@ -106,8 +114,15 @@ impl Thread {
                 }
             }
             DriveEvent::State { state } => self.program = Some(*state),
-            DriveEvent::Usage { usage } => self.row.usage = Some(usage.clone()),
-            DriveEvent::TurnEnded { outcome, .. } => {
+            DriveEvent::Usage { usage } => self.track_usage(usage),
+            DriveEvent::TurnEnded {
+                outcome,
+                source_turn,
+                ..
+            } => {
+                if let Some(turn) = source_turn {
+                    self.remember_fork_source(turn);
+                }
                 self.program = Some(ProgramState::Idle);
                 self.turn_ended(*outcome);
                 if let Driver::Codex(codex) = &mut self.driver {
@@ -153,10 +168,21 @@ impl Thread {
         else {
             return self.change_answered(id, ok);
         };
+        let opening = codex.waiting_for_side_chat();
         match codex.reply(*number, ok, result) {
             Ok(lines) => {
                 let refused = codex.refused_turn();
                 let mut steps: Vec<Step> = lines.into_iter().map(Step::Write).collect();
+                if self.row.model.is_none() && codex.model_provider.is_some() {
+                    self.row.model = codex
+                        .side_chat_model()
+                        .map(|model| model.as_str().to_owned());
+                }
+                if opening && !codex.waiting_for_side_chat() {
+                    self.row.session.clone_from(&codex.thread);
+                    self.program = Some(ProgramState::Idle);
+                    steps.push(Step::SideChatReady);
+                }
                 // A refused `turn/start` is a turn that failed: the queue stops, and the person is told.
                 if let Some(why) = refused {
                     self.turn_ended(agent_threads::drive::TurnOutcome::Failed);

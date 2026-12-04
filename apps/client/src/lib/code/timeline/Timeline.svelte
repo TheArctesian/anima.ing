@@ -2,11 +2,13 @@
   import './timeline.css';
   import { REPLAY_MS } from '$lib/agent-threads/live/live.svelte';
   import type { LiveEntry, OpenAsk } from '$lib/agent-threads/live/timeline';
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { motionPreference } from '$lib/motion/preference';
+  import type { ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
+  import { rememberEarlierPlace, restoreEarlierPlace } from './history/anchor';
   import { askedWords, spokenOf } from './spoken';
-  import { turnsOf } from './turns';
+  import { turnsOf, type Turn } from './turns';
   import TurnView from './TurnView.svelte';
 
   interface Props {
@@ -14,21 +16,27 @@
     /** The reply as it comes, before the program sends it whole. */
     streaming?: string;
     asks?: readonly OpenAsk[];
+    approvalThread?: ApprovalThread;
     /** The program works now: the last turn runs. */
     working?: boolean;
     /** The time now; the timeline ticks it each second while a turn runs. A fixed time stops the clock (the gallery). */
     clock?: () => Date;
     /** How many entries the page let go from the front (`LiveThread.dropped`). */
     dropped?: number;
+    /** A local earlier page can recover discarded entries without rekeying the running timeline. */
+    notShown?: number;
+    earlier?: Snippet<[beforeAppend: () => void, pauseFollowing: () => void]>;
     /**
      * For this long after it opens, the conversation says nothing and moves no focus: what it holds then, and what the
      * runner sends again after its watch connects (THR-059), is not new to the person.
      */
     quietMs?: number;
+    turnActions?: Snippet<[Turn]>;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], working = false, clock = () => new Date(), dropped = 0, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, earlier, quietMs = REPLAY_MS, turnActions, onDecide: decided }: Props = $props();
+  const missing = $derived(notShown ?? dropped);
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
   let now = $state(new Date());
@@ -36,6 +44,21 @@
   let following = $state(true);
   let atEnd = $state(true);
   let scroller = $state<HTMLElement>();
+  function pauseFollowing(): void {
+    following = false;
+    moved = true;
+  }
+
+  function preserveEarlierPlace(): void {
+    const list = scroller;
+    if (list === undefined) return;
+    const place = rememberEarlierPlace(list);
+    pauseFollowing();
+    void tick().then(() => {
+      if (scroller === list) restoreEarlierPlace(list, place);
+    });
+  }
+
   /** The person moved the list (wheel, touch, keys, the bar): only that releases the follow, not the timeline's own scroll. */
   let moved = false;
   /** The live regions (findings 3 and 4): the start and the end of a turn, politely; a request of the agent, at once. */
@@ -126,7 +149,9 @@
     watch.observe(list);
     for (const child of list.children) watch.observe(child);
     toEnd(list, false);
+    list.addEventListener('code-find-match', pauseFollowing);
     return () => {
+      list.removeEventListener('code-find-match', pauseFollowing);
       watch.disconnect();
     };
   }
@@ -163,6 +188,7 @@
     aria-label="Conversation"
     tabindex="0"
     data-own-keys
+    data-code-conversation
     bind:this={scroller}
     onscroll={scrolled}
     onwheel={byPerson}
@@ -173,11 +199,13 @@
   >
     <div class="content">
       <h2 class="hidden">Conversation</h2>
+      {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
+      {@render earlier?.(preserveEarlierPlace, pauseFollowing)}
       {#if turns.length === 0}
         <p class="empty">Send a message to start the conversation.</p>
       {/if}
       {#each turns as turn (turn.key)}
-        <div class="lane"><TurnView {turn} {now} latest={turn === turns.at(-1)} {onDecide} /></div>
+        <div class="lane" data-turn-key={turn.key}><TurnView {turn} {now} {approvalThread} {turnActions} latest={turn === turns.at(-1)} {onDecide} /></div>
       {/each}
     </div>
   </div>
@@ -202,12 +230,15 @@
 
   .timeline {
     position: relative;
+    display: flex;
+    flex-direction: column;
     block-size: 100%;
     min-block-size: 0;
   }
 
   .scroller {
-    block-size: 100%;
+    flex: 1 1 0px;
+    min-block-size: 0;
     overflow: hidden auto;
     overscroll-behavior-y: contain;
     overflow-anchor: none;
@@ -226,12 +257,18 @@
   }
 
   /* Fidelity 18: the empty message in the middle of the whole height. */
-  .content:has(.empty) {
+  .content:has(.empty):not(:has(.earlier, button)) {
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
     min-block-size: 100%;
+  }
+
+  .earlier {
+    margin-block: 0 var(--space-4);
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
   }
 
   .empty {

@@ -15,6 +15,7 @@
     renaming: string | null;
     marksOff: string | null;
     shelves: ReadonlySet<ShelfKey>;
+    onToggleBranch: (id: string) => void;
     onToggleShelf: (key: ShelfKey) => void;
     onRowClick: (id: string, event: MouseEvent) => void;
     onMenu: (item: InboxRow, anchor: Anchor) => void;
@@ -23,7 +24,7 @@
     onDismiss: (item: InboxRow) => void;
   }
 
-  const { parts, now, chosen, selected, renaming, marksOff, shelves, onToggleShelf, onRowClick, onMenu, onAct, onRename, onDismiss }: Props = $props();
+  const { parts, now, chosen, selected, renaming, marksOff, shelves, onToggleShelf, onToggleBranch, onRowClick, onMenu, onAct, onRename, onDismiss }: Props = $props();
   const id = $props.id();
   /** The first page of Settled holds 10; each "Show more" adds up to 25 (02 section 5.7). */
   let settledShown = $state(10);
@@ -40,7 +41,8 @@
   <Row
     {item}
     {kind}
-    {shelf}
+    shelf={item.lineage?.shelf ?? shelf}
+    onToggleBranch={() => onToggleBranch(item.row.id)}
     {now}
     open={item.row.id === chosen}
     selected={selected.has(item.row.id)}
@@ -64,7 +66,7 @@
   />
 {/snippet}
 
-<!-- The flat list (02 section 5.4): pinned and active cards with no heading, then the shelves at the foot. -->
+<!-- Pinned and active branches come before the shelves at the foot. -->
 <ul class="list" aria-label="Threads" {@attach motion}>
   {#each parts.pinned as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
   {#each parts.active as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}

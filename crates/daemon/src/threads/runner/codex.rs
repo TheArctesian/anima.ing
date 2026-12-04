@@ -1,23 +1,31 @@
 //! The calls of the runner to one `codex app-server` (THR-021, TH10 Section 3): the start of the
 //! server and of its thread, then a turn for each prompt. Pure: it gives the lines to write.
 
+mod replies;
 mod row;
+mod side_chat;
+pub(super) use side_chat::ForkSource;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use agent_threads::drive::{
-    CodexDecoder, CodexInput, CodexPlace, CodexTurn, Effort, KeptFolder, Mode, Model, Prompt,
-    TurnSettings,
+    CodexDecoder, CodexInput, CodexTurn, Effort, KeptFolder, Mode, Model, Prompt, TurnSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+/// The stable build verified to isolate and merge per-thread MCP registration.
+pub(super) const TREE_MCP_VERSION: &str = "0.174.0";
 
 /// What a call of the runner was, so that its answer can be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Call {
     Initialize,
     ThreadStart,
+    SideChatConfig,
+    SideChatFork,
+    SideChatGoal,
     /// A `turn/start`; `leaves` when its policy takes the place of the profile that keeps the
     /// folder of Anima (THR-041), which holds only once Codex takes the turn.
     TurnStart {
@@ -37,6 +45,11 @@ pub struct Codex {
     keeps: bool,
     mode: Mode,
     model: Option<Model>,
+    pub(super) model_provider: Option<String>,
+    pub(super) thread_mcp: Option<serde_json::Value>,
+    thread_mcp_sent: bool,
+    side_chat: bool,
+    fork: Option<side_chat::Fork>,
     effort: Option<Effort>,
     /// The speed that each turn carries, as the effort (TH117).
     speed: Option<String>,
@@ -79,6 +92,11 @@ impl Codex {
             keeps: false,
             mode,
             model,
+            model_provider: None,
+            thread_mcp: None,
+            thread_mcp_sent: false,
+            side_chat: false,
+            fork: None,
             effort,
             speed: None,
             next: 1,
@@ -120,6 +138,10 @@ impl Codex {
         id
     }
 
+    pub(super) const fn thread_mcp_ready(&self) -> bool {
+        self.thread_mcp_sent && self.thread.is_some()
+    }
+
     /// The first line: `initialize`.
     pub fn begin(&mut self) -> String {
         let id = self.call(Call::Initialize);
@@ -132,6 +154,10 @@ impl Codex {
             self.queued.push(prompt.clone());
             return Vec::new();
         };
+        if self.side_chat {
+            let id = self.call(Call::TurnStart { leaves: false });
+            return vec![CodexInput::side_chat_turn(id, &thread, prompt)];
+        }
         let id = self.call(Call::Other);
         if let Some(turn) = self.turn.clone() {
             return vec![CodexInput::turn_steer(
@@ -279,74 +305,5 @@ impl Codex {
                 turn: &turn,
             },
         ))
-    }
-
-    /// The answer to a call of the runner: the lines that follow it, or the text of a fault
-    /// that ends the thread.
-    ///
-    /// # Errors
-    /// The text of the fault when the server or its thread did not start.
-    pub fn reply(&mut self, id: i64, ok: bool, result: &Value) -> Result<Vec<String>, String> {
-        let call = self.calls.remove(&id).unwrap_or(Call::Other);
-        if !ok {
-            let message = result["message"].as_str().unwrap_or("no reason given");
-            return match call {
-                Call::Initialize | Call::ThreadStart => {
-                    Err(format!("Codex did not start its thread: {message}"))
-                }
-                Call::TurnStart { .. } => {
-                    self.refused_turn = Some(message.to_owned());
-                    Ok(Vec::new())
-                }
-                Call::Other => Ok(Vec::new()),
-            };
-        }
-        match call {
-            Call::Initialize => {
-                let id = self.call(Call::ThreadStart);
-                let account = self.call(Call::Other);
-                let limits = self.call(Call::Other);
-                let models = self.call(Call::Other);
-                let skills = self.call(Call::Other);
-                Ok(vec![
-                    CodexInput::initialized(),
-                    CodexInput::thread_start(
-                        id,
-                        CodexPlace {
-                            folder: &self.folder,
-                            kept: self.kept.as_ref(),
-                        },
-                        self.mode,
-                        self.model.as_ref(),
-                    ),
-                    // The account and its limits stay at the machine (THR-051, THR-132).
-                    CodexInput::account_read(account),
-                    CodexInput::account_limits_read(limits),
-                    CodexInput::model_list(models),
-                    CodexInput::skills_list(skills, &self.folder),
-                ])
-            }
-            Call::ThreadStart => {
-                let Some(thread) = result["thread"]["id"].as_str() else {
-                    return Err("Codex gave no ID for its thread.".to_owned());
-                };
-                self.thread = Some(thread.to_owned());
-                let queued = std::mem::take(&mut self.queued);
-                Ok(queued
-                    .iter()
-                    .flat_map(|prompt| self.prompt(prompt))
-                    .collect())
-            }
-            Call::TurnStart { leaves } => {
-                self.keeps = self.keeps && !leaves;
-                if let Some(turn) = result["turn"]["id"].as_str()
-                    && self.ended.as_deref() != Some(turn)
-                {
-                    self.turn.get_or_insert_with(|| turn.to_owned());
-                }
-                Ok(Vec::new())
-            }
-            Call::Other => Ok(Vec::new()),
-        }
     }
 }

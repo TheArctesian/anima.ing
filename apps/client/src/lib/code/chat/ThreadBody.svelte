@@ -6,15 +6,17 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import Timeline from '../timeline/Timeline.svelte';
-  import { works } from '../timeline/turns';
+  import LocalTimeline from './history/LocalTimeline.svelte';
   import { decided } from './decide';
 
   interface Props {
     store: ThreadsStore;
     now: Date;
+    body?: HTMLElement | undefined;
+    onSideStarted?: (thread: string) => void;
   }
 
-  const { store, now }: Props = $props();
+  let { store, now, onSideStarted, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -29,20 +31,13 @@
 
 <!-- The open thread in T3 Code's timeline: as the runner drives it (which wins over an earlier failed read of a file), or
      as its session file holds it. -->
-<div class="body" aria-busy={store.loadingThread}>
+<div class="body" bind:this={body} aria-busy={store.loadingThread}>
   {#if store.liveThread !== null && live !== null}
     {@const thread = store.liveThread}
     {#key thread.row.id}
-      <Timeline
-        entries={withSent(thread.entries, sent)}
-        streaming={thread.streaming}
-        asks={thread.asks}
-        working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
-        dropped={thread.dropped}
-        onDecide={(request, decision) => {
-          decide(thread.row.id, request, decision);
-        }}
-      />
+      <LocalTimeline {thread} {live} {sent} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
+        if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
+      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
     {/key}
   {:else if store.threadProblem !== null}
     <ErrorState message={store.threadProblem} onRetry={() => (store.chosen === null ? undefined : void store.open(store.chosen))} />

@@ -238,6 +238,7 @@ impl Runner {
             None => thread.exited(exit.code, exit.signal),
         };
         let _ = self.apply(id, steps).await;
+        self.side_chat_ended(id);
         if relayed {
             self.note(Kind::Relay, Some(id), "pass-through ended");
         }
@@ -271,7 +272,12 @@ impl Runner {
                 prompt,
                 files,
             } => {
-                let result = self.start_done(thread, (&prompt, &files), &outcome).await;
+                let Some(result) = self
+                    .start_done(thread, (&prompt, &files, &back), &outcome)
+                    .await
+                else {
+                    return;
+                };
                 (Some(back), Some(thread), result)
             }
             Waits::Stop { back } => {
