@@ -35,7 +35,7 @@
 
 Anima.ing is a self-hosted device manager for the computers and servers you already have — including the ones AI agents run on. It combines a native macOS, Linux and Windows client, a Rust hub, and a gateway for remote sessions. A command-line tool and an MCP server let you and your coding agents use the same hub.
 
-A signed, notarised release of the macOS client is published at [releases.anima.ing](https://releases.anima.ing); [docs/procedures/releases.md](docs/procedures/releases.md) gives the newest version. A signed Linux build is still to come; until then, you can build from this repository.
+A signed, notarised release of the macOS client is published at [releases.anima.ing](https://releases.anima.ing); [docs/procedures/releases.md](docs/procedures/releases.md) gives the newest version. Linux x86-64 AppImages are published with signed updater metadata. You can also build from this repository.
 
 ## Release countdowns
 
@@ -82,7 +82,7 @@ Self-hosting is free. The hosted mode is planned to be the default first run: yo
 
 | | Today | Planned |
 | --- | --- | --- |
-| Self-host the hub and client | Yes, build from source | Signed Linux downloads |
+| Self-host the hub and client | Yes, see the installation and build options below | — |
 | Desktop client | macOS 14.2+ (Apple Silicon and Intel), Linux AppImage (x86-64). Linux ARM64 support. Windows 11 x86-64 local trial. | — |
 | Web client | Served by the hub to browsers on the VPN ([guide](docs/procedures/setup/web-client.md)) | iOS |
 | Remote desktops | VNC and RDP through `guacd`; native VNC via `anima-gateway` | Native RDP |
