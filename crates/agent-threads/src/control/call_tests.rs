@@ -181,6 +181,10 @@ fn files() -> Vec<Action> {
             repository: "app".to_owned(),
             read: crate::git::read::Read::Status,
         }),
+        Action::WorkspaceChanges(crate::git::workspace::Request {
+            thread,
+            scope: Scope::Uncommitted,
+        }),
         Action::Git {
             thread,
             repository: "app".to_owned(),
@@ -242,10 +246,11 @@ const fn kind(action: &Action) -> usize {
         Action::ManagedAttention => 33,
         Action::CloneProject { .. } => 34,
         Action::GitRead(_) => 35,
+        Action::WorkspaceChanges(_) => 36,
     }
 }
 
-const KINDS: usize = 36;
+const KINDS: usize = 37;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -273,3 +278,15 @@ fn th109_each_call_reads_back_from_its_frame() {
 }
 
 mod git;
+
+#[test]
+fn workspace_changes_cannot_name_a_repository() {
+    let wire = serde_json::json!({
+        "id": 1,
+        "call": "workspace_changes",
+        "thread": Uuid::nil(),
+        "scope": { "scope": "uncommitted" },
+        "repository": "/another-worktree"
+    });
+    assert!(serde_json::from_value::<Call>(wire).is_err());
+}

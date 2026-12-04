@@ -228,6 +228,8 @@ pub enum Action {
     Unattach { thread: Uuid, attachment: Uuid },
     /// Read a summary from the worktree of the socket peer's own live thread.
     GitRead(crate::git::read::Request),
+    /// Read changes for the person from the registered worktree of a selected local thread.
+    WorkspaceChanges(crate::git::workspace::Request),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of
     /// the runner does it. The new tag requires retirement and complete review support.
     #[serde(rename = "git_v2", alias = "git")]
@@ -335,6 +337,9 @@ pub enum Outcome {
     GitRead {
         result: crate::git::read::Outcome,
     },
+    WorkspaceChanges {
+        result: crate::git::workspace::Outcome,
+    },
     /// The answer of the Git engine to [`Action::Git`].
     Git {
         #[serde(flatten)]
@@ -343,6 +348,8 @@ pub enum Outcome {
     /// The version of the daemon of the runner, as its `--version` prints it after the name.
     Version {
         version: String,
+        #[serde(default)]
+        workspace_changes: bool,
     },
     Refused {
         why: Refusal,

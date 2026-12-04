@@ -169,6 +169,10 @@ impl Runner {
                 self.git_call((thread, repository, action), !person, back);
                 Ok(())
             }
+            Action::WorkspaceChanges(request) => {
+                self.workspace_changes(request, back);
+                Ok(())
+            }
             start => match NewThread::of(start) {
                 Some(new) => self.start(new, back).await,
                 None => Err(Refusal::BadValue),
@@ -304,6 +308,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::AttachMore { thread, .. }
         | Action::Unattach { thread, .. }
         | Action::Git { thread, .. } => Some(*thread),
+        Action::WorkspaceChanges(request) => Some(request.thread),
         _ => None,
     }
 }

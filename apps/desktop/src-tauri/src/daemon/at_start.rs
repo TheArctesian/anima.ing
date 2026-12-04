@@ -210,7 +210,7 @@ async fn runner_version() -> Option<Version> {
     let asked = async {
         let mut link = RunnerLink::connect().await.ok()?;
         match link.call(Action::Version).await.ok()? {
-            Outcome::Version { version } => {
+            Outcome::Version { version, .. } => {
                 version::parse(format!("anima-daemon {version}").as_bytes())
             }
             _ => None,
