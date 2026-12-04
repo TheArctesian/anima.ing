@@ -5339,6 +5339,13 @@ recommended, against (B) `https://www.anima.ing/#install`, (C) a page of the acc
 files, the operator answered "A: ／download" (6:43 PM PT). Thus the page of HM-T27 links to
 `https://www.anima.ing/download`, the site forwards that address, and the two texts stay as built.
 
+HM-D29 of hosted-mode.md (6:45 PM PT): asked how new devices are approved, with (A) HMD-009 as a queue (a redeemed code
+makes a request with no access; the owner approves or refuses it in the application, on the phone or on a joined device;
+the device can cancel it; an approval can be removed; a refusal has a reason from a fixed list), still a setting of the
+owner and off by default, recommended, against (B) the queue on by default for each hub, (C) on by default for hosted
+hubs only and (D) HMD-009 as written, the operator answered "A: opt-in queue" (6:45 PM PT). Thus HMD-009 gets the text
+of the queue and stays off by default (HM-R2).
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
