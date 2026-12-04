@@ -27,7 +27,7 @@ async fn th85_a_fork_and_a_mismatched_session_cannot_contribute_token_totals() {
     let parent = parent(&kit, &mut calls, &mut watch).await;
     assert!(!usage_of(&mut calls, parent).await.session_total);
 
-    std::fs::remove_file(wrong_session).expect("use actual provider session");
+    std::fs::remove_file(&wrong_session).expect("use actual provider session");
     assert_eq!(
         call(&mut calls, send(parent, "matching provider usage")).await,
         Outcome::Ok
