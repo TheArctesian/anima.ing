@@ -49,6 +49,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-205 | Clone a Code project from Git URL (TH60B, TC9) | Matching desktop, daemon and CLI on macOS or Linux, and a disposable anonymous HTTPS Git repository | Open |
 | HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
+| HT-NEW-removeinhosting | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-NEW-applicationremove and one application that Anima did not install | Open |
 | HT-NEW-applicationremove | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-190 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
@@ -3984,6 +3985,41 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+
+## HT-NEW-removeinhosting — Remove of an application in Hosting
+
+**State.** Open.
+
+**What was built.** Task H59 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h59-remove-ui` (`apps/client/src/lib/hosting/removal/`): Remove at the end of the row of each Compose project
+in Hosting, Applications. The dialog says what goes and what stays, names the volumes that Compose made for the
+project, asks for the name, then follows the removal of task H6. Mockup Frames 11 and 12 of hosting/index.html.
+
+**What the tests did not cover.** The tests render the dialog with fake answers of the hub. No test opened it in the
+desktop application, against a real hub and machine, or with a screen reader.
+
+**Steps.**
+
+1. Do steps 1 and 4 of HT-NEW-applicationremove to have a managed application with a volume, with the setting
+   "The hub may delete volumes" off. Open Hosting, Applications.
+2. Select Remove on the row of the application. Read the dialog.
+3. Type the name with a different case. Then type it exactly.
+4. Select "Also delete its volumes and their data". Select Remove.
+5. Close the dialog. Turn the setting on. Do steps 2 to 4 again.
+6. Select Remove on the row of a Compose project that Anima did not install.
+7. Do step 2 again with only the keyboard, and press Escape.
+
+**Expected.**
+
+1. The application has the label Managed.
+2. The title names the application and the machine. Goes lists its containers by name and the networks. Stays names its
+   volumes by name, with their data, and the images.
+3. Remove stays off until the name is exact.
+4. The volume line moves to Goes in the colour of danger. The dialog says Queued, then the machine refuses it and the
+   text names the setting "The hub may delete volumes".
+5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
+6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
+7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
 
 ## Deferred
 
