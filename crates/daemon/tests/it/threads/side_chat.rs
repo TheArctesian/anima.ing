@@ -3,7 +3,9 @@
 use std::path::Path;
 use std::time::Duration;
 
-use agent_threads::control::{Action, Change, Lineage, Outcome, Refusal, Reply, RunState};
+use agent_threads::control::{
+    Action, Change, Lineage, Outcome, Refusal, Reply, RunState, terminal,
+};
 use agent_threads::drive::{DriveEvent, Mode, Program};
 use agent_threads::files::FilePreview;
 use serde_json::Value;
@@ -252,7 +254,6 @@ async fn assert_workspace_scope(calls: &mut Client, folder: &Path, parent: Uuid,
             result: FilePreview::Unavailable
         }
     );
-    use agent_threads::control::terminal;
     let opening = Action::LocalTerminal {
         terminal: terminal::Action::Open {
             thread: child,

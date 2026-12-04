@@ -77,7 +77,7 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
             .is_some_and(|patch| patch.contains("+registered worktree edit"))
     );
     assert_eq!(shown.snapshot, None);
-    assert!(viewed.is_empty());
+    assert_eq!(viewed, Vec::<Viewable>::new());
     assert_eq!(
         std::fs::read_to_string(checkout.join("a")).expect("original checkout"),
         "a"
@@ -152,6 +152,86 @@ async fn view(client: &mut Client, request: ViewRequest) -> Outcome {
     client.done(sent).await
 }
 
+async fn accept_first_view(client: &mut Client, thread: Uuid) -> ViewRequest {
+    let first = viewable(client, thread, Scope::Thread).await;
+    assert_eq!(first.state, ViewState::Unviewed);
+    let request = ViewRequest {
+        thread,
+        scope: ViewScope::Thread,
+        path: first.path,
+        proof: first.proof,
+        viewed: true,
+    };
+    assert!(matches!(
+        view(
+            client,
+            ViewRequest {
+                scope: ViewScope::Turn { turn: 2 },
+                ..request.clone()
+            }
+        )
+        .await,
+        Outcome::Refused { .. }
+    ));
+    assert!(matches!(
+        view(
+            client,
+            ViewRequest {
+                path: "another".into(),
+                ..request.clone()
+            }
+        )
+        .await,
+        Outcome::Refused { .. }
+    ));
+    assert_eq!(view(client, request.clone()).await, Outcome::Ok);
+    assert_eq!(
+        viewable(client, thread, Scope::Thread).await.state,
+        ViewState::Viewed
+    );
+    assert_eq!(
+        viewable(client, thread, Scope::Turn { turn: 2 })
+            .await
+            .state,
+        ViewState::Unviewed
+    );
+    request
+}
+
+async fn clear_after_restart(client: &mut Client, request: ViewRequest) {
+    let changed = viewable(client, request.thread, Scope::Thread).await;
+    assert_eq!(changed.state, ViewState::Changed);
+    assert!(matches!(
+        view(client, request.clone()).await,
+        Outcome::Refused { .. }
+    ));
+    let thread = request.thread;
+    let next = ViewRequest {
+        proof: changed.proof,
+        ..request
+    };
+    assert_eq!(view(client, next.clone()).await, Outcome::Ok);
+    assert_eq!(
+        viewable(client, thread, Scope::Thread).await.state,
+        ViewState::Viewed
+    );
+    assert_eq!(
+        view(
+            client,
+            ViewRequest {
+                viewed: false,
+                ..next
+            }
+        )
+        .await,
+        Outcome::Ok
+    );
+    assert_eq!(
+        viewable(client, thread, Scope::Thread).await.state,
+        ViewState::Unviewed
+    );
+}
+
 #[tokio::test]
 async fn th43_viewed_keeps_the_exact_accepted_patch_and_scope_across_restart() {
     let mut kit = Kit::with(CLAUDE_TURNS);
@@ -165,48 +245,7 @@ async fn th43_viewed_keeps_the_exact_accepted_patch_and_scope_across_restart() {
     std::fs::write(folder.join("a"), "checkpoint once\n").expect("edit worktree");
     finish_checkpoint(&mut client, thread, 2).await;
 
-    let first = viewable(&mut client, thread, Scope::Thread).await;
-    assert_eq!(first.state, ViewState::Unviewed);
-    let request = ViewRequest {
-        thread,
-        scope: ViewScope::Thread,
-        path: first.path,
-        proof: first.proof,
-        viewed: true,
-    };
-    assert!(matches!(
-        view(
-            &mut client,
-            ViewRequest {
-                scope: ViewScope::Turn { turn: 2 },
-                ..request.clone()
-            }
-        )
-        .await,
-        Outcome::Refused { .. }
-    ));
-    assert!(matches!(
-        view(
-            &mut client,
-            ViewRequest {
-                path: "another".into(),
-                ..request.clone()
-            }
-        )
-        .await,
-        Outcome::Refused { .. }
-    ));
-    assert_eq!(view(&mut client, request.clone()).await, Outcome::Ok);
-    assert_eq!(
-        viewable(&mut client, thread, Scope::Thread).await.state,
-        ViewState::Viewed
-    );
-    assert_eq!(
-        viewable(&mut client, thread, Scope::Turn { turn: 2 })
-            .await
-            .state,
-        ViewState::Unviewed
-    );
+    let request = accept_first_view(&mut client, thread).await;
 
     std::fs::write(folder.join("a"), "checkpoint again\n").expect("edit worktree again");
     std::fs::write(folder.join("binary"), b"\0binary\n").expect("binary fixture");
@@ -226,36 +265,8 @@ async fn th43_viewed_keeps_the_exact_accepted_patch_and_scope_across_restart() {
     kit.end_runner();
     kit.start();
     let mut client = kit.client().await;
-    let changed = viewable(&mut client, thread, Scope::Thread).await;
-    assert_eq!(changed.state, ViewState::Changed);
-    assert!(matches!(
-        view(&mut client, request.clone()).await,
-        Outcome::Refused { .. }
-    ));
-    let next = ViewRequest {
-        proof: changed.proof,
-        ..request
-    };
-    assert_eq!(view(&mut client, next.clone()).await, Outcome::Ok);
-    assert_eq!(
-        viewable(&mut client, thread, Scope::Thread).await.state,
-        ViewState::Viewed
-    );
-    assert_eq!(
-        view(
-            &mut client,
-            ViewRequest {
-                viewed: false,
-                ..next
-            }
-        )
-        .await,
-        Outcome::Ok
-    );
-    assert_eq!(
-        viewable(&mut client, thread, Scope::Thread).await.state,
-        ViewState::Unviewed
-    );
+    clear_after_restart(&mut client, request).await;
+
     std::fs::write(folder.join("a"), "m\n".repeat(1600)).expect("over-limit checkpoint patch");
     finish_checkpoint(&mut client, thread, 4).await;
     assert!(matches!(
