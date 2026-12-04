@@ -61,7 +61,8 @@ const SHOTS: readonly TimelineShot[] = [
   },
   { name: 'question-line', scene: 'question' },
   { name: 'stopped-and-steer', scene: 'stopped' },
-  { name: 'stopped-fold-open', scene: 'stopped', act: click(/^You stopped after/) },
+  // A later response leaves the stopped turn's duration in the older turn's work row.
+  { name: 'stopped-fold-open', scene: 'stopped', act: click('Worked for 9s') },
   { name: 'failed-command', scene: 'failed', act: click(/^Worked for/) },
   { name: 'long-message-folded', scene: 'long' },
   { name: 'long-message-open', scene: 'long', act: click('Show full message') },

@@ -307,15 +307,16 @@ for (const theme of ['dark', 'light'] as const) {
       await page.screenshot({ path: `${FOLDER}${wide.folder}/00-page.png` });
     });
 
-    // TC4 "Popup design": the engine gives the composer no files yet, so "@" shows the empty list.
-    for (const [name, text, shows] of [['14-mention-list.png', 'Read @', 'The runner cannot search the folder of a chat yet.'], ['15-command-list.png', '/', null]] as const) {
+    const withFiles: Scenario = { ...EVERY_STATE, files: [{ path: 'README.md', folder: false }] };
+    for (const [name, text, file] of [['14-mention-list.png', 'Read @README', 'README.md'], ['15-command-list.png', '/', null]] as const) {
       test(name, async ({ page }) => {
         mkdirSync(`${FOLDER}${wide.folder}`, { recursive: true });
-        const inbox = await prepare(page, wide, EVERY_STATE);
+        const inbox = await prepare(page, wide, file === null ? EVERY_STATE : withFiles);
         await card(inbox, 'Why does the gates run stop at limits').click();
         await page.getByRole('textbox', { name: /./ }).last().click();
         await page.keyboard.type(text);
-        await expect(shows === null ? page.getByRole('listbox').last() : page.getByRole('paragraph').filter({ hasText: shows })).toBeVisible();
+        const list = page.getByRole('listbox').last();
+        await expect(file === null ? list : list.getByRole('option', { name: file, exact: true })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(SETTLE_MS);
         await page.screenshot({ path: `${FOLDER}${wide.folder}/${name}` });
