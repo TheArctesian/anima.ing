@@ -204,7 +204,11 @@ async fn a_removed_worktree_leaves_its_work_under_a_ref_and_its_branch_in_place(
     bench
         .git_in(
             &bench.project,
-            &["show-ref", "--verify", "refs/heads/anima/12345678"],
+            &[
+                "show-ref",
+                "--verify",
+                "refs/heads/anima/123456789abcdef0123456789abcdef0",
+            ],
         )
         .await;
     assert_eq!(bench.person_sees().await, before);

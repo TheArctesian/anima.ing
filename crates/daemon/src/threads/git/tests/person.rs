@@ -195,12 +195,19 @@ async fn a_push_goes_to_the_remote_once_and_a_pull_request_needs_a_pushed_branch
     };
     assert_eq!(
         (remote.as_str(), branch.as_str(), up_to_date),
-        ("origin", "anima/12345678", false)
+        ("origin", "anima/123456789abcdef0123456789abcdef0", false)
     );
     let origin = bench.project.with_file_name("origin.git");
     assert_eq!(
         bench
-            .git_in(&origin, &["log", "--format=%s", "anima/12345678"])
+            .git_in(
+                &origin,
+                &[
+                    "log",
+                    "--format=%s",
+                    "anima/123456789abcdef0123456789abcdef0"
+                ]
+            )
             .await,
         "change\nfirst"
     );

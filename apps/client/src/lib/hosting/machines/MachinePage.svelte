@@ -9,7 +9,7 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import HostingList from '../HostingList.svelte';
-  import { MACHINE_TONES, machineImages } from '../list';
+  import { MACHINE_TONES } from '../list';
   import VolumeList from '../storage/VolumeList.svelte';
   import HourTiles from './HourTiles.svelte';
   import type { MachinePageStore } from './page.svelte';
@@ -60,7 +60,7 @@
       {/if}
     </section>
   {/each}
-  <CataloguePicker store={store.catalogue} machines={machineImages(store.applications.places)} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+  <CataloguePicker store={store.catalogue} machines={store.applications.places} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
 {/if}
 
 <style>
