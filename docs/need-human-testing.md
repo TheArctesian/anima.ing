@@ -30,6 +30,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
+| HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
@@ -3903,6 +3905,22 @@ State: Open. Requirements MRDP-001 to MRDP-005, R-451.
 6. Start an RDP session again. Choose Stop Remote Desktop in the Anima menu bar. The RDP session ends, the hub cannot reach the RDP port and VNC still works.
 7. Retry with another application listening on port 3389. Anima reports that its host cannot start and Link never routes RDP to the other application. Use a Developer ID-signed desktop bundle. An ad hoc build cannot open the Link route.
 
+## HT-233 — A relay of two nodes on two servers
+
+Status: Open. Requirement: HMD-077, HMD-078.
+
+The link takes a list of relay nodes, and the tests show that a device reaches the hub through the
+second node when the first is stopped. The tests run on loopback with two nodes that are not meshed.
+No test ran two `derper` servers with public names, certificates from Let's Encrypt or the mesh.
+
+1. Set up two relay servers as [link.md](procedures/setup/link.md), Section 9.5, says. Each node
+   logs `DERP mesh key configured`, and no new `mesh connect:` line appears.
+2. Start a new hub link with `-relay <RELAY_A>,<RELAY_B>` and join one device on another network.
+   The device reaches the service of the hub.
+3. Stop `derper` on the first server. Within 2 minutes the device reaches the service again, with
+   no change on the hub or the device.
+4. Start it again and stop `derper` on the second server. The device still reaches the service.
+
 ## Deferred
 
 The operator deferred these fifteen checks on 2026-11-18 (R-169: "Approve the sorting"). Each can run only against the hub on the VPS or its VPN, which the operator leaves (R-130, R-140), or on a server path that he does not use now. No check is deleted, and none is Passed. A ruling or the operator sets a check to Open again (PLN-014). [sort-2026-11-18.md](research/human-checks/sort-2026-11-18.md) has the reason for each.
@@ -7207,3 +7225,19 @@ drive. The tests use captured outputs; they did not run on a real Fedora Atomic 
 2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
    image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
 3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.
+
+## HT-232 — Switch between the installed desktop channels
+
+Status: Open. Plan: [B8p](plans/projects-and-builds-plan.md#tasks).
+
+Settings → App and tools shows the channel of the running app and opens the other channel's installer.
+The component tests cover both directions and the browser handoff. Check installed apps and the public
+installer links after nightly publication has passed the isolation check in HT-225.
+
+1. On a Mac and on x86-64 Linux, open a signed stable build containing B8p and go to Settings → App and tools.
+   Nightly updates is off. Press the switch, then close the dialog. The switch stays off and no browser opens.
+2. Press the switch and choose Download Nightly. The browser downloads the nightly disk image or AppImage
+   from the nightly host. Install it alongside stable as the dialog describes, quit stable and open nightly.
+   The switch is on. Use the same test hub and confirm the devices and projects are still available.
+3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
+   from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.

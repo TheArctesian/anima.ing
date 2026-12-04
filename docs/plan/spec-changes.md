@@ -18,7 +18,7 @@ Each row gives the state of one change. A row that says "Not made" needs the app
 | --- | --- |
 | Design specification 1.1 | Add the purpose line and the three resource types of Section 1. [SPEC](../work-items/extensions/SPEC.md) and [SPEC-C](../work-items/compute/SPEC-C.md) already change this section. |
 | Design specification 4.2 and OD-9 | Call the Hostinger VPS the reference setup (ETH-002). |
-| Design specification 9 | Add a pointer to the priority order of this plan. |
+| Design specification 9 | PLAN-RETIRE-PHASES replaces the delivery phases with the priority order and domain owners. |
 | Extensions plan 4.2 and 9 | Add Cloudflare after verification ([new-sources.md](../proposals/new-sources.md)). |
 | Extensions plan 4 and 9 | Add Spotify and Screen Time after verification ([new-sources.md](../proposals/new-sources.md)). |
 | Extensions plan PRJ-010 and Section 4.4 | Permit an action on a rented service through its CLI tool with `anima run` (OD-W1). |
@@ -52,4 +52,16 @@ Serves priority row 4.1. The operator approved this task on 2026-12-03:
 
 | Task | Work and acceptance | State |
 | --- | --- | --- |
-| PLAN-RETIRE-PHASES | Replace the historical delivery phases with the current priority order and domain owners, without removing requirements or acceptance checks. Replace the Phase 2 baseline ref with the target dev revision for CQ-011, retain a historical tag, and remove the obsolete local baseline branch after verification. | Not started; approved by the operator, 2026-12-03 |
+| PLAN-RETIRE-PHASES | Replace the historical delivery phases with the current priority order and domain owners, without removing requirements or acceptance checks. Replace the Phase 2 baseline ref with the target dev revision for CQ-011, retain a historical tag, and remove the obsolete local baseline branch after verification. | Done: implementation `2f5e95d3b` (CQ-011); 90 focused tests and all five quality gates passed. The historical tag `phase-2` is published and the local branch is removed. Integration still requires the normal CI and merge train. |
+
+Validation, 2026-12-03: lint, type checks and the 294 quality-package tests passed.
+The local fast gate could not pass the deployment suite: the available PostgreSQL 17 build has no XML support.
+The backup and restore tests failed for that reason; the run was stopped after those failures. CI remains required.
+
+## Contract documentation reconciliation
+
+Serves priority rows 4.17 (daemon installation) and 4.24 (agent threads).
+
+| Task | Work and acceptance | State |
+| --- | --- | --- |
+| CONTRACT-DOCS | Reconcile K8 daemon-link installation and managed Code provider sign-in with the implementation under CON-001. Keep HT-188 open. | Not started. Operator approved the two corrections in chat. |

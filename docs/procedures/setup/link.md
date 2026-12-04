@@ -45,9 +45,9 @@ anima-link hub -state <HUB_STATE_DIR> -target 127.0.0.1:<PORT>
   If the relay does not carry it, the start fails with "the relay does not carry this hub's
   messages". The relay is then not reachable, or it refuses this hub's key.
 
-Relays. With no `-relay`, the hub uses the nearest of Tailscale's shared relays. A relay cannot
-read traffic, but Tailscale can record which keys and addresses connect, and the shared relays
-have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
+Relays. With no `-relay`, the hub uses the nearest of the shared relays in the default relay map of
+Tailcat (`https://tailcat.dev/derpmap.json`). A relay cannot read traffic, but whoever runs it can
+record which keys and addresses connect, and these relays have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
 adds 40 ms; spike report `docs/plans/one-click/spike-link.md`, on its branch). To use a relay
 of your own, start the first time with `-relay <HOST>[:<PORT>]` (9). The Headscale relay of the VPN
 setup does not work as it is: it accepts only the keys of its own network.
@@ -142,6 +142,8 @@ anima-link ctl -state <HUB_STATE_DIR> relay.announce '{"relay":"<HOST>[:<PORT>]"
 # Step 2: change. The hub link stops and does not start by itself: start it again as in 2.
 anima-link ctl -state <HUB_STATE_DIR> relay.switch
 ```
+
+For a relay of more than one node, give `relay` the list of nodes (9.5).
 
 After step 2 the hub has a new address. If you use a domain name, put the new address
 (`address.show`) in the TXT record.
@@ -361,3 +363,57 @@ Expected output:
 A hub that `anima-local-hub` runs has no option for a relay yet (HM-T47).
 
 A hub that saved a different relay before does not take a new one with `-relay`: see 6.
+
+### 9.5 A relay of two nodes
+
+A relay can have two or more nodes (HMD-077). When one node does not answer, a device and the hub
+use the next one, with no change of the hub address. Each node is a server with its own DNS name
+and certificate (`<RELAY_A>`, `<RELAY_B>`): do 9.1 to 9.3 for each one.
+
+The nodes must be meshed: the hub and a device can be connected to different nodes, and a node that
+is not meshed does not pass their messages on. The mesh needs TCP 443 from each node to the other,
+and one key that both hold. The key is a secret: a server that has it can join the mesh and see
+which keys connect.
+
+```sh
+# On the first relay server. Then copy the file to the same path of the second one by a private channel.
+openssl rand -hex 32 | sudo tee /var/lib/derper/mesh.key >/dev/null
+sudo chmod 600 /var/lib/derper/mesh.key
+```
+
+Expected output: none. Then start `derper` on each node with the two options of the mesh:
+
+```sh
+# On each relay server, with its own name in -hostname.
+sudo derper -hostname <RELAY_A> -a :443 -http-port 80 -stun-port 3478 \
+  -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs \
+  -mesh-psk-file /var/lib/derper/mesh.key -mesh-with <RELAY_A>,<RELAY_B>
+```
+
+Expected output holds these lines (here from the first node):
+
+```text
+Got mesh key from static file
+DERP mesh key configured
+mesh("<RELAY_A>"): will dial "<RELAY_A>" for "<RELAY_A>"
+mesh("<RELAY_B>"): will dial "<RELAY_B>" for "<RELAY_B>"
+```
+
+A node also lists itself and then ignores itself. When both nodes run, no new line that holds
+`mesh connect:` appears. Such lines repeat while a node cannot reach the other.
+
+Give the hub both names, with a comma and no space, in `-relay`:
+
+```sh
+# On the hub computer, at the first start of the hub link.
+anima-link hub -state <HUB_STATE_DIR> -target <SOCKET> -relay <RELAY_A>,<RELAY_B>
+```
+
+Expected output: a log line that holds `msg="the hub link is ready" relay=<RELAY_A>`. The relay has
+the name of its first node.
+
+The hub address holds the names in this order, and a device tries them in this order. The same
+names in a different order are a different relay (6). A device moves to the next node only when it
+cannot open a connection to a node: a node that accepts the connection and then does not work is
+not passed over. Monitor each node from outside.
+

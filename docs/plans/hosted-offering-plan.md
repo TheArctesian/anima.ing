@@ -13,7 +13,7 @@ From: the business planning session of 2026-12-02. The operator decided what eac
 in sections (operator, 2026-12-02 at 23:57 PST, first-hand in the planning session): "Hosting Plan (coolify
 like) with all of the resource / Infrenece Plan (am going to use DeepInfra) / Anima-Cloud work / Stripe set
 Up / Marketing Site / You may find more catgoreis add that along while you do".
-Version: 2. Date: 2026-12-03. History: version 1 (2026-12-03) was a proposal. Version 2 (2026-12-03) moves the document to `plans/` (PLN-018) and sets the column "Waits for" of Section 9 to the state after R-NEW-offering.
+Version: 2. Date: 2026-12-03. History: version 1 (2026-12-03) was a proposal. Version 2 (2026-12-03) moves the document to `plans/` (PLN-018) and sets the column "Waits for" of Section 9 to the state after R-NEW-offering. The merge of `dev` on 2026-12-03 brings in R-670: free hosted hubs get the relay of Anima.ing with a monthly allowance (Section 1, the plan table and the relay paragraph).
 Status: the header of this document holds the state (PLN-020). R-NEW-offering (2026-12-03) approves OFR-001 to
 OFR-088 as changed, except OFR-031 to OFR-041, OFR-076 and OFR-077, which are not approved and wait for OD-OFR4. Build a task only from its task row (PLN-007).
 Map: [work-plan.md](../work-plan.md) row 4.17, the hosted mode and the shared pool (hosting and billing).
@@ -78,7 +78,7 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | Measurement | Running and asleep seconds of each hub, by account, size and plan, in an append-only log. Disk used is shown, not billed. | Storage, relayed bytes, AI and cloud machine hours. The copy of the log off the host (private T17). | `anima-cloud` |
 | The invoice | One invoice for each account and period, with Stripe Tax on, tested against fakes | Never sent to Stripe (private T15). Stripe is in its sandbox. No line for use on top. No cap. | `anima-cloud`; `anima-site` |
 | A failed payment | The site answers 402 and sends sleep for a past-due account (HUB-D2). Tested against fakes. | Warning emails and the delete job of R-159 (e) (private HUB-T4 to HUB-T6). No state "suspended". | `anima-site`; `anima-cloud` |
-| The relay of a paid hub | Approved (R-454, HMD-075 to HMD-087) | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](../proposals/hosted-mode.md) Section 6.13 |
+| The relay of a hosted hub | Approved for paid hubs (R-454, HMD-075 to HMD-087). R-670 adds free hosted hubs; its texts are proposed (HM-D34). | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](../proposals/hosted-mode.md) Section 6.13 |
 | Backups of a hosted hub | Snapshots during a release only | The backup of HMD-014 | `anima-cloud` |
 | S3-compatible storage | Nothing | All of it | This plan |
 | Hosted AI | Nothing. Until R-NEW-offering (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This plan |
@@ -96,7 +96,7 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | --- | --- | --- | --- | --- | --- | --- |
 | Hub slice | The free slice; the hub sleeps (HMD-024) | The Solo slice of [shared-pool-hosting.md](../proposals/shared-pool-hosting.md) Section 5 | One dedicated core and 4 GB | A Solo hub for each member; one team hub of the Solo Plus size, with the allowances of one Solo hub that the team shares (OD-OFR14) | By contract | Running and asleep time; disk shown only |
 | Always on | No | Yes (HMD-029) | Yes | Yes | Yes | Yes |
-| Relay | The shared public relays (R-454) | The Anima.ing relay, 500 GB of relayed traffic a month, then slower; never billed on top | As Solo | As Solo, for each hub | By contract | No |
+| Relay | The Anima.ing relay up to a monthly allowance, then slower (R-670) | The Anima.ing relay, 500 GB of relayed traffic a month, then slower; never billed on top | As Solo | As Solo, for each hub | By contract | No |
 | Backups | None (OD-OFR10) | Daily, counted in the storage | As Solo | As Solo, for each hub | By contract | No |
 | S3-compatible storage | None | 50 GB, backups included (proposed, to test); more on top | As Solo | As Solo, for each member hub and for the team hub (OD-OFR14) | By contract | No |
 | AI allowance | Once hosted AI is approved: a small capped pool of cheap models that slows down at its cap and never bills (OD-OFR21) | Once hosted AI exists: the cheap-model pool, slower above its limit, plus a monthly credit. Sizes not set. | As Solo | As Solo, for each member hub and for the team hub (OD-OFR14) | By contract | No |
@@ -130,7 +130,8 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
   its load stays high (OD-OFR17), when on 7 days in a row its disk is above 80% of its slice, or its average processor or
   memory use of the day is above 80% of its slice (OD-OFR23). The measures are those of OFR-013.
 
-**The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). This plan adds the count.
+**The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). R-670 gives free hosted hubs
+the relay too, with a monthly allowance (the new texts are proposed, HM-D34). This plan adds the count.
 
 - **OFR-015.** The relay must count the relayed bytes of each hub in each month. Above the allowance of OFR-002, the relay must slow the relayed traffic of that hub. It must not bill it and must not cut it off. A free account must have one free allowance on the relay, shared by its free hosted hub, each self-hosted hub that is registered to it and the free hub in the application of a person who signed in to it, so the relay must add the bytes of these hubs together (OD-OFR30, OD-OFR31). More hubs must not give more free relay.
 

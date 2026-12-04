@@ -9,6 +9,7 @@ import (
 
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/statedir"
+	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/tunnel/testbed"
 )
 
@@ -58,7 +59,8 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 	if text, code := hub.ctl(t, "relay.announce", `{"relay":"not a host"}`); code != 1 || !strings.Contains(text, "host name") {
 		t.Errorf("relay.announce of a bad name: %q, exit %d", text, code)
 	}
-	if text, code := hub.ctl(t, "relay.announce", `{"relay":"relay.example.org:8443"}`); code != 0 || !strings.Contains(text, `"next":"relay.example.org"`) {
+	const nodes = "relay.example.org:8443,relay2.example.org"
+	if text, code := hub.ctl(t, "relay.announce", `{"relay":"`+nodes+`"}`); code != 0 || !strings.Contains(text, `"next":"relay.example.org"`) {
 		t.Fatalf("relay.announce: %q, exit %d", text, code)
 	}
 	if text, _ := hub.ctl(t, "relay.show"); !strings.Contains(text, `"next":"relay.example.org"`) || !strings.Contains(text, `"relay":"`+before+`"`) {
@@ -74,8 +76,9 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 		t.Fatal("the hub link still runs 10 s after relay.switch; it must stop, to start again on the new relay")
 	}
 	after := savedHub(t, hub.state)
-	if after.Relay.Name() != "relay.example.org" || !after.NextRelay.IsZero() {
-		t.Errorf("saved relay = %q, next set: %v; want the announced relay as the relay", after.Relay.Name(), !after.NextRelay.IsZero())
+	announced, err := tunnel.OwnRelay(nodes)
+	if err != nil || !after.Relay.SameAs(announced) || !after.NextRelay.IsZero() {
+		t.Errorf("saved relay = %q, next set: %v; want the announced relay with both nodes", after.Relay.Name(), !after.NextRelay.IsZero())
 	}
 
 	checkTheWayBackFromABadRelay(t, hub.state)
