@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use anima_database::{LayoutError, Platform, UserFolders};
 use anima_local_hub::account::Name;
-use anima_local_hub::{Carried, Folders, Pool};
+use anima_local_hub::{Carried, Folders, Pool, RelayController};
 use clap::{Args, Parser, Subcommand};
 
 use crate::LISTEN;
@@ -156,6 +156,19 @@ pub(crate) struct RunFiles {
     /// would read as no list at all
     #[arg(long, value_parser = denied_networks)]
     pub(crate) probe_deny: Option<String>,
+    /// The relay of the link, in place of the nearest shared relay: `HOST[:PORT]`, with commas
+    /// between more than one (HMD-076). The link checks it; this program refuses an empty value,
+    /// which the link would read as no relay at all
+    #[arg(long, value_parser = given_relay)]
+    pub(crate) link_relay: Option<String>,
+    /// The address of the relay controller, for a relay that admits only known keys (HMD-094):
+    /// the link sends the public keys of the hub there. This program refuses an empty value, as
+    /// for `--link-relay`
+    #[arg(long, requires = "relay_keys_token_file", value_parser = given_address)]
+    relay_keys: Option<String>,
+    /// The file of this hub's token for the relay controller. The link reads it; it is a secret
+    #[arg(long, requires = "relay_keys")]
+    relay_keys_token_file: Option<PathBuf>,
 }
 
 /// `text` unless it is blank: an unset variable in the unit of a hub of the pool must stop the
@@ -168,7 +181,35 @@ fn denied_networks(text: &str) -> Result<String, &'static str> {
     }
 }
 
+/// `text` unless it is blank: an unset variable in the unit of a paid hosted hub must stop the
+/// hub, not leave it on a shared relay (HMD-075).
+fn given_relay(text: &str) -> Result<String, &'static str> {
+    if text.trim().is_empty() {
+        Err("give a relay, such as relay.example.net:443")
+    } else {
+        Ok(text.to_owned())
+    }
+}
+
+/// `text` unless it is blank, as for [`given_relay`]: a hub of a relay that admits only known
+/// keys must not start with no controller.
+fn given_address(text: &str) -> Result<String, &'static str> {
+    if text.trim().is_empty() {
+        Err("give the address of the relay controller, such as https://relay.example.net")
+    } else {
+        Ok(text.to_owned())
+    }
+}
+
 impl RunFiles {
+    /// The relay controller and the token file: given together or not at all (HMD-094).
+    pub(crate) fn controller(&self) -> Option<RelayController> {
+        Some(RelayController {
+            address: self.relay_keys.clone()?,
+            token_file: self.relay_keys_token_file.clone()?,
+        })
+    }
+
     /// What only a hub of the pool is told.
     pub(crate) fn pool(&self) -> Pool {
         Pool {
@@ -190,7 +231,56 @@ impl RunFiles {
 
 #[cfg(test)]
 mod tests {
-    use super::denied_networks;
+    use clap::Parser as _;
+
+    use super::{Arguments, Command, denied_networks, given_relay};
+    use anima_local_hub::RelayController;
+
+    #[test]
+    fn hmd_076_run_takes_the_relay_list_of_the_link_and_refuses_a_blank_one() {
+        let run = ["anima-local-hub", "run"];
+        let told = |more: &[&str]| match Arguments::try_parse_from(run.iter().chain(more)) {
+            Ok(Arguments {
+                command: Command::Run { programs, .. },
+            }) => programs.link_relay,
+            _ => panic!("run was refused"),
+        };
+
+        assert_eq!(told(&[]), None);
+        assert_eq!(
+            told(&["--link-relay", "a.example:443,b.example:443"]),
+            Some("a.example:443,b.example:443".to_owned())
+        );
+        assert!(given_relay("").is_err());
+        assert!(given_relay("  ").is_err());
+    }
+
+    #[test]
+    fn hmd_094_run_takes_the_relay_controller_only_with_its_token_file() {
+        let told = |more: &[&str]| {
+            let run = ["anima-local-hub", "run"];
+            match Arguments::try_parse_from(run.iter().chain(more)) {
+                Ok(Arguments {
+                    command: Command::Run { programs, .. },
+                }) => Some(programs.controller()),
+                _ => None,
+            }
+        };
+        let address = ["--relay-keys", "https://relay.example.net"];
+        let token_file = ["--relay-keys-token-file", "/srv/hub/relay-token"];
+
+        assert_eq!(told(&[]), Some(None));
+        assert_eq!(
+            told(&[address, token_file].concat()),
+            Some(Some(RelayController {
+                address: "https://relay.example.net".to_owned(),
+                token_file: "/srv/hub/relay-token".into(),
+            }))
+        );
+        assert_eq!(told(&address), None);
+        assert_eq!(told(&token_file), None);
+        assert_eq!(told(&[["--relay-keys", " "], token_file].concat()), None);
+    }
 
     #[test]
     fn r_030_a_blank_list_of_denied_networks_is_refused() {

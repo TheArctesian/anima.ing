@@ -4671,6 +4671,8 @@ it before the check works. What will fix this finding: HMD-093 to HMD-096 of
 [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6 (approved, HM-D39) and tasks HM-T59 to HM-T64. The limits
 for each source address (SF-398) are part of it.
 
+Built so far (HM-T59, 2026-12-03): the start check uses a key that follows from the private key of the hub (HMD-095), so a controller can know it. The other parts are open.
+
 State: Open until the check is built and passes on the pool host. Found by the review of task HM-T44 (2026-12-03).
 
 ### SF-398: `derper` at the pinned version has no limit of connections for each client. Medium

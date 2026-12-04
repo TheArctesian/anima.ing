@@ -5229,3 +5229,38 @@ it. The operator named no option; B, C and D are not taken.
 It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
 application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
 allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
+## R-673 — Reconcile daemon installation and managed provider sign-in
+
+The operator approved these contract corrections in chat on 2026-12-04 (CON-001).
+K8 records the installed link unit and daemon socket of HM-T33.
+The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
+Existing authentication and credential boundaries apply. HT-188 remains open.
+
+## R-674 — The hub in the application asks about the relay first; once the relay of Anima.ing works, a signed-in person gets it with no question
+
+Operator, 2026-12-03, 8:45 and 8:59 PM PT (2026-12-04T04:45Z and 04:59Z), in the chat of a session that builds the
+relay tasks, which records the words first-hand (HM-D36, HM-D41, HMD-075, HMD-087 and HMD-099 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007; R-670; R-672; CON-001; PLN-007; PLN-021). HM-D36 was asked again,
+on its own: after R-672, the orchestrating session had relayed a different answer to a differently worded list.
+
+1. HM-D36, the relay of the free hub in the application. The options: A (recommended), ask first: the first time
+   that a relay is needed, the person picks, with nothing preselected, the public relays (with a warning) or a free
+   hosted plan, and the relay of Anima.ing is added once it can count the bytes of each hub; B, the public relays by
+   default. The operator wrote: "A, anima by default we need to get them on the paid plan"
+2. Asked next: how the relay of Anima.ing is the default once it works. The options: 1 (recommended), preselected: a
+   first screen has it selected, and the person signs in and continues, or picks a different one; 2, automatic: no
+   screen once the person is signed in, and the relay can be changed in the advanced settings. The session said with
+   the question that the relay of Anima.ing can start only once the byte counter, the slowing and the key check
+   work; that until then the application asks first; that the person needs a free account; that the answer for a
+   self-hosted server (HM-D35) stays; and that with 2 the public keys of the devices go to Anima.ing with no choice,
+   and a person who is not signed in still needs a screen. The operator wrote: "2"
+
+It decides: (a) it takes the place of answer 3 of R-672 and of part (e) of what R-672 decides. (b) The hub in the
+application uses no public relay before the person picks it, and until the relay of Anima.ing works for free hubs the
+application asks, with nothing preselected. (c) From then on, the hub in the application of a signed-in person uses
+the relay of Anima.ing with the free allowance with no question, and the person can change it in the advanced
+settings. (d) HM-D35 and what R-672 decides for free hosted hubs do not change.
+
+It does not decide: the words of the requirements, which are proposed and open (HM-D41); what an application that
+already uses a public relay does, or a person who picked the public relays before (c) starts; the screen of the
+question, which has no mockup yet. It starts no code.

@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use crate::fleet::{
     metrics::{
-        Cpu, Load, Memory, MetricKind, Reading, Sample,
+        Appliance, Cpu, Load, Memory, MetricKind, Reading, Sample,
         collector::outputs::{Parts, Previous, collected},
         commands::Source,
     },
@@ -36,6 +36,40 @@ fn ok(stdout: &[u8]) -> CommandOutput {
         stdout: stdout.to_vec(),
         cut: false,
     }
+}
+
+#[test]
+fn appliance_markers_can_identify_a_device_with_its_base_distro_or_no_id() {
+    for (appliance, os_release, expected) in [
+        (Appliance::Proxmox, &b"ID=debian"[..], "proxmox"),
+        (Appliance::TrueNas, &b"ID=debian"[..], "truenas"),
+        (Appliance::Unraid, &b"ID=slackware"[..], "unraid"),
+        (Appliance::Unraid, &b""[..], "unraid"),
+    ] {
+        let source = Source::Appliance(appliance);
+        let mut parts = Parts::default();
+        parts.add(Source::OsRelease, &ok(os_release));
+        assert!(parts.needs(source));
+        parts.add(
+            source,
+            &CommandOutput {
+                exit_status: Some(1),
+                ..ok(b"")
+            },
+        );
+        assert!(parts.needs(source));
+        parts.add(source, &ok(b""));
+        assert!(!parts.needs(source));
+        assert_eq!(parts.take_distribution().unwrap().as_str(), expected);
+    }
+
+    let mut parts = Parts::default();
+    parts.add(Source::OsRelease, &ok(b"ID=arch"));
+    assert!(
+        Appliance::ALL
+            .into_iter()
+            .all(|appliance| !parts.needs(Source::Appliance(appliance)))
+    );
 }
 
 fn linux_outputs() -> Vec<(Source, CommandOutput)> {
