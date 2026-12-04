@@ -5304,6 +5304,13 @@ against (B) never used again, (C) free at once with no forward and (D) free at o
 takes it, the operator answered "a" (4:39 PM PT). Thus OFR-091 holds a prefix that its owner gave up for 90 days, with
 the forward, and then frees it.
 
+OD-OFR33 (5:07 PM PT): asked what a prefix that the person chooses on Solo may hold, with (A) 3 to 20 lowercase letters,
+digits and single hyphens with no hyphen at either end, the names of Anima.ing and each prefix that starts with `anima`
+kept back, a list of well-known brands and offensive words refused, and the first to ask gets a free prefix, recommended,
+against (B) the same form with only the names of Anima.ing kept back and (C) A with a check of each new prefix by a
+person, the operator answered "a" (5:07 PM PT). Thus OFR-091 gives the rules of a chosen prefix. How an own domain is
+added and checked is not decided.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
