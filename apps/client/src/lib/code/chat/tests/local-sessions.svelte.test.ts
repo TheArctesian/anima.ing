@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
-import { outcomeFrom } from '$lib/agent-threads/live/run';
+import { outcomeFrom, updateFrom, type Action } from '$lib/agent-threads/live/run';
 import type { Thread } from '$lib/agent-threads/thread';
 import CodePage from '../CodePage.svelte';
 
@@ -34,13 +34,23 @@ async function settle(): Promise<void> { flushSync(); await tick(); await tick()
 function thread(id: string, folder = `/projects/${id}`): Thread {
   return { id, program: 'codex', title: `${id} title`, folder, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: id === 'local' ? 12 : 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
 }
-async function open(chosen: string | null = null, native: { running?: readonly unknown[]; listings?: readonly unknown[]; localFolder?: string } = {}) {
+type SideChatCall = Extract<Action, { call: 'side_chat' }>;
+
+interface LocalFixture {
+  readonly running?: readonly unknown[];
+  readonly listings?: readonly unknown[];
+  readonly localFolder?: string;
+  readonly sideChat?: (action: SideChatCall) => Promise<unknown>;
+}
+
+async function open(chosen: string | null = null, native: LocalFixture = {}) {
   const rows = [thread('local', native.localFolder), thread('imported')];
   const read = vi.fn(async (id: string) => rows.find((row) => row.id === id) ?? expect.fail('Unknown fixture thread'));
   const live = new LiveThreads({ call: async (action) => {
-    const result = outcomeFrom(action.call === 'list'
+    const reply = action.call === 'side_chat' ? await native.sideChat?.(action) : action.call === 'list'
       ? { outcome: 'threads', threads: native.running ?? [] }
-      : { outcome: 'listings', listings: [{ thread: 'local', started_by_anima: true }, ...(native.listings ?? [])] });
+      : { outcome: 'listings', listings: [{ thread: 'local', started_by_anima: true }, ...(native.listings ?? [])] };
+    const result = outcomeFrom(reply);
     if (result === null) throw new Error('Invalid fixture');
     return result;
   }, watch: async () => () => undefined, notify: async () => undefined }, () => ({ front: true, chosen: null }));
@@ -157,4 +167,77 @@ it('opens a scratch draft from a selected Anima scratch thread', async () => {
   newThread.click();
   await settle();
   expect(document.querySelector('h1')?.textContent.trim()).toBe('What should we work on?');
+});
+
+function turn(live: LiveThreads, thread: string, start: number, { outcome, source }: { outcome: string; source?: string }): void {
+  const raw = [
+    { thread, seq: start, change: 'prompt', text: 'Inspect this result', source: 'person' },
+    { thread, seq: start + 1, change: 'said', event: { kind: 'message', text: 'Same response', parent: null } },
+    { thread, seq: start + 2, change: 'said', event: { kind: 'turn_ended', outcome, source_turn: source } },
+  ];
+  for (const update of raw) live.take(updateFrom(update) ?? expect.fail('Invalid turn fixture'));
+}
+
+function sideChats(): HTMLButtonElement[] {
+  return [...document.querySelectorAll<HTMLButtonElement>('button[aria-label="Side Chat from this turn"]')];
+}
+
+it('THR-067 forks the selected completed local turn, reports a refusal without retrying, and opens the read-only child only after success', async () => {
+  const [parent, child] = [lineageId(11), lineageId(12)];
+  const running: unknown[] = [{ ...run(parent, 'Source', 'idle'), side_chat_capable: true }];
+  const reply = Promise.withResolvers<unknown>();
+  const calls: SideChatCall[] = [];
+  const { store, live } = await open(parent, { running, sideChat: async (action) => {
+    calls.push(action);
+    if (calls.length === 1) return reply.promise;
+    running.push({ ...run(child, 'Read-only child', 'idle', parent), mode: 'plan' });
+    return { outcome: 'started', thread: child, folder: '/projects/sample' };
+  } });
+  turn(live, parent, 1, { outcome: 'completed', source: 'provider-older' });
+  turn(live, parent, 4, { outcome: 'completed', source: 'provider-newer' });
+  turn(live, parent, 7, { outcome: 'interrupted', source: 'fake-interrupted-anchor' });
+  turn(live, parent, 10, { outcome: 'completed' });
+  await settle();
+  expect(sideChats()).toHaveLength(2);
+  const older = sideChats()[0] ?? expect.fail('Missing older completed turn');
+  older.click();
+  await settle();
+  expect(older.textContent).toContain('Starting Side Chat');
+  sideChats()[0]?.click();
+  expect(calls).toEqual([{ call: 'side_chat', parent, source_turn: 'provider-older' }]);
+  expect(store.chosen).toBe(parent);
+  reply.resolve({ outcome: 'refused', why: { refusal: 'cannot_change', said: 'The source was not available.' } });
+  await settle();
+  expect([...document.querySelectorAll('[role="alert"]')].some((alert) => alert.textContent === 'The source was not available.')).toBe(true);
+  expect(calls).toHaveLength(1);
+  older.click();
+  await settle();
+  expect(calls).toEqual([{ call: 'side_chat', parent, source_turn: 'provider-older' }, { call: 'side_chat', parent, source_turn: 'provider-older' }]);
+  expect(store.chosen).toBe(child);
+  await vi.waitFor(() => expect(live.threads.has(child)).toBe(true));
+  await settle();
+  expect(document.body.textContent).toContain('Read-only Side Chat');
+  expect(document.querySelector('button[aria-label="Default model"]')?.getAttribute('aria-disabled')).toBe('true');
+  expect(sideChats()).toHaveLength(0);
+});
+
+it('THR-067 hides fork actions without capability or Codex and keeps a newer selection on a late fork reply', async () => {
+  const [parent, legacy, claude, child] = [lineageId(11), lineageId(12), lineageId(13), lineageId(14)];
+  const reply = Promise.withResolvers<unknown>();
+  const { live, store } = await open(parent, {
+    running: [run(legacy, 'Old local row', 'idle'), { ...run(claude, 'Claude', 'idle'), program: 'claude_code', side_chat_capable: true }, { ...run(parent, 'Source', 'idle'), side_chat_capable: true }],
+    sideChat: () => reply.promise,
+  });
+  for (const id of [parent, legacy, claude]) turn(live, id, 1, { outcome: 'completed', source: 'provider-older' });
+  await settle();
+  (sideChats()[0] ?? expect.fail('Missing permitted Side Chat')).click();
+  await store.open(legacy);
+  await settle();
+  expect(sideChats()).toHaveLength(0);
+  reply.resolve({ outcome: 'started', thread: child, folder: '/projects/sample' });
+  await settle();
+  expect(store.chosen).toBe(legacy);
+  await store.open(claude);
+  await settle();
+  expect(sideChats()).toHaveLength(0);
 });

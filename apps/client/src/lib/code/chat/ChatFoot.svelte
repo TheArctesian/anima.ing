@@ -22,11 +22,12 @@
   let lists = $state<ModelLists>({});
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
+  const side = $derived(thread?.row.lineage != null);
 
   // The runner's model lists (TH104): asked when the foot opens, and again at each change of the run's state while
   // its program has no list, because a program has a list only after its first thread started.
   $effect(() => {
-    if (live === null) return;
+    if (live === null || side) return;
     void runState;
     const known = program !== undefined && untrack(() => lists[program]) !== undefined;
     if (known) return;
@@ -47,6 +48,7 @@
       <AskCard {open} program={programName(thread.row.program)} folder={folderName(thread.row.folder)} onAnswer={(request, answer) => live.call({ call: 'answer', thread: id, request, answer })} />
     {/each}
   {/if}
+  {#if side}<p class="side">Read-only Side Chat</p>{/if}
   <Composer
     row={thread?.row ?? null}
     draft={id}
@@ -62,6 +64,12 @@
 </div></div>
 
 <style>
+  .side {
+    margin: 0;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+  }
+
   /* T3 Code `ChatView.tsx:3705, 4008-4011`: 6 px over the composer and 1rem under it, 8 px and 1.25rem from 640 px, over the safe area. */
   .lane {
     padding: calc(var(--space-3) / 2) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));

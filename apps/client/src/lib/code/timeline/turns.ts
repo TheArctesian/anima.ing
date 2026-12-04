@@ -56,6 +56,7 @@ export interface Turn {
   /** When the turn ended; `null` while it runs, or when the page holds no end of it. */
   readonly ended: Date | null;
   readonly stopped: boolean;
+  readonly sourceTurn?: string;
   /** The program works on this turn now: only the last turn of a working thread. */
   readonly running: boolean;
 }
@@ -78,6 +79,7 @@ interface Building {
   started: Date | null;
   ended: Date | null;
   stopped: boolean;
+  sourceTurn?: string;
   closed: boolean;
 }
 
@@ -169,6 +171,7 @@ function take(turns: Building[], entry: LiveEntry, key: string): void {
   if (entry.kind === 'turn_end') {
     turn.stopped = entry.stopped;
     turn.ended = entry.at;
+    if (entry.sourceTurn !== undefined) turn.sourceTurn = entry.sourceTurn;
     turns[turns.length - 1] = { ...settled(turn), closed: true };
     return;
   }
@@ -217,6 +220,7 @@ export function turnsOf(entries: readonly LiveEntry[], now: Now): readonly Turn[
       started: done.started,
       ended: done.ended,
       stopped: done.stopped,
+      ...(done.sourceTurn === undefined ? {} : { sourceTurn: done.sourceTurn }),
       running,
     };
   });

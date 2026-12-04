@@ -41,7 +41,8 @@ export function saidFrom(value: unknown): Said | null {
       return text === null || value.parent !== null ? null : { kind: 'message', text };
     case 'turn_ended': {
       const outcome = str(value.outcome);
-      return outcome === null ? null : { kind: 'turn_ended', outcome, detail: str(value.detail) };
+      const source = outcome === 'completed' ? str(value.source_turn) : null;
+      return outcome === null ? null : { kind: 'turn_ended', outcome, detail: str(value.detail), ...(source?.trim() ? { sourceTurn: source } : {}) };
     }
     default:
       return toolSaidFrom(value);

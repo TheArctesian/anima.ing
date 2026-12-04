@@ -8,7 +8,7 @@
   import CodeIcon from '../icons/CodeIcon.svelte';
   import { rememberEarlierPlace, restoreEarlierPlace } from './history/anchor';
   import { askedWords, spokenOf } from './spoken';
-  import { turnsOf } from './turns';
+  import { turnsOf, type Turn } from './turns';
   import TurnView from './TurnView.svelte';
 
   interface Props {
@@ -31,10 +31,11 @@
      * runner sends again after its watch connects (THR-059), is not new to the person.
      */
     quietMs?: number;
+    turnActions?: Snippet<[Turn]>;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, earlier, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, earlier, quietMs = REPLAY_MS, turnActions, onDecide: decided }: Props = $props();
   const missing = $derived(notShown ?? dropped);
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
@@ -196,7 +197,7 @@
         <p class="empty">Send a message to start the conversation.</p>
       {/if}
       {#each turns as turn (turn.key)}
-        <div class="lane" data-turn-key={turn.key}><TurnView {turn} {now} {approvalThread} latest={turn === turns.at(-1)} {onDecide} /></div>
+        <div class="lane" data-turn-key={turn.key}><TurnView {turn} {now} {approvalThread} {turnActions} latest={turn === turns.at(-1)} {onDecide} /></div>
       {/each}
     </div>
   </div>

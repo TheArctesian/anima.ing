@@ -219,7 +219,8 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     return outcome;
   };
   const attach = calls.onAttach;
-  const set = calls.onSet;
+  const side = row.lineage != null;
+  const set = side ? undefined : calls.onSet;
   const lists = set === undefined ? SOURCES : SOURCES_SET;
   // The runner's own queue when the page gives its calls (TH109); else the one this window holds; else none.
   const queued = calls.onQueue !== undefined ? runnerQueue(row, calls.onQueue, send) : queue !== null ? queueOf(queue, phase === 'running', send) : NO_QUEUE;
@@ -241,7 +242,7 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     // The queue of the runner and the one of this window hold words only. With no turn on, a message that would wait goes now, with its files.
     enqueue: (message) => (message.attachments.length === 0 ? queued.enqueue(message) : phase === 'running' ? Promise.resolve(NO_FILES_QUEUED) : sendAll(message)),
     requeue: (id, message) => (message.attachments.length === 0 ? queued.requeue(id, message) : Promise.resolve(NO_FILES_QUEUED)),
-    pick: set === undefined ? cannot(NO_PICK) : CAN,
+    pick: set === undefined ? cannot(side ? 'Side Chats keep the source model and read-only permissions.' : NO_PICK) : CAN,
     ...catalogueOf(row, set !== undefined, calls.models),
     choose: async (next) => {
       const change = changeOf(row, next);

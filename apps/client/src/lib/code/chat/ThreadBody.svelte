@@ -12,9 +12,10 @@
   interface Props {
     store: ThreadsStore;
     now: Date;
+    onSideStarted?: (thread: string) => void;
   }
 
-  const { store, now }: Props = $props();
+  const { store, now, onSideStarted }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -33,7 +34,9 @@
   {#if store.liveThread !== null && live !== null}
     {@const thread = store.liveThread}
     {#key thread.row.id}
-      <LocalTimeline {thread} {live} {sent} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
+      <LocalTimeline {thread} {live} {sent} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
+        if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
+      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
     {/key}
   {:else if store.threadProblem !== null}
     <ErrorState message={store.threadProblem} onRetry={() => (store.chosen === null ? undefined : void store.open(store.chosen))} />

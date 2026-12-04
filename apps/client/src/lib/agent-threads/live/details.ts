@@ -53,9 +53,13 @@ export interface RunLineage {
   readonly sourceTurn: string;
 }
 
+export function isRunnerId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(value) && value !== '00000000-0000-0000-0000-000000000000';
+}
+
 export function lineageFrom(value: unknown, id: string): RunLineage | null {
   if (typeof value !== 'object' || value === null || !('parent' in value) || !('source_turn' in value)) return null;
   const { parent, source_turn: sourceTurn } = value;
-  if (typeof parent !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(parent) || parent === id || parent === '00000000-0000-0000-0000-000000000000') return null;
+  if (!isRunnerId(parent) || parent === id) return null;
   return typeof sourceTurn === 'string' && sourceTurn.trim() !== '' ? { parent, sourceTurn } : null;
 }
