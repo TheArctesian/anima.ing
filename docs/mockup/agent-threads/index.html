@@ -450,6 +450,26 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
   .w4 .changes { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
 }
+
+/* Local Code lineage and a read-only Side Chat (TH80, TH81). */
+.v2.side-fork { display: grid; width: min(100%, 80rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.side-fork .fork-frame { display: grid; min-inline-size: 0; align-content: start; gap: var(--space-3); padding: var(--space-4); }
+.side-fork .fork-frame + .fork-frame { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.side-fork .fork-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.side-fork .fork-band h2 { margin: 0; font-size: var(--t-sm); font-weight: 500; }
+.side-fork .fork-body { display: grid; grid-template-columns: minmax(8rem, 35%) minmax(0, 1fr); gap: var(--space-3); }
+.side-fork .fork-child { margin-inline-start: var(--space-4); }
+.side-fork .fork-action { width: max-content; margin-block-end: var(--space-2); }
+.side-fork .fork-conversation { display: grid; min-inline-size: 0; min-block-size: 13rem; align-content: start; gap: var(--space-2); }
+.side-fork .fork-conversation .you { justify-self: end; }
+.side-fork .fork-empty { margin: var(--space-6) 0; color: var(--text-secondary); text-align: center; }
+.side-fork .fork-composer { display: grid; gap: var(--space-2); margin-block-start: auto; }
+.side-fork .fork-composer textarea { min-inline-size: 0; padding: var(--space-2); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text); font: inherit; }
+.side-fork .fork-composer .btn { justify-self: end; }
+@media (max-width: 56rem) {
+  .v2.side-fork { grid-template-columns: minmax(0, 1fr); }
+  .side-fork .fork-frame + .fork-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
 </style>
 </head>
 <body>
@@ -819,6 +839,41 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </section>
 </div>
 <figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. This frame shows one opened patch.</figcaption>
+</figure>
+
+<figure id="side-chat-lineage">
+<div class="v2 side-fork" data-theme="dark">
+  <section class="fork-frame" aria-label="Source conversation">
+    <header class="fork-band"><span class="sec">sample</span><span aria-hidden="true">/</span><h2>Check the sign-in flow</h2></header>
+    <div class="fork-body">
+      <aside aria-label="Threads"><div class="trow on"><span>Check the sign-in flow</span></div><div class="trow"><span>Legacy Codex conversation</span></div></aside>
+      <div class="fork-conversation">
+        <p class="you">Review the first completed turn.</p>
+        <div class="reply">Run the existing tests first.</div>
+        <button class="btn sm fork-action" type="button" aria-label="Side Chat from this turn">Side Chat</button>
+      </div>
+    </div>
+  </section>
+  <section class="fork-frame" aria-label="Opened Side Chat">
+    <header class="fork-band"><span class="sec">sample</span><span aria-hidden="true">/</span><button class="btn sm ghost" type="button" aria-label="Open parent thread: Check the sign-in flow">Check the sign-in flow</button><span aria-hidden="true">/</span><h2>Read-only test review</h2></header>
+    <div class="fork-body">
+      <aside aria-label="Threads">
+        <div class="trow"><span>⌄ Check the sign-in flow</span></div>
+        <div class="trow on fork-child"><span>Read-only test review</span><span class="sec">Ready</span></div>
+        <div class="trow"><span>Legacy Codex conversation</span></div>
+      </aside>
+      <div class="fork-conversation">
+        <p class="fork-empty">Send a message to start the conversation.</p>
+        <div class="fork-composer">
+          <span class="sec">Read-only Side Chat</span>
+          <textarea rows="2" aria-label="Message" placeholder="Ask anything"></textarea>
+          <button class="btn sm" type="button" aria-disabled="true">5.6 Sol</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 9. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
 </figure>
 </body>
 </html>
