@@ -146,18 +146,7 @@ impl Runner {
             session: SessionStart::New(id),
         };
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
-        // The `TMPDIR` of the agent is made before the thread has a seat (THR-050).
-        let tmp = super::private_tmp::made(&self.dir, id).map_err(|error| {
-            tracing::warn!(%error, %id, "the temporary folder of a thread could not be made");
-            Refusal::FolderNotPermitted
-        })?;
-        let env = login::with_folder_of(self.env.clone(), path);
-        let mut env = super::private_tmp::with_tmp(env, &tmp);
-        if new.program == Program::ClaudeCode {
-            env.extend(
-                login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),
-            );
-        }
+        let env = self.start_environment(id, path, new.program)?;
         let row = ThreadRow {
             provider_address: new.provider_address,
             preview_files: false,
@@ -194,5 +183,26 @@ impl Runner {
             folder: folder.to_string_lossy().into_owned(),
         };
         Ok((row, action))
+    }
+
+    fn start_environment(
+        &self,
+        id: Uuid,
+        path: &Path,
+        program: Program,
+    ) -> Result<Vec<(String, String)>, Refusal> {
+        // The `TMPDIR` of the agent is made before the thread has a seat (THR-050).
+        let tmp = super::private_tmp::made(&self.dir, id).map_err(|error| {
+            tracing::warn!(%error, %id, "the temporary folder of a thread could not be made");
+            Refusal::FolderNotPermitted
+        })?;
+        let env = login::with_folder_of(self.env.clone(), path);
+        let mut env = super::private_tmp::with_tmp(env, &tmp);
+        if program == Program::ClaudeCode {
+            env.extend(
+                login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),
+            );
+        }
+        Ok(env)
     }
 }

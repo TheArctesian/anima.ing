@@ -79,13 +79,6 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
-                Action::SideChat {
-                    parent,
-                    source_turn,
-                } => match self.start_side_chat(parent, source_turn, back).await {
-                    Ok(()) => return None,
-                    Err(why) => Outcome::Refused { why },
-                },
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
@@ -169,6 +162,10 @@ impl Runner {
                     .await
             }
             Action::Stop { thread } => self.stop(thread, back).await,
+            Action::SideChat {
+                parent,
+                source_turn,
+            } => self.start_side_chat(parent, source_turn, back).await,
             Action::Git {
                 thread,
                 repository,
