@@ -173,7 +173,14 @@ export class LiveThreads {
       const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
       if (answer.outcome === 'workspace_changes') return answer.result;
     } catch (reason) {
-      if (reason instanceof RunnerShellError && reason.problem === 'older_daemon') return { result: 'unsupported' };
+      if (reason instanceof RunnerShellError) {
+        if (reason.problem === 'older_daemon') return { result: 'unsupported' };
+        if (reason.problem === 'not_running') {
+          // A same-version daemon can close an unknown call and still answer Version.
+          const version = await this.shell.call({ call: 'version' }).catch(() => null);
+          if (version?.outcome === 'version' && !version.workspaceChanges) return { result: 'unsupported' };
+        }
+      }
     }
     return { result: 'refused', why: 'unavailable' };
   }

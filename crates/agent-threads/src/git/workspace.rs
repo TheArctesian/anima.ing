@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::{Changes, Scope};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
     pub thread: Uuid,

@@ -9,7 +9,7 @@ import { listingsFrom, type Listing, type ListingChange } from '../listing/listi
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 export type { Answer } from '../requests/answer';
-import { workspaceChangesFrom, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
+import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
@@ -93,6 +93,7 @@ export interface Limits {
 
 export type Outcome =
   | WorkspaceChangesOutcome
+  | VersionOutcome
   | ProjectsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
@@ -115,6 +116,7 @@ export type Outcome =
 export type Action =
   | ProjectAction
   | WorkspaceChangesAction
+  | VersionAction
   | { readonly call: 'list' }
   | {
       readonly call: 'start';

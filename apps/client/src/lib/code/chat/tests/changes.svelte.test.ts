@@ -87,9 +87,10 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
     if (action.call === 'listings') {
       return shown({ outcome: 'listings', listings: [FIRST, SECOND].map((id) => ({ thread: id, started_by_anima: true })) });
     }
+    if (action.call === 'version') return shown({ outcome: 'version', version: '0.1.0' });
     if (action.call !== 'workspace_changes') return { outcome: 'ok' };
     if (action.thread === FIRST) return first.promise;
-    if (action.scope.scope === 'turn') throw new RunnerShellError('older_daemon');
+    if (action.scope.scope === 'turn') throw new RunnerShellError('not_running');
     return patch('second.txt', 'selected thread patch');
   });
 
@@ -113,6 +114,7 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
   scope.dispatchEvent(new Event('change', { bubbles: true }));
   await settle();
   expect(call).toHaveBeenCalledWith({ call: 'workspace_changes', thread: SECOND, scope: { scope: 'turn', turn: 1 } });
+  expect(call).toHaveBeenCalledWith({ call: 'version' });
   expect(panel.textContent).toContain('Update the local Anima daemon to see changes');
   expect(panel.textContent).not.toContain('selected thread patch');
 });

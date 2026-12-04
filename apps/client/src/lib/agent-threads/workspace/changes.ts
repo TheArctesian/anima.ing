@@ -23,6 +23,7 @@ export interface Changes {
 /** Which changes the panel shows. */
 export type Scope = { scope: 'uncommitted' } | { scope: 'thread' } | { scope: 'turn'; turn: number };
 
+export interface VersionAction { readonly call: 'version' }
 export interface WorkspaceChangesAction { readonly call: 'workspace_changes'; readonly thread: string; readonly scope: Scope }
 
 const REFUSALS = ['no_worktree', 'unknown_checkpoint', 'records_held', 'expired', 'unavailable'] as const;
@@ -30,6 +31,7 @@ type Refusal = typeof REFUSALS[number];
 export type WorkspaceChanges =
   | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes }
   | { readonly result: 'refused'; readonly why: Refusal };
+export interface VersionOutcome { readonly outcome: 'version'; readonly workspaceChanges: boolean }
 export interface WorkspaceChangesOutcome { readonly outcome: 'workspace_changes'; readonly result: WorkspaceChanges }
 
 const KINDS = ['added', 'deleted', 'modified', 'renamed'] as const;
@@ -56,7 +58,13 @@ function fileFrom(file: unknown): ChangedFile | null {
   };
 }
 
-export function workspaceChangesFrom(frame: Readonly<Record<string, unknown>>): WorkspaceChangesOutcome | null {
+export function workspaceChangesFrom(frame: Readonly<Record<string, unknown>>): WorkspaceChangesOutcome | VersionOutcome | null {
+  if (frame.outcome === 'version') {
+    const supported = frame.workspace_changes ?? false;
+    return typeof frame.version === 'string' && typeof supported === 'boolean'
+      ? { outcome: 'version', workspaceChanges: supported }
+      : null;
+  }
   const value = frame.result;
   if (frame.outcome !== 'workspace_changes' || !record(value)) return null;
   if (value.result === 'refused') {

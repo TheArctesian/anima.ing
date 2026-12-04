@@ -348,6 +348,8 @@ pub enum Outcome {
     /// The version of the daemon of the runner, as its `--version` prints it after the name.
     Version {
         version: String,
+        #[serde(default)]
+        workspace_changes: bool,
     },
     Refused {
         why: Refusal,
