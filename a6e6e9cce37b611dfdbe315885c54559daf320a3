@@ -1,0 +1,2 @@
+2026-12-04T14:19:34.761Z
+a conflict in apps/client/src/lib/agent-threads/live/run.ts, crates/daemon/src/threads/runner/thread.rs, crates/daemon/src/threads/runner/thread/record.rs
