@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
 | HT-238 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
@@ -451,6 +452,25 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
+### HT-260: The AppImage carries the programs of Manage applications (H33)
+
+- State: Open.
+- Built: on the branch `hosted/h33-bundle-applications`, the Linux bundle carries `anima-applications` and
+  `anima-hosting-settings` in `usr/bin/`. At the install of the daemon, and at each start of the application with a
+  sealed bundle, the application copies them beside `~/.local/bin/anima-daemon`. The tests check the builder's list
+  of programs; no test made an AppImage or started the application.
+- Not covered: the Mac (OD-HOST-25), and the daemon of the install command.
+
+1. Run `apps/desktop/src-tauri/trial-bundle.sh` on the branch. Expected: it ends with the folder of the AppImage.
+2. Run `./Anima.ing_*_amd64.AppImage --appimage-extract 'usr/bin/*'` in an empty folder. Expected:
+   `squashfs-root/usr/bin/` holds `anima-applications` and `anima-hosting-settings`.
+3. Remove `~/.local/bin/anima-applications` and `~/.local/bin/anima-hosting-settings` if they are there. Start the
+   AppImage, with the daemon installed and enrolled. Expected: after the start, both files are in `~/.local/bin/`,
+   with mode `rwxr-xr-x`, and `cmp` finds them equal to the files of step 2.
+4. On a computer with no daemon, install the daemon from the application (Add this computer). Expected: both files
+   are in `~/.local/bin/` beside `anima-daemon`.
+5. With a daemon built from the branch `hosted/h32-applications-install` or from `dev` after its merge, do steps 3 and
+   4 of HT-259 with `~/.local/bin/anima-daemon`. Expected: the same results.
 ### HT-230: Manage applications on and off on Linux (H32)
 
 - State: Open.

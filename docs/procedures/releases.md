@@ -618,8 +618,11 @@ builds `anima-daemon`, the daemon that the application installs on the computer 
 | File | macOS | Linux AppImage |
 | --- | --- | --- |
 | `anima`, `anima-local-hub`, `anima-hub`, `anima-database`, `anima-gateway`, `anima-daemon`, `anima-link` | `Anima.ing.app/Contents/MacOS/` | `usr/bin/` |
+| `anima-applications`, `anima-hosting-settings` (task H33 of the [hosted applications plan](../plans/hosted-applications-plan.md)) | Not carried (OD-HOST-25) | `usr/bin/` |
 | The PostgreSQL tree | `Anima.ing.app/Contents/Resources/database/` | `usr/lib/Anima.ing/database/` |
 
+- The application puts `anima-applications` and `anima-hosting-settings` beside its copy of
+  `anima-daemon` in `~/.local/bin/`, where `anima-daemon applications on` takes them from.
 - The Rust programs come from one `cargo build`. `anima-link` comes from `link/build.sh`, the
   tree from `apps/desktop/src-tauri/database-tree/build.sh`. The builder runs the two scripts
   with `/bin/sh` from its clone. The tree is built from the pinned source at each release; the
