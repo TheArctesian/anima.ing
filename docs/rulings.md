@@ -5073,3 +5073,86 @@ Requirements, acceptance checks, historical evidence paths and internal stages o
 The audit checkpoints of CQ-050 and Section 5.8 of the specification now use the owning plan's acceptance checkpoints, not phase completion.
 CQ-011 compares with the target dev revision, pinned in CI; a push to dev compares with its previous tip.
 An explicit baseline ref remains available. No baseline allowance increases, and no task becomes accepted by this cleanup.
+## R-670 — The relay of Anima.ing is the default; a free hosted hub gets it with an allowance
+
+Operator, 2026-12-03, about 1:00 to 1:38 PM PT, written in a side chat of the orchestrating session. Two hops: the side
+chat relayed the words to the orchestrating session, and that session relayed them to the session that records them.
+They are not first-hand here. The orchestrating session reports that it checked each quote against the transcript of
+the side chat. The quoted words are the operator's (HM-D21, HM-D34 to HM-D38 and HMD-075 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); R-454; R-667; R-434; CON-001; PLN-007; PLN-021).
+
+The words from about 1:00 to 1:30 PM PT, in order:
+
+1. "check which public relays the free tier uses, also the default should be the server we have only using the public
+   relay if the user chooses it can be burried away in the settings"
+2. "and a docker config flag"
+3. "anima as the default is their own self hosted server."
+4. "I think for the free hosted version they also use our server we want to insentivist them to use the paid version"
+5. "A: allowance". The options of that question were: A, a small monthly allowance on our relay, then slower; B, always
+   slower; C, lower priority.
+
+The words shortly before 1:38 PM PT, on what a self-hosted server that cannot be a relay uses:
+
+6. "Give users the option between A, B and C show A as we can not confirm the privacy or security of these servers and
+   then our relay or fix the server/sign up for a free hosted plan"
+
+The options of that question were: A, fall back to the public Tailcat relays, with a nudge to the paid add-on; B, our
+relay, with a small allowance, then slower; C, no relay: connect directly only, with a prompt to open a port or buy the
+add-on. The paid add-on that A and C name is still only a waitlist toggle (decided 2026-12-02; OFR-071 and OFR-074 of
+the draft [hosted-offering.md](proposals/hosted-offering.md)).
+
+It decides: (a) a free hosted hub uses the relay of Anima.ing by default, with a monthly allowance, and is slower after
+it. This reverses HM-D21. (b) Nothing changes for a paid hosted hub. (c) A self-hosted hub uses by default a relay that
+its own server runs, and a Docker configuration flag can choose a different one. (d) The public relays are used only
+when the person chooses them, and that choice is kept out of the way in the settings. (e) When a self-hosted server
+cannot be a relay, the person chooses among the three. The setup shows the public relays (A) with a warning that
+Anima.ing cannot confirm the privacy or security of those servers. It then offers the relay of Anima.ing (B), or to fix
+the server or to sign up for a free hosted plan (C).
+
+It does not decide: the size of an allowance (a pricing figure, which is not written in this repository, R-434);
+whether one of the three of (e) is selected by default (HM-D35); how a self-hosted hub gets an allowance on the relay
+of Anima.ing and how its traffic is counted, when it can have no Anima.ing account (HM-D38); the default relay of the
+free hub in the application (HM-D36); the name or the values of the flag (HM-D37); or HM-D30. The new texts of
+requirements and contracts are proposed, not approved, until HM-D34 is decided (CON-001). This ruling starts no code.
+
+## R-671 — The relay of Anima.ing admits only known keys, and no hub uses it before the check works
+
+Operator, 2026-12-03, 1:38 PM PT (21:38Z), in the chat of the orchestrating session. The words are first-hand there and
+were relayed to the session that records them (HM-D30, HM-D39 and HMD-093 to HMD-098 of
+[hosted-mode.md](proposals/hosted-mode.md); SF-401, SF-398 of [security-findings.md](security-findings.md); CON-001;
+R-155; PLN-007; PLN-021). The question was "Do you choose B for HM-D30?". The options: A, start open with limits and
+check keys later; B, check keys from the start, refuse unknown keys, and do not open the relay to any hub before the
+check works; C, open with limits and no key check.
+
+The operator wrote:
+
+1. "A: paid hubs only". The operator stopped this message. It is withdrawn.
+2. "Actually no B and build it out"
+
+The orchestrating session recommended B. Its reasons: an allowance cannot be counted for a hub on an open relay; the
+count needs the same map of keys as the check; nothing is sold yet; the verifier sits on the pool host beside both relay
+nodes, in one failure domain (HM-D23); and a self-hosted hub that falls back to the relay of Anima.ing registers its
+keys.
+
+It decides: HM-D30 is B. The relay of Anima.ing admits only keys that it knows, admits none when the verifier does not
+answer, and is not opened to any hub before the check works. The check is to be built. The limits for each source address
+(bytes and connections, from the host firewall, because `derper` has none, SF-398) and the monitoring stay.
+
+These words did not decide the words of the new requirement and contract texts, which the operator approved later the
+same day (below). HM-D31 stays open.
+
+**The texts are approved (HM-D39).** Operator, 2026-12-03, 3:06 PM PT (23:06Z), in the chat of the orchestrating
+session, first-hand there and relayed to the session that records it. The question: "approve the relay key-check texts?
+(HM-D39)". The options: A, approve as written (recommended): HMD-093 to HMD-098,
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), tasks HM-T59 to HM-T65 in five waves; B, an independent
+review of the contract first; C, hold. The question showed the values (30 days, 24 hours, 5 seconds, 1,024 keys), the
+new flow of the public keys of devices to the pool service, that no invite is given and no key is renewed while the
+controller is down, and that no hub gets the relay until HM-T64 passes. The operator wrote:
+
+"A: approve"
+
+Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6, the contract
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), version 0.1, and tasks HM-T59 to HM-T65 in the waves of its
+Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
+are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.
