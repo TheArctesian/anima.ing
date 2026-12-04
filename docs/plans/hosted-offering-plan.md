@@ -188,7 +188,7 @@ the relay too, with a monthly allowance (the new texts are proposed, HM-D34). Th
 - **OFR-021.** Each paid hub must get S3-compatible storage with an included size. The size for Solo is 50 GB, a proposal to test. The backups of OFR-016 count in it.
 - **OFR-022.** Storage above the included size must be billed on top, by the GB-month, under the cap of OFR-042.
 - **OFR-023.** The storage must use the S3 API only, so that the supplier can change. The supplier must meet the supplier rule of the business plan. Hetzner Object Storage is first, and Tigris is the option to move toward (OD-OFR11).
-- **OFR-024.** Each account must have its own bucket, or its own prefix with a key that reaches that prefix only. One account must never read the storage of a different account.
+- **OFR-024.** Each account must have its own prefix in shared buckets at the supplier, with keys that the storage gateway makes and that reach that prefix only. Only the gateway holds the key of the supplier (the private pool plan AC-OF5; operator, 2026-12-03: "A: folder per account"). One account must never read the storage of a different account.
 - **OFR-025.** The person must be able to make and revoke access keys from the hub. The hub must show a secret key one time only and must not log it (LOG-007).
 - **OFR-026.** Public links must be off by default. Reads and egress must have a limit for each account, so that the storage is not a public file host.
 - **OFR-027.** The pool must measure the stored bytes of each account each day, and record the GB-months of each month.
