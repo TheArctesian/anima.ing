@@ -2,12 +2,14 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
+import { UNSERVED } from '$lib/hub/error';
 import type { HubResult } from '$lib/hub/hub';
-import type { LinkApi, LinkDevice } from './api';
+import type { LinkApi, LinkDevice, LinkRelay } from './api';
+import { timeText } from './devices';
 import InviteCode from './InviteCode.svelte';
 import LinkDevicesSection from './LinkDevicesSection.svelte';
 
-vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request: vi.fn() }) }));
+vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request: vi.fn(), address: { origin: 'http://127.0.0.1:4000' } }) }));
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
   animate: (await import('$lib/motion/engine.fixture')).fakeRun,
@@ -21,8 +23,13 @@ const NOW = new Date('2026-11-15T10:00:00Z');
 
 let app: ReturnType<typeof mount> | undefined;
 
-function fakeApi(devices: HubResult<readonly LinkDevice[]>[]) {
+const SHARED = { name: 'fra', nodes: ['derp1.example', 'derp2.example:8443'], kind: 'SHARED' } as const;
+const OWN = { name: 'relay-a.example.net', nodes: ['relay-a.example.net'], kind: 'OWN' } as const;
+const ON_SHARED: LinkRelay = { relay: { ...SHARED, nodes: [...SHARED.nodes] }, next: null, moveStartedAt: null };
+
+function fakeApi(devices: HubResult<readonly LinkDevice[]>[], relay: HubResult<LinkRelay> = { ok: true, value: ON_SHARED }) {
   const api = {
+    relay: vi.fn<LinkApi['relay']>(() => Promise.resolve(relay)),
     devices: vi.fn<LinkApi['devices']>(),
     invite: vi.fn<LinkApi['invite']>(() => Promise.resolve({ ok: true, value: { invite: INVITE, expiresAt: '2026-11-15T10:15:00Z' } })),
     revoke: vi.fn<LinkApi['revoke']>(() => Promise.resolve({ ok: true, value: 1 })),
@@ -39,10 +46,10 @@ async function settle(): Promise<void> {
   }
 }
 
-async function open(api: ReturnType<typeof fakeApi>): Promise<HTMLElement> {
+async function open(api: ReturnType<typeof fakeApi>, hosted = false): Promise<HTMLElement> {
   const target = document.createElement('div');
   document.body.append(target);
-  app = mount(LinkDevicesSection, { target, props: { section: SECTION, api, clock: { current: NOW } } });
+  app = mount(LinkDevicesSection, { target, props: { section: SECTION, api, clock: { current: NOW }, hosted } });
   await settle();
   return target;
 }
@@ -67,7 +74,7 @@ afterEach(async () => {
 it('FRN-009, LNK-006: the section lists each device with its key, path and expiry', async () => {
   const target = await open(fakeApi([{ ok: true, value: [LAPTOP, PHONE] }]));
   expect(target.querySelector('h2')?.textContent).toBe('Devices on the link');
-  const rows = [...target.querySelectorAll('li')].map((row) => [row.getAttribute('aria-label'), row.querySelector('.mono')?.textContent, row.querySelectorAll('dd')[1]?.textContent]);
+  const rows = [...target.querySelectorAll('li[aria-label]')].map((row) => [row.getAttribute('aria-label'), row.querySelector('.mono')?.textContent, row.querySelectorAll('dd')[1]?.textContent]);
   expect(rows).toEqual([
     ['laptop', 'ab12-cd34', 'Relayed through fra'],
     ['phone', 'ef56-7890', 'Direct'],
@@ -116,5 +123,57 @@ it('FRN-009, LNK-004: Revoke asks first, then revokes by key and loads the list 
   [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent.trim() === 'Revoke laptop')?.click();
   await settle();
   expect(api.revoke).toHaveBeenCalledWith('key-laptop');
-  expect([...target.querySelectorAll('li')].map((row) => row.getAttribute('aria-label'))).toEqual(['phone']);
+  expect([...target.querySelectorAll('li[aria-label]')].map((row) => row.getAttribute('aria-label'))).toEqual(['phone']);
+});
+
+function relayText(target: HTMLElement): string {
+  return target.querySelector('[data-relay]')?.textContent.replace(/\s+/gu, ' ').trim() ?? '';
+}
+
+const PUBLIC = 'A public relay that Anima.ing does not run carries the relayed traffic, encrypted.';
+
+it.each([
+  ['a shared relay', SHARED, false, 'Shared public relay', true],
+  ['a shared relay of a hosted hub', SHARED, true, 'Shared public relay', true],
+  ['the Anima.ing relay of a hosted hub', OWN, true, 'Anima.ing relay', false],
+  ["the operator's own relay", OWN, false, 'Your own relay', false],
+])('HMD-087: the relay rows name %s, its nodes and no control', async (_, place, hosted, title, isPublic) => {
+  const relay = { relay: { ...place, nodes: [...place.nodes] }, next: null, moveStartedAt: null };
+  const target = await open(fakeApi([{ ok: true, value: [LAPTOP, PHONE] }], { ok: true, value: relay }), hosted);
+  const said = relayText(target);
+  expect(said).toContain(title);
+  expect(said.includes(PUBLIC)).toBe(isPublic);
+  expect(said).toContain('1 direct, 1 relayed');
+  expect([...target.querySelectorAll('[data-relay] li')].map((node) => node.textContent)).toEqual(place.nodes);
+  expect(said).not.toContain('Next relay');
+  expect(target.querySelector('[data-relay] :is(button, input, select, a)')).toBeNull();
+});
+
+it('HMD-079, HMD-083: a move says where it goes and when it started; an announcement by hand does not say that it moves', async () => {
+  const waiting: LinkRelay = { ...ON_SHARED, next: { ...OWN, nodes: [...OWN.nodes] }, moveStartedAt: '2026-11-15T09:00:00Z' };
+  let target = await open(fakeApi([{ ok: true, value: [] }], { ok: true, value: waiting }), true);
+  expect(relayText(target)).toContain('Moving to the Anima.ing relay');
+  expect(relayText(target)).toContain(`Started ${timeText('2026-11-15T09:00:00Z')}.`);
+  expect(relayText(target)).toContain('relay-a.example.net');
+  if (app !== undefined) await unmount(app);
+  document.body.innerHTML = '';
+
+  target = await open(fakeApi([{ ok: true, value: [] }], { ok: true, value: { ...waiting, moveStartedAt: null } }));
+  expect(relayText(target)).toContain('Announced: Your own relay');
+  expect(relayText(target)).not.toContain('Moving');
+});
+
+it('HMD-083: a hub older than the read shows its devices and no relay; another failure offers a retry', async () => {
+  let target = await open(fakeApi([{ ok: true, value: [LAPTOP] }], { ok: false, error: UNSERVED }));
+  expect(target.querySelector('[data-relay]')).toBeNull();
+  expect(target.querySelector('[role="alert"]')).toBeNull();
+  expect(target.querySelector('li[aria-label="laptop"]')).not.toBeNull();
+  if (app !== undefined) await unmount(app);
+  document.body.innerHTML = '';
+
+  const api = fakeApi([{ ok: true, value: [] }], { ok: false, error: { code: 'INTERNAL', message: 'x' } });
+  target = await open(api);
+  expect(target.querySelector('[role="alert"]')?.textContent).toBe("Can't load the link's relay.");
+  click('Retry');
+  expect(api.relay).toHaveBeenCalledTimes(2);
 });
