@@ -460,8 +460,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
 .w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
 .w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
-.w4 .viewed-file { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); }
-.w4 .viewed-file > button { flex: 1; }
+#changes-viewed .changes { inline-size: min(100%, 34rem); }
+.w4 .viewed-file { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
+.w4 .viewed-file > button { flex: 1; min-inline-size: 0; border: 0; }
 .w4 .viewed-file > label { white-space: nowrap; }
 .w4 .change-file { display: block; inline-size: 100%; text-align: start; padding: var(--space-2) var(--space-3); border: 0; border-block: var(--border-thin) solid var(--border-subtle); background: none; color: var(--text); }
 @media (max-width: 46rem) {
