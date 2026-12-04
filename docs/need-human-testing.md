@@ -39,6 +39,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-244 | The warnings of a failed payment (OFR-056) | The setup of HT-241, a Stripe test clock, HT-240 passed | Open |
 | HT-237 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-244, a test hub that may be lost | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-NEW-relayrow | The relay that a real link uses, in the command and in the client (HM-T48 to HM-T51, HMD-083, HMD-087) | A hub with the link and one device; for step 3 the setup of HT-234 | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
@@ -4126,6 +4127,21 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+
+## HT-NEW-relayrow — The relay that a real link uses, in the command and in the client
+
+Status: Open. Requirement: HMD-083, HMD-087.
+
+The tests read a fake control socket and test relays, and the screen was compared with the answers of
+a test hub. No test showed the relay of the public map as a real link reports it.
+
+1. On a hub with the link, run `anima link relay`. It names the relay with `(shared)` and at least
+   one node, and `Next` is `none`.
+2. In the client, open Settings, then "Devices on the link". "Relay" reads "Shared public relay",
+   "Nodes" gives the nodes of step 1 and "Device paths" counts the paths that the device rows show.
+   The relay rows have no control.
+3. With the setup of HT-234, start the hub link with `-relay <NEW_RELAY>` and open the section again.
+   "Next relay" shows a move with its start. After the switch, "Relay" reads "Your own relay".
 
 ## Deferred
 
