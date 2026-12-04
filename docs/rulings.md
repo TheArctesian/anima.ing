@@ -5221,6 +5221,14 @@ HM-D8 (3:53 PM PT): asked how long a free hub waits before it sleeps and how lon
 recommended, against (B) 5 minutes, (C) 60 minutes and (D) a wake limit of 10 seconds, the operator answered "A: keep 15m and 30s" (3:53 PM PT). Thus
 HMD-024 and HMD-026 keep their numbers. Step 5 of hosted-mode.md checks them on one pool host with a database of full age
 before a page states them.
+OD-OFR23 (4:00 PM PT): asked when the load of a Solo hub stays high (OFR-014, OD-OFR17), after the load test of
+2026-12-03 found processor and memory far below the slice and the disk full first, with (A) 7 days in a row on which the
+disk is above 80% of the slice or the average processor or memory use of the day is above 80% of the slice, recommended,
+against (B) the disk only, above 80% on 7 days in a row, (C) the signals of A over 24 hours and (D) the signals of A over
+30 days, the operator answered "A: any signal, 7 days" (4:00 PM PT). Thus OFR-014 says when a Solo hub is busy: the app
+offers Solo Plus, and a hub whose person turned on the automatic upgrade becomes Solo Plus (OD-OFR17). Task OF6 builds
+the offer.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
