@@ -5298,6 +5298,12 @@ allowance on the relay of the account, with (A) yes, every free hub of the accou
 recommended, against (B) an allowance of the same size of its own and (C) a smaller one of its own, the operator
 answered "a" (4:32 PM PT). Thus OFR-015 adds the hub in the application to the hubs that share the allowance.
 
+OD-OFR32 (4:39 PM PT): asked what happens to a prefix of the address of a hub that its owner gave up, with (A) a hold of
+90 days in which the old address forwards to the current address of the hub and no other hub can take it, recommended,
+against (B) never used again, (C) free at once with no forward and (D) free at once with a forward until a different hub
+takes it, the operator answered "a" (4:39 PM PT). Thus OFR-091 holds a prefix that its owner gave up for 90 days, with
+the forward, and then frees it.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
