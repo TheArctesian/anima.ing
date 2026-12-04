@@ -95,7 +95,12 @@ async fn a_hook_or_a_setting_written_while_an_action_runs_starts_no_program() {
     planting.join().expect("the planting");
     assert!(!ran.exists(), "a program of the repository ran");
     let origin = bench.project.with_file_name("origin.git");
-    let sent = ["log", "-1", "--format=%an", "anima/12345678"];
+    let sent = [
+        "log",
+        "-1",
+        "--format=%an",
+        "anima/123456789abcdef0123456789abcdef0",
+    ];
     assert_eq!(bench.git_in(&origin, &sent).await, "Ada");
 }
 
@@ -186,7 +191,7 @@ async fn a_push_goes_only_where_the_person_accepted_whatever_the_repository_rewr
         bench
             .git_in(&origin, &branches)
             .await
-            .contains("anima/12345678")
+            .contains("anima/123456789abcdef0123456789abcdef0")
     );
     // A new URL for the push is named, and nothing is sent until the person accepts it.
     std::fs::write(folder.join("a.txt"), "changed again\n").expect("a file");

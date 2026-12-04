@@ -102,21 +102,10 @@ pub(super) async fn undoable(
     let (project, layout) = repository(home, plan.project)?;
     let name = project.file_name().map(|name| name.to_string_lossy());
     let repository = place::folder_name(name.as_deref().unwrap_or_default());
-    let branch = place::thread_branch(plan.thread);
-    let made = |worktree, reused| Made {
-        worktree,
-        repository: repository.clone(),
-        branch: branch.clone(),
-        reused,
-    };
-    if let Ok(worktree) = home.worktree(plan.thread, &repository) {
-        // A worktree of the same name from a different repository is not this one.
-        return if worktree.record().project == project {
-            Ok((made(worktree, true), None))
-        } else {
-            Err(GitRefusal::BadPath)
-        };
+    if let Some(worktree) = reopen(home, plan.thread, &repository, &project)? {
+        return Ok((worktree, None));
     }
+    let branch = place::thread_branch(plan.thread);
     let folder = free_place(home, plan.thread, &repository)?;
     let common = layout.common_dir.as_path();
     let full = format!("refs/heads/{branch}");
@@ -160,7 +149,37 @@ pub(super) async fn undoable(
     undo.entry = Some(layout.clone());
     let target = (plan.thread, repository.as_str());
     let worktree = filled((git, home), target, (&layout, new), shown).await?;
-    Ok((made(worktree, false), Some(undo)))
+    let made = Made {
+        worktree,
+        repository,
+        branch,
+        reused: false,
+    };
+    Ok((made, Some(undo)))
+}
+
+fn reopen(
+    home: &Home,
+    thread: Uuid,
+    repository: &str,
+    project: &Path,
+) -> Result<Option<Made>, GitRefusal> {
+    let Ok(worktree) = home.worktree(thread, repository) else {
+        return Ok(None);
+    };
+    // A worktree of the same name from a different repository is not this one.
+    let record = worktree.record();
+    if record.project != project {
+        return Err(GitRefusal::BadPath);
+    }
+    let branch = record.branches.first().ok_or(GitRefusal::BadPath)?;
+    let branch = place::branch_name(branch)?.to_owned();
+    Ok(Some(Made {
+        worktree,
+        repository: repository.to_owned(),
+        branch,
+        reused: true,
+    }))
 }
 
 impl super::Engine {

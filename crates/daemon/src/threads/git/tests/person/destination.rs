@@ -94,7 +94,7 @@ async fn tc7_push_pins_the_consent_destination_even_with_global_url_rewrites() {
         bench
             .git_in(&origin, &names)
             .await
-            .contains("refs/heads/anima/12345678")
+            .contains("refs/heads/anima/123456789abcdef0123456789abcdef0")
     );
     assert_eq!(bench.git_in(&other, &names).await, "");
 }
