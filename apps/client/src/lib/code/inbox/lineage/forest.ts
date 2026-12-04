@@ -1,3 +1,4 @@
+import type { RunRow } from '$lib/agent-threads/live/run';
 import type { LiveThread } from '$lib/agent-threads/live/timeline';
 import { needsYou } from '$lib/agent-threads/state';
 import type { InboxParts, InboxRow } from '../inbox';
@@ -7,6 +8,7 @@ export interface Forest {
   readonly parents: ReadonlyMap<string, string>;
   readonly children: ReadonlyMap<string, readonly string[]>;
   readonly waiting: ReadonlyMap<string, number>;
+  readonly run: (id: string) => RunRow | undefined;
 }
 
 /** Drop each edge in a cycle. Children of an old, hidden, or missing parent start a new branch. */
@@ -59,7 +61,7 @@ export function forestOf(parts: InboxParts, live: ReadonlyMap<string, LiveThread
     if (siblings === undefined) children.set(parent, [id]);
     else siblings.push(id);
   }
-  return { items, parents, children, waiting: waitingBelow(items, parents, children) };
+  return { items, parents, children, waiting: waitingBelow(items, parents, children), run: (id) => live?.get(id)?.row };
 }
 
 export function ancestorsOf(forest: Forest, thread: string | null): readonly InboxRow[] {

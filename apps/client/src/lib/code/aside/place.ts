@@ -1,5 +1,6 @@
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Details, Related } from '../details/model';
+import { threadUsage } from '../details/meters/thread-usage';
 import { shows, type ShownChoices, type ShownId } from '../details/shown';
 
 /**
@@ -39,6 +40,7 @@ const PART_ITEM = { runContext: 'environment', branch: 'branch', context: 'conte
 export function detailedRun(row: RunRow | undefined, chosen: string | null, choices: ShownChoices = {}, related: readonly Related[] = []): RunRow | undefined {
   if (row === undefined || row.id !== chosen) return undefined;
   const items = (Object.keys(detailsOf(row)) as (keyof typeof PART_ITEM)[]).map((part) => PART_ITEM[part]);
+  if (threadUsage(row, related) !== undefined && (shows(choices, 'lineage') || choices.lineage === false)) return row;
   if (related.some((row) => row.kind === 'side_chat') && (shows(choices, 'sideChats') || choices.sideChats === false)) return row;
   if (related.some((row) => row.kind !== 'side_chat') && (shows(choices, 'lineage') || choices.lineage === false)) return row;
   return items.some((item) => shows(choices, item) || choices[item] === false) ? row : undefined;
