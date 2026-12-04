@@ -1,5 +1,6 @@
 //! The real K10 routes enforce the application binding and the one-use file lifetime.
 mod graphql;
+mod watch;
 
 use anima_hub::{
     fleet::{
@@ -173,6 +174,15 @@ async fn enqueue(
     device: &str,
     (pull, actor): (bool, Actor),
 ) -> Result<Job, jobs::Error> {
+    enqueue_file(work, device, (pull, actor), COMPOSE).await
+}
+
+async fn enqueue_file(
+    work: &Work,
+    device: &str,
+    (pull, actor): (bool, Actor),
+    compose: &str,
+) -> Result<Job, jobs::Error> {
     jobs::enqueue_application_apply(
         (work.queue(), &test_vault()),
         (
@@ -182,7 +192,7 @@ async fn enqueue(
             true,
         ),
         ApplicationFiles {
-            compose: Secret::new(COMPOSE.as_bytes().to_vec()),
+            compose: Secret::new(compose.as_bytes().to_vec()),
             environment: Some(Secret::new(ENVIRONMENT.as_bytes().to_vec())),
         },
         (operator(actor), work.now()),
