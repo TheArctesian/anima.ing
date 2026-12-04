@@ -29,6 +29,7 @@
 
   const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, saving, markProblem, onViewed, onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
+  const changedWords = 'This file changed since you marked it Viewed.';
   let wrap = $state(false);
   let closed = $state<readonly string[]>([]);
   let expanded = $state<string | null>(null);
@@ -127,7 +128,10 @@
                 }} />
               Viewed
             </label>
-            {#if mark.state === 'changed'}<span class="changed" id={description} title="This file changed since you marked it Viewed.">Changed</span>{/if}
+            {#if mark.state === 'changed'}
+              <span class="changed" title={changedWords}>Changed</span>
+              <span class="said" id={description}>{changedWords}</span>
+            {/if}
           {/if}
           </div>
           {#if open}
