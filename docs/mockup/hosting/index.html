@@ -1233,5 +1233,39 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 10, dark, 1280 px: Install from the catalogue on the group of a machine with nothing installed (mini, Frame 1) opens the Catalogue as a picker with that machine chosen (HSE-022, task H55). The rows, the search and the arrow keys are those of Frame 4; Machine changes the machine, and the button of the selected entry says where it installs. Install stays off with its reason until task H6.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 760px; background: var(--surface-base)">
+<div class="scrim" style="position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim)">
+  <div role="dialog" aria-modal="true" aria-labelledby="deploy-title" style="width: 880px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow)">
+    <div style="display: flex; align-items: center; gap: var(--space-3)"><h2 id="deploy-title" style="margin: 0; font-size: var(--t-lg)">Deploy Compose</h2><span class="grow"></span><button class="btn quiet sm" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div style="display: flex; align-items: center; gap: var(--space-2)"><span class="sec">Target device</span><button class="btn sm" type="button">nas ▾</button></div>
+    <div role="radiogroup" aria-label="File" style="display: flex; gap: var(--space-1); border-bottom: var(--border-thin) solid var(--border-subtle)">
+      <button class="btn sm" role="radio" aria-checked="true" type="button" style="border-bottom: 2px solid var(--accent)">Compose file</button>
+      <button class="btn bare sm" role="radio" aria-checked="false" type="button">Environment file 3</button>
+      <button class="btn bare sm" role="radio" aria-checked="false" type="button">From docker run</button>
+    </div>
+    <div class="mono" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); height: 260px; overflow: hidden; background: var(--surface-sunken); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); font-size: var(--t-sm); line-height: 1.6">
+      <div aria-hidden="true" style="padding: var(--space-3) var(--space-2); text-align: right; color: var(--text-tertiary)">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10</div>
+      <div style="padding: var(--space-3); white-space: pre; color: var(--text)">services:
+  tracks:
+    image: owntracks/recorder:0.9.9
+    restart: always
+    ports:
+      - "8083:8083"
+    env_file: .env
+    volumes:
+      - store:/store
+    restrat: always</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: var(--space-2)"><button class="btn sm" type="button">Check syntax</button><span class="note" style="margin: 0">Syntax passed with 1 warning.</span></div>
+    <ul aria-label="Compose syntax problems" style="margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1)">
+      <li><button class="btn bare sm" type="button">Line 10, column 5 · Warning · unknown service key</button></li>
+    </ul>
+    <div style="display: flex; gap: var(--space-2); justify-content: flex-end"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
+  </div>
+</div>
+</div>
+<figcaption>Frame 11, dark, 1280 px: Deploy Compose with the editor of HOST-022 (task H11). A choice of three, as the other choices of Hosting, holds the Compose file, the environment file and a <code>docker run</code> command. The Compose file has the numbers of its lines. Check syntax uses the check of task H29 and lists each error and each warning with its line and column; a problem moves the cursor to its line. The choice Environment file says how many lines it has and lists each line that is not <code>NAME=value</code>, a comment or empty; the browser checks it, the values do not go to the hub before the apply. From docker run sends the command to the converter of task H29, shows the notes and the options that it did not convert, and Use this file puts the result in Compose file. The names and values are examples.</figcaption>
+</figure>
 </body>
 </html>

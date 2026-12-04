@@ -438,6 +438,58 @@ export type ComposeProjectState =
   | 'UNHEALTHY'
   | 'UNKNOWN';
 
+/**
+ * What the caller must know about the Compose file of a `docker run` command (HOST-022). DETACH_NOT_NEEDED: `-d` changes
+ * nothing, Compose starts a service in the background. REMOVE_NOT_KEPT: `--rm` has no key in a Compose file.
+ * VARIABLES_KEPT: a `$NAME` or `${NAME}` stays as text, and Compose fills it when it starts the project. DOLLAR_WRITTEN: a
+ * `$` that is a character is written `$$`. EXTERNAL_NETWORK: a network of the command is `external`, it must exist before
+ * the project starts. VOLUME_NAME_KEPT: a volume keeps its name of Docker, so the project uses the same volume.
+ * UNKNOWN_OPTION_READ_AS_FLAG: an option that Docker does not have was read as an option with no value; make sure that
+ * the image is the right word.
+ */
+export type ComposeRunNote =
+  | 'DETACH_NOT_NEEDED'
+  | 'DOLLAR_WRITTEN'
+  | 'EXTERNAL_NETWORK'
+  | 'REMOVE_NOT_KEPT'
+  | 'UNKNOWN_OPTION_READ_AS_FLAG'
+  | 'VARIABLES_KEPT'
+  | 'VOLUME_NAME_KEPT';
+
+/**
+ * Why a `docker run` command was not changed into a Compose file, as a fixed code (HOST-022; R-150). TOO_LARGE: the
+ * command is larger than 64 KiB. NO_COMMAND: the text is empty. NOT_DOCKER_RUN: the command is not `docker run` or
+ * `docker container run` (an optional `sudo` first). COMMAND_SUBSTITUTION: `$(` or a backtick. PIPE. MORE_THAN_ONE_COMMAND:
+ * `;`, `&&`, `||`, `&`, or a line break with no backslash before it. REDIRECTION: `<` or `>`. SHELL_SYNTAX: a group in
+ * round brackets or a comment. VARIABLE_NOT_KEPT: a variable that cannot stay as text in a Compose file (`$1`, `$?`,
+ * `${NAME%x}`, a quote in `${...}`); `$NAME`, `${NAME}` and `${NAME:-text}` stay. ARITHMETIC_EXPANSION: `$[`.
+ * BRACE_EXPANSION: a list or a range in braces out of quotes, such as `{80,443}`. TILDE_EXPANSION: a `~` out of quotes at the
+ * start of a word or after `=` or `:`. PATTERN: `*`, `?` or `[` out of quotes. UNCLOSED_QUOTE. CONTROL_CHARACTER (also a
+ * carriage return that is not part of a line end). OPTION_WITHOUT_VALUE: the last option needs a value. NO_IMAGE: the
+ * command names no image. TOO_MANY_NETWORKS: more than 32 networks or more than 32 network aliases. FILE_TOO_LARGE: the
+ * Compose file would be larger than 256 KiB, the most that composeFileCheck reads.
+ */
+export type ComposeRunRefusal =
+  | 'ARITHMETIC_EXPANSION'
+  | 'BRACE_EXPANSION'
+  | 'COMMAND_SUBSTITUTION'
+  | 'CONTROL_CHARACTER'
+  | 'FILE_TOO_LARGE'
+  | 'MORE_THAN_ONE_COMMAND'
+  | 'NOT_DOCKER_RUN'
+  | 'NO_COMMAND'
+  | 'NO_IMAGE'
+  | 'OPTION_WITHOUT_VALUE'
+  | 'PATTERN'
+  | 'PIPE'
+  | 'REDIRECTION'
+  | 'SHELL_SYNTAX'
+  | 'TILDE_EXPANSION'
+  | 'TOO_LARGE'
+  | 'TOO_MANY_NETWORKS'
+  | 'UNCLOSED_QUOTE'
+  | 'VARIABLE_NOT_KEPT';
+
 export type ConnectionTestInput = {
   credential?: SshCredentialInput | null | undefined;
   /** Test a saved device, or test unsaved values from the form (DEV-013). */
@@ -2313,7 +2365,14 @@ export type HostingCheckComposeQueryVariables = Exact<{
 }>;
 
 
-export type HostingCheckComposeQuery = { composeFileCheck: { syntaxValid: boolean, problems: Array<{ code: ComposeFileProblemCode, severity: ComposeFileProblemSeverity, line: number, column: number }> } };
+export type HostingCheckComposeQuery = { composeFileCheck: { syntaxValid: boolean, cut: boolean, problems: Array<{ code: ComposeFileProblemCode, severity: ComposeFileProblemSeverity, line: number, column: number }> } };
+
+export type HostingComposeFromRunQueryVariables = Exact<{
+  command: string;
+}>;
+
+
+export type HostingComposeFromRunQuery = { composeFromDockerRun: { composeFile: string | null, refusal: ComposeRunRefusal | null, refusedAt: number | null, notes: Array<ComposeRunNote>, notConverted: Array<string> } };
 
 export type LinkDevicesQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -3290,7 +3349,8 @@ export const HostingMachinesDocument = {"kind":"Document","definitions":[{"kind"
 export const HostingQueueApplyDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"HostingQueueApply"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ApplicationApplyInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queueApplicationApply"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"applicationId"}},{"kind":"Field","name":{"kind":"Name","value":"deviceId"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"health"}}]}}]}}]} as unknown as DocumentNode<HostingQueueApplyMutation, HostingQueueApplyMutationVariables>;
 export const HostingApplyStatusDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingApplyStatus"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applicationApply"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"applicationId"}},{"kind":"Field","name":{"kind":"Name","value":"deviceId"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"health"}}]}}]}}]} as unknown as DocumentNode<HostingApplyStatusQuery, HostingApplyStatusQueryVariables>;
 export const HostingApplyTargetsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingApplyTargets"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applicationApplyTargets"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]} as unknown as DocumentNode<HostingApplyTargetsQuery, HostingApplyTargetsQueryVariables>;
-export const HostingCheckComposeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingCheckCompose"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"file"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFileCheck"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"file"},"value":{"kind":"Variable","name":{"kind":"Name","value":"file"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"syntaxValid"}},{"kind":"Field","name":{"kind":"Name","value":"problems"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"severity"}},{"kind":"Field","name":{"kind":"Name","value":"line"}},{"kind":"Field","name":{"kind":"Name","value":"column"}}]}}]}}]}}]} as unknown as DocumentNode<HostingCheckComposeQuery, HostingCheckComposeQueryVariables>;
+export const HostingCheckComposeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingCheckCompose"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"file"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFileCheck"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"file"},"value":{"kind":"Variable","name":{"kind":"Name","value":"file"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"syntaxValid"}},{"kind":"Field","name":{"kind":"Name","value":"problems"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"severity"}},{"kind":"Field","name":{"kind":"Name","value":"line"}},{"kind":"Field","name":{"kind":"Name","value":"column"}}]}},{"kind":"Field","name":{"kind":"Name","value":"cut"}}]}}]}}]} as unknown as DocumentNode<HostingCheckComposeQuery, HostingCheckComposeQueryVariables>;
+export const HostingComposeFromRunDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingComposeFromRun"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"command"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFromDockerRun"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"command"},"value":{"kind":"Variable","name":{"kind":"Name","value":"command"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFile"}},{"kind":"Field","name":{"kind":"Name","value":"refusal"}},{"kind":"Field","name":{"kind":"Name","value":"refusedAt"}},{"kind":"Field","name":{"kind":"Name","value":"notes"}},{"kind":"Field","name":{"kind":"Name","value":"notConverted"}}]}}]}}]} as unknown as DocumentNode<HostingComposeFromRunQuery, HostingComposeFromRunQueryVariables>;
 export const LinkDevicesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"LinkDevices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"linkDevices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"fingerprint"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"address"}},{"kind":"Field","name":{"kind":"Name","value":"path"}},{"kind":"Field","name":{"kind":"Name","value":"relay"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"streams"}}]}}]}}]} as unknown as DocumentNode<LinkDevicesQuery, LinkDevicesQueryVariables>;
 export const CreateLinkInviteDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateLinkInvite"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createLinkInvite"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invite"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<CreateLinkInviteMutation, CreateLinkInviteMutationVariables>;
 export const RevokeLinkDeviceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RevokeLinkDevice"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"key"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"revokeLinkDevice"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"key"},"value":{"kind":"Variable","name":{"kind":"Name","value":"key"}}}]}]}}]} as unknown as DocumentNode<RevokeLinkDeviceMutation, RevokeLinkDeviceMutationVariables>;
