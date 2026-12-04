@@ -6,7 +6,7 @@
   import { moved, type KeyAction } from '$lib/agent-threads/keys';
   import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
-  import { shownTitle, UNTITLED } from '$lib/agent-threads/thread';
+  import { scratchHome, shownTitle, UNTITLED } from '$lib/agent-threads/thread';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import LimitDialog from '$lib/agent-threads/view/LimitDialog.svelte';
   import { isMac } from '$lib/platform/mac';
@@ -77,7 +77,7 @@
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
       newThread: newOff === null ? newThread : undefined,
-      addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(open?.folder ?? null)).addProject()) : undefined,
+      addProject: newOff === null ? () => (draft = (draft ?? draftForOpenProject()).addProject()) : undefined,
       open: (id) => void choose(id),
       settings: () => void goto(resolve('/settings')),
     }),
@@ -87,11 +87,16 @@
   const details = new DetailsShown();
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices));
 
+  function draftForOpenProject(): ThreadDraft {
+    const folder = open?.folder ?? null;
+    return new ThreadDraft(scratchHome(folder) === null ? folder : null);
+  }
+
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
     if (newOff !== null) return;
     if (narrow) sheetOpen = false;
-    draft = new ThreadDraft(open?.folder ?? null);
+    draft = draftForOpenProject();
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */

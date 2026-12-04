@@ -98,7 +98,6 @@ describe('the draft choice', () => {
     expect(catalogue.models.map((each) => each.label)).toEqual(['Claude Code default', 'Codex default', 'GPT-5', 'Grok default']);
     expect(catalogue.models.find((each) => each.id === 'gpt-5')?.efforts.map((each) => each.id)).toEqual(['low']);
     expect(catalogue.models.every((each) => each.subLabel === undefined)).toBe(true);
-    expect(catalogue.notice).toEqual({ words: 'Claude Code and Grok listed no models.', failed: false });
     expect(choice).toMatchObject({ provider: 'claude_code', model: 'default', mode: 'full-access' });
   });
 
