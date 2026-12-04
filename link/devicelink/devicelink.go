@@ -78,6 +78,7 @@ type Link struct {
 	path       tunnel.Path
 	reverse    net.Conn
 	presentNow chan struct{}
+	offered    chan tunnel.Address
 	permitPort func(port uint16) context.Context
 	dialRDP    func(context.Context) (net.Conn, error)
 	giving     chan struct{}
@@ -138,7 +139,7 @@ func start(cfg Config) (*Link, error) {
 	ctx, stop := context.WithCancel(context.Background())
 	link := &Link{
 		device: device, saved: cfg.Identity, listener: listener, daemon: cfg.DaemonSocket, stop: stop, path: tunnel.Path{Kind: tunnel.PathNone},
-		save: cfg.Save, now: cfg.Now, debugLogf: cfg.DebugLogf, presentNow: make(chan struct{}, 1),
+		save: cfg.Save, now: cfg.Now, debugLogf: cfg.DebugLogf, presentNow: make(chan struct{}, 1), offered: make(chan tunnel.Address, 1),
 		permitPort: cfg.PermitPort, dialRDP: cfg.DialRDP, giving: make(chan struct{}, maxLocalConnections),
 	}
 	if link.now == nil {
@@ -206,6 +207,8 @@ func (l *Link) keepAlive(ctx context.Context, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+		case address := <-l.offered:
+			l.keepNext(address)
 		}
 	}
 }

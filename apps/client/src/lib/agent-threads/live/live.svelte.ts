@@ -1,4 +1,4 @@
-import type { RunnerShell } from '$lib/desktop/agent-threads/runner';
+import { RunnerShellError, type RunnerShell } from '$lib/desktop/agent-threads/runner';
 import { foreseen, type Listing, type ListingChange } from '../listing/listing';
 import { noticeFor, type Looking } from './notify';
 import type { FoundFile } from './files';
@@ -15,7 +15,7 @@ export const STOPPED_KEPT = 50;
 export type CallResult =
   | { readonly ok: true; readonly outcome: Outcome }
   /** `answered`: the copies of a program that answered when the chosen one did not (TH97). */
-  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[] };
+  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[]; readonly delivery?: 'unknown' };
 
 /** The threads that this computer's runner drives (TH14); a start over the soft limit waits for the person to raise it (THR-114). */
 export class LiveThreads {
@@ -159,6 +159,9 @@ export class LiveThreads {
     try {
       outcome = await this.shell.call(action);
     } catch (reason) {
+      if (reason instanceof RunnerShellError && reason.problem === 'outcome_unknown') {
+        return { ok: false, words: reason.message, delivery: 'unknown' };
+      }
       return { ok: false, words: reason instanceof Error ? reason.message : 'The thread runner did not answer.' };
     }
     if (outcome.outcome !== 'refused') return { ok: true, outcome };

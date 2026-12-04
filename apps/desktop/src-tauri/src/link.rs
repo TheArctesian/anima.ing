@@ -45,6 +45,7 @@ use device::Launch;
 pub use error::LinkError;
 use folder::LinkFolders;
 use joining::Joined;
+pub use joining::offer_address;
 #[cfg(target_os = "macos")]
 pub use kept::daemon_folder;
 pub use kept::daemon_socket;

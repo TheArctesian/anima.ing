@@ -26,6 +26,7 @@ use super::run::{Git, Run};
 use super::{Caller, Engine, Target, checkpoint, worktree};
 
 const THREAD: Uuid = Uuid::from_u128(0x1234_5678_9abc_def0_1234_5678_9abc_def0);
+const THREAD_BRANCH_REF: &str = "refs/heads/anima/123456789abcdef0123456789abcdef0";
 const PERSON: Caller = Caller {
     agent: false,
     running: false,
@@ -219,7 +220,7 @@ async fn a_worktree_is_made_below_the_home_and_the_checkout_of_the_person_does_n
     let branch = bench
         .git_in(&folder, &["symbolic-ref", "--short", "HEAD"])
         .await;
-    assert_eq!(branch, "anima/12345678");
+    assert_eq!(branch, "anima/123456789abcdef0123456789abcdef0");
     assert_eq!(bench.person_sees().await, before);
     assert_eq!(
         bench.worktree().await,
@@ -251,7 +252,10 @@ async fn a_worktree_is_refused_for_a_folder_that_is_no_repository_and_for_a_take
         .await;
     assert_eq!(option.err(), Some(GitRefusal::BadPath));
     bench
-        .git_in(&bench.project, &["branch", "anima/12345678"])
+        .git_in(
+            &bench.project,
+            &["branch", "anima/123456789abcdef0123456789abcdef0"],
+        )
         .await;
     let taken = bench.engine.worktree(plan(&bench.project, None)).await;
     assert_eq!(taken.err(), Some(GitRefusal::BranchExists));

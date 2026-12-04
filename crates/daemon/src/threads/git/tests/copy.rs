@@ -126,14 +126,23 @@ async fn a_worktree_is_refused_when_the_runner_gave_no_way_to_read_as_the_thread
 #[tokio::test]
 async fn two_threads_of_one_project_get_their_worktrees_at_the_same_time_from_one_copy() {
     let bench = Bench::new().await;
-    // Two IDs with different first digits: the branch of a thread has its first eight.
-    let (first, second) = (Uuid::from_u128(1 << 100), Uuid::from_u128(2 << 100));
+    let first = Uuid::from_u128(0x0190_1234_5678_7000_8000_0000_0000_0001);
+    let second = Uuid::from_u128(0x0190_1234_5678_7000_8000_0000_0000_0002);
     let (one, two) = tokio::join!(
         bench.engine.worktree(bench.plan(first)),
         bench.engine.worktree(bench.plan(second)),
     );
     let (one, two) = (one.expect("a worktree"), two.expect("a worktree"));
     assert_ne!(one.worktree.folder(), two.worktree.folder());
+    assert_ne!(one.branch, two.branch);
+    for made in [&one, &two] {
+        assert_eq!(
+            bench
+                .git_in(made.worktree.folder(), &["symbolic-ref", "--short", "HEAD"])
+                .await,
+            made.branch
+        );
+    }
     assert_eq!(
         one.worktree.record().shared,
         two.worktree.record().shared,
@@ -144,8 +153,19 @@ async fn two_threads_of_one_project_get_their_worktrees_at_the_same_time_from_on
             thread,
             repository: "engine",
         };
-        let status = bench.engine.call(PERSON, of, GitAction::Status).await;
-        assert!(matches!(status, GitOutcome::Status(_)), "{status:?}");
+        let result = bench.engine.call(PERSON, of, GitAction::Status).await;
+        let GitOutcome::Status(status) = result else {
+            panic!("worktree status: {result:?}")
+        };
+        let minted = if thread == first {
+            &one.branch
+        } else {
+            &two.branch
+        };
+        assert_eq!(status.branch.as_ref(), Some(minted));
+        bench
+            .git_in(&bench.project, &["check-ref-format", "--branch", minted])
+            .await;
     }
     let used = bench.engine.disk();
     assert_eq!(used.len(), 1);
@@ -154,6 +174,46 @@ async fn two_threads_of_one_project_get_their_worktrees_at_the_same_time_from_on
         (bench.project.as_path(), 2)
     );
     assert!(used[0].bytes > 0);
+}
+
+#[tokio::test]
+async fn reopening_a_legacy_worktree_uses_its_recorded_branch() {
+    let bench = Bench::new().await;
+    let folder = bench.worktree().await;
+    let legacy = "anima/12345678";
+    bench.git_in(&folder, &["branch", "-m", legacy]).await;
+    let registration = bench.engine.home.record_file(THREAD, "engine").unwrap();
+    let bytes = std::fs::read(&registration).unwrap();
+    let mut record: crate::threads::git::place::Record = serde_json::from_slice(&bytes).unwrap();
+    record.branches = vec![legacy.to_owned()];
+    std::fs::write(registration, serde_json::to_vec(&record).unwrap()).unwrap();
+
+    let reused = bench
+        .engine
+        .worktree(worktree::Plan {
+            thread: THREAD,
+            project: &bench.project,
+            base: None,
+        })
+        .await
+        .unwrap();
+    assert!(reused.reused);
+    assert_eq!(reused.branch, legacy);
+    assert_eq!(reused.worktree.folder(), folder);
+    assert_eq!(bench.status(PERSON).await.branch.as_deref(), Some(legacy));
+    assert_eq!(
+        bench
+            .git_in(
+                &bench.project,
+                &[
+                    "for-each-ref",
+                    "--format=%(refname:short)",
+                    "refs/heads/anima"
+                ]
+            )
+            .await,
+        legacy
+    );
 }
 
 #[tokio::test]

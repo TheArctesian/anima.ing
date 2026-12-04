@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -217,5 +219,41 @@ func checkTheWayBackFromABadRelay(t *testing.T, state string) {
 	run(ctx, append(args, "-replace-relay"), stdio{strings.NewReader(""), io.Discard, &stderr})
 	if got := savedHub(t, state).Relay.Name(); got != "back.example.org" {
 		t.Errorf("saved relay after -replace-relay = %q, want the replaced relay", got)
+	}
+}
+
+func TestHMD082HubAddressGivesTheDeviceLinkTheNewAddressOfItsHubOnly(t *testing.T) {
+	// Two addresses of one hub: it starts, stops, and starts again on another relay.
+	first := startHub(t)
+	other := first.address(t)
+	first.stdin.Close()
+	<-first.exited
+	seedRelay(t, first.state)
+	hub := startHubOn(t, first.state)
+	foreign := startHub(t).address(t)
+	state, _ := startDevice(t, hub)
+
+	offer := func(address string) (string, int) {
+		var out, errs output
+		code := run(context.Background(), []string{"hub-address", "-state", state}, stdio{strings.NewReader(address + "\n"), &out, &errs})
+		return out.String() + errs.String(), code
+	}
+	saved := func() string {
+		text, err := os.ReadFile(filepath.Join(state, "device.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	if text, code := offer(foreign); code != 1 || strings.Contains(text, foreign) || strings.Contains(saved(), foreign) {
+		t.Errorf("an address of another hub: exit %d; it must be refused, not saved and not printed", code)
+	}
+	if text, code := offer(other); code != 0 || strings.Contains(text, other) {
+		t.Fatalf("an address of the device's hub: exit %d; it must be taken and not printed", code)
+	}
+	for deadline := time.Now().Add(30 * time.Second); !strings.Contains(saved(), other); time.Sleep(100 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the running device link did not keep the address")
+		}
 	}
 }
