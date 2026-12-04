@@ -5405,6 +5405,11 @@ export, or (D) a choice at the cancel between A and a delete now, the operator a
 PT). Thus OFR-054 says that the charge of Solo stops at the cancel, the hub keeps its data on the free plan, storage is
 read-only for 30 days and then deleted, backups and an own domain stop, and a chosen prefix is held for 90 days.
 
+OD-OFR42 (7:19 PM PT): asked what happens to the unused days of the charge at an upgrade when the person cancels Solo
+in the same month, with (A) a refund to the card, pro rata by day, at the cancel, recommended, against (B) a credit on the
+account, (C) no refund, or (D) a refund only within 14 days of the upgrade, the operator answered "a" (7:19 PM PT).
+Thus OFR-054 says that the site refunds those days to the card at the cancel.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
