@@ -91,15 +91,21 @@ impl RunnerLink {
 
     /// # Errors
     /// As [`Self::send`] and [`Self::next`].
-    /// [`Failure::Conflict`] when the runner closed the connection at the call because its daemon
-    /// is older than this program and does not know the call.
+    /// [`Failure::NotDelivered`] when a start or prompt may have reached the runner but no answer came.
+    /// [`Failure::Conflict`] when an older daemon closes a different call that it does not know.
     pub async fn call(&mut self, action: Action) -> Result<Outcome, Failure> {
-        let id = self.send(action).await?;
+        let prompt = matches!(action, Action::Start { .. } | Action::Send { .. });
+        let id = self.send(action).await.map_err(|failure| match failure {
+            Failure::NotFound { .. } if prompt => outcome_unknown(),
+            other => other,
+        })?;
         loop {
-            match self.next().await? {
-                Some(Reply::Done { id: done, result }) if done == id => return Ok(result),
-                Some(_) => {}
-                None => return Err(closed().await),
+            match self.next().await {
+                Ok(Some(Reply::Done { id: done, result })) if done == id => return Ok(result),
+                Ok(Some(_)) => {}
+                Ok(None) | Err(_) if prompt => return Err(outcome_unknown()),
+                Ok(None) => return Err(closed().await),
+                Err(failure) => return Err(failure),
             }
         }
     }
@@ -144,6 +150,12 @@ impl RunnerLink {
             }
         }
         Ok(None)
+    }
+}
+
+fn outcome_unknown() -> Failure {
+    Failure::NotDelivered {
+        message: "The prompt may already have reached the runner. Check the thread or use `anima agents running` before sending it again.".to_owned(),
     }
 }
 

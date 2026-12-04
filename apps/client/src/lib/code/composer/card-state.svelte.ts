@@ -7,7 +7,7 @@ import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, ty
 
 /** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
-const kept = new Map<string, { readonly prompt: string; readonly attachments: readonly Attachment[] }>();
+const kept = new Map<string, { readonly prompt: string; readonly attachments: readonly Attachment[]; readonly deliveryProblem: string | null }>();
 
 /** One count for every composer: a draft that is opened again keeps its files, and a new file must not take the id of one of them. */
 let serial = 0;
@@ -50,6 +50,7 @@ export class CardState {
   #engine: () => ComposerEngine;
   #key: string | undefined;
   #aside: Message | null = null;
+  #deliveryProblem: string | null = null;
   #before: Choice | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
   /** The files go to the runner one after the other: a part is 2 MiB, and a hundred files at one time would hold them all in memory. */
@@ -68,6 +69,8 @@ export class CardState {
     const draft = key === undefined ? undefined : kept.get(key);
     if (draft !== undefined) {
       this.prompt = draft.prompt;
+      this.#deliveryProblem = draft.deliveryProblem;
+      this.problem = draft.deliveryProblem;
       // A file that was on its way when the composer went stopped there.
       release(draft.attachments.filter((attachment) => attachment.state.state === 'reading'));
       this.attachments = draft.attachments.filter((attachment) => attachment.state.state !== 'reading');
@@ -107,7 +110,7 @@ export class CardState {
   keep(): void {
     if (this.#key === undefined || this.editing !== null) return;
     if (this.prompt === '' && this.attachments.length === 0) kept.delete(this.#key);
-    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments });
+    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments, deliveryProblem: this.#deliveryProblem });
   }
 
   /**
@@ -122,9 +125,13 @@ export class CardState {
     const message: Message = { prompt: this.prompt, attachments: this.attachments };
     const editing = this.editing;
     const aside = this.#aside;
+    if (editing === null) this.#deliveryProblem = null;
     this.#endEdit();
     this.#fill(editing === null ? null : aside);
-    const went = await this.#run(() => (face.action === 'update' && editing !== null ? engine.requeue(editing, message) : face.action === 'queue' ? engine.enqueue(message) : engine.send(message)));
+    const went = await this.#run(
+      () => (face.action === 'update' && editing !== null ? engine.requeue(editing, message) : face.action === 'queue' ? engine.enqueue(message) : engine.send(message)),
+      editing === null && face.action === 'send',
+    );
     if (went) {
       // The change is saved: the queue may send the message again. A message that went needs its previews no more.
       if (editing !== null) engine.opened?.(null);
@@ -132,7 +139,6 @@ export class CardState {
       return;
     }
     this.#putBack(message, editing, aside);
-    this.unsent = editing === null && face.action === 'send';
   }
 
   /** A message that did not go comes back in front of what was typed meanwhile, and an edit stays open. */
@@ -336,10 +342,10 @@ export class CardState {
   }
 
   /** One call at a time; a call that throws is a failure with words, and never leaves the composer busy. */
-  async #run(call: () => Promise<Outcome>): Promise<boolean> {
+  async #run(call: () => Promise<Outcome>, retry = false): Promise<boolean> {
     if (this.busy) return false;
     this.busy = true;
-    this.problem = null;
+    this.problem = this.#deliveryProblem;
     this.unsent = false;
     let outcome: Outcome;
     try {
@@ -349,7 +355,11 @@ export class CardState {
     } finally {
       this.busy = false;
     }
-    if (!outcome.ok) this.problem = outcome.words;
+    if (!outcome.ok) {
+      this.problem = outcome.words;
+      if (outcome.delivery === 'unknown') this.#deliveryProblem = outcome.words;
+      this.unsent = retry && outcome.delivery !== 'unknown';
+    }
     return outcome.ok;
   }
 
