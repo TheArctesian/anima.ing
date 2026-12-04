@@ -34,6 +34,7 @@ const APP_COMMANDS: &[&str] = &[
     "agent_runner_watch",
     "agent_thread_notify",
     "mcp_agents_read",
+    "mcp_agents_check",
     "mcp_agents_change",
     "mcp_permissions_read",
     "mcp_permissions_write",

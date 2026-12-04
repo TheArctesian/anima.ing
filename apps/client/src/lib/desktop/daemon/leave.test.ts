@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CloudDevice } from '$lib/desktop/cloud/device';
+import type { LinkAddress } from '$lib/desktop/link/identity';
 import type { HubResult } from '$lib/hub/hub';
 import type { HubDevice } from './here';
 import { HUB_NOT_TOLD, HUB_STILL_LISTS, leaveDaemonHere, NOT_REMOVED, type DaemonLeaveParts } from './leave';
 import type { DaemonRemoval } from './shell';
 
 const ADDRESS = 'fd41:4e49:4d41::7';
-const MAC: CloudDevice = { name: 'stephen-s-macbook-pro', computer: "Stephen's MacBook Pro", os: 'MACOS' };
 const HUB_DEVICES: readonly HubDevice[] = [
   { id: 'hub', host: 'localhost', metricsSource: 'DAEMON' },
   { id: 'mac', host: ADDRESS, metricsSource: 'DAEMON' },
@@ -17,15 +16,14 @@ const unreachable: HubResult<never> = { ok: false, error: { code: 'unreachable',
 
 interface Answers {
   readonly removal?: DaemonRemoval;
-  readonly linkDevices?: HubResult<readonly { readonly name: string; readonly address: string }[]>;
+  readonly linkAddress?: LinkAddress;
   readonly devices?: HubResult<readonly HubDevice[]>;
   readonly revoke?: HubResult<unknown>;
 }
 
 function parts(answers: Answers = {}) {
   return {
-    device: vi.fn(() => Promise.resolve<CloudDevice | null>(MAC)),
-    linkDevices: vi.fn(() => Promise.resolve(answers.linkDevices ?? ok([{ name: MAC.name, address: ADDRESS }]))),
+    linkAddress: vi.fn(() => Promise.resolve(answers.linkAddress ?? { address: ADDRESS })),
     devices: vi.fn(() => Promise.resolve(answers.devices ?? ok(HUB_DEVICES))),
     remove: vi.fn<DaemonLeaveParts['remove']>(() => Promise.resolve(answers.removal ?? { ok: true, wasHere: true })),
     revoke: vi.fn<DaemonLeaveParts['revoke']>(() => Promise.resolve(answers.revoke ?? ok({}))),
@@ -43,7 +41,7 @@ describe('leaveDaemonHere (HMD-056)', () => {
   });
 
   it('HMD-056: a hub that cannot be reached still lets the removal here run, and the hub still lists the daemon', async () => {
-    for (const answers of [{ linkDevices: unreachable }, { devices: unreachable }, { revoke: unreachable }]) {
+    for (const answers of [{ linkAddress: 'link-list-not-read' } as const, { devices: unreachable }, { revoke: unreachable }]) {
       const given = parts(answers);
       expect(await leaveDaemonHere(given)).toBe(HUB_STILL_LISTS);
       expect(given.remove).toHaveBeenCalledOnce();
@@ -80,6 +78,6 @@ describe('leaveDaemonHere (HMD-056)', () => {
     await leaveDaemonHere(given);
     const lines = given.log.mock.calls.map(([line]) => line).join('\n');
     expect(lines).toContain('the hub did not revoke it (unreachable)');
-    for (const secret of [MAC.name, ADDRESS, "'mac'"]) expect(lines).not.toContain(secret);
+    for (const secret of [ADDRESS, "'mac'"]) expect(lines).not.toContain(secret);
   });
 });

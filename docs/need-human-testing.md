@@ -30,6 +30,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
+| HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
+| HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
 | HT-230 | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
@@ -168,6 +172,32 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
 
+### HT-231: Linux MCP startup and connection health
+
+Status: Open. Plan: [MI7](plans/cli-mcp-plan.md#mi7-linux-startup-and-connection-check-operator-2026-12-02).
+
+Built in the CLI startup, token store, `anima mcp doctor`, and Settings > MCP.
+Automated checks use synthetic credentials and subprocesses. They do not prove the desktop
+key store, packaged launcher, external agent, or the appearance of an installed application.
+
+1. On Linux with a desktop key store, install this branch's desktop and CLI. Sign in to a test
+   account. Run `env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR anima auth status`.
+   Expected: the existing account is shown, with no new login and no copied credential.
+2. Run `anima mcp doctor --json`. Expected: `state` is `ready` and `tools` is a number.
+   Start a new session in each installed coding agent of HT-062, including Codex from a desktop
+   launcher and from a terminal. Expected: initialization succeeds and the allowed Anima tools
+   appear without editing the agent's configuration.
+3. In Settings > MCP, check that the agent rows say Configured. The separate check reports the
+   MCP result and offers Check connection. Expected: it says that this is not proof that an agent
+   connected. Check the layout at narrow and wide window sizes and in both themes.
+4. In a disposable headless account with no desktop key store, run `anima auth login` against the
+   test hub. Run `anima mcp doctor --json`. Expected: the private file login still works. Remove
+   that login with `anima auth logout`, then repeat the check. Expected: it does not report Ready.
+5. On a disposable Linux desktop account, close the key-store provider or use an explicit invalid
+   session-bus address and run `anima auth status`. Expected: an unavailable key store is named,
+   without displaying a token. Restore the session and repeat: the original login still works.
+6. Repeat the connection check on a Mac and Windows with the installed command line. Expected:
+   the existing platform sign-in works; Linux bus discovery has no effect on either platform.
 ### HT-228: Settings navigation and editable file
 
 State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
@@ -3876,6 +3906,46 @@ State: Open. Requirements MRDP-001 to MRDP-005, R-451.
 6. Start an RDP session again. Choose Stop Remote Desktop in the Anima menu bar. The RDP session ends, the hub cannot reach the RDP port and VNC still works.
 7. Retry with another application listening on port 3389. Anima reports that its host cannot start and Link never routes RDP to the other application. Use a Developer ID-signed desktop bundle. An ad hoc build cannot open the Link route.
 
+## HT-233 — A relay of two nodes on two servers
+
+Status: Open. Requirement: HMD-077, HMD-078.
+
+The link takes a list of relay nodes, and the tests show that a device reaches the hub through the
+second node when the first is stopped. The tests run on loopback with two nodes that are not meshed.
+No test ran two `derper` servers with public names, certificates from Let's Encrypt or the mesh.
+
+1. Set up two relay servers as [link.md](procedures/setup/link.md), Section 9.5, says. Each node
+   logs `DERP mesh key configured`, and no new `mesh connect:` line appears.
+2. Start a new hub link with `-relay <RELAY_A>,<RELAY_B>` and join one device on another network.
+   The device reaches the service of the hub.
+3. Stop `derper` on the first server. Within 2 minutes the device reaches the service again, with
+   no change on the hub or the device.
+4. Start it again and stop `derper` on the second server. The device still reaches the service.
+
+## HT-234 — A hub that moves to a new relay by itself
+
+Status: Open. Requirement: HMD-079, HMD-080, HMD-081.
+
+The tests move a hub between two test relays on one computer, with one device. No test moved a hub
+between relays with public names, with a device on another network or a device that was off. The
+7-day period and the 30-day rule ran only with a clock of the test. HM-T54 is the later check on a
+hub of the pool.
+
+Use a hub with a relay of your own (`<OLD_RELAY>`, [link.md](procedures/setup/link.md), Section 9)
+and a second relay (`<NEW_RELAY>`). Join two devices on another network. Do steps 1 to 4 with a
+copy of the setup that you can lose.
+
+1. Turn one device off. Stop the hub link and start it with `-relay <NEW_RELAY>`. `relay.show` still
+   names `<OLD_RELAY>`, with `next` and a `started` event. The device that is on reaches the hub.
+2. Turn the second device on, wait 10 minutes. Within 1 minute more the log holds `the relay move
+   ended`, and `relay.show` names `<NEW_RELAY>`. Both devices reach the hub within 2 minutes, with no
+   new invite.
+3. Start the hub link with `-relay <OLD_RELAY>` while `derper` on that server is stopped, and wait
+   until it switches. The log holds `the hub went back to its relay of before` within 10 minutes,
+   and both devices reach the hub again.
+4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
+   the hub and the link stay up through the switch.
+
 ## Deferred
 
 The operator deferred these fifteen checks on 2026-11-18 (R-169: "Approve the sorting"). Each can run only against the hub on the VPS or its VPN, which the operator leaves (R-130, R-140), or on a server path that he does not use now. No check is deleted, and none is Passed. A ruling or the operator sets a check to Open again (PLN-014). [sort-2026-11-18.md](research/human-checks/sort-2026-11-18.md) has the reason for each.
@@ -4984,7 +5054,7 @@ refused token is deleted and the run ends). The tests prove the decision on the 
 on Linux, a run against a fake hub on a socket that refuses the token. No test ran the group in a container of the pool
 with the real hub, its database and a revoked token.
 
-1. Use an image of the pool that carries `anima-daemon` (HT-096 step 1). Start a hub with it, and note the
+1. Use an image of the pool that carries `anima-daemon` (HT-086 step 1). Start a hub with it, and note the
    time of the entry "enrolled" of the hub's own device in the event log. Restart the hub two times.
    Expected: the event log has one entry "enrolled" for the hub's device. The device list has one device of the kind
    `hub`. The file `/run/anima/own-daemon.code` does not exist. The row `Hub` shows figures after each start.
@@ -7180,3 +7250,19 @@ drive. The tests use captured outputs; they did not run on a real Fedora Atomic 
 2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
    image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
 3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.
+
+## HT-232 — Switch between the installed desktop channels
+
+Status: Open. Plan: [B8p](plans/projects-and-builds-plan.md#tasks).
+
+Settings → App and tools shows the channel of the running app and opens the other channel's installer.
+The component tests cover both directions and the browser handoff. Check installed apps and the public
+installer links after nightly publication has passed the isolation check in HT-225.
+
+1. On a Mac and on x86-64 Linux, open a signed stable build containing B8p and go to Settings → App and tools.
+   Nightly updates is off. Press the switch, then close the dialog. The switch stays off and no browser opens.
+2. Press the switch and choose Download Nightly. The browser downloads the nightly disk image or AppImage
+   from the nightly host. Install it alongside stable as the dialog describes, quit stable and open nightly.
+   The switch is on. Use the same test hub and confirm the devices and projects are still available.
+3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
+   from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.

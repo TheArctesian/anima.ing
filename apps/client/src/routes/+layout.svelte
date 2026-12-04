@@ -14,7 +14,6 @@
   import { installDaemonOnThisComputer } from '$lib/desktop/daemon/here';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { daemonHere, stateAfter } from '$lib/desktop/daemon/state.svelte';
-  import { hubIsHosted } from '$lib/hosted/mark';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import { watchMobileMetrics } from '$lib/metrics/mobile/report';
@@ -111,8 +110,8 @@
       ...(recent === undefined ? {} : { recent }),
     });
     provideHub(hub);
-    // On a hosted hub the daemon of this computer is installed with no question (HMD-053).
-    if (capabilities().thisMachine && hubIsHosted(address.origin)) {
+    // Install the daemon when this desktop is a device of the hub it reaches through Anima Link.
+    if (capabilities().thisMachine) {
       void installDaemonOnThisComputer(hub, (did) => {
         daemonHere.current = did === 'installing' ? { kind: 'installing' } : stateAfter(did);
       });

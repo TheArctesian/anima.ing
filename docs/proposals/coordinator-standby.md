@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided
-evidence: Direction decided (OD-W9). R-161 (operator, 2026-11-18: "B: park both") parks FND-001 to FND-005 and FND-008 to FND-012 until after the hosted launch: build nothing of them. No requirement is approved, except FND-006 for a hub on a server (R-141) and FND-007 for the application on a computer (R-157). R-140 (2026-11-17): the operator starts fresh on the hosted hub, so FND-006 moves no data to the pool. R-141 names task F1 (FND-006 for a hub on a server), which is In progress. R-157 (2026-11-18) names task F2 (FND-007 for the application on a computer), which is built and waits for HT-030.
+evidence: Direction decided (OD-W9). R-161 (operator, 2026-11-18: "B: park both") parks FND-001 to FND-005 and FND-008 to FND-012 until after the hosted launch: build nothing of them. No requirement is approved, except FND-006 for a hub on a server (R-141) and FND-007 for the application on a computer (R-157). R-140 (2026-11-17): the operator starts fresh on the hosted hub, so FND-006 moves no data to the pool. R-141 names task F1 (FND-006 for a hub on a server), which is In progress. R-157 (2026-11-18) names task F2 (FND-007 for the application on a computer), which is built and waits for HT-030. R-636 (OD-FND-5, 2026-12-02) approves FND-015 and the release gate of FND-016 as changed, as rules of the hub program, and parks FND-013, FND-014 and the drill of FND-016 with the items of R-161.
 ---
 
 # Proposal: copies of the coordinator database, and how to move the coordinator
@@ -9,7 +9,7 @@ evidence: Direction decided (OD-W9). R-161 (operator, 2026-11-18: "B: park both"
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
 From: the planning session of 2026-11-12.
-Version: 2. Date: 2026-11-28. Version 2 adds FND-013 to FND-016 and OD-FND-5 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved and are not parked by R-161 until the operator decides OD-FND-5.
+Version: 3. Date: 2026-12-02. Version 3 records R-636 (OD-FND-5): FND-015 and the release gate of FND-016 are approved as changed; FND-013, FND-014 and the drill of FND-016 are parked with the items of R-161, with the changes that they take when they are unparked. Version 2 adds FND-013 to FND-016 and OD-FND-5 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault).
 Status: the header of this document holds the state (PLN-020). History: a proposal for a ruling. The operator decided its direction on 2026-11-12 (OD-W9, see
 "Decision"). The requirements below are not yet approved one by one.
 Parked (R-161, operator, 2026-11-18: "B: park both"): FND-001 to FND-005 and FND-008 to FND-012 are parked until after the hosted launch. FND-006 (R-141, task F1) and FND-007 are not part of the parking. The header keeps the state "Direction decided", because tasks F1 and F2 are not parked.
@@ -97,30 +97,64 @@ because a hosted hub keeps its database in the pool (R-130).
 - **FND-006.** The operator must be able to restore a daily backup on a new machine and continue
   (VPS-006). This is the procedure to move the coordinator. It does not depend on the standbys
   and can be built first.
-- **FND-013.** Not approved (OD-FND-5). The client must have a screen for the backups of a hub
-  that the operator runs: a schedule, an encrypted copy to an S3-compatible store or to SFTP that
-  the operator chooses, the size of each part, and a notice when no backup ran for 24 hours. The
-  key of the copy is not in the copy. Source: nezhahq/nezha@583b95c `pkg/backup/restore.go:44-100`
-  (WTFPL, port); the notice from Umbrel (umbrel-07; PolyForm Noncommercial: idea only). All-in-one
-  sweep, idea 12. Today `deploy/backup/` has `backup.sh`, `restore.sh`, `restore-check.sh` and
-  `offsite.sh` on a systemd timer (task F1), and the client has no screen. The pool backs up a
-  hosted hub (HMD-014), not this screen.
-- **FND-014.** Not approved (OD-FND-5). A restore must have two steps. The first step lists what
-  the restore undoes (for example, devices and checks that were deleted after the backup come
-  back) and makes a backup of the current state. The second step restores. A new hub can start
-  from a restore at its first run. Source: nezhahq/admin-frontend@87f65c2
-  `src/components/backup/restore-dialog.tsx:132-216` (WTFPL, port). All-in-one sweep, idea 12.
-- **FND-015.** Not approved (OD-FND-5). A restore must revoke each API key and each sign-in before
-  the restored hub answers, so that a key that was revoked after the backup cannot come back. The
-  operator signs in again and makes new keys. Source: getumbrel/umbrel@1cd9cd6
+- **FND-013.** Parked (R-636, OD-FND-5) with the items of R-161, until the operator
+  unparks it; the ground is R-130 and R-169 (a restore on a hub that a person runs is not needed
+  now, priorities row 4.2). The client must have a screen for the backups of a hub that the operator
+  runs: a schedule, an encrypted copy to a restic repository, as `deploy/backup/offsite.sh` uses,
+  the size of each part, and a notice when no backup ran for 24 hours. The notice is a push check
+  that each backup pings. The target and its secret are kept outside the database that a restore
+  replaces. A change of the target widens access: it asks for the second step of SET-007 of the
+  [design specification](../spec/design-spec.md), an API key never makes it, and no MCP tool takes
+  the secret (MCP-004). The key of the copy is not in the copy. Source: nezhahq/nezha@583b95c
+  `pkg/backup/settings.go:20-60` (the schedule, the target, and the settings kept outside the
+  restore, with the target locked when its secret comes from the environment) and
+  `pkg/backup/restore.go:402-418` (WTFPL, port); the notice from Umbrel (umbrel-07; PolyForm
+  Noncommercial: idea only). All-in-one sweep, idea 12. Today the systemd timer runs `backup.sh` and
+  `offsite.sh` each day (`deploy/backup/anima-backup.unit:11-12`), `restore-check.sh` is run by hand
+  each month, and the client has no screen. The pool backs up a hosted hub (HMD-014), not this
+  screen.
+- **FND-014.** Parked (R-636, OD-FND-5) with the items of R-161, until the operator
+  unparks it. A restore must have two steps. The first step lists the tables whose counts of rows
+  change (from the `.counts` manifest of the backup against the live tables), the devices that come
+  back and the devices that must enrol again, the keys and sign-ins that FND-015 ends, and the
+  sealed values that the key set of SEC-012 cannot open (`anima-hub key check`). The second step
+  needs the typed name of the backup (the tier `name` of UI-033) and the second step of SET-007; it
+  is in `API_KEY_REFUSED_ROOTS` and has no MCP tool. The replaced database is kept, as `restore.sh`
+  already does. A restore at the first run is the import of HMD-016, not a second path. Source:
+  nezhahq/admin-frontend@87f65c2 `src/components/backup/restore-dialog.tsx:132-216` (WTFPL, port).
+  All-in-one sweep, idea 12.
+- **FND-015.** Approved as changed (R-636, OD-FND-5), as a rule of the hub program. A
+  restore of a backup must end each sign-in (the kinds `login`, `browser` and `command_line`) and
+  revoke each API key, each builder token and each managed preview link before the restored hub
+  answers a request, so that a key that was revoked after the backup cannot come back. The tool that
+  restores writes a mark into the restored database before it is swapped in: `restore.sh`, the
+  restore of `anima-database`, the import of HMD-016 and the restore of a hosted hub by the pool
+  (HMD-014). At start the hub reads the mark, does the revocation in one transaction, writes one
+  audit entry and one event, and then removes the mark. A copy of ROL-054 that is put back after a
+  failed update (R-189) carries no mark. Daemon tokens are not revoked; the event says that the
+  operator can delete a device that should not come back. The operator signs in with the password
+  and the TOTP of the time of the backup; on a hub that a person runs, `anima-hub operator set` and
+  `anima-hub operator totp` on the host replace them. Source: getumbrel/umbrel@1cd9cd6
   `packages/umbreld/source/index.ts:317-325,385-399` and `modules/auth/auth.ts:192-195` (PolyForm
-  Noncommercial: idea only). A bet of the all-in-one sweep (umbrel-05).
-- **FND-016.** Not approved (OD-FND-5). A gate must restore a backup of each release on a new,
-  empty setup of the shipped layout, as the proof of task F1 does. A drill can start the newest
-  backup as a second hub on its own network, ask for a health answer and record the result; a hub
-  with no drill shows "Never drilled". Source: Higangssh/homebutler@9472276
-  `internal/backup/drill.go:19-60,324-453` and `internal/backup/drillrecord.go:32-60` (MIT, port).
-  A bet of the all-in-one sweep (homebutler-11).
+  Noncommercial: idea only). A bet of the all-in-one sweep (umbrel-05). Today nothing revokes a
+  credential at a restore.
+- **FND-016.** The gate is approved as changed (R-636, OD-FND-5); the drill is parked
+  with FND-013. The gate is part of task U9 of
+  [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) (ROL-034) and uses its
+  fixtures: each release restores the dump of the previous release and a copy of ROL-054 on a new,
+  empty setup of the Compose layout of `deploy/` and of the layout of `anima-local-hub`, runs the
+  migrations, starts the hub and asks `anima-hub health`. The drill, when it is unparked, restores
+  the newest backup into a second hub on a Docker network made with `--internal`, started with an
+  option that starts no loop of `crates/hub/src/upkeep.rs` (no check, metric, notification,
+  reminder, source, publishing or retention), asks for a health answer, records the result beside
+  the backups with no key and no value, and removes the copy; it reads the hub key where the first
+  hub keeps it and copies it nowhere; the client shows "Never drilled" or the age of the last drill
+  only for a hub that a person runs. Source: Higangssh/homebutler@9472276
+  `internal/backup/drill.go:19-60,324-453` and `internal/backup/drillrecord.go:32-60` (MIT, port;
+  its network is made without `--internal`, `:329`, which is not ported). A bet of the all-in-one
+  sweep (homebutler-11). Today no restore gate exists, and the proof of task F1 was one run by hand
+  of the steps of the database, without the start of the hub
+  ([restore-and-move.md](../procedures/restore-and-move.md)).
 
 ### Clients
 
@@ -195,7 +229,7 @@ The operator will use only the hosted version (R-130). This changes FND-006:
 | OD-FND-3 | The standby copies (FND-001 to FND-005, FND-008 to FND-012): build them, or defer them now that the hub is hosted? | Defer. A hosted hub keeps its database in the pool; a standby at a home needs the database and its key outside the pool. | Decided (R-157, operator, 2026-11-18): deferred, not approved. |
 | OD-FND-4 | The read-only copy in the application (FND-007): build it now for the application on a computer? | Yes. It is the part that helps when a hosted hub does not answer. | Decided (R-157, operator, 2026-11-18): yes, task F2. |
 | OD-FND-2 | Is FND-006 now only the procedure for a person who runs a hub on a server: one document from the scripts that exist, tested by a restore on a new, empty setup in Docker, with no change to the VPS (task F1)? | Yes. | Decided (R-141, operator, 2026-11-17): yes. |
-| OD-FND-5 | Do you approve FND-015 and FND-016 now, and FND-013 and FND-014 after the hosted launch? From the all-in-one sweep of 2026-11-28. | Yes. FND-015 and FND-016 make the restore of FND-006 safe and proved. The screen is for a hub that the operator runs, and R-161 puts such work after the hosted launch. | **Open.** |
+| OD-FND-5 | Do you approve FND-015 and FND-016 now, and FND-013 and FND-014 after the hosted launch? From the all-in-one sweep of 2026-11-28. | Yes. FND-015 and FND-016 make the restore of FND-006 safe and proved. The screen is for a hub that the operator runs, and R-161 puts such work after the hosted launch. | **Decided (R-636, operator, 2026-12-02: "d"):** as changed. FND-015 and the release gate of FND-016 now, as rules of the hub program for each restore (the pool, HMD-016, the server procedure); the gate is part of U9. FND-013, FND-014 and the drill of FND-016 are parked with the items of R-161 until the operator unparks them, with their changes written. The ground is R-130 and R-169, not R-161. The state said, 2026-11-28: Open. |
 
 ## Tasks
 

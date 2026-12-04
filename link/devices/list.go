@@ -50,6 +50,10 @@ type Device struct {
 	Expires time.Time `json:"expires"`
 	// NextKey is the key that the device gave to replace Key, zero when no renewal waits.
 	NextKey tunnel.DeviceKey `json:"nextKey,omitzero"`
+	// Connected is when the device last connected, zero when no connection is recorded (HMD-080).
+	Connected time.Time `json:"connected,omitzero"`
+	// Notified is when the device last read the notice of a next hub address (HMD-080).
+	Notified time.Time `json:"notified,omitzero"`
 }
 
 // list is the set of permitted devices, by current key.

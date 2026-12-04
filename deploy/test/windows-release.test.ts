@@ -176,5 +176,5 @@ test("only the gates job leaves folders out of Defender's scanning, never the jo
 interface Gates { jobs: Record<string, { env?: Record<string, string>; if?: string; with?: Record<string, string>; steps?: Step[] }> }
 test("the Windows release uses the remote baseline present in a fresh checkout", () => {
   const release = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/release.yml"), "utf8")) as Gates;
-  expect(release.jobs["windows"]?.env?.["BASE_REF"]).toBe("origin/phase-2");
+  expect(release.jobs["windows"]?.env?.["BASE_REF"]).toBe("origin/dev");
 });
