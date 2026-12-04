@@ -5399,6 +5399,12 @@ aimed for within two working days", published, recommended, against (B) one work
 internal aim only, or (D) best effort with no time, the operator answered "A" (7:14 PM PT). Thus OFR-080 sets the
 target of Solo as an aim, not a guarantee; the targets of Solo Plus and Team are not set.
 
+OD-OFR41 (7:16 PM PT): asked what happens when a person cancels Solo, with (A) the hub falls back to free at once,
+recommended, against (B) Solo to the end of the calendar month, (C) the hub stops and everything is kept 30 days for
+export, or (D) a choice at the cancel between A and a delete now, the operator answered "A: free at once" (7:16 PM
+PT). Thus OFR-054 says that the charge of Solo stops at the cancel, the hub keeps its data on the free plan, storage is
+read-only for 30 days and then deleted, backups and an own domain stop, and a chosen prefix is held for 90 days.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
