@@ -5229,3 +5229,9 @@ it. The operator named no option; B, C and D are not taken.
 It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
 application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
 allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
+## R-673 — Reconcile daemon installation and managed provider sign-in
+
+The operator approved these contract corrections in chat on 2026-12-04 (CON-001).
+K8 records the installed link unit and daemon socket of HM-T33.
+The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
+Existing authentication and credential boundaries apply. HT-188 remains open.
