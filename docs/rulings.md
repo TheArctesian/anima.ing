@@ -5352,6 +5352,14 @@ recommended, against (B) a move to Ashburn (US East), (C) a host in the EU first
 launch, the operator answered "A: keep Hillsboro" (6:47 PM PT). Thus the first pool host for paying customers is in
 Hillsboro. This decides the region, not the supplier.
 
+OD-OFR35 (6:49 PM PT): told that the hubs on the first pool host are system containers that share one kernel, that a hub
+holds the sign-in data of the machines of its person, and that the first pool host cannot run virtual machines, and asked
+how hubs are kept apart for paying customers, with (A) containers at the launch and virtual machines later, (B) a virtual
+machine for each paid hub from the first paying customer, on a US server that can run them, with free hubs as containers,
+recommended, (C) virtual machines for each hub and (D) containers with a review from outside, the operator answered "B:
+VMs for paid" (6:49 PM PT). Thus each paid hub is a virtual machine with its own kernel from the first paying customer,
+and free hubs stay containers. The supplier of the server for the virtual machines is not decided.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
