@@ -51,7 +51,7 @@ pub(super) fn complete_line(
     line: &mut Vec<u8>,
 ) -> io::Result<Option<(Value, bool)>> {
     line.clear();
-    if input.take(MAX_LINE + 1).read_until(b'\n', line)? == 0 {
+    if io::Read::take(input, MAX_LINE + 1).read_until(b'\n', line)? == 0 {
         return Ok(None);
     }
     if line.last() != Some(&b'\n') || (line.len() as u64) > MAX_LINE {
