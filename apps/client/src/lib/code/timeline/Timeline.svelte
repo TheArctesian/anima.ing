@@ -4,6 +4,7 @@
   import type { LiveEntry, OpenAsk } from '$lib/agent-threads/live/timeline';
   import { tick } from 'svelte';
   import { motionPreference } from '$lib/motion/preference';
+  import type { ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import { askedWords, spokenOf } from './spoken';
   import { turnsOf } from './turns';
@@ -14,6 +15,7 @@
     /** The reply as it comes, before the program sends it whole. */
     streaming?: string;
     asks?: readonly OpenAsk[];
+    approvalThread?: ApprovalThread;
     /** The program works now: the last turn runs. */
     working?: boolean;
     /** The time now; the timeline ticks it each second while a turn runs. A fixed time stops the clock (the gallery). */
@@ -28,7 +30,7 @@
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], working = false, clock = () => new Date(), dropped = 0, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
   let now = $state(new Date());
@@ -177,7 +179,7 @@
         <p class="empty">Send a message to start the conversation.</p>
       {/if}
       {#each turns as turn (turn.key)}
-        <div class="lane"><TurnView {turn} {now} latest={turn === turns.at(-1)} {onDecide} /></div>
+        <div class="lane"><TurnView {turn} {now} {approvalThread} latest={turn === turns.at(-1)} {onDecide} /></div>
       {/each}
     </div>
   </div>
