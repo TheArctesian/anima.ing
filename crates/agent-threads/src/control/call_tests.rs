@@ -254,10 +254,11 @@ const fn kind(action: &Action) -> usize {
         Action::GitRead(_) => 35,
         Action::WorkspaceChanges(_) => 36,
         Action::WorkspaceFile { .. } => 37,
+        Action::WorkspaceViewed(_) => 40,
     }
 }
 
-const KINDS: usize = 40;
+const KINDS: usize = 41;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -271,6 +272,15 @@ fn th109_each_call_reads_back_from_its_frame() {
             parent: Uuid::nil(),
             source_turn: "selected-turn".into(),
         }])
+        .chain([Action::WorkspaceViewed(
+            crate::git::workspace::ViewRequest {
+                thread: Uuid::nil(),
+                scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
+                path: "note.txt".to_owned(),
+                proof: "proof".to_owned(),
+                viewed: true,
+            },
+        )])
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {
                 thread: Uuid::nil(),

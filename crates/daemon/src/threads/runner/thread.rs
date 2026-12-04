@@ -78,6 +78,7 @@ enum Driver {
 pub struct Thread {
     pub row: ThreadRow,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
+    pub(super) viewed: Vec<super::git::Mark>,
     driver: Driver,
     open: BTreeMap<Uuid, Open>,
     program: Option<ProgramState>,
@@ -121,6 +122,7 @@ impl Thread {
         Self {
             row,
             preview_root: None,
+            viewed: Vec::new(),
             driver,
             open: BTreeMap::new(),
             program: None,

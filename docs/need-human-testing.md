@@ -38,6 +38,16 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-236 | The cancel of Solo and its refund (OFR-054) | The setup of HT-241 | Open |
 | HT-244 | The warnings of a failed payment (OFR-056) | The setup of HT-241, a Stripe test clock, HT-240 passed | Open |
 | HT-237 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-244, a test hub that may be lost | Open |
+| HT-253 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
+| HT-250 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
+| HT-248 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
+| HT-249 | The legal pages after the agent review (OFR-067 to OFR-069) | The drafts of the pages, the review agent of the operator, the EU and UK representatives | Open |
+| HT-252 | The move to Solo with consent and the first charge (OFR-052) | A local run of the account site, the Stripe sandbox, a test pool service | Open |
+| HT-246 | The cancel of Solo and its refund (OFR-054) | The setup of HT-252 | Open |
+| HT-254 | The warnings of a failed payment (OFR-056) | The setup of HT-252, a Stripe test clock, HT-250 passed | Open |
+| HT-247 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-254, a test hub that may be lost | Open |
+| HT-245 | The close, reopen and delete of the hubs of an account on the pool server (private pool plan AC-OF21, ACL-062) | A deploy of the pool service with the account close, a test account with two test hubs, one device joined to one of them, and the operator on `pool-hil-1` | Open |
+| HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
@@ -3642,6 +3652,71 @@ Use the setup of HT-244 with the switch of the delete on too, and a test hub tha
 4. Call the job again. Nothing more happens.
 5. In Stripe's settings, check what happens to an invoice after its last retry. Expected: it stays open (not marked
    uncollectible). Write what you see.
+
+## HT-245 — The close, reopen and delete of an account on the pool server
+
+Status: Open. Requirement: OFR-030 (private pool plan, AC-OF21, ACL-062).
+
+The private pool service has `POST /v1/accounts/{account}/close`, `.../reopen` and
+`DELETE /v1/accounts/{account}`. The tests use a fake pool server and check the commands as text. No
+test ran `incus config set user.anima.closing`, stopped a real hub for a close, or released a hub image
+over a closed hub. Not covered: the site (its account delete is in a pull request that is not merged),
+storage, backups and the key store (none exists), and an account that pays for the hub of another
+person (private AC-D63: the pool refuses the close).
+
+Use test accounts and test hubs only: step 7 deletes the hubs for ever. Each request has the token of
+the site, and a signature when the signing key is set (README of the pool service, "Signed requests").
+Do not write the token or the key in the result.
+
+1. Make two hubs for one test account. Join a device to the first. Put the second to sleep.
+2. Send the close. Expected: 200, both hubs `asleep` with `"closing": true`. On the server,
+   `incus config get hub-<id> user.anima.closing` says `ran` for the first and `slept` for the second,
+   and `incus list` shows both Stopped. The device shows the hub as not reached.
+3. Wait 5 minutes. Read the usage of the account two times. Expected: the seconds of the two reads are
+   the same, and the usage log has one `closed` line for each hub.
+4. Send a wake of the first hub. Expected: 409 `account_closing`. Open the hub in a browser at
+   `hub.anima.ing`. Expected today: the general error page; write down what it says.
+5. Send the reopen. Expected: the first hub runs, the second sleeps, and neither has the key. The
+   device connects again with no new invite, and the data of the hub is as before. The usage log has
+   `reopened`.
+6. Send the close again. When a newer hub release exists, run the release of the hub image
+   (`deploy/hub-image/release-pool.py`) over the two hubs. Expected: it ends well, both hubs keep
+   `user.anima.closing` and are Stopped, and the seconds in the usage of the account do not grow.
+7. Send the delete of the account. Expected: 200 with `"hubs": []`. `incus list` has neither hub,
+   `incus storage volume list hubs` has no state volume of them, `/run/anima-door/` has no socket of
+   them, and the usage log has two `deleted` lines.
+
+## HT-251 — The command lines of a paid hub on a real Incus remote
+
+Status: Open. Requirement: OFR-012 (private pool plan, AC-OF23, AC-OF24, ACL-060).
+
+The private pool service has the command lines for a hub that is a virtual machine on an Incus remote,
+and a wait for the agent of the machine. The service does not run them yet. The tests check them as
+text. None ran against a server. Not covered: the image of a paid hub, the way from the door to the
+machine (private AC-D58), and the move of a hub (private AC-D59).
+
+Run the commands on `pool-hil-1` as the account of the service. `<r>` is the name of the remote. Use
+a plain Debian 13 image. The account `cus_Test01` is not a real one. `<cpu>`, `<memory>` and `<disk>`
+are the size of Solo in the private pool plan. The listing of the service does not read the remote, so
+the test machine is on no invoice. Delete it at the end all the same: it uses the server.
+
+1. `incus list <r>: --format json`. Expected: a list in JSON, with no error.
+2. `incus launch images:debian/13 <r>:hub-httest --vm --config limits.cpu=<cpu> --config
+   limits.memory=<memory> --config user.anima.size=solo --config user.anima.account=cus_Test01
+   --config user.anima.plan=solo --device root,size=<disk>`. Expected: the machine is made. Write down
+   the time it takes.
+3. At once, run `incus exec <r>:hub-httest --force-noninteractive -- /usr/bin/true` again each 2
+   seconds. Expected: it fails, then succeeds. Write down the time until it succeeds. The service gives
+   up after 90 tries.
+4. In the machine, run `df -h /`, `nproc` and `free -m`. Expected: about `<disk>`, `<cpu>` processors
+   and about `<memory>`.
+5. `incus config set <r>:hub-httest user.anima.suspended=payment`, then
+   `incus config unset <r>:hub-httest user.anima.suspended`. Expected: both succeed.
+6. `incus query <r>:/1.0/metrics`. Expected: lines with `name="hub-httest"`, among them
+   `incus_cpu_seconds_total` and `incus_memory_MemTotal_bytes`.
+7. `incus stop <r>:hub-httest`, `incus start <r>:hub-httest`, then step 3 again. Expected: both
+   succeed.
+8. `incus delete <r>:hub-httest --force`. Expected: step 1 no longer lists it.
 
 ## Not built yet
 

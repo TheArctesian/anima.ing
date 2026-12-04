@@ -460,6 +460,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
 .w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
 .w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
+#changes-viewed .changes { inline-size: min(100%, 34rem); }
+.w4 .viewed-file { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
+.w4 .viewed-file > button { flex: 1; min-inline-size: 0; border: 0; }
+.w4 .viewed-file > label { white-space: nowrap; }
 .w4 .change-file { display: block; inline-size: 100%; text-align: start; padding: var(--space-2) var(--space-3); border: 0; border-block: var(--border-thin) solid var(--border-subtle); background: none; color: var(--text); }
 @media (max-width: 46rem) {
   .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
@@ -931,6 +935,16 @@ $ </pre>
   </section>
 </div>
 <figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. This frame shows one opened patch.</figcaption>
+</figure>
+<figure id="changes-viewed">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Changes Viewed marks">
+    <div class="change-bar"><select aria-label="Show changes of"><option>Uncommitted</option><option selected>Changes</option><option>Turn 1</option></select></div>
+    <div class="viewed-file"><button class="change-file" type="button" aria-expanded="false"><code>sign-in.test.ts</code></button><label><input type="checkbox" aria-label="Viewed sign-in.test.ts" checked> Viewed</label></div>
+    <div class="viewed-file"><button class="change-file" type="button" aria-expanded="false"><code>test-helpers.ts</code></button><label><input type="checkbox" aria-label="Viewed test-helpers.ts" aria-description="This file changed since you marked it Viewed."> Viewed</label><span class="sec" title="This file changed since you marked it Viewed.">Changed</span></div>
+  </section>
+</div>
+<figcaption>Viewed marks in Code Changes (TH43, THR-219). A mark belongs to the file in the selected thread or turn diff. A changed patch has an unchecked mark and a Changed label.</figcaption>
 </figure>
 <figure id="workspace-files-preview">
 <div class="v2 w4" data-theme="dark">

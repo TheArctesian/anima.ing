@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../git.css';
+  import type { Viewable } from '$lib/agent-threads/workspace/changes';
   import Counts from '../Counts.svelte';
   import GitIcon from '../GitIcon.svelte';
   import { scopeLabel, type Changes, type Scope } from '../git';
@@ -18,15 +19,22 @@
     /** The words of a load that failed. */
     failure?: string;
     singleFile?: boolean;
+    viewed?: readonly Viewable[] | undefined;
+    saving?: string | undefined;
+    markProblem?: string | undefined;
+    onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, saving, markProblem, onViewed, onScope, onRefresh }: Props = $props();
+  const descriptionId = $props.id();
+  const changedWords = 'This file changed since you marked it Viewed.';
   let wrap = $state(false);
   let closed = $state<readonly string[]>([]);
   let expanded = $state<string | null>(null);
 
+  const marks = $derived(new Map(viewed?.map((file) => [file.path, file])));
   const key = (choice: Scope): string => (choice.scope === 'turn' ? `turn-${String(choice.turn)}` : choice.scope);
   const choices = $derived<readonly Scope[]>([{ scope: 'thread' }, { scope: 'uncommitted' }, ...turns.map((turn): Scope => ({ scope: 'turn', turn })).reverse()]);
   const empty = $derived(
@@ -82,7 +90,9 @@
     </span>
   </header>
 
-  {#if changes?.truncated === true}
+  {#if markProblem !== undefined}
+    <p class="banner" role="alert">{markProblem}</p>
+  {:else if changes?.truncated === true}
     <p class="banner">This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.</p>
   {/if}
 
@@ -94,10 +104,12 @@
     {:else if empty !== undefined}
       <p class="center">{empty}</p>
     {:else if changes !== undefined}
-      {#each changes.files as file (file.path)}
+      {#each changes.files as file, index (file.path)}
         {@const open = singleFile ? expanded === file.path : !closed.includes(file.path)}
+        {@const mark = marks.get(file.path)}
+        {@const description = `${descriptionId}-${String(index)}`}
         <article>
-          <h3>
+          <div class="file-band"><h3>
             <button type="button" class="file" aria-expanded={open} onclick={() => { toggle(file.path); }}>
               <span class="turn" class:open><GitIcon name="chevron-right" /></span>
               <span class="path" title={file.path}>{file.old_path === undefined ? file.path : `${file.old_path} → ${file.path}`}</span>
@@ -105,6 +117,23 @@
               <Counts additions={file.additions} deletions={file.deletions} />
             </button>
           </h3>
+          {#if mark !== undefined && onViewed !== undefined}
+            <label class="viewed">
+              <input type="checkbox" checked={mark.state === 'viewed'} disabled={saving !== undefined}
+                aria-label={`Viewed ${file.path}`} aria-describedby={mark.state === 'changed' ? description : undefined}
+                onchange={(event) => {
+                  const next = event.currentTarget.checked;
+                  event.currentTarget.checked = mark.state === 'viewed';
+                  onViewed(mark, next);
+                }} />
+              Viewed
+            </label>
+            {#if mark.state === 'changed'}
+              <span class="changed" title={changedWords}>Changed</span>
+              <span class="said" id={description}>{changedWords}</span>
+            {/if}
+          {/if}
+          </div>
           {#if open}
             {#if file.binary === true}
               <p class="center">Binary file</p>
@@ -203,13 +232,36 @@
     border-block-end: var(--border-thin) solid var(--git-line);
   }
 
-  h3 {
+  .file-band {
+    display: flex;
+    align-items: center;
     position: sticky;
     inset-block-start: 0;
     margin: 0;
     background: var(--surface-base);
+  }
+
+  h3 {
+    min-inline-size: 0;
+    flex: 1;
+    margin: 0;
     font: inherit;
   }
+
+  .viewed, .changed {
+    flex: none;
+    margin-inline-end: var(--space-2);
+    font-size: var(--git-meta);
+    white-space: nowrap;
+  }
+
+  .viewed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .changed { color: var(--git-quiet); }
 
   .file {
     display: flex;
