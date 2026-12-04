@@ -5281,6 +5281,12 @@ hub.anima.ing" (4:22 PM PT). Thus OFR-091 is added and approved: the public addr
 person entered, then `.hub.anima.ing`, and a hub of a paid plan can use the person's own domain. B is not taken for all
 hubs. Not decided: A, what holds until then, and how names are made valid, kept unique and changed.
 
+OD-OFR29, changed (4:24 PM PT): two minutes after the answer above, the operator wrote "actually we can have their UID as the prefix and then let them be able to change the prefix with the solo plan or use their own domain"
+(4:24 PM PT). Thus OFR-091 changes: the public address of a hosted hub is its identifier, then `.hub.anima.ing`, as the
+address of each hub of the private pool service already is; on Solo, the person can change that prefix or use their
+own domain. The name that the person entered is no longer the default prefix. Not decided: the Public Suffix List, what
+holds until then, and which words a prefix may hold.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
