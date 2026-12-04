@@ -4,17 +4,22 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/hublink"
 	"github.com/TheArctesian/anima/link/identity"
-	"github.com/TheArctesian/anima/link/statedir"
+	"github.com/TheArctesian/anima/link/relaymove"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
 type relayStatus struct {
 	Relay string `json:"relay"`
 	Next  string `json:"next,omitempty"`
+	// Since is when the hub began to move by itself to Next; absent when no such move waits (HMD-079).
+	Since time.Time `json:"since,omitzero"`
+	// Events are the last steps of such moves, oldest first.
+	Events []identity.MoveEvent `json:"events,omitempty"`
 }
 
 type relayRequest struct {
@@ -24,12 +29,13 @@ type relayRequest struct {
 
 var errNoNextRelay = &control.Error{Code: "no_next_relay", Message: "no relay is announced; use relay.announce first"}
 
-// relayVerbs are the two steps of a relay change (LNK-007): announce the next address, then switch and restart.
-func relayVerbs(link *hublink.Link, dir *statedir.Dir, stop context.CancelFunc) map[string]control.Verb {
+// relayVerbs are the two steps of a relay change by the operator (LNK-007): announce the next address, then
+// switch and restart.
+func relayVerbs(link *hublink.Link, mover *relaymove.Mover, stop context.CancelFunc) map[string]control.Verb {
 	return map[string]control.Verb{
 		"relay.show": func(context.Context, json.RawMessage) (any, error) {
-			hub, err := identity.LoadHub(dir)
-			return relayStatus{Relay: link.Relay().Name(), Next: hub.NextRelay.Name()}, err
+			hub, err := identity.LoadHub(mover.Dir)
+			return relayStatus{Relay: link.Relay().Name(), Next: hub.NextRelay.Name(), Since: hub.Move.Announced, Events: hub.Move.Events}, err
 		},
 		"relay.announce": func(_ context.Context, args json.RawMessage) (any, error) {
 			var request relayRequest
@@ -40,31 +46,22 @@ func relayVerbs(link *hublink.Link, dir *statedir.Dir, stop context.CancelFunc) 
 			if errors.Is(err, tunnel.ErrBadRelay) {
 				return nil, &control.Error{Code: "bad_relay", Message: err.Error()}
 			}
-			hub, err := identity.LoadHub(dir)
-			if err != nil {
-				return nil, err
-			}
-			hub.NextRelay = next
-			if err := hub.Save(dir); err != nil {
+			if err := mover.Announce(next); err != nil {
 				return nil, err
 			}
 			link.Announce(next)
 			return relayStatus{Relay: link.Relay().Name(), Next: next.Name()}, nil
 		},
 		"relay.switch": func(context.Context, json.RawMessage) (any, error) {
-			hub, err := identity.LoadHub(dir)
-			if err != nil {
-				return nil, err
-			}
-			switched, err := hub.Switched()
+			relay, err := mover.Switch()
 			if errors.Is(err, identity.ErrNoNextRelay) {
 				return nil, errNoNextRelay
 			}
-			if err := switched.Save(dir); err != nil {
+			if err != nil {
 				return nil, err
 			}
 			stop()
-			return relayStatus{Relay: switched.Relay.Name()}, nil
+			return relayStatus{Relay: relay.Name()}, nil
 		},
 	}
 }
