@@ -77,6 +77,9 @@ metrics store exhausts first.
 
 ## 5. Packaging and device capacity
 
+Note of 2026-12-03: [hosted-offering.md](hosted-offering.md) Section 4 owns what each hosted plan includes
+(OFR-001 to OFR-003). This section keeps the slice sizes and the device capacity.
+
 Working capacity numbers: a shared CPU slice handles about 10 devices, one dedicated core about
 100 to 200, and beyond that the hub needs a bigger instance (vertical scaling) at a higher cost.
 
@@ -158,6 +161,7 @@ launch.
   tested under load, not assumed.
 - **Capacity numbers are unmeasured.** Hub memory, devices per slice and disk growth per device
   all need a load test before any price goes on the site.
+  A first test of one hub on a Mac, not on a pool host: [the record of 2026-12-03](../research/hosting/hub-load-test-2026-12-03.md).
 - **Provider terms.** Check that Hetzner and any US host allow reselling capacity as a hosted
   service (overlaps with the reselling task in the vault's Hosting Costs note).
 - **Region.** The pool prices are for Hetzner in the EU; no US dedicated host is priced yet.

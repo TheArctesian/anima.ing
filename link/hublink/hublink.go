@@ -43,7 +43,7 @@ type Config struct {
 	Invites *invites.Store
 	// Now is the clock. Nil means the system clock.
 	Now func() time.Time
-	// RelayMapURL is the relay map at the first start; empty means Tailscale's map of shared relays.
+	// RelayMapURL is the relay map at the first start; empty means Tailcat's default map of shared relays.
 	RelayMapURL string
 	// Sweep is how often devices that are no longer permitted are disconnected. Zero means DefaultSweep.
 	Sweep time.Duration
@@ -181,7 +181,10 @@ func (l *Link) accept(listener net.Listener, handle func(net.Conn)) {
 			}
 			return
 		}
-		go handle(stream)
+		go func() {
+			l.saw(stream)
+			handle(stream)
+		}()
 	}
 }
 

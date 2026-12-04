@@ -223,7 +223,7 @@ The push is the release, when the switch is on. `dev` needs no merge back: the n
 
 The branch rule set `main line` keeps the first line of `main`: it restricts deletions and blocks force pushes ("The state of GitHub"). It must not get "Require linear history": that forbids the merge commit that the version needs. The rule set `release tags` is no longer used by the workflow; it can stay.
 
-What each other stream that pushes to `main` today must be told (Codex, and each coding agent with rules of its own): (1) start from `origin/dev` and merge into `dev`; (2) never push to `main`: a push to `main` is a public release; (3) never fast-forward `main`; (4) the base of a gates run does not change (`BASE_REF`, default `phase-2`).
+What each other stream that pushes to `main` today must be told (Codex, and each coding agent with rules of its own): (1) start from `origin/dev` and merge into `dev`; (2) never push to `main`: a push to `main` is a public release; (3) never fast-forward `main`; (4) the baseline gate uses `BASE_REF` (default `origin/dev` locally); CI pins the target dev revision, or the previous tip for a push to dev.
 
 ### The state of GitHub
 
@@ -294,16 +294,17 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
    through the normal release path.
 2. Check that each required job passed. Use a protected `staging-advance` environment on
    `main`, then enable `ANIMA_STAGING_ADVANCE` to advance `staging` only after qualification.
-   `ANIMA_STAGING_QUALIFICATION` enables the 03:15 Pacific nightly schedule. Review the train's
+   `ANIMA_STAGING_QUALIFICATION` enables the 03:00 Pacific nightly schedule. Review the train's
    macOS shadow reports before setting `ANIMA_TARGETED_DEV_TRAIN`. The train requires a
    qualified staging tree before it can skip macOS. Its first allowlist covers document and
    client test files. Other batches retain the full native check.
 3. Set up `https://nightly-releases.anima.ing` and the separate `anima-nightlies` bucket.
    Set the repository variable `NIGHTLY_UPDATER_PUBLIC_KEY`. Put the corresponding
    `NIGHTLY_UPDATER_PRIVATE_KEY` and optional `NIGHTLY_UPDATER_PASSWORD` in `nightly-sign`.
-   Configure the Developer ID
-   and notary inputs in `nightly-macos` with the `NIGHTLY_APPLE_` names in the workflow.
-   Restrict these environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
+   The Mac nightly build uses the Developer ID and notary inputs in the existing
+   `release` environment. The nightly workflow takes only these Apple credentials
+   from that environment, and it runs only on `main`.
+   Restrict the nightly environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
    sign artifacts. Use disposable GUI environments for install checks. Complete the
    isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
    `nightly-publish` uses `NIGHTLY_RELEASES_ENDPOINT`, `NIGHTLY_R2_ACCESS_KEY_ID` and
@@ -312,7 +313,7 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
 4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
    commit or exact source input. It computes the merge with `main` first and `staging`
    second. A conflict, changed tree, or missing full qualification stops it. Manual runs
-   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 09:00 Sunday Pacific.
+   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Sunday Pacific. It selects the latest qualified staging tree available when the run starts.
 5. After an approved rehearsal, configure `stable-promotion` with the repo-scoped
    `ANIMA_STABLE_PROMOTION_TOKEN`, an external GitHub credential with contents write
    permission and permission to advance protected `main`. Keep the environment limited
