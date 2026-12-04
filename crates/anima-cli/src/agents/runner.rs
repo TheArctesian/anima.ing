@@ -94,7 +94,15 @@ impl RunnerLink {
     /// [`Failure::NotDelivered`] when a start or prompt may have reached the runner but no answer came.
     /// [`Failure::Conflict`] when an older daemon closes a different call that it does not know.
     pub async fn call(&mut self, action: Action) -> Result<Outcome, Failure> {
-        let prompt = matches!(action, Action::Start { .. } | Action::Send { .. });
+        let prompt = matches!(
+            action,
+            Action::Start { .. }
+                | Action::Send { .. }
+                | Action::WorkspaceReview(agent_threads::git::workspace::ReviewRequest {
+                    review: agent_threads::git::workspace::ReviewAction::Send { .. },
+                    ..
+                })
+        );
         let id = self.send(action).await.map_err(|failure| match failure {
             Failure::NotFound { .. } if prompt => outcome_unknown(),
             other => other,

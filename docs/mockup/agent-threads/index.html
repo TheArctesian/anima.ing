@@ -913,6 +913,24 @@ $ </pre>
 </div>
 <figcaption>Viewed marks in Code Changes (TH43, THR-219). A mark belongs to the file in the selected thread or turn diff. A changed patch has an unchecked mark and a Changed label.</figcaption>
 </figure>
+<figure id="changes-comments">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Changes with review comments">
+    <div class="change-bar"><select aria-label="Show changes of"><option selected>Changes</option><option>Turn 1</option></select></div>
+    <div class="composer">
+      <h2>Review comments</h2>
+      <p><code>sign-in.test.ts</code>, new line 1</p>
+      <p>Keep this assertion before clicking Continue.</p>
+      <button class="btn sm" type="button">Remove draft</button>
+      <label>Message with the review <textarea rows="2"></textarea></label>
+      <button class="btn sm" type="button">Send review</button>
+      <p class="sec">Round 1 · May have been sent</p>
+    </div>
+    <pre class="out"><span class="add"><button class="btn sm" type="button" aria-label="Comment on new line 1 of sign-in.test.ts">1</button> + await expect(continueButton).toBeEnabled();</span></pre>
+  </section>
+</div>
+<figcaption>Review comments in Code Changes (TH43, THR-100, THR-219). The person adds a local draft to an exact line and sends the drafts with one message.</figcaption>
+</figure>
 <figure id="workspace-files-preview">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Thread">

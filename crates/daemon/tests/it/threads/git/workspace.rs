@@ -10,6 +10,8 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, git, one_commit, state_is, turns_of};
 
+mod review_comments;
+
 pub(super) async fn start(client: &mut Client, folder: &Path, worktree: bool) -> (Uuid, PathBuf) {
     let asked = client
         .call(Action::Start {
@@ -63,6 +65,7 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
         turns,
         changes: shown,
         viewed,
+        ..
     } = changes(&mut client, registered, Scope::Uncommitted).await
     else {
         panic!("read the registered worktree");

@@ -7,6 +7,7 @@ use agent_threads::control::{
     Change, LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued, Refusal, RunState,
 };
 use agent_threads::drive::{ProgramState, Prompt, TurnOutcome};
+use agent_threads::git::workspace::RoundState;
 use uuid::Uuid;
 
 use super::{Step, Thread};
@@ -40,6 +41,11 @@ impl Thread {
     /// for words that do not fit.
     pub fn requeue(&mut self, id: Uuid, text: String) -> Result<Vec<Step>, Refusal> {
         fits(&text)?;
+        if self.review.is_round(id) {
+            return Err(Refusal::CannotChange {
+                said: "A queued review keeps the comments that were prepared together.".into(),
+            });
+        }
         let waiting = self.row.queued.iter_mut().find(|queued| queued.id == id);
         waiting.ok_or(Refusal::RequestGone)?.text = text;
         self.queue_receipts.remove(&id);
@@ -53,6 +59,9 @@ impl Thread {
     pub fn unqueue(&mut self, id: Uuid) -> Result<(String, Step), Refusal> {
         let queued = self.remove_queued(id)?;
         self.queue_receipts.remove(&id);
+        if !queued.maybe_sent {
+            self.review.settled(id, RoundState::Cancelled);
+        }
         Ok((queued.text, self.row_change()))
     }
 
@@ -65,6 +74,15 @@ impl Thread {
         self.running()?;
         if !self.queue_target_ready() {
             return Err(Refusal::NotRunning);
+        }
+        if self.review.is_round(id)
+            && self
+                .row
+                .queued
+                .iter()
+                .any(|queued| queued.id == id && queued.maybe_sent)
+        {
+            return Err(Refusal::CannotChange { said: "Check the conversation for this review before sending any of its comments again.".into() });
         }
         let queued = self.remove_queued(id)?;
         self.prepared_queue.push(queued.clone());
@@ -124,6 +142,9 @@ impl Thread {
 
     pub(super) fn recover_prepared_queue(&mut self) {
         self.stall();
+        for queued in &self.prepared_queue {
+            self.review.settled(queued.id, RoundState::Uncertain);
+        }
         let uncertain = self.prepared_queue.drain(..).map(|mut queued| {
             queued.maybe_sent = true;
             queued
@@ -140,6 +161,9 @@ impl Thread {
     pub(super) fn recover_dispatch(&mut self, id: Uuid, uncertain: bool) -> Option<Step> {
         let mut queued = self.finish_queued_dispatch(id)?;
         queued.maybe_sent |= uncertain;
+        if queued.maybe_sent {
+            self.review.settled(id, RoundState::Uncertain);
+        }
         self.stall();
         self.row.queued.insert(0, queued);
         Some(self.row_change())
@@ -152,21 +176,23 @@ impl Thread {
             && self.row.state != RunState::Stopped
             && self.open.is_empty()
             && self.program == Some(ProgramState::Idle);
-        if !waits
-            || self.pending > 0
-            || self.row.queue_paused
-            || !self.queue_target_ready()
-            || self
-                .row
-                .queued
-                .first()
-                .is_none_or(|queued| queued.maybe_sent)
-        {
+        if !waits || self.pending > 0 || self.row.queue_paused || !self.queue_target_ready() {
             return Vec::new();
         }
-        let queued = self.row.queued.remove(0);
+        let Some(at) = self
+            .row
+            .queued
+            .iter()
+            .position(|queued| !self.review.is_round(queued.id))
+        else {
+            return Vec::new();
+        };
+        if self.row.queued[at].maybe_sent {
+            return Vec::new();
+        }
+        let queued = self.row.queued.remove(at);
         let Ok(lines) = self.send(&Prompt::plain(&queued.text), false) else {
-            self.row.queued.insert(0, queued);
+            self.row.queued.insert(at, queued);
             return Vec::new();
         };
         self.prepared_queue.push(queued.clone());

@@ -278,6 +278,7 @@ pub enum Action {
     /// Read changes for the person from the registered worktree of a selected local thread.
     WorkspaceChanges(crate::git::workspace::Request),
     WorkspaceViewed(crate::git::workspace::ViewRequest),
+    WorkspaceReview(crate::git::workspace::ReviewRequest),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of
     /// the runner does it. The new tag requires retirement and complete review support.
     #[serde(rename = "git_v2", alias = "git")]

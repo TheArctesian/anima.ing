@@ -5,6 +5,9 @@ use uuid::Uuid;
 
 use super::{Changes, Scope};
 
+mod comments;
+pub use comments::{Comment, NewComment, ReviewAction, ReviewRequest, RoundState, Side};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
@@ -30,6 +33,10 @@ pub enum Outcome {
         changes: Changes,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         viewed: Vec<Viewable>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        comments: Vec<Comment>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        commentable: bool,
     },
     Refused {
         why: Refusal,

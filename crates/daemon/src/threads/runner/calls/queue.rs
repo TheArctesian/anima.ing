@@ -29,6 +29,9 @@ impl Runner {
         let previous = thread.row.queued.clone();
         let advance = matches!(action, Action::Queue { .. });
         let removing = matches!(action, Action::Unqueue { .. });
+        let review =
+            matches!(&action, Action::Unqueue { queued, .. } if thread.review.is_round(*queued))
+                .then(|| thread.review.clone());
         let (steps, word) = match edit_queue(thread, action) {
             Ok(edit) => edit,
             Err(why) => return refused(why),
@@ -44,6 +47,11 @@ impl Runner {
             RecordSave::Synced => true,
             RecordSave::NotInstalled => {
                 self.restore_waiting_queue(id, previous);
+                if let Some(review) = review
+                    && let Some(thread) = self.threads.get_mut(&id)
+                {
+                    thread.review = review;
+                }
                 return refused(queue_record_failure());
             }
             RecordSave::Unsynced => {
@@ -82,7 +90,7 @@ impl Runner {
         }
     }
 
-    fn queue_has_room(&self) -> bool {
+    pub(in crate::threads::runner) fn queue_has_room(&self) -> bool {
         self.threads
             .values()
             .filter(|thread| thread.has_retained_queue())
@@ -115,7 +123,7 @@ impl Runner {
 
     /// A queued prompt now: it leaves the queue and goes as a prompt of the person does. When
     /// it does not go, it waits again, first in the queue, with its ID.
-    pub(super) async fn send_queued(
+    pub(in crate::threads::runner) async fn send_queued(
         &mut self,
         id: Uuid,
         queued: Uuid,

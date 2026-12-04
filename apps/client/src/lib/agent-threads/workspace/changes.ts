@@ -1,3 +1,5 @@
+import { commentsFrom, type ReviewComment } from './comments';
+
 export type ChangeKind = 'added' | 'deleted' | 'modified' | 'renamed';
 
 export interface ChangedFile {
@@ -41,7 +43,7 @@ export interface WorkspaceChangesAction { readonly call: 'workspace_changes'; re
 const REFUSALS = ['no_worktree', 'unknown_checkpoint', 'records_held', 'expired', 'unavailable'] as const;
 type Refusal = typeof REFUSALS[number];
 export type WorkspaceChanges =
-  | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes; readonly viewed?: readonly Viewable[] }
+  | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes; readonly viewed?: readonly Viewable[]; readonly comments?: readonly ReviewComment[]; readonly commentable?: true }
   | { readonly result: 'refused'; readonly why: Refusal };
 export interface VersionOutcome { readonly outcome: 'version'; readonly workspaceChanges: boolean }
 export interface WorkspaceChangesOutcome { readonly outcome: 'workspace_changes'; readonly result: WorkspaceChanges }
@@ -96,7 +98,8 @@ function readyFrom(value: Record<string, unknown>): WorkspaceChangesOutcome | nu
   const parsed = files.map(fileFrom);
   if (!parsed.every((file): file is ChangedFile => file !== null)) return null;
   const marks = truncated ? [] : viewsFrom(value.viewed, parsed);
-  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }) } };
+  const comments = truncated ? [] : commentsFrom(value.comments);
+  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }), ...(comments.length === 0 ? {} : { comments }), ...(!truncated && value.commentable === true ? { commentable: true } : {}) } };
 }
 
 function viewsFrom(value: unknown, files: readonly ChangedFile[]): Viewable[] {

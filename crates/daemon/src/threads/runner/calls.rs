@@ -175,6 +175,7 @@ impl Runner {
                 self.git_call((thread, repository, action), !person, back);
                 Ok(())
             }
+            Action::WorkspaceReview(request) => self.workspace_comment(request, back).await,
             Action::WorkspaceChanges(request) => {
                 self.workspace_changes(request, back);
                 Ok(())
@@ -320,6 +321,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Git { thread, .. } => Some(*thread),
         Action::WorkspaceChanges(request) => Some(request.thread),
         Action::WorkspaceViewed(request) => Some(request.thread),
+        Action::WorkspaceReview(request) => Some(request.thread),
         _ => None,
     }
 }
