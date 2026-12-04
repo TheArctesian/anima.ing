@@ -1665,7 +1665,15 @@ The operator also reports a runner failure. The prior session reported an unavai
 4. **TC5. Open the project panel from a real thread.** The live page exposes Details today. Reuse the file and diff surfaces in `apps/client/src/lib/code/panel/` and `apps/client/src/lib/code/git/`. Start with read-only file and change views when the runner has data. Check that switching threads changes the view and that a failed or unavailable read has a visible result. Keep the thread terminal as its own TH49 change with the review required by Section 0.4.
 5. **TC7. Connect the Git workflow.** The engine, CLI and Linux read-only MCP tools are in `dev`. Section 6.0.2 owns the remaining remote verification and W4 page wiring. Check the existing CLI path with HT-163 before exposing commit, push or pull request actions in the page.
 
-The installed macOS app is version 0.8.25. Its source commit is unverified. Compare the first four steps in an installed desktop build. Record each gap under the owning task with its build, reproduction and expected result. This order records the next desktop work under row 4.24.
+The installed macOS app is version 0.8.25. Its source commit is unverified. Record each gap under the owning task with its build, reproduction and expected result. This order records the next desktop work under row 4.24.
+
+##### Installed macOS check (2026-12-04)
+
+- **Runner (TC4 and TC8).** A fresh Codex thread with no project ran a read-only command and showed its output in the work log. A follow-up after reopening also ran and showed its output. The earlier runner failure remains open. These checks cover one provider and a thread with no project.
+- **Transcript (TC3).** The fresh reply displayed a Markdown link and table as raw text. The same text appeared after reopening the thread from sidebar search.
+- **Draft (TC8).** Open a thread with no project, then choose New thread. The heading says “What should we build in No project?” and offers to start without a project. Choosing that option changes the heading to “What should we work on?” without changing the intended project choice.
+- **Model picker (TC4 and TH104).** Open the picker in a new draft and switch between Claude Code and Codex. Both lists showed models. “Grok listed no models” stayed visible on both tabs. Check the reason for the empty Grok list from its own tab.
+- **Draft retention (TC4).** An unsent follow-up stayed in the composer after switching threads and returning.
 
 ### 6.1 Stage 1a: the threads of this computer, read only (before the launch)
 
