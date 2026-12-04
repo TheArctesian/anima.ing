@@ -16,6 +16,7 @@ use crate::threads::git::Target;
 
 const MOST_PATH_BYTES: usize = 1_024;
 const MOST_MARKS: usize = 400;
+const MOST_RECORD_BYTES: usize = 4 * 1024 * 1024;
 const PROOF_CHARS: usize = 86;
 
 type PatchDigest = [u8; 32];
@@ -88,10 +89,7 @@ impl Runner {
         let digest = accepted(&request).ok_or_else(|| Refusal::CannotChange {
             said: "Refresh the diff before changing its Viewed mark.".into(),
         })?;
-        let stored = self
-            .threads
-            .get_mut(&thread)
-            .ok_or(Refusal::UnknownThread)?;
+        let stored = self.threads.get(&thread).ok_or(Refusal::UnknownThread)?;
         let repository = self.git.repository_of(thread, &stored.row.folder);
         if stored.row.lineage.is_some()
             || stored.row.provider_address.is_some()
@@ -110,17 +108,32 @@ impl Runner {
                 said: "This worktree’s Viewed marks are unavailable.".into(),
             });
         }
-        let before = stored.viewed.clone();
-        stored
-            .viewed
-            .retain(|mark| mark.scope != request.scope || mark.path != request.path);
-        if request.viewed {
+        let named = |mark: &Mark| mark.scope == request.scope && mark.path == request.path;
+        if request.viewed && !stored.viewed.iter().any(named) {
             if stored.viewed.len() >= MOST_MARKS {
-                stored.viewed = before;
                 return Err(Refusal::CannotChange {
                     said: "Clear a Viewed mark before adding another to this thread.".into(),
                 });
             }
+            let used = self
+                .threads
+                .values()
+                .flat_map(|thread| &thread.viewed)
+                .map(|mark| record_cost(&mark.path))
+                .sum::<usize>();
+            if used.saturating_add(record_cost(&request.path)) > MOST_RECORD_BYTES {
+                return Err(Refusal::CannotChange {
+                    said: "Clear some Viewed marks before adding another.".into(),
+                });
+            }
+        }
+        let stored = self
+            .threads
+            .get_mut(&thread)
+            .ok_or(Refusal::UnknownThread)?;
+        let before = stored.viewed.clone();
+        stored.viewed.retain(|mark| !named(mark));
+        if request.viewed {
             stored.viewed.push(Mark {
                 scope: request.scope,
                 path: request.path,
@@ -194,6 +207,11 @@ fn accepted(request: &ViewRequest) -> Option<PatchDigest> {
         .verify_slice(&proof[32..])
         .ok()?;
     Some(digest)
+}
+
+/// Bounds the encoded digest, scope, and worst-case JSON escaping of the path.
+fn record_cost(path: &str) -> usize {
+    200 + 6 * path.len()
 }
 
 fn valid_path(path: &str) -> bool {
