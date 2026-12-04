@@ -1,6 +1,6 @@
 //! The link tools: `anima_link_devices` (FRN-009) and `anima_link_relay` (HMD-083).
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::structured;
 use crate::kit::fake_hub::data;
