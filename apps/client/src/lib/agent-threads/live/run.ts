@@ -9,6 +9,7 @@ import { listingsFrom, type Listing, type ListingChange } from '../listing/listi
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
+import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 
@@ -24,6 +25,7 @@ export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 export interface RunRow {
   readonly id: string;
   readonly program: Program;
+  readonly localTerminalCapable?: boolean;
   readonly folder: string;
   readonly mode: Mode;
   readonly model: string | null;
@@ -96,6 +98,7 @@ export interface Limits {
 }
 
 export type Outcome =
+  | TerminalOutcome
   | WorkspaceChangesOutcome
   | VersionOutcome
   | ProjectsOutcome
@@ -119,6 +122,7 @@ export type Outcome =
   | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
 
 export type Action =
+  | TerminalAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
@@ -195,7 +199,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   const open = strings(value.open);
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), localTerminalCapable: value.local_terminal_capable === true };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -289,6 +293,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     }
     case 'earlier':
       return earlierFrom(value.updates, updateFrom);
+    case 'local_terminal':
+      return terminalFrom(value.terminal);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value);
   }

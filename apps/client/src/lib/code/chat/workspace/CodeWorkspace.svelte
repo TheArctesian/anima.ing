@@ -5,6 +5,8 @@
   import type { DetailsShown } from '../../aside/shown.svelte';
   import ThreadAside from '../../aside/ThreadAside.svelte';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
+  import { TerminalCalls } from '../../panel/terminal/local/calls';
+  import LocalTerminalDrawer from '../../panel/terminal/local/LocalTerminalDrawer.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
 
@@ -25,15 +27,25 @@
   let { live, thread, detailed, details, mac, changes = $bindable(), onDetails, header: band, notice, composer, children }: Props = $props();
   const available = $derived(live !== null && thread !== null);
   const open = $derived(available && changes);
+  const row = $derived(thread === null ? undefined : live?.threads.get(thread)?.row);
+  const terminalThread = $derived(row?.localTerminalCapable === true && row.workspace?.kind === 'worktree' ? row.id : null);
+  let drawerFor = $state<string | null>(null);
+  const terminalOn = $derived(terminalThread !== null && drawerFor === terminalThread);
+  const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
+
+  $effect(() => {
+    if (drawerFor !== terminalThread) drawerFor = null;
+  });
   const parts = $derived([
     ...(detailed === undefined ? [] : ['details'] as const),
+    ...(terminalThread === null ? [] : ['terminal'] as const),
     ...(available ? ['panel'] as const : []),
   ]);
 </script>
 
 {#snippet toggles()}
-  <span data-details-toggle><PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !open && detailed !== undefined && details.open(detailed.id), terminal: false, panel: open }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') changes = !changes; else onDetails(); }} /></span>
+  <span data-details-toggle><PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: open }}
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') changes = !changes; else if (part === 'terminal') drawerFor = terminalOn ? null : terminalThread; else onDetails(); }} /></span>
 {/snippet}
 
 {#snippet diff()}
@@ -42,7 +54,13 @@
   {/if}
 {/snippet}
 
-<ChatColumn {notice} {composer} {children} room={open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
+{#snippet drawer()}
+  {#if terminalThread !== null}
+    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} />{/key}
+  {/if}
+{/snippet}
+
+<ChatColumn {notice} {composer} {children} terminal={terminalOn ? drawer : undefined} room={open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet header()}{@render band(parts.length > 0 ? toggles : undefined)}{/snippet}
   {#snippet aside()}{#if !open && detailed !== undefined}<ThreadAside row={detailed} shown={details} />{/if}{/snippet}
 </ChatColumn>
