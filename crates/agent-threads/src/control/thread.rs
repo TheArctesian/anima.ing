@@ -21,6 +21,8 @@ pub struct ThreadRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_address: Option<ProviderAddress>,
     pub id: Uuid,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub local_terminal_capable: bool,
     pub program: Program,
     pub folder: PathBuf,
     pub mode: Mode,

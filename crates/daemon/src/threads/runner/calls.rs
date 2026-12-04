@@ -19,6 +19,7 @@ mod files;
 mod folders;
 mod permissions;
 mod queue;
+mod terminal;
 use permissions::for_the_person;
 mod reads;
 mod refusal_lines;
@@ -53,6 +54,7 @@ impl Runner {
                 | Action::ManagedTranscript { .. }
                 | Action::ManagedAttention
         ) && !managed_owner
+            || (managed_owner && matches!(action, Action::LocalTerminal { .. }))
         {
             self.answer_call(
                 &back,
@@ -83,6 +85,7 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
                 | Action::Requeue { .. }
@@ -289,6 +292,7 @@ impl Runner {
 /// The thread a call names, for the line of the log of a refusal (THR-044).
 const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
+        Action::LocalTerminal { terminal } => Some(terminal.thread()),
         Action::StartManaged { thread, .. }
         | Action::Send { thread, .. }
         | Action::Answer { thread, .. }

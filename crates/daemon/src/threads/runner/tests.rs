@@ -12,6 +12,7 @@ use super::thread::{Step, Thread};
 fn row(program: Program) -> ThreadRow {
     ThreadRow {
         provider_address: None,
+        local_terminal_capable: false,
         id: Uuid::nil(),
         program,
         folder: PathBuf::from("/w"),

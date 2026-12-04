@@ -19,6 +19,7 @@ mod project;
 mod queue;
 mod refusal;
 mod shelf;
+pub mod terminal;
 mod thread;
 mod workspace;
 pub use limits::{Limits, OVER_LIMIT};
@@ -49,6 +50,8 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "call", rename_all = "snake_case")]
 pub enum Action {
+    /// Explicit user actions on a registered local worktree terminal.
+    LocalTerminal { terminal: terminal::Action },
     /// The threads that the runner started, with their state.
     List,
     /// The updates of each thread from now on, after the updates that the runner keeps of it.
@@ -255,6 +258,9 @@ pub enum Reply {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum Outcome {
+    LocalTerminal {
+        terminal: terminal::Outcome,
+    },
     ManagedTranscript {
         snapshot: Box<crate::managed::Snapshot>,
     },

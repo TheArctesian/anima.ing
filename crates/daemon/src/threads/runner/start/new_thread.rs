@@ -134,6 +134,8 @@ impl Runner {
         }
         let row = ThreadRow {
             provider_address: new.provider_address,
+            local_terminal_capable: new.managed_id.is_none()
+                && self.git.terminal_folder(id, &folder).is_some(),
             id,
             program: new.program,
             folder: folder.clone(),

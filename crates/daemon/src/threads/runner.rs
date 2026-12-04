@@ -112,6 +112,7 @@ pub struct Runner {
     /// When the login shell was last asked again after a program was not found.
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
+    terminals: super::local_terminal::Terminals,
     limits: Limits,
     /// How the person lists each thread (TH46).
     listings: BTreeMap<Uuid, agent_threads::control::Listing>,
@@ -202,6 +203,7 @@ pub async fn run(
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
         listings: saved
             .listings
@@ -230,7 +232,9 @@ pub async fn run(
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
-    runner.listen(&mut stop).await
+    let outcome = runner.listen(&mut stop).await;
+    runner.terminals.shutdown().await;
+    outcome
 }
 
 impl Runner {

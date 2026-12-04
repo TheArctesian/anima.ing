@@ -65,6 +65,10 @@ fn main() -> ExitCode {
 }
 
 async fn daemon(args: Vec<String>) -> ExitCode {
+    #[cfg(unix)]
+    if args.first().map(String::as_str) == Some("local-terminal-helper") {
+        return anima_daemon::threads::local_terminal::helper(&args[1..]);
+    }
     #[cfg(target_os = "linux")]
     if args == ["screen-sharing-host"] {
         return anima_daemon::screen_sharing::wayvnc::run().await;

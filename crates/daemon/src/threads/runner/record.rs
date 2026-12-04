@@ -138,6 +138,10 @@ impl Runner {
             let mut thread = Thread::restore(saved, codex);
             // A thread of a record from before TH112 learns where it works; the branch is read
             // again at the end of its next turn.
+            thread.row.local_terminal_capable = self
+                .git
+                .terminal_folder(thread.row.id, &thread.row.folder)
+                .is_some();
             let folder = thread.row.folder.clone();
             thread
                 .row
@@ -211,6 +215,7 @@ impl Runner {
         let over = stopped.len().saturating_sub(super::STOPPED_KEPT);
         for (_, id) in stopped.into_iter().take(over) {
             self.threads.remove(&id);
+            self.terminals.close(id);
             self.read_up_to.remove(&id);
             // No prompt can go to it again: its files go with it (TH111).
             self.attached.forget(id);
