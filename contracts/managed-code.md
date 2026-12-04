@@ -641,7 +641,7 @@ are historical implementation checkpoints, not a current prohibition on tests.
 
 The execution owner exposes `/run/anima-execution/provider.sock` to the enrolled
 transport UID only. Its bounded request identifies session, workspace, generation,
-human principal and the closed Codex provider choice. Dispatch authorization lasts
+human principal and a closed provider choice of Codex or Claude. Dispatch authorization lasts
 at most fifteen seconds; the session expires within ten minutes. These identities
 are not bearer credentials: the upstream hub must derive the principal from human
 authentication. Four concurrent streams and 128 unexpired session IDs bound load;
@@ -649,28 +649,28 @@ repeated session IDs are refused within this owner process's lifetime.
 
 The owner verifies the durable workspace principal and running generation, checks
 the live runner boundary, and takes a separate per-workspace login lock. It executes
-only the packaged Codex device-login worker as UID/GID 1000 in that exact container.
+only the selected packaged Codex or Claude login worker as UID/GID 1000 in that container.
 No executable, provider URL, host path, password or environment override is supplied
 by the caller. The earlier root CLI prototype has been replaced by this socket
-boundary; the hub/app adapters are not yet connected.
+boundary (R-NEW-contractdocs).
 
 After dispatch, the stream first returns `{"ok":true,"stream":"workspace-provider/v1"}`
-followed by bounded worker JSON frames. Only live pipes carry worker output. Any control input or EOF cancels login;
-the fixed session deadline and periodic ownership/generation checks also end it.
+followed by bounded worker JSON frames. Only live pipes carry worker output. EOF cancels either flow.
+Codex cancels on any control input. Claude accepts one validated, bounded returned-code frame.
+Malformed or additional input ends the flow. The fixed session deadline and periodic
+ownership and generation checks also end it.
 Closing worker input requests provider process-group cleanup, with a fixed
 in-container timeout as an additional lifetime bound. Failed worker exit cannot
 report successful completion. The root owner neither reads credentials nor creates
-a durable challenge receipt. Remote human grants, link cancellation propagation,
-UI and real container qualification remain required before this path is user-ready.
+a durable challenge receipt.
 
 The Go private link accepts `provider <device-address> <base64url-login>` on its
 existing hub dial socket, then carries the request on the authenticated reverse
 stream. The device adapter requires `ANIMA_MANAGED_PROVIDER_LOGIN=1`, checks the
-closed Codex request and dispatch window, verifies the execution socket peer is
+closed provider request and dispatch window, verifies the execution socket peer is
 root, and consumes only the bounded `workspace-provider/v1` handshake. Refusal has
 no host-port fallback. Provider output stays on the live stream. Preview and login
-adapters share the root-peer socket handshake implementation. Hub human grants,
-CLI/app session control and live cancellation qualification are still outstanding.
+adapters share the root-peer socket handshake implementation.
 
 ### Human provider sign-in stream
 
@@ -680,21 +680,19 @@ principal, checks the workspace owner, enablement, generation and fresh readines
 and opens the fixed private-link provider path. A one-second workspace recheck and
 ten-minute deadline bound the stream; the existing WebSocket authentication layer
 rechecks login expiry/revocation. Dropping the subscription drops the link stream.
-Only bounded, closed challenge/status JSON is forwarded, with the exact Codex
-device verification URL. No challenge is written to the database.
+Only bounded, closed challenge and status frames are forwarded. Codex uses the exact
+device verification URL. Claude uses a validated paste challenge and one live reply.
+The hub writes no challenge to the database.
 
 `anima code node login <device> <workspace> --generation <generation>` displays
-that flow in an interactive terminal. JSON/piped output and `--no-input` are
+the default Codex flow in an interactive terminal. JSON/piped output and `--no-input` are
 refused. There is no automatic retry: a disconnect is an unconfirmed sign-in.
-The Code UI adapter and live cancellation, account and container qualification
-are still outstanding.
-
 The Code node panel now consumes the same sign-in subscription with retry disabled.
-It shows only the validated fixed Codex verification link and challenge, clears
-them on cancel, disposal or workspace/generation change, and refuses stale callbacks.
+It shows the validated challenge for the selected provider. It clears the challenge
+on cancel, disposal or workspace/generation change and refuses stale callbacks.
 Disconnection ends this operation; ordinary hub subscriptions retain reconnect.
-No challenge is persisted in client storage. Desktop/mobile link handling and
-actual provider completion remain under HT-188.
+No challenge is persisted in client storage. Offline installed checks exercised broker and private-link cancellation and worker cleanup.
+Real provider sign-in and end-to-end hub disconnect and desktop/mobile acceptance remain open under HT-188.
 
 ### Claude authentication follow-on boundary
 
@@ -712,7 +710,6 @@ stdin of the fixed Claude login child. The worker must accept only the expected
 authorization URL from the provider, distinguish URL/paste challenges from Codex
 device-code challenges, and keep stdout/stderr out of general logs. Human Code UI
 and CLI controls need the returned-code entry field; no MCP operation exposes it.
-These are implementation requirements, not a claim that Claude login is built.
 
 
 The internal worker and root/private-link adapters now recognize a closed Claude
@@ -721,8 +718,7 @@ same principal/generation lock and original lifetime. Claude accepts one newline
 JSON response with a bounded returned code; malformed input, a second response
 or EOF closes the operation. Codex still accepts no control payload. The worker
 recognizes only the pinned Claude authorization client/callback, and emits a
-distinct `paste-challenge` frame. The human hub reply registry, CLI prompt and
-Code UI entry remain unfinished; the public subscription still selects Codex.
+distinct `paste-challenge` frame.
 
 
 ### Human Claude reply integration

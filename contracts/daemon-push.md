@@ -49,8 +49,9 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
     daemon's own folder (Section 2) and the path is `<folder>/link.sock`. For a system installation on Linux
     the link for the daemon runs as the account of the daemon (`anima-daemon`) and the path is
     `/var/lib/anima-daemon/link.sock`, in the state folder of the unit, which the sandbox of the unit does
-    not hide. No installation starts that link today: who starts the link of a computer whose desktop
-    application does not run is HM-D16 of [hosted-mode.md](../docs/proposals/hosted-mode.md).
+    not hide. The one-line installation for a computer without the app installs the link unit with
+    the daemon socket. See HM-T33 and Section 8.1 of [hosted-mode.md](../docs/proposals/hosted-mode.md)
+    (R-240, R-360, R-361, R-NEW-contractdocs).
   - How the daemon knows that the other end is the link. Before it makes its client, the daemon checks the
     folder of the socket by the rule of its own folder (Section 2): a real folder, owned by the user that
     runs the daemon, with no access for the group or for others, below no folder that others can write to

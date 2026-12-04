@@ -5156,3 +5156,10 @@ Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.
 [hosted-relay-keys.md](../contracts/hosted-relay-keys.md), version 0.1, and tasks HM-T59 to HM-T65 in the waves of its
 Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
 are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.
+
+## R-NEW-contractdocs — Reconcile daemon installation and managed provider sign-in
+
+The operator approved these contract corrections in chat on 2026-12-04 (CON-001).
+K8 records the installed link unit and daemon socket of HM-T33.
+The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
+Existing authentication and credential boundaries apply. HT-188 remains open.
