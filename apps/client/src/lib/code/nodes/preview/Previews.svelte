@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { capabilities } from '$lib/platform/platform';
   import { desktopWebView } from '$lib/desktop/web-view/web-view';
   import { openMobilePreview } from './mobile';
@@ -33,7 +34,7 @@
   let reading = false;
   let stopWindow: (() => void) | undefined;
   let openedEndpoint: string | null = null;
-  const browserEndpoints = new Set<string>();
+  const browserEndpoints = new SvelteSet<string>();
   let grantsRevision = 0;
   const available = $derived(device === scope.device && workspace.workspace === scope.workspace &&
     workspace.generation === scope.generation && workspace.enabled && workspace.ready);
@@ -65,7 +66,7 @@
       const row = previewGrant(item, scope);
       return row ? [row] : [];
     });
-    for (const prior of previous) if (!rows.some((row) => row.endpoint === prior.endpoint)) discard(prior.endpoint);
+    for (const prior of previous) if (!rows.some((row) => row.endpoint === prior.endpoint)) discard(prior);
     if (prepared && (!rows.some((row) => row.endpoint === prepared?.endpoint) || prepared.handoff.expires <= Date.now())) prepared = null;
   }
   async function prepare(endpoint: string): Promise<void> {
@@ -118,13 +119,13 @@
         onforget?.({ ...scope, port: grant.port });
         grantsRevision += 1;
         notice = 'Preview access closed.';
-        discard(grant.endpoint, true);
+        discard(grant, true);
         rows = rows.filter((row) => row.endpoint !== grant.endpoint);
       }
     }
     busy = false;
   }
-  function discard(endpoint: string, accessClosed = false): void {
+  function discard({ endpoint, port }: PreviewGrant, accessClosed = false): void {
     onclosed?.(endpoint);
     if (prepared?.endpoint === endpoint) prepared = null;
     if (forward?.endpoint === endpoint) forward = null;
@@ -137,8 +138,8 @@
     }
     if (openedInBrowser || latestWindow) {
       notice = accessClosed
-        ? 'Preview access closed. Close any preview window still open.'
-        : 'This preview is no longer listed in Code. Close any preview window still open.';
+        ? `Preview access closed. Close any remaining preview window for port ${port}.`
+        : `This preview is no longer listed in Code. Close any remaining preview window for port ${port}.`;
     }
   }
   function launch(): void {
