@@ -94,7 +94,7 @@ const REFUSALS: Record<GitRefusal, string> = {
 };
 
 export function gitRefusalWords(reason: string): string {
-  if (reason === 'not_pushed') return 'Push the current branch with anima code git push before opening its pull request page.';
+  if (reason === 'not_pushed') return 'Push this thread’s branch with the Anima CLI before opening its pull request page.';
   return Object.hasOwn(REFUSALS, reason) ? REFUSALS[reason as GitRefusal] : 'The runner could not prepare the pull request page.';
 }
 
