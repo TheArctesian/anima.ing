@@ -171,6 +171,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         attached: attachments::Attachments::at(dir),
         rights,
         git_reads: super::super::git_reads::Reads::default(),
+        tree_mcp: None,
         remote: super::super::remote_code::Remote::default(),
         git,
     }

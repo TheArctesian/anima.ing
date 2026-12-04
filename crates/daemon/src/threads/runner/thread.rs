@@ -346,6 +346,10 @@ impl Thread {
         }))
     }
 
+    pub(super) fn thread_mcp_ready(&self) -> bool {
+        matches!(&self.driver, Driver::Codex(codex) if codex.thread_mcp_ready())
+    }
+
     /// The program of the thread.
     #[must_use]
     pub const fn program(&self) -> Program {

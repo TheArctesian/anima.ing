@@ -41,7 +41,11 @@ fn main() -> ExitCode {
         Err(error) => return failure(&error),
     };
     #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
-    let args = std::env::args().skip(1).collect();
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(unix)]
+    if args.first().map(String::as_str) == Some("local-thread-mcp") {
+        return anima_daemon::threads::thread_mcp::run(&args[1..]);
+    }
     anima_daemon::readers::mobile::dispatch();
     // The fixed modes run before any runtime or thread; each never returns.
     #[cfg(unix)]

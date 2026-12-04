@@ -15,6 +15,9 @@ use agent_threads::drive::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// The stable build verified to isolate and merge per-thread MCP registration.
+pub(super) const TREE_MCP_VERSION: &str = "0.174.0";
+
 /// What a call of the runner was, so that its answer can be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Call {
@@ -43,6 +46,8 @@ pub struct Codex {
     mode: Mode,
     model: Option<Model>,
     pub(super) model_provider: Option<String>,
+    pub(super) thread_mcp: Option<serde_json::Value>,
+    thread_mcp_sent: bool,
     side_chat: bool,
     fork: Option<side_chat::Fork>,
     effort: Option<Effort>,
@@ -88,6 +93,8 @@ impl Codex {
             mode,
             model,
             model_provider: None,
+            thread_mcp: None,
+            thread_mcp_sent: false,
             side_chat: false,
             fork: None,
             effort,
@@ -129,6 +136,10 @@ impl Codex {
         self.next += 1;
         self.calls.insert(id, call);
         id
+    }
+
+    pub(super) const fn thread_mcp_ready(&self) -> bool {
+        self.thread_mcp_sent && self.thread.is_some()
     }
 
     /// The first line: `initialize`.

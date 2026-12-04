@@ -34,15 +34,17 @@ mod start;
 #[cfg(test)]
 mod tests;
 pub mod thread;
+mod tree_tools;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use agent_threads::control::{Change, Limits, Reply};
+use agent_threads::control::{Change, Limits};
 use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::link::{self, HolderLink, LinkError};
+use super::thread_mcp;
 use super::wire::{Action, Command};
 use log::Kind;
 use socket::{Caller, Client};
@@ -153,6 +155,7 @@ pub struct Runner {
     /// The Git engine of the threads (TH116).
     git: git::Gits,
     git_reads: git_reads::Reads,
+    tree_mcp: Option<thread_mcp::Broker>,
     remote: remote_code::Remote,
 }
 
@@ -224,6 +227,7 @@ pub async fn run(
         rights,
         git: gits,
         git_reads: git_reads::Reads::default(),
+        tree_mcp: None,
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
@@ -327,25 +331,14 @@ impl Runner {
         Ok(last_write)
     }
 
-    /// Gives a change of a thread its number and sends it to each watcher; a watcher that does
-    /// not read is let go (THR-045).
-    fn publish(&mut self, id: Uuid, change: agent_threads::control::Change) {
-        let Some(thread) = self.threads.get_mut(&id) else {
-            return;
-        };
-        // A row that changed can change the rights of the launcher: a mode, a stop.
-        let row = matches!(change, agent_threads::control::Change::State { .. });
-        let reply = Reply::Update(Box::new(thread.note(change)));
-        self.rights_if(row);
-        self.watchers
-            .retain(|watcher| socket::tell(watcher, &reply));
-    }
-
     /// Sends a command to the holder; a closed link is found by the loop and connected again.
     /// A command that changes a program is kept until the holder answers it, and goes again on
     /// the new link; any other is lost with the link (`None`).
     async fn command(&mut self, action: Action) -> Option<u64> {
         if let Action::Stop { thread } = &action {
+            if let Ok(thread) = Uuid::parse_str(thread) {
+                self.revoke_tree_mcp(thread);
+            }
             self.link.suppress_git_root(thread);
         }
         let kept = matches!(
