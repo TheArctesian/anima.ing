@@ -84,6 +84,7 @@ async fn settle_execution(state: &State, authority: Authority, prepared: Prepare
     let report = stop.map_or_else(
         || match result {
             Ok(Outcome::Succeeded) => reports::terminal(held, WorkState::Done, None, seconds),
+            Ok(Outcome::Removed(removed)) => reports::removed(held, removed, seconds),
             Ok(Outcome::Failed(cause)) => {
                 reports::terminal(held, WorkState::Failed, Some(&cause), seconds)
             }
