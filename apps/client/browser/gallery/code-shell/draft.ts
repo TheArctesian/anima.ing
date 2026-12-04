@@ -34,7 +34,7 @@ export async function addProject(page: Page, inbox: Locator, browse: boolean): P
   const palette = page.getByRole('dialog', { name: 'Add project' });
   await expect(palette.getByText('Sources')).toBeVisible();
   if (browse) {
-    await page.keyboard.press('Enter');
+    await palette.getByRole('option', { name: /Local folder/ }).click();
     await expect(palette.getByRole('option', { name: 'spikes' })).toBeVisible();
   }
   await page.mouse.move(1000, HEIGHT - 20);

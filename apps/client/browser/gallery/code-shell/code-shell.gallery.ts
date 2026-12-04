@@ -176,9 +176,12 @@ const SHOTS: readonly Shot[] = [
     name: 'project-filtered',
     act: async (page, inbox) => {
       await inbox.getByRole('button', { name: /Filter threads by project/ }).click();
-      await page.getByRole('option', { name: /notes/ }).click();
-      // Only the running thread of "notes" is left: it is on the Working shelf, which T3 counts, so the list is not empty.
-      await expect(inbox.getByRole('button', { name: 'Working 1' })).toBeVisible();
+      await page.getByRole('option', { name: 'No project', exact: true }).click();
+      const working = inbox.getByRole('button', { name: 'Working 1', exact: true });
+      await expect(working).toBeVisible();
+      await working.click();
+      await expect(card(inbox, 'Write the release notes')).toBeVisible();
+      await expect(card(inbox, 'Review the sign-in flow')).toHaveCount(0);
       return [];
     },
   },
@@ -224,7 +227,8 @@ const SHOTS: readonly Shot[] = [
     act: async (page, inbox) => {
       await inbox.getByRole('button', { name: 'New thread' }).click();
       await page.mouse.move(1000, HEIGHT / 2);
-      await expect(page.getByRole('heading', { name: 'Add a project to start' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'What should we work on?' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'No project', exact: true })).toBeVisible();
       return [];
     },
   },
@@ -241,7 +245,7 @@ const SHOTS: readonly Shot[] = [
   { name: 'add-project-sources', window: true, scenario: DISK, act: (page, inbox) => addProject(page, inbox, false) },
   { name: 'add-project-folder', window: true, scenario: DISK, act: (page, inbox) => addProject(page, inbox, true) },
   { name: 'outside-hidden', scenario: OUTSIDE, act: (page, inbox) => outsideFilter(page, inbox, false) },
-  { name: 'outside-shown', scenario: OUTSIDE, act: (page, inbox) => outsideFilter(page, inbox, true) },
+  { name: 'outside-search', scenario: OUTSIDE, act: (page, inbox) => outsideFilter(page, inbox, true) },
 ];
 
 
