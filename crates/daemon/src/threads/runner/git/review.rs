@@ -128,7 +128,7 @@ impl Runner {
             });
         }
         match self.save_record() {
-            RecordSave::Synced => Ok(()),
+            RecordSave::Synced if self.threads.contains_key(&thread) => Ok(()),
             failed => {
                 if matches!(failed, RecordSave::NotInstalled)
                     && let Some(stored) = self.threads.get_mut(&thread)
