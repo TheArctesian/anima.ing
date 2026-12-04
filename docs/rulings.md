@@ -5439,6 +5439,11 @@ or (D) SMTP2GO, Lettermint or Cloudflare Email Service, the operator answered "B
 OFR-092 sends the warnings, the emails of a failed payment and the undo link of a deleted account through Scaleway,
 records each bounce, and keeps Proton for support, and OFR-069 names the email supplier on the Privacy page.
 
+OD-OFR48 (7:54 PM PT): asked what the cap counts, with (A) only the use on top, before tax, recommended, against
+(B) the use on top with its tax, (C) the whole bill with the price of the plan and tax, or (D) the price of the plan
+and the use on top, before tax, the operator answered "A: use on top only" (7:54 PM PT). Thus OFR-042 says that the
+cap counts only the use on top, before tax, and that the price of the plan and tax are outside it.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
