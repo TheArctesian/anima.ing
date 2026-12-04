@@ -313,6 +313,5 @@ pub(super) fn control_folder(daemon_dir: &Path) -> std::io::Result<PathBuf> {
             "the folder of the daemon is too long for a socket path (more than 100 bytes)",
         ));
     }
-    record::private_folder(&dir)?;
     Ok(dir)
 }

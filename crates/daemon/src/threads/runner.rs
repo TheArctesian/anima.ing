@@ -178,6 +178,7 @@ pub async fn run(
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
     let dir = link::control_folder(daemon_dir)?;
+    record::private_folder(&dir)?;
     let _lock = record::lock(&dir)?;
     let saved = record::read(&dir)?;
     let env = login::environment(&daemon_env).await;
