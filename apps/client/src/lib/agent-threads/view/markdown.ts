@@ -1,31 +1,90 @@
 /** Session text is not trusted: Markdown becomes parts of plain text, so a tag in a reply shows as text (THR-019). */
 
-export interface Inline {
-  readonly kind: 'text' | 'code' | 'bold';
-  readonly text: string;
-}
+import { linkAddress } from './markdown/links';
+import { tableHeader, tableRow, type Alignment } from './markdown/table';
+
+export type Inline =
+  | { readonly kind: 'text' | 'code' | 'bold'; readonly text: string }
+  | { readonly kind: 'link'; readonly text: string; readonly href: string };
+
+type Cells = readonly (readonly Inline[])[];
 
 export type Block =
   | { readonly kind: 'paragraph'; readonly inline: readonly Inline[] }
   | { readonly kind: 'heading'; readonly level: number; readonly inline: readonly Inline[] }
   | { readonly kind: 'list'; readonly ordered: boolean; readonly items: readonly (readonly Inline[])[] }
-  | { readonly kind: 'code'; readonly language: string; readonly text: string };
+  | { readonly kind: 'code'; readonly language: string; readonly text: string }
+  | { readonly kind: 'table'; readonly head: Cells; readonly rows: readonly Cells[]; readonly align: readonly Alignment[] };
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
 const ITEM = /^\s*(?:([-*+])|(\d{1,9})[.)])\s+(.*)$/;
-const INLINE = /(`+)([^`]|[^`].*?[^`])\1(?!`)|\*\*([^*\n]+)\*\*/g;
+const CODE = /(`+)([^`]|[^`].*?[^`])\1(?!`)/u;
+const BOLD = /\*\*(?<bold>[^*\n]+)\*\*/u;
+const LINK = /(?<image>!)?\[(?<label>[^[\]\n]+)\]\((?:<(?<angle>[^<>\s]+)>|(?<address>(?:[^()<>\s]|\([^()<>\s]*\))+))\)/u;
+const LITERAL = /\\[[!]|<\/?[a-zA-Z](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*>/u;
+const INLINE = new RegExp([CODE, BOLD, LINK, LITERAL].map((pattern) => pattern.source).join('|'), 'gu');
+// Bound the extra empty cells that short rows can expand into before rendering.
+const TABLE_PADDING_MAX = 4_096;
+const TABLE_END = /^ {0,3}(?:>|<(?:[a-zA-Z/]|!--)|(?<rule>[-*_])(?:[ \t]*\k<rule>){2,}[ \t]*$)/u;
+
+function inlineOf(match: RegExpMatchArray): Inline | null {
+  if (match[2] !== undefined) return { kind: 'code', text: match[2] };
+  const groups = match.groups;
+  if (groups?.bold !== undefined) return { kind: 'bold', text: groups.bold };
+  if (groups?.label === undefined || groups.image !== undefined || groups.label.trim() === '') return null;
+  const href = linkAddress(groups.angle ?? groups.address ?? '');
+  return href === null ? null : { kind: 'link', text: groups.label, href };
+}
 
 export function inlineParts(line: string): readonly Inline[] {
   const parts: Inline[] = [];
   let from = 0;
   for (const match of line.matchAll(INLINE)) {
+    const part = inlineOf(match);
+    if (part === null) continue;
     if (match.index > from) parts.push({ kind: 'text', text: line.slice(from, match.index) });
-    parts.push(match[2] !== undefined ? { kind: 'code', text: match[2] } : { kind: 'bold', text: match[3] ?? '' });
+    parts.push(part);
     from = match.index + match[0].length;
   }
   if (from < line.length) parts.push({ kind: 'text', text: line.slice(from) });
   return parts;
+}
+
+function endsTable(line: string): boolean {
+  return line.trim() === '' || FENCE.test(line) || HEADING.test(line) || ITEM.test(line) || TABLE_END.test(line);
+}
+
+function literalTableTail(lines: readonly string[], at: number): { block: Block; next: number } {
+  let next = at + 1;
+  while (next < lines.length && !endsTable(lines[next] ?? '')) next += 1;
+  const text = lines.slice(at, next).join('\n');
+  return { block: { kind: 'paragraph', inline: [{ kind: 'text', text }] }, next };
+}
+
+function tableAt(lines: readonly string[], at: number): { blocks: readonly Block[]; next: number } | null {
+  const line = lines[at] ?? '';
+  if (endsTable(line)) return null;
+  const head = tableHeader(line, lines[at + 1] ?? '');
+  if (head === null) return null;
+  const columns = head.cells.length;
+  const rows: Cells[] = [];
+  const table: Block = { kind: 'table', head: head.cells.map(inlineParts), rows, align: head.align };
+  let padding = 0;
+  let index = at + 2;
+  for (; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (endsTable(line)) break;
+    const cells = tableRow(line);
+    padding += Math.max(0, columns - cells.length);
+    if (padding > TABLE_PADDING_MAX) {
+      // Consume the rest once, or repeated header-like rows can reparse the same suffix.
+      const { block, next } = literalTableTail(lines, index);
+      return { blocks: [table, block], next };
+    }
+    rows.push(Array.from({ length: columns }, (_, column) => inlineParts(cells[column] ?? '')));
+  }
+  return { blocks: [table], next: index };
 }
 
 /** A block with no end takes the rest. */
@@ -75,8 +134,15 @@ export function markdownBlocks(text: string): readonly Block[] {
     const line = lines[index] ?? '';
     const fence = FENCE.exec(line);
     if (fence?.[1] === undefined) {
-      take(line);
-      index += 1;
+      const table = tableAt(lines, index);
+      if (table === null) {
+        take(line);
+        index += 1;
+      } else {
+        close();
+        blocks.push(...table.blocks);
+        index = table.next;
+      }
       continue;
     }
     close();

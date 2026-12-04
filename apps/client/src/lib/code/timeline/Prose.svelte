@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { markdownBlocks, type Inline } from '$lib/agent-threads/view/markdown';
+  import { markdownBlocks } from '$lib/agent-threads/view/markdown';
+  import InlineText from '$lib/agent-threads/view/markdown/InlineText.svelte';
+  import MarkdownTable from '$lib/agent-threads/view/markdown/MarkdownTable.svelte';
   import CodeBlock from './CodeBlock.svelte';
 
   interface Props {
@@ -13,12 +15,6 @@
   const blocks = $derived(markdownBlocks(text));
 </script>
 
-{#snippet line(parts: readonly Inline[])}
-  {#each parts as part, index (index)}
-    {#if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'bold'}<strong>{part.text}</strong>{:else}{part.text}{/if}
-  {/each}
-{/snippet}
-
 <!-- The prose of a reply or a prompt (03 sections A.3 to A.5): Markdown read by the page's own reader, as elements of
      this page with the session's text inside them as text. -->
 <div class="prose" class:streaming data-streaming={streaming ? '' : undefined}>
@@ -26,19 +22,23 @@
     {#if block.kind === 'code'}
       <div class="fresh"><CodeBlock language={block.language} text={block.text} {streaming} /></div>
     {:else if block.kind === 'heading'}
-      <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}>{@render line(block.inline)}</p>
+      <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
       <svelte:element this={block.ordered ? 'ol' : 'ul'} class="fresh">
-        {#each block.items as item, at (at)}<li>{@render line(item)}</li>{/each}
+        {#each block.items as item, at (at)}<li><InlineText parts={item} /></li>{/each}
       </svelte:element>
+    {:else if block.kind === 'table'}
+      <div class="fresh"><MarkdownTable table={block} /></div>
     {:else}
-      <p class="fresh">{@render line(block.inline)}</p>
+      <p class="fresh"><InlineText parts={block.inline} /></p>
     {/if}
   {/each}
 </div>
 
 <style>
   .prose {
+    --markdown-inline-code-padding: 0.1em 0.35em;
+    --markdown-inline-code-size: max(0.85em, var(--code-text-meta));
     min-inline-size: 0;
     color: var(--text);
     font-size: var(--code-text-body);
@@ -48,6 +48,7 @@
   }
 
   .prose > :global(*) {
+    min-inline-size: 0;
     margin-block: var(--code-timeline-block-gap);
   }
 
@@ -92,18 +93,6 @@
 
   li + li {
     margin-block-start: 0.25rem;
-  }
-
-  code {
-    padding: 0.1em 0.35em;
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunken);
-    font-family: var(--font-mono);
-    font-size: max(0.85em, var(--code-text-meta));
-  }
-
-  strong {
-    font-weight: 700;
   }
 
   /* A.5: a block that comes while the reply streams fades in once (the motion token of about 600 ms); with reduced

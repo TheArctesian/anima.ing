@@ -30,6 +30,7 @@
   {entries}
   streaming={thread.streaming}
   asks={thread.asks}
+  approvalThread={thread.row}
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
   dropped={thread.dropped}
   {notShown}

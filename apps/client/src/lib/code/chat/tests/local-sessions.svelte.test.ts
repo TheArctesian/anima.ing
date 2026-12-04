@@ -31,11 +31,11 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 async function settle(): Promise<void> { flushSync(); await tick(); await tick(); flushSync(); }
-function thread(id: string): Thread {
-  return { id, program: 'codex', title: `${id} title`, folder: `/projects/${id}`, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: id === 'local' ? 12 : 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
+function thread(id: string, folder = `/projects/${id}`): Thread {
+  return { id, program: 'codex', title: `${id} title`, folder, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: id === 'local' ? 12 : 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
 }
-async function open(chosen: string | null = null) {
-  const rows = [thread('local'), thread('imported')];
+async function open(chosen: string | null = null, localFolder?: string) {
+  const rows = [thread('local', localFolder), thread('imported')];
   const read = vi.fn(async (id: string) => rows.find((row) => row.id === id) ?? expect.fail('Unknown fixture thread'));
   const live = new LiveThreads({ call: async () => {
     const result = outcomeFrom({ outcome: 'listings', listings: [{ thread: 'local', started_by_anima: true }] });
@@ -95,4 +95,12 @@ it('keeps imported sessions out of palette search and recent chats', async () =>
   input.value = 'imported'; input.dispatchEvent(new Event('input', { bubbles: true }));
   await settle();
   expect(palette.textContent).not.toContain('imported title');
+});
+
+it('opens a scratch draft from a selected Anima scratch thread', async () => {
+  await open('local', '/Users/example/Anima Scratch/2026-11-23');
+  const newThread = document.querySelector<HTMLButtonElement>('button[aria-label="New thread"]') ?? expect.fail('No new thread button');
+  newThread.click();
+  await settle();
+  expect(document.querySelector('h1')?.textContent.trim()).toBe('What should we work on?');
 });

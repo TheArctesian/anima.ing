@@ -7,9 +7,14 @@ import { folderOutcomeFrom, type FolderOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
+import type { Answer } from '../requests/answer';
+import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
+
+export type { Answer } from '../requests/answer';
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
 export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
@@ -91,6 +96,8 @@ export interface Limits {
 }
 
 export type Outcome =
+  | WorkspaceChangesOutcome
+  | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
   | { readonly outcome: 'ok' }
@@ -111,15 +118,11 @@ export type Outcome =
    */
   | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
 
-export type Answer =
-  | { readonly answer: 'allow' }
-  | { readonly answer: 'allow_for_session'; readonly rule: number }
-  | { readonly answer: 'deny'; readonly message: string }
-  | { readonly answer: 'choose'; readonly answers: readonly (readonly [string, string])[] };
-
 export type Action =
   | ProjectAction
   | EarlierAction
+  | WorkspaceChangesAction
+  | VersionAction
   | { readonly call: 'list' }
   | {
       readonly call: 'start';
@@ -287,7 +290,7 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     case 'earlier':
       return earlierFrom(value.updates, updateFrom);
     default:
-      return null;
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value);
   }
 }
 
@@ -310,10 +313,6 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return limitsFrom(value.limits);
     case 'stopped':
       return { outcome: 'stopped', allEnded: value.all_ended === true };
-    case 'folder':
-    case 'folders':
-    case 'files':
-      return folderOutcomeFrom(value);
     case 'attached':
       return attachedFrom(value);
     case 'refused':
