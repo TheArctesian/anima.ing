@@ -3486,9 +3486,12 @@ and the checks of those functions pass. The prices are kept outside this reposit
    the endpoint in the production settings of the site, as HUB-OF2 says. The site's log shows each
    signed live event that Stripe sends as accepted, with no signature error.
 5. Register the wallet domains in Stripe. Stripe shows each domain as verified.
-6. Run the move to live of the account site, with the re-account of the pool service, as HUB-OF2
+6. In the settings of Stripe's retries, turn on the retries of one-off invoices: the monthly invoice
+   of an account is a one-off invoice, and its setting is apart from that of subscriptions. Set the
+   window to 2 weeks with up to 8 tries (OD-OFR25). The settings page shows both.
+7. Run the move to live of the account site, with the re-account of the pool service, as HUB-OF2
    says. The run ends with no error, and each existing account has a customer in live mode.
-7. Save a real card on a test account of your own in live mode. The account page shows the card, and
+8. Save a real card on a test account of your own in live mode. The account page shows the card, and
    no hub changes plan (a saved card alone changes nothing, HUB-C1).
 
 ## HT-NEW-mailsend — Automated email of the account site through Scaleway
