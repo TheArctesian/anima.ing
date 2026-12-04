@@ -5293,6 +5293,11 @@ an allowance of the same size for the self-hosted hubs on top of that of the hos
 the operator answered A, with the size (4:29 PM PT). Thus OFR-015 says that the relay adds the bytes of the free hubs
 of an account together, and more hubs give no more free relay. The size is kept outside this repository (R-434).
 
+OD-OFR31 (4:32 PM PT): asked whether the free hub in the application of a person who signed in shares the one free
+allowance on the relay of the account, with (A) yes, every free hub of the account takes from one allowance,
+recommended, against (B) an allowance of the same size of its own and (C) a smaller one of its own, the operator
+answered "a" (4:32 PM PT). Thus OFR-015 adds the hub in the application to the hubs that share the allowance.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
