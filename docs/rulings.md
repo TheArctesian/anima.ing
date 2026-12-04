@@ -5333,6 +5333,12 @@ auth but we wull use the free subdomain for now" (6:41 PM PT). Thus A: the free 
 turned on, and `auth.anima.ing` later. `auth.anima.ing` already points to WorkOS and answers as a host of an API; which
 setting uses it is not checked.
 
+HM-D20 of hosted-mode.md (6:43 PM PT): asked which download address the web client of a hosted hub gives, with (A)
+`https://www.anima.ing/download`, a fixed address that forwards to the install section of the home page now,
+recommended, against (B) `https://www.anima.ing/#install`, (C) a page of the account site and (D) direct links to the
+files, the operator answered "A: ／download" (6:43 PM PT). Thus the page of HM-T27 links to
+`https://www.anima.ing/download`, the site forwards that address, and the two texts stay as built.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
