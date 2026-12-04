@@ -171,6 +171,8 @@ pub enum Action {
         query: String,
         most: usize,
     },
+    /// A local desktop person's preview of one file from a recorded workspace (TH67).
+    WorkspaceFile { thread: Uuid, path: String },
     /// The folders in one folder of this computer, so that the person can choose a project by
     /// browsing (TH113): names only, never a file, a link or what a folder holds. Hidden folders
     /// only when `hidden`. Only the person asks it.
@@ -324,6 +326,9 @@ pub enum Outcome {
         paths: Vec<FoundPath>,
         #[serde(default)]
         more: bool,
+    },
+    WorkspaceFile {
+        result: crate::files::FilePreview,
     },
     /// The folders in `folder`, by name; `folder` is its real path. `more` when it held more
     /// than the answer gives (TH113).

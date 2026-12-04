@@ -84,7 +84,7 @@
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
-  let changes = $state(false);
+  const dock = $state({ changes: false, files: false });
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
@@ -180,8 +180,9 @@
 
   function toggleDetails(): void {
     if (detailed === undefined) return;
-    if (!changes || !details.open(detailed.id)) details.toggle(detailed.id);
-    changes = false;
+    if ((!dock.changes && !dock.files) || !details.open(detailed.id)) details.toggle(detailed.id);
+    dock.changes = false;
+    dock.files = false;
   }
 
   function step(by: -1 | 1): void {
@@ -219,7 +220,7 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={draft === null && selected ? store.chosen : null} {detailed} {details} {mac} bind:changes onDetails={toggleDetails}>
+  <CodeWorkspace {live} thread={draft === null && selected ? store.chosen : null} {detailed} {details} {mac} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} onDetails={toggleDetails}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}

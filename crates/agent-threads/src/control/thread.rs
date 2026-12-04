@@ -20,6 +20,9 @@ pub struct ThreadRow {
     /// The route, never its secret address; absent in records from before TH118.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_address: Option<ProviderAddress>,
+    /// The runner registered this local start for read-only workspace previews.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub preview_files: bool,
     pub id: Uuid,
     pub program: Program,
     pub folder: PathBuf,

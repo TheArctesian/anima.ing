@@ -134,6 +134,7 @@ impl Runner {
         }
         let row = ThreadRow {
             provider_address: new.provider_address,
+            preview_files: false,
             id,
             program: new.program,
             folder: folder.clone(),

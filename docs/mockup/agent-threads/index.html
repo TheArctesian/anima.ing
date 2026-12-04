@@ -820,5 +820,30 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. This frame shows one opened patch.</figcaption>
 </figure>
+<figure id="workspace-files-preview">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Fix the flaky sign-in test</h2><button class="btn sm" type="button" aria-label="Toggle files" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h3l2 2h5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg></button></div>
+    </div>
+    <div class="workarea">
+      <div>
+        <div class="timeline">
+          <div class="you">Find out why sign-in sometimes fails on Linux.</div>
+          <p>The sign-in test now waits for Continue to become enabled.</p>
+        </div>
+        <div class="composer"><span class="sec">Ask for a change</span></div>
+      </div>
+      <section class="changes" aria-label="Workspace files">
+        <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button></div>
+        <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
+        <pre class="out"><code>await expect(continueButton).toBeEnabled();
+await continueButton.click();</code></pre>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text. Back returns to the list, and the narrow dock stacks below the composer.</figcaption>
+</figure>
 </body>
 </html>

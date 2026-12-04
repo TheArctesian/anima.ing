@@ -16,10 +16,11 @@ pub(super) mod answer;
 mod attach;
 mod commands;
 mod files;
+pub(super) use files::PreviewRoot;
 mod folders;
 mod permissions;
 mod queue;
-use permissions::for_the_person;
+use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
 pub(super) mod send;
@@ -47,13 +48,7 @@ impl Runner {
         } = incoming;
         let back = client.reply_to(id);
         let named = thread_of(&action);
-        if matches!(
-            &action,
-            Action::StartManaged { .. }
-                | Action::ManagedTranscript { .. }
-                | Action::ManagedAttention
-        ) && !managed_owner
-        {
+        if !allowed_socket(&action, managed_owner) {
             self.answer_call(
                 &back,
                 named,
@@ -99,6 +94,10 @@ impl Runner {
                     return None;
                 }
                 Action::ChangeProject { change } => self.change_project(&change),
+                Action::WorkspaceFile { thread, path } => {
+                    self.workspace_file(thread, path, back);
+                    return None;
+                }
                 Action::Files {
                     thread,
                     query,
@@ -297,6 +296,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::ChangeListing { thread, .. }
         | Action::Earlier { thread, .. }
         | Action::ManagedTranscript { thread, .. }
+        | Action::WorkspaceFile { thread, .. }
         | Action::Files { thread, .. }
         | Action::Queue { thread, .. }
         | Action::Requeue { thread, .. }

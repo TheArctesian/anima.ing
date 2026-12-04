@@ -3,7 +3,7 @@
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
 import { usageFrom, workspaceFrom, type RunUsage, type RunWorkspace } from './details';
-import { folderOutcomeFrom, type FolderOutcome } from './files';
+import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
@@ -22,6 +22,7 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
 export interface RunRow {
+  readonly previewFiles?: true;
   readonly id: string;
   readonly program: Program;
   readonly folder: string;
@@ -96,6 +97,7 @@ export interface Limits {
 }
 
 export type Outcome =
+  | WorkspaceFileOutcome
   | WorkspaceChangesOutcome
   | VersionOutcome
   | ProjectsOutcome
@@ -119,6 +121,7 @@ export type Outcome =
   | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
 
 export type Action =
+  | WorkspaceFileAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
@@ -195,7 +198,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   const open = strings(value.open);
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ...(value.preview_files === true ? { previewFiles: true } : {}), ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -315,6 +318,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'workspace_file':
+      return workspaceFileFrom(value.result);
     case 'refused':
       return refusedFrom(value.why);
     default:

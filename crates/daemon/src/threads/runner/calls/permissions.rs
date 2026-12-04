@@ -1,5 +1,16 @@
 use agent_threads::control::Action;
 
+/// Managed-owner sockets and the ordinary local interface have separate read authority.
+pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool {
+    match action {
+        Action::StartManaged { .. }
+        | Action::ManagedTranscript { .. }
+        | Action::ManagedAttention => managed_owner,
+        Action::WorkspaceFile { .. } => !managed_owner,
+        _ => true,
+    }
+}
+
 /// Whether only the person may make this call: an answer to a request, a raise of the limit,
 /// a start, a change of how a thread is listed (TH46), the queue of a thread (TH109) and a change
 /// of its model, effort or mode (TH110), and the files of a prompt (TH111). A process of an agent may not, so that an agent never
@@ -19,6 +30,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
+            | Action::WorkspaceFile { .. }
             | Action::Files { .. }
             | Action::Folders { .. }
             | Action::Queue { .. }

@@ -35,6 +35,7 @@
     cwd?: string | undefined;
     /** The connection cannot write. */
     readOnly?: boolean;
+    sourceOnly?: boolean;
     /** The kept choice of rendered or source for this kind of file, and the client setting of word wrap. */
     rendered?: boolean | undefined;
     onrendered?: (rendered: boolean) => void;
@@ -58,7 +59,7 @@
 
   const {
     project, path, file, trail, listing, onbrowse, onbrowseretry, onopen, onnavigate, line, reveal = 0, attachment = false, host = false, cwd,
-    readOnly = false, rendered, onrendered, wordWrap = false, oncopy, onpreview, onretry, onexpand, explorerOpen = true, onexplorer,
+    readOnly = false, sourceOnly = false, rendered, onrendered, wordWrap = false, oncopy, onpreview, onretry, onexpand, explorerOpen = true, onexplorer,
     explorerWidth = Number.NaN, onexplorerwidth, tree, openIn, sheet = false,
   }: Props = $props();
 
@@ -74,6 +75,7 @@
     text: ready?.text, truncated: ready?.truncated === true, canPreview: onpreview !== undefined,
   });
   const viewer = $derived.by((): Viewer => {
+    if (sourceOnly) return file.state === 'ready' ? 'source' : file.state === 'loading' ? 'loading' : 'error';
     const chosen = viewerFor(known);
     if (chosen !== 'image' || ready?.src !== undefined) return chosen;
     return file.state === 'failed' ? 'error' : file.state === 'loading' ? 'loading' : 'unsupported';
@@ -102,9 +104,9 @@
       <FileBreadcrumbs {project} {path} {trail} {host} {listing} {onbrowse} onretry={onbrowseretry} {onopen} {onnavigate} />
       <FileToolbar
         {openIn}
-        toggle={shows.toggle ? toggleFace(kind, showsRender) : undefined}
+        toggle={!sourceOnly && shows.toggle ? toggleFace(kind, showsRender) : undefined}
         ontoggle={toggleRendered}
-        wrap={shows.wrap ? wrap : undefined}
+        wrap={(sourceOnly ? viewer === 'source' : shows.wrap) ? wrap : undefined}
         onwrap={() => (wrapHere = !wrap)}
         oncopy={shows.copy ? copyText : undefined}
         onpreview={shows.preview ? onpreview : undefined}
@@ -113,8 +115,8 @@
       />
     </div>
   {/if}
-  {#if readOnly}<p class="notice">{READ_ONLY_NOTICE}</p>{/if}
-  {#if ready?.truncated === true}<p class="notice warning">{limitNotice(ready.bytes ?? 0)}</p>{/if}
+  {#if sourceOnly || readOnly}<p class="notice">{sourceOnly ? 'Read-only file preview' : READ_ONLY_NOTICE}</p>{/if}
+  {#if ready?.truncated === true}<p class="notice warning">{sourceOnly ? 'This preview shows the beginning of the file.' : limitNotice(ready.bytes ?? 0)}</p>{/if}
   <div class="row">
     <div class="content">
       {#if viewer === 'image'}

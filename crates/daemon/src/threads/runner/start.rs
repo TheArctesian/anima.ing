@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use agent_threads::control::{Refusal, RunState};
-use agent_threads::drive::Program;
+use agent_threads::drive::{Mode, Program};
 use uuid::Uuid;
 
 use super::accounts::Asked;
@@ -68,6 +68,22 @@ struct Asking {
     copies: Vec<PathBuf>,
     /// The thread, when it was decided before the start: its worktree is made first.
     id: Option<Uuid>,
+}
+
+fn thread_for_start(
+    new: &NewThread,
+    row: agent_threads::control::ThreadRow,
+    codex: Option<Codex>,
+) -> Thread {
+    let mut thread = Thread::new(row, new.effort, codex);
+    if new.managed_id.is_none()
+        && new.provider_address.is_none()
+        && !(new.program == Program::Codex && new.mode == Mode::Plan)
+    {
+        thread.preview_root = super::calls::PreviewRoot::find(&thread.row.folder);
+        thread.row.preview_files = thread.preview_root.is_some();
+    }
+    thread
 }
 
 impl Runner {
@@ -263,7 +279,7 @@ impl Runner {
         self.rights_copy(id, path.clone());
         self.silence.started(id, new.program, path);
         let codex = Codex::for_row(&row, new.effort, daemon);
-        self.threads.insert(id, Thread::new(row, new.effort, codex));
+        self.threads.insert(id, thread_for_start(&new, row, codex));
         // The hold of the Git engine counts the roots of this thread before its agent starts,
         // and no root of its sandbox is shared with a different running thread (THR-050).
         self.rights_now();

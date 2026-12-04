@@ -62,6 +62,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
 
 fn make_row(folder: PathBuf) -> ThreadRow {
     ThreadRow {
+        preview_files: false,
         id: THREAD,
         provider_address: None,
         program: Program::ClaudeCode,

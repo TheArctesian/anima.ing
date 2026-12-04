@@ -181,6 +181,10 @@ fn files() -> Vec<Action> {
             repository: "app".to_owned(),
             read: crate::git::read::Read::Status,
         }),
+        Action::WorkspaceFile {
+            thread,
+            path: "src/main.rs".to_owned(),
+        },
         Action::WorkspaceChanges(crate::git::workspace::Request {
             thread,
             scope: Scope::Uncommitted,
@@ -247,6 +251,7 @@ const fn kind(action: &Action) -> usize {
         Action::CloneProject { .. } => 34,
         Action::GitRead(_) => 35,
         Action::WorkspaceChanges(_) => 36,
+        Action::WorkspaceFile { .. } => 61,
     }
 }
 
