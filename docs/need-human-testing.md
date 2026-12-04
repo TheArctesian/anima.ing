@@ -7467,6 +7467,22 @@ The operator checks the published path and upgrade from the preceding release.
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
 
+## HT-257 — An iPad enrolls as iPadOS (M3-9)
+
+Status: Open. Plan: M3-9 of [mobile-plan.md](plans/mobile-plan.md) (R-677, MOB-044).
+
+Built: the operating system iPadOS in the hub contract (`IPADOS`), the hub and its database, `anima device create`
+and `anima device update` (`--os ipados`), the MCP tools that create and change a device, and the client. The Anima
+app on an iPad now enrolls its own device with iPadOS; the Devices list shows the Apple mark and the label "iPadOS".
+The client tests cover the label, the mark and the value that enrolment sends. No test ran the app on a real iPad.
+
+1. On a test hub that runs this build, remove the device of the iPad if it is in the list.
+2. Install a build of this branch on an iPad, sign in to the test hub and join its link. Open Devices, then Add
+   device, then "Enroll this iPad". Expected: the new row of the iPad shows the Apple mark and "iPadOS".
+3. Open the device and its Settings. Expected: Operating system says iPadOS, and the list also offers it for a
+   different device.
+4. On a computer, run `anima device get <the iPad>`. Expected: the operating system is `IPADOS`.
+5. Enroll an iPhone the same way. Expected: its row still says "Other OS".
 
 ## HT-225 — Nightly updater isolation and stable promotion rehearsal
 

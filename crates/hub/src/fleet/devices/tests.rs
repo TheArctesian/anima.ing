@@ -75,6 +75,7 @@ fn dev_010_enums_round_trip_through_database_text() {
         OperatingSystem::Linux,
         OperatingSystem::Macos,
         OperatingSystem::Windows,
+        OperatingSystem::Ipados,
         OperatingSystem::Other,
     ] {
         assert_eq!(os.as_str().parse::<OperatingSystem>().unwrap(), os);
