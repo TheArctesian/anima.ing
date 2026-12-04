@@ -14,8 +14,13 @@ export function pullRequestFrom(frame: Readonly<Record<string, unknown>>): PullR
     return { outcome: 'git', result: 'refused', reason: why.refusal };
   }
   if (frame.result !== 'pull_request' || typeof frame.url !== 'string') return null;
-  const url = URL.parse(frame.url);
-  if (url === null || url.protocol !== 'https:' || url.username !== '' || url.password !== '') return null;
+  let url: URL;
+  try {
+    url = new URL(frame.url);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return null;
   if (url.host !== 'github.com' && url.host !== 'gitlab.com') return null;
   return { outcome: 'git', result: 'pull_request', url: url.href };
 }
