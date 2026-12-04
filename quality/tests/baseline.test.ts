@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BaseRefError, BaselineShapeError, baseRefFrom, growth, parseBaseline } from "../src/baseline.ts";
@@ -83,4 +83,46 @@ describe("CQ-012 generated files are not measured", () => {
     for (const path of ["gen/a.ts", "node_modules/b.ts", "c.ts"]) writeFileSync(join(root, path), "");
     expect(listMeasurableFiles(root)).toEqual([".gitignore", "c.ts", "quality/generated.txt"]);
   });
+});
+
+
+test("CQ-011 the command uses dev without a phase branch and honors explicit bases", () => {
+  const root = mkdtempSync(join(tmpdir(), "anima-baseline-command-"));
+  const git = (...args: string[]) => {
+    const result = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root });
+    expect(result.exitCode).toBe(0);
+  };
+  try {
+    for (const dir of ["quality/bin", "quality/src"]) mkdirSync(join(root, dir), { recursive: true });
+    for (const file of ["bin/baseline.ts", "src/baseline.ts", "src/repository.ts", "src/record.ts", "src/glob.ts", "src/report.ts"]) {
+      copyFileSync(join(import.meta.dir, "..", file), join(root, "quality", file));
+    }
+    const baseline = join(root, "quality/baseline.json");
+    const write = (lines: number) => writeFileSync(baseline, JSON.stringify({ "a.rs": { "file-lines": lines } }));
+    git("init", "-q");
+    write(400);
+    git("add", ".");
+    git("commit", "-qm", "historical allowance");
+    git("tag", "historical");
+    write(350);
+    git("add", ".");
+    git("commit", "-qm", "reduce allowance");
+    git("update-ref", "refs/remotes/origin/dev", "HEAD");
+    const run = (baseRef = "", args: string[] = []) => Bun.spawnSync([process.execPath, "quality/bin/baseline.ts", ...args], {
+      cwd: root, env: { ...process.env, BASE_REF: baseRef }, stdout: "pipe", stderr: "pipe",
+    });
+    write(375);
+    const increased = run();
+    expect(increased.exitCode).toBe(1);
+    expect(increased.stderr.toString()).toContain("375 > 350");
+    expect(run("historical").exitCode).toBe(0);
+    expect(run("historical", ["--base", "origin/dev"]).exitCode).toBe(1);
+    expect(run("missing").stderr.toString()).toContain("unknown git ref: missing");
+    write(350);
+    expect(run().exitCode).toBe(0);
+    write(300);
+    expect(run().exitCode).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

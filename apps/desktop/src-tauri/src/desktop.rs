@@ -7,8 +7,8 @@ use tauri::Manager;
 
 use crate::{
     agent_runner, agent_threads, builder, cloud, command_line, command_line_sign_in, daemon,
-    hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, stay_awake,
-    system_browser, system_settings, this_machine, web_view,
+    hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log,
+    settings_file, stay_awake, system_browser, system_settings, this_machine, web_view,
 };
 
 /// Starts the desktop application and returns when it ends.
@@ -86,9 +86,13 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
         mcp_agents::mcp_agents_read,
+        mcp_agents::mcp_agents_check,
         mcp_agents::mcp_agents_change,
         mcp_permissions::mcp_permissions_read,
         mcp_permissions::mcp_permissions_write,
+        settings_file::settings_file_read,
+        settings_file::settings_file_write,
+        settings_file::settings_file_open,
         process_log::process_log_folder_open,
         system_settings::sharing_settings_open,
         this_machine::this_machine_read,
@@ -163,6 +167,8 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
             link::start(&app.state::<Arc<link::DeviceLink>>());
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
             link::rdp::restore(&app.state::<link::Changing>());
+            #[cfg(target_os = "linux")]
+            link::wayvnc::restore(app.handle());
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
             daemon::update_at_start(app.handle());
             Ok(())
@@ -180,6 +186,8 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         app.state::<agent_threads::watch::Watching>().stop();
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         link::rdp::close();
+        #[cfg(target_os = "linux")]
+        link::wayvnc::close();
         app.state::<builder::Running>().cancel();
         app.state::<daemon::Installing>().stop();
         app.state::<Arc<link::DeviceLink>>().stop();

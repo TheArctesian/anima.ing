@@ -3,7 +3,7 @@ name: Stable promotion
 
 on:
   schedule:
-    - cron: '0 9 * * 0'
+    - cron: '0 3 * * 0'
       timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:

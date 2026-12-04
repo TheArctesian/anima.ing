@@ -15,7 +15,8 @@ fn control(rig: &Rig) -> Control {
 
 #[test]
 fn a_new_control_is_off_and_a_choice_is_kept_for_the_next_run() {
-    let rig = Rig::new(Os::Linux);
+    let rig = Rig::new(Os::Mac);
+    rig.stand_in("pmset", "echo \"Now drawing from 'AC Power'\"");
     let mut first = control(&rig);
     assert_eq!(first.refresh().level, Level::Off);
     first.set_floor(Some(30)).unwrap();

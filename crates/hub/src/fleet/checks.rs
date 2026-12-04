@@ -8,6 +8,7 @@
 //! SNMP secrets open only for a probe of the device host they were entered for (SEC-010).
 
 pub mod config;
+pub mod containers;
 mod evaluation;
 mod exposition;
 pub mod graphql;

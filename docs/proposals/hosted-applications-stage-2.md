@@ -1,14 +1,14 @@
 ---
 kind: Proposal, with a task table
 state: Direction decided
-evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-HOST-12 as recommended. R-445 (operator, 2026-11-23) approves HOST-030 and HOST-032 to HOST-036 (OD-HOST-13). Approved: HOST-027, HOST-028, HOST-031 (no change of the file), HOST-037, HOST-039 and HOST-041, and HOST-008 of the plan; HOST-009 of the plan is replaced (R-213). Section 4 is the text of the container work types (R-209). A security review read its first form (SF-015 to SF-033); R-226 to R-233 decide the eight findings that needed the operator, and R-228 changes R-210: no profile `full`. A second read found the second form corrected only in part (SF-034 to SF-048); R-234 to R-238 decide its five points, and R-246 decides the design for a Mac (the applications program runs as the owner of Docker). Section 4 of version 4 is the third form. A third read by a separate reviewer (2026-11-19) says of the third form: no finding remains that the owner has not decided; the open points are changes of the text (SF-049 to SF-069). Section 4 of version 5 has those changes. The owner of `contracts/work-route.md` reviews the text when it is put in that file. It is the contract only when `contracts/work-route.md` has it as version 0.4; no code of a container work type on a machine is built before that. Not approved: HOST-026, HOST-029, HOST-038, HOST-040, HOST-042 and HOST-043; Section 9 says what each waits for. The approved requirements and the tasks that the rulings name are in the task table of hosted-applications-plan.md. Version 5 (2026-11-19). Version 6 (2026-11-19): Section 10 is the proposed exception of R-247 for an entry that holds the socket of the engine; it is not in the contract and waits for a security review and for OD-HOST-28. Version 7 (2026-11-20): R-302, R-300 and R-301 give stage 3 its direction (HOST-046 to HOST-048); Section 12 is the design of the routing on the hub, Section 13 the recipe format of the catalogue, Section 14 the design of the PostgreSQL entry. Version 8 (2026-11-20): Section 13 has the fields and the codes of a database (`kind`, `server`, `database`), and Section 14.6 says what task H24 built and where it differs from the design. Version 9 (2026-11-22): Section 10.1 is the second form of the exception of R-247 after a read by a separate reviewer (SF-339 to SF-353), and Section 10.5 has three more questions for the operator (OD-HOST-31 to OD-HOST-33); no reviewer has read the second form. Version 10 (2026-11-22): Section 13.10 records the proposed ARTEX first-party recipe (HOST-053 of the plan). Version 11 (2026-11-22): R-433 decides OD-HOST-59 to OD-HOST-64; HOST-053 has its direction.
+evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-HOST-12 as recommended. R-445 (operator, 2026-11-23) approves HOST-030 and HOST-032 to HOST-036 (OD-HOST-13). Approved: HOST-027, HOST-028, HOST-031 (no change of the file), HOST-037, HOST-039 and HOST-041, and HOST-008 of the plan; HOST-009 of the plan is replaced (R-213). Section 4 is the text of the container work types (R-209). A security review read its first form (SF-015 to SF-033); R-226 to R-233 decide the eight findings that needed the operator, and R-228 changes R-210: no profile `full`. A second read found the second form corrected only in part (SF-034 to SF-048); R-234 to R-238 decide its five points, and R-246 decides the design for a Mac (the applications program runs as the owner of Docker). Section 4 of version 4 is the third form. A third read by a separate reviewer (2026-11-19) says of the third form: no finding remains that the owner has not decided; the open points are changes of the text (SF-049 to SF-069). Section 4 of version 5 has those changes. The owner of `contracts/work-route.md` reviews the text when it is put in that file. It is the contract only when `contracts/work-route.md` has it as version 0.4; no code of a container work type on a machine is built before that. Not approved: HOST-026, HOST-029, HOST-038, HOST-040, HOST-042 and HOST-043; Section 9 says what each waits for. The approved requirements and the tasks that the rulings name are in the task table of hosted-applications-plan.md. Version 5 (2026-11-19). Version 6 (2026-11-19): Section 10 is the proposed exception of R-247 for an entry that holds the socket of the engine; it is not in the contract and waits for a security review and for OD-HOST-28. Version 7 (2026-11-20): R-302, R-300 and R-301 give stage 3 its direction (HOST-046 to HOST-048); Section 12 is the design of the routing on the hub, Section 13 the recipe format of the catalogue, Section 14 the design of the PostgreSQL entry. Version 8 (2026-11-20): Section 13 has the fields and the codes of a database (`kind`, `server`, `database`), and Section 14.6 says what task H24 built and where it differs from the design. Version 9 (2026-11-22): Section 10.1 is the second form of the exception of R-247 after a read by a separate reviewer (SF-339 to SF-353), and Section 10.5 has three more questions for the operator (OD-HOST-31 to OD-HOST-33); no reviewer has read the second form. Version 10 (2026-11-22): Section 13.10 records the proposed ARTEX first-party recipe (HOST-053 of the plan). Version 11 (2026-11-22): R-433 decides OD-HOST-59 to OD-HOST-64; HOST-053 has its direction. Version 12 (2026-12-02): R-658 (OD-HOST-65) approves HOST-054 and HOST-055 as changed, adds HOST-056 and HOST-057, and names task H61.
 ---
 
 # Proposal: hosted applications, stage 2 and the stage after it
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 5. Date: 2026-11-28. Version 5 adds HOST-054, HOST-055 and OD-HOST-65 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 12. Date: 2026-12-02. Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -631,25 +631,71 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
   fields.
 - **HOST-036.** The result of each item of container work is on the page of the application, with
   its time and its actor, and a failed install or update makes a notification (NOT-001).
-- **HOST-054.** Not approved (OD-HOST-65). Before an update, Anima must copy the data folders and
-  the environment file of the application, and keep the two newest copies. It pulls the new images
-  while the old version runs, and changes the version only then. When the wait for health of
-  HOST-033 fails, Anima offers the earlier images (HOST-032) together with a restore of the copy of
-  the data, and says what each brings back. It runs neither by itself (ETH-004, HOST-033). Source:
-  runtipi/runtipi@881559a `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:85-263`
-  and `packages/backend/src/modules/backups/backup.manager.ts:113-125,364-380` (GPL-3.0, "or later"
-  not checked: idea); YunoHost/yunohost@1b8ab68b1 `src/app.py:910-955,1018-1030` (AGPL-3.0, idea).
-  All-in-one sweep, idea 11. Task H19 brings back images, not data, and no task brings back data
-  from a copy. The automatic rollback of Runtipi and the automatic restore of 1Panel are left out
-  (ETH-004).
-- **HOST-055.** Not approved (OD-HOST-65). An application that was stopped before an update stays
-  stopped after it. The operator can skip a version: the mark of the new version goes, and a bulk
-  update leaves the application out until a newer version comes. Before an update, Anima shows the
-  notes of each version between the installed version and the new one. Source: the stopped
-  application that started again after an update, getumbrel/umbrel@1cd9cd6
-  `packages/umbreld/source/modules/apps/app.ts:2442-2477` and its issue 2317 (PolyForm
-  Noncommercial: idea only); YunoHost/yunohost@1b8ab68b1 `src/utils/app_utils.py:376-440` for the
-  notes (AGPL-3.0, idea). All-in-one sweep, idea 11.
+- **HOST-054.** Approved as changed (R-658, OD-HOST-65). Before `application_apply`
+  updates an application that Anima installed, with `keep` 1, the applications program makes one
+  copy of its data. After the pulls, the program stops the project, copies each named volume of the
+  project and each `binds/<name>` into `copies/` of the application folder, and then starts the new
+  version. A volume of the kind `cache` (Section 13.4) is not copied. The copy belongs to the
+  version that `keep` holds: a new copy replaces the old one only after the new copy is complete and
+  its entries are checked. Before the stop, the program refuses with `limit_disk` when the free
+  disk, minus the size of the volumes (HOST-020), is below its limit. It uses only the engine and
+  the images of the application, never a different image (SF-041); the method is `docker container
+  cp` of each mount of the stopped containers, which is not yet tried on Docker Desktop or on
+  rootless Docker. No mount can name `copies/`, and `application_remove` deletes it only with
+  `volumes` true. The copy is on the same disk, so it is not a backup: HOST-042 remains the backup.
+  An adopted project (R-211) and an update with `keep` 0 get no copy. `application_back` with `data:
+  true` stops the project, replaces each volume and each `binds/<name>` with the copy, and starts
+  the kept version. It needs "The hub may delete volumes" at the machine (R-230), a login (no API
+  key and no MCP tool) and the tier `name` of UI-033 (R-565). The screen says what each
+  way back brings back: "Earlier images only" keeps the data as the new version left it
+  (`dataNotRestored`); "Earlier images and data" brings back the data of the moment before the
+  update, and each later change is lost. Anima runs neither by itself (HOST-033, ETH-004). The
+  contract text (K10 Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7: the result members `copied`
+  and `dataRestored`, and `limits.seconds` of `application_back` with data) needs its own ruling of
+  CON-001 after a read by a reviewer separate from the writer; it is not a correction of R-251. Task
+  H61. Sources: runtipi/runtipi@881559a
+  `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:121-170` (a copy that
+  is forced when a migration is pending) and
+  `packages/backend/src/modules/backups/backup.manager.ts:152-210` (the stop, the copy and the check
+  of the entries) (GPL-3.0: idea); YunoHost/yunohost@1b8ab68b1 `src/app.py:910-955` (one safety copy
+  is kept; AGPL-3.0, idea); 1Panel@f179365 `agent/app/service/app_upgrade.go:460-467` (GPL-3.0,
+  idea). All-in-one sweep, idea 11. The automatic rollback of Runtipi and the automatic restore of
+  1Panel and of YunoHost are left out (ETH-004).
+- **HOST-055.** Approved as changed (R-658, OD-HOST-65), narrowed to the run state. An
+  update keeps the run state that the operator set. The hub records, for each application, that the
+  operator stopped it (Stop of HSE-003 of [hosting-section.md](hosting-section.md), or a
+  `container_action` stop through Anima) and has not started it since. For such an application,
+  `application_apply` and `application_back` carry `start: false`: the program creates the
+  containers with `up --no-start` in place of `up -d` (K10 Section 6.4.6), waits for no health, and
+  reports `health` `not_waited`. The screen says that the new version was not started and that its
+  health is not known. A project that stopped for a different reason (a crash, a set-up step that
+  ended) is started as today: the observed state STOPPED of K1 cannot tell them apart. Its K10 text
+  needs a ruling of CON-001, as HOST-054 does. The skip of a version is HOST-056 and the notes are
+  HOST-057. Sources: runtipi/runtipi@881559a
+  `packages/backend/src/modules/app-lifecycle/handlers/update-app.handler.ts:54` and
+  `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:167` (GPL-3.0: idea);
+  the stopped application that started again after an update, getumbrel/umbrel@1cd9cd6
+  `packages/umbreld/source/modules/apps/app.ts:2469-2476` (PolyForm Noncommercial: idea only; its
+  issue 2317 is not verified). All-in-one sweep, idea 11.
+- **HOST-056.** Approved (R-658, OD-HOST-65). The operator can skip one update: the newer
+  digest that HOST-021 found for the tag of a service, or the newer pinned version of a catalogue
+  entry. Its mark goes, and comes back when a different digest or version is found. Any later list
+  of updates (a bulk update, if one is ever approved) leaves it out. The skip is a hub record: a
+  table of K2, and a mutation and a query of K1 under CON-001. The `anima` command has `anima
+  containers skip` and `anima containers unskip` (CMD-030). The MCP tool that sets it changes only a
+  hub record, so MCP-006 does not apply; its tier is `none` (UI-033). Sources:
+  runtipi/runtipi@881559a `ignoredVersion`
+  (`packages/backend/src/modules/apps/apps.service.ts:155-180`; GPL-3.0: idea) and 1Panel@f179365
+  `agent/app/model/app_ignore_upgrade.go:3-8` (GPL-3.0: idea). All-in-one sweep, idea 11.
+- **HOST-057.** Approved (R-658, OD-HOST-65). Before an update of a catalogue entry,
+  Anima shows the notes of each pinned version that is newer than the installed one. The notes come
+  from an optional plain-text field of the recipe (Section 13), written by the person who pins the
+  version: `Entry` of `crates/catalogue/src/entry.rs` gains the field, and the static test checks
+  its length and that it holds no markup. An operator file, or a new digest of a tag, has no notes,
+  and the screen says so. Notes are shown as plain text, never as HTML, and an MCP tool returns them
+  as data (MCP-008). The new texts of the client go into the catalogue of R-558. Source:
+  YunoHost/yunohost@1b8ab68b1 `src/utils/app_utils.py:376-442,1295-1314` (the PRE_UPGRADE notes of
+  each version that is newer than the installed one; AGPL-3.0, idea). All-in-one sweep, idea 11.
 
 ### 5.2 The tasks of stage 2 that exist
 
@@ -677,6 +723,7 @@ API, `anima` command, MCP tool, client (CMD-030).
 | H18 | One list of the containers of all machines (HOST-034). Read-only, through the reads of stage 1. | Approval of HOST-034. No work route. |
 | H19 | The way back to the earlier images (`application_back`, HOST-032), and the wait for health after an install or an update (HOST-033). | H6 |
 | H20 | The result of each item on the page of the application, and a notification for a failed install or update (HOST-036). | H6; task W6 |
+| H61 | The copy of the data before an update and the way back with data (HOST-054, R-658). First the K10 text, by its own ruling of CON-001 after a read by a separate reviewer; then the code. Install code: a security review of the final diff by a separate reviewer. HOST-055 to HOST-057 are not this task: they go with tasks H6, H19 and H13, in the order of CMD-030. | H19; the K10 ruling of HOST-054 |
 
 Not proposed for stage 2, with the reason:
 
@@ -770,7 +817,7 @@ each case. The text below the table is the question as it was put to him, with i
 | OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | A (R-214): the Compose file first; a build from source later. |
 | OD-HOST-11 | Does a catalogue ship with the product? | A (R-215): a small list that is tested, and the lists by address. |
 | OD-HOST-12 | Are databases a kind of their own? | A (R-216): yes, in stage 3, PostgreSQL first. |
-| OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Open.** Recommendation: yes, with task H19. An earlier image does not undo a migration of the data. |
+| OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Decided (R-658, operator, 2026-12-02: "D"):** as changed. One copy tied to the kept version, after a stop; a restore only by a login, with the setting at the machine and the typed name; a stopped application stays stopped by a recorded intent; skip by digest or version (HOST-056); notes from the recipe (HOST-057). Task H61 after H19; the K10 change by its own ruling and a separate read. An earlier image does not undo a migration of the data. The row said, 2026-11-28: Open. Recommendation: yes, with task H19. |
 
 ### OD-HOST-5: the work route contract and the container work types
 
@@ -916,6 +963,10 @@ review of Section 4, your decisions on its findings, task W3, and the daemon par
 | HOST-048: the levels of a database | Not approved | OD-HOST-38 of the plan |
 | HOST-049: the images of LinuxServer.io as the base of the catalogue | Not approved; the direction is decided (R-319) | Section 15, its security read, OD-HOST-50 to OD-HOST-53 |
 | HOST-050: the hub as the proxy manager, with streams | Not approved; the direction is decided (R-319) | Section 16, its security read, OD-HOST-46 to OD-HOST-49 |
+| HOST-054: a copy of the data before an update, and the way back with data | Approved as changed (R-658) | Its K10 text by its own ruling (CON-001) after a separate read; task H61, after task H19; a security review of the final diff |
+| HOST-055: an update keeps the run state that the operator set | Approved as changed (R-658) | Its K10 text (`start: false`, `up --no-start`) by a ruling of CON-001; tasks H6 and H19 |
+| HOST-056: skip one update | Approved (R-658) | K1 and K2 (CON-001); task H13 |
+| HOST-057: the notes of each newer version | Approved (R-658) | The recipe field and its static test (Section 13); tasks H6 and H13 |
 
 The question of this table, "Do you approve HOST-030 and HOST-032 to HOST-036 for stage 2?", was decision OD-HOST-13 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-445 (operator, 2026-11-23) approves all six.
 
@@ -1325,7 +1376,8 @@ machine of the account is offline, and then each application is down anyway. Two
   hub for a request from the internet: then any person on the internet could keep a free hub
   awake.
 
-OD-HOST-39 asks whether public names are a function of the paid plans only.
+OD-HOST-39 asked whether public names are a function of the paid plans only. Decided (R-676,
+2026-12-03): they are; a free hosted hub has no public name.
 
 ### 12.7 Traffic and abuse
 
@@ -1335,7 +1387,8 @@ through the hub, through the link, and out the same way. The design:
 - **Limits for each plan.** The door counts bytes and connections for each hub and each name. Each
   plan has a limit of bytes for each month, of connections at one time and of new connections each
   second for each name. The numbers are a decision of the operator with the prices (OD-HOST-40);
-  this text gives none.
+  this text gives none. Decided (R-676, 2026-12-03): the bytes count in the relay allowance
+  of the plan, and the connection limits come from a load test.
 - **Over a limit.** The door slows the name, then closes new connections of that name. With option
   R1 the door cannot answer a page inside TLS; the proxy of the hub answers the page when the hub
   is awake.
@@ -1397,9 +1450,10 @@ note for the orchestrating session; it did not change that plan.
   the review and the cloud plan, not yet for the operator.
 - **OD-HOST-39: public names on a free hub?** A: yes, with the limits of the free plan. B: only on a
   paid plan. Recommendation: B. All public traffic goes through the pool, and an always-on route is
-  the paid step (HM-R6).
+  the paid step (HM-R6). Decided (R-676, 2026-12-03): B.
 - **OD-HOST-40: the numbers of the limits of each plan** (bytes each month, connections). A
-  decision with the prices. No recommendation in this text.
+  decision with the prices. No recommendation in this text. Decided (R-676, 2026-12-03):
+  the bytes count in the relay allowance of the plan; the connection limits come from a load test.
 - **OD-HOST-43: a second consent at the machine before an application is public?** A: yes; the
   administrator turns on "public" for the port at the machine, beside the consent of OD-HOST-29.
   B: no; the consent of OD-HOST-29 and the second factor at the hub are enough.

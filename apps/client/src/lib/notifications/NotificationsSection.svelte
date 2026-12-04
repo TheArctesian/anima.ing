@@ -32,6 +32,9 @@
 
   $effect(() => {
     void loadSettings();
+    const refresh = () => { void loadSettings(); };
+    window.addEventListener('anima-hub-settings-applied', refresh);
+    return () => window.removeEventListener('anima-hub-settings-applied', refresh);
   });
 
   async function save(input: NotificationSettingsInput): Promise<HubResult<NotificationSettings>> {

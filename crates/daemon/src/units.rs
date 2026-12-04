@@ -73,10 +73,7 @@ pub type LauncherError = std::convert::Infallible;
 ///
 /// # Errors
 /// [`LauncherError`] when the launcher file is missing or a command fails.
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(clippy::unnecessary_wraps, reason = "only Linux can fail")
-)]
+#[cfg_attr(not(target_os = "linux"), must_use)]
 pub fn launcher_after_install(host: &install::Host<'_>) -> Result<(), LauncherError> {
     #[cfg(target_os = "linux")]
     {
@@ -98,10 +95,7 @@ pub fn launcher_after_install(host: &install::Host<'_>) -> Result<(), LauncherEr
 ///
 /// # Errors
 /// [`LauncherError`] when a command fails.
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(clippy::unnecessary_wraps, reason = "only Linux can fail")
-)]
+#[cfg_attr(not(target_os = "linux"), must_use)]
 pub fn launcher_after_uninstall(uid: u32) -> Result<(), LauncherError> {
     #[cfg(target_os = "linux")]
     {

@@ -29,6 +29,14 @@ pub enum Error {
     )]
     VncAuthentication,
     #[error(
+        "No VNC server answered on local port 5900. Set up an authenticated screen-sharing server, then try again. No private port was opened."
+    )]
+    VncServerMissing,
+    #[error(
+        "Automatic Remote Desktop setup is not available on this Linux system. Configure an RDP server, then try again. No private port was opened."
+    )]
+    RdpSetupUnsupported,
+    #[error(
         "Administrator authorization was cancelled or SSH setup failed. No private port was opened."
     )]
     Setup,

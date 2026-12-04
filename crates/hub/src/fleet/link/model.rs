@@ -96,6 +96,8 @@ pub(crate) enum Refusal {
     BadName,
     /// `bad_request`: the arguments are not valid (for example, a key that is not a key).
     BadRequest,
+    /// `relay_keys`: the controller of the relay did not take the new key (HMD-096).
+    RelayKeys,
     /// Any other code: a fault of the link or of the hub.
     Other,
 }
@@ -107,6 +109,7 @@ impl Refusal {
             "device_unknown" => Self::DeviceUnknown,
             "bad_name" => Self::BadName,
             "bad_request" => Self::BadRequest,
+            "relay_keys" => Self::RelayKeys,
             _ => Self::Other,
         }
     }
@@ -118,6 +121,7 @@ impl fmt::Display for Refusal {
             Self::DeviceUnknown => "device_unknown",
             Self::BadName => "bad_name",
             Self::BadRequest => "bad_request",
+            Self::RelayKeys => "relay_keys",
             Self::Other => "other",
         })
     }

@@ -78,7 +78,7 @@ impl Device {
         self.os
     }
 
-    /// The Linux distribution's os-release ID, read over SSH; null until read or when not Linux (DEV-016).
+    /// The detected Linux distribution or appliance ID; null until detected or when not Linux (DEV-016).
     async fn distribution(&self) -> Option<&str> {
         if self.os == OperatingSystem::Linux {
             self.distribution.as_ref().map(Distribution::as_str)

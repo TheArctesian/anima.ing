@@ -68,3 +68,21 @@ pub const WINDOWS_COMMITTED: [&str; 3] = [
     "apps/desktop/src-tauri/database-tree/windows.pin.json",
     "apps/desktop/src-tauri/database-tree/postgresql.pin",
 ];
+
+/// The Linux-only private screen-sharing runtime (LVS-018).
+pub const WAYVNC_COMMITTED: [&str; 6] = [
+    "apps/desktop/src-tauri/wayvnc-tree/build.sh",
+    "apps/desktop/src-tauri/wayvnc-tree/prepare.py",
+    "apps/desktop/src-tauri/wayvnc-tree/package.py",
+    "apps/desktop/src-tauri/wayvnc-tree/verify.py",
+    "apps/desktop/src-tauri/wayvnc-tree/sources.json",
+    "apps/desktop/src-tauri/wayvnc-tree/README.md",
+];
+
+pub fn wayvnc(clone: &Path, work: &Path) -> Command {
+    let mut step = command(Program::Sh, clone, &[WAYVNC_COMMITTED[0]]);
+    step.args.push(work.as_os_str().to_owned());
+    step.args
+        .push(clone.join("apps/desktop/src-tauri/wayvnc").into_os_string());
+    step
+}

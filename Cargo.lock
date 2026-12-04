@@ -293,6 +293,7 @@ dependencies = [
  "chrono",
  "core-foundation 0.10.1",
  "daemon-core",
+ "des",
  "flate2",
  "futures-util",
  "getrandom 0.4.3",

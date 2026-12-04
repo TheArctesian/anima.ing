@@ -2,6 +2,11 @@
 
 #[path = "cli/holder_mode.rs"]
 mod holder_mode;
+#[path = "cli/logging.rs"]
+mod logging;
+#[cfg(target_os = "linux")]
+#[path = "cli/stdio.rs"]
+mod stdio;
 #[path = "cli/thread_commands.rs"]
 mod thread_commands;
 
@@ -16,16 +21,19 @@ use anima_daemon::hub::enrolment::Enrolment;
 use anima_daemon::hub::{HubClient, TIMEOUT};
 use anima_daemon::keys::{self, store::KeyStore};
 use anima_daemon::readers::Platform;
-use anima_daemon::report::{self, log_file};
-use anima_daemon::runtime;
 use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
+use anima_daemon::{report, runtime};
 use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
 fn main() -> ExitCode {
+    #[cfg(target_os = "linux")]
+    if let Some(status) = anima_daemon::screen_sharing::wayvnc::exec_mode() {
+        return status;
+    }
     #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
     let args = match holder_mode::prepared_args() {
         Ok(Some(args)) => args,
@@ -38,8 +46,11 @@ fn main() -> ExitCode {
     // The fixed modes run before any runtime or thread; each never returns.
     #[cfg(unix)]
     anima_daemon::model::modes::dispatch();
-    let artifact_stdio =
-        cfg!(target_os = "linux") && std::env::args().nth(1).as_deref() == Some("source-artifact");
+    let artifact_stdio = cfg!(target_os = "linux")
+        && matches!(
+            std::env::args().nth(1).as_deref(),
+            Some("source-artifact" | "screen-sharing-host")
+        );
     match tokio::runtime::Runtime::new() {
         Ok(runtime) => {
             let status = runtime.block_on(daemon(args));
@@ -54,6 +65,10 @@ fn main() -> ExitCode {
 }
 
 async fn daemon(args: Vec<String>) -> ExitCode {
+    #[cfg(target_os = "linux")]
+    if args == ["screen-sharing-host"] {
+        return anima_daemon::screen_sharing::wayvnc::run().await;
+    }
     #[cfg(windows)]
     let _ = anima_windows::console::attach_parent();
     let command = match cli::parse(args) {
@@ -61,10 +76,10 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Err(error) => return usage(&error),
     };
     #[cfg(target_os = "linux")]
-    if let Some(status) = local_stream(&command).await {
+    if let Some(status) = stdio::local_stream(&command).await {
         return status;
     }
-    start_log();
+    logging::start();
     if let Some(result) = holder_mode::run(&command).await {
         return result;
     }
@@ -101,36 +116,6 @@ async fn daemon(args: Vec<String>) -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => failure(&error),
         },
-    }
-}
-
-#[cfg(target_os = "linux")]
-async fn local_stream(command: &Command) -> Option<ExitCode> {
-    match command {
-        Command::WorkspaceAuthCodex => Some(anima_daemon::workspace_auth::run().await),
-        Command::WorkspaceAuthClaude => Some(anima_daemon::workspace_auth::run_claude().await),
-        Command::SourceArtifact => Some(anima_daemon::source_artifact::run().await),
-        _ => None,
-    }
-}
-
-/// MET-019.
-fn start_log() {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    let path = log_file::path(
-        |name| std::env::var(name).ok(),
-        Platform::current() == Platform::Macos,
-    );
-    let opened = path.map(|path| log_file::LogFile::open(path, log_file::BOUND));
-    let log = tracing_subscriber::fmt().with_env_filter(filter);
-    match opened {
-        Some(Ok(file)) => log.with_writer(std::sync::Mutex::new(file)).init(),
-        None => log.with_writer(std::io::stderr).init(),
-        Some(Err(error)) => {
-            log.with_writer(std::io::stderr).init();
-            report::log_file_refused(&error);
-        }
     }
 }
 

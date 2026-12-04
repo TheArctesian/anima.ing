@@ -34,3 +34,6 @@ mod units;
 
 #[cfg(all(unix, feature = "mobile-inventory"))]
 mod mobile_inventory;
+
+#[cfg(target_os = "linux")]
+mod screen_sharing;
