@@ -18,11 +18,7 @@ function turn(seq: number, text: string) {
   ];
 }
 
-test.setTimeout(25_000);
-test.use({ viewport: { width: 1280, height: 900 } });
-test.skip(process.env['GALLERY_CODE_HISTORY'] !== '1', 'Run the local Code history check only when requested.');
-
-test('earlier runner pages preserve the visible turn and leave with their selected chat', async ({ page, context }) => {
+function historyFixture() {
   const newerPage = turn(98, EARLIER);
   const olderPage = [...turn(91, 'An entry before the live observation window'), ...turn(95, 'The oldest discarded turn')];
   const discarded = [...turn(95, 'The oldest discarded turn'), ...newerPage];
@@ -31,7 +27,16 @@ test('earlier runner pages preserve the visible turn and leave with their select
     thread: IDS.talked, seq: 200 + index, change: 'said', event: { kind: 'notice', text: 'Synthetic retained runner update' },
   }));
   const other = EVERY_STATE.updates.filter((update) => update['thread'] !== IDS.talked);
-  await installDesktopShell(context, { ...EVERY_STATE, updates: [...other, ...discarded, ...retained, ...fill] });
+  return { scenario: { ...EVERY_STATE, updates: [...other, ...discarded, ...retained, ...fill] }, newerPage, olderPage };
+}
+
+test.setTimeout(25_000);
+test.use({ viewport: { width: 1280, height: 900 } });
+test.skip(process.env['GALLERY_CODE_HISTORY'] !== '1', 'Run the local Code history check only when requested.');
+
+test('earlier runner pages preserve the visible turn and leave with their selected chat', async ({ page, context }) => {
+  const { scenario, newerPage, olderPage } = historyFixture();
+  await installDesktopShell(context, scenario);
   await context.addInitScript(() => {
     Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
   });
@@ -63,6 +68,7 @@ test('earlier runner pages preserve the visible turn and leave with their select
   }, { newerPage, olderPage, thread: IDS.talked });
 
   const load = conversation.getByRole('button', { name: CALL_BUTTON, exact: true });
+  expect(await conversation.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
   await load.scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath('earlier-turns.png') });
   const anchor = await retainedPrompt.elementHandle();
