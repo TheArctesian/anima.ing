@@ -4,6 +4,7 @@ query KeyList {
     name
     scope
     madeFor
+    permissions
     prefix
     expiresAt
     createdAt

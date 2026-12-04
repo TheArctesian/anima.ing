@@ -22,6 +22,11 @@ pub struct CreateArgs {
     /// change made with an agent key as the work of an AI agent. It cannot change later.
     #[arg(long = "for", value_enum)]
     made_for: MadeForArg,
+    /// What the key may do beyond its scope: `device-policy` lets it set the device policy of
+    /// a device. Only a write key may hold one. Repeat the flag for more than one. It cannot
+    /// change later.
+    #[arg(long = "permission", value_enum)]
+    permissions: Vec<PermissionArg>,
     /// When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z),
     /// at most a year from now.
     #[arg(long)]
@@ -32,6 +37,12 @@ pub struct CreateArgs {
 enum ScopeArg {
     Read,
     Write,
+}
+
+/// K1 `KeyPermission` (R-335).
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+enum PermissionArg {
+    DevicePolicy,
 }
 
 /// K1 `MadeFor` (LOG-015).
@@ -59,6 +70,7 @@ impl CreateArgs {
             name: self.name,
             scope: self.scope.k1(),
             made_for: self.made_for.k1(),
+            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
             expires_at,
         };
         let created = hub
@@ -67,10 +79,11 @@ impl CreateArgs {
             .create_api_key;
         let key = &created.key;
         invocation.output.note(&format!(
-            "API key {} ({}, for {}), id {}, expires {}. The hub keeps only its hash.",
+            "API key {} ({}, for {}{}), id {}, expires {}. The hub keeps only its hash.",
             key.name,
             enum_name(&key.scope),
             enum_name(&key.made_for),
+            permissions_note(&key.permissions),
             key.id,
             key.expires_at
         ));
@@ -78,6 +91,7 @@ impl CreateArgs {
             "key": {
                 "id": key.id, "name": key.name, "scope": enum_name(&key.scope),
                 "madeFor": enum_name(&key.made_for),
+                "permissions": key.permissions.iter().map(enum_name).collect::<Vec<_>>(),
                 "prefix": key.prefix, "expiresAt": key.expires_at,
                 "createdAt": key.created_at, "lastUsedAt": key.last_used_at,
             },
@@ -90,6 +104,23 @@ impl CreateArgs {
             works: Works::Once,
         };
         show_once(invocation, &secret, public)
+    }
+}
+
+/// ", with DEVICE_POLICY" for a key that holds a permission; nothing for a key that holds none.
+fn permissions_note(held: &[key_create::KeyPermission]) -> String {
+    if held.is_empty() {
+        return String::new();
+    }
+    let names: Vec<String> = held.iter().map(enum_name).collect();
+    format!(", with {}", names.join(", "))
+}
+
+impl PermissionArg {
+    const fn k1(self) -> key_create::KeyPermission {
+        match self {
+            Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
+        }
     }
 }
 
