@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../git.css';
   import type { Side } from '$lib/agent-threads/workspace/comments';
+  import type { PatchMatch } from './find';
   import { readPatch } from './patch';
 
   interface Props {
@@ -10,12 +11,17 @@
     patch: string | undefined;
     /** Long lines wrap, or the view scrolls sideways. */
     wrap?: boolean;
+    match?: PatchMatch | undefined;
     onComment?: ((side: Side, line: number) => void) | undefined;
   }
 
-  const { path, patch, wrap = false, onComment }: Props = $props();
+  const { path, patch, wrap = false, match, onComment }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
 </script>
+
+{#snippet textOf(text: string, row: number)}
+  {#if match?.row === row}{text.slice(0, match.start)}<mark data-patch-match>{text.slice(match.start, match.end)}</mark>{text.slice(match.end)}{:else}{text}{/if}
+{/snippet}
 
 {#snippet coordinate(side: Side, number: number | undefined)}
   {#if number !== undefined && onComment !== undefined}
@@ -39,13 +45,13 @@
       <tbody>
         {#each view.lines as line, index (index)}
           {#if line.kind === 'hunk' || line.kind === 'note'}
-            <tr class={line.kind}><td colspan="4">{line.text}</td></tr>
+            <tr class={line.kind}><td colspan="4">{@render textOf(line.text, index)}</td></tr>
           {:else}
             <tr class={line.kind}>
               <td class="number">{@render coordinate('old', line.old)}</td>
               <td class="number">{@render coordinate('new', line.new)}</td>
               <td class="sign">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ''}<span class="said">{line.kind === 'added' ? 'added' : line.kind === 'removed' ? 'removed' : ''}</span></td>
-              <td class="text">{line.text}</td>
+              <td class="text">{@render textOf(line.text, index)}</td>
             </tr>
           {/if}
         {/each}
@@ -117,6 +123,11 @@
 
   .text {
     user-select: text;
+  }
+
+  mark {
+    color: var(--surface-base);
+    background: var(--status-warning);
   }
 
   .added {

@@ -459,6 +459,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
 .w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+.w4 .patch-find { display: flex; flex: 1 1 100%; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-overlay); }
+.w4 .patch-find input { flex: 1; min-inline-size: 0; border: 0; background: transparent; }
+.w4 .patch-find .btn { border: 0; background: transparent; }
+.w4 .out mark { color: var(--surface-base); background: var(--status-warning); }
 .w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
 #changes-viewed .changes { inline-size: min(100%, 34rem); }
 .w4 .viewed-file { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
@@ -926,15 +930,17 @@ $ </pre>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Changes">
-        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button></div>
+        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
+          <div class="patch-find" role="search" aria-label="Find in changes"><input type="search" aria-label="Find in changes" value="continueButton"><span class="sec">1/1</span><button class="btn sm" type="button" aria-label="Previous match">↑</button><button class="btn sm" type="button" aria-label="Next match">↓</button><button class="btn sm" type="button" aria-label="Close find">×</button></div>
+        </div>
         <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
         <pre class="out"><span class="del">- await page.click('#continue');</span>
-<span class="add">+ await expect(continueButton).toBeEnabled();</span></pre>
+<span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span></pre>
       </section>
     </div>
   </section>
 </div>
-<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. This frame shows one opened patch.</figcaption>
+<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
 </figure>
 <figure id="changes-viewed">
 <div class="v2 w4" data-theme="dark">

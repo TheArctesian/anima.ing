@@ -108,7 +108,7 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
   await store.open(SECOND);
   await settle();
   const panel = document.querySelector('[aria-label="Changes"]') ?? expect.fail('Changes panel is open');
-  const files = [...panel.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')];
+  const files = [...panel.querySelectorAll<HTMLButtonElement>('article button[aria-expanded]')];
   const [primary, other] = files;
   expect(files.map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
   expect(panel.textContent).not.toContain('selected thread patch');
@@ -121,6 +121,20 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
   expect(files.map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
   expect(panel.textContent).not.toContain('selected thread patch');
   expect(panel.textContent).toContain('another file patch');
+
+  const search = panel.querySelector<HTMLButtonElement>('header button[aria-expanded]') ?? expect.fail('Changes Find is available');
+  search.click();
+  await settle();
+  const input = panel.querySelector<HTMLInputElement>('input[aria-label="Find in changes"]') ?? expect.fail('Find input is available');
+  input.value = 'PATCH';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+  expect(primary?.getAttribute('aria-expanded')).toBe('true');
+  expect(panel.querySelector('mark')?.textContent).toBe('patch');
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  await settle();
+  expect(document.activeElement).toBe(search);
+  expect(other?.getAttribute('aria-expanded')).toBe('true');
 
   first.resolve(patch('first.txt', 'stale patch from first thread'));
   await settle();

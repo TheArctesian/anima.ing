@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import type { FindState } from '../../details/FindBar.svelte';
   import '../git.css';
   import type { CommentAnchor, ReviewAction, ReviewComment } from '$lib/agent-threads/workspace/comments';
   import type { Viewable } from '$lib/agent-threads/workspace/changes';
   import Counts from '../Counts.svelte';
   import GitIcon from '../GitIcon.svelte';
-  import { scopeLabel, type Changes, type Scope } from '../git';
+  import type { Changes, Scope } from '../git';
+  import ChangesToolbar from './ChangesToolbar.svelte';
+  import { findInPatches, revealPatchMatch, searchablePatches } from './find';
   import PatchView from './PatchView.svelte';
   import ReviewComments from './ReviewComments.svelte';
 
@@ -40,9 +44,52 @@
   let closed = $state<readonly string[]>([]);
   let expanded = $state<string | null>(null);
 
+  let body = $state<HTMLDivElement>();
+  let finding = $state(false);
+  let query = $state('');
+  let index = $state(0);
+  let showingMatch = $state(false);
+  const patches = $derived(searchablePatches(finding && phase === 'ready' ? changes?.files ?? [] : []));
+  const results = $derived(findInPatches(patches, query));
+  const selected = $derived(Math.max(0, Math.min(index, results.matches.length - 1)));
+  const match = $derived(results.matches[selected]);
+  const find = $derived<FindState>(query === '' ? { kind: 'idle' } : phase === 'loading' ? { kind: 'loading' } : {
+    kind: 'matches', index: match === undefined ? 0 : selected + 1, total: results.matches.length, limited: results.limited,
+  });
+
+  $effect(() => {
+    const target = showingMatch ? match : undefined;
+    if (target !== undefined) void reveal(target);
+  });
+
+  async function reveal(target: typeof match): Promise<void> {
+    await tick();
+    if (showingMatch && target === match && body !== undefined) revealPatchMatch(body);
+  }
+
+  function closeFind(): void {
+    finding = false;
+    query = '';
+    showingMatch = false;
+  }
+
+  function setQuery(value: string): void {
+    query = value;
+    index = 0;
+    showingMatch = true;
+  }
+
+  function step(by: -1 | 1): void {
+    const total = results.matches.length;
+    if (total === 0) return;
+    index = (selected + by + total) % total;
+    showingMatch = true;
+    // The current DOM is already available when there is only one occurrence.
+    if (total === 1) void reveal(match);
+  }
+
   const marks = $derived(new Map(viewed?.map((file) => [file.path, file])));
   const key = (choice: Scope): string => (choice.scope === 'turn' ? `turn-${String(choice.turn)}` : choice.scope);
-  const choices = $derived<readonly Scope[]>([{ scope: 'thread' }, { scope: 'uncommitted' }, ...turns.map((turn): Scope => ({ scope: 'turn', turn })).reverse()]);
   const empty = $derived(
     phase === 'no-repository'
       ? 'Changes are available for threads with an Anima worktree.'
@@ -56,6 +103,7 @@
   );
 
   const toggle = (path: string): void => {
+    showingMatch = false;
     if (singleFile) {
       expanded = expanded === path ? null : path;
       return;
@@ -70,32 +118,11 @@
   are not in this stage.
 -->
 <section class="panel" aria-label="Changes">
-  <header>
-    <label class="scope">
-      <span class="said">Show changes of</span>
-      <select
-        disabled={phase === 'loading' || phase === 'unsupported' || phase === 'no-repository'}
-        value={key(scope)}
-        onchange={(event) => {
-          const chosen = choices.find((choice) => key(choice) === event.currentTarget.value);
-          if (chosen !== undefined) {
-            expanded = null;
-            anchor = null;
-            onScope(chosen);
-          }
-        }}
-      >
-        {#each choices as choice (key(choice))}
-          <option value={key(choice)}>{scopeLabel(choice)}</option>
-        {/each}
-      </select>
-    </label>
-    {#if changes !== undefined}<Counts additions={changes.additions} deletions={changes.deletions} />{/if}
-    <span class="tools">
-      <button type="button" aria-pressed={wrap} onclick={() => { wrap = !wrap; }}>{wrap ? 'Disable line wrapping' : 'Enable line wrapping'}</button>
-      <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={() => { expanded = null; anchor = null; onRefresh(); }}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
-    </span>
-  </header>
+  <ChangesToolbar {scope} {turns} {changes} {phase} {wrap} {finding} {query} {find}
+    onScope={(chosen) => { index = 0; expanded = null; anchor = null; onScope(chosen); }}
+    onWrap={() => { wrap = !wrap; }}
+    onRefresh={() => { expanded = null; anchor = null; onRefresh(); }}
+    onFind={() => { finding = true; }} onCloseFind={closeFind} onQuery={setQuery} onStep={step} />
 
   {#if markProblem !== undefined}
     <p class="banner" role="alert">{markProblem}</p>
@@ -103,7 +130,7 @@
     <p class="banner">This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.</p>
   {/if}
 
-  <div class="body">
+  <div class="body" bind:this={body}>
     {#if phase === 'ready' && scope.scope !== 'uncommitted' && onReview !== undefined}
       {#key key(scope)}<ReviewComments {scope} {comments} {anchor} busy={reviewing} onApply={onReview} onClose={() => { anchor = null; }} />{/key}
     {/if}
@@ -115,7 +142,10 @@
       <p class="center">{empty}</p>
     {:else if changes !== undefined}
       {#each changes.files as file, index (file.path)}
-        {@const open = singleFile ? expanded === file.path : !closed.includes(file.path)}
+        {@const current = showingMatch && match?.path === file.path ? match : undefined}
+        {@const open = singleFile
+          ? (showingMatch && match !== undefined ? match.path : expanded) === file.path
+          : current !== undefined || !closed.includes(file.path)}
         {@const mark = marks.get(file.path)}
         {@const description = `${descriptionId}-${String(index)}`}
         <article>
@@ -148,7 +178,7 @@
             {#if file.binary === true}
               <p class="center">Binary file</p>
             {:else}
-              <PatchView path={file.path} patch={file.patch} {wrap}
+              <PatchView path={file.path} patch={file.patch} {wrap} match={current}
                 onComment={mark !== undefined && file.patch !== undefined && onReview !== undefined ? (side, line) => {
                   if (file.patch !== undefined) {
                     anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch: file.patch, side, line };
@@ -174,44 +204,6 @@
     font-size: var(--git-small);
   }
 
-  header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-    min-block-size: var(--git-panel-head);
-    padding-block: var(--space-1);
-    padding-inline: var(--space-4);
-    border-block-end: var(--border-thin) solid var(--git-line);
-  }
-
-  select,
-  .tools button {
-    block-size: var(--git-file-row);
-    padding-inline: var(--space-2);
-    border: var(--border-thin) solid var(--git-line);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    color: inherit;
-    font: inherit;
-    font-size: var(--git-meta);
-  }
-
-  .tools {
-    display: flex;
-    gap: var(--space-1);
-    margin-inline-start: auto;
-  }
-
-  .tools button[aria-pressed='true'] {
-    background: var(--surface-selected);
-  }
-
-  button:disabled {
-    opacity: var(--opacity-disabled);
-  }
-
-  select:focus-visible,
   button:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
