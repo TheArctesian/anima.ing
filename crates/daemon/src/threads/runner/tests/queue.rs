@@ -3,6 +3,8 @@
 use agent_threads::control::{Change, LastTurn, MOST_QUEUED, Refusal};
 use uuid::Uuid;
 
+mod recovery;
+
 use super::{codex_in_a_turn, counter, held_claude, writes};
 use crate::threads::runner::thread::{Step, Thread};
 
@@ -27,9 +29,11 @@ fn prompts(steps: &[Step]) -> Vec<String> {
 }
 
 fn queue(thread: &mut Thread, n: u128, text: &str) -> Vec<Step> {
-    thread
+    let mut steps = thread
         .queue(Uuid::from_u128(n), text.to_owned())
-        .expect("queued")
+        .expect("queued");
+    steps.extend(thread.next_queued());
+    steps
 }
 
 #[test]
@@ -95,24 +99,6 @@ fn th109_the_queue_is_bounded_and_a_gone_prompt_is_refused() {
     let (text, step) = thread.take_queued(Uuid::from_u128(1)).expect("taken");
     assert_eq!(text, "new");
     assert!(matches!(step, Step::Change(Change::State { .. })));
-}
-
-#[test]
-fn th109_the_record_never_holds_the_queue_and_a_stop_empties_it() {
-    let mut thread = held_claude();
-    queue(&mut thread, 1, "a secret plan");
-    assert!(
-        !serde_json::to_string(&thread.saved())
-            .expect("json")
-            .contains("a secret plan")
-    );
-    assert!(!thread.record_key().contains("a secret plan"));
-    thread.exited(Some(0), None);
-    assert_eq!(thread.row.queued.len(), 0);
-    assert_eq!(
-        thread.queue(Uuid::from_u128(2), "late".to_owned()),
-        Err(Refusal::NotRunning)
-    );
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! The prompts that wait for the turn of a thread to end (TH109, THR-102): they go one by one,
 //! each as the next turn when the turn before it ended well with nothing open for an answer.
 //! The queue stops, and keeps its prompts, after an interrupt and after a turn that failed,
-//! until the person sends. It is in memory only. Pure.
+//! until the person sends. THR-196 preserves the queue across runner restarts. Pure.
 
 use agent_threads::control::{
     Change, LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued, Refusal, RunState,
@@ -9,7 +9,7 @@ use agent_threads::control::{
 use agent_threads::drive::{ProgramState, Prompt, TurnOutcome};
 use uuid::Uuid;
 
-use super::{Step, Thread, prompt_change};
+use super::{Step, Thread};
 
 impl Thread {
     /// Puts a prompt at the end of the queue; it goes at once when the thread waits for a
@@ -22,13 +22,15 @@ impl Thread {
     pub fn queue(&mut self, id: Uuid, text: String) -> Result<Vec<Step>, Refusal> {
         self.running()?;
         fits(&text)?;
-        if self.row.queued.len() >= MOST_QUEUED {
+        if self.row.queued.len() + self.prepared_queue.len() >= MOST_QUEUED {
             return Err(Refusal::QueueFull);
         }
-        self.row.queued.push(Queued { id, text });
-        let mut steps = vec![self.row_change()];
-        steps.extend(self.next_queued());
-        Ok(steps)
+        self.row.queued.push(Queued {
+            id,
+            text,
+            maybe_sent: false,
+        });
+        Ok(vec![self.row_change()])
     }
 
     /// New words for a prompt that waits.
@@ -48,8 +50,7 @@ impl Thread {
     /// # Errors
     /// [`Refusal::RequestGone`] when the prompt went or was taken out.
     pub fn unqueue(&mut self, id: Uuid) -> Result<(String, Step), Refusal> {
-        let at = self.row.queued.iter().position(|queued| queued.id == id);
-        let queued = self.row.queued.remove(at.ok_or(Refusal::RequestGone)?);
+        let queued = self.remove_queued(id)?;
         Ok((queued.text, self.row_change()))
     }
 
@@ -60,7 +61,38 @@ impl Thread {
     /// prompt went or was taken out.
     pub fn take_queued(&mut self, id: Uuid) -> Result<(String, Step), Refusal> {
         self.running()?;
-        self.unqueue(id)
+        if !self.queue_target_ready() {
+            return Err(Refusal::NotRunning);
+        }
+        let queued = self.remove_queued(id)?;
+        self.prepared_queue.push(queued.clone());
+        Ok((queued.text, self.row_change()))
+    }
+
+    fn remove_queued(&mut self, id: Uuid) -> Result<Queued, Refusal> {
+        let at = self.row.queued.iter().position(|queued| queued.id == id);
+        Ok(self.row.queued.remove(at.ok_or(Refusal::RequestGone)?))
+    }
+
+    pub fn finish_queued_dispatch(&mut self, id: Uuid) -> Option<Queued> {
+        let at = self
+            .prepared_queue
+            .iter()
+            .position(|queued| queued.id == id)?;
+        Some(self.prepared_queue.remove(at))
+    }
+
+    pub fn queue_wire_bytes(&self) -> usize {
+        self.row
+            .queued
+            .iter()
+            .chain(&self.prepared_queue)
+            .map(wire_bytes)
+            .sum()
+    }
+
+    fn queue_target_ready(&self) -> bool {
+        !matches!(&self.driver, super::Driver::Codex(codex) if codex.thread.is_none())
     }
 
     /// A turn ended: an interrupt or a failure stops the queue.
@@ -73,26 +105,37 @@ impl Thread {
         self.pending = self.pending.saturating_sub(1);
         // Only the end of the last turn that went stops the queue: a late end of a turn that the
         // person stopped before a new prompt does not stop it again.
-        self.stalled |= last != LastTurn::Done && self.pending == 0;
+        self.row.queue_paused |= last != LastTurn::Done && self.pending == 0;
         self.row.last_turn = Some(last);
     }
 
     /// The person stopped the turn: nothing more goes by itself.
-    pub(super) const fn stall(&mut self) {
-        self.stalled = true;
+    pub const fn stall(&mut self) {
+        self.row.queue_paused = true;
+    }
+
+    pub(super) fn recover_prepared_queue(&mut self) {
+        self.stall();
+        let uncertain = self.prepared_queue.drain(..).map(|mut queued| {
+            queued.maybe_sent = true;
+            queued
+        });
+        self.row.queued.splice(0..0, uncertain);
     }
 
     /// A prompt of the queue that did not go waits again, first, with its ID, and the queue stops
     /// until the person sends, so that a holder that refuses does not get it again and again.
-    /// Nothing waits on a stopped thread: a stop ends the queue (THR-102).
     pub fn put_back(&mut self, id: Uuid, text: String) -> Option<Step> {
         self.stall();
-        if self.row.state == RunState::Stopped
-            || self.row.queued.iter().any(|queued| queued.id == id)
-        {
+        let queued = self.finish_queued_dispatch(id).unwrap_or(Queued {
+            id,
+            text,
+            maybe_sent: false,
+        });
+        if self.row.queued.iter().any(|waiting| waiting.id == id) {
             return None;
         }
-        self.row.queued.insert(0, Queued { id, text });
+        self.row.queued.insert(0, queued);
         Some(self.row_change())
     }
 
@@ -103,22 +146,27 @@ impl Thread {
             && self.row.state != RunState::Stopped
             && self.open.is_empty()
             && self.program == Some(ProgramState::Idle);
-        if !waits || self.pending > 0 || self.stalled || self.row.queued.is_empty() {
+        if !waits
+            || self.pending > 0
+            || self.row.queue_paused
+            || !self.queue_target_ready()
+            || self
+                .row
+                .queued
+                .first()
+                .is_none_or(|queued| queued.maybe_sent)
+        {
             return Vec::new();
         }
-        let Queued { id, text } = self.row.queued.remove(0);
-        let Ok(lines) = self.send(&Prompt::plain(&text), false) else {
-            self.row.queued.insert(0, Queued { id, text });
+        let queued = self.row.queued.remove(0);
+        let Ok(lines) = self.send(&Prompt::plain(&queued.text), false) else {
+            self.row.queued.insert(0, queued);
             return Vec::new();
         };
-        // A Codex prompt with no line waits in the thread: it is the thread's now.
-        let went = if lines.is_empty() {
-            prompt_change(&text)
-        } else {
-            Step::Queued(Queued { id, text })
-        };
-        let mut steps: Vec<Step> = lines.into_iter().map(Step::Write).collect();
-        steps.push(went);
+        self.prepared_queue.push(queued.clone());
+        let mut steps = vec![Step::SaveQueueDispatch];
+        steps.extend(lines.into_iter().map(Step::Write));
+        steps.push(Step::Queued(queued));
         steps.push(self.state_change().unwrap_or_else(|| self.row_change()));
         steps
     }
@@ -162,6 +210,19 @@ impl Thread {
             row: Box::new(self.row.clone()),
         })
     }
+}
+
+fn wire_bytes(queued: &Queued) -> usize {
+    // Bytes of the JSON string plus a conservative allowance for its identity and flags.
+    128 + queued
+        .text
+        .bytes()
+        .map(|byte| match byte {
+            0..=31 => 6,
+            b'"' | b'\\' => 2,
+            _ => 1,
+        })
+        .sum::<usize>()
 }
 
 fn fits(text: &str) -> Result<(), Refusal> {

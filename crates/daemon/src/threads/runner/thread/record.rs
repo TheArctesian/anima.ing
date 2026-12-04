@@ -27,7 +27,8 @@ impl Thread {
             Driver::Claude(_) | Driver::Grok(_) => (None, None, Changed::default()),
         };
         Saved {
-            row: self.recorded_row(),
+            row: self.row.clone(),
+            prepared_queue: self.prepared_queue.clone(),
             effort: self.row.effort,
             codex_thread,
             codex_turn,
@@ -98,7 +99,7 @@ impl Thread {
         .unwrap_or_default()
     }
 
-    /// The row as the record holds it: never the prompts that wait (TH109).
+    /// The row used for change detection. Queue mutations write their own record.
     fn recorded_row(&self) -> ThreadRow {
         ThreadRow {
             queued: Vec::new(),
@@ -113,6 +114,8 @@ impl Thread {
         let codex = codex
             .map(|codex| codex.known(saved.codex_thread, saved.codex_turn, saved.codex_changed));
         let mut thread = Self::new(saved.row, saved.effort, codex);
+        thread.prepared_queue = saved.prepared_queue;
+        thread.recover_prepared_queue();
         if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
             thread.pending = u32::from(saved.turn.is_some());
             grok.failed = !saved.ready;

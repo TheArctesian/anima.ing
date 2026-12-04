@@ -178,6 +178,12 @@ impl Runner {
         outcome: &HolderOutcome,
     ) -> (Uuid, Outcome) {
         let thread = prompt.thread;
+        if taken(outcome).is_none()
+            && let Some(queued) = prompt.queued
+            && let Some(waiting) = self.threads.get_mut(&thread)
+        {
+            waiting.finish_queued_dispatch(queued);
+        }
         let result = self.sent(thread, &prompt.shown, outcome).await;
         self.files_went(thread, &prompt.files, &result);
         if matches!(result, Outcome::Refused { .. }) {

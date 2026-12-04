@@ -262,6 +262,7 @@ impl Runner {
             (Step::Account(_) | Step::Models(_), None)
             | (
                 Step::Write(_)
+                | Step::SaveQueueDispatch
                 | Step::Mark
                 | Step::EndChildren
                 | Step::EndProgram
@@ -279,7 +280,17 @@ impl Runner {
         let grok = self.threads.get(&id).map(Thread::program) == Some(Program::Grok);
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
+        let mut queue_save_failed = false;
         for step in steps {
+            if step == Step::SaveQueueDispatch {
+                queue_save_failed = !self.written();
+                held |= queue_save_failed;
+                continue;
+            }
+            if queue_save_failed && let Step::Write(line) = &step {
+                self.queue_dispatch_blocked(id, line);
+                continue;
+            }
             if let Step::Write(line) = &step
                 && self.held_back(id, line)
             {
@@ -288,6 +299,7 @@ impl Runner {
             }
             if let (true, Step::Queued(queued)) = (held, &step) {
                 put_back |= self.waits_first(id, queued);
+                self.save();
                 continue;
             }
             // A refused dispatch has already published the corrected state.

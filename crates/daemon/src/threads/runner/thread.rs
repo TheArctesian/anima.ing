@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use agent_threads::control::{Change, Refusal, RunState, ThreadRow, Update};
+use agent_threads::control::{Change, Queued, Refusal, RunState, ThreadRow, Update};
 use agent_threads::drive::{
     ClaudeDecoder, ClaudeInput, DriveEvent, Effort, Program, ProgramState, Prompt, Request,
 };
@@ -96,6 +96,8 @@ pub struct Saved {
     /// runner never takes a new update for an old one.
     #[serde(default)]
     pub seq: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prepared_queue: Vec<Queued>,
 }
 
 /// One thread.
@@ -112,8 +114,7 @@ pub struct Thread {
     /// The holder started the program: a line may be written to it.
     held: bool,
     last_error: Option<String>,
-    /// The queue stopped after an interrupt or a failed turn, until the person sends (TH109).
-    stalled: bool,
+    prepared_queue: Vec<Queued>,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
     /// prompt goes only at none, also when the program says that it is idle in between. Claude
     /// Code holds a prompt sent during a turn and runs it as a turn of its own (THR-020), so each
@@ -150,7 +151,7 @@ impl Thread {
             controls: 0,
             held: false,
             last_error: None,
-            stalled: false,
+            prepared_queue: Vec::new(),
             pending: 0,
             asked: settings::Asked::default(),
             lists: None,
@@ -211,7 +212,7 @@ impl Thread {
         // A prompt of the person starts the queue again after the turn of it; a prompt of an
         // agent does not (TH109).
         if person {
-            self.stalled = false;
+            self.row.queue_paused = false;
         }
         // Each prompt is a turn that must end before the queue goes on, but a steer of a running
         // Codex turn. The state of the program is not read here: it says Idle until the program
@@ -298,8 +299,7 @@ impl Thread {
         };
         self.row.ended = Some(why);
         self.row.state = RunState::Stopped;
-        // A stop also stops the queue (THR-102).
-        self.row.queued.clear();
+        self.recover_prepared_queue();
         self.row.open.clear();
         steps.push(Step::Change(Change::State {
             state: RunState::Stopped,
@@ -376,14 +376,5 @@ fn closed(request: Uuid, why: &str) -> Step {
     Step::Change(Change::Closed {
         request,
         why: why.to_owned(),
-    })
-}
-
-fn prompt_change(text: &str) -> Step {
-    Step::Change(Change::Prompt {
-        text: text.to_owned(),
-        source: THIS_COMPUTER.to_owned(),
-        images: 0,
-        files: Vec::new(),
     })
 }

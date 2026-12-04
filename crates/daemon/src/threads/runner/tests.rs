@@ -24,6 +24,7 @@ fn row(program: Program) -> ThreadRow {
         ended: None,
         open: Vec::new(),
         queued: Vec::new(),
+        queue_paused: false,
         last_turn: None,
         effort: None,
         speed: None,

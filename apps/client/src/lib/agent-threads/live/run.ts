@@ -31,6 +31,7 @@ export interface RunRow {
   readonly open: readonly string[];
   /** The prompts that wait for the turn to end, oldest first (TH109). */
   readonly queued?: readonly QueuedPrompt[];
+  readonly queuePaused?: true;
   readonly lastTurn?: LastTurn | null;
   readonly effort?: Effort | null;
   /** Where the thread works, and the use of tokens that the program last said (TH112). */
@@ -188,7 +189,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   const open = strings(value.open);
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
 }
 
 function questionFrom(value: unknown): Question | null {

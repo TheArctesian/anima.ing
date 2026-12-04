@@ -2,6 +2,8 @@
 //! read and answered. A field of a call that the frame holds too (`id`, `call`) made the runner
 //! close the connection before.
 
+use std::os::unix::fs::PermissionsExt as _;
+
 use agent_threads::control::{Action, Outcome, Refusal};
 use agent_threads::drive::{Mode, Program};
 use uuid::Uuid;
@@ -41,6 +43,8 @@ async fn th109_each_call_of_the_queue_is_read_and_answered_through_the_socket() 
         })
         .await;
     assert_eq!(client.done(queue).await, Outcome::Ok);
+    assert_private_queue(&kit, "later");
+
     let gone = Uuid::now_v7();
     for action in [
         Action::Requeue {
@@ -66,4 +70,19 @@ async fn th109_each_call_of_the_queue_is_read_and_answered_through_the_socket() 
             "{action:?} was read and answered"
         );
     }
+}
+
+fn assert_private_queue(kit: &Kit, text: &str) {
+    let record_path = kit.threads().join("threads.json");
+    let record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&record_path).expect("runner record")).expect("JSON");
+    assert_eq!(record["threads"][0]["row"]["queued"][0]["text"], text);
+    assert_eq!(
+        std::fs::metadata(record_path)
+            .expect("record mode")
+            .permissions()
+            .mode()
+            & 0o777,
+        0o600
+    );
 }
