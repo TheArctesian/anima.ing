@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
 | HT-238 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
@@ -71,7 +72,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-NEW-applicationremove | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
-| HT-190 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
+| HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
 | HT-185-create | Create a local Code project (TH60A) | CLI and daemon from code/project-create on Linux or macOS | Open |
 | HT-204 | RDP and VNC from one installation on Apple Silicon (MRDP-T2) | A signed desktop build, the linked Mac and a second Anima client | Open |
@@ -452,6 +453,25 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
+### HT-260: The AppImage carries the programs of Manage applications (H33)
+
+- State: Open.
+- Built: on the branch `hosted/h33-bundle-applications`, the Linux bundle carries `anima-applications` and
+  `anima-hosting-settings` in `usr/bin/`. At the install of the daemon, and at each start of the application with a
+  sealed bundle, the application copies them beside `~/.local/bin/anima-daemon`. The tests check the builder's list
+  of programs; no test made an AppImage or started the application.
+- Not covered: the Mac (OD-HOST-25), and the daemon of the install command.
+
+1. Run `apps/desktop/src-tauri/trial-bundle.sh` on the branch. Expected: it ends with the folder of the AppImage.
+2. Run `./Anima.ing_*_amd64.AppImage --appimage-extract 'usr/bin/*'` in an empty folder. Expected:
+   `squashfs-root/usr/bin/` holds `anima-applications` and `anima-hosting-settings`.
+3. Remove `~/.local/bin/anima-applications` and `~/.local/bin/anima-hosting-settings` if they are there. Start the
+   AppImage, with the daemon installed and enrolled. Expected: after the start, both files are in `~/.local/bin/`,
+   with mode `rwxr-xr-x`, and `cmp` finds them equal to the files of step 2.
+4. On a computer with no daemon, install the daemon from the application (Add this computer). Expected: both files
+   are in `~/.local/bin/` beside `anima-daemon`.
+5. With a daemon built from the branch `hosted/h32-applications-install` or from `dev` after its merge, do steps 3 and
+   4 of HT-259 with `~/.local/bin/anima-daemon`. Expected: the same results.
 ### HT-230: Manage applications on and off on Linux (H32)
 
 - State: Open.
@@ -3872,7 +3892,7 @@ One visit to a machine can close many rows.
 | --- | --- | --- | --- |
 | REL-1 | A real release confirms the signature, the notarization and the AppImage launcher (OD-16 to OD-18) | [design-spec.md](spec/design-spec.md), Section 11 | Open. For macOS 0.2.0 and 0.2.1, the signature and the notarization are checked ([releases.md](procedures/releases.md), "Release record"). Not recorded here: the update of an installed application, and the AppImage launcher on Linux |
 
-## HT-190 — AnimaOS Hosting container actions
+## HT-258 — AnimaOS Hosting container actions
 
 **State.** Open for the Anima client journey and hardware measurements.
 See the VM results under **Resource pressure check** below.
@@ -7506,6 +7526,22 @@ The operator checks the published path and upgrade from the preceding release.
    reports after the upgrade. Exercise the rollback with the prior image and the
    preserved state in the test environment.
 
+## HT-257 — An iPad enrolls as iPadOS (M3-9)
+
+Status: Open. Plan: M3-9 of [mobile-plan.md](plans/mobile-plan.md) (R-677, MOB-044).
+
+Built: the operating system iPadOS in the hub contract (`IPADOS`), the hub and its database, `anima device create`
+and `anima device update` (`--os ipados`), the MCP tools that create and change a device, and the client. The Anima
+app on an iPad now enrolls its own device with iPadOS; the Devices list shows the Apple mark and the label "iPadOS".
+The client tests cover the label, the mark and the value that enrolment sends. No test ran the app on a real iPad.
+
+1. On a test hub that runs this build, remove the device of the iPad if it is in the list.
+2. Install a build of this branch on an iPad, sign in to the test hub and join its link. Open Devices, then Add
+   device, then "Enroll this iPad". Expected: the new row of the iPad shows the Apple mark and "iPadOS".
+3. Open the device and its Settings. Expected: Operating system says iPadOS, and the list also offers it for a
+   different device.
+4. On a computer, run `anima device get <the iPad>`. Expected: the operating system is `IPADOS`.
+5. Enroll an iPhone the same way. Expected: its row still says "Other OS".
 
 ## HT-225 — Nightly updater isolation and stable promotion rehearsal
 

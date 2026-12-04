@@ -11,7 +11,7 @@ import { catalogueOf, changeOf, type EffortOfRow, type ProgramModel, type SetCal
 import { upload, type AttachCall, type Sendable, type Uploaded, type UploadWatch } from './run/upload';
 
 /** How a call to the engine ended; the words of a failure go under the editor. */
-export type Outcome = { readonly ok: true } | { readonly ok: false; readonly words: string };
+export type Outcome = { readonly ok: true } | { readonly ok: false; readonly words: string; readonly delivery?: 'unknown' };
 
 /** What goes to the program: the prompt as Markdown and what is attached to it. */
 export interface Message {
@@ -131,7 +131,7 @@ const NO_SEARCH = 'The runner cannot search the folder of a chat yet.';
 const NO_PICK = 'The model and the permissions are set when a chat starts; the runner cannot change them after.';
 
 function outcomeOf(result: CallResult): Outcome {
-  return result.ok ? { ok: true } : { ok: false, words: result.words };
+  return result.ok ? { ok: true } : result;
 }
 
 /** One list for every row, so that what reads it is not told of a change at each update of the chat. */
