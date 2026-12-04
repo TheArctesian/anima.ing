@@ -59,7 +59,7 @@ fn scan(mut input: impl io::BufRead, session: &str, limited: bool) -> io::Result
             return Err(invalid());
         }
         let completed = std::mem::replace(&mut reader, ThreadReader::new(Source::ClaudeCode));
-        let Some(turn) = turn_of(completed.finish(), id) else {
+        let Some(turn) = turn_of(&completed.finish(), id) else {
             excerpt.limited = true;
             break;
         };
@@ -106,7 +106,7 @@ fn completion(record: &Value) -> io::Result<Option<Uuid>> {
     Uuid::parse_str(raw).map(Some).map_err(|_| invalid())
 }
 
-fn turn_of(thread: Thread, completion: Uuid) -> Option<RetainedTurn> {
+fn turn_of(thread: &Thread, completion: Uuid) -> Option<RetainedTurn> {
     let entries = &thread.entries;
     if thread.dropped != 0
         || !matches!(entries.first()?.kind, EntryKind::Prompt { .. })
