@@ -5287,6 +5287,12 @@ address of each hub of the private pool service already is; on Solo, the person 
 own domain. The name that the person entered is no longer the default prefix. Not decided: the Public Suffix List, what
 holds until then, and which words a prefix may hold.
 
+OD-OFR30 (4:29 PM PT): asked whether the one free allowance on the relay of a free account is shared by its free hosted
+hub and its self-hosted hubs, with (A) one allowance for the account, shared by all of them, recommended, against (B)
+an allowance of the same size for the self-hosted hubs on top of that of the hosted hub and (C) a smaller one on top,
+the operator answered A, with the size (4:29 PM PT). Thus OFR-015 says that the relay adds the bytes of the free hubs
+of an account together, and more hubs give no more free relay. The size is kept outside this repository (R-434).
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
