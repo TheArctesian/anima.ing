@@ -37,6 +37,15 @@ async fn th85_a_fork_and_a_mismatched_session_cannot_contribute_token_totals() {
     assert!(root.session_total);
     assert_eq!((root.input, root.output, root.cost_usd), (300, 12, None));
 
+    std::fs::write(&wrong_session, "").expect("send a later foreign snapshot");
+    assert_eq!(
+        call(&mut calls, send(parent, "later unmatched provider usage")).await,
+        Outcome::Ok
+    );
+    ended(&mut watch, parent, "parent-turn-4").await;
+    assert_eq!(usage_of(&mut calls, parent).await, root);
+    std::fs::remove_file(wrong_session).expect("use actual child session");
+
     std::fs::write(folder.join("release-goal"), "").expect("allow null goal receipt");
     let Outcome::Started { thread: child, .. } = call(&mut calls, request(parent, FIRST)).await
     else {

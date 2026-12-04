@@ -122,7 +122,14 @@ impl Thread {
                     && self.row.lineage.is_none()
                     && receipt.is_some()
                     && receipt == self.row.session;
-                self.row.usage = Some(usage);
+                let has_total = self
+                    .row
+                    .usage
+                    .as_ref()
+                    .is_some_and(|previous| previous.session_total);
+                if usage.session_total || !has_total {
+                    self.row.usage = Some(usage);
+                }
             }
             DriveEvent::TurnEnded {
                 outcome,
