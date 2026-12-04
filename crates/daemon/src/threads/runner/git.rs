@@ -160,6 +160,14 @@ impl Runner {
             }
         };
         let row = self.threads.get(&thread).map(|thread| &thread.row);
+        if row.is_some_and(|row| row.lineage.is_some()) {
+            back.answer(Outcome::Git {
+                result: GitOutcome::Refused {
+                    why: GitRefusal::NoWorktree,
+                },
+            });
+            return;
+        }
         let running = row.is_some_and(|row| {
             matches!(
                 row.state,

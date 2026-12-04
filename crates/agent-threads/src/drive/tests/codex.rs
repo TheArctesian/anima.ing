@@ -6,6 +6,8 @@ use serde_json::json;
 
 use crate::control::attach::ImageKind;
 
+mod side_chat;
+
 use super::*;
 
 #[test]

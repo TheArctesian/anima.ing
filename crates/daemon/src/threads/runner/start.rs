@@ -20,6 +20,8 @@ use crate::threads::wire;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
+mod side_chat;
+pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
 pub(super) use new_thread::NewThread;
@@ -262,7 +264,10 @@ impl Runner {
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
         self.rights_copy(id, path.clone());
         self.silence.started(id, new.program, path);
-        let codex = Codex::for_row(&row, new.effort, daemon);
+        let codex = Codex::for_row(&row, new.effort, daemon).map(|codex| match &new.side_chat {
+            Some(side) => codex.for_side_chat(side.source.clone()),
+            None => codex,
+        });
         self.threads.insert(id, Thread::new(row, new.effort, codex));
         // The hold of the Git engine counts the roots of this thread before its agent starts,
         // and no root of its sandbox is shared with a different running thread (THR-050).
@@ -302,6 +307,7 @@ impl Runner {
     /// Ends each thread that is still starting after [`super::silence::FIRST_ANSWER`]; its end
     /// says which program at which path said nothing (TH97).
     pub(super) async fn end_the_silent(&mut self) {
+        self.expire_side_chats().await;
         let threads: Vec<_> = self
             .threads
             .values()

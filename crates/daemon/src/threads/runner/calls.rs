@@ -83,6 +83,13 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::SideChat {
+                    parent,
+                    source_turn,
+                } => match self.start_side_chat(parent, source_turn, back).await {
+                    Ok(()) => return None,
+                    Err(why) => Outcome::Refused { why },
+                },
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
                 | Action::Requeue { .. }
@@ -285,7 +292,8 @@ impl Runner {
 /// The thread a call names, for the line of the log of a refusal (THR-044).
 const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
-        Action::StartManaged { thread, .. }
+        Action::SideChat { parent: thread, .. }
+        | Action::StartManaged { thread, .. }
         | Action::Send { thread, .. }
         | Action::Answer { thread, .. }
         | Action::Interrupt { thread }

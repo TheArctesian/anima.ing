@@ -64,6 +64,8 @@ fn make_row(folder: PathBuf) -> ThreadRow {
     ThreadRow {
         id: THREAD,
         provider_address: None,
+        lineage: None,
+        side_chat_capable: false,
         program: Program::ClaudeCode,
         folder,
         mode: Mode::FullAccess,

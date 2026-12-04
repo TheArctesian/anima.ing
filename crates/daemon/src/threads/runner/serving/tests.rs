@@ -149,6 +149,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        opening_side_chats: BTreeMap::new(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),

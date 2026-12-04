@@ -238,6 +238,7 @@ const fn kind(action: &Action) -> usize {
         Action::Compact { .. } => 29,
         Action::CreateProject { .. } => 30,
         Action::StartManaged { .. } => 31,
+        Action::SideChat { .. } => 60,
         Action::ManagedTranscript { .. } => 32,
         Action::ManagedAttention => 33,
         Action::CloneProject { .. } => 34,

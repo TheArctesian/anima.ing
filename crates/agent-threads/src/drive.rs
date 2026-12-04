@@ -159,6 +159,9 @@ pub enum DriveEvent {
     },
     TurnEnded {
         outcome: TurnOutcome,
+        /// A completed provider turn that can anchor a person-started side chat.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source_turn: Option<String>,
         detail: Option<String>,
         refused: u32,
     },

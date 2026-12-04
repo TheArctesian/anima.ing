@@ -9,10 +9,9 @@ use agent_threads::drive::{
     ClaudeDecoder, ClaudeInput, DriveEvent, Effort, Program, ProgramState, Prompt, Request,
 };
 use agent_threads::first_line;
-use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::codex::{Changed, Codex};
+use super::codex::Codex;
 
 mod asks;
 mod commands;
@@ -22,8 +21,10 @@ mod queue;
 mod record;
 mod remote_code;
 mod settings;
+mod side_chat;
 mod step;
 
+pub use record::Saved;
 pub use settings::Changes;
 pub use step::Step;
 
@@ -71,33 +72,6 @@ enum Driver {
     Grok(Box<super::grok::Grok>),
 }
 
-/// What the runner writes to its record for a thread.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Saved {
-    pub row: ThreadRow,
-    pub effort: Option<Effort>,
-    pub codex_thread: Option<String>,
-    pub codex_turn: Option<String>,
-    #[serde(default)]
-    pub grok: Option<super::grok::Saved>,
-    /// What the person changed of a Codex thread after its start (TH110).
-    #[serde(default)]
-    pub codex_changed: Changed,
-    /// The changes of the person that the program did not take yet (TH110).
-    #[serde(default)]
-    pub asked: settings::Asked,
-    /// The open requests: the ID of the runner and the line of the program.
-    pub open: Vec<(Uuid, String)>,
-    /// The open requests whose answer went to the holder: after a restart they close, so that
-    /// the program never gets a second answer (THR-030).
-    #[serde(default)]
-    pub answering: Vec<Uuid>,
-    /// The number of the last update, so that a client that watches across a restart of the
-    /// runner never takes a new update for an old one.
-    #[serde(default)]
-    pub seq: u64,
-}
-
 /// One thread.
 #[derive(Debug)]
 pub struct Thread {
@@ -112,6 +86,7 @@ pub struct Thread {
     /// The holder started the program: a line may be written to it.
     held: bool,
     last_error: Option<String>,
+    codex_turns: VecDeque<String>,
     /// The queue stopped after an interrupt or a failed turn, until the person sends (TH109).
     stalled: bool,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
@@ -150,6 +125,7 @@ impl Thread {
             controls: 0,
             held: false,
             last_error: None,
+            codex_turns: VecDeque::new(),
             stalled: false,
             pending: 0,
             asked: settings::Asked::default(),
@@ -199,7 +175,7 @@ impl Thread {
     /// # Errors
     /// [`Refusal::NotRunning`] when the program ended or the holder did not start it yet.
     pub fn send(&mut self, prompt: &Prompt, person: bool) -> Result<Vec<String>, Refusal> {
-        if self.row.state == RunState::Stopped || !self.held {
+        if self.row.state == RunState::Stopped || !self.held || self.waiting_for_side_chat() {
             return Err(Refusal::NotRunning);
         }
         if matches!(&self.driver, Driver::Grok(grok) if !grok.saved.ready || grok.saved.turn.is_some() || !self.asked.claude.is_empty())

@@ -112,6 +112,7 @@ pub struct Runner {
     /// When the login shell was last asked again after a program was not found.
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
+    opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
     limits: Limits,
     /// How the person lists each thread (TH46).
     listings: BTreeMap<Uuid, agent_threads::control::Listing>,
@@ -202,6 +203,7 @@ pub async fn run(
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        opening_side_chats: BTreeMap::new(),
         limits: saved.limits,
         listings: saved
             .listings
@@ -265,7 +267,8 @@ impl Runner {
                 | Step::Mark
                 | Step::EndChildren
                 | Step::EndProgram
-                | Step::Workspace,
+                | Step::Workspace
+                | Step::SideChatReady,
                 _,
             ) => {}
         }
@@ -295,6 +298,9 @@ impl Runner {
                 continue;
             }
             let Some(action) = step.command(&key) else {
+                if step == Step::SideChatReady && !self.side_chat_ready(id).await {
+                    return Err(NotSent::Held);
+                }
                 if step == Step::Workspace {
                     self.look_at_workspace(id).await;
                     self.git_turn_ended(id);

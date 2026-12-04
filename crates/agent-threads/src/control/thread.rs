@@ -14,6 +14,13 @@ pub enum ProviderAddress {
     Relay,
 }
 
+/// The native parent and exact provider turn copied by a person-started side chat.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lineage {
+    pub parent: Uuid,
+    pub source_turn: String,
+}
+
 /// One thread of the runner.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ThreadRow {
@@ -21,6 +28,10 @@ pub struct ThreadRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_address: Option<ProviderAddress>,
     pub id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lineage: Option<Lineage>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub side_chat_capable: bool,
     pub program: Program,
     pub folder: PathBuf,
     pub mode: Mode,

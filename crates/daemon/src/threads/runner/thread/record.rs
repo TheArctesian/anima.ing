@@ -2,16 +2,52 @@
 //! thread, its open requests and what the person changed (THR-030, TH110).
 
 use agent_threads::control::{RunState, ThreadRow};
-use agent_threads::drive::{DriveEvent, ProgramState};
+use agent_threads::drive::{DriveEvent, Effort, ProgramState};
+use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
 use uuid::Uuid;
 
 use super::super::codex::{Changed, Codex};
-use super::{Driver, Open, Saved, Step, Thread, said};
+use super::{Driver, Open, Step, Thread, said};
+
+/// What the runner writes to its record for a thread.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Saved {
+    pub row: ThreadRow,
+    pub effort: Option<Effort>,
+    pub codex_thread: Option<String>,
+    pub codex_turn: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codex_provider: Option<String>,
+    #[serde(default)]
+    pub grok: Option<super::super::grok::Saved>,
+    /// What the person changed of a Codex thread after its start (TH110).
+    #[serde(default)]
+    pub codex_changed: Changed,
+    /// The changes of the person that the program did not take yet (TH110).
+    #[serde(default)]
+    pub asked: super::settings::Asked,
+    /// The open requests: the ID of the runner and the line of the program.
+    pub open: Vec<(Uuid, String)>,
+    /// The open requests whose answer went to the holder: after a restart they close, so that
+    /// the program never gets a second answer (THR-030).
+    #[serde(default)]
+    pub answering: Vec<Uuid>,
+    /// The number of the last update, so that a client that watches across a restart of the
+    /// runner never takes a new update for an old one.
+    #[serde(default)]
+    pub seq: u64,
+    #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
+    pub codex_turns: VecDeque<String>,
+}
 
 impl Thread {
     /// An interrupted setup cannot safely replay the original prompt after a restart.
     #[must_use]
     pub fn recovered(&self) -> Vec<Step> {
+        if self.waiting_for_side_chat() {
+            return vec![Step::EndProgram];
+        }
         if matches!(&self.driver, Driver::Grok(grok) if grok.failed) {
             vec![said(DriveEvent::Notice { text: "Grok setup was interrupted by a daemon restart. Start a new thread to retry the prompt.".into() }), Step::EndProgram]
         } else {
@@ -32,6 +68,10 @@ impl Thread {
             codex_thread,
             codex_turn,
             codex_changed,
+            codex_provider: match &self.driver {
+                Driver::Codex(codex) => codex.model_provider.clone(),
+                _ => None,
+            },
             grok: match &self.driver {
                 Driver::Grok(grok) => Some(grok.saved.clone()),
                 _ => None,
@@ -42,6 +82,7 @@ impl Thread {
                 .map(|(id, open)| (*id, open.line.clone()))
                 .collect(),
             seq: self.seq,
+            codex_turns: self.codex_turns.clone(),
             asked: self.asked.clone(),
             answering: self
                 .open
@@ -94,6 +135,11 @@ impl Thread {
                 _ => None,
             },
             open,
+            &self.codex_turns,
+            match &self.driver {
+                Driver::Codex(codex) => codex.model_provider.as_deref(),
+                _ => None,
+            },
         ))
         .unwrap_or_default()
     }
@@ -110,8 +156,14 @@ impl Thread {
     /// from their lines and keep their IDs.
     #[must_use]
     pub fn restore(saved: Saved, codex: Option<Codex>) -> Self {
-        let codex = codex
-            .map(|codex| codex.known(saved.codex_thread, saved.codex_turn, saved.codex_changed));
+        let codex = codex.map(|codex| {
+            let mut codex = codex.known(saved.codex_thread, saved.codex_turn, saved.codex_changed);
+            codex.model_provider = saved.codex_provider;
+            if saved.row.lineage.is_some() {
+                codex.recover_side_chat();
+            }
+            codex
+        });
         let mut thread = Self::new(saved.row, saved.effort, codex);
         if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
             thread.pending = u32::from(saved.turn.is_some());
@@ -129,6 +181,7 @@ impl Thread {
         };
         thread.held = thread.row.state != RunState::Stopped;
         thread.seq = saved.seq;
+        thread.codex_turns = saved.codex_turns;
         thread.asked = saved.asked;
         for (id, line) in saved.open {
             let events = thread.decode(line.as_bytes());
