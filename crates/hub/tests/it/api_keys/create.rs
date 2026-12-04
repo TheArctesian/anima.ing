@@ -199,3 +199,126 @@ async fn d_23_a_taken_name_is_a_conflict_on_the_name(pool: PgPool) {
         "the refused one left no entry"
     );
 }
+
+/// A write key with `DEVICE_POLICY` through `createApiKey`, with the request's own scope.
+fn input_with(name: &str, scope: &str, permissions: &[&str]) -> Value {
+    let mut wanted = input(name, scope);
+    wanted["permissions"] = json!(permissions);
+    wanted
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn r_335_a_login_token_makes_a_write_key_with_a_permission_and_the_audit_entry_lists_it(
+    pool: PgPool,
+) {
+    let (hub, token) = signed_in(&pool).await;
+    let plain = made(&hub, &token, "plain", "WRITE").await;
+    let response = create(
+        &hub,
+        &token,
+        input_with("policy", "WRITE", &["DEVICE_POLICY"]),
+    )
+    .await;
+    let key = &response["data"]["createApiKey"]["key"];
+    assert_eq!(key["permissions"], json!(["DEVICE_POLICY"]), "{response}");
+    assert_eq!(plain["key"]["permissions"], json!([]));
+
+    let listed = hub.post(Some(&token), LIST, json!({})).await;
+    let by_name: Vec<_> = listed["data"]["apiKeys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|key| (key["name"].clone(), key["permissions"].clone()))
+        .collect();
+    assert_eq!(
+        by_name,
+        [
+            (json!("plain"), json!([])),
+            (json!("policy"), json!(["DEVICE_POLICY"]))
+        ]
+    );
+    let audited: Vec<Value> = sqlx::query_scalar(
+        "select change->'permissions' from events.audit_log \
+         where target_type = 'api_key' and action = 'create' order by at, id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(audited, [json!([]), json!(["DEVICE_POLICY"])]);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn r_335_a_read_key_cannot_hold_a_permission_and_a_repeat_is_kept_once(pool: PgPool) {
+    let (hub, token) = signed_in(&pool).await;
+    let response = create(&hub, &token, input_with("read", "READ", &["DEVICE_POLICY"])).await;
+    let (code, fields) = coded(&response);
+    assert_eq!(code, "VALIDATION", "{response}");
+    assert_eq!(fields[0]["field"], "permissions", "{response}");
+    assert_eq!(
+        count(&pool, "access.api_tokens where kind = 'api_key'").await,
+        0
+    );
+
+    let twice = ["DEVICE_POLICY", "DEVICE_POLICY"];
+    let response = create(&hub, &token, input_with("twice", "WRITE", &twice)).await;
+    let key = &response["data"]["createApiKey"]["key"];
+    assert_eq!(key["permissions"], json!(["DEVICE_POLICY"]), "{response}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn r_335_the_database_refuses_a_permission_on_a_read_key(pool: PgPool) {
+    let (hub, token) = signed_in(&pool).await;
+    made(&hub, &token, "reader", "READ").await;
+    let refused = sqlx::query(
+        "update access.api_tokens set permissions = array['DEVICE_POLICY'] where name = 'reader'",
+    )
+    .execute(&pool)
+    .await;
+    assert!(refused.is_err());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn r_335_only_a_login_or_browser_token_grants_a_permission_never_an_api_key(pool: PgPool) {
+    let (hub, token) = signed_in(&pool).await;
+    let secret = secret(&hub, &token, "writer", "WRITE").await;
+    let response = create(
+        &hub,
+        &secret,
+        input_with("grabbed", "WRITE", &["DEVICE_POLICY"]),
+    )
+    .await;
+    assert_eq!(coded(&response).0, "FORBIDDEN", "{response}");
+    assert_eq!(
+        count(&pool, "access.api_tokens where kind = 'api_key'").await,
+        1
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn r_335_a_key_reads_its_own_permissions_and_a_login_token_has_none(pool: PgPool) {
+    let (hub, token) = signed_in(&pool).await;
+    let holder = create(
+        &hub,
+        &token,
+        input_with("holder", "WRITE", &["DEVICE_POLICY"]),
+    )
+    .await;
+    let holder = holder["data"]["createApiKey"]["secret"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let plain = secret(&hub, &token, "plain", "WRITE").await;
+    let ask = |who: String| {
+        let hub = &hub;
+        async move { hub.post(Some(&who), "{ keyPermissions }", json!({})).await }
+    };
+    assert_eq!(
+        ask(holder).await["data"]["keyPermissions"],
+        json!(["DEVICE_POLICY"])
+    );
+    assert_eq!(ask(plain).await["data"]["keyPermissions"], json!([]));
+    assert_eq!(
+        ask(token.clone()).await["data"]["keyPermissions"],
+        json!([])
+    );
+}

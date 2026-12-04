@@ -10,7 +10,8 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use super::{
-    Authenticated, ClientAddr, Declaration, Error, Identity, SameOrigin, TokenKind, browser,
+    Authenticated, ClientAddr, Declaration, Error, Identity, Permission, SameOrigin, TokenKind,
+    browser,
     keys::{self, ApiKey, ApiKeyCreated, ApiKeyInput},
     login::{self, Attempt, Issue, SignedIn, device_code},
     password::Password,
@@ -106,6 +107,13 @@ impl Query {
             .map_err(|error| Error::from(error).into_graphql())?
             .ok_or_else(|| Error::Unauthenticated.into_graphql())?;
         Ok((&account).into())
+    }
+
+    /// The permissions of the API key that signs this request, so a program can tell what it
+    /// may do before it tries. Empty for any other token (R-335).
+    #[graphql(guard = "Authenticated")]
+    async fn key_permissions(&self, ctx: &Context<'_>) -> async_graphql::Result<Vec<Permission>> {
+        Ok(need::<Identity>(ctx)?.permissions().to_vec())
     }
 
     /// The operator's API keys; never their secrets (D-23). Refused for an API key.

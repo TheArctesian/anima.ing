@@ -17,11 +17,12 @@ use sqlx::PgPool;
 use crate::hub::{Hub, set_operator, start};
 
 const CREATE: &str = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { \
-    secret key { id name scope prefix expiresAt createdAt lastUsedAt } } }";
+    secret key { id name scope permissions prefix expiresAt createdAt lastUsedAt } } }";
 
 const REVOKE: &str = "mutation($id: ID!) { revokeApiKey(id: $id) }";
 
-const LIST: &str = "{ apiKeys { id name scope prefix expiresAt createdAt lastUsedAt } }";
+const LIST: &str =
+    "{ apiKeys { id name scope permissions prefix expiresAt createdAt lastUsedAt } }";
 
 const ME: &str = "{ me { username } }";
 

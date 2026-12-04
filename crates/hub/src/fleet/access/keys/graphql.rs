@@ -17,7 +17,7 @@ use super::{ApiKey, Created, Error, Wanted, create, list, revoke};
 use crate::{
     api_errors::{ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool},
     fleet::{
-        access::{Error as AccessError, MadeFor, Scope, guard::operator_only, login},
+        access::{Error as AccessError, MadeFor, Permission, Scope, guard::operator_only, login},
         events::Trail,
     },
     ids::ApiKeyId,
@@ -74,6 +74,11 @@ impl ApiKey {
         self.made_for
     }
 
+    /// What the key may do beyond its scope. It never changes (R-335).
+    async fn permissions(&self) -> &[Permission] {
+        &self.permissions
+    }
+
     /// The first 12 characters of the secret, so the operator can tell keys apart.
     async fn prefix(&self) -> &str {
         &self.prefix
@@ -114,6 +119,10 @@ pub struct ApiKeyInput {
     scope: TokenScope,
     /// Required; it cannot change later (LOG-015).
     made_for: MadeFor,
+    /// What the key may do beyond its scope; none when left out. Only a login or browser
+    /// token grants one, and only to a key with the scope `WRITE` (R-335).
+    #[graphql(default)]
+    permissions: Vec<Permission>,
     /// Required; at most one year from now (D-23).
     expires_at: DateTime<Utc>,
 }
@@ -137,6 +146,7 @@ pub(in crate::fleet::access) async fn create_api_key(
         name: input.name,
         scope: input.scope.into(),
         made_for: input.made_for,
+        permissions: input.permissions,
         expires_at: input.expires_at,
     };
     let trail = Trail::from_context(ctx)?;

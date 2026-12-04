@@ -1,0 +1,57 @@
+//! What an API key may do beyond its scope: a named permission that only a person who is signed
+//! in can grant, and only to a key with the scope `write` (R-335, task L1-5b, D-23).
+//!
+//! Pure: no database, no request.
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the async-graphql Enum derive generates async trait impls"
+)]
+
+use async_graphql::Enum;
+
+/// K1 `KeyPermission`. A key has none unless its operator gave it one when making the key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
+#[graphql(name = "KeyPermission")]
+pub enum Permission {
+    /// Set the device policy of a device: `setDevicePolicy` (CAP-010).
+    DevicePolicy,
+}
+
+/// The root fields that an API key may select only when it holds the permission. Any other key
+/// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
+const GATED_ROOTS: [(&str, Permission); 1] = [("setDevicePolicy", Permission::DevicePolicy)];
+
+impl Permission {
+    /// The text stored in `api_tokens.permissions` and written in the audit entry: the K1 name.
+    pub(super) const fn as_str(self) -> &'static str {
+        match self {
+            Self::DevicePolicy => "DEVICE_POLICY",
+        }
+    }
+
+    /// The permission stored as `text`; `None` for anything else.
+    pub(super) fn from_stored(text: &str) -> Option<Self> {
+        match text {
+            "DEVICE_POLICY" => Some(Self::DevicePolicy),
+            _ => None,
+        }
+    }
+
+    /// The permission that the root field `name` needs; `None` for a field with no such rule.
+    pub(super) fn gating(name: &str) -> Option<Self> {
+        GATED_ROOTS
+            .iter()
+            .find_map(|(root, permission)| (*root == name).then_some(*permission))
+    }
+}
+
+/// The permissions in `wanted` once each, in the order of their first mention.
+pub(super) fn distinct(wanted: &[Permission]) -> Vec<Permission> {
+    let mut kept = Vec::with_capacity(wanted.len());
+    for permission in wanted {
+        if !kept.contains(permission) {
+            kept.push(*permission);
+        }
+    }
+    kept
+}

@@ -16,7 +16,7 @@ use zeroize::Zeroizing;
 pub(super) use graphql::{ApiKeyCreated, ApiKeyInput, api_keys, create_api_key, revoke_api_key};
 
 use super::{
-    MadeFor, Scope,
+    MadeFor, Permission, Scope,
     store::{self, KEY_NAME_INDEX, NewKey, StoredKey},
     tokens::TOKEN_BYTES,
 };
@@ -35,6 +35,8 @@ pub struct ApiKey {
     made_for: MadeFor,
     /// The first 12 characters of the secret.
     prefix: String,
+    /// What the key may do beyond its scope; it never changes (R-335).
+    permissions: Vec<Permission>,
     expires_at: DateTime<Utc>,
     created_at: DateTime<Utc>,
     last_used_at: Option<DateTime<Utc>>,
@@ -51,6 +53,7 @@ struct Wanted {
     name: String,
     scope: Scope,
     made_for: MadeFor,
+    permissions: Vec<Permission>,
     expires_at: DateTime<Utc>,
 }
 
@@ -62,7 +65,7 @@ enum Error {
     NameTaken,
     #[error("No such API key.")]
     NotFound,
-    /// A stored row holds a scope or a "made for" this hub does not know, or a scope no API
+    /// A stored row holds a scope, a "made for" or a permission this hub does not know, or a scope no API
     /// key has.
     #[error("an API key row cannot be read")]
     Unreadable,
@@ -83,6 +86,11 @@ impl ApiKey {
                 .ok_or(Error::Unreadable)?,
             made_for: MadeFor::from_stored(row.made_for.as_deref()).ok_or(Error::Unreadable)?,
             prefix: row.display_prefix,
+            permissions: row
+                .permissions
+                .iter()
+                .map(|text| Permission::from_stored(text).ok_or(Error::Unreadable))
+                .collect::<Result<_, _>>()?,
             expires_at: row.expires_at,
             created_at: row.created_at,
             last_used_at: row.last_used_at,
@@ -114,6 +122,7 @@ async fn create(
         name: &draft.name,
         scope: draft.scope,
         made_for: wanted.made_for,
+        permissions: &draft.permissions,
         display_prefix: &draft.token.key_display_prefix(),
         expires_at: draft.expires_at,
         created_at: trail.now,

@@ -13,7 +13,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{
-    ClientAddr, Error, Operator,
+    ClientAddr, Error, Operator, Permission,
     actor::{self, Declaration, MadeFor, Signals},
     browser::{self, SameOrigin},
     store,
@@ -31,6 +31,8 @@ pub(super) struct Grant {
     pub expires_at: Option<DateTime<Utc>>,
     pub made_for: Option<MadeFor>,
     pub key_name: Option<String>,
+    /// What an API key may do beyond its scope (R-335); empty for any other token.
+    pub permissions: Vec<Permission>,
 }
 
 impl Grant {
@@ -44,6 +46,7 @@ impl Grant {
             expires_at: Some(expires_at),
             made_for: None,
             key_name: None,
+            permissions: Vec::new(),
         }
     }
 }
@@ -128,6 +131,12 @@ impl Identity {
     #[must_use]
     pub const fn scope(&self) -> Scope {
         self.grant.scope
+    }
+
+    /// The permissions of an API key identity; none for any other token (R-335).
+    #[must_use]
+    pub fn permissions(&self) -> &[Permission] {
+        &self.grant.permissions
     }
 
     /// The kind of token the request signed in with.
@@ -326,6 +335,11 @@ pub(super) async fn resolve(
         expires_at: row.expires_at,
         made_for,
         key_name: row.name,
+        permissions: row
+            .permissions
+            .iter()
+            .filter_map(|text| Permission::from_stored(text))
+            .collect(),
     };
     Ok(Some(Identity::new(operator, grant)))
 }

@@ -18,6 +18,7 @@ mod login;
 mod networks;
 mod origin;
 mod password;
+mod permission;
 mod rebinding;
 mod recheck;
 mod store;
@@ -55,6 +56,7 @@ pub use login::hosted::{BrowserSession, HostedDevice, sign_in_hosted, sign_in_ho
 pub use login::remote_sessions::{RemoteAuthPayload, sign_in_remote};
 pub use origin::{CLIENT_ORIGINS, PublicOrigin};
 pub use password::Password;
+pub use permission::Permission;
 pub use rebinding::loopback_names_layer;
 pub use recheck::{RECHECK_WINDOW, Recheck, recheck_totp};
 pub use tokens::{Scope, TokenKind};

@@ -5,7 +5,7 @@ use sqlx::{FromRow, PgConnection, PgExecutor};
 
 use crate::{
     fleet::access::{
-        MadeFor,
+        MadeFor, Permission,
         tokens::{Scope, TokenHash, TokenKind},
     },
     ids::{ApiKeyId, OperatorId},
@@ -16,7 +16,7 @@ pub(in crate::fleet::access) const KEY_NAME_INDEX: &str = "api_tokens_key_name";
 
 /// The columns of an API key the operator may see; never the hash.
 const KEY_COLUMNS: &str =
-    "id, name, scope, made_for, display_prefix, expires_at, created_at, last_used_at";
+    "id, name, scope, made_for, permissions, display_prefix, expires_at, created_at, last_used_at";
 
 /// An API key row to insert.
 pub(in crate::fleet::access) struct NewKey<'a> {
@@ -26,6 +26,7 @@ pub(in crate::fleet::access) struct NewKey<'a> {
     pub name: &'a str,
     pub scope: Scope,
     pub made_for: MadeFor,
+    pub permissions: &'a [Permission],
     pub display_prefix: &'a str,
     pub expires_at: DateTime<Utc>,
     pub created_at: DateTime<Utc>,
@@ -39,6 +40,7 @@ pub(in crate::fleet::access) struct StoredKey {
     pub scope: String,
     /// Null only for a row that is no API key; migration 0011 checks that.
     pub made_for: Option<String>,
+    pub permissions: Vec<String>,
     pub display_prefix: String,
     pub expires_at: DateTime<Utc>,
     pub created_at: DateTime<Utc>,
@@ -53,8 +55,8 @@ pub(in crate::fleet::access) async fn insert_key(
 ) -> Result<StoredKey, sqlx::Error> {
     sqlx::query_as(&format!(
         "insert into access.api_tokens (id, operator_id, token_hash, kind, name, scope, \
-         made_for, display_prefix, expires_at, created_at) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning {KEY_COLUMNS}"
+         made_for, permissions, display_prefix, expires_at, created_at) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning {KEY_COLUMNS}"
     ))
     .bind(key.id)
     .bind(key.operator)
@@ -63,6 +65,12 @@ pub(in crate::fleet::access) async fn insert_key(
     .bind(key.name)
     .bind(key.scope.as_str())
     .bind(key.made_for.as_str())
+    .bind(
+        key.permissions
+            .iter()
+            .map(|p| p.as_str())
+            .collect::<Vec<_>>(),
+    )
     .bind(key.display_prefix)
     .bind(key.expires_at)
     .bind(key.created_at)

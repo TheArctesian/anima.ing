@@ -1,5 +1,5 @@
 //! What an API key request must be, and the key it becomes: a plain name of 1 to 64
-//! characters, an expiry in the future and at most one year away, and a secret from 32 random
+//! characters, permissions only on a write key, an expiry in the future and at most one year away, and a secret from 32 random
 //! bytes (INT-003, D-23).
 //!
 //! Pure: the random bytes and the time are parameters.
@@ -10,7 +10,8 @@ use super::Wanted;
 use crate::{
     api_errors::FieldError,
     fleet::access::{
-        Scope,
+        Permission, Scope,
+        permission::distinct,
         tokens::{TOKEN_BYTES, Token},
     },
     text::is_plain,
@@ -26,6 +27,7 @@ const LONGEST_LIFE: Months = Months::new(12);
 pub(super) struct Draft {
     pub name: String,
     pub scope: Scope,
+    pub permissions: Vec<Permission>,
     pub expires_at: DateTime<Utc>,
     pub token: Token,
 }
@@ -38,14 +40,24 @@ pub(super) fn draft(
     now: DateTime<Utc>,
 ) -> Result<Draft, Vec<FieldError>> {
     let token = Token::from_random(bytes);
-    match (name(&wanted.name), expiry(wanted.expires_at, now)) {
-        (Ok(name), Ok(expires_at)) => Ok(Draft {
+    match (
+        name(&wanted.name),
+        permissions(wanted.scope, &wanted.permissions),
+        expiry(wanted.expires_at, now),
+    ) {
+        (Ok(name), Ok(permissions), Ok(expires_at)) => Ok(Draft {
             name,
             scope: wanted.scope,
+            permissions,
             expires_at,
             token,
         }),
-        (name, expires_at) => Err(name.err().into_iter().chain(expires_at.err()).collect()),
+        (name, permissions, expires_at) => Err(name
+            .err()
+            .into_iter()
+            .chain(permissions.err())
+            .chain(expires_at.err())
+            .collect()),
     }
 }
 
@@ -66,6 +78,18 @@ fn name(text: &str) -> Result<String, FieldError> {
             format!("The name must be 1 to {NAME_MAX} characters."),
         ))
     }
+}
+
+/// The permissions, each once, when the key may hold them: only a key with the scope `write`
+/// may hold one (R-335).
+fn permissions(scope: Scope, wanted: &[Permission]) -> Result<Vec<Permission>, FieldError> {
+    if scope != Scope::Write && !wanted.is_empty() {
+        return Err(FieldError::new(
+            "permissions",
+            "A key holds a permission only when its scope is write.",
+        ));
+    }
+    Ok(distinct(wanted))
 }
 
 /// The expiry when it is after `now` and at most one year after it.

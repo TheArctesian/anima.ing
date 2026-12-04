@@ -182,3 +182,41 @@ async fn r_new_devicepolicy_an_api_key_cannot_set_a_device_policy(pool: PgPool) 
     assert!(read["data"]["devicePolicies"].is_array(), "{read}");
     assert_eq!(policy_of(&daemons, PVE_01).await["isDefault"], true);
 }
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../fixtures", scripts("devices"))
+)]
+async fn r_335_a_write_key_with_the_device_policy_permission_sets_a_policy(pool: PgPool) {
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, now).await;
+    let make = |name: &str, permissions: Value| {
+        let variables = json!({ "input": { "name": name, "scope": "WRITE", "madeFor": "AGENT",
+            "permissions": permissions, "expiresAt": now + TimeDelta::days(30) } });
+        let query = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
+        let daemons = &daemons;
+        async move {
+            let made = daemons.operate(query, variables).await;
+            made["data"]["createApiKey"]["secret"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{made}"))
+                .to_owned()
+        }
+    };
+    let holder = make("holder", json!(["DEVICE_POLICY"])).await;
+    let without = make("without", json!([])).await;
+    let variables = json!({ "deviceId": PVE_01, "input": input(false, true) });
+
+    let refused = daemons
+        .graphql(Some(&without), SET, variables.clone())
+        .await;
+    assert_eq!(
+        refused["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{refused}"
+    );
+    assert_eq!(policy_of(&daemons, PVE_01).await["isDefault"], true);
+
+    let set = daemons.graphql(Some(&holder), SET, variables).await;
+    assert_eq!(set["data"]["setDevicePolicy"]["isDefault"], false, "{set}");
+    assert_eq!(policy_of(&daemons, PVE_01).await["isDefault"], false);
+}

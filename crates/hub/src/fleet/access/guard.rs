@@ -19,7 +19,7 @@ use async_graphql::{
 };
 
 pub(super) use self::refused::API_KEY_REFUSED_ROOTS;
-use super::{Error, Identity, Scope, TokenKind};
+use super::{Error, Identity, Permission, Scope, TokenKind};
 use crate::{api_errors::schema_dependency, clock::Clock};
 
 /// The root mutations a builder token may call, and only it (BLD-022, D-1). `access` keeps the
@@ -213,7 +213,7 @@ fn refusal(identity: Option<&Identity>, document: &ExecutableDocument) -> Option
     if selects_any(document, &BUILDER_FIELDS) {
         return Some(Error::OutOfScope(NOT_BUILDER));
     }
-    let by_kind = kind_roots(identity.kind());
+    let by_kind = roots_of(identity);
     if !roots_admitted(document, by_kind, by_kind) {
         return Some(Error::KindRefused);
     }
@@ -222,32 +222,43 @@ fn refusal(identity: Option<&Identity>, document: &ExecutableDocument) -> Option
         .then_some(Error::ReadOnly)
 }
 
-/// The root selections a token of `kind` may make, in every operation type. A new kind of
-/// token must state its own rule here.
+/// The root selections a token of `kind` may make, in every operation type, when it holds no
+/// permission. A new kind of token must state its own rule here.
 const fn kind_roots(kind: TokenKind) -> Roots<'static> {
     match kind {
         TokenKind::Login | TokenKind::Browser | TokenKind::CommandLine => Roots::Any,
-        TokenKind::ApiKey => Roots::AllBut(&API_KEY_REFUSED_ROOTS),
+        TokenKind::ApiKey => Roots::Key(&[]),
         TokenKind::Builder => BUILDER_ROOTS,
     }
 }
 
-/// Whether a token of `kind` may select the root field `name`: the rule of [`kind_roots`], for
-/// a resolver that checks it again behind the backstop.
+/// The root selections this identity may make: the rule of its token kind, and for an API key
+/// also the roots that its permissions open (R-335).
+fn roots_of(identity: &Identity) -> Roots<'_> {
+    match identity.kind() {
+        TokenKind::ApiKey => Roots::Key(identity.permissions()),
+        kind => kind_roots(kind),
+    }
+}
+
+/// Whether a token of `kind` with no permission may select the root field `name`: the rule of
+/// [`kind_roots`].
+#[cfg(test)]
 pub(super) fn kind_may_select(kind: TokenKind, name: &str) -> bool {
     kind_roots(kind).admits(name)
 }
 
-/// The request's identity when its token kind may select the root field `root`; `FORBIDDEN`
-/// otherwise. The backstop has refused an API key already, so this holds even for a schema
-/// built without it (D-23, WP-43 A-6).
+/// The request's identity when it may select the root field `root`: its token kind may, or it
+/// is an API key that holds the permission the field needs (R-335); `FORBIDDEN` otherwise. The
+/// backstop has refused an API key already, so this holds even for a schema built without it
+/// (D-23, WP-43 A-6).
 ///
 /// # Errors
 ///
 /// `FORBIDDEN` for a token kind that may not select `root`; `INTERNAL` with no identity.
 pub fn operator_only<'a>(ctx: &Context<'a>, root: &str) -> async_graphql::Result<&'a Identity> {
     let identity = schema_dependency::<Identity>(ctx)?;
-    if kind_may_select(identity.kind(), root) {
+    if roots_of(identity).admits(root) {
         Ok(identity)
     } else {
         Err(Error::KindRefused.into_graphql())
@@ -317,8 +328,10 @@ enum Roots<'a> {
     Any,
     /// Only these fields; a fragment is refused rather than followed.
     Only(&'a [&'a str]),
-    /// Any field but these; a fragment is refused rather than followed, so it cannot hide one.
-    AllBut(&'a [&'a str]),
+    /// An API key: any field but those of [`API_KEY_REFUSED_ROOTS`], and but those that need a
+    /// permission that is not in the list. A fragment is refused rather than followed, so it
+    /// cannot hide one.
+    Key(&'a [Permission]),
 }
 
 /// Only `__typename`.
@@ -341,7 +354,10 @@ impl Roots<'_> {
         match self {
             Self::Any => true,
             Self::Only(names) => name == "__typename" || names.contains(&name),
-            Self::AllBut(names) => !names.contains(&name),
+            Self::Key(held) => {
+                !API_KEY_REFUSED_ROOTS.contains(&name)
+                    && Permission::gating(name).is_none_or(|needed| held.contains(&needed))
+            }
         }
     }
 
