@@ -5245,6 +5245,12 @@ now, with the one cap of the account, and (D) the whole proposal is approved now
 this part is built with the cap. The fixed mode and OD-CVM2 wait until a machine that Anima.ing rents is approved.
 CVM-001 to CVM-024 stay not approved.
 
+OD-OFR25 (4:11 PM PT): asked how long Stripe's retries of a failed payment run (OD-OFR8, OFR-056), because a window of a
+month or more would bring the delete of day 30 before the hub sleeps, with (A) 2 weeks, up to 8 tries, the default of
+Stripe for a new account, recommended, against (B) 1 week, (C) 3 weeks and (D) 1 month with the delete 30 days after the
+hub sleeps, the operator answered "A: 2 weeks" (4:11 PM PT). Thus a paid hub works with a notice for about 2 weeks, sleeps
+on about day 14, and is deleted on day 30 (R-159 (e)). The window is a setting of the Stripe account.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
