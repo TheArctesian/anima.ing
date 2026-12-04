@@ -1,6 +1,11 @@
 /** The project of a draft thread: which folder it starts in and what its heading says (T3 Code `DraftHeroHeadline.tsx`). Pure. */
-import { folderName, isScratchHome } from '$lib/agent-threads/thread';
+import { folderName, isScratchHome, scratchHome } from '$lib/agent-threads/thread';
 import type { Project } from '../inbox/inbox';
+
+/** Inherit a real project. The runner gives each scratch thread a separate folder. */
+export function draftProjectFolder(folder: string | null): string | null {
+  return scratchHome(folder) === null ? folder : null;
+}
 
 /** A folder that the person typed for "Add project", or the words of what is wrong with it. The runner checks it again. */
 export function addedFolder(typed: string): { readonly ok: true; readonly folder: string } | { readonly ok: false; readonly words: string } {

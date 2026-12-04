@@ -13,14 +13,15 @@
   import { fillRoom } from '$lib/scroll/room';
   import { detailedRun } from '../aside/place';
   import { DetailsShown } from '../aside/shown.svelte';
-  import ThreadAside from '../aside/ThreadAside.svelte';
   import { inboxEngine } from '../inbox/engine';
+  import { ancestorsOf } from '../inbox/lineage/forest';
+  import { relatedOf } from '../inbox/lineage/related';
   import { projectsOf } from '../inbox/inbox';
-  import PanelToggles from '../panel/PanelToggles.svelte';
   import InboxColumn from '../inbox/InboxColumn.svelte';
   import { InboxView } from '../inbox/view.svelte';
   import CommandPalette from '../palette/CommandPalette.svelte';
   import DraftThread from '../draft/DraftThread.svelte';
+  import { draftProjectFolder } from '../draft/project';
   import { ThreadDraft } from '../draft/thread-draft.svelte';
   import ChatHeader from '../shell/ChatHeader.svelte';
   import HistoryButtons from '../shell/HistoryButtons.svelte';
@@ -30,7 +31,7 @@
   import IconButton from '../kit/IconButton.svelte';
   import Tooltip from '../kit/Tooltip.svelte';
   import { applyReader, storedReader } from '../settings/reader';
-  import ChatColumn from './ChatColumn.svelte';
+  import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { heldWidth, INBOX_WIDTH, InboxWidth, storeWidth } from '../shell/inbox-width.svelte';
@@ -77,7 +78,7 @@
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
       newThread: newOff === null ? newThread : undefined,
-      addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(open?.folder ?? null)).addProject()) : undefined,
+      addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
       settings: () => void goto(resolve('/settings')),
     }),
@@ -85,13 +86,17 @@
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
-  const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices));
+  let changes = $state(false);
+  const lineageId = $derived(draft === null && selected ? store.chosen : null);
+  const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
+  const related = $derived(relatedOf(view.forest, lineageId));
+  const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
     if (newOff !== null) return;
     if (narrow) sheetOpen = false;
-    draft = new ThreadDraft(open?.folder ?? null);
+    draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
@@ -173,9 +178,15 @@
     if (kind === 'inbox') void toggleInbox();
     else if (kind === 'back' || kind === 'forward') step(kind === 'back' ? -1 : 1);
     else if ((kind === 'settle' || kind === 'pin') && selected && store.chosen !== null) inbox?.toggleMark(store.chosen, kind);
-    else if (kind === 'details' && detailed !== undefined) details.toggle(detailed.id);
+    else if (kind === 'details' && detailed !== undefined) toggleDetails();
     else return kind === 'settle' || kind === 'pin' || kind === 'details';
     return true;
+  }
+
+  function toggleDetails(): void {
+    if (detailed === undefined) return;
+    if (!changes || !details.open(detailed.id)) details.toggle(detailed.id);
+    changes = false;
   }
 
   function step(by: -1 | 1): void {
@@ -185,11 +196,6 @@
 </script>
 
 <svelte:window {onkeydown} />
-
-{#snippet toggles()}
-  <!-- Only the parts with real content have a toggle: the details now; the terminal and the right panel when built. -->
-  <span data-details-toggle><PanelToggles parts={['details']} open={{ details: detailed !== undefined && details.open(detailed.id), terminal: false, panel: false }} keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={() => detailed !== undefined && details.toggle(detailed.id)} /></span>
-{/snippet}
 
 <!-- The page Code as T3 Code lays it out (02 section 4): the inbox column beside the chat column, each under its band. -->
 <div class="code" class:folded={!inboxOpen} class:narrow class:sheet={narrow && sheetOpen} style:--inbox-width="{held}px" data-code-page bind:this={page} {@attach fillRoom()} {@attach sizes.measure}>
@@ -218,11 +224,13 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <ChatColumn room={detailed === undefined ? 0 : details.room}>
-    {#snippet header()}
+  <CodeWorkspace {live} thread={draft === null && selected ? store.chosen : null} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes onDetails={toggleDetails}>
+    {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
-        end={detailed === undefined ? undefined : toggles}
+        {ancestors}
+        onancestor={(id) => void choose(id)}
+        end={toggles}
         inset={!shown || narrow}
         onproject={newOff === null ? newThread : undefined}
         onactions={(anchor) => (open === undefined ? undefined : inbox?.openThreadMenu(open.id, anchor, () => (renaming = true)))}
@@ -231,11 +239,10 @@
         onrenaming={(on) => (renaming = on)}
       />
     {/snippet}
-    {#snippet aside()}{#if detailed !== undefined}<ThreadAside row={detailed} shown={details} />{/if}{/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
-  </ChatColumn>
+  </CodeWorkspace>
 </div>
 <p class="said" role="status">{said}</p>
 <CommandPalette host={palette} />
@@ -254,16 +261,6 @@
     overflow: hidden;
     background: var(--surface-base);
     transition: grid-template-columns var(--spring-default);
-  }
-
-  /* Code fills the window beside Anima's bar edge to edge, its band at the top of the window, with no frame (02 section
-     4; decision 1: the band starts at the inbox column's left edge). The page room of the root layout is left out. */
-  :global(:root main:has([data-code-page])) {
-    padding: 0;
-  }
-
-  :global(:root .pages:has([data-code-page])) {
-    padding-inline: 0;
   }
 
   /* The list slides shut, as T3's offcanvas sidebar; it goes from sight when the slide ends. */

@@ -2,12 +2,19 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { usageFrom, workspaceFrom, type RunUsage, type RunWorkspace } from './details';
+import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, type FolderOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
+import type { Answer } from '../requests/answer';
+import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
+import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
+import { saidFrom } from './wire/said';
+
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
+
+export type { Answer } from '../requests/answer';
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
 export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
@@ -16,6 +23,8 @@ export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
 export interface RunRow {
   readonly id: string;
+  readonly lineage?: RunLineage | null;
+  readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly folder: string;
   readonly mode: Mode;
@@ -63,7 +72,7 @@ export type Said =
   | { readonly kind: 'tool_call'; readonly id: string; readonly name: string; readonly input: string }
   | { readonly kind: 'tool_output_delta'; readonly id: string; readonly text: string }
   | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean }
-  | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null }
+  | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null; readonly sourceTurn?: string }
   | { readonly kind: 'notice'; readonly text: string };
 
 export type Change =
@@ -89,7 +98,10 @@ export interface Limits {
 }
 
 export type Outcome =
+  | WorkspaceChangesOutcome
+  | VersionOutcome
   | ProjectsOutcome
+  | EarlierPage
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
@@ -108,15 +120,13 @@ export type Outcome =
    */
   | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
 
-export type Answer =
-  | { readonly answer: 'allow' }
-  | { readonly answer: 'allow_for_session'; readonly rule: number }
-  | { readonly answer: 'deny'; readonly message: string }
-  | { readonly answer: 'choose'; readonly answers: readonly (readonly [string, string])[] };
-
 export type Action =
   | ProjectAction
+  | EarlierAction
+  | WorkspaceChangesAction
+  | VersionAction
   | { readonly call: 'list' }
+  | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
   | {
       readonly call: 'start';
       readonly program: Program;
@@ -188,7 +198,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   const open = strings(value.open);
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage: lineageFrom(value.lineage, id), sideChatCapable: value.side_chat_capable === true };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -209,44 +219,6 @@ function askFrom(value: unknown): Ask | null {
   const questions = Array.isArray(value.questions) ? value.questions.map(questionFrom) : [];
   if (kind === null || tool === null || subject === null || questions.some((each) => each === null)) return null;
   return { kind, tool, subject, diff: str(value.diff), sessionRules, questions: questions as Question[] };
-}
-
-function toolSaidFrom(value: Fields): Said | null {
-  const text = str(value.text);
-  const id = str(value.id);
-  switch (value.kind) {
-    case 'tool_call': {
-      const name = str(value.name);
-      const input = str(value.input);
-      return id === null || name === null || input === null ? null : { kind: 'tool_call', id, name, input };
-    }
-    case 'tool_output_delta':
-      return id === null || text === null ? null : { kind: 'tool_output_delta', id, text };
-    case 'tool_output': {
-      const output = str(value.output);
-      return id === null || output === null ? null : { kind: 'tool_output', id, output, failed: value.failed === true };
-    }
-    default:
-      return null;
-  }
-}
-
-function saidFrom(value: unknown): Said | null {
-  if (!isRecord(value)) return null;
-  const text = str(value.text);
-  switch (value.kind) {
-    case 'text_delta':
-    case 'notice':
-      return text === null ? null : { kind: value.kind, text };
-    case 'message':
-      return text === null || value.parent !== null ? null : { kind: 'message', text };
-    case 'turn_ended': {
-      const outcome = str(value.outcome);
-      return outcome === null ? null : { kind: 'turn_ended', outcome, detail: str(value.detail) };
-    }
-    default:
-      return toolSaidFrom(value);
-  }
 }
 
 function changeFrom(value: Fields): Change | null {
@@ -308,13 +280,21 @@ function refusedFrom(value: unknown): Outcome | null {
   return { outcome: 'refused', why, ...(said === null ? {} : { said }), ...(answered.length === 0 ? {} : { answered }) };
 }
 
-function listsFrom(value: Fields): Outcome | null {
-  if (value.outcome === 'models') {
-    const models = modelListsFrom(value.models);
-    return models === null ? null : { outcome: 'models', models };
+function collectionOutcomeFrom(value: Fields): Outcome | null {
+  switch (value.outcome) {
+    case 'models': {
+      const models = modelListsFrom(value.models);
+      return models === null ? null : { outcome: 'models', models };
+    }
+    case 'listings': {
+      const listings = listingsFrom(value.listings);
+      return listings === null ? null : { outcome: 'listings', listings };
+    }
+    case 'earlier':
+      return earlierFrom(value.updates, updateFrom);
+    default:
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value);
   }
-  const listings = listingsFrom(value.listings);
-  return listings === null ? null : { outcome: 'listings', listings };
 }
 
 function startedFrom(thread: unknown): Outcome | null {
@@ -336,18 +316,11 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return limitsFrom(value.limits);
     case 'stopped':
       return { outcome: 'stopped', allEnded: value.all_ended === true };
-    case 'folder':
-    case 'folders':
-    case 'files':
-      return folderOutcomeFrom(value);
-    case 'listings':
-    case 'models':
-      return listsFrom(value);
     case 'attached':
       return attachedFrom(value);
     case 'refused':
       return refusedFrom(value.why);
     default:
-      return null;
+      return collectionOutcomeFrom(value);
   }
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { markdownBlocks, type Inline } from './markdown';
+  import { markdownBlocks } from './markdown';
+  import InlineText from './markdown/InlineText.svelte';
+  import MarkdownTable from './markdown/MarkdownTable.svelte';
 
   interface Props {
     /** Text of a session. It is not trusted: each part is drawn as text. */
@@ -10,12 +12,6 @@
   const blocks = $derived(markdownBlocks(text));
 </script>
 
-{#snippet line(parts: readonly Inline[])}
-  {#each parts as part, index (index)}
-    {#if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'bold'}<strong>{part.text}</strong>{:else}{part.text}{/if}
-  {/each}
-{/snippet}
-
 <!-- A reply or a prompt as Markdown (THR-019): each block is an element of this page with the text of the session inside
      it as text. Nothing of the session is ever set as markup. -->
 <div class="markdown">
@@ -23,13 +19,15 @@
     {#if block.kind === 'code'}
       <pre data-language={block.language === '' ? undefined : block.language}><code>{block.text}</code></pre>
     {:else if block.kind === 'heading'}
-      <p class="heading" role="heading" aria-level={Math.min(block.level + 2, 6)}>{@render line(block.inline)}</p>
+      <p class="heading" role="heading" aria-level={Math.min(block.level + 2, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
       <svelte:element this={block.ordered ? 'ol' : 'ul'}>
-        {#each block.items as item, at (at)}<li>{@render line(item)}</li>{/each}
+        {#each block.items as item, at (at)}<li><InlineText parts={item} /></li>{/each}
       </svelte:element>
+    {:else if block.kind === 'table'}
+      <MarkdownTable table={block} />
     {:else}
-      <p>{@render line(block.inline)}</p>
+      <p><InlineText parts={block.inline} /></p>
     {/if}
   {/each}
 </div>
@@ -66,18 +64,6 @@
     overflow-wrap: anywhere;
   }
 
-  code {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-  }
-
-  p code,
-  li code {
-    padding-inline: var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunken);
-  }
-
   pre {
     margin: 0;
     padding: var(--space-3) var(--space-4);
@@ -85,5 +71,10 @@
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
     overflow-x: auto;
+  }
+
+  pre code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
   }
 </style>

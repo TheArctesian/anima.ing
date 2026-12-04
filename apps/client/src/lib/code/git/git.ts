@@ -4,27 +4,9 @@
  * Code's (`apps/web/src/components/GitActionsControl.logic.ts:298-485`, MIT); the words are theirs, in our skin.
  */
 
-export type ChangeKind = 'added' | 'deleted' | 'modified' | 'renamed';
+import type { ChangedFile, Scope } from '$lib/agent-threads/workspace/changes';
 
-export interface ChangedFile {
-  path: string;
-  old_path?: string;
-  kind: ChangeKind;
-  additions: number;
-  deletions: number;
-  binary?: boolean;
-  patch?: string;
-}
-
-export interface Changes {
-  files: readonly ChangedFile[];
-  additions: number;
-  deletions: number;
-  /** The patches were over the limit: the counts are whole, the patches are left out. */
-  truncated: boolean;
-  /** For the uncommitted changes: the snapshot these changes show. A commit names it as `reviewed`, so that it holds what the person saw and no later edit. */
-  snapshot?: string;
-}
+export type { ChangeKind, ChangedFile, Changes, Scope } from '$lib/agent-threads/workspace/changes';
 
 export interface GitStatus {
   /** Absent on a detached HEAD. */
@@ -53,9 +35,6 @@ export interface Checkpoint {
   /** Seconds since 1970. */
   at: number;
 }
-
-/** Which changes the panel shows. */
-export type Scope = { scope: 'uncommitted' } | { scope: 'thread' } | { scope: 'turn'; turn: number };
 
 /** What the person can ask the runner to do from the card. */
 export type GitStep = 'commit' | 'push' | 'pull_request';
