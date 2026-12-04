@@ -132,7 +132,7 @@ function toolFrom(value: unknown): ToolCall | null {
   };
 }
 
-function entryFrom(value: unknown): Entry | null {
+export function entryFrom(value: unknown): Entry | null {
   if (!isRecord(value)) return null;
   const at = time(value.at);
   const body = typeof value.text === 'string' ? value.text : '';

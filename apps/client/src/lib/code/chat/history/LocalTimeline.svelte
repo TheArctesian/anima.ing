@@ -6,6 +6,7 @@
   import SideChatButton from '../../timeline/meta/SideChatButton.svelte';
   import Timeline from '../../timeline/Timeline.svelte';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
+  import RetainedCodex from './RetainedCodex.svelte';
   import { works } from '../../timeline/turns';
 
   interface Props {
@@ -57,7 +58,7 @@
       />
     {/if}
   {/snippet}
-  {#snippet earlier(beforeAppend)}
+  {#snippet earlier(beforeAppend, pauseFollowing)}
     {#if canLoad || history.exhausted || history.limited}
       <div class="history">
         <button type="button" aria-disabled={!canLoad || history.pending} onclick={() => { if (canLoad) void history.load(thread, beforeAppend); }}>
@@ -69,6 +70,9 @@
           <p>The earlier turns shown reached this conversation’s display limit.</p>
         {:else if history.exhausted}
           <p>No more earlier turns are available from the local runner.</p>
+        {/if}
+        {#if (history.exhausted || history.limited) && thread.row.program === 'codex' && thread.row.session !== null}
+          {#key thread.row.session}<RetainedCodex session={thread.row.session} onOpen={pauseFollowing} />{/key}
         {/if}
       </div>
     {/if}

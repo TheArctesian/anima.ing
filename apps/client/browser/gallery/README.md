@@ -113,7 +113,7 @@ The paced comparison used the same seed, viewport and on-screen geometry sampler
 
 The reveal keeps each arrival on a 150 ms schedule. The delay measurement includes waiting for the next browser sample. Completed replies, current text when a reply is reopened, and reduced-motion updates paint immediately. The opt-in gate also checks selection, copying the complete reply, and that switching on reduced motion flushes text already waiting to be drawn. The timing ceilings are 50 ms p95, 25 characters of standard deviation, 120 characters in one on-screen frame, 75 ms to first growth, and 190 ms after the last delivery.
 
-The local history check uses the same built Code page. It loads a runner page above the retained turns, checks that the same prompt stays in place, and switches threads before a delayed response resolves.
+The local history check uses the same built Code page. It loads a runner page above the retained turns, checks that the same prompt stays in place, and switches threads before a delayed response resolves. The Codex session-file case checks that exhausted runner history opens the exact local provider session as a separate excerpt and leaves the live omission count alone.
 
 ```sh
 GALLERY_CODE_HISTORY=1 bunx playwright test --config browser/gallery/gallery.config.ts earlier-turns.gallery.ts

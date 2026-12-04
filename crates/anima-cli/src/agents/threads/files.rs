@@ -7,6 +7,10 @@
 //! - `.claude/projects/<project>/<id>.jsonl`: the session `<id>` (sub-agents are not threads);
 //! - `.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`: a Codex thread, named inside the file.
 
+mod codex_history;
+
+pub use codex_history::{RetainedCodex, retained_codex};
+
 use std::fs::{self, DirEntry, File};
 use std::io::{self, BufRead as _, BufReader, Read as _, Seek as _, SeekFrom};
 #[cfg(unix)]

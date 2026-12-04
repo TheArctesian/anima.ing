@@ -93,3 +93,48 @@ test('earlier runner pages preserve the visible turn and leave with their select
   await expect(conversation.getByText('The old response')).toHaveCount(0);
   await expect(conversation.getByText(EARLIER)).toHaveCount(0);
 });
+
+test('the exact local Codex file opens separately after runner history ends', async ({ page, context }) => {
+  const session = '019058ad-3521-78d3-bdeb-5e21ff5bdfff';
+  const { scenario } = historyFixture();
+  const running = scenario.running.map((row) => row['id'] === IDS.talked ? { ...row, program: 'codex', session } : row);
+  await installDesktopShell(context, { ...scenario, running });
+  await context.addInitScript(() => {
+    Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
+  });
+  await (await installSyntheticHub(context)).signIn();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('button', { name: TITLE }).first().click();
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  await expect(conversation.getByText(FIRST_VISIBLE, { exact: true })).toBeAttached();
+
+  await page.evaluate((session) => {
+    const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
+      invoke: (command: string, args?: { action?: { call: string }; id?: string; retained?: boolean }) => Promise<unknown>;
+    };
+    const invoke = shell.invoke;
+    shell.invoke = (command, args) => {
+      if (command === 'agent_runner_call' && args?.action?.call === 'earlier') {
+        return Promise.resolve({ outcome: 'earlier', updates: [] });
+      }
+      if (command !== 'agent_thread_read' || args?.retained !== true) return invoke(command, args);
+      if (args.id !== session) throw new Error('The local request did not use the provider session ID');
+      return Promise.resolve({
+        format: 'codex_retained', session, limited: true,
+        turns: [{
+          sourceTurn: 'verified-file-turn',
+          entries: [{ kind: 'prompt', text: 'Only in the local file' }, { kind: 'turn_end', stopped: false }],
+        }],
+      });
+    };
+  }, session);
+
+  await conversation.getByRole('button', { name: CALL_BUTTON }).click();
+  await expect(conversation.getByText('No more earlier turns are available from the local runner.')).toBeVisible();
+  await conversation.getByText('View local Codex session file', { exact: true }).click();
+  const separate = conversation.locator('details').filter({ hasText: 'This view is separate from the live conversation.' });
+  await expect(separate.getByText('Only in the local file')).toBeInViewport();
+  await expect(conversation.locator('[data-turn-key]').getByText('Only in the local file')).toHaveCount(0);
+  await expect(conversation.getByText('6 earlier entries are not shown.')).toBeAttached();
+  await page.screenshot({ path: test.info().outputPath('retained-codex.png') });
+});
