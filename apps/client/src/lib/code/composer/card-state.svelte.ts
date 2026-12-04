@@ -124,7 +124,10 @@ export class CardState {
     const aside = this.#aside;
     this.#endEdit();
     this.#fill(editing === null ? null : aside);
-    const went = await this.#run(() => (face.action === 'update' && editing !== null ? engine.requeue(editing, message) : face.action === 'queue' ? engine.enqueue(message) : engine.send(message)));
+    const went = await this.#run(
+      () => (face.action === 'update' && editing !== null ? engine.requeue(editing, message) : face.action === 'queue' ? engine.enqueue(message) : engine.send(message)),
+      editing === null && face.action === 'send',
+    );
     if (went) {
       // The change is saved: the queue may send the message again. A message that went needs its previews no more.
       if (editing !== null) engine.opened?.(null);
@@ -132,7 +135,6 @@ export class CardState {
       return;
     }
     this.#putBack(message, editing, aside);
-    this.unsent = editing === null && face.action === 'send';
   }
 
   /** A message that did not go comes back in front of what was typed meanwhile, and an edit stays open. */
@@ -336,7 +338,7 @@ export class CardState {
   }
 
   /** One call at a time; a call that throws is a failure with words, and never leaves the composer busy. */
-  async #run(call: () => Promise<Outcome>): Promise<boolean> {
+  async #run(call: () => Promise<Outcome>, retry = false): Promise<boolean> {
     if (this.busy) return false;
     this.busy = true;
     this.problem = null;
@@ -349,7 +351,10 @@ export class CardState {
     } finally {
       this.busy = false;
     }
-    if (!outcome.ok) this.problem = outcome.words;
+    if (!outcome.ok) {
+      this.problem = outcome.words;
+      this.unsent = retry && outcome.delivery !== 'unknown';
+    }
     return outcome.ok;
   }
 
