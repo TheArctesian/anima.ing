@@ -428,6 +428,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .ask b { font-weight: 500; }
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
+
+/* Inline approval context (THR-216). */
+.v2.approval-detail { box-sizing: border-box; width: min(100%, calc(var(--space-16) * 10)); padding: var(--space-4); }
+.v2 .approval-fragment { display: grid; flex: 1; min-width: 0; gap: var(--space-2); padding-inline-start: var(--space-6); }
+.v2 .approval-fragment .kv { margin: 0; gap: var(--space-1) var(--space-2); }
+.v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
+.v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.v2 .approval-fragment .btn.ghost { justify-self: start; }
+.v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
 </style>
 </head>
 <body>
@@ -732,6 +742,42 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </div>
 <figcaption>Frame 6. The desktop Code inbox card on hover or keyboard focus (TH61). The project gives way to the action group on the first line. The title uses the second line. At rest, the status or age uses the same room. Settle moves the thread to the Settled shelf. More actions offers “End the program” while the program is running.</figcaption>
+</figure>
+
+<figure id="approval-context">
+<div class="v2 approval-detail" data-theme="dark">
+  <section class="approval-fragment" aria-label="File change approval">
+    <code class="mono">example.txt</code>
+    <dl class="kv">
+      <dt>Folder</dt><dd>/work/example</dd>
+      <dt>Tool</dt><dd>Edit</dd>
+    </dl>
+    <span class="note">Claude Code</span>
+    <span class="note">Patch</span>
+    <pre id="approval-patch" tabindex="0" aria-label="Patch">--- a/example.txt
++++ b/example.txt
+@@ -1,11 +1,11 @@
+-Old option
++New option
+ Context line 1
+ Context line 2
+ Context line 3
+ Context line 4
+ Context line 5
+ Context line 6
+ Context line 7
+ Context line 8
+ Final line</pre>
+    <button class="btn sm ghost" type="button" aria-expanded="true" aria-controls="approval-patch">Show less</button>
+    <div class="answers">
+      <span class="waiting">Waiting for approval</span>
+      <button class="btn sm" type="button">Decline</button>
+      <button class="btn sm primary" type="button">Approve</button>
+      <button class="btn sm ghost" type="button" aria-label="More approval options">…</button>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 7. An expanded file approval (TC3, THR-216, R-553). The patch scrolls inside its detail area. Approve and Decline sit below it. When a command, input or patch exceeds 12 lines or 600 characters, the row first shows a preview with Show more.</figcaption>
 </figure>
 </body>
 </html>
