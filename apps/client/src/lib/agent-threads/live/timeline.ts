@@ -7,10 +7,12 @@ import type { Ask, RunRow, Said, Update } from './run';
 export const OUTPUT_CHARS = 20_000;
 export const ENTRY_LIMIT = 2_000;
 
-export type LiveEntry =
-  | Exclude<Entry, { kind: 'tool' }>
-  | { readonly kind: 'tool'; readonly at: Date; readonly tool: ToolCall; readonly call: string }
-  | { readonly kind: 'notice'; readonly at: Date; readonly text: string };
+export type LiveEntry = (
+  | Exclude<Entry, { kind: 'tool' | 'turn_end' }>
+  | (Extract<Entry, { kind: 'turn_end' }> & { readonly sourceTurn?: string })
+  | { readonly kind: 'tool'; readonly at: Date | null; readonly tool: ToolCall; readonly call: string }
+  | { readonly kind: 'notice'; readonly at: Date | null; readonly text: string }
+) & { readonly seq?: number };
 
 export interface OpenAsk {
   readonly request: string;
@@ -23,6 +25,7 @@ export interface LiveThread {
   readonly streaming: string;
   readonly asks: readonly OpenAsk[];
   readonly seq: number;
+  readonly firstSeq?: number;
   readonly last: Date;
   readonly dropped: number;
 }
@@ -86,7 +89,7 @@ export function begun(row: RunRow, at: Date): LiveThread {
 }
 
 function withEntry(thread: LiveThread, entry: LiveEntry): LiveThread {
-  const entries = [...thread.entries, entry];
+  const entries = [...thread.entries, { ...entry, seq: thread.seq }];
   const over = Math.max(0, entries.length - ENTRY_LIMIT);
   return { ...thread, entries: over > 0 ? entries.slice(over) : entries, dropped: thread.dropped + over };
 }
@@ -114,7 +117,7 @@ function said(thread: LiveThread, event: Said, at: Date): LiveThread {
     case 'tool_output':
       return { ...thread, entries: withTool(thread.entries, event.id, (tool) => ({ ...tool, output: capped(event.output), failed: event.failed })) };
     case 'turn_ended':
-      return { ...withEntry(thread, { kind: 'turn_end', at, stopped: event.outcome === 'interrupted' }), streaming: '' };
+      return { ...withEntry(thread, { kind: 'turn_end', at, stopped: event.outcome === 'interrupted', ...(event.sourceTurn === undefined ? {} : { sourceTurn: event.sourceTurn }) }), streaming: '' };
     case 'notice':
       return withEntry(thread, { kind: 'notice', at, text: capped(event.text) });
   }
@@ -126,7 +129,7 @@ function said(thread: LiveThread, event: Said, at: Date): LiveThread {
  */
 export function applied(thread: LiveThread, update: Update, at: Date): LiveThread {
   if (update.seq <= thread.seq) return thread;
-  const next = { ...thread, seq: update.seq, last: at };
+  const next = { ...thread, seq: update.seq, firstSeq: thread.firstSeq ?? update.seq, last: at };
   const change = update.change;
   switch (change.change) {
     case 'said':

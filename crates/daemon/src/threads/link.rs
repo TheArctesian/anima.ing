@@ -304,3 +304,14 @@ pub async fn reach_patiently(program: &Path, dir: &Path) -> HolderLink {
         wait = (wait * 2).min(RETRY_MOST);
     }
 }
+pub(super) fn control_folder(daemon_dir: &Path) -> std::io::Result<PathBuf> {
+    let dir = folder(daemon_dir);
+    // A socket path has a limit of about 100 bytes (104 on a Mac, 108 on Linux).
+    if dir.join(agent_threads::control::SOCKET).as_os_str().len() > 100 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "the folder of the daemon is too long for a socket path (more than 100 bytes)",
+        ));
+    }
+    Ok(dir)
+}

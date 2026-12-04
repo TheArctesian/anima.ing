@@ -14,7 +14,10 @@ use agent_threads::files::{self, FoundPath, Ignored, MAX_QUERY, MOST_FOUND};
 use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags};
 use uuid::Uuid;
 
-use super::super::Runner;
+use super::super::{Caller, Runner};
+
+mod preview;
+pub(in crate::threads::runner) use preview::PreviewRoot;
 
 /// The most entries that one walk looks at, kept or not: a folder with more lists the first
 /// ones from the top.
@@ -34,6 +37,29 @@ const MAX_IGNORE_FILE: u64 = 256 * 1024;
 pub struct Walked(BTreeMap<Uuid, (Instant, Vec<FoundPath>)>);
 
 impl Runner {
+    pub(super) fn workspace_file(&self, thread: Uuid, path: String, back: Caller) {
+        let source = self.threads.get(&thread).and_then(|started| {
+            started
+                .preview_root
+                .map(|root| (root, started.row.folder.clone()))
+        });
+        let private = self.dir.parent().unwrap_or(&self.dir).to_owned();
+        tokio::task::spawn_blocking(move || {
+            let result = source.map_or(files::FilePreview::Unavailable, |(root, folder)| {
+                let named = folder.join(&path);
+                if std::fs::canonicalize(&private)
+                    .as_ref()
+                    .map_or(true, |private| named.starts_with(private))
+                {
+                    files::FilePreview::Unavailable
+                } else {
+                    root.read(&folder, &path)
+                }
+            });
+            back.answer(Outcome::WorkspaceFile { result });
+        });
+    }
+
     /// The paths of the folder of `thread` that match `query`, the best first.
     pub(super) fn files(&mut self, thread: Uuid, query: &str, most: usize) -> Outcome {
         if query.len() > MAX_QUERY || most == 0 || most > MOST_FOUND {

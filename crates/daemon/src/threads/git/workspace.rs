@@ -11,6 +11,10 @@ const MOST_PATCH_BYTES: usize = 256 * 1024;
 const MOST_PATCH_LINES: usize = 1_500;
 
 impl Engine {
+    pub(in crate::threads) fn workspace_reviewable(&self, target: Target<'_>) -> bool {
+        self.closed().is_ok() && self.registered(target)
+    }
+
     pub(in crate::threads) async fn workspace_changes(
         &self,
         target: Target<'_>,
@@ -57,6 +61,12 @@ impl Engine {
                 remaining -= patch.len();
             }
         }
-        Ok(Outcome::Ready { turns, changes })
+        Ok(Outcome::Ready {
+            turns,
+            changes,
+            viewed: Vec::new(),
+            comments: Vec::new(),
+            commentable: false,
+        })
     }
 }

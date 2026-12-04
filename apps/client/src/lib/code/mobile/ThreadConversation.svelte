@@ -30,6 +30,7 @@
   let read = $state(() => api.snapshot(id));
   let failure = $state('');
   let staleSummary = $state(false);
+  let earlier = $state(0);
   let conversation = $state.raw(createConversation());
   const summary = $derived(conversation.summary);
   const displayedState = $derived(conversation.state);
@@ -69,6 +70,7 @@
           stopFollowing();
           live = null;
           conversation = createConversation();
+          earlier = 0;
           failure = 'This thread is no longer on the hub.';
           return;
         }
@@ -83,6 +85,9 @@
         return;
       }
       const { summary: thread, entries: recent, lastSequence } = result.value;
+      // The hub returns the newest published entries in order, with sequence starting at one.
+      const first = Number(recent[0]?.sequence ?? '1');
+      earlier = Number.isSafeInteger(first) && first > 1 ? first - 1 : 0;
       for (const entry of recent) conversation.append(entry);
       conversation.acceptSummary(thread, lastSequence);
       const stream = followThread(api, id, lastSequence, conversation.append);
@@ -165,6 +170,7 @@
 
     {#snippet transcript()}
       <div class="transcript">
+      {#if earlier > 0}<p class="notice">{earlier} earlier entries are not shown.</p>{/if}
       {#if conversation.messages.length === 0}
         <EmptyState title="No shared messages" line="New messages appear here when the computer shares this thread’s transcript." />
       {:else}

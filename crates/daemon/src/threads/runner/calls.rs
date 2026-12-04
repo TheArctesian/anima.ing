@@ -16,10 +16,12 @@ pub(super) mod answer;
 mod attach;
 mod commands;
 mod files;
+pub(super) use files::PreviewRoot;
 mod folders;
 mod permissions;
 mod queue;
-use permissions::for_the_person;
+mod terminal;
+use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
 pub(super) mod send;
@@ -27,7 +29,7 @@ mod set;
 mod transcript;
 pub(super) use commands::FolderSkills;
 pub(super) use files::Walked;
-use refusal_lines::Say;
+use refusal_lines::refusal_to_daemon_log;
 pub(super) use refusal_lines::{RefusalLines, refusal_word};
 pub(super) use send::SentPrompt;
 
@@ -47,13 +49,7 @@ impl Runner {
         } = incoming;
         let back = client.reply_to(id);
         let named = thread_of(&action);
-        if matches!(
-            &action,
-            Action::StartManaged { .. }
-                | Action::ManagedTranscript { .. }
-                | Action::ManagedAttention
-        ) && !managed_owner
-        {
+        if !allowed_socket(&action, managed_owner) {
             self.answer_call(
                 &back,
                 named,
@@ -83,6 +79,8 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
+                Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
                 | Action::Requeue { .. }
@@ -99,6 +97,10 @@ impl Runner {
                     return None;
                 }
                 Action::ChangeProject { change } => self.change_project(&change),
+                Action::WorkspaceFile { thread, path } => {
+                    self.workspace_file(thread, path, back);
+                    return None;
+                }
                 Action::Files {
                     thread,
                     query,
@@ -161,6 +163,10 @@ impl Runner {
                     .await
             }
             Action::Stop { thread } => self.stop(thread, back).await,
+            Action::SideChat {
+                parent,
+                source_turn,
+            } => self.start_side_chat(parent, source_turn, back).await,
             Action::Git {
                 thread,
                 repository,
@@ -169,6 +175,7 @@ impl Runner {
                 self.git_call((thread, repository, action), !person, back);
                 Ok(())
             }
+            Action::WorkspaceReview(request) => self.workspace_comment(request, back).await,
             Action::WorkspaceChanges(request) => {
                 self.workspace_changes(request, back);
                 Ok(())
@@ -269,10 +276,11 @@ impl Runner {
     }
 
     pub(super) async fn stop(&mut self, id: Uuid, back: Caller) -> Result<(), Refusal> {
-        let thread = self.threads.get(&id).ok_or(Refusal::UnknownThread)?;
+        let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
         if thread.row.state == RunState::Stopped {
             return Err(Refusal::NotRunning);
         }
+        thread.stall();
         let command = self
             .command(wire::Action::Stop {
                 thread: id.to_string(),
@@ -289,7 +297,9 @@ impl Runner {
 /// The thread a call names, for the line of the log of a refusal (THR-044).
 const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
-        Action::StartManaged { thread, .. }
+        Action::LocalTerminal { terminal } => Some(terminal.thread()),
+        Action::SideChat { parent: thread, .. }
+        | Action::StartManaged { thread, .. }
         | Action::Send { thread, .. }
         | Action::Answer { thread, .. }
         | Action::Interrupt { thread }
@@ -297,6 +307,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::ChangeListing { thread, .. }
         | Action::Earlier { thread, .. }
         | Action::ManagedTranscript { thread, .. }
+        | Action::WorkspaceFile { thread, .. }
         | Action::Files { thread, .. }
         | Action::Queue { thread, .. }
         | Action::Requeue { thread, .. }
@@ -309,19 +320,8 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Unattach { thread, .. }
         | Action::Git { thread, .. } => Some(*thread),
         Action::WorkspaceChanges(request) => Some(request.thread),
+        Action::WorkspaceViewed(request) => Some(request.thread),
+        Action::WorkspaceReview(request) => Some(request.thread),
         _ => None,
     }
-}
-
-/// The daemon's own log (MET-019) takes the refusals too, so that a person who reads only that
-/// file sees them; the word is fixed, never text of the person or of the program (LOG-007).
-/// At most [`refusal_lines::PER_THREAD`] lines of a thread in a minute; the last says so.
-fn refusal_to_daemon_log(thread: Option<Uuid>, why: &str, say: Say) {
-    let thread = thread.map_or_else(|| "none".to_owned(), |id| id.to_string());
-    let more = match say {
-        Say::Nothing => return,
-        Say::Line => "",
-        Say::LastLine => "; more refusals of this minute are only in runner.log",
-    };
-    tracing::info!(%thread, why, "the runner refused a call{more}");
 }

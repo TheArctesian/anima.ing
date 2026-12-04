@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
+  import type { Related } from '../details/model';
+  import { threadUsage } from '../details/meters/thread-usage';
   import DetailsCard from '../details/DetailsCard.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
   import type { DetailsShown } from './shown.svelte';
@@ -10,14 +12,16 @@
     row: RunRow;
     /** Whether the card shows, and the room it asks of the lanes. */
     shown: DetailsShown;
+    related?: readonly Related[];
+    onOpen?: (row: Related, other: boolean) => void;
   }
 
-  const { row, shown }: Props = $props();
+  const { row, shown, related = [], onOpen }: Props = $props();
   let frame = $state<HTMLElement>();
   /** The width of the canvas, in px, as last measured. */
   let width = $state(0);
   const open = $derived(shown.open(row.id));
-  const details = $derived(detailsOf(row));
+  const details = $derived({ ...detailsOf(row), related, threadUsage: threadUsage(row, related) });
 
   // A popover belongs to the thread it was opened on: another thread closes it.
   $effect(() => {
@@ -88,7 +92,7 @@
         {details}
         choices={shown.choices}
         onChoices={(next) => shown.choose(next)}
-        on={{ copy: (text) => void navigator.clipboard.writeText(text).catch(() => undefined) }}
+        on={{ openThread: onOpen, copy: (text) => void navigator.clipboard.writeText(text).catch(() => undefined) }}
       />
     </div>
   {/if}
