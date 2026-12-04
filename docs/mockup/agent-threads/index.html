@@ -429,11 +429,12 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
 /* The Changes dock beside the chat canvas, with its own scroll area. */
+.w4 .thread { flex: 1; }
 .w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
 .w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+.w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
 .w4 .change-file { padding: var(--space-2) var(--space-3); border-block: var(--border-thin) solid var(--border-subtle); }
-.w4 .out { margin-inline: var(--space-3); }
 @media (max-width: 46rem) {
   .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
   .w4 .changes { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
