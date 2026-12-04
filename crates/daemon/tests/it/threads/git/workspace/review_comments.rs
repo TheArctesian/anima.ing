@@ -100,7 +100,7 @@ async fn wait_for(path: &Path) {
     .expect("provider received its input");
 }
 
-async fn queue_first_round(kit: &Kit, client: &mut Client, thread: Uuid) {
+async fn stage_opposite_sides(client: &mut Client, thread: Uuid) -> Vec<Uuid> {
     let new = draft(client, thread, Side::New, "Keep the new behavior.").await;
     let new_id = new.id;
     let mut wrong = new.clone();
@@ -119,9 +119,13 @@ async fn queue_first_round(kit: &Kit, client: &mut Client, thread: Uuid) {
         action(client, thread, ReviewAction::Add(old)).await,
         Outcome::Ok
     );
+    vec![new_id, old_id]
+}
 
+async fn queue_first_round(kit: &Kit, client: &mut Client, thread: Uuid) {
+    let notes = stage_opposite_sides(client, thread).await;
     let id = Uuid::now_v7();
-    let send = send_review(id, "One composed review", vec![new_id, old_id]);
+    let send = send_review(id, "One composed review", notes);
     assert_eq!(action(client, thread, send.clone()).await, Outcome::Ok);
     let saved = record(kit);
     assert_eq!(
