@@ -458,6 +458,19 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .concerns li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 .v2 .concerns li + li { border-top: var(--border-thin) solid var(--border-subtle); }
 .v2 .concerns .sec { flex: 1; }
+/* ---------- Remove of an application (Frames 11 and 12, task H59, HSE-026). Only tokens; no new value. ---------- */
+.v2 .rm { width: 560px; display: grid; gap: var(--space-4); padding: var(--space-6); background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow); font-size: var(--t-sm); }
+.v2 .rm h2 { margin: 0; font-size: var(--t-lg); font-weight: 500; }
+.v2 .rm p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+.v2 .rm .loss { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
+.v2 .rm .loss dt { font-weight: 500; }
+.v2 .rm .loss dd { margin: 0; color: var(--text-secondary); }
+.v2 .rm .loss .gone { color: var(--danger); }
+.v2 .rm .opt { display: flex; gap: var(--space-2); align-items: start; }
+.v2 .rm .opt span { display: grid; }
+.v2 .rm .opt small { color: var(--text-tertiary); font-size: var(--t-sm); }
+.v2 .rm .foot { display: flex; justify-content: end; gap: var(--space-2); }
+.v2 .rm .btn.go { background: var(--danger); border-color: var(--danger); color: var(--on-accent); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -538,7 +551,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <span class="who"><span class="mark sm" aria-hidden="true">T</span><span class="cell2"><b>▸ Tracks</b><span class="sec">Application · 2 containers</span></span></span>
             <span class="st deg">1 of 2 running</span>
             <span class="routes"><a href="#"><span class="st deg" style="gap: var(--space-1)"></span>tracks.example.com</a></span>
-            <span class="r"><span class="sec">Up to date</span></span>
+            <span class="r"><span class="sec">Up to date</span><span class="btn quiet danger">Remove</span></span>
           </li>
           <li class="tr need" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
             <span class="who"><span class="mark sm" aria-hidden="true"><svg class="pubmark tile-in-light" viewBox="0 0 24 24" aria-hidden="true"><rect class="marktile marktile-dark" width="24" height="24" rx="4.8"/><g class="on-tile"><g fill="#5CDD8B"><path d="M11.759.955c-4.071 0-7.93 2.265-10.06 5.774l-.16.263l-.116.284c-1.81 4.44-2.188 9.118.621 12.459c2.67 3.174 6.221 3.328 9.477 3.308s6.323-.482 8.995-2.032C22.75 19.714 24 16.917 24 14.53c0-2.388-.724-4.698-1.882-7.343l-.112-.257l-.148-.238C19.683 3.2 15.83.955 11.758.955Zm0 3.868q4.378 0 6.816 3.914q3.114 7.121 0 8.929c-3.116 1.808-11.234 2.359-13.57-.42q-2.337-2.78 0-8.51q2.376-3.913 6.754-3.913"/></g></g></svg></span><span class="cell2"><b>Uptime Kuma</b><span class="sec">Container</span></span></span>
@@ -590,7 +603,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 1, dark, 1280 px: Hosting, section Applications (HSE-002, HSE-011; R-427, R-426). The sections are a list on the left, as in Settings: Applications, with the Catalogue below it, Models, Storage, Routes and Machines (R-428); Storage is Frame 5, Machines is Frame 7 and Models is Frame 8. Applications and containers are rows of one list: Immich is open: its first line says the folder and the files that Compose started it from, as Docker says (HOST-030, task H15), then its four containers; Tracks and Wiki.js are closed, and watchtower and samba are containers that Anima did not install (Not managed, read only). One group for each machine, as Coolify shows its servers: the header row has the machine, its state and its number of applications. The choice List shows the applications, or each container of each machine as its own row (HOST-034, task H18). A machine with no applications (mini) is one short row with a link to the catalogue. The search finds an application or a container on any machine, and Machine narrows the page to one machine. The column Reached at shows the routes of each application with the state of each; an application with no route says so and offers to add one. Rows that need you have the wash of their status. The overview above the list shows Machines up, Applications running and Routes proven, with one action for each item that needs attention (HSE-019, H52). Models ready needs the model copies of L1-7. Each application and each container that Anima did not install has the mark of its program before its name (HSE-020, task H53): the brand mark in its own colours (UI-014; a mark that is only black or white, as Vaultwarden, in the text colour), found by the name and the images, else the first letter of the name (Tracks, samba), by the same rule as the Library of the models. The count beside Hosting in the bar is the number of applications and routes that need you (here 4: three applications and the route wiki.example.com, which waits). The menu beside a container on an available host opens Start, Stop and Restart for that device. The Applications toolbar offers Deploy Compose on eligible nodes. An associated project or container carries the Managed label. Its expanded row shows the application ID.</figcaption>
+<figcaption>Frame 1, dark, 1280 px: Hosting, section Applications (HSE-002, HSE-011; R-427, R-426). The sections are a list on the left, as in Settings: Applications, with the Catalogue below it, Models, Storage, Routes and Machines (R-428); Storage is Frame 5, Machines is Frame 7 and Models is Frame 8. Applications and containers are rows of one list: Immich is open: its first line says the folder and the files that Compose started it from, as Docker says (HOST-030, task H15), then its four containers; Tracks and Wiki.js are closed, and watchtower and samba are containers that Anima did not install (Not managed, read only). One group for each machine, as Coolify shows its servers: the header row has the machine, its state and its number of applications. The choice List shows the applications, or each container of each machine as its own row (HOST-034, task H18). A machine with no applications (mini) is one short row with a link to the catalogue. The search finds an application or a container on any machine, and Machine narrows the page to one machine. The column Reached at shows the routes of each application with the state of each; an application with no route says so and offers to add one. Rows that need you have the wash of their status. The overview above the list shows Machines up, Applications running and Routes proven, with one action for each item that needs attention (HSE-019, H52). Models ready needs the model copies of L1-7. Each application and each container that Anima did not install has the mark of its program before its name (HSE-020, task H53): the brand mark in its own colours (UI-014; a mark that is only black or white, as Vaultwarden, in the text colour), found by the name and the images, else the first letter of the name (Tracks, samba), by the same rule as the Library of the models. The count beside Hosting in the bar is the number of applications and routes that need you (here 4: three applications and the route wiki.example.com, which waits). The menu beside a container on an available host opens Start, Stop and Restart for that device. The Applications toolbar offers Deploy Compose on eligible nodes. An associated project or container carries the Managed label. Its expanded row shows the application ID. An application row has Remove at its end (Tracks here); it opens Frame 11, or Frame 12 for an application that Anima did not install (HSE-026, task H59).</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 1280px; height: 1340px;">
@@ -667,7 +680,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <span class="who"><span class="mark sm" aria-hidden="true">T</span><span class="cell2"><b>▸ Tracks</b><span class="sec">Application · 2 containers</span></span></span>
             <span class="st deg">1 of 2 running</span>
             <span class="routes"><a href="#"><span class="st deg" style="gap: var(--space-1)"></span>tracks.example.com</a></span>
-            <span class="r"><span class="sec">Up to date</span></span>
+            <span class="r"><span class="sec">Up to date</span><span class="btn quiet danger">Remove</span></span>
           </li>
           <li class="tr need" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
             <span class="who"><span class="mark sm" aria-hidden="true"><svg class="pubmark tile-in-light" viewBox="0 0 24 24" aria-hidden="true"><rect class="marktile marktile-dark" width="24" height="24" rx="4.8"/><g class="on-tile"><g fill="#5CDD8B"><path d="M11.759.955c-4.071 0-7.93 2.265-10.06 5.774l-.16.263l-.116.284c-1.81 4.44-2.188 9.118.621 12.459c2.67 3.174 6.221 3.328 9.477 3.308s6.323-.482 8.995-2.032C22.75 19.714 24 16.917 24 14.53c0-2.388-.724-4.698-1.882-7.343l-.112-.257l-.148-.238C19.683 3.2 15.83.955 11.758.955Zm0 3.868q4.378 0 6.816 3.914q3.114 7.121 0 8.929c-3.116 1.808-11.234 2.359-13.57-.42q-2.337-2.78 0-8.51q2.376-3.913 6.754-3.913"/></g></g></svg></span><span class="cell2"><b>Uptime Kuma</b><span class="sec">Container</span></span></span>
@@ -1148,7 +1161,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <span class="who"><span class="mark sm" aria-hidden="true">T</span><span class="cell2"><b>▸ Tracks</b><span class="sec">Application · 2 containers</span></span></span>
             <span class="st deg">1 of 2 running</span>
             <span class="routes"><a href="#"><span class="st deg" style="gap: var(--space-1)"></span>tracks.example.com</a></span>
-            <span class="r"><span class="sec">Up to date</span></span>
+            <span class="r"><span class="sec">Up to date</span><span class="btn quiet danger">Remove</span></span>
           </li>
           <li class="tr need" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
             <span class="who"><span class="mark sm" aria-hidden="true"><svg class="pubmark tile-in-light" viewBox="0 0 24 24" aria-hidden="true"><rect class="marktile marktile-dark" width="24" height="24" rx="4.8"/><g class="on-tile"><g fill="#5CDD8B"><path d="M11.759.955c-4.071 0-7.93 2.265-10.06 5.774l-.16.263l-.116.284c-1.81 4.44-2.188 9.118.621 12.459c2.67 3.174 6.221 3.328 9.477 3.308s6.323-.482 8.995-2.032C22.75 19.714 24 16.917 24 14.53c0-2.388-.724-4.698-1.882-7.343l-.112-.257l-.148-.238C19.683 3.2 15.83.955 11.758.955Zm0 3.868q4.378 0 6.816 3.914q3.114 7.121 0 8.929c-3.116 1.808-11.234 2.359-13.57-.42q-2.337-2.78 0-8.51q2.376-3.913 6.754-3.913"/></g></g></svg></span><span class="cell2"><b>Uptime Kuma</b><span class="sec">Container</span></span></span>
@@ -1239,6 +1252,38 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 </div>
 <figcaption>Frame 10, dark, 1280 px: Install from the catalogue on the group of a machine with nothing installed (mini, Frame 1) opens the Catalogue as a picker with that machine chosen (HSE-022, task H55). The rows, the search and the arrow keys are those of Frame 4; Machine changes the machine, and the button of the selected entry says where it installs. Install stays off with its reason until task H6.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+  <h2 id="rm-title">Remove Tracks from nas</h2>
+  <p>Anima installed Tracks. Its containers and networks are removed from nas. You cannot undo this.</p>
+  <dl class="loss">
+    <dt>Goes</dt><dd>2 containers: tracks-app, tracks-db. The networks of the project.</dd>
+    <dt>Goes</dt><dd class="gone">Volumes and their data: tracks_db, tracks_media. The bind folders of the application.</dd>
+    <dt>Stays</dt><dd>The images, which a later install can use again.</dd>
+  </dl>
+  <label class="opt"><input type="checkbox" checked> <span>Also delete its volumes and their data<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
+  <label class="opt"><input type="checkbox"> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
+  <label style="display: grid; gap: var(--space-2)">Type Tracks to remove it
+    <span class="field"><input value="Tracks" aria-label="Name of the application"></span></label>
+  <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn go" type="button">Remove Tracks</button></div>
+</div>
+</div>
+<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It says what goes and what stays: the containers by name, the networks, and, when the operator asks for them, the volumes by name with their data and the images. A volume goes when Compose made it for the project. The name must be typed before Remove is on. After Remove, the dialog follows the removal (Queued, Removing) and then says what the machine removed. The machine refuses to delete volumes when its setting "The hub may delete volumes" is off, and the dialog says so. The names and the machine are examples.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="light" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm2-title">
+  <h2 id="rm2-title">Remove watchtower from nas</h2>
+  <p>Anima did not install watchtower, so Anima cannot remove it. Nothing is removed from here.</p>
+  <dl class="loss">
+    <dt>To remove it</dt><dd>On nas, stop and remove it with the program that started it, for example <code>docker compose down</code> in its folder. Its volumes stay unless you name them.</dd>
+  </dl>
+  <div class="foot"><button class="btn" type="button">Close</button></div>
+</div>
+</div>
+<figcaption>Frame 12, light: Remove of an application that Anima did not install (Not managed, HSE-026, task H59). The text is different: Anima removes only what it installed, so the dialog says how to remove it on the machine and has no Remove.</figcaption>
 </figure>
 </body>
 </html>
