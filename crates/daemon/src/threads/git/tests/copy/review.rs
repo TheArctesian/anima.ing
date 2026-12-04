@@ -334,7 +334,7 @@ async fn a_copy_that_is_full_takes_nothing_more_and_loses_nothing() {
         "{full:?}"
     );
     // Nothing of the copy went: a thread whose commit is known works as before.
-    let first = ["update-ref", "refs/heads/anima/12345678", "HEAD~1"];
+    let first = ["update-ref", super::super::THREAD_BRANCH_REF, "HEAD~1"];
     bench.git_in(&folder, &first).await;
     let status = engine.call(PERSON, target(), GitAction::Status).await;
     assert!(matches!(status, GitOutcome::Status(_)), "{status:?}");

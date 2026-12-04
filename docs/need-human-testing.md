@@ -117,6 +117,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-219 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-218 | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-261 | The Catalogue says on which machine an entry can run and why not, and Install names the first that fits (task H56, HSE-023) | A hub and a desktop application of the branch `hosted/h56-catalogue-fit`, one machine with Docker and SSH on, one with SSH on and no Docker, and one that is offline | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
@@ -7678,6 +7679,23 @@ installer links after nightly publication has passed the isolation check in HT-2
 3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
    from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.
 
+## HT-261 — The fit of a catalogue entry on each machine
+
+Status: Open. Requirement: HSE-023 (task H56 of hosted-applications-plan.md).
+
+The description of a catalogue entry has one row for each machine of Hosting: Can run, Port in use, Not read, Offline
+or Reading, with the reason in words. Install names the first machine where the entry can run. The tests use fixed
+machines and ports; they did not read a real machine.
+
+1. Open Hosting > Catalogue and select calibre-web. Below the facts, "calibre-web on the machines" has one row for each
+   machine. The machine with Docker says Can run, and Install says "Install on" with its name.
+2. On the machine with Docker, start a container that publishes the port of calibre-web on the machine:
+   `docker run -d --name portcheck -p 8084:80 nginx`. Select Refresh in Hosting, then calibre-web again. Its row says
+   Port in use, "Port 8084/tcp is in use by the container portcheck." Remove it after: `docker rm -f portcheck`.
+3. The machine with no Docker says Not read, with the sentence of the hub that no docker command is in PATH.
+4. The offline machine says Offline, "The machine is offline, so the hub cannot read it."
+5. In Hosting, select Install from the catalogue on a machine group. The picker has that machine chosen, and Install
+   names it, whatever its fit.
 ## HT-255 — The load and the numbers of each machine in Hosting > Machines
 
 Built on the branch `hosted/h50-machine-load` (task H50, HSE-017): each row of Hosting > Machines has the meters of the

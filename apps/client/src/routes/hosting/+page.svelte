@@ -8,7 +8,6 @@
   import { CatalogueStore } from '$lib/catalogue/store.svelte';
   import { hostingApi } from '$lib/hosting/api';
   import HostingList from '$lib/hosting/HostingList.svelte';
-  import { machineImages } from '$lib/hosting/list';
   import { useHead } from '$lib/hosting/sections/head.svelte';
   import HostingOverview from '$lib/hosting/overview/HostingOverview.svelte';
   import { HostingStore } from '$lib/hosting/store.svelte';
@@ -51,7 +50,7 @@
 
 <HostingOverview hosting={store} {routes} now={new Date()} onshow={show} />
 <HostingList {store} oninstall={(id) => { machine = id; picking = true; }} />
-<CataloguePicker store={catalogue} machines={machineImages(store.places)} bind:machine open={picking} onClose={() => { picking = false; }} />
+<CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />
 
 <style>
   .install {

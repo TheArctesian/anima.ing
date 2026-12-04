@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { repository, runsOn } from './runs';
+import { fits, installTarget, publishedPorts, repository, runsOn, type CatalogueMachine } from './runs';
 
 describe('repository', () => {
   it('leaves out the registry, the tag, the digest and the library of Docker Hub', () => {
@@ -11,10 +11,11 @@ describe('repository', () => {
 });
 
 describe('runsOn (HSE-022)', () => {
+  const running = (...images: string[]) => images.map((image) => ({ name: image, image, ports: [] }));
   const machines = [
-    { name: 'pop-os', images: ['postgres:16', 'jellyfin/jellyfin:10.10'] },
-    { name: 'nas', images: ['gitea/gitea:1.22'] },
-    { name: 'mini', images: [] },
+    { name: 'pop-os', containers: running('postgres:16', 'jellyfin/jellyfin:10.10') },
+    { name: 'nas', containers: running('gitea/gitea:1.22') },
+    { name: 'mini', containers: [] },
   ];
 
   it('names each machine that runs the image of the first service, at any tag', () => {
@@ -29,5 +30,59 @@ describe('runsOn (HSE-022)', () => {
   it('names no machine for an entry with no image, or one that runs nowhere', () => {
     expect(runsOn({ composeFile: '' }, machines)).toEqual([]);
     expect(runsOn({ composeFile: 'services:\n  app:\n    image: owntracks/recorder@sha256:dd\n' }, machines)).toEqual([]);
+  });
+});
+
+const COMPOSE = `services:
+  app:
+    image: example/app@sha256:aa
+    ports:
+      - target: 8083
+        published: 8084
+        host_ip: 127.0.0.1
+        protocol: tcp
+      - target: 53
+        published: "5353"
+        protocol: udp
+    volumes:
+      - type: volume
+        source: config
+        target: /config
+`;
+
+const machine = (change: Partial<CatalogueMachine>): CatalogueMachine => ({ id: 'm-pop', name: 'pop-os', state: 'UP', status: 'ready', problem: '', containers: [], ...change });
+
+describe('publishedPorts', () => {
+  it('reads the published port and its protocol of each long-form port, and no volume target', () => {
+    expect(publishedPorts(COMPOSE)).toEqual([{ port: 8084, protocol: 'tcp' }, { port: 5353, protocol: 'udp' }]);
+    expect(publishedPorts('services:\n  db:\n    image: postgres@sha256:bb\n')).toEqual([]);
+  });
+});
+
+describe('fits (HSE-023)', () => {
+  it('says Port in use with the container that holds a port of the entry, on the same protocol only', () => {
+    const nas = machine({ id: 'm-nas', name: 'nas', containers: [{ name: 'other', image: 'x', ports: ['0.0.0.0:8080-8090->80/tcp', '[::]:5353->53/tcp'] }] });
+    expect(fits({ composeFile: COMPOSE }, [nas])).toEqual([{ id: 'm-nas', machine: 'nas', word: 'Port in use', reason: 'Port 8084/tcp is in use by the container other.' }]);
+  });
+
+  it('puts the machines where the entry can run first, then gives the reason of the hub or of the device', () => {
+    const machines = [
+      machine({ id: 'm-mini', name: 'mini', state: 'DOWN', status: 'failed', problem: 'Timed out.' }),
+      machine({ id: 'm-atlas', name: 'atlas', status: 'failed', problem: 'Docker was not read.' }),
+      machine({ containers: [{ name: 'web', image: 'x', ports: ['0.0.0.0:80->80/tcp', '8084/tcp'] }] }),
+    ];
+    expect(fits({ composeFile: COMPOSE }, machines).map((fit) => [fit.machine, fit.word, fit.reason])).toEqual([
+      ['pop-os', 'Can run', 'Docker answered, and no container of the machine uses a port of the entry.'],
+      ['atlas', 'Not read', 'Docker was not read.'],
+      ['mini', 'Offline', 'The machine is offline, so the hub cannot read it.'],
+    ]);
+  });
+
+  it('names the chosen machine for Install, else the first where the entry can run', () => {
+    const machineFits = fits({ composeFile: '' }, [machine({ status: 'loading' }), machine({ id: 'm-nas', name: 'nas' })]);
+    expect(machineFits.map((fit) => fit.word)).toEqual(['Can run', 'Reading']);
+    expect(installTarget(machineFits, null)).toBe('nas');
+    expect(installTarget(machineFits, 'mini')).toBe('mini');
+    expect(installTarget([], null)).toBeNull();
   });
 });
