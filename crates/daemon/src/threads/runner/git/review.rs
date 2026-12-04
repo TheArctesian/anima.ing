@@ -109,24 +109,7 @@ impl Runner {
             });
         }
         let named = |mark: &Mark| mark.scope == request.scope && mark.path == request.path;
-        if request.viewed && !stored.viewed.iter().any(named) {
-            if stored.viewed.len() >= MOST_MARKS {
-                return Err(Refusal::CannotChange {
-                    said: "Clear a Viewed mark before adding another to this thread.".into(),
-                });
-            }
-            let used = self
-                .threads
-                .values()
-                .flat_map(|thread| &thread.viewed)
-                .map(|mark| record_cost(&mark.path))
-                .sum::<usize>();
-            if used.saturating_add(record_cost(&request.path)) > MOST_RECORD_BYTES {
-                return Err(Refusal::CannotChange {
-                    said: "Clear some Viewed marks before adding another.".into(),
-                });
-            }
-        }
+        self.check_workspace_mark_room(&stored.viewed, &request)?;
         let stored = self
             .threads
             .get_mut(&thread)
@@ -154,6 +137,35 @@ impl Runner {
                 })
             }
         }
+    }
+    fn check_workspace_mark_room(
+        &self,
+        marks: &[Mark],
+        request: &ViewRequest,
+    ) -> Result<(), Refusal> {
+        if request.viewed
+            && !marks
+                .iter()
+                .any(|mark| mark.scope == request.scope && mark.path == request.path)
+        {
+            if marks.len() >= MOST_MARKS {
+                return Err(Refusal::CannotChange {
+                    said: "Clear a Viewed mark before adding another to this thread.".into(),
+                });
+            }
+            let used = self
+                .threads
+                .values()
+                .flat_map(|thread| &thread.viewed)
+                .map(|mark| record_cost(&mark.path))
+                .sum::<usize>();
+            if used.saturating_add(record_cost(&request.path)) > MOST_RECORD_BYTES {
+                return Err(Refusal::CannotChange {
+                    said: "Clear some Viewed marks before adding another.".into(),
+                });
+            }
+        }
+        Ok(())
     }
 }
 

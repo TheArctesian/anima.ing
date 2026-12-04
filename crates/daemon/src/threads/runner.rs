@@ -177,14 +177,7 @@ pub async fn run(
     daemon_env: Vec<(String, String)>,
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
-    let dir = link::folder(daemon_dir);
-    // A socket path has a limit of about 100 bytes (104 on a Mac, 108 on Linux).
-    if dir.join(agent_threads::control::SOCKET).as_os_str().len() > 100 {
-        return Err(RunnerError::Io(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "the folder of the daemon is too long for a socket path (more than 100 bytes)",
-        )));
-    }
+    let dir = link::control_folder(daemon_dir)?;
     record::private_folder(&dir)?;
     let _lock = record::lock(&dir)?;
     let saved = record::read(&dir)?;
