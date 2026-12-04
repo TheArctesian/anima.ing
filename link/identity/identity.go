@@ -96,6 +96,16 @@ type savedDevice struct {
 	NextKey string    `json:"nextKey,omitempty"`
 }
 
+// WithNextHub gives the device with next as the next address of its hub (LNK-007, HMD-082), and whether that
+// changes it. An address of a different hub changes nothing, as a next address can come from anybody.
+func (d Device) WithNextHub(next tunnel.Address) (Device, bool) {
+	if next == d.NextHub || next == d.Hub || !next.SameHub(d.Hub) {
+		return d, false
+	}
+	d.NextHub = next
+	return d, true
+}
+
 // LoadDevice reads the device's identity; at the first call it makes the key and saves it.
 func LoadDevice(dir *statedir.Dir) (Device, error) {
 	var saved savedDevice

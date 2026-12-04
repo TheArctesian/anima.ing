@@ -1,13 +1,16 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/TheArctesian/anima/link/control"
@@ -184,6 +187,7 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 func deviceVerbs(link *devicelink.Link, dir *statedir.Dir, device identity.Device, selected *ports.Selection) map[string]control.Verb {
 	return map[string]control.Verb{
 		portTurnVerb: turnVerb(selected),
+		offerVerb:    offer(link),
 		"hub.fingerprint": func(context.Context, json.RawMessage) (any, error) {
 			return device.Hub.HubFingerprint(), nil
 		},
@@ -197,4 +201,76 @@ func deviceVerbs(link *devicelink.Link, dir *statedir.Dir, device identity.Devic
 			}, err
 		},
 	}
+}
+
+const (
+	offerVerb  = "hub.offer"
+	offerLimit = 10 * time.Second
+)
+
+type offeredHub struct {
+	Address string `json:"address"`
+}
+
+// offer is the verb of a running device link for an address of its hub that the account holds (HMD-082).
+func offer(link *devicelink.Link) control.Verb {
+	return func(_ context.Context, args json.RawMessage) (any, error) {
+		var request offeredHub
+		if err := control.Arguments(args, &request); err != nil {
+			return nil, err
+		}
+		err := link.Offer(request.Address)
+		switch {
+		case errors.Is(err, tunnel.ErrBadAddress):
+			return nil, &control.Error{Code: "bad_address", Message: err.Error()}
+		case errors.Is(err, devicelink.ErrOtherHub):
+			return nil, &control.Error{Code: "other_hub", Message: err.Error()}
+		}
+		return nil, err
+	}
+}
+
+// runHubAddress gives the device link of a state directory an address of its hub (HMD-082), whether the link
+// runs or not. It reads the address from stdin: it holds a key, and others can read arguments (LNK-008).
+func runHubAddress(ctx context.Context, args []string, streams stdio) error {
+	flags, statePath := stateFlags("hub-address")
+	if err := flags.Parse(args); err != nil || *statePath == "" || flags.NArg() != 0 {
+		return errUsage
+	}
+	line, _ := bufio.NewReader(streams.in).ReadString('\n')
+	text := strings.TrimSpace(line)
+	ctx, cancel := context.WithTimeout(ctx, offerLimit)
+	defer cancel()
+	conn, err := statedir.Dial(ctx, *statePath, controlSocket)
+	if err != nil {
+		return keepWhileStopped(*statePath, text)
+	}
+	defer conn.Close()
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(deadline)
+	}
+	return control.Call(conn, offerVerb, offeredHub{Address: text}, nil)
+}
+
+func keepWhileStopped(path, text string) error {
+	address, err := tunnel.ParseAddress(text)
+	if err != nil {
+		return err
+	}
+	dir, err := statedir.Open(path)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	device, err := identity.LoadDevice(dir)
+	if err != nil {
+		return err
+	}
+	if !address.SameHub(device.Hub) {
+		return devicelink.ErrOtherHub
+	}
+	if kept, changed := device.WithNextHub(address); changed {
+		return kept.Save(dir)
+	}
+	return nil
 }
