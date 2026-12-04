@@ -98,8 +98,11 @@ function readyFrom(value: Record<string, unknown>): WorkspaceChangesOutcome | nu
   const parsed = files.map(fileFrom);
   if (!parsed.every((file): file is ChangedFile => file !== null)) return null;
   const marks = truncated ? [] : viewsFrom(value.viewed, parsed);
-  const comments = truncated ? [] : commentsFrom(value.comments);
-  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }), ...(comments.length === 0 ? {} : { comments }), ...(!truncated && value.commentable === true ? { commentable: true } : {}) } };
+  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }), ...reviewFrom(value, truncated) } };
+}
+
+function reviewFrom(value: Record<string, unknown>, truncated: boolean): { readonly commentable?: true; readonly comments?: readonly ReviewComment[] } {
+  return !truncated && value.commentable === true ? { commentable: true, comments: commentsFrom(value.comments) } : {};
 }
 
 function viewsFrom(value: unknown, files: readonly ChangedFile[]): Viewable[] {

@@ -1,7 +1,7 @@
 //! Native review actions, bound to the same worktree and proof as Viewed marks.
 
 use agent_threads::control::{Outcome, Refusal};
-use agent_threads::git::workspace::{NewComment, ReviewAction, ReviewRequest, ViewScope};
+use agent_threads::git::workspace::{NewComment, ReviewAction, ReviewRequest, ReviewSend};
 use sha2::{Digest as _, Sha256};
 use uuid::Uuid;
 
@@ -22,10 +22,7 @@ impl Runner {
         self.check_workspace_review(request.thread)?;
         let thread = request.thread;
         match request.review {
-            ReviewAction::Send { id, scope, message } => {
-                self.send_workspace_review(thread, (id, scope, &message), back)
-                    .await
-            }
+            ReviewAction::Send(send) => self.send_workspace_review(thread, send, back).await,
             action => {
                 self.save_comment(thread, action)?;
                 back.answer(Outcome::Ok);
@@ -48,7 +45,7 @@ impl Runner {
             }
             ReviewAction::Remove { id } => next.remove_draft(id)?,
             ReviewAction::SetHandled { id, handled } => next.set_handled(id, handled)?,
-            ReviewAction::Send { .. } => return Err(Refusal::BadValue),
+            ReviewAction::Send(_) => return Err(Refusal::BadValue),
         }
         let stored = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
         let before = std::mem::replace(&mut stored.review, next);
@@ -67,22 +64,33 @@ impl Runner {
     async fn send_workspace_review(
         &mut self,
         thread: Uuid,
-        (id, scope, message): (Uuid, ViewScope, &str),
+        send: ReviewSend,
         back: Caller,
     ) -> Result<(), Refusal> {
         let stored = self
             .threads
             .get_mut(&thread)
             .ok_or(Refusal::UnknownThread)?;
-        if let Some(existing) = stored.review.round_scope(id) {
-            if existing != scope {
-                return Err(Refusal::BadValue);
+        let id = send.id;
+        if let Some(same) = stored.review.replayed(&send)? {
+            if !same {
+                return Err(refuse(
+                    "This review send already names a different message or selection.",
+                ));
+            }
+            if !matches!(self.save_record(), RecordSave::Synced)
+                || !self
+                    .threads
+                    .get(&thread)
+                    .is_some_and(|stored| stored.review.is_round(id))
+            {
+                return Err(record_failure());
             }
             back.answer(Outcome::Ok);
             return Ok(());
         }
         let before = (stored.row.queued.clone(), stored.review.clone());
-        let steps = stored.queue_review(id, scope, message)?;
+        let steps = stored.queue_review(&send)?;
         if !self.queue_has_room() || self.review_record_cost() > MOST_COMMENT_RECORD_BYTES {
             self.restore_review_queue(thread, before);
             return Err(refuse(

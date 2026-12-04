@@ -282,16 +282,7 @@ fn th109_each_call_reads_back_from_its_frame() {
                 viewed: true,
             },
         )])
-        .chain([Action::WorkspaceReview(
-            crate::git::workspace::ReviewRequest {
-                thread: Uuid::nil(),
-                review: crate::git::workspace::ReviewAction::Send {
-                    id: Uuid::nil(),
-                    scope: crate::git::workspace::ViewScope::Thread,
-                    message: "Check the patch".into(),
-                },
-            },
-        )])
+        .chain([git::review_send()])
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {
                 thread: Uuid::nil(),

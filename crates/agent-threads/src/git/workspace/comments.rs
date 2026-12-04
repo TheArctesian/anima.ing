@@ -45,18 +45,9 @@ pub struct ReviewRequest {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ReviewAction {
     Add(NewComment),
-    Remove {
-        id: Uuid,
-    },
-    SetHandled {
-        id: Uuid,
-        handled: bool,
-    },
-    Send {
-        id: Uuid,
-        scope: ViewScope,
-        message: String,
-    },
+    Remove { id: Uuid },
+    SetHandled { id: Uuid, handled: bool },
+    Send(ReviewSend),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,4 +61,13 @@ pub struct NewComment {
     pub side: Side,
     pub line: u32,
     pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewSend {
+    pub id: Uuid,
+    pub scope: ViewScope,
+    pub message: String,
+    pub notes: Vec<Uuid>,
 }

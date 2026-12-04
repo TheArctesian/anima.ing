@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 use agent_threads::control::Refusal;
 use agent_threads::git::Changes;
-use agent_threads::git::workspace::{Comment, NewComment, RoundState, ViewScope};
+use agent_threads::git::workspace::{Comment, NewComment, ReviewSend, RoundState, ViewScope};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use uuid::Uuid;
@@ -40,6 +40,8 @@ struct Round {
     id: Uuid,
     scope: ViewScope,
     state: RoundState,
+    #[serde(default)]
+    intent: [u8; 32],
 }
 
 impl Review {
@@ -48,14 +50,18 @@ impl Review {
     }
 
     pub(in crate::threads::runner) fn is_round(&self, id: Uuid) -> bool {
-        self.round_scope(id).is_some()
+        self.rounds.iter().any(|round| round.id == id)
     }
 
-    pub(in crate::threads::runner) fn round_scope(&self, id: Uuid) -> Option<ViewScope> {
+    pub(in crate::threads::runner) fn replayed(
+        &self,
+        send: &ReviewSend,
+    ) -> Result<Option<bool>, Refusal> {
         self.rounds
             .iter()
-            .find(|round| round.id == id)
-            .map(|round| round.scope)
+            .find(|round| round.id == send.id)
+            .map(|round| intent_of(send).map(|intent| round.intent == intent))
+            .transpose()
     }
 
     pub(in crate::threads::runner) fn contains(&self, id: Uuid) -> bool {
@@ -122,7 +128,7 @@ impl Review {
                 400 + 6 * (note.path.len() + note.body.len() + excerpt)
             })
             .sum::<usize>()
-            + 120 * self.rounds.len()
+            + 280 * self.rounds.len()
     }
 
     pub(in crate::threads::runner) fn shown(
@@ -175,18 +181,24 @@ impl Review {
         }
     }
 
-    fn compose(&self, scope: ViewScope, message: &str) -> Result<String, Refusal> {
+    fn compose(&self, send: &ReviewSend) -> Result<String, Refusal> {
         let drafts = self
             .notes
             .iter()
-            .filter(|note| note.scope == scope && note.round.is_none());
-        if drafts.clone().next().is_none()
-            || message.len() > MOST_SUMMARY_BYTES
-            || self.rounds.len() >= MOST_COMMENTS
-        {
+            .filter(|note| note.scope == send.scope && note.round.is_none());
+        if self.rounds.len() >= MOST_COMMENTS || send.notes.is_empty() {
             return Err(Refusal::BadValue);
         }
-        let mut text = message.trim().to_owned();
+        if drafts
+            .clone()
+            .map(|note| note.id)
+            .ne(send.notes.iter().copied())
+        {
+            return Err(refuse(
+                "Refresh the draft comments before sending this review.",
+            ));
+        }
+        let mut text = send.message.trim().to_owned();
         if !text.is_empty() {
             text.push_str("\n\n");
         }
@@ -209,15 +221,16 @@ impl Review {
         Ok(text)
     }
 
-    fn queued(&mut self, id: Uuid, scope: ViewScope) {
+    fn queued(&mut self, send: &ReviewSend, intent: [u8; 32]) {
         self.rounds.push(Round {
-            id,
-            scope,
+            id: send.id,
+            scope: send.scope,
             state: RoundState::Queued,
+            intent,
         });
         for note in &mut self.notes {
-            if note.scope == scope && note.round.is_none() {
-                note.round = Some(id);
+            if note.scope == send.scope && note.round.is_none() {
+                note.round = Some(send.id);
             }
         }
     }
@@ -226,24 +239,32 @@ impl Review {
 impl Thread {
     pub(in crate::threads::runner) fn queue_review(
         &mut self,
-        id: Uuid,
-        scope: ViewScope,
-        message: &str,
+        send: &ReviewSend,
     ) -> Result<Vec<Step>, Refusal> {
         if self
             .row
             .queued
             .iter()
             .chain(&self.prepared_queue)
-            .any(|queued| queued.id == id)
+            .any(|queued| queued.id == send.id)
         {
             return Err(Refusal::BadValue);
         }
-        let text = self.review.compose(scope, message)?;
-        let steps = self.queue(id, text)?;
-        self.review.queued(id, scope);
+        let intent = intent_of(send)?;
+        let text = self.review.compose(send)?;
+        let steps = self.queue(send.id, text)?;
+        self.review.queued(send, intent);
         Ok(steps)
     }
+}
+
+fn intent_of(send: &ReviewSend) -> Result<[u8; 32], Refusal> {
+    if send.notes.len() > MOST_COMMENTS || send.message.len() > MOST_SUMMARY_BYTES {
+        return Err(Refusal::BadValue);
+    }
+    let words = serde_json::to_vec(&(send.scope, send.message.trim(), &send.notes))
+        .map_err(|_| Refusal::BadValue)?;
+    Ok(Sha256::digest(words).into())
 }
 
 fn refuse(said: &str) -> Refusal {

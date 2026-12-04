@@ -28,7 +28,7 @@ export type ReviewAction =
   | (CommentAnchor & { readonly kind: 'add'; readonly scope: ViewScope; readonly text: string })
   | { readonly kind: 'remove'; readonly id: string }
   | { readonly kind: 'set_handled'; readonly id: string; readonly handled: boolean }
-  | { readonly kind: 'send'; readonly id: string; readonly scope: ViewScope; readonly message: string };
+  | { readonly kind: 'send'; readonly id: string; readonly scope: ViewScope; readonly message: string; readonly notes: readonly string[] };
 
 export interface WorkspaceReviewAction {
   readonly call: 'workspace_review';
@@ -42,20 +42,22 @@ function positive(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 0xffff_ffff;
 }
 
+function reviewRound(round: unknown, state: unknown): Pick<ReviewComment, 'round' | 'state'> | null {
+  if (round === null && state === null) return { round: null, state: null };
+  const status = STATES.find((entry) => entry === state);
+  return positive(round) && status !== undefined ? { round, state: status } : null;
+}
+
+function commentFrom(item: unknown): ReviewComment | null {
+  if (typeof item !== 'object' || item === null || Array.isArray(item)) return null;
+  const { id, path, side, original_line, line, text, round, state, handled } = item as Record<string, unknown>;
+  if (typeof id !== 'string' || typeof path !== 'string' || (side !== 'old' && side !== 'new') || !positive(original_line)
+    || (line !== null && !positive(line)) || typeof text !== 'string' || typeof handled !== 'boolean') return null;
+  const delivery = reviewRound(round, state);
+  return delivery === null ? null : { id, path, side, original_line, line, text, handled, ...delivery };
+}
+
 export function commentsFrom(value: unknown): ReviewComment[] {
   if (!Array.isArray(value)) return [];
-  const read: ReviewComment[] = [];
-  for (const item of value as unknown[]) {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue;
-    const { id, path, side, original_line, line, text, round, state, handled } = item as Record<string, unknown>;
-    if (typeof id !== 'string' || typeof path !== 'string' || (side !== 'old' && side !== 'new') || !positive(original_line)
-      || (line !== null && !positive(line)) || typeof text !== 'string' || typeof handled !== 'boolean') continue;
-    const status = STATES.find((entry) => entry === state);
-    if (positive(round) && status !== undefined) {
-      read.push({ id, path, side, original_line, line, text, round, state: status, handled });
-    } else if (round === null && state === null) {
-      read.push({ id, path, side, original_line, line, text, round: null, state: null, handled });
-    }
-  }
-  return read;
+  return (value as unknown[]).map(commentFrom).filter((entry): entry is ReviewComment => entry !== null);
 }

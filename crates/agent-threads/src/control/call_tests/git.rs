@@ -76,3 +76,15 @@ fn th43_adds_a_patch_bound_comment_through_the_nested_person_action() {
     let call: Call = serde_json::from_value(frame.clone()).expect("read the nested comment");
     assert_eq!(serde_json::to_value(call).expect("send it back"), frame);
 }
+
+pub(super) fn review_send() -> Action {
+    Action::WorkspaceReview(crate::git::workspace::ReviewRequest {
+        thread: Uuid::nil(),
+        review: crate::git::workspace::ReviewAction::Send(crate::git::workspace::ReviewSend {
+            id: Uuid::nil(),
+            scope: crate::git::workspace::ViewScope::Thread,
+            message: "Check the patch".into(),
+            notes: vec![Uuid::max()],
+        }),
+    })
+}

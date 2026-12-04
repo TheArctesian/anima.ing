@@ -231,6 +231,10 @@ mod tests {
                     proof: String::new(),
                     viewed: true,
                 }),
+                Action::WorkspaceReview(workspace::ReviewRequest {
+                    thread,
+                    review: workspace::ReviewAction::Remove { id: other },
+                }),
             ]);
         for action in person_only {
             assert!(

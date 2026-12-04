@@ -79,8 +79,7 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
             .as_ref()
             .is_some_and(|patch| patch.contains("+registered worktree edit"))
     );
-    assert_eq!(shown.snapshot, None);
-    assert_eq!(viewed, Vec::<Viewable>::new());
+    assert_eq!((shown.snapshot, viewed), (None, Vec::<Viewable>::new()));
     assert_eq!(
         std::fs::read_to_string(checkout.join("a")).expect("original checkout"),
         "a"

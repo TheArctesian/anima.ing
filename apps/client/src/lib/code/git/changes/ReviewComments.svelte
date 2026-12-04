@@ -17,7 +17,8 @@
   let body = $state('');
   let message = $state('');
   let sendId = $state<string>();
-  const drafts = $derived(comments.some((comment) => comment.round === null));
+  const drafts = $derived(comments.filter((comment) => comment.round === null).map((comment) => comment.id));
+  const waiting = $derived(comments.some((comment) => comment.state === 'queued' || comment.state === 'uncertain'));
   $effect(() => {
     if (anchor?.id !== priorAnchor) {
       priorAnchor = anchor?.id;
@@ -37,7 +38,7 @@
 
   async function send(): Promise<void> {
     sendId ??= crypto.randomUUID();
-    if (await onApply({ kind: 'send', id: sendId, scope, message })) {
+    if (await onApply({ kind: 'send', id: sendId, scope, message, notes: drafts })) {
       message = '';
       sendId = undefined;
     }
@@ -71,7 +72,8 @@
         {/if}
       </div>
     {/each}
-    {#if drafts}
+    {#if waiting}<p class="status">Use Refresh diff for delivery updates.</p>{/if}
+    {#if drafts.length > 0}
       <form onsubmit={(event) => { event.preventDefault(); void send(); }}>
         <label>Message with the review
           <textarea bind:value={message} aria-label="Message with the review" maxlength={2048} rows={2}></textarea>

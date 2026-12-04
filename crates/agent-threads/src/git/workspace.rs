@@ -6,7 +6,9 @@ use uuid::Uuid;
 use super::{Changes, Scope};
 
 mod comments;
-pub use comments::{Comment, NewComment, ReviewAction, ReviewRequest, RoundState, Side};
+pub use comments::{
+    Comment, NewComment, ReviewAction, ReviewRequest, ReviewSend, RoundState, Side,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

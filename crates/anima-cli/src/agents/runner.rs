@@ -99,7 +99,7 @@ impl RunnerLink {
             Action::Start { .. }
                 | Action::Send { .. }
                 | Action::WorkspaceReview(agent_threads::git::workspace::ReviewRequest {
-                    review: agent_threads::git::workspace::ReviewAction::Send { .. },
+                    review: agent_threads::git::workspace::ReviewAction::Send(_),
                     ..
                 })
         );
