@@ -5272,6 +5272,15 @@ fresh sign-in, with links in the emails of days 14 and 27, recommended, against 
 application, (C) both and (D) only a short-lived link in the emails, the operator answered "A: account page"
 (4:16 PM PT). Thus OFR-090 says where the download is offered, and task OF18 builds it there.
 
+OD-OFR29 (4:22 PM PT): asked how the hubs, whose addresses are all below `hub.anima.ing`, are kept apart from each other
+and from the account site, with (A) ask the Public Suffix List to list `hub.anima.ing`, (B) the hubs on a registered
+domain of their own, also asked for the list, recommended, (C) accept, with each cookie that matters named `__Host-`
+and no public page or application below `anima.ing`, and (D) C now and A before other people use the door, the operator
+answered "offer own domain as a paid plan perk, otherwise public hub is their username/name (however it's inputed) then
+hub.anima.ing" (4:22 PM PT). Thus OFR-091 is added and approved: the public address of a hosted hub is the name that the
+person entered, then `.hub.anima.ing`, and a hub of a paid plan can use the person's own domain. B is not taken for all
+hubs. Not decided: A, what holds until then, and how names are made valid, kept unique and changed.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
