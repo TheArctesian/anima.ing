@@ -118,6 +118,8 @@ enum OperatingSystem {
   LINUX
   MACOS
   WINDOWS
+  "An iPad; the Anima app on it enrolls it with this value (M3-9 of mobile-plan.md, MOB-044)."
+  IPADOS
   OTHER
 }
 

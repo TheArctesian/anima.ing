@@ -1067,6 +1067,8 @@ export type OpenOrClosed =
   | 'OPEN';
 
 export type OperatingSystem =
+  /** An iPad; the Anima app on it enrolls it with this value (M3-9 of mobile-plan.md, MOB-044). */
+  | 'IPADOS'
   | 'LINUX'
   | 'MACOS'
   | 'OTHER'

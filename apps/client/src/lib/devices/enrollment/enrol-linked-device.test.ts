@@ -3,7 +3,7 @@ import { enrolLinkedDevice, type LinkedDeviceParts } from './enrol-linked-device
 
 const origin = 'http://127.0.0.1:47100';
 const host = 'fd41:4e49:4d41::7';
-const ipad = { name: 'iPad', kind: 'tablet' };
+const ipad = { name: 'iPad', kind: 'tablet', os: 'IPADOS' as const };
 const ok = <T,>(value: T) => ({ ok: true as const, value });
 
 function setup(savedHosts: readonly string[] = [], port = 47100) {
@@ -18,11 +18,11 @@ function setup(savedHosts: readonly string[] = [], port = 47100) {
 }
 
 describe('enrolling this iPad', () => {
-  it('uses the active link identity and makes one tablet entry for simultaneous requests', async () => {
+  it('uses the active link identity and makes one iPadOS tablet entry for simultaneous requests', async () => {
     const parts = setup();
     expect(await Promise.all([enrolLinkedDevice(origin, parts, ipad), enrolLinkedDevice(origin, parts, ipad)])).toEqual(['added', 'added']);
     expect(parts.createDevice).toHaveBeenCalledExactlyOnceWith({
-      siteId: 'link', name: 'iPad', host, kind: 'tablet', os: 'OTHER', tags: [], metricsSource: 'NONE', addDefaultCheck: false,
+      siteId: 'link', name: 'iPad', host, kind: 'tablet', os: 'IPADOS', tags: [], metricsSource: 'NONE', addDefaultCheck: false,
     });
   });
 

@@ -61,6 +61,7 @@
   const chosen = $derived(modelKey({ provider: value.provider, id: value.model }));
   const summary = $derived(describeEffort(model, value, effortDisplay));
   const searching = $derived(query.trim() !== '');
+  const notice = $derived(catalogue.notice ?? (searching ? undefined : catalogue.providers.find((one) => one.id === tab)?.notice));
   const rows = $derived(rowsOf(catalogue, { tab, query, expanded }));
   const lit = $derived(litRow(rows, wanted));
   const jumps = $derived(new Map(jumpKeys(rows).map((key, index) => [key, jumpLabel(index, mac)])));
@@ -228,7 +229,7 @@
         <EffortColumn {model} {value} {onChange} onSearch={() => list?.focus()} bind:this={column} />
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
-      {#if catalogue.notice !== undefined}<ModelsNotice notice={catalogue.notice} onRetry={onAsk} />{/if}
+      {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
       <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
       <span class="unseen" role="status">{said}</span>
     </div>

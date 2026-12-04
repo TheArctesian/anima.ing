@@ -143,6 +143,13 @@ store_test! {
         assert_eq!(after.tags.len(), 0);
     }
 
+    async fn m3_9_a_device_keeps_ipados_as_its_operating_system(pool: PgPool) {
+        let change = DeviceChange { os: Some(OperatingSystem::Ipados), ..DeviceChange::default() };
+        let mut conn = pool.acquire().await.unwrap();
+        let after = store::update_device(&mut conn, device_id(PVE_01), instant(NOW), &change).await.unwrap();
+        assert_eq!(after.os, OperatingSystem::Ipados);
+    }
+
     async fn k3_update_to_a_taken_name_or_unknown_site_is_a_field_error(pool: PgPool) {
         let mut conn = pool.acquire().await.unwrap();
         let taken = DeviceChange { name: Some("ollama".into()), ..DeviceChange::default() };
