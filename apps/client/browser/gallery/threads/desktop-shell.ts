@@ -68,6 +68,9 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     const id = listeners.get(event);
     if (id !== undefined) handlers.get(id)?.({ event, id, payload });
   };
+  window.addEventListener('gallery-runner-update', (update) => {
+    if (update instanceof CustomEvent) emit('agent-runner:update', update.detail);
+  });
   const fail = (code: string): Promise<never> => Promise.reject(Object.assign(new Error(code), { code }));
   const watch = (): Promise<unknown> => {
     if (world.runnerDown === true) return fail('not_running');
