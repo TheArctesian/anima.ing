@@ -8,8 +8,8 @@ use crate::builder::{
     plan::{self, Program, Repository},
 };
 
-/// The Linux bundle carries the programs, database and private screen-sharing runtime (LVS-018).
-const CARRIED: &str = r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"],"resources":{"../../../LICENSE":"licences/LICENSE","../../../crates/shortening/LICENSE-APACHE":"licences/LICENSE-APACHE","../../../crates/shortening/NOTICE":"licences/NOTICE","database":"database","wayvnc":"wayvnc"}}"#;
+/// The bundle carries the programs and database.
+const CARRIED: &str = r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"],"resources":{"../../../LICENSE":"licences/LICENSE","../../../crates/shortening/LICENSE-APACHE":"licences/LICENSE-APACHE","../../../crates/shortening/NOTICE":"licences/NOTICE","database":"database"}}"#;
 
 fn args(command: &plan::Command) -> Vec<&str> {
     command.args.iter().map(|a| a.to_str().unwrap()).collect()
@@ -149,8 +149,10 @@ fn bld_043_linux_compiles_then_bundles_an_appimage_with_the_version_in_config() 
             &format!(r#"{{"bundle":{CARRIED},"version":"0.1.12"}}"#)
         ]
     );
+    let bundle_args = args(bundle);
+    let (config, command_args) = bundle_args.split_last().unwrap();
     assert_eq!(
-        args(bundle),
+        command_args,
         [
             "run",
             "--cwd",
@@ -161,11 +163,17 @@ fn bld_043_linux_compiles_then_bundles_an_appimage_with_the_version_in_config() 
             "appimage",
             "--no-sign",
             "--config",
-            &format!(
-                r#"{{"bundle":{{"createUpdaterArtifacts":false,{}}},"version":"0.1.12"}}"#,
-                &CARRIED[1..CARRIED.len() - 1]
-            )
         ]
+    );
+    let actual: serde_json::Value = serde_json::from_str(config).unwrap();
+    let mut expected: serde_json::Value = serde_json::from_str(CARRIED).unwrap();
+    expected["createUpdaterArtifacts"] = false.into();
+    expected["linux"] = serde_json::json!({
+        "appimage": { "files": { "/usr/libexec/anima/wayvnc": "wayvnc" } }
+    });
+    assert_eq!(
+        actual,
+        serde_json::json!({ "version": "0.1.12", "bundle": expected })
     );
     assert_eq!(bundle.env, [("APPIMAGE_EXTRACT_AND_RUN", "1".to_owned())]);
 }

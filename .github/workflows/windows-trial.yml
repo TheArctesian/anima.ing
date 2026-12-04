@@ -10,7 +10,7 @@ on:
         default: ""
       base_ref:
         type: string
-        default: "origin/phase-2"
+        default: "origin/dev"
   workflow_dispatch:
 
 concurrency:
@@ -22,7 +22,7 @@ permissions: {}
 env:
   BUN_VERSION: "1.3.14"
   CI: "true"
-  BASE_REF: ${{ inputs.base_ref || 'origin/phase-2' }}
+  BASE_REF: ${{ inputs.base_ref || 'origin/dev' }}
 
 jobs:
   # The native installer, native gates and cross-lint qualify the same revision (WIN3).
