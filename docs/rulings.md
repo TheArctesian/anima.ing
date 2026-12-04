@@ -5383,6 +5383,13 @@ supplier of servers, paid hubs run in the EU, and the server in Hillsboro keeps 
 so. Then asked which server, the operator answered "A: AX42 Falkenstein" (7:02 PM PT): an AX42 in Falkenstein, Germany,
 rented before the first paying customer. Not decided: how the door and the relay in Hillsboro reach paid hubs in the EU.
 
+OD-OFR38 (7:07 PM PT): asked how a browser reaches a paid hub on the server in Falkenstein, with (A) one door in
+Hillsboro over a private WireGuard link to that server, recommended, against (B) a second door on that server, (C) the
+first pool host passing the encrypted traffic of paid names to a door there, or (D) Cloudflare Tunnel in front of both
+servers, the operator answered "A: one door" (7:07 PM PT). Thus the door stays one program at one name, a forwarder
+on the first pool host keeps one socket for each paid hub, and the pool service drives the virtual machines over the
+same link. The relay needs no link, because each hub connects out to it.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
