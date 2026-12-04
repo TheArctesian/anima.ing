@@ -144,7 +144,7 @@ impl RunnerLink {
                 && done == id
             {
                 return Ok(match result {
-                    Outcome::Version { version } => Some(version),
+                    Outcome::Version { version, .. } => Some(version),
                     _ => None,
                 });
             }
