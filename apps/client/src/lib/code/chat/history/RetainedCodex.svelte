@@ -6,14 +6,16 @@
   import ToolBlock from '$lib/agent-threads/view/ToolBlock.svelte';
   import { readRetainedCodex } from '$lib/desktop/agent-threads/shell';
 
-  const { session }: { session: string } = $props();
+  const { session, onOpen }: { session: string; onOpen: () => void } = $props();
   type Read = { phase: 'loading' } | { phase: 'failed' } | { phase: 'ready'; excerpt: RetainedCodex };
   let read = $state<Read>();
   let active = true;
   onDestroy(() => { active = false; });
 
   async function open(event: Event): Promise<void> {
-    if (!(event.currentTarget instanceof HTMLDetailsElement) || !event.currentTarget.open || read?.phase === 'loading' || read?.phase === 'ready') return;
+    if (!(event.currentTarget instanceof HTMLDetailsElement) || !event.currentTarget.open) return;
+    onOpen();
+    if (read?.phase === 'loading' || read?.phase === 'ready') return;
     read = { phase: 'loading' };
     try {
       const excerpt = await readRetainedCodex(session);

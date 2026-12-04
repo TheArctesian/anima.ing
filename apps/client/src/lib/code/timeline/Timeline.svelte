@@ -25,7 +25,7 @@
     dropped?: number;
     /** A local earlier page can recover discarded entries without rekeying the running timeline. */
     notShown?: number;
-    earlier?: Snippet<[beforeAppend: () => void]>;
+    earlier?: Snippet<[beforeAppend: () => void, pauseFollowing: () => void]>;
     /**
      * For this long after it opens, the conversation says nothing and moves no focus: what it holds then, and what the
      * runner sends again after its watch connects (THR-059), is not new to the person.
@@ -43,11 +43,16 @@
   let following = $state(true);
   let atEnd = $state(true);
   let scroller = $state<HTMLElement>();
+  function pauseFollowing(): void {
+    following = false;
+    moved = true;
+  }
+
   function preserveEarlierPlace(): void {
     const list = scroller;
     if (list === undefined) return;
     const place = rememberEarlierPlace(list);
-    following = false;
+    pauseFollowing();
     void tick().then(() => {
       if (scroller === list) restoreEarlierPlace(list, place);
     });
@@ -191,7 +196,7 @@
     <div class="content">
       <h2 class="hidden">Conversation</h2>
       {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
-      {@render earlier?.(preserveEarlierPlace)}
+      {@render earlier?.(preserveEarlierPlace, pauseFollowing)}
       {#if turns.length === 0}
         <p class="empty">Send a message to start the conversation.</p>
       {/if}

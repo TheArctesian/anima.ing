@@ -37,7 +37,7 @@
   {notShown}
   {onDecide}
 >
-  {#snippet earlier(beforeAppend)}
+  {#snippet earlier(beforeAppend, pauseFollowing)}
     {#if canLoad || history.exhausted || history.limited}
       <div class="history">
         <button type="button" aria-disabled={!canLoad || history.pending} onclick={() => { if (canLoad) void history.load(thread, beforeAppend); }}>
@@ -51,7 +51,7 @@
           <p>No more earlier turns are available from the local runner.</p>
         {/if}
         {#if (history.exhausted || history.limited) && thread.row.program === 'codex' && thread.row.session !== null}
-          {#key thread.row.session}<RetainedCodex session={thread.row.session} />{/key}
+          {#key thread.row.session}<RetainedCodex session={thread.row.session} onOpen={pauseFollowing} />{/key}
         {/if}
       </div>
     {/if}

@@ -133,7 +133,7 @@ test('the exact local Codex file opens separately after runner history ends', as
   await expect(conversation.getByText('No more earlier turns are available from the local runner.')).toBeVisible();
   await conversation.getByText('View local Codex session file', { exact: true }).click();
   const separate = conversation.locator('details').filter({ hasText: 'This view is separate from the live conversation.' });
-  await expect(separate.getByText('Only in the local file')).toBeVisible();
+  await expect(separate.getByText('Only in the local file')).toBeInViewport();
   await expect(conversation.locator('[data-turn-key]').getByText('Only in the local file')).toHaveCount(0);
   await expect(conversation.getByText('6 earlier entries are not shown.')).toBeAttached();
   await page.screenshot({ path: test.info().outputPath('retained-codex.png') });
