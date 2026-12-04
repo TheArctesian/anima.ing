@@ -70,8 +70,9 @@ open decisions of the plan, run `bun run quality:register` so that it is in
   `dev` to the tested result when its required gates pass (R-252).
 - **`staging`** is the nightly qualification branch (B8l). The staging workflow pins a `dev`
   commit and runs the full Linux and macOS gates. Only that workflow advances `staging` after
-  qualification. The opt-in nightly has separate updater keys, feeds and storage. A failed
-  qualification leaves the last qualified staging tree in place.
+  qualification. It supplies the opt-in desktop nightly, internal TestFlight and Anima OS preview (B8n).
+  The desktop nightly has separate updater keys, feeds and storage. A failed qualification leaves the
+  last qualified staging tree in place.
 - **`main`** serves the signed stable release. A push that changes an application can publish
   production updates (R-182, R-198). Once the operator enables Sunday promotion, it selects a
   fully qualified staging tree. Each promotion uses current `main` as its first parent and the
@@ -82,7 +83,7 @@ The operator commissions the stages in the [cutover procedure](docs/procedures/r
 Until staging promotion is enabled, an approved release can still promote an exact candidate
 from `dev` through the current release procedure. Use the merge train for development work.
 Staging holds full release qualification. An integration pass on `dev` proves only its selected
-checks. The baseline gate still compares with `BASE_REF`, which defaults to `phase-2`.
+checks. The baseline gate still compares with `BASE_REF`, which defaults to `origin/dev`.
 
 ## Before you change code
 
@@ -269,6 +270,13 @@ one list of such checks (PLN-014): a task that waits for a check is not done unt
 
 ## Gates
 
+For long-running builds and tests over SSH, detach the job on the remote host, close its stdin,
+redirect stdout and stderr, and retain its job identity, log and final exit status. Reconnect and
+inspect that job before retrying, so an interrupted connection does not start duplicate work.
+Use a persistent terminal for interactive work when available. Backgrounding local SSH or adding
+`&` alone is insufficient. See [Remote gate runs](quality/README.md#remote-gate-runs).
+This keeps work alive through a disconnect; it does not fix the cause of the disconnect.
+
 Run `bun run gates:fast` while you work and before you push. The GitHub `gates` workflow tests
 work branches as merged with the current `dev` (R-254). After a branch passes, `merge-to-dev`
 can take it into a batch. `bun quality/bin/train.ts --plan` lists ready branches and the reasons
@@ -292,7 +300,7 @@ gate at a time on one computer.
 
 ```sh
 bun run gates
-BASE_REF=my-branch bun run gates   # baseline gate compares against this ref (default: phase-2)
+BASE_REF=my-branch bun run gates   # baseline gate compares against this ref (default: origin/dev)
 bun run gates:fast                 # while you work: only what your changed paths need
 ```
 

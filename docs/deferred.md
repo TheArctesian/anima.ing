@@ -565,6 +565,12 @@ Added 2026-11-12.
 - `deploy/test` holds 33 files, over the 12-per-folder limit.
 - `secrets-token`: check that the token path is a file, not just that it exists.
 
+### R-569: the daemon buffer of 24 hours (approved, not scheduled)
+
+Added 2026-12-03.
+
+- [ ] **The daemon buffer of MET-022** (MET-014, MET-017, MET-022; R-569): the buffer file, 10-second points for the last hour and one point for each 60 seconds past it, up to 24 hours; the K8 change (`OUT_OF_RANGE` at 24 hours, a point older than 1 hour on a multiple of 60 seconds, Section 7 rewritten) in the same commit as the code; the hub's rule that no check or metric alert fires on a point more than 1 hour old. The reports of the watchdog (WDG-033) use the same file. Approved; a priority row or a plan task schedules it (PLN-007).
+
 ## 8. Client
 
 Revisit: With the redesign of the interface (ui-redesign-plan.md).

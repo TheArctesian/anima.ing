@@ -11,6 +11,7 @@ mod record;
 mod setup;
 #[cfg(test)]
 mod tests;
+pub mod wayvnc;
 
 use std::collections::VecDeque;
 
@@ -35,6 +36,7 @@ const DRIFT_CHECK: TimeDelta = TimeDelta::minutes(10);
 /// The screen-sharing side of the pusher: the requests it finished and a report the hub has not
 /// taken yet.
 pub struct ScreenSharing {
+    home: Home,
     host: Option<Host>,
     record: Record,
     finished: VecDeque<Uuid>,
@@ -57,6 +59,7 @@ impl ScreenSharing {
     #[must_use]
     pub fn open(home: &Home, host: Option<Host>) -> Self {
         Self {
+            home: home.clone(),
             host,
             record: Record::at(home.clone()),
             finished: VecDeque::new(),
@@ -73,6 +76,17 @@ impl ScreenSharing {
         ask: Option<ScreenSharingAsk>,
         now: DateTime<Utc>,
     ) {
+        let guard = (!wayvnc::selected(&self.home))
+            .then(|| wayvnc::remote_guard(&self.home))
+            .flatten();
+        let local = guard.is_none() || wayvnc::selected(&self.home);
+        if local {
+            self.owed = self.owed.take().filter(|report| report.request.is_some());
+            if let Some(report) = &mut self.owed {
+                report.outcome = VncOutcome::Failed;
+                report.password = None;
+            }
+        }
         if let Some(report) = self.owed.take()
             && matches!(self.tell(asking, report).await, Told::Kept)
         {
@@ -80,15 +94,33 @@ impl ScreenSharing {
         }
         match ask.map(|ask| ask.set_up) {
             Some(request) if !self.finished.contains(&request) => {
-                self.run(asking, Some(request)).await;
+                if local {
+                    self.finish(request);
+                    self.tell(
+                        asking,
+                        VncReport {
+                            device: asking.device,
+                            request: Some(request),
+                            outcome: VncOutcome::Failed,
+                            password: None,
+                        },
+                    )
+                    .await;
+                } else {
+                    self.run(asking, Some(request)).await;
+                }
             }
-            _ => self.check_drift(asking, now).await,
+            _ if !local => self.check_drift(asking, now).await,
+            _ => {}
         }
     }
 
     /// Sets krfb up with a new password when it no longer holds the one the daemon wrote, and
     /// sends it as the replacement of LVS-006 (`request: null`). At most once each 10 minutes.
-    pub async fn check_drift(&mut self, asking: &Asking<'_>, now: DateTime<Utc>) {
+    async fn check_drift(&mut self, asking: &Asking<'_>, now: DateTime<Utc>) {
+        if wayvnc::selected(&self.home) {
+            return;
+        }
         if self.checked_at.is_some_and(|at| now - at < DRIFT_CHECK) {
             return;
         }

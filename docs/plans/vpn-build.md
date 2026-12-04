@@ -389,6 +389,9 @@ committed.
 
 ### A4. Contract harness
 
+VPN-015 of [vpn-plan.md](vpn-plan.md) (approved as changed, R-567, OD-VPN2) makes this harness a CI job,
+with a mode that only checks. Until that task is built, the harness stays manual as below.
+
 **File** `deploy/headscale/test/contract.sh` (manual, "Needs Docker. Not a gate."). Pattern:
 `deploy/test/smoke.sh` (`set -eu`, `here`, `repo`, `work=$(mktemp -d)`,
 `project="anima-contract-$$"`, `trap cleanup EXIT` with `docker compose -p "$project" down -v`
@@ -1649,7 +1652,7 @@ confirmation`.
 | each task | `BASE_REF=origin/phase-3 bun run gates` | — |
 | A1-T5 | full gates | `reviewer` on A1 (CUPID, spec trace, mutation of `path`/`key_state`/`due`) |
 | A2-T3 | gates; `bun run --cwd apps/client build` | `reviewer-interface` on Settings and Overview (tokens, reduced motion, WebKit) |
-| A4 | `deploy/headscale/test/contract.sh` (manual) | — |
+| A4 | `deploy/headscale/test/contract.sh` (manual; a CI job after VPN-015, R-567) | — |
 | B2 | gates | `reviewer-security` on `broker/` and the units (input rules, LOG-007, sandbox, limits) |
 | B4 | gates | `reviewer-security` on the mutations, D-23 and the modal (key lifetime in the DOM) |
 

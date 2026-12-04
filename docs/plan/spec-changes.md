@@ -18,7 +18,7 @@ Each row gives the state of one change. A row that says "Not made" needs the app
 | --- | --- |
 | Design specification 1.1 | Add the purpose line and the three resource types of Section 1. [SPEC](../work-items/extensions/SPEC.md) and [SPEC-C](../work-items/compute/SPEC-C.md) already change this section. |
 | Design specification 4.2 and OD-9 | Call the Hostinger VPS the reference setup (ETH-002). |
-| Design specification 9 | Add a pointer to the priority order of this plan. |
+| Design specification 9 | PLAN-RETIRE-PHASES replaces the delivery phases with the priority order and domain owners. |
 | Extensions plan 4.2 and 9 | Add Cloudflare after verification ([new-sources.md](../proposals/new-sources.md)). |
 | Extensions plan 4 and 9 | Add Spotify and Screen Time after verification ([new-sources.md](../proposals/new-sources.md)). |
 | Extensions plan PRJ-010 and Section 4.4 | Permit an action on a rented service through its CLI tool with `anima run` (OD-W1). |
@@ -44,3 +44,24 @@ Each row gives the state of one change. A row that says "Not made" needs the app
 | `contracts/daemon-push.md` (K8) | Not made, and it needs a programme ruling (CON-001): the daemon reports its restarts (WDG-031); the hub tells a daemon a version and gives it the files (ROL-008, ROL-009). Made: the daemon reports its version (ROL-051, R-122). |
 | Design specification Sections 3.9, 3.10, 6.4, 6.9 and 7 | Not made, and only after approval: a release has the daemon, the hub and a release record (ROL-001 to ROL-005); the check type `watch` (WDG-035); the new calls in the list of INT-003 (OD-WDG-9, OD-ROL-9); the group "Hub and machines" in the Updates section (SET-006). |
 | Design specification 3.12 (SITE-005 and the built state), [cli-mcp-plan.md](../plans/cli-mcp-plan.md) Sections 6 and 7, `AGENTS.md` | Not made. R-207 decides the direction: the install steps of SITE-005 move to the install page of docs.anima.ing, and `www.anima.ing` links to it (OD-UD13); Section 3.12 owns the marketing website only (OD-UD5). Made in task UD17 of [user-documentation.md](../proposals/user-documentation.md), after the approval (task UD20). Also at approval: a pointer row for `anima docs` and the tool set "docs" (UDOC-034 to UDOC-037); two review rules in `AGENTS.md` (UDOC-043). Section 3.12 also says "built and not deployed", which is old: `www.anima.ing` answers (2026-11-19). |
+
+## Delivery planning cleanup
+
+Serves priority row 4.1. The operator approved this task on 2026-12-03:
+"okay lets remove them and the phases from the plan".
+
+| Task | Work and acceptance | State |
+| --- | --- | --- |
+| PLAN-RETIRE-PHASES | Replace the historical delivery phases with the current priority order and domain owners, without removing requirements or acceptance checks. Replace the Phase 2 baseline ref with the target dev revision for CQ-011, retain a historical tag, and remove the obsolete local baseline branch after verification. | Done: implementation `2f5e95d3b` (CQ-011); 90 focused tests and all five quality gates passed. The historical tag `phase-2` is published and the local branch is removed. Integration still requires the normal CI and merge train. |
+
+Validation, 2026-12-03: lint, type checks and the 294 quality-package tests passed.
+The local fast gate could not pass the deployment suite: the available PostgreSQL 17 build has no XML support.
+The backup and restore tests failed for that reason; the run was stopped after those failures. CI remains required.
+
+## Contract documentation reconciliation
+
+Serves priority rows 4.17 (daemon installation) and 4.24 (agent threads).
+
+| Task | Work and acceptance | State |
+| --- | --- | --- |
+| CONTRACT-DOCS | Reconcile K8 daemon-link installation and managed Code provider sign-in with the implementation under CON-001. Keep HT-188 open. | Not started. Operator approved the two corrections in chat. |

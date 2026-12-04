@@ -17,7 +17,7 @@ const LAYOUT: Layout = {
     { folder: "deploy/dns", name: "@anima/dns" },
   ],
 };
-const FULL = gateList("phase-2");
+const FULL = gateList("origin/dev");
 const names = (paths: string[]) => fastGates(choose(paths, LAYOUT), FULL).map((gate) => gate.name);
 const argvOf = (paths: string[], name: string) =>
   fastGates(choose(paths, LAYOUT), FULL).find((gate) => gate.name === name)?.argv.join(" ");

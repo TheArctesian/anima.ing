@@ -30,6 +30,13 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
+| HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
+| HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
+| HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
+| HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
+| HT-230 | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
@@ -165,6 +172,89 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-104 | Connect GitHub on a hosted hub through the gateway at `hub.anima.ing` (HMD-068, HMD-069; task HM-T29) | A hub of the pool started with its own public origin `https://<hub id>.hub.anima.ing` and an image of this build, the door of the pool for that address, an application of this build, and a GitHub account that may get a new App | Open |
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
+
+### HT-231: Linux MCP startup and connection health
+
+Status: Open. Plan: [MI7](plans/cli-mcp-plan.md#mi7-linux-startup-and-connection-check-operator-2026-12-02).
+
+Built in the CLI startup, token store, `anima mcp doctor`, and Settings > MCP.
+Automated checks use synthetic credentials and subprocesses. They do not prove the desktop
+key store, packaged launcher, external agent, or the appearance of an installed application.
+
+1. On Linux with a desktop key store, install this branch's desktop and CLI. Sign in to a test
+   account. Run `env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR anima auth status`.
+   Expected: the existing account is shown, with no new login and no copied credential.
+2. Run `anima mcp doctor --json`. Expected: `state` is `ready` and `tools` is a number.
+   Start a new session in each installed coding agent of HT-062, including Codex from a desktop
+   launcher and from a terminal. Expected: initialization succeeds and the allowed Anima tools
+   appear without editing the agent's configuration.
+3. In Settings > MCP, check that the agent rows say Configured. The separate check reports the
+   MCP result and offers Check connection. Expected: it says that this is not proof that an agent
+   connected. Check the layout at narrow and wide window sizes and in both themes.
+4. In a disposable headless account with no desktop key store, run `anima auth login` against the
+   test hub. Run `anima mcp doctor --json`. Expected: the private file login still works. Remove
+   that login with `anima auth logout`, then repeat the check. Expected: it does not report Ready.
+5. On a disposable Linux desktop account, close the key-store provider or use an explicit invalid
+   session-bus address and run `anima auth status`. Expected: an unavailable key store is named,
+   without displaying a token. Restore the session and repeat: the original login still works.
+6. Repeat the connection check on a Mac and Windows with the installed command line. Expected:
+   the existing platform sign-in works; Linux bus discovery has no effect on either platform.
+### HT-228: Settings navigation and editable file
+
+State: Open. Added 2026-12-02. Tasks SET-NAV and SET-FILE, UI language plan.
+Built on `settings/refresh`: separate searchable settings panels, collapsible lists,
+account spacing and command-line return, local JSON preferences and explicit shared
+hub export/apply. Automated checks do not prove native file opening, real account
+permissions, visual layout or physical remote desktop setup.
+
+1. On a desktop build, open Settings. Select each category, collapse a group, then
+   search for logs, updates, SSH and config. Expect one content panel at a time,
+   matching categories even in a collapsed group, and usable keyboard focus.
+2. Open command-line approval from Account and use Back to Settings. Expect to return
+   to Account. Expand a linked device. Expect its details and revoke action in the row.
+3. In Appearance, open the settings file. Change a local preference, reload, then
+   restart the app. Expect the selected appearance to remain. Change it through the
+   graphical control and expect the file to agree. Enter invalid JSON, then try a
+   graphical change: expect an error and the invalid file to remain unchanged.
+4. On a disposable hub, export hub settings. Edit notification defaults and a valid
+   retention period, then apply. Expect another client to read the new values. Try an
+   invalid period: expect no hub writes. Switch hub: expect no application of the
+   first hub's settings. Use only disposable records when testing shorter retention.
+5. On Arch without an RDP installer or a VNC listener, try the two sharing actions.
+   Expect a specific unsupported-setup or missing-server message and no new port.
+   This correction does not add Hyprland desktop hosting. On a supported machine,
+   check that an already configured authenticated server can still be enabled.
+
+
+### HT-229: Bundled WayVNC in an existing Hyprland session
+
+State: Open. Added 2026-12-02. Owner: LVS-W3 of linux-screen-sharing-plan.md.
+The new Linux application carries a private WayVNC tree and a supervised user
+process. Unit and packaging tests cannot prove capture, input, clipboard or desktop
+consent on a real installed compositor. Support remains unverified until this check
+passes. Use a test account and non-sensitive desktop content.
+
+1. Install the Linux package on Hyprland without a system WayVNC package. In Settings,
+   enable Screen sharing. Expect no package installation and no password to type.
+   The existing desktop remains active; no new display or login session is created.
+2. Check that the private server listens only on loopback. From a second enrolled
+   device, connect through Anima. Expect the current desktop. A wrong VNC password
+   and an anonymous VNC connection must fail; the enrolled connection must succeed.
+3. In an empty test editor, type letters, punctuation and keyboard shortcuts, move
+   the pointer, click and scroll. Expect the intended input only in that editor.
+4. Copy short and large non-sensitive text in both directions repeatedly. Close the
+   clipboard owner, disconnect and reconnect. Expect continued capture and input,
+   with no server crash or accidental clipboard content in process logs.
+5. With two physical monitors, verify which existing output is shared. Disconnect
+   and reconnect a monitor. Expect the documented output behavior and no new display.
+6. Turn Screen sharing off while connected. Expect the session to end, tunnel access
+   to close and the Anima-owned WayVNC process to stop. A queued remote setup request
+   must not start it again. Turn it on and expect a new authenticated session.
+7. Quit the app while sharing, then reopen it. Expect no orphaned host. Follow the
+   displayed state to enable sharing again. Update the app and repeat the connection:
+   expect the new bundled runtime, not an executable installed on the system.
+8. Repeat with a missing required Wayland protocol and a conflicting local port.
+   Expect a useful failure and no unauthenticated or external listener.
 
 ### HT-181: the runner relay with real agent programs (TH118)
 
@@ -340,6 +430,41 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - On a physical iPhone, scroll Devices and focus and dismiss Search. Check that the background continues behind the status bar and the navigation surface reaches the bottom. The tab icons must clear the home indicator.
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
+
+### HT-230: Manage applications on and off on Linux (H32)
+
+- State: Open.
+- Built: on the branch `hosted/h32-applications-install`, `anima-daemon applications on` copies `anima-applications`
+  and `anima-hosting-settings` from beside the daemon program to `/usr/local/libexec/anima/`, makes
+  `/var/lib/anima-applications`, writes an empty Docker client configuration and the system unit
+  `anima-applications.service`, records the settings for the system Docker engine with the user of the daemon as
+  the accepted user, and starts the unit. `off` stops the unit and removes it, the two programs, the settings and
+  the record of the pair of a hub. The tests check the commands as text and the refusals; no test ran `sudo`,
+  systemd or Docker.
+- Not covered: an engine of a user (a rootless Docker), a Mac, and the screen of the desktop application.
+- The person must not be in the group `docker`: the applications program refuses a daemon that has the Docker right
+  (R-226). After step 3, `docker` commands of that person need `sudo`.
+
+1. Build the branch: `cargo build --release -p anima-daemon -p anima-applications`. Make sure that the daemon of
+   this person runs (`systemctl --user status anima-daemon`) and is enrolled at the test hub.
+2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
+   says that this user can use Docker directly, with no `sudo` question.
+3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
+4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+   "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
+   "Manage applications is on."
+5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
+   active, and `control.sock` is there.
+6. Run `systemctl --user restart anima-daemon`. In the desktop application, open Hosting, choose this machine and
+   install an entry of the catalogue that the hub can install (H60), or start and stop a container that Anima
+   installed. Expected: the work completes, and `sudo docker ps` shows the containers of the application.
+7. Run `target/release/anima-daemon applications on` again. Expected: "Manage applications is already on.", with no
+   question.
+8. Run `target/release/anima-daemon applications off`, answer `y`. Expected: "Manage applications is off. The
+   applications that Anima installed keep running." `systemctl status anima-applications.service` finds no unit,
+   and `sudo docker ps` still shows the containers of step 6.
+9. Run `on` again as in step 4. Expected: it succeeds, and the hub can queue work again (the pair was removed at
+   `off`).
 
 ### What a check on the hosted hub needs
 
@@ -2902,7 +3027,7 @@ Result: Open.
 
 Two release paths have separate acceptance. The earlier `release.yml` path (B8i)
 uses `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; the branch `testflight.yml`
-path (M5-8) uses `ANIMA_TESTFLIGHT_DEV` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
+path (M5-8) uses `ANIMA_TESTFLIGHT_STAGING` and `ANIMA_TESTFLIGHT_MAIN` and the `release`
 environment. Follow the current configuration in [releases.md](procedures/releases.md)
 and [mobile-build.md](procedures/setup/mobile-build.md), not the former two-environment
 setup. The archive script exists. M5-8 records signed internal build 0.8.40
@@ -2922,7 +3047,7 @@ Legacy release-workflow acceptance (B8i, only when exercising that path):
 
 Current branch TestFlight acceptance (M5-8):
 
-1. Follow an authorized `dev` run with `ANIMA_TESTFLIGHT_DEV` enabled. Expected:
+1. Follow an authorized `staging` run with `ANIMA_TESTFLIGHT_STAGING` enabled. Expected:
    signing and export compliance pass and the build is assigned to Anima Internal.
    Record source SHA, workflow/artifact link, version and build number.
 2. Install that exact build on a real iPhone or iPad. Expected: it starts and shows
@@ -3820,6 +3945,45 @@ queue with given facts. No test started Docker or Compose on a real machine, and
    An image that a different container uses stays.
 6. The hub refuses it: Anima did not install this application (it no longer has a machine).
 7. The hub refuses the API key.
+## HT-233 — A relay of two nodes on two servers
+
+Status: Open. Requirement: HMD-077, HMD-078.
+
+The link takes a list of relay nodes, and the tests show that a device reaches the hub through the
+second node when the first is stopped. The tests run on loopback with two nodes that are not meshed.
+No test ran two `derper` servers with public names, certificates from Let's Encrypt or the mesh.
+
+1. Set up two relay servers as [link.md](procedures/setup/link.md), Section 9.5, says. Each node
+   logs `DERP mesh key configured`, and no new `mesh connect:` line appears.
+2. Start a new hub link with `-relay <RELAY_A>,<RELAY_B>` and join one device on another network.
+   The device reaches the service of the hub.
+3. Stop `derper` on the first server. Within 2 minutes the device reaches the service again, with
+   no change on the hub or the device.
+4. Start it again and stop `derper` on the second server. The device still reaches the service.
+
+## HT-234 — A hub that moves to a new relay by itself
+
+Status: Open. Requirement: HMD-079, HMD-080, HMD-081.
+
+The tests move a hub between two test relays on one computer, with one device. No test moved a hub
+between relays with public names, with a device on another network or a device that was off. The
+7-day period and the 30-day rule ran only with a clock of the test. HM-T54 is the later check on a
+hub of the pool.
+
+Use a hub with a relay of your own (`<OLD_RELAY>`, [link.md](procedures/setup/link.md), Section 9)
+and a second relay (`<NEW_RELAY>`). Join two devices on another network. Do steps 1 to 4 with a
+copy of the setup that you can lose.
+
+1. Turn one device off. Stop the hub link and start it with `-relay <NEW_RELAY>`. `relay.show` still
+   names `<OLD_RELAY>`, with `next` and a `started` event. The device that is on reaches the hub.
+2. Turn the second device on, wait 10 minutes. Within 1 minute more the log holds `the relay move
+   ended`, and `relay.show` names `<NEW_RELAY>`. Both devices reach the hub within 2 minutes, with no
+   new invite.
+3. Start the hub link with `-relay <OLD_RELAY>` while `derper` on that server is stopped, and wait
+   until it switches. The log holds `the hub went back to its relay of before` within 10 minutes,
+   and both devices reach the hub again.
+4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
+   the hub and the link stay up through the switch.
 
 ## Deferred
 
@@ -7125,3 +7289,19 @@ drive. The tests use captured outputs; they did not run on a real Fedora Atomic 
 2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
    image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
 3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.
+
+## HT-232 — Switch between the installed desktop channels
+
+Status: Open. Plan: [B8p](plans/projects-and-builds-plan.md#tasks).
+
+Settings → App and tools shows the channel of the running app and opens the other channel's installer.
+The component tests cover both directions and the browser handoff. Check installed apps and the public
+installer links after nightly publication has passed the isolation check in HT-225.
+
+1. On a Mac and on x86-64 Linux, open a signed stable build containing B8p and go to Settings → App and tools.
+   Nightly updates is off. Press the switch, then close the dialog. The switch stays off and no browser opens.
+2. Press the switch and choose Download Nightly. The browser downloads the nightly disk image or AppImage
+   from the nightly host. Install it alongside stable as the dialog describes, quit stable and open nightly.
+   The switch is on. Use the same test hub and confirm the devices and projects are still available.
+3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
+   from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { MediaQuery } from 'svelte/reactivity';
   import ApiKeysSection from '$lib/api-keys/ApiKeysSection.svelte';
   import DefaultsSection from '$lib/checks/defaults/DefaultsSection.svelte';
   import SignOutRow from '$lib/access/SignOutRow.svelte';
@@ -29,8 +28,8 @@
   import VpnSection from '$lib/vpn/VpnSection.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
   import { resolve as entrance } from '$lib/motion/roles/resolve';
-  import Icon from '$lib/icons/Icon.svelte';
-  import PageIndex from '$lib/page/contents/PageIndex.svelte';
+  import SettingsNavigation from './SettingsNavigation.svelte';
+  import SettingsFile from '$lib/settings/SettingsFile.svelte';
   import { SECTIONS, indexOf } from './index';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import PhoneAccount from './phone/PhoneAccount.svelte';
@@ -46,18 +45,6 @@
   // The hub on this computer: its section, and its origin for the Stay awake notice (FRN-006, AWK-005, FRN-008).
   // A hub that Anima.ing hosts has no VPN, so the page has no VPN section for it (R-222).
   let linkDevicesShown = $state(false);
-  // The sections from "Devices on the link" on wait, hidden in their places, until the two loads that change
-  // their heights have answered, so that nothing under the reader moves (MOT-007, MA-2 of the
-  // site-language plan). A hub that does not answer cannot hold the page longer than HOLD_LIMIT_MS.
-  const HOLD_LIMIT_MS = 2000;
-  let linkSettled = $state(false);
-  let notificationsSettled = $state(false);
-  let holdOver = $state(false);
-  $effect(() => {
-    const timer = setTimeout(() => (holdOver = true), HOLD_LIMIT_MS);
-    return () => clearTimeout(timer);
-  });
-  const held = $derived(!holdOver && !(linkSettled && notificationsSettled));
   const hub = useHub();
   const vpnShown = !hubIsHosted(hub.address.origin);
   const hubState = localHub ? new LocalHubWatch(desktopLocalHubShell) : null;
@@ -70,7 +57,21 @@
   $effect(() => {
     if (['#routes', '#settings-routes'].includes(location.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });
   });
-  const compactIndex = typeof window.matchMedia === 'function' ? new MediaQuery('(max-width: 1100.98px)') : undefined;
+  let selected = $state(location.hash.slice(1) || SECTIONS.account.id);
+  const active = $derived(index.some((entry) => entry.id === selected) ? selected : SECTIONS.account.id);
+  function select(id: string): void {
+    selected = id;
+    history.pushState(history.state, '', `#${id}`);
+  }
+  $effect(() => {
+    const changed = () => { selected = location.hash.slice(1) || SECTIONS.account.id; };
+    window.addEventListener('hashchange', changed);
+    window.addEventListener('popstate', changed);
+    return () => {
+      window.removeEventListener('hashchange', changed);
+      window.removeEventListener('popstate', changed);
+    };
+  });
 </script>
 
 <div data-settings-page>
@@ -79,126 +80,153 @@
 </div>
 
 <div class="settings">
-{#if compactIndex?.current}
-  <details class="section-index">
-    <summary>Jump to section <Icon name="carbon:chevron-down" size="sm" /></summary>
-    <PageIndex entries={index} label="Settings sections" narrow="stacked" />
-  </details>
-{:else}
-  <PageIndex entries={index} label="Settings sections" />
-{/if}
+<SettingsNavigation entries={index} current={active} onselect={select} />
 <div class="page">
 
-  <!-- One section per subject, in three groups: the hub and the account, this computer, connections (WP-50 F-10, R-224). -->
-  <SettingsSection {...SECTIONS.account}>
-    {#if phone}<PhoneAccount />{:else}<SignOutRow />{/if}
-    <a href={resolve("/device")}>Command-line approval and sessions</a>
-  </SettingsSection>
+  <!-- Keep inactive panels mounted so changing category preserves unsaved form values. -->
+  <div class="panel" hidden={active !== SECTIONS.account.id}>
+    <SettingsSection {...SECTIONS.account}>
+      {#if phone}<PhoneAccount />{:else}<SignOutRow />{/if}
+      <a class="settings-link" href={resolve("/device")}>Command-line approval and sessions →</a>
+    </SettingsSection>
+  </div>
 
   {#if phone}
-    <SettingsSection {...SECTIONS.hub}>
-      <PhoneHub />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.hub.id}>
+      <SettingsSection {...SECTIONS.hub}>
+        <PhoneHub />
+      </SettingsSection>
+    </div>
   {:else if keyStore}
-    <SettingsSection {...SECTIONS.hub}>
-      <HubRows />
-      {#if localHub}<HubLinkRow />{/if}
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.hub.id}>
+      <SettingsSection {...SECTIONS.hub}>
+        <HubRows />
+        {#if localHub}<HubLinkRow />{/if}
+      </SettingsSection>
+    </div>
   {/if}
 
-  <div class="held" class:waiting={held} inert={held} aria-busy={held}>
-  <LinkDevicesSection section={SECTIONS.linkDevices} onVisibility={(shown) => { linkDevicesShown = shown; }} onSettled={(settled) => { linkSettled = settled; }} />
+  <div class="panel" hidden={active !== SECTIONS.linkDevices.id}><LinkDevicesSection section={SECTIONS.linkDevices} onVisibility={(shown) => { linkDevicesShown = shown; }} /></div>
 
-  <SettingsSection {...SECTIONS.notifications}>
-    <NotificationsSection onSettled={(settled) => { notificationsSettled = settled; }} />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.notifications.id}>
+    <SettingsSection {...SECTIONS.notifications}>
+      <NotificationsSection />
+    </SettingsSection>
+  </div>
 
-  <SettingsSection {...SECTIONS.checkDefaults}>
-    <DefaultsSection />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.checkDefaults.id}>
+    <SettingsSection {...SECTIONS.checkDefaults}>
+      <DefaultsSection />
+    </SettingsSection>
+  </div>
 
-  <SettingsSection {...SECTIONS.retention}>
-    <RetentionSection />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.retention.id}>
+    <SettingsSection {...SECTIONS.retention}>
+      <RetentionSection />
+    </SettingsSection>
+  </div>
 
   <!-- This computer (R-224). -->
   {#if localHub && keyStore}
-    <SettingsSection {...SECTIONS.remoteAccess}>
-      <AccessSetup inline />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.remoteAccess.id}>
+      <SettingsSection {...SECTIONS.remoteAccess}>
+        <AccessSetup inline />
+      </SettingsSection>
+    </div>
   {/if}
   {#if hubState !== null}
-    <LocalHubSection section={SECTIONS.localHub} {hubState} />
+    <div class="panel" hidden={active !== SECTIONS.localHub.id}><LocalHubSection section={SECTIONS.localHub} {hubState} /></div>
   {/if}
 
   <!-- Desktop only: the shell keeps this computer awake (AWK-004). -->
   {#if stayAwake}
-    <SettingsSection {...SECTIONS.stayAwake}>
-      <StayAwakeRows localHub={hubState?.origin ?? null} />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.stayAwake.id}>
+      <SettingsSection {...SECTIONS.stayAwake}>
+        <StayAwakeRows localHub={hubState?.origin ?? null} />
+      </SettingsSection>
+    </div>
   {/if}
 
-  <SettingsSection {...SECTIONS.appearance}>
-    <ThemeRow />
-    <PaletteRow />
-    <MotionRow />
-    <TypefaceRows />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.appearance.id}>
+    <SettingsSection {...SECTIONS.appearance}>
+      <SettingsFile />
+      <ThemeRow />
+      <PaletteRow />
+      <MotionRow />
+      <TypefaceRows />
+    </SettingsSection>
+  </div>
 
   {#if runnerReport}
-    <SettingsSection {...SECTIONS.runner}>
-      <PhoneRunner />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.runner.id}>
+      <SettingsSection {...SECTIONS.runner}>
+        <PhoneRunner />
+      </SettingsSection>
+    </div>
   {/if}
 
   {#if desktopRows}
-    <SettingsSection {...SECTIONS.updates}>
-      <DesktopRows />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.updates.id}>
+      <SettingsSection {...SECTIONS.updates}>
+        <DesktopRows />
+      </SettingsSection>
+    </div>
   {/if}
 
   <!-- Desktop only: the MCP permissions are a file on this computer, which a browser cannot reach (MCP-023). -->
   {#if mcpPermissions}
-    <SettingsSection {...SECTIONS.mcp}>
-      <McpSection />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.mcp.id}>
+      <SettingsSection {...SECTIONS.mcp}>
+        <McpSection />
+      </SettingsSection>
+    </div>
   {/if}
 
   <!-- Code: its settings are a group of this page (OD-THR61, TC6). -->
-  <SettingsSection {...SECTIONS.codeAppearance}>
-    <ReaderRows />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.codeAppearance.id}>
+    <SettingsSection {...SECTIONS.codeAppearance}>
+      <ReaderRows />
+    </SettingsSection>
+  </div>
 
   <!-- Connections (R-224). -->
-  <SettingsSection {...SECTIONS.integrations}>
-    <SourcesSection />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.integrations.id}>
+    <SettingsSection {...SECTIONS.integrations}>
+      <SourcesSection />
+    </SettingsSection>
+  </div>
 
-  <SettingsSection {...SECTIONS.apiKeys}>
-    <ApiKeysSection />
-  </SettingsSection>
+  <div class="panel" hidden={active !== SECTIONS.apiKeys.id}>
+    <SettingsSection {...SECTIONS.apiKeys}>
+      <ApiKeysSection />
+    </SettingsSection>
+  </div>
 
   <!-- The extensions have a page of their own, beside Settings in the bar. The phone bar has no place for it
        (MOB-010), so on a phone this section is the way to that page (EXT-001). -->
   {#if phone}
-    <SettingsSection {...SECTIONS.extensions}>
-      <a class="to-extensions" href={resolve('/extensions')}>Open Extensions</a>
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.extensions.id}>
+      <SettingsSection {...SECTIONS.extensions}>
+        <a class="to-extensions" href={resolve('/extensions')}>Open Extensions</a>
+      </SettingsSection>
+    </div>
   {/if}
 
-  <!-- Last: the picture arrives after the page and has many rows, so nothing below it can move (MOT-007). -->
   {#if vpnShown}
-    <SettingsSection {...SECTIONS.vpn}>
-      <VpnSection />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.vpn.id}>
+      <SettingsSection {...SECTIONS.vpn}>
+        <VpnSection />
+      </SettingsSection>
+    </div>
   {/if}
 
   {#if phone && keyStore}
-    <SettingsSection {...SECTIONS.leave}>
-      <PhoneLeave />
-    </SettingsSection>
+    <div class="panel" hidden={active !== SECTIONS.leave.id}>
+      <SettingsSection {...SECTIONS.leave}>
+        <PhoneLeave />
+      </SettingsSection>
+    </div>
   {/if}
-  </div>
 </div>
 </div>
 </div>
@@ -215,32 +243,6 @@
     align-items: start;
   }
 
-  .section-index {
-    min-inline-size: 0;
-  }
-
-  .section-index summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    min-block-size: var(--target-min-touch);
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    color: var(--text-secondary);
-    cursor: pointer;
-  }
-
-  .section-index[open] summary :global(.icon) {
-    transform: rotate(180deg);
-  }
-
-  .section-index summary:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-    outline-offset: var(--border-focus);
-  }
-
   .to-extensions {
     display: flex;
     align-items: center;
@@ -248,14 +250,8 @@
     color: var(--accent);
   }
 
-  /* The wrapper takes no box: the sections keep the gap of .page. Hidden boxes keep their places. */
-  .held {
-    display: contents;
-  }
-
-  .held.waiting {
-    visibility: hidden;
-  }
+  .panel[hidden] { display: none; }
+  .settings-link { display: block; padding-block: var(--space-4); color: var(--accent); }
 
   .page {
     display: flex;

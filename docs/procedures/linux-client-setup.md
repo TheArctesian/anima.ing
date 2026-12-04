@@ -1,6 +1,12 @@
 # Prompt: set up the Pop!_OS machine for Anima
 
-Paste everything below the line into Claude Code on the Pop!_OS machine.
+**Historical evidence from Phase 2.** The prompt below records the VPN, build and acceptance
+steps for the Pop!_OS test machine, including the later COSMIC screen-sharing check. Keep the
+commands and checks below as a record.
+
+For current setup, see the [desktop build guide](../../README.md#desktop-client),
+the [desktop release record](releases.md#release-record) for published Linux builds, and
+the [first-run guide](setup/first-run.md) for connecting to or creating a hub.
 
 ---
 

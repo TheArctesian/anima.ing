@@ -14,17 +14,32 @@ fn main() -> ExitCode {
             println!("{}", serde_json::json!(observation));
         }));
     }
-    if let [confirmation, root, docker, compose] = arguments.as_slice()
+    let (arguments, accepted) = match arguments.as_slice() {
+        [head @ .., flag, uid] if flag == "--user" => {
+            match uid.to_str().and_then(|uid| uid.parse::<u32>().ok()) {
+                Some(uid) => (head, Some(uid)),
+                None => return usage(),
+            }
+        }
+        all => (all, None),
+    };
+    if let [confirmation, root, docker, compose] = arguments
         && confirmation == "--enable"
         && let (Some(docker), Some(compose)) = (docker.to_str(), compose.to_str())
     {
         return finish(settings::install_system_docker(
             Path::new(root),
             (docker, compose),
+            accepted,
         ));
     }
+    usage()
+}
+
+#[cfg(target_os = "linux")]
+fn usage() -> ExitCode {
     eprintln!(
-        "Usage: anima-hosting-settings --enable <application-root> <docker-path> <compose-path>\n       anima-hosting-settings --status <application-root>"
+        "Usage: anima-hosting-settings --enable <application-root> <docker-path> <compose-path> [--user <uid>]\n       anima-hosting-settings --status <application-root>"
     );
     ExitCode::from(2)
 }

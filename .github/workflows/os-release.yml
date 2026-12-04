@@ -2,8 +2,12 @@ name: OS preview release
 
 on:
   push:
-    branches: [dev, os/automatic-releases]
+    branches: [os/automatic-releases]
   workflow_dispatch:
+    inputs:
+      source:
+        description: Qualified staging commit SHA (required on staging)
+        type: string
 
 permissions: {}
 concurrency:
@@ -12,11 +16,14 @@ concurrency:
 
 jobs:
   select:
-    if: vars.ANIMA_OS_RELEASES == 'on'
+    if: >-
+      vars.ANIMA_OS_RELEASES == 'on' && github.ref != 'refs/heads/dev' &&
+      (github.ref != 'refs/heads/staging' || inputs.source == github.sha)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     outputs:
       needed: ${{ steps.select.outputs.needed }}
     steps:
@@ -24,6 +31,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify the qualified staging source
+        if: github.ref == 'refs/heads/staging'
+        env:
+          SOURCE: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$GITHUB_SHA" = "$SOURCE"
+          proof=$(sh deploy/bin/staging-proof "$GITHUB_REPOSITORY" "$SOURCE")
+          test -n "$proof"
       - run: python3 -m pip install boto3==1.42.6
       - run: python3 -m unittest discover -s os/release -p 'test_*.py'
       - id: select
@@ -138,7 +155,7 @@ jobs:
 
   publish:
     needs: [build, qualify]
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: os-preview
