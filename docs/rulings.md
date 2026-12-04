@@ -5469,6 +5469,8 @@ AC-D41 to AC-D43, AC-D46 and AC-D47 of the private pool plan (8:22 PM PT): asked
 
 AC-OF5 of the private pool plan (8:36 PM PT): asked how the storage of each account is laid out at the supplier, with (A) one key of the supplier, held only by the gateway, and a prefix for each account in a few shared buckets recommended, against (B) a bucket for each account behind the one key, (C) a bucket and a key of the supplier for each account, joined by a bucket policy, or (D) A now and a bucket for each account later for a person who asks, the operator answered "A: folder per account" (8:36 PM PT). The supplier makes keys only in its console and limits the buckets and keys of a customer account. Thus OFR-024 names a prefix for each account, with keys that the gateway makes.
 
+OFR-054 of hosted-offering-plan.md (9:19 PM PT): asked whether the cancel of Solo moves from the Customer Portal to the plan page of the site, because the site makes no Stripe subscription that the portal could cancel (private site plan HUB-OF15), with (A) the cancel on the plan page and the portal for the card and the invoices only recommended, against (B) OFR-054 as written and a Stripe subscription so that the portal can cancel, the operator answered "A: plan page" (9:19 PM PT). Thus OFR-054 puts the cancel on the plan page. OD-OFR41 and OD-OFR42 do not change.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
