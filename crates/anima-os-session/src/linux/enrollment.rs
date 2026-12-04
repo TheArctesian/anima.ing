@@ -149,6 +149,11 @@ async fn provision(access: &str, name: &str) -> Result<Value> {
         return Err(Error::Refused(
             "The account expects an existing link identity that is missing from this disk.",
         ));
+    } else if let Some(address) = grant["address"].as_str().filter(|s| !s.is_empty())
+        && private_link::offer(address).await.is_err()
+    {
+        // A refused address leaves the link as it was; the start below says whether the hub answers.
+        eprintln!("anima-os-session: the link did not take the address of the account");
     }
     private_link::start().await?;
     Ok(grant)

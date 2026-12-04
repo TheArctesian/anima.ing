@@ -50,6 +50,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
@@ -4202,6 +4203,23 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+
+## HT-256 — A device that missed a move takes the new address of its hub
+
+Status: Open. Requirement: HMD-082.
+
+The tests move a hub between two test relays on one computer and give the address to the link in the
+same process or on one computer. No test did it on a device on another network, and the account does
+not send an address yet (the hub half of HM-T52 is not built).
+
+Use the setup of HT-234. Turn one device off before the move and leave it off until the hub moved.
+
+1. Turn the device on. It does not reach the hub.
+2. On the hub, read the address with `anima-link ctl -state <HUB_STATE> address.show`. It is a secret:
+   do not put it in a file, a message or a shell argument.
+3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
+   quotes and press Enter. The command ends with no output.
+4. Within 2 minutes the device reaches the hub, with no new invite.
 
 ## Deferred
 
