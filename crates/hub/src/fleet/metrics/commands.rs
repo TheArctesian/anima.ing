@@ -12,7 +12,11 @@ use std::time::Duration;
 
 use daemon_core::readings::drives::{LSBLK_ARGS, LSBLK_OLD_ARGS};
 
-use crate::fleet::{devices::OperatingSystem, metrics::GpuVendor, ssh::FixedCommand};
+use crate::fleet::{
+    devices::OperatingSystem,
+    metrics::{Appliance, GpuVendor},
+    ssh::FixedCommand,
+};
 
 /// The limit of a command that prints a file or a table at once.
 const QUICK: Duration = Duration::from_secs(5);
@@ -49,6 +53,8 @@ pub(super) enum Source {
     DrivesOld,
     /// Linux `cat /etc/os-release`: the distribution, not a metric (DEV-016).
     OsRelease,
+    /// A read-only file test that identifies an appliance edition (DEV-016).
+    Appliance(Appliance),
     /// macOS `sysctl -n hw.memsize hw.pagesize vm.loadavg kern.boottime`.
     Sysctl,
     /// macOS `vm_stat`.
@@ -71,6 +77,7 @@ impl Source {
         matches!(
             self,
             Self::OsRelease
+                | Self::Appliance(_)
                 | Self::Diskstats
                 | Self::Drives
                 | Self::DrivesOld
@@ -136,6 +143,14 @@ fn linux() -> Vec<Command> {
             FixedCommand::new("cat").arg("/etc/os-release"),
         ),
     ]
+    .into_iter()
+    .chain(Appliance::ALL.map(|appliance| {
+        quick(
+            Source::Appliance(appliance),
+            FixedCommand::new("test").arg("-f").arg(appliance.marker()),
+        )
+    }))
+    .collect()
 }
 
 fn macos() -> Vec<Command> {

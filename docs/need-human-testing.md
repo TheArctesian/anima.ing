@@ -5055,7 +5055,7 @@ refused token is deleted and the run ends). The tests prove the decision on the 
 on Linux, a run against a fake hub on a socket that refuses the token. No test ran the group in a container of the pool
 with the real hub, its database and a revoked token.
 
-1. Use an image of the pool that carries `anima-daemon` (HT-096 step 1). Start a hub with it, and note the
+1. Use an image of the pool that carries `anima-daemon` (HT-086 step 1). Start a hub with it, and note the
    time of the entry "enrolled" of the hub's own device in the event log. Restart the hub two times.
    Expected: the event log has one entry "enrolled" for the hub's device. The device list has one device of the kind
    `hub`. The file `/run/anima/own-daemon.code` does not exist. The row `Hub` shows figures after each start.

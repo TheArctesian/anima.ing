@@ -99,15 +99,14 @@ func StartHub(ctx context.Context, cfg HubConfig) (*Hub, error) {
 		relay = Relay{parsed.Region[0]}
 	}
 	hub.relay = relay
-	if err := hub.checkRelay(ctx, cfg.DebugLogf); err != nil {
+	if err := hub.checkRelay(ctx, cfg.Key.CheckKey(), cfg.DebugLogf); err != nil {
 		server.Close()
 		return nil, err
 	}
 	return hub, nil
 }
 
-func (h *Hub) checkRelay(ctx context.Context, debugLogf Logf) error {
-	probeKey := NewPrivateKey()
+func (h *Hub) checkRelay(ctx context.Context, probeKey PrivateKey, debugLogf Logf) error {
 	public := probeKey.node.Public()
 	h.probe.Store(&public)
 	defer func() {

@@ -72,12 +72,17 @@ impl Parts {
                 self.used_bytes = macos::memory_used_bytes(bytes, page_size);
             }
             Source::OsRelease => self.distribution = os_release::distribution(bytes),
+            Source::Appliance(appliance) => self.distribution = appliance.distribution(),
         }
     }
 
-    /// The older `lsblk` form runs only when the newer one gave no drives (MET-027).
+    /// An optional command may depend on the output of an earlier command.
     pub(super) fn needs(&self, source: Source) -> bool {
-        source != Source::DrivesOld || self.reading.drives.is_none()
+        match source {
+            Source::DrivesOld => self.reading.drives.is_none(),
+            Source::Appliance(appliance) => appliance.applies_to(self.distribution.as_ref()),
+            _ => true,
+        }
     }
 
     pub(super) fn take_distribution(&mut self) -> Option<Distribution> {
