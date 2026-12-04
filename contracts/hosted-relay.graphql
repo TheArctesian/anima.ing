@@ -3,8 +3,9 @@
 # schema.graphql with the hub code, and HM-T49 and HM-T50 add the command and the MCP read (CMD-030).
 # Compose with schema.graphql. No value here is a hub address, a key or an invite (LNK-008).
 
-# Proposed, not approved (R-670, HM-D34): OWN also names the relay of Anima.ing of a free hosted hub,
-# and a hub owner who selects the public relays needs a write, which this text does not have.
+# Approved (HM-D34, R-672): OWN also names the relay of Anima.ing of a free hosted hub, and a hub owner who selects
+# the public relays needs a write, which this text does not have. That write is in hosted-relay-choice.md
+# (HMD-092), approved as written (HM-D40).
 """Who runs a relay of the link (HMD-083, HMD-087)."""
 enum LinkRelayKind {
   "A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub."
@@ -33,6 +34,6 @@ type LinkRelay {
 }
 
 extend type Query {
-  "The relay of the hub link. Open to a read key. There is no mutation: a hosted hub takes its relay at its launch only (HMD-076). UNAVAILABLE as linkDevices is."
+  "The relay of the hub link. Open to a read key. A hosted hub takes its relay at its launch (HMD-076); its owner can choose the public relays (HMD-092). UNAVAILABLE as linkDevices is."
   linkRelay: LinkRelay!
 }

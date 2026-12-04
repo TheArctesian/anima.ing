@@ -49,8 +49,9 @@ Relays. With no `-relay`, the hub uses the nearest of the shared relays in the d
 Tailcat (`https://tailcat.dev/derpmap.json`). A relay cannot read traffic, but whoever runs it can
 record which keys and addresses connect, and these relays have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
 adds 40 ms; spike report `docs/plans/one-click/spike-link.md`, on its branch). To use a relay
-of your own, start the first time with `-relay <HOST>[:<PORT>]` (9). The Headscale relay of the VPN
-setup does not work as it is: it accepts only the keys of its own network.
+of your own, start with `-relay <HOST>[:<PORT>]` (9). A hub that already has a relay moves to the
+one that you give (6.1). The Headscale relay of the VPN setup does not work as it is: it accepts
+only the keys of its own network.
 
 ## 3. Add a device
 
@@ -148,8 +149,8 @@ For a relay of more than one node, give `relay` the list of nodes (9.5).
 After step 2 the hub has a new address. If you use a domain name, put the new address
 (`address.show`) in the TXT record.
 
-If the hub link cannot start on the new relay (for example the name was wrong), no verb can run.
-Start it once with `-relay <HOST>[:<PORT>] -replace-relay` to take a relay that works. The
+If the hub link cannot start on the new relay after step 2 (for example the name was wrong), no
+verb can run. Start it once with `-relay <HOST>[:<PORT>] -replace-relay` to take a relay that works. The
 devices that learned the announced address cannot follow this change.
 
 A device that gets no answer at the old address tries the announced address after about 45
@@ -164,6 +165,43 @@ invite, or a domain name:
   refuses each key that is not in its list.
 - A device moves only to an address that has the key and the pre-shared key of the hub that it
   joined. So a false record in DNS cannot send a device to another hub; it can only fail to help.
+
+### 6.1 Give the hub link a different relay
+
+When you start a hub that has a relay with a different one in `-relay`, the hub moves to it by itself (HMD-079 to HMD-081):
+
+1. The link starts on the relay that it has and tells the connected devices the address that the
+   hub will have.
+2. It switches when each device that connected in the last 30 days has read that address, or after
+   7 days, whichever comes first. The hub also waits for a device of which it has no record of a
+   connection. A hub with no device switches about 30 seconds after its start.
+3. At the switch the link starts again by itself. Open sessions end. A device that read the
+   address reaches the hub again after about 45 seconds.
+4. Until a device connects on the new relay, the hub keeps the relay of before. If the link does
+   not start on the new relay 3 times in 10 minutes, the hub goes back to it. It then does not try
+   the refused relay again for 7 days.
+
+A start with no `-relay` does not stop a move that waits. A start that gives the relay that the
+hub has cancels it. A device that was off during the whole move needs a new invite or a domain
+name, as above.
+
+```sh
+# On the hub computer.
+anima-link ctl -state <HUB_STATE_DIR> relay.show
+```
+
+Expected output while a move waits:
+
+```json
+{"relay":"<OLD_NAME>","next":"<NEW_NAME>","since":"<TIME>","events":[{"at":"<TIME>","step":"started","from":"<OLD_NAME>","to":"<NEW_NAME>"}]}
+```
+
+`step` is `started`, `ended` (the link started on the new relay), `went_back` or `cancelled`. The
+log holds one line for each step, with the two relay names.
+
+`relay.switch` during a move switches at once, and the way back stays. `relay.announce` of a
+different relay cancels the move. `-replace-relay` takes the given relay at once, with no move and
+no way back: the devices cannot follow.
 
 ## 7. The hub behind the link
 
@@ -362,7 +400,7 @@ Expected output:
 
 A hub that `anima-local-hub` runs has no option for a relay yet (HM-T47).
 
-A hub that saved a different relay before does not take a new one with `-relay`: see 6.
+A hub that saved a different relay before does not use the new one at once: it moves to it (6.1).
 
 ### 9.5 A relay of two nodes
 

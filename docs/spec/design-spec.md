@@ -168,21 +168,25 @@ Evidence for CLI-006 and CLI-007. Today the tray item has the three lines of sta
 - **HUB-003.** The hub must run the checks on a schedule.
 - **HUB-004.** The hub must collect the metrics on a schedule.
 - **HUB-005.** The hub must keep heartbeats and metrics for the periods in DB-009. A later setting can change these periods.
-- **HUB-006.** (Proposed, not approved: R-670; HM-D34 of [hosted-mode.md](../proposals/hosted-mode.md).) The
+- **HUB-006.** (Approved: R-670 and R-672; HM-D34 of [hosted-mode.md](../proposals/hosted-mode.md). Not built.) The
   Docker Compose stack of a self-hosted hub must include a link relay (`derper`) on the server, and the hub must
   use it by default. The relay needs a DNS name, a certificate, TCP 443 and UDP 3478 that each device can reach
   ([link.md](../procedures/setup/link.md), Section 9). The hub publishes TCP 443 on its own address, so the relay
   needs a different address or port. HUB-009 gives what a server that cannot be a relay does.
-- **HUB-007.** (Proposed, not approved: R-670.) The stack must have one configuration value that selects the
-  relay: the relay of the server (the default), the public relays of the default relay map, or a relay that the
-  person gives. HM-D37 asks for its name and values.
-- **HUB-008.** (Proposed, not approved: R-670.) The stack must run the hub link (`anima-link`), so that devices
-  reach the hub through the relay. Today `deploy/compose.yaml` starts no link program.
-- **HUB-009.** (Proposed, not approved: R-670.) When the server cannot run a relay that its devices reach, the
-  setup must let the person choose: the public relays of the default relay map, shown first with a warning that
-  Anima.ing cannot confirm the privacy or security of those servers; the relay of Anima.ing, with an allowance;
-  or to fix the server or to sign up for a free hosted plan. The hub must not use the public relays before the
-  person chooses them. HM-D35 asks if one is selected at the start, and HM-D38 how the allowance is counted.
+- **HUB-007.** (Approved: R-672. Not built.) The stack must have the setting `ANIMA_LINK_RELAY`: `self` (the
+  default: the relay of the server), `public` (the public relays of the default relay map), `anima` (the relay of
+  Anima.ing), or a list `host[:port],host[:port]` of a relay that the person gives. `anima` needs the registration
+  of HUB-009. Until the hub is registered it must refuse `anima` and say why; it must not use a different relay in
+  its place.
+- **HUB-008.** (Approved: R-670 and R-672. Not built.) The stack must run the hub link
+  (`anima-link`), so that devices reach the hub through the relay. Today `deploy/compose.yaml` starts no link program.
+- **HUB-009.** (Approved: R-670 and R-672. Not built.) When the server cannot run a relay that its
+  devices reach, the setup must let the person choose: the public relays of the default relay map, shown first with
+  a warning that Anima.ing cannot confirm the privacy or security of those servers; the relay of Anima.ing, with an
+  allowance; or to fix the server or to sign up for a free hosted plan. None is selected before the person picks one,
+  and the setup goes on only then. The hub must not use the public relays before the person chooses them. The relay
+  of Anima.ing needs a sign-in with a free Anima.ing account that registers the hub, with one free allowance for
+  each account, whatever the number of its hubs.
 
 ### 3.5 Gateway
 

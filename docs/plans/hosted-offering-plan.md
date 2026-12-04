@@ -78,7 +78,7 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | Measurement | Running and asleep seconds of each hub, by account, size and plan, in an append-only log. Disk used is shown, not billed. | Storage, relayed bytes, AI and cloud machine hours. The copy of the log off the host (private T17). | `anima-cloud` |
 | The invoice | One invoice for each account and period, with Stripe Tax on, tested against fakes | Never sent to Stripe (private T15). Stripe is in its sandbox. No line for use on top. No cap. | `anima-cloud`; `anima-site` |
 | A failed payment | The site answers 402 and sends sleep for a past-due account (HUB-D2). Tested against fakes. | Warning emails and the delete job of R-159 (e) (private HUB-T4 to HUB-T6). No state "suspended". | `anima-site`; `anima-cloud` |
-| The relay of a hosted hub | Approved for paid hubs (R-454, HMD-075 to HMD-087). R-670 adds free hosted hubs; its texts are proposed (HM-D34). | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](../proposals/hosted-mode.md) Section 6.13 |
+| The relay of a hosted hub | Approved for paid hubs (R-454, HMD-075 to HMD-087). R-670 adds free hosted hubs (R-672 approves its texts); they move once the relay counts and slows each hub (HM-T66, HM-T67). | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](../proposals/hosted-mode.md) Section 6.13 |
 | Backups of a hosted hub | Snapshots during a release only | The backup of HMD-014 | `anima-cloud` |
 | S3-compatible storage | Nothing | All of it | This plan |
 | Hosted AI | Nothing. Until R-NEW-offering (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This plan |
@@ -96,7 +96,7 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | --- | --- | --- | --- | --- | --- | --- |
 | Hub slice | The free slice; the hub sleeps (HMD-024) | The Solo slice of [shared-pool-hosting.md](../proposals/shared-pool-hosting.md) Section 5 | One dedicated core and 4 GB | A Solo hub for each member; one team hub of the Solo Plus size, with the allowances of one Solo hub that the team shares (OD-OFR14) | By contract | Running and asleep time; disk shown only |
 | Always on | No | Yes (HMD-029) | Yes | Yes | Yes | Yes |
-| Relay | The Anima.ing relay up to a monthly allowance, then slower (R-670) | The Anima.ing relay, 500 GB of relayed traffic a month, then slower; never billed on top | As Solo | As Solo, for each hub | By contract | No |
+| Relay | The shared public relays until the relay counts each hub; then the Anima.ing relay up to a monthly allowance, then slower (R-670, HM-D34) | The Anima.ing relay, 500 GB of relayed traffic a month, then slower; never billed on top | As Solo | As Solo, for each hub | By contract | No |
 | Backups | None (OD-OFR10) | Daily, counted in the storage | As Solo | As Solo, for each hub | By contract | No |
 | S3-compatible storage | None | 50 GB, backups included (proposed, to test); more on top | As Solo | As Solo, for each member hub and for the team hub (OD-OFR14) | By contract | No |
 | AI allowance | Once hosted AI is approved: a small capped pool of cheap models that slows down at its cap and never bills (OD-OFR21) | Once hosted AI exists: the cheap-model pool, slower above its limit, plus a monthly credit. Sizes not set. | As Solo | As Solo, for each member hub and for the team hub (OD-OFR14) | By contract | No |
@@ -131,7 +131,7 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
   memory use of the day is above 80% of its slice (OD-OFR23). The measures are those of OFR-013.
 
 **The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). R-670 gives free hosted hubs
-the relay too, with a monthly allowance (the new texts are proposed, HM-D34). This plan adds the count.
+the relay too, with a monthly allowance, once the relay counts and slows each hub (R-672). This plan adds the count.
 
 - **OFR-015.** The relay must count the relayed bytes of each hub in each month. The bytes of the public names of the applications of a paid hub count in the same allowance (OD-HOST-40). Above the allowance of OFR-002, the relay must slow the relayed traffic of that hub. It must not bill it and must not cut it off. A free account must have one free allowance on the relay, shared by its free hosted hub, each self-hosted hub that is registered to it and the free hub in the application of a person who signed in to it, so the relay must add the bytes of these hubs together (OD-OFR30, OD-OFR31). More hubs must not give more free relay.
 
@@ -445,7 +445,7 @@ The tasks of the private repositories are in their own plans (Section 10). The r
 | OF8 | Settle MBR-002 against HMD-038 in one-click-plan.md | OFR-060 | R-NEW-offering approves OFR-060 | Not started |
 | OF9 | The documentation: the pricing link (UDOC-020) and the steps for a relay of one's own (HMD-086) | OFR-066, OFR-075 | R-NEW-offering approves OFR-066 and OFR-075; UD20; the pricing page | Not started |
 | OF10 | The words of the pricing page, for the operator to approve under OD-22 | OFR-064 | R-NEW-offering approves OFR-064; OD-22 | Done (2026-12-03): the operator approved the words (OD-22, "A: approve, keep gates"); they are kept outside this repository (R-434) |
-| OF11 | The relay counts relayed bytes for each hub (with HM-T43 to HM-T54) | OFR-015 | R-NEW-offering approves OFR-015; HM-T43 | Not started |
+| OF11 | The relay counts relayed bytes for each hub: built as HM-T66, and the slowing as HM-T67, of [hosted-mode.md](../proposals/hosted-mode.md) Section 8.6 | OFR-015 | R-NEW-offering approves OFR-015; HM-T43 | Not started |
 | OF12 | The text of the Terms, Privacy, Acceptable use, Refunds and DMCA pages, for counsel | OFR-067 to OFR-069, OFR-077, OFR-078 | R-NEW-offering approves OFR-067 to OFR-069 and OFR-078; counsel. OFR-077 is not approved: the part of the Acceptable use page that rests on it waits for OD-OFR4 | Not started |
 | OF13 | The questions to DeepInfra: a service order, the current subprocessors, the SOC 2 report, where the GPUs run | OFR-076, OD-OFR4 | The operator sends them. OFR-076 is not approved: the reply to these questions feeds OD-OFR4 | Not started |
 | OF14 | Remove the price and cost figures from shared-pool-hosting.md, hosted-mode.md and cloud-machines.md (R-434) | None | Nothing: the operator agreed (R-NEW-offering, 2026-12-03) | Done (R-NEW-offering): the figures are in the business plan |
