@@ -1425,7 +1425,7 @@ The hub exposes authorized container action submission and readback. CLI and MCP
 
 ### Docker action recovery after a lost result, 2026-11-25
 
-The disposable Linux regression interrupts the coordinator after a simulated restart command exits and before the local owner replies. A fresh coordinator reopens the same state, includes the original attempt in its hold, and sends an indeterminate result. The fixture returns the same work item again and records one command invocation. A separate PostgreSQL route regression keeps the original running attempt through a claim after the lease expires, stores its indeterminate result, and accepts a repeat of the report with a single completion audit. All 31 PostgreSQL work-route tests and both isolated Linux coordinator tests passed. The live Docker event check remains open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+The disposable Linux regression interrupts the coordinator after a simulated restart command exits and before the local owner replies. A fresh coordinator reopens the same state, includes the original attempt in its hold, and sends an indeterminate result. The fixture returns the same work item again and records one command invocation. A separate PostgreSQL route regression keeps the original running attempt through a claim after the lease expires, stores its indeterminate result, and accepts a repeat of the report with a single completion audit. All 31 PostgreSQL work-route tests and both isolated Linux coordinator tests passed. The live Docker event check remains open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Managed Compose apply on Linux, 2026-11-25
 
@@ -1519,7 +1519,7 @@ The executable regression covered refusal before a managed start, a missing writ
 
 Installed Hosting is bound to the system Docker socket that maintenance observes. Managed Compose, start and restart share a dispatch lock with power and update operations. The lock spans the Docker command and prevents maintenance from checking for an empty engine until dispatch finishes. A preflight check keeps new apply work from being advertised while that boundary is closed. Container stops stay available. A failed or interrupted launch leaves a private receipt for the current boot and reaches the operator as an unconfirmed result. The administrator can read and release the exact receipt after verifying the previous command has no remaining effects queued. Automatic boot retries now require the same power lease, active-work checks and dispatch receipt as deliberate reboot paths.
 
-The executable regression ran the real applications listener under a synthetic engine and acquired a real maintenance lease. It forced both orders across the Docker dispatch boundary, verified that the power lease preserved stops, then interrupted Docker and checked that the retained receipt blocked maintenance until exact reconciliation. A before-and-after probe opened maintenance after the listener was ready. The older packaged binary dispatched the restart, and the current package refused it without invoking Docker. The updater command fixture refused an automatic reboot with an active reservation and with a hosted container. It left the boot state unchanged and dispatched only when quiescent through a mock reboot command. All 114 focused Linux tests, three-crate strict Clippy, the Linux daemon check, and 77 client Hosting and container tests passed. The ARM64 applications package passed its normal Nix check phase, and both Nix VM definitions parsed. Real installed-engine, reboot and rollback qualification remain open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+The executable regression ran the real applications listener under a synthetic engine and acquired a real maintenance lease. It forced both orders across the Docker dispatch boundary, verified that the power lease preserved stops, then interrupted Docker and checked that the retained receipt blocked maintenance until exact reconciliation. A before-and-after probe opened maintenance after the listener was ready. The older packaged binary dispatched the restart, and the current package refused it without invoking Docker. The updater command fixture refused an automatic reboot with an active reservation and with a hosted container. It left the boot state unchanged and dispatched only when quiescent through a mock reboot command. All 114 focused Linux tests, three-crate strict Clippy, the Linux daemon check, and 77 client Hosting and container tests passed. The ARM64 applications package passed its normal Nix check phase, and both Nix VM definitions parsed. Real installed-engine, reboot and rollback qualification remain open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Legacy Podman startup inventory, 2026-11-25
 
@@ -1569,7 +1569,7 @@ The 200 hub tunnel tests passed. After sharing the pending-session audit write w
 
 The appliance sets `MemoryLow=50%` on `anima.slice` and its hosted-application child. Nix evaluation first showed a missing parent value and now generates both slice units with the 50% setting. Linux caps effective memory protection at each ancestor. The pinned systemd 260.5 mounts cgroup v2 with recursive protection for descendants. [Kernel cgroup v2 documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files) [Systemd mount source](https://github.com/systemd/systemd/blob/v260.5/src/shared/mount-setup.c)
 
-Build reservation retirement now checks the unit beneath `anima.slice/anima-agents.slice`. It checks that path even after systemd unloads the unit and only accepts an absent cgroup when the unified hierarchy is available. The Linux regression reproduced refusal of the real hierarchy before the fix, then passed for stopped and unloaded units. The installed Docker and lease checks now verify actual cgroup placement and the hosting memory settings. Runtime contention and application latency remain open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+Build reservation retirement now checks the unit beneath `anima.slice/anima-agents.slice`. It checks that path even after systemd unloads the unit and only accepts an absent cgroup when the unified hierarchy is available. The Linux regression reproduced refusal of the real hierarchy before the fix, then passed for stopped and unloaded units. The installed Docker and lease checks now verify actual cgroup placement and the hosting memory settings. Runtime contention and application latency remain open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 Three native Linux maintenance tests, strict Clippy and 16 OS source tests passed. The x86_64 Nix maintenance package built and passed all three tests after retrying with the inner Nix sandbox and syscall filter disabled inside the disposable build container. The first attempt stopped before compilation because that container could not load the seccomp filter.
 
@@ -1595,7 +1595,7 @@ All 13 Linux execution tests passed, including the isolated retirement test. Str
 
 ### Hosting pressure response, 2026-11-25
 
-AnimaOS samples memory stalls in the hosting slice and lowers the soft memory limit of the agent slice during contention. Existing work keeps its reservations. New work waits or can go to another eligible node. Recovery requires a sustained quiet interval. The controller stores the original limit for the current boot, and the service's cgroup write access is limited to the agent slice's soft limit. Installed cgroup enforcement and hosting latency under contention remain open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions). [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
+AnimaOS samples memory stalls in the hosting slice and lowers the soft memory limit of the agent slice during contention. Existing work keeps its reservations. New work waits or can go to another eligible node. Recovery requires a sustained quiet interval. The controller stores the original limit for the current boot, and the service's cgroup write access is limited to the agent slice's soft limit. Installed cgroup enforcement and hosting latency under contention remain open under [HT-NEW-containeractions](../../need-human-testing.md). [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
 
 All 17 Linux maintenance and execution tests passed, including the pressure recovery timing test. Strict Clippy, formatting, imports and documentation checks passed. Nix evaluation generated the expected systemd unit against Linux 6.18.64. The ISO and installed pressure journey were deferred.
 
@@ -1626,21 +1626,21 @@ The Nix containers module evaluated both marker writes using the working tree. A
 
 A workspace owner's connection now carries an independent sample of available disk, memory, CPU and task capacity. The root owner uses the same guarded accounting as local workspace admission. A pressure hold advertises zero capacity. The hub waits to offer a queued prepare or start until its limits fit, while stop, reconcile and delete remain eligible. An already offered identity remains eligible for recovery. Code checks the selected limits before submission and identifies capacity-held requests. A stale sample expires with the connection, and the v1 route remains available to older peers.
 
-The real PostgreSQL regression passed for zero-capacity cleanup, admission at the sampled limit, reoffering the same identity after a capacity drop and sample expiry. All 41 hub ingest and managed-thread tests passed, including the route test for both workspace poll versions. The three Code interaction tests passed, along with 140 Linux controller and wire tests, strict Linux Clippy, the OS source checks and the documentation and import gates. The size gate retained seven existing findings. Installed pressure, provider sessions and relocation remain open. [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+The real PostgreSQL regression passed for zero-capacity cleanup, admission at the sampled limit, reoffering the same identity after a capacity drop and sample expiry. All 41 hub ingest and managed-thread tests passed, including the route test for both workspace poll versions. The three Code interaction tests passed, along with 140 Linux controller and wire tests, strict Linux Clippy, the OS source checks and the documentation and import gates. The size gate retained seven existing findings. Installed pressure, provider sessions and relocation remain open. [HT-NEW-containeractions](../../need-human-testing.md)
 
 
 ### Operator drain and workload review, 2026-11-25
 
 Restart, shutdown, update activation and rollback now review live workload blockers through the same Rust maintenance owner that checks dispatch. The console offers a boot-scoped drain that pauses new workspace preparations and runtime reservations plus new source supervisor starts. The drain survives a console disconnect. The operator can resume work by cancelling its exact receipt. Existing reservations and hosted applications stay in place, and power dispatch still requires its own confirmation and guarded recheck. A source pipeline that needs a new reservation partway through may need to retry once admission opens.
 
-The disposable Linux fixture ran the real session and execution binaries against a synthetic Docker observation. It verified that a running container and an active reservation each hold restart, an unconfirmed request cannot start a drain, the drain survives opening a new session, new workspace preparation is refused, and a stale cancellation does not release it. The source fixture is also wired into the NixOS session test. The synthetic console checks passed across the existing viewport matrix. Installed drain and reboot remain open. [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+The disposable Linux fixture ran the real session and execution binaries against a synthetic Docker observation. It verified that a running container and an active reservation each hold restart, an unconfirmed request cannot start a drain, the drain survives opening a new session, new workspace preparation is refused, and a stale cancellation does not release it. The source fixture is also wired into the NixOS session test. The synthetic console checks passed across the existing viewport matrix. Installed drain and reboot remain open. [HT-NEW-containeractions](../../need-human-testing.md)
 
 
 ### Source build handoff during maintenance drain, 2026-11-25
 
 The supervisor records a boot-scoped pipeline admission before dispatch. It binds the execution, checkout workspace and build attempt. Only that pipeline can acquire its next reservation while the operator drain is active. Its stages still enforce hosting pressure, resource capacity and the existing source lease. The maintenance owner blocks power while the pipeline is accepted, including a handoff with no live runtime reservation. Terminal cleanup retires the admission only after the journal records the outcome. The watchdog also reconciles a terminal receipt if its writer stopped before retiring it.
 
-The isolated Linux regression verifies that a drain refuses a different admission, the accepted pipeline still passes the work-admission check, an unrelated build reservation is refused, hosting pressure still wins and restart remains held with zero runtime reservations. The OS workflow runs this fixture. The console fixture covers the updated review, and the installed source handoff and reboot remain open. [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+The isolated Linux regression verifies that a drain refuses a different admission, the accepted pipeline still passes the work-admission check, an unrelated build reservation is refused, hosting pressure still wins and restart remains held with zero runtime reservations. The OS workflow runs this fixture. The console fixture covers the updated review, and the installed source handoff and reboot remain open. [HT-NEW-containeractions](../../need-human-testing.md)
 
 ### Application terminal target authorization, 2026-11-25
 
@@ -1674,7 +1674,7 @@ selected account and resize. The Linux fixture kills the actual watcher parent
 and confirms the selected process exits while a peer stays alive. The synthetic
 console fixture confirms that the Workloads action shows the target before opening
 the native shell. Installed authentication, lock and cleanup remain deferred.
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+[HT-NEW-containeractions](../../need-human-testing.md)
 
 ### Modularity and frozen-generation verification, 2026-11-25
 
@@ -1717,7 +1717,7 @@ The disposable Linux regression reproduced the retained-reservation bypass and
 then passed with the fix. It verifies the refusal reason and unchanged
 reservation bytes. The maintenance unit suite and strict Linux Clippy passed.
 The installed pressure test now covers the interval between reservation and
-runtime dispatch. [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+runtime dispatch. [HT-NEW-containeractions](../../need-human-testing.md)
 
 ### Hosting-pressure observation outage, 2026-11-25
 
@@ -1732,7 +1732,7 @@ The disposable Linux regression reproduced admission opening before a clear
 sample. It passed with the new guard and confirmed the pipeline could still
 retire after losing the pressure record. Tests cover the freshness boundary
 and future timestamps. The installed check now covers the controller outage,
-recovery and uninterrupted hosted work. [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+recovery and uninterrupted hosted work. [HT-NEW-containeractions](../../need-human-testing.md)
 
 ### Native Code preview isolation, 2026-11-25
 
@@ -2308,7 +2308,7 @@ Chromium suite passed after the change, including project name escaping,
 Strict Linux session Clippy, OS source checks and changed-path quality
 checks passed. The generated console design reference uses the same
 presentation code. Installed Docker inventory and local input remain
-open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Local Compose deployment identity, 2026-11-25
 
@@ -2327,7 +2327,7 @@ Docker output. It verified the application ID, unavailable status,
 preserved journal, and removal of Compose paths from the console reply.
 The Chromium fixture checked the managed ID and unavailable state, including
 narrow layout. Installed observation over real Docker remains open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Host terminal login and prompt profiles, 2026-11-25
 
@@ -2348,7 +2348,7 @@ fixture exercised available and missing Nerd Fonts, personal config
 precedence and no-color selection. OS source and changed-path checks
 passed. The installed ISO fixture now checks both prompt profiles.
 Installed font rendering and input remain open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Workload filters and refresh, 2026-11-25
 
@@ -2362,7 +2362,7 @@ The original renderer failed the state-filter assertion. The Chromium
 suite passed with the new filters, narrow layout, keyboard focus,
 refresh failure and retry, and lock during a pending read. OS source
 checks and the changed-path quality checks passed. Installed inventory
-and input remain open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+and input remain open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Hosting activation recovery follow-up, 2026-11-25
 
@@ -2412,7 +2412,7 @@ refused workspace, mismatched, missing and invalid identities. Strict
 Linux Clippy, OS source checks and changed-path quality gates passed.
 The installed Docker smoke test now checks the packaged session.
 Installed qualification remains open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Docker resource use in Workloads, 2026-11-25
 
@@ -2430,7 +2430,7 @@ and preserved configuration when the sample failed or used a different
 ID. The Linux build, strict Clippy, OS source and changed-path checks
 passed. Managed workspace and build usage still needs a live read. The
 installed Docker smoke check remains open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Managed workload resource use, 2026-11-25
 
@@ -2453,7 +2453,7 @@ receipt-only query made no Docker request. Thirty-two Linux tests,
 strict Clippy, the OS source checks and changed-path quality checks
 passed. The ISO build-lease fixture now checks the worker's counters
 before and after expiry. Real installed cgroup qualification remains
-open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Workloads log snapshots, 2026-11-25
 
@@ -2475,7 +2475,7 @@ targets, and returned the shorter-tail message on excess output.
 Strict Linux Clippy, six session tests, OS source checks and changed-path
 quality checks passed. The installed Docker fixture now reads the final
 line from a disposable stopped container through the packaged session.
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions)
+[HT-NEW-containeractions](../../need-human-testing.md)
 
 ### Enrollment and private access retry, 2026-11-26
 
@@ -2517,7 +2517,7 @@ session and applications binaries retained the matching, discovered
 and unavailable rows from that output. Linux tests, the focused
 terminal authorization fixture, strict Clippy and changed-path gates
 passed. Installed replacement behavior remains open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Workloads Hosting setup and recovery, 2026-11-26
 
@@ -2584,7 +2584,7 @@ fixture now also reads the retained output through the console command.
 The installed Railpack harness uses a 2 GiB Rust reservation and a
 10 GiB guest, matching the earlier passing Rust diagnostic. Node and
 Python keep their 512 MiB reservations. The combined frozen-image build
-and console checks remain open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+and console checks remain open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Local admission visibility, 2026-11-26
 
@@ -2605,7 +2605,7 @@ that workspace preparation was refused during a drain. A separate check
 kept the admission status visible across Docker unavailability and refused
 an exposed state directory. Rust tests, strict Clippy and OS source checks
 passed. Installed pressure recovery and hosted availability remain open
-under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Docker health in Workloads, 2026-11-26
 
@@ -2625,7 +2625,7 @@ three observations from that output. Linux tests, strict Clippy and
 source checks passed. The existing installed Docker fixture now toggles
 a real health check and verifies the exact Compose service identity
 through the packaged session. The frozen installed check remains open
-under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Capacity for recorded data volumes, 2026-11-26
 
@@ -2738,7 +2738,7 @@ terminal against a digest-pinned synthetic Compose application seeded
 from the bundled smoke image. It checks the account and that the same
 hosted process keeps serving HTTP after shell exit. The frozen graphical
 journey and terminal lock/resize checks remain open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Storage view and upgrade qualification, 2026-11-26
 
@@ -2776,7 +2776,7 @@ Chromium check failed on the previous renderer and passed with the new
 measurement and unavailable states. Twenty-seven Rust tests, strict
 Clippy and OS source checks passed. The fresh-install fixture now checks
 growth and retained storage after stop. That installed run remains open
-under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Console update status through lock and staging, 2026-11-26
 
@@ -2808,7 +2808,7 @@ successfully after admission reopened. The separate owner fixture verified an
 accepted pipeline crossing the drain, refusal of a different workspace, a
 hosting-pressure hold on the accepted pipeline, and exact receipt replay.
 The normal execution suite and strict Clippy passed. The installed supervisor
-journey remains open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+journey remains open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Source capture waits during hosting pressure, 2026-11-26
 
@@ -2824,7 +2824,7 @@ returning an error immediately under pressure. The fixed supervisor resumed
 the same capture after a fresh clear sample. A missing sample kept it waiting,
 and cancellation and lease expiry both left the new context absent. The
 execution and maintenance suites and strict Clippy passed. The installed systemd journey remains open
-under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Source build waits before staging, 2026-11-26
 
@@ -2840,7 +2840,7 @@ no child receipt. It checks that the same job stays held beyond its original
 deadline after renewal, and that cancellation leaves the child receipt absent
 when pressure clears. The execution and maintenance suites and strict Clippy
 passed. The installed worker dispatch remains open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Hosting pressure during build preparation, 2026-11-26
 
@@ -2860,7 +2860,7 @@ Replaying the same build ID returned the saved result of dispatch. A
 separate run cancelled the held source job and recorded zero starts.
 The dispatch transport was synthetic. The installed systemd start and
 cancellation cleanup remain open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Checkout startup under hosting pressure, 2026-11-26
 
@@ -2880,7 +2880,7 @@ dispatch. These checks used real Btrfs storage with a synthetic Docker
 transport. A local offline Docker smoke separately checked create output
 and stop/start by ID. Installed cancellation reconciliation and hosting
 contention remain open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Release qualification checks the published bytes, 2026-11-26
 
@@ -3062,7 +3062,7 @@ which reopens the staged workspace script to authenticate to its brokers.
 The disposable Linux probe reproduced permission denial before the fix
 and passed as an unprivileged peer after it, including a sibling import.
 The installed outage check and actual hosting contention measurements
-remain open under [HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+remain open under [HT-NEW-containeractions](../../need-human-testing.md).
 
 ### OCI verification without blocking lease renewal, 2026-11-26
 
@@ -3219,7 +3219,7 @@ foreground cleanup, a fresh reopen, and cancellation of a queued reopen.
 The Openbox and D-Bus lock shortcut passed with xterm focused. Eight
 screen-off and bridge tests passed. Installed display and application
 terminal acceptance remain open under
-[HT-190](../../need-human-testing.md#ht-190--animaos-hosting-container-actions).
+[HT-NEW-containeractions](../../need-human-testing.md).
 
 ### Frozen controller packages on x86 Linux, 2026-11-26
 

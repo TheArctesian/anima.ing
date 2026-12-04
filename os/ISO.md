@@ -189,7 +189,7 @@ and refuse a new workspace preparation while the hosted HTTP process and
 an existing workspace still respond. Stopping and deleting another
 workspace must work during the outage. A fresh sample must reopen admission.
 The report records `installed-hosting-pressure-outage-and-recovery`.
-[HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions)
+[HT-NEW-containeractions](../docs/need-human-testing.md)
 
 Both installation harnesses exercise the installed Docker runtime with an offline image: hosting cgroup placement, the same running container PID and working HTTP response after a Docker daemon restart, and a read-only container filesystem. These checks do not measure uninterrupted request availability or qualify hosted application orchestration. Legacy Podman coverage remains separate. Both harnesses also exercise the shipped rootless builder with an offline smoke filesystem and a shell `RUN` stage: source capture, inaccessible host Docker/disk devices, non-writable kernel controls, independent OCI verification, explicit strategy binding, exact-digest archive export and explicit artifact/context cleanup. Conflicting strategy reuse and mismatched export claims must be refused. This does not qualify Railpack detection, dependency downloads, scoped secrets or deployment.
 
