@@ -5061,3 +5061,171 @@ place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
 [hosted-access.md](../contracts/hosted-access.md), the answer of `POST /v1/hub/access` with the new optional secret
 member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
 (HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
+
+## R-668 — Plan by domain and compare the quality baseline with dev
+## R-669 — Plan by domain and compare the quality baseline with dev
+
+Operator, first-hand, 2026-12-03: "okay lets remove them and the phases from the plan".
+This accepts the preceding recommendation to retire the Phase 2 gate dependency, keep its historical checkpoint as a tag,
+and compare baseline changes with the target dev revision. Task PLAN-RETIRE-PHASES serves priority row 4.1.
+The work plan's priority order and each domain's tasks replace the numbered delivery phases in the active delivery map.
+Requirements, acceptance checks, historical evidence paths and internal stages of domain plans remain in force.
+The audit checkpoints of CQ-050 and Section 5.8 of the specification now use the owning plan's acceptance checkpoints, not phase completion.
+CQ-011 compares with the target dev revision, pinned in CI; a push to dev compares with its previous tip.
+An explicit baseline ref remains available. No baseline allowance increases, and no task becomes accepted by this cleanup.
+## R-670 — The relay of Anima.ing is the default; a free hosted hub gets it with an allowance
+
+Operator, 2026-12-03, about 1:00 to 1:38 PM PT, written in a side chat of the orchestrating session. Two hops: the side
+chat relayed the words to the orchestrating session, and that session relayed them to the session that records them.
+They are not first-hand here. The orchestrating session reports that it checked each quote against the transcript of
+the side chat. The quoted words are the operator's (HM-D21, HM-D34 to HM-D38 and HMD-075 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); R-454; R-667; R-434; CON-001; PLN-007; PLN-021).
+
+The words from about 1:00 to 1:30 PM PT, in order:
+
+1. "check which public relays the free tier uses, also the default should be the server we have only using the public
+   relay if the user chooses it can be burried away in the settings"
+2. "and a docker config flag"
+3. "anima as the default is their own self hosted server."
+4. "I think for the free hosted version they also use our server we want to insentivist them to use the paid version"
+5. "A: allowance". The options of that question were: A, a small monthly allowance on our relay, then slower; B, always
+   slower; C, lower priority.
+
+The words shortly before 1:38 PM PT, on what a self-hosted server that cannot be a relay uses:
+
+6. "Give users the option between A, B and C show A as we can not confirm the privacy or security of these servers and
+   then our relay or fix the server/sign up for a free hosted plan"
+
+The options of that question were: A, fall back to the public Tailcat relays, with a nudge to the paid add-on; B, our
+relay, with a small allowance, then slower; C, no relay: connect directly only, with a prompt to open a port or buy the
+add-on. The paid add-on that A and C name is still only a waitlist toggle (decided 2026-12-02; OFR-071 and OFR-074 of
+the draft [hosted-offering.md](proposals/hosted-offering.md)).
+
+It decides: (a) a free hosted hub uses the relay of Anima.ing by default, with a monthly allowance, and is slower after
+it. This reverses HM-D21. (b) Nothing changes for a paid hosted hub. (c) A self-hosted hub uses by default a relay that
+its own server runs, and a Docker configuration flag can choose a different one. (d) The public relays are used only
+when the person chooses them, and that choice is kept out of the way in the settings. (e) When a self-hosted server
+cannot be a relay, the person chooses among the three. The setup shows the public relays (A) with a warning that
+Anima.ing cannot confirm the privacy or security of those servers. It then offers the relay of Anima.ing (B), or to fix
+the server or to sign up for a free hosted plan (C).
+
+It does not decide: the size of an allowance (a pricing figure, which is not written in this repository, R-434);
+whether one of the three of (e) is selected by default (HM-D35); how a self-hosted hub gets an allowance on the relay
+of Anima.ing and how its traffic is counted, when it can have no Anima.ing account (HM-D38); the default relay of the
+free hub in the application (HM-D36); the name or the values of the flag (HM-D37); or HM-D30. The new texts of
+requirements and contracts are proposed, not approved, until HM-D34 is decided (CON-001). This ruling starts no code.
+
+## R-671 — The relay of Anima.ing admits only known keys, and no hub uses it before the check works
+
+Operator, 2026-12-03, 1:38 PM PT (21:38Z), in the chat of the orchestrating session. The words are first-hand there and
+were relayed to the session that records them (HM-D30, HM-D39 and HMD-093 to HMD-098 of
+[hosted-mode.md](proposals/hosted-mode.md); SF-401, SF-398 of [security-findings.md](security-findings.md); CON-001;
+R-155; PLN-007; PLN-021). The question was "Do you choose B for HM-D30?". The options: A, start open with limits and
+check keys later; B, check keys from the start, refuse unknown keys, and do not open the relay to any hub before the
+check works; C, open with limits and no key check.
+
+The operator wrote:
+
+1. "A: paid hubs only". The operator stopped this message. It is withdrawn.
+2. "Actually no B and build it out"
+
+The orchestrating session recommended B. Its reasons: an allowance cannot be counted for a hub on an open relay; the
+count needs the same map of keys as the check; nothing is sold yet; the verifier sits on the pool host beside both relay
+nodes, in one failure domain (HM-D23); and a self-hosted hub that falls back to the relay of Anima.ing registers its
+keys.
+
+It decides: HM-D30 is B. The relay of Anima.ing admits only keys that it knows, admits none when the verifier does not
+answer, and is not opened to any hub before the check works. The check is to be built. The limits for each source address
+(bytes and connections, from the host firewall, because `derper` has none, SF-398) and the monitoring stay.
+
+These words did not decide the words of the new requirement and contract texts, which the operator approved later the
+same day (below). HM-D31 stays open.
+
+**The texts are approved (HM-D39).** Operator, 2026-12-03, 3:06 PM PT (23:06Z), in the chat of the orchestrating
+session, first-hand there and relayed to the session that records it. The question: "approve the relay key-check texts?
+(HM-D39)". The options: A, approve as written (recommended): HMD-093 to HMD-098,
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), tasks HM-T59 to HM-T65 in five waves; B, an independent
+review of the contract first; C, hold. The question showed the values (30 days, 24 hours, 5 seconds, 1,024 keys), the
+new flow of the public keys of devices to the pool service, that no invite is given and no key is renewed while the
+controller is down, and that no hub gets the relay until HM-T64 passes. The operator wrote:
+
+"A: approve"
+
+Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6, the contract
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), version 0.1, and tasks HM-T59 to HM-T65 in the waves of its
+Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
+are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.
+
+## R-NEW-relayanswers — The default-relay texts are approved; free hubs wait for the byte counter and the slowing; the flag, the choice and the registration; the contract of HMD-092
+
+Operator, 2026-12-03, 3:07 to 3:11 PM PT (23:07Z to 23:11Z) and 4:03 to 4:04 PM PT (2026-12-04T00:03Z to 00:04Z), in
+the chat of the orchestrating session. The words are first-hand there and were relayed to the session that records them
+(HM-D34 to HM-D38 and HM-D40, HMD-075, HMD-076, HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); SF-398, SF-399 of [security-findings.md](security-findings.md);
+R-670; R-671; CON-001; PLN-007; PLN-021). The options are as the orchestrating session reports
+that it gave them.
+
+1. HM-D34, the texts of R-670. The options: A, approve as written, with HMD-092 only once its contract
+   text exists; B (recommended), as A, but free hosted hubs move to the relay of Anima.ing only once the byte counter for
+   their allowance is built, and paid hubs move first; C, hold. The session explained that `derper` writes no count for
+   each hub (SF-399), so the free allowance cannot be enforced, and that HMD-092 needs a write that the approved contract
+   does not have. The operator wrote: "B but build the byte counter"
+2. HM-D35, a preselected choice of HUB-009. The options: A (recommended), none is preselected, and the setup goes on
+   only after the person picks; B, the relay of Anima.ing preselected; C, "fix the server or sign up" preselected. The
+   operator wrote: "A: none"
+3. HM-D36, the default relay of the free hub in the application. The options: A, the public relays permanently; B
+   (recommended), the public relays now, then the relay of Anima.ing with the free allowance for signed-in people once
+   the byte counter of each hub works; C, the relay of Anima.ing now, for everyone. The operator wrote:
+   "B: after counter"
+4. HM-D37, the Docker setting of HUB-007. The options: A, `ANIMA_LINK_RELAY` = `self` (the default), `public`, or
+   `host[:port],host[:port]`; B (recommended), as A, plus `anima` for the relay of Anima.ing, which works once the hub
+   is registered to an account (HM-D38); C, two settings, a mode and a node list. The operator wrote: "B: plus anima"
+5. HM-D38, the allowance of a self-hosted hub. The options: A (recommended), sign in with a free Anima.ing account to
+   register the hub, one allowance for each account, counted by the registered keys; B, one allowance for each account
+   for each hub; C, no free allowance, only through the paid relay and backup add-on. The operator wrote:
+   "A: per account"
+
+It decides: (a) the texts of HMD-075, HMD-076, HMD-080, HMD-084 and HMD-087 as changed, the new sentence of LNK-007,
+the note in `contracts/hosted-relay.graphql` and HUB-006 to HUB-009 are approved. HMD-092 is approved together with its
+contract text. (b) Free hosted hubs stay on the public relays until the byte counter and the slowing work (answer 6);
+paid hosted hubs move first. (c) The byte counter is to be built, and the slowing with it. (d) None of the three
+choices of HUB-009 is preselected, and the setup goes on only after the person picks one. (e) The free hub in the
+application keeps the public relays and the disclosure of HMD-087; once the counter and the slowing work, the
+application hub of a signed-in person gets the relay of Anima.ing with the free allowance. (f) The setting is
+`ANIMA_LINK_RELAY`, with `self` (the default), `public`, `anima`, or a list `host[:port],host[:port]`. `anima` needs
+the registration of (g); until then the hub refuses it and says why, with no silent use of a different relay. (g) A
+self-hosted hub that picks the relay of Anima.ing is registered by a sign-in with a free Anima.ing account; there is
+one free allowance for each account, whatever the number of hubs; the count uses the keys that the hub registers and
+the byte counter.
+
+6. The slowing, asked after answers 1 to 5. The words of answer 1 name the byte counter only. HMD-075, which they
+   approve, also requires that the relay slow a hub above its allowance, and a count alone does not do that, so the
+   recording session recorded HM-T66 (the count) and HM-T67 (the slowing) and asked whether free hubs wait for both.
+   The options: A (recommended), free hubs move only once both the count and the slowing work, and above the allowance
+   the hub is slowed; B, they move once the count works, with a notice above the allowance, and the slowing comes
+   later; C, they move once the count works, and above the allowance the hub goes back to the shared public relays for
+   the rest of the month; D, they move once the count works, and above the allowance the relay stops carrying the
+   traffic of the hub until the next month. The operator wrote: "A: count and slowing". The recording session read the
+   question and these words in the transcript of the orchestrating session.
+
+It decides, for (b), (c) and (e): a free hosted hub, and the application hub of a signed-in person, gets the relay of
+Anima.ing only once both HM-T66 and HM-T67 work, and above its allowance such a hub is slowed.
+
+7. HM-D40, the contract text of HMD-092, [hosted-relay-choice.md](../contracts/hosted-relay-choice.md), asked once it
+   was written. The question gave a summary of the text and did not quote it: one write, `chooseLinkRelay` (given or
+   public), for a login or browser token only, with an audit entry and no MCP tool; the command `anima link relay
+   choose given|public`; the choice holds over restarts; the key reports stop after the switch, and the keys are
+   deleted within 30 days (HMD-097); the choice is in an advanced part of the settings, with the warning of HUB-009.
+   The options: A (recommended), approve as written; B, approve, but show the choice on the relay row; C, approve, but
+   keep the keys while the hub is on the public relays, which changes HMD-097; D, do not build the choice for launch.
+   The operator wrote: "approved". The recording session read the question and this word in the transcript of the
+   orchestrating session.
+
+It decides: HM-D40 is A. The contract is approved as written, so HMD-092 has its contract text and CON-001 is met for
+it. The operator named no option; B, C and D are not taken.
+
+It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
+application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
+allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.

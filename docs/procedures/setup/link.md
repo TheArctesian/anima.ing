@@ -45,9 +45,9 @@ anima-link hub -state <HUB_STATE_DIR> -target 127.0.0.1:<PORT>
   If the relay does not carry it, the start fails with "the relay does not carry this hub's
   messages". The relay is then not reachable, or it refuses this hub's key.
 
-Relays. With no `-relay`, the hub uses the nearest of Tailscale's shared relays. A relay cannot
-read traffic, but Tailscale can record which keys and addresses connect, and the shared relays
-have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
+Relays. With no `-relay`, the hub uses the nearest of the shared relays in the default relay map of
+Tailcat (`https://tailcat.dev/derpmap.json`). A relay cannot read traffic, but whoever runs it can
+record which keys and addresses connect, and these relays have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
 adds 40 ms; spike report `docs/plans/one-click/spike-link.md`, on its branch). To use a relay
 of your own, start with `-relay <HOST>[:<PORT>]` (9). A hub that already has a relay moves to the
 one that you give (6.1). The Headscale relay of the VPN setup does not work as it is: it accepts
@@ -168,7 +168,8 @@ invite, or a domain name:
 
 ### 6.1 Give the hub link a different relay
 
-When you start a hub that has a relay with a different one in `-relay`, the hub moves to it by itself (HMD-079 to HMD-081):
+When you start a hub that has a relay with a different one in `-relay` (or in `--link-relay` of
+`anima-local-hub run`), the hub moves to it by itself (HMD-079 to HMD-081):
 
 1. The link starts on the relay that it has and tells the connected devices the address that the
    hub will have.
@@ -398,7 +399,19 @@ Expected output:
 {"relay":"<RELAY_NAME>"}
 ```
 
-A hub that `anima-local-hub` runs has no option for a relay yet (HM-T47).
+For a hub that you start with `anima-local-hub run`, give the relay to `run`
+([local-hub.md](local-hub.md), Section 2). Stop an installed hub first.
+
+```sh
+# On the hub computer.
+anima-local-hub run --link-relay <RELAY_NAME>
+```
+
+Expected output: `ready`. The file `log/anima-link.log` below the hub root holds a line with
+`msg="the hub link is ready" relay=<RELAY_NAME>`.
+
+`anima-local-hub install` does not write `--link-relay` into the unit file. The link saves the
+relay, so a start of the unit with no option keeps it.
 
 A hub that saved a different relay before does not use the new one at once: it moves to it (6.1).
 
@@ -440,7 +453,7 @@ mesh("<RELAY_B>"): will dial "<RELAY_B>" for "<RELAY_B>"
 A node also lists itself and then ignores itself. When both nodes run, no new line that holds
 `mesh connect:` appears. Such lines repeat while a node cannot reach the other.
 
-Give the hub both names, with a comma and no space, in `-relay`:
+Give the hub both names, with a comma and no space, in `-relay` or `--link-relay`:
 
 ```sh
 # On the hub computer, at the first start of the hub link.

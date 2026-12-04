@@ -5,8 +5,8 @@ Part of the work plan: [work-plan.md](../work-plan.md) is the entry point, and i
 | Item | Value |
 | --- | --- |
 | Document | The five categories, the one priority order, and the work that must not be built |
-| Version | 2.0 |
-| Date | 2026-11-17 |
+| Version | 2.1 |
+| Date | 2026-12-03 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | Approved text of the work plan, version 1.3. Version 2.0 only moved the text to this document (operator, 2026-11-16). |
 
@@ -24,13 +24,16 @@ The command line and the MCP server are not a category. They are a second and a 
 
 ## 4. Priority order
 
+This order and the owning task tables replace the numbered delivery phases (R-668).
+Historical records remain evidence; their phase numbers do not select work.
+
 The tiers first came from the labels of the GitHub issues, read on 2026-11-12. The labels are no longer in use; this table holds the order (R-119). Do the work in this order. A lower row can start earlier only when it does not delay a higher row.
 
 The table gives the order. The section of each row below the table gives the work, the work items and the full state. The column "Waits for" names who must act next. "Operator:" names a decision, an approval or a check. "Agent:" names one task with a link to the document that holds it; that document must be a plan or a work item, not a proposal (the gate checks this). A row with no "Agent:" task has no work for an agent: do not take a task from it. The column is not a ruling: before you build, read the task row and its plan, and stop if the task is not "Not started" or a decision blocks it. Change the column in the commit that changes the state (PLN-008). [operator-queue.md](../operator-queue.md) lists what waits for the operator.
 
 | Row | Tier | Work | Category | State, in short | Waits for |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | 0 | Finish the device manager | Foundation, See, Reach | Phases 1 to 3 are built. | Operator: OD-W25 (what the acceptance run WP-53 is on a hosted hub; R-169 defers eight of its checks); the Linux release and the check that an installed application updates (R7); the check of the rename to `anima-daemon` (HT-018, with new steps for a hosted hub; HT-019 is deferred, R-169); the Linux checks of the defects GH-52 and GH-54 (HT-020, HT-021). Agent: nothing; GH-53 is corrected |
+| 4.1 | 0 | Finish the device manager | Foundation, See, Reach | The device-manager foundation and remote-access functions are built. | Operator: OD-W25 (what the acceptance run WP-53 is on a hosted hub; R-169 defers eight of its checks); the Linux release and the check that an installed application updates (R7); the check of the rename to `anima-daemon` (HT-018, with new steps for a hosted hub; HT-019 is deferred, R-169); the Linux checks of the defects GH-52 and GH-54 (HT-020, HT-021). Agent: nothing; GH-53 is corrected |
 | 4.16 | 1 | One-click install | Foundation, Reach | In progress. Built; the live checks wait for the operator. | Operator: the live checks ([need-human-testing.md](../need-human-testing.md), "One-click") |
 | 4.17 | 1 | The hosted mode and the shared pool | Foundation | In progress. The first real sign-in is Passed (HT-022, 2026-11-17). The computer as a device, the hub as a device, the check of the presence on the link and the TCP path from the hub to a computer are built and merged (HM-T8, HM-T9, HM-T11, HM-T12). The Linux device, hub health, and Linux disconnect and reconnect have live results in HT-027 to HT-029. The remaining steps are open. | Operator: HT-027, HT-028, HT-029 and HT-031 in [need-human-testing.md](../need-human-testing.md), which need a hub of the pool from a new hub image and an application with the new link program; the proposed requirement HMD-051 of [hosted-mode.md](../proposals/hosted-mode.md); the approved relay of a paid hosted hub (HMD-075 to HMD-087, Section 6.13, R-454); HM-D2, HM-D8, HM-D11 and HM-D13; the draft [hosted-offering.md](../proposals/hosted-offering.md) (the hosted offering of 2026-12-02) and its open decisions OD-OFR1 to OD-OFR14. Agent: the tasks HM-T10 and HM-T13 to HM-T15 in Section 8 of [hosted-mode.md](../proposals/hosted-mode.md). A game-style meter of hosted limits (Section 6.14, HMD-088 to HMD-091, tasks HM-T55 to HM-T57) is proposed, not approved; HM-D32 is open; no R-nnn. |
 | 4.18 | 1 | Update the daemon and the hub | Foundation | Plan, in progress (R-139). U1, U4, U5 and U6-wire are merged; U12 was withdrawn (R-193). | Agent: U14 in [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md); U6 follows its U2 and U3 prerequisites. Operator: the remaining Mac and privileged Linux trials of U3, and the public release checks in HT-036 |
@@ -52,16 +55,16 @@ The table gives the order. The section of each row below the table gives the wor
 | 4.23 | 3 | The observability suite: status pages, error tracking, product analytics (PostHog) and short links | See, Reach | Direction decided (R-246, 2026-11-19, first-hand). The requirements OBS-001 to OBS-066 are not approved (task OB1). R-144 holds them until WP-53 (OD-OBS13). | Operator: the approval of OBS-001 to OBS-066 and OD-OBS7, OD-OBS15 to OD-OBS20 (task OB1) in [extensions-plan.md](../plans/extensions-plan.md) Section 4.17. Agent: nothing; no ruling names a task |
 | 4.12 | 4 | Level 2: one model across machines | Use | Parked. | Row 4.5 in daily use |
 | 4.13 | 4 | A hash chain for the audit log | Foundation | The operator made the work item smaller on 2026-11-12 | Operator: HT-023 on the real hub. Agent: nothing |
-| 4.14 | 4 | Mobile clients (Phase 5) and site operations (Phase 6) | Foundation, Reach | In progress (mobile). Planned (Phase 6). | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of [mobile-plan.md](../plans/mobile-plan.md) Section 3. Agent: check [claims](../claims/README.md) and the owning rows in [mobile-plan.md](../plans/mobile-plan.md) before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Phase 6 waits for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
+| 4.14 | 4 | Mobile clients and site operations | Foundation, Reach | In progress (mobile). Planned (site operations). | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of [mobile-plan.md](../plans/mobile-plan.md) Section 3. Agent: check [claims](../claims/README.md) and the owning rows in [mobile-plan.md](../plans/mobile-plan.md) before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 | 4.15 | — | Deferred items and ideas | All | Recorded, not planned | Nothing |
 
 ### 4.1 Finish the device manager
 
 - Tier: 0
 - Category: Foundation, See, Reach
-- Work: Finish the device manager: the Phase 3 acceptance run (WP-53) and the operator steps before it. Three open defects ([GH-52](../work-items/defects/GH-52.md), [GH-53](../work-items/defects/GH-53.md), [GH-54](../work-items/defects/GH-54.md)). The correction of the release of Anima: tasks R1 to R7 in "Tasks" of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md) (OD-W21).
+- Work: Finish the device manager: the device-manager acceptance run (WP-53) and the operator steps before it. Three open defects ([GH-52](../work-items/defects/GH-52.md), [GH-53](../work-items/defects/GH-53.md), [GH-54](../work-items/defects/GH-54.md)). The correction of the release of Anima: tasks R1 to R7 in "Tasks" of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md) (OD-W21).
 - Work items: [handoff.md](../plans/phase-3/handoff.md) Sections 3 and 4. [GH-52](../work-items/defects/GH-52.md), [GH-53](../work-items/defects/GH-53.md), [GH-54](../work-items/defects/GH-54.md). R1 to R7 are in the task table of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md)
-- State: Phases 1 to 3 are built. Acceptance waits for the operator. This tier removes `blocked: device-manager` (PH-E-000, PH-C-000). R1 to R4 are done and are on `main` (commit `e3058276`, 2026-11-15). R5 and R6 are done. R7, the first release, is in progress: the release record in [releases.md](../procedures/releases.md) holds what is published.
+- State: The device-manager foundation and remote-access functions are built. Acceptance waits for the operator. This tier removes `blocked: device-manager` (PH-E-000, PH-C-000). R1 to R4 are done and are on `main` (commit `e3058276`, 2026-11-15). R5 and R6 are done. R7, the first release, is in progress: the release record in [releases.md](../procedures/releases.md) holds what is published.
 
 ### 4.16 One-click install
 
@@ -195,13 +198,13 @@ The [Orchard proposal](../proposals/anima-os-orchard.md) serves row 4.16 in the 
 - Work items: [GH-2](../work-items/device-manager/GH-2.md)
 - State: The operator made the work item smaller on 2026-11-12: only its phase L0 stays. Its phases L1 to L5 are withdrawn (OD-W9). The operator asked for the build of L0 on 2026-11-17 (R-138). The operator approved the requirements LOG-021 to LOG-028 (design specification Section 3.8.2) the same day.
 
-### 4.14 Mobile clients (Phase 5) and site operations (Phase 6)
+### 4.14 Mobile clients and site operations
 
 - Tier: 4
 - Category: Foundation, Reach
-- Work: iOS client and Android client (Phase 5). Site operations and traffic data (Phase 6)
+- Work: iOS client and Android client. Site operations and traffic data
 - Work items: Design specification Section 9. [GH-55](../work-items/device-manager/GH-55.md). [mobile-plan.md](../plans/mobile-plan.md)
-- State: In progress for the mobile clients ([mobile-plan.md](../plans/mobile-plan.md) Section 5 holds each task). Planned for Phase 6. [GH-55](../work-items/device-manager/GH-55.md) puts Phase 6 after the extension foundations and compute. The mobile clients start now, beside tier 0 (operator, 2026-11-16, OD-M2 of the mobile plan).
+- State: In progress for the mobile clients ([mobile-plan.md](../plans/mobile-plan.md) Section 5 holds each task). Planned for site operations. [GH-55](../work-items/device-manager/GH-55.md) puts site operations after the extension foundations and compute. The mobile clients start now, beside tier 0 (operator, 2026-11-16, OD-M2 of the mobile plan).
 
 ### 4.15 Deferred items and ideas
 
@@ -268,7 +271,7 @@ Notes:
 - Row 4.22 is tier 1, after row 4.3 (R-207, OD-UD4). Its number follows 4.21 because it is a new row; a published number does not change.
 - Row 4.23 is tier 3 (R-246, OD-OBS5). It is a new row, so it follows 4.22. R-144 holds it until WP-53 (OD-OBS13).
 - The states in this table were read on 2026-11-12, except where a row gives a later date. The rows of tier 0, tier 2a and Projects in tier 3a were compared with the commits on `main` on 2026-11-16.
-- Phase 4 (Proxmox VE) is withdrawn (R-109). Session recording is deferred (R-113). This plan does not include them.
+- Proxmox VE is withdrawn (R-109). Session recording is deferred (R-113). This plan does not include them.
 
 ## 6. Not planned
 

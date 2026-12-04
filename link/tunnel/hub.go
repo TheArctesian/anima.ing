@@ -46,7 +46,7 @@ type HubConfig struct {
 	PresharedKey PresharedKey
 	// Relay is the saved relay; when it is zero, the hub takes the nearest relay of the map at RelayMapURL.
 	Relay Relay
-	// RelayMapURL is empty for Tailscale's map of shared relays.
+	// RelayMapURL is empty for Tailcat's default map of shared relays.
 	RelayMapURL string
 	// Admit decides if a device key can connect; it is not asked again while the device stays connected (LNK-002).
 	Admit func(DeviceKey) bool
