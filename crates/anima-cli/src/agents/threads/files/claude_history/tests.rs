@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
@@ -15,10 +16,10 @@ const COMPLETE: &str = "ca310000-0000-0000-0000-000000000003";
 fn file(home: &Path, records: &[Value]) -> threads::files::SessionFile {
     let dir = home.join(".claude/projects/-synthetic");
     fs::create_dir_all(&dir).unwrap();
-    let lines = records
-        .iter()
-        .map(|record| format!("{record}\n"))
-        .collect::<String>();
+    let mut lines = String::new();
+    for record in records {
+        writeln!(lines, "{record}").expect("a fixture line can be written to a string");
+    }
     fs::write(dir.join(format!("{SESSION}.jsonl")), lines).unwrap();
     threads::find(home, SESSION).unwrap()
 }
