@@ -1,4 +1,4 @@
-use super::{Browser, COOKIE};
+use super::Browser;
 use crate::fleet::targets::AddressPolicy;
 use agent_threads::managed::preview::{
     Binding, FORWARD_PATH, FORWARD_PROTOCOL, ForwardSession, Open,
@@ -21,6 +21,9 @@ use tokio::{
 use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest as _};
 use tower::ServiceExt as _;
 use uuid::Uuid;
+
+mod browser;
+use browser::{browse, check_browser};
 
 const APP_ORIGIN: &str = "https://hub.example.test";
 const DEVICE_ADDRESS: &str = "fd41:4e49:4d41::7";
@@ -171,39 +174,6 @@ async fn browser_then_forward(
     );
     let bytes = to_bytes(response.into_body(), 512).await.unwrap();
     (serde_json::from_slice(&bytes).unwrap(), cookie)
-}
-
-async fn check_browser(app: &App, ticket: &str) -> String {
-    let handoff = axum::http::Request::post("/.anima/handoff")
-        .header(header::HOST, &app.host)
-        .header(header::ORIGIN, APP_ORIGIN)
-        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-        .body(Body::from(format!("token={ticket}")))
-        .unwrap();
-    let response = app.router.clone().oneshot(handoff).await.unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let set_cookie = response.headers()[header::SET_COOKIE].to_str().unwrap();
-    for attribute in ["Path=/", "Secure", "HttpOnly", "SameSite=Strict"] {
-        assert!(set_cookie.split(';').any(|part| part.trim() == attribute));
-    }
-    let cookie = set_cookie.split(';').next().unwrap().to_owned();
-    assert!(cookie.starts_with(COOKIE));
-    let response = browse(app, &cookie).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(
-        to_bytes(response.into_body(), 256).await.unwrap(),
-        "workspace response"
-    );
-    cookie
-}
-
-async fn browse(app: &App, cookie: &str) -> axum::response::Response {
-    let request = axum::http::Request::get("/public")
-        .header(header::HOST, &app.host)
-        .header(header::COOKIE, format!("{cookie}; app_session=fixture"))
-        .body(Body::empty())
-        .unwrap();
-    app.router.clone().oneshot(request).await.unwrap()
 }
 
 async fn redeem_forward(app: &App, ticket: String) -> axum::response::Response {
