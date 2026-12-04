@@ -58,19 +58,25 @@ function fileFrom(file: unknown): ChangedFile | null {
   };
 }
 
+function versionFrom(frame: Readonly<Record<string, unknown>>): VersionOutcome | null {
+  const supported = frame.workspace_changes ?? false;
+  return typeof frame.version === 'string' && typeof supported === 'boolean'
+    ? { outcome: 'version', workspaceChanges: supported }
+    : null;
+}
+
 export function workspaceChangesFrom(frame: Readonly<Record<string, unknown>>): WorkspaceChangesOutcome | VersionOutcome | null {
-  if (frame.outcome === 'version') {
-    const supported = frame.workspace_changes ?? false;
-    return typeof frame.version === 'string' && typeof supported === 'boolean'
-      ? { outcome: 'version', workspaceChanges: supported }
-      : null;
-  }
+  if (frame.outcome === 'version') return versionFrom(frame);
   const value = frame.result;
   if (frame.outcome !== 'workspace_changes' || !record(value)) return null;
   if (value.result === 'refused') {
     const why = REFUSALS.find((entry) => entry === value.why);
     return why === undefined ? null : { outcome: 'workspace_changes', result: { result: 'refused', why } };
   }
+  return readyFrom(value);
+}
+
+function readyFrom(value: Record<string, unknown>): WorkspaceChangesOutcome | null {
   const { turns, changes } = value;
   if (value.result !== 'ready' || !Array.isArray(turns) || !turns.every(count) || !record(changes)) return null;
   const { files, additions, deletions, truncated } = changes;
