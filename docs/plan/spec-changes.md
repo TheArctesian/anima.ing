@@ -64,4 +64,4 @@ Serves priority rows 4.17 (daemon installation) and 4.24 (agent threads).
 
 | Task | Work and acceptance | State |
 | --- | --- | --- |
-| CONTRACT-DOCS | Reconcile K8 daemon-link installation and managed Code provider sign-in with the implementation under CON-001. Keep HT-188 open. | Not started. Operator approved the two corrections in chat. |
+| CONTRACT-DOCS | Reconcile K8 daemon-link installation and managed Code provider sign-in with the implementation under CON-001. Keep HT-188 open. | Done: `e6866d1c1` and `fce3b6b51`. Independent review and the documents gate passed. HT-188 remains open. |

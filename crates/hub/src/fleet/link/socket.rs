@@ -21,6 +21,10 @@ use super::{
 /// The link answers from memory; a link that takes longer is stuck.
 pub(super) const CALL_LIMIT: Duration = Duration::from_secs(5);
 
+/// An invite also waits until the relay controller took its key (HMD-096): the link gives the controller
+/// 5 s, after a report that can be on the way.
+const INVITE_LIMIT: Duration = Duration::from_secs(15);
+
 const FIRST_READ: usize = 8 * 1024;
 
 /// The user `uid` (the hub's own) must own and serve the socket.
@@ -47,7 +51,11 @@ impl Control {
     /// # Errors
     /// An exposed or absent socket, a failed or slow exchange, an unreadable reply, or a refusal.
     pub async fn call<T: DeserializeOwned>(&self, request: Request<'_>) -> Result<T, Error> {
-        let line = tokio::time::timeout(CALL_LIMIT, self.exchange(request))
+        let limit = match request {
+            Request::InvitesMake { .. } => INVITE_LIMIT,
+            _ => CALL_LIMIT,
+        };
+        let line = tokio::time::timeout(limit, self.exchange(request))
             .await
             .map_err(|_| Error::TimedOut)??;
         parse_reply(&line)

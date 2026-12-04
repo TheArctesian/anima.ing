@@ -15,6 +15,7 @@ import (
 	"github.com/TheArctesian/anima/link/hublink"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/invites"
+	"github.com/TheArctesian/anima/link/relaykeys"
 	"github.com/TheArctesian/anima/link/relaymove"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
@@ -41,6 +42,8 @@ func runHub(ctx context.Context, args []string, streams stdio) error {
 	relay := flags.String("relay", "", "the hub's relay: host or host:port, with commas between the nodes of one relay; a hub that has a different relay moves to it")
 	replaceRelay := flags.Bool("replace-relay", false, "with -relay: take this relay now; the devices of a hub that had a different relay cannot follow")
 	stopWithStdin := flags.Bool("stop-with-stdin", false, "stop when standard input closes")
+	controller := flags.String("relay-keys", "", "the https URL of the controller of a relay that admits only known keys")
+	tokenFile := flags.String("relay-keys-token-file", "", "with -relay-keys: the absolute path of the file that holds the token of this hub")
 	if err := flags.Parse(args); err != nil || *statePath == "" || *target == "" || flags.NArg() != 0 {
 		return errUsage
 	}
@@ -50,6 +53,9 @@ func runHub(ctx context.Context, args []string, streams stdio) error {
 		if hub.relay, err = tunnel.OwnRelay(*relay); err != nil {
 			return err
 		}
+	}
+	if hub.controller, err = relayController(*controller, *tokenFile); err != nil {
+		return err
 	}
 	if hub.dir, err = statedir.Open(*statePath); err != nil {
 		return err
@@ -70,6 +76,19 @@ func runHub(ctx context.Context, args []string, streams stdio) error {
 		go stopWhenClosed(streams.in, stop)
 	}
 	return hub.keep(ctx, stop)
+}
+
+var errOneRelayKeysOption = errors.New("-relay-keys and -relay-keys-token-file are given together")
+
+// relayController reads the two options that name a controller; with neither, the hub link reports nothing.
+func relayController(address, tokenFile string) (relaykeys.Controller, error) {
+	if address == "" && tokenFile == "" {
+		return relaykeys.Controller{}, nil
+	}
+	if address == "" || tokenFile == "" {
+		return relaykeys.Controller{}, errOneRelayKeysOption
+	}
+	return relaykeys.NewController(address, tokenFile)
 }
 
 type hubLists struct {
@@ -97,7 +116,9 @@ type hubRun struct {
 	target string
 	// relay is the relay that the link is given; zero when it is given none.
 	relay tunnel.Relay
-	log   *slog.Logger
+	// controller takes the keys of the hub; zero when none is given.
+	controller relaykeys.Controller
+	log        *slog.Logger
 }
 
 // keep runs the hub link. It starts the link again after a move took a new relay, and after a start that a
@@ -132,7 +153,7 @@ func (h hubRun) start(ctx context.Context) (*hublink.Link, error) {
 	defer cancel()
 	link, err := hublink.Start(ctx, hublink.Config{
 		Identity: hub, Target: h.target,
-		Devices: h.lists.devices, Invites: h.lists.invites, Log: h.log,
+		Devices: h.lists.devices, Invites: h.lists.invites, Log: h.log, Controller: h.controller,
 	})
 	if err != nil {
 		return nil, err

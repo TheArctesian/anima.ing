@@ -3,6 +3,11 @@
 set -eu
 umask 077
 version=${1:?Give the nightly version.}
+: "${APPLE_CERTIFICATE:?Set the Apple signing certificate.}"
+: "${APPLE_CERTIFICATE_PASSWORD:?Set the Apple signing certificate password.}"
+: "${APPLE_ID:?Set the Apple notary account.}"
+: "${APPLE_PASSWORD:?Set the Apple notary password.}"
+: "${APPLE_TEAM_ID:?Set the Apple team ID.}"
 keychain="$RUNNER_TEMP/nightly.keychain-db"
 certificate="$RUNNER_TEMP/nightly.p12"
 cleanup() {
