@@ -11,6 +11,8 @@ mod error;
 mod installing;
 #[cfg(unix)]
 pub(crate) mod keychain;
+#[cfg(unix)]
+pub(crate) mod manage_applications;
 #[cfg_attr(windows, path = "daemon/placement/windows.rs")]
 pub(crate) mod placement;
 mod removal;
