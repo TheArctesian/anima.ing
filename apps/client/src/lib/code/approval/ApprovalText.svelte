@@ -8,11 +8,20 @@
   const preview = $derived(approvalPreview(normalized));
   let openText = $state<string | null>(null);
   const expanded = $derived(openText === normalized);
+  const SCROLL_STEP = 40;
+
+  function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }): void {
+    const scroll = event.currentTarget;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || scroll.scrollHeight <= scroll.clientHeight) return;
+    event.preventDefault();
+    scroll.scrollBy({ top: event.key === 'ArrowUp' ? -SCROLL_STEP : SCROLL_STEP, behavior: 'instant' });
+  }
 </script>
 
 <div class="detail">
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex (the approval text scrolls independently and must be reachable by keyboard) -->
-  <code {id} tabindex="0" role="group" aria-label={label} data-own-keys>{visibleApprovalText(expanded || preview === normalized ? normalized : preview + '…')}</code>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the focused detail scrolls with the arrow keys) -->
+  <code {id} tabindex="0" role="group" aria-label={label} data-own-keys {onkeydown}>{visibleApprovalText(expanded || preview === normalized ? normalized : preview + '…')}</code>
   {#if preview !== normalized}
     <FormButton size="sm" tone="ghost" aria-controls={id} aria-expanded={expanded} onclick={() => (openText = expanded ? null : normalized)}>{expanded ? 'Show less' : 'Show more'}</FormButton>
   {/if}
