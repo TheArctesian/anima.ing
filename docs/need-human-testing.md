@@ -51,6 +51,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-285 | The relay that a real link uses, in the command and in the client (HM-T48 to HM-T51, HMD-083, HMD-087) | A hub with the link and one device; for step 3 the setup of HT-234 | Open |
 | HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
 | HT-265 | The relay of Anima.ing admits only known keys (HM-T64) | The two relay nodes and the relay controller on the pool server, a paid test hub, two devices, and the operator | Open |
 | HT-266 | The relay counts the bytes of each hub (HM-T66) | HT-265 passed, two paid test hubs, a device on a network that blocks UDP | Open |
@@ -4836,6 +4837,20 @@ desktop application, against a real hub and machine, or with a screen reader.
 5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
 6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
 7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-285 — The relay that a real link uses, in the command and in the client
+
+Status: Open. Requirement: HMD-083, HMD-087.
+
+The tests read a fake control socket and test relays, and the screen was compared with the answers of
+a test hub. No test showed the relay of the public map as a real link reports it.
+
+1. On a hub with the link, run `anima link relay`. It names the relay with `(shared)` and at least
+   one node, and `Next` is `none`.
+2. In the client, open Settings, then "Devices on the link". "Relay" reads "Shared public relay",
+   "Nodes" gives the nodes of step 1 and "Device paths" counts the paths that the device rows show.
+   The relay rows have no control.
+3. With the setup of HT-234, start the hub link with `-relay <NEW_RELAY>` and open the section again.
+   "Next relay" shows a move with its start. After the switch, "Relay" reads "Your own relay".
 ## HT-256 — A device that missed a move takes the new address of its hub
 
 Status: Open. Requirement: HMD-082.
