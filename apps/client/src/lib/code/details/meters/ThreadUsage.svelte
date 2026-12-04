@@ -9,7 +9,7 @@
   }
 </script>
 
-<Section label="Thread usage">
+<Section label="Thread usage" heading="Thread usage">
   <dl>
     <div><dt>This thread</dt><dd>{shown(usage.own)}</dd></div>
     {#if usage.branch.visible > 1}
