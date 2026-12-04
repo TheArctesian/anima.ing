@@ -25,6 +25,7 @@ mod review;
 mod settings;
 mod side_chat;
 mod step;
+mod usage;
 
 pub use record::Saved;
 pub(super) use review::Review;
@@ -96,6 +97,7 @@ pub struct Thread {
     prepared_queue: Vec<Queued>,
     queue_receipts: queue_receipt::Receipts,
     claude_queue_replay: bool,
+    claude_price_floor: Option<f64>,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
     /// prompt goes only at none, also when the program says that it is idle in between. Claude
     /// Code holds a prompt sent during a turn and runs it as a turn of its own (THR-020), so each
@@ -140,6 +142,7 @@ impl Thread {
             prepared_queue: Vec::new(),
             queue_receipts: queue_receipt::Receipts::new(),
             claude_queue_replay,
+            claude_price_floor: None,
             pending: 0,
             asked: settings::Asked::default(),
             lists: None,
