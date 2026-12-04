@@ -10,13 +10,13 @@ use super::{Driver, Step, Thread, closed, said};
 impl Thread {
     /// One line of standard output of the program.
     pub fn line(&mut self, text: &str, new_id: &mut impl FnMut() -> Uuid) -> Vec<Step> {
-        self.confirm_queued_input(text);
+        let receipt = self.confirm_queued_input(text);
         let events = self.decode(text.as_bytes());
         let ended = events
             .iter()
             .any(|event| matches!(event, DriveEvent::TurnEnded { .. }));
         let used = self.row.usage.clone();
-        let mut steps = Vec::new();
+        let mut steps: Vec<_> = receipt.into_iter().collect();
         for event in events {
             steps.extend(self.event(event, text, new_id));
         }

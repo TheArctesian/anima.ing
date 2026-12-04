@@ -3,11 +3,11 @@
 
 use std::collections::HashMap;
 
-use agent_threads::drive::ProgramRequestId;
+use agent_threads::drive::{MAX_LINE, ProgramRequestId};
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::{Driver, Thread};
+use super::{Driver, Step, Thread};
 
 pub(super) type Receipts = HashMap<Uuid, ProgramRequestId>;
 
@@ -19,7 +19,7 @@ impl Thread {
             return;
         };
         let id = match &self.driver {
-            Driver::Claude(_) if input["type"] == "user" => {
+            Driver::Claude(_) if self.claude_queue_replay && input["type"] == "user" => {
                 let receipt = Uuid::now_v7().to_string();
                 input["uuid"] = Value::String(receipt.clone());
                 *line = input.to_string();
@@ -38,13 +38,11 @@ impl Thread {
         }
     }
 
-    pub(super) fn confirm_queued_input(&mut self, line: &str) {
-        if self.queue_receipts.is_empty() {
-            return;
+    pub(super) fn confirm_queued_input(&mut self, line: &str) -> Option<Step> {
+        if self.queue_receipts.is_empty() || line.len() > MAX_LINE {
+            return None;
         }
-        let Ok(output) = serde_json::from_str::<Value>(line) else {
-            return;
-        };
+        let output: Value = serde_json::from_str(line).ok()?;
         let received = match &self.driver {
             Driver::Claude(_) if output["type"] == "user" && output["isReplay"] == true => {
                 text_id(&output["uuid"])
@@ -52,16 +50,38 @@ impl Thread {
             Driver::Codex(_) if rpc_reply(&output) => {
                 output["id"].as_i64().map(ProgramRequestId::Number)
             }
-            Driver::Grok(_) if rpc_reply(&output) => text_id(&output["id"]),
+            Driver::Grok(_)
+                if output["jsonrpc"] == "2.0"
+                    && rpc_reply(&output)
+                    && (output["result"]["stopReason"].is_string()
+                        || output["error"].is_object()) =>
+            {
+                text_id(&output["id"])
+            }
             _ => None,
         };
+        let received = received?;
         let queued = self
             .queue_receipts
             .iter()
-            .find_map(|(queued, id)| (Some(id) == received.as_ref()).then_some(*queued));
-        if let Some(queued) = queued {
-            self.finish_queued_dispatch(queued);
+            .find_map(|(queued, id)| (*id == received).then_some(*queued))?;
+        if output.get("error").is_some() {
+            let uncertain = matches!(self.driver, Driver::Grok(_));
+            return self.recover_dispatch(queued, uncertain);
         }
+        if self.finish_queued_dispatch(queued).is_some() {
+            return None;
+        }
+        // The same holder can replay an acknowledged provider line after its Exit.
+        // An edit or removal invalidates the matching receipt first.
+        self.remove_queued(queued).ok().map(|_| self.row_change())
+    }
+
+    pub(super) fn unconfirmed_legacy_input(&mut self, queued: Option<Uuid>) -> Option<Step> {
+        if self.claude_queue_replay || !matches!(self.driver, Driver::Claude(_)) {
+            return None;
+        }
+        self.recover_dispatch(queued?, true)
     }
 }
 
@@ -72,7 +92,6 @@ fn text_id(value: &Value) -> Option<ProgramRequestId> {
 }
 
 fn rpc_reply(output: &Value) -> bool {
-    output.get("result").is_some()
-        && output.get("error").is_none()
-        && output.get("method").is_none()
+    output.get("method").is_none()
+        && (output.get("result").is_some() ^ output.get("error").is_some())
 }

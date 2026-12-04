@@ -13,6 +13,7 @@ use super::send::{Sender, SentPrompt};
 
 // List can include all retained rows in one frame. Leave the other half for row metadata.
 const QUEUE_WIRE_BUDGET: usize = MAX_FRAME / 2;
+const QUEUED_THREADS: usize = 50;
 
 impl Runner {
     pub(super) async fn queue_call(&mut self, action: Action) -> Outcome {
@@ -27,19 +28,17 @@ impl Runner {
         };
         let previous = thread.row.queued.clone();
         let advance = matches!(action, Action::Queue { .. });
+        let removing = matches!(action, Action::Unqueue { .. });
         let (steps, word) = match edit_queue(thread, action) {
             Ok(edit) => edit,
             Err(why) => return refused(why),
         };
-        if self
-            .threads
-            .values()
-            .map(Thread::queue_wire_bytes)
-            .sum::<usize>()
-            > QUEUE_WIRE_BUDGET
-        {
+        if !removing && !self.queue_has_room() {
             self.restore_waiting_queue(id, previous);
-            return refused(Refusal::QueueFull);
+            return refused(Refusal::CannotChange {
+                said: "The runner's saved queues are full. Send or remove a waiting prompt first."
+                    .into(),
+            });
         }
         let durable = match self.save_record() {
             RecordSave::Synced => true,
@@ -81,6 +80,20 @@ impl Runner {
         for step in steps {
             self.own_step(id, step, None);
         }
+    }
+
+    fn queue_has_room(&self) -> bool {
+        self.threads
+            .values()
+            .filter(|thread| thread.has_retained_queue())
+            .count()
+            <= QUEUED_THREADS
+            && self
+                .threads
+                .values()
+                .map(Thread::queue_wire_bytes)
+                .sum::<usize>()
+                <= QUEUE_WIRE_BUDGET
     }
 
     fn pause_unsynced_queue(&mut self, id: Uuid) {

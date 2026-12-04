@@ -70,3 +70,79 @@ fn thr_196_holder_exit_recovers_the_in_flight_prompt_without_sending_again() {
     assert!(!thread.row.queued[1].maybe_sent);
     assert_eq!(prompts(&thread.next_queued()), NONE);
 }
+
+#[test]
+fn thr_196_a_buffered_claude_receipt_reconciles_after_exit() {
+    for edited in [false, true] {
+        let (mut thread, queued, replay) = prepared_claude();
+        thread.exited(Some(0), None);
+        if edited {
+            thread
+                .requeue(queued, "edited".into())
+                .expect("change waiting input");
+        }
+        line(&mut thread, &replay);
+        assert_eq!(thread.row.queued.len(), usize::from(edited));
+        if edited {
+            assert_eq!(thread.row.queued[0].text, "edited");
+        }
+    }
+}
+
+fn prepared_claude() -> (Thread, Uuid, String) {
+    let mut thread = held_claude();
+    queue(&mut thread, 1, "uncertain");
+    let mut steps = line(&mut thread, DONE);
+    let queued = Uuid::from_u128(1);
+    let wire = steps
+        .iter_mut()
+        .find_map(|step| match step {
+            super::Step::Write(line) => Some(line),
+            _ => None,
+        })
+        .expect("prepared write");
+    thread.expect_queue_receipt(queued, wire);
+    let value: serde_json::Value = serde_json::from_str(wire).expect("outgoing input");
+    let replay = serde_json::json!({ "type": "user", "isReplay": true, "uuid": value["uuid"] });
+    (thread, queued, replay.to_string())
+}
+
+#[test]
+fn thr_196_a_provider_rejection_restores_the_prompt_to_the_paused_queue() {
+    let (mut thread, _) = super::codex_in_a_turn(&mut super::counter());
+    let queued = Uuid::from_u128(1);
+    queue(&mut thread, 1, "follow up");
+    let (prompt, _) = thread.take_queued(queued).expect("reserve a queued steer");
+    let mut writes = thread
+        .send(&agent_threads::drive::Prompt::plain(&prompt), true)
+        .expect("steer");
+    let write = &mut writes[0];
+    thread.expect_queue_receipt(queued, write);
+    let request: serde_json::Value = serde_json::from_str(write).expect("provider request");
+    let rejection =
+        serde_json::json!({"id":request["id"], "error":{"code":-32602,"message":"rejected"}});
+    line(&mut thread, &rejection.to_string());
+    assert_eq!(thread.row.queued[0].text, "follow up");
+    assert!(thread.row.queue_paused);
+    assert!(!thread.row.queued[0].maybe_sent);
+}
+
+#[test]
+fn thr_196_an_existing_claude_without_replay_keeps_accepted_input_visible() {
+    let mut old = held_claude().saved();
+    old.claude_queue_replay = false;
+    let mut thread = Thread::restore(old, None);
+    queue(&mut thread, 1, "older session");
+    let queued = Uuid::from_u128(1);
+    let (text, _) = thread
+        .take_queued(queued)
+        .expect("reserve an explicit send");
+    let shown = crate::threads::runner::thread::Shown {
+        text,
+        ..Default::default()
+    };
+    thread.sent_to(&shown, Some(queued));
+    assert_eq!(thread.row.queued[0].text, "older session");
+    assert!(thread.row.queued[0].maybe_sent);
+    assert!(thread.row.queue_paused);
+}

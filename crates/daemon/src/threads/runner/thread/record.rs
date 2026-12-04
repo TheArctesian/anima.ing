@@ -29,6 +29,7 @@ impl Thread {
         Saved {
             row: self.row.clone(),
             prepared_queue: self.prepared_queue.clone(),
+            claude_queue_replay: self.claude_queue_replay,
             effort: self.row.effort,
             codex_thread,
             codex_turn,
@@ -95,6 +96,11 @@ impl Thread {
                 _ => None,
             },
             open,
+            self.row
+                .queued
+                .iter()
+                .map(|queued| queued.id)
+                .collect::<Vec<_>>(),
             self.prepared_queue
                 .iter()
                 .map(|queued| queued.id)
@@ -119,6 +125,7 @@ impl Thread {
             .map(|codex| codex.known(saved.codex_thread, saved.codex_turn, saved.codex_changed));
         let mut thread = Self::new(saved.row, saved.effort, codex);
         thread.prepared_queue = saved.prepared_queue;
+        thread.claude_queue_replay = saved.claude_queue_replay;
         thread.recover_prepared_queue();
         if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
             thread.pending = u32::from(saved.turn.is_some());

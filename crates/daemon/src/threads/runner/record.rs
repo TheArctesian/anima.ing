@@ -230,7 +230,7 @@ impl Runner {
         let mut stopped: Vec<(chrono::DateTime<chrono::Utc>, Uuid)> = self
             .threads
             .values()
-            .filter(|thread| thread.row.state == RunState::Stopped)
+            .filter(|thread| thread.row.state == RunState::Stopped && !thread.has_retained_queue())
             .map(|thread| (thread.row.started, thread.row.id))
             .collect();
         stopped.sort();

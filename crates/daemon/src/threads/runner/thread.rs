@@ -99,6 +99,8 @@ pub struct Saved {
     pub seq: u64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prepared_queue: Vec<Queued>,
+    #[serde(default)]
+    pub claude_queue_replay: bool,
 }
 
 /// One thread.
@@ -117,6 +119,7 @@ pub struct Thread {
     last_error: Option<String>,
     prepared_queue: Vec<Queued>,
     queue_receipts: queue_receipt::Receipts,
+    claude_queue_replay: bool,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
     /// prompt goes only at none, also when the program says that it is idle in between. Claude
     /// Code holds a prompt sent during a turn and runs it as a turn of its own (THR-020), so each
@@ -142,6 +145,7 @@ impl Thread {
             }
             None => Driver::Claude(ClaudeDecoder::new()),
         };
+        let claude_queue_replay = matches!(driver, Driver::Claude(_));
         Self {
             row,
             driver,
@@ -155,6 +159,7 @@ impl Thread {
             last_error: None,
             prepared_queue: Vec::new(),
             queue_receipts: queue_receipt::Receipts::new(),
+            claude_queue_replay,
             pending: 0,
             asked: settings::Asked::default(),
             lists: None,
@@ -246,8 +251,14 @@ impl Thread {
         })]
     }
 
-    pub fn sent_to(&mut self, shown: &Shown) -> Vec<Step> {
+    pub fn sent_to(&mut self, shown: &Shown, queued: Option<Uuid>) -> Vec<Step> {
         let mut steps = Self::sent(shown);
+        if let Some(recovered) = self.unconfirmed_legacy_input(queued) {
+            steps.push(recovered);
+            steps.push(said(DriveEvent::Notice {
+                text: "This Claude Code session cannot confirm queued delivery. Check the transcript before resending, or start a new session for queue receipts.".into(),
+            }));
+        }
         steps.extend(self.state_change());
         steps
     }

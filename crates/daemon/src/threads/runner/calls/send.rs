@@ -183,7 +183,7 @@ impl Runner {
         outcome: &HolderOutcome,
     ) -> (Uuid, Outcome) {
         let thread = prompt.thread;
-        let result = self.sent(thread, &prompt.shown, outcome).await;
+        let result = self.sent(prompt, outcome).await;
         self.files_went(thread, &prompt.files, &result);
         if matches!(result, Outcome::Refused { .. }) {
             // A prompt that did not go leaves no turn to wait for: the queue may go on, but not
@@ -205,15 +205,15 @@ impl Runner {
     }
 
     /// The holder answered a prompt: it is shown as sent, or refused.
-    async fn sent(&mut self, id: Uuid, shown: &Shown, outcome: &HolderOutcome) -> Outcome {
+    async fn sent(&mut self, prompt: &SentPrompt, outcome: &HolderOutcome) -> Outcome {
+        let id = prompt.thread;
         if let Some(why) = taken(outcome) {
             return Outcome::Refused { why };
         }
         self.note(Kind::Prompt, Some(id), "sent");
-        let steps = self
-            .threads
-            .get_mut(&id)
-            .map_or_else(Vec::new, |thread| thread.sent_to(shown));
+        let steps = self.threads.get_mut(&id).map_or_else(Vec::new, |thread| {
+            thread.sent_to(&prompt.shown, prompt.queued)
+        });
         let _ = self.apply(id, steps).await;
         self.save();
         Outcome::Ok

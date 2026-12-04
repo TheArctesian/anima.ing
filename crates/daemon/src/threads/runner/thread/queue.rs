@@ -42,6 +42,7 @@ impl Thread {
         fits(&text)?;
         let waiting = self.row.queued.iter_mut().find(|queued| queued.id == id);
         waiting.ok_or(Refusal::RequestGone)?.text = text;
+        self.queue_receipts.remove(&id);
         Ok(vec![self.row_change()])
     }
 
@@ -51,6 +52,7 @@ impl Thread {
     /// [`Refusal::RequestGone`] when the prompt went or was taken out.
     pub fn unqueue(&mut self, id: Uuid) -> Result<(String, Step), Refusal> {
         let queued = self.remove_queued(id)?;
+        self.queue_receipts.remove(&id);
         Ok((queued.text, self.row_change()))
     }
 
@@ -69,7 +71,7 @@ impl Thread {
         Ok((queued.text, self.row_change()))
     }
 
-    fn remove_queued(&mut self, id: Uuid) -> Result<Queued, Refusal> {
+    pub(super) fn remove_queued(&mut self, id: Uuid) -> Result<Queued, Refusal> {
         let at = self.row.queued.iter().position(|queued| queued.id == id);
         Ok(self.row.queued.remove(at.ok_or(Refusal::RequestGone)?))
     }
@@ -81,6 +83,11 @@ impl Thread {
             .iter()
             .position(|queued| queued.id == id)?;
         Some(self.prepared_queue.remove(at))
+    }
+
+    #[must_use]
+    pub fn has_retained_queue(&self) -> bool {
+        !self.row.queued.is_empty() || !self.prepared_queue.is_empty()
     }
 
     pub fn queue_wire_bytes(&self) -> usize {
@@ -117,7 +124,6 @@ impl Thread {
 
     pub(super) fn recover_prepared_queue(&mut self) {
         self.stall();
-        self.queue_receipts.clear();
         let uncertain = self.prepared_queue.drain(..).map(|mut queued| {
             queued.maybe_sent = true;
             queued
@@ -128,7 +134,12 @@ impl Thread {
     /// A prompt of the queue that did not go waits again, first, with its ID, and the queue stops
     /// until the person sends, so that a holder that refuses does not get it again and again.
     pub fn put_back(&mut self, id: Uuid) -> Option<Step> {
-        let queued = self.finish_queued_dispatch(id)?;
+        self.recover_dispatch(id, false)
+    }
+
+    pub(super) fn recover_dispatch(&mut self, id: Uuid, uncertain: bool) -> Option<Step> {
+        let mut queued = self.finish_queued_dispatch(id)?;
+        queued.maybe_sent |= uncertain;
         self.stall();
         self.row.queued.insert(0, queued);
         Some(self.row_change())
