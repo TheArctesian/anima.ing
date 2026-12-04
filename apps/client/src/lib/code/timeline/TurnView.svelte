@@ -6,6 +6,7 @@
   import CopyButton from './meta/CopyButton.svelte';
   import Stamp from './meta/Stamp.svelte';
   import Prose from './Prose.svelte';
+  import StreamingReply from './stream/StreamingReply.svelte';
   import { folded, type Turn, type TurnPart } from './turns';
   import UserBubble from './UserBubble.svelte';
   import { turnLine } from './words';
@@ -36,7 +37,11 @@
 
 {#snippet part(each: TurnPart)}
   {#if each.kind === 'reply'}
-    <div class="reply" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' && !each.streaming ? '(empty response)' : each.text} streaming={each.streaming} /></div>
+    <div class="reply" data-reply-key={each.key}>
+      <h3 class="hidden">Agent</h3>
+      {#if each.streaming}<StreamingReply text={each.text} />
+      {:else}<Prose text={each.text === '' ? '(empty response)' : each.text} />{/if}
+    </div>
   {:else if each.kind === 'work'}
     <div class="work"><WorkLog entries={each.entries} {now} live={turn.running && each.key === newestWork} /></div>
   {:else if each.kind === 'ask' && each.open.ask.kind === 'question'}
