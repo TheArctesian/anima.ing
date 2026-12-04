@@ -5235,3 +5235,15 @@ The operator approved these contract corrections in chat on 2026-12-04 (CON-001)
 K8 records the installed link unit and daemon socket of HM-T33.
 The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
 Existing authentication and credential boundaries apply. HT-188 remains open.
+
+## R-NEW-cataloguefit — The fit of a catalogue entry has no limit of memory, disk or processor type for now
+
+The operator answered OD-HOST-68 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) in chat on
+2026-12-03. The question gave three options: A, add to each entry its memory and disk need and the platforms of its
+image index, and to Hosting the free memory and disk of each machine; B, no limit, so that the fit says only what the hub
+knows; C, a fixed rule, for example "Low on disk" above 90 % of the disk in use. The operator wrote: "B: no limit for now".
+
+It decides: OD-HOST-68 is B. The fit of task H56 (HSE-023) says Can run, Port in use, Not read, Offline or Reading, from
+the state of the device and the containers with their ports. It names no memory, disk or processor reason.
+
+It does not decide: A or C later ("for now"); a change of the catalogue format of task H36 or of K10.
