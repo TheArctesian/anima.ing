@@ -9,8 +9,8 @@ export const ENTRY_LIMIT = 2_000;
 
 export type LiveEntry = (
   | Exclude<Entry, { kind: 'tool' }>
-  | { readonly kind: 'tool'; readonly at: Date; readonly tool: ToolCall; readonly call: string }
-  | { readonly kind: 'notice'; readonly at: Date; readonly text: string }
+  | { readonly kind: 'tool'; readonly at: Date | null; readonly tool: ToolCall; readonly call: string }
+  | { readonly kind: 'notice'; readonly at: Date | null; readonly text: string }
 ) & { readonly seq?: number };
 
 export interface OpenAsk {

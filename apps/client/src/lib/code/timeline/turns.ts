@@ -190,7 +190,8 @@ export function turnsOf(entries: readonly LiveEntry[], now: Now): readonly Turn[
   const turns: Building[] = [];
   const from = now.dropped ?? 0;
   entries.forEach((entry, index) => {
-    take(turns, entry, `entry-${String(from + index)}`);
+    const key = entry.seq === undefined ? `entry-${String(from + index)}` : `seq-${String(entry.seq)}`;
+    take(turns, entry, key);
   });
   // The program works on a turn whose first entry has not come yet: the reply and the requests still need a turn.
   if (now.working && (now.streaming !== '' || now.asks.length > 0) && (turns.at(-1)?.closed ?? true)) turns.push(opened('now', null));

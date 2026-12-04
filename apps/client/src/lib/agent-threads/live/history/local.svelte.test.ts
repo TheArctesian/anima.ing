@@ -43,10 +43,10 @@ it('THR-218 pages through an undrawn short page and joins a tool call and its ou
   expect(cursors).toEqual([121, 114, 108, 103]);
   expect(history.exhausted).toBe(true);
   expect([...history.entries, ...thread.entries]).toEqual([
-    expect.objectContaining({ kind: 'prompt', seq: 103, text: 'The same prompt' }),
+    expect.objectContaining({ kind: 'prompt', seq: 103, at: null, text: 'The same prompt' }),
     expect.objectContaining({ kind: 'tool', seq: 104, tool: expect.objectContaining({ output: 'The test passed' }) }),
-    expect.objectContaining({ kind: 'turn_end', seq: 109 }),
-    expect.objectContaining({ kind: 'prompt', seq: 121, text: 'The same prompt' }),
+    expect.objectContaining({ kind: 'turn_end', seq: 109, at: null }),
+    expect.objectContaining({ kind: 'prompt', seq: 121, at: NOW, text: 'The same prompt' }),
   ]);
   expect(thread.asks.map((open) => open.request)).toEqual(['current']);
 });

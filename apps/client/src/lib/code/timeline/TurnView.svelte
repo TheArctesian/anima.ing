@@ -35,7 +35,7 @@
 
 {#snippet part(each: TurnPart)}
   {#if each.kind === 'reply'}
-    <div class="reply"><h3 class="hidden">Agent</h3><Prose text={each.text === '' && !each.streaming ? '(empty response)' : each.text} streaming={each.streaming} /></div>
+    <div class="reply" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' && !each.streaming ? '(empty response)' : each.text} streaming={each.streaming} /></div>
   {:else if each.kind === 'work'}
     <div class="work"><WorkLog entries={each.entries} {now} live={turn.running && each.key === newestWork} /></div>
   {:else if each.kind === 'ask' && each.open.ask.kind === 'question'}
@@ -55,7 +55,7 @@
   {#if each.kind === 'reply'}
     <!-- Fidelity 1: the meta row of the final answer, shown on hover: Copy and the time. Fork and reply need the engine. -->
     <div class="final">
-      <div class="reply last"><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} /></div>
+      <div class="reply last" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} /></div>
       <div class="meta">
         <CopyButton text={each.text} />
         {#if turn.ended !== null}<Stamp at={turn.ended} {now} />{/if}

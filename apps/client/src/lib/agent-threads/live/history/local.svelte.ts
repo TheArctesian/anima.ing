@@ -14,7 +14,9 @@ function canShow(update: Update): boolean {
 /** A private replay can join tool calls and outputs spanning pages without changing current requests or stream state. */
 function historyOf(thread: LiveThread, updates: readonly Update[]): readonly LiveEntry[] {
   const at = thread.row.started;
-  return updates.reduce((replay, update) => applied(replay, update, at), begun(thread.row, at)).entries;
+  // TH106 carries update sequence but no timestamps. The replay clock never reaches the displayed rows.
+  return updates.reduce((replay, update) => applied(replay, update, at), begun(thread.row, at))
+    .entries.map((entry) => ({ ...entry, at: null }));
 }
 
 /** Runner history belongs to one selected local thread. Dispose it when leaving that selection. */
