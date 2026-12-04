@@ -1,4 +1,5 @@
 //! Fetch an apply's one-use inputs, then supervise its fenced local execution.
+pub(super) mod back;
 mod lease;
 
 use std::time::Duration;
@@ -33,6 +34,7 @@ enum End {
     Refused(&'static str),
     Failed(&'static str),
     Applied(Health),
+    WentBack(Health, bool),
     Stopped(StopReason),
     Expired,
     Lost,
@@ -97,10 +99,9 @@ pub(super) async fn run(
 ) {
     let started = Instant::now();
     let end = match Work::read(item) {
-        Some(work) => match apply(&state, (client, authority), (held, item), work).await {
-            Ok(health) => End::Applied(health),
-            Err(end) => end,
-        },
+        Some(work) => apply(&state, (client, authority), (held, item), work)
+            .await
+            .unwrap_or_else(|end| end),
         None => End::Refused("member_unknown"),
     };
     if let Some(report) = end.report(held, started.elapsed().as_secs()) {
@@ -115,7 +116,7 @@ async fn apply(
     (client, authority): (&Client, &Authority),
     (held, item): (Held, &Value),
     work: Work,
-) -> Result<Health, End> {
+) -> Result<End, End> {
     let mut lease = Lease::new((authority, held), work.lease, work.lifetime);
     match lease.confirm(WorkState::Preparing).await {
         Ok(_) => (),
@@ -128,6 +129,16 @@ async fn apply(
         .while_held(WorkState::Preparing, client.stage_apply(item, files))
         .await?
         .map_err(End::Failed)?;
+    started(state, held, (prepared, &mut lease), owner_deadline).await
+}
+
+/// Fence the attempt, send the start, and follow the program to its end with the wait for health.
+async fn started(
+    state: &State,
+    held: Held,
+    (prepared, lease): (applications::StagedApply, &mut Lease<'_>),
+    owner_deadline: Instant,
+) -> Result<End, End> {
     if !write(state, |journal| journal.fence(held)) {
         return Err(End::Lost);
     }
@@ -136,7 +147,7 @@ async fn apply(
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    observe(stream, &mut lease, owner_deadline).await
+    observe(stream, lease, owner_deadline).await
 }
 
 async fn fetch(
@@ -193,7 +204,7 @@ async fn observe(
     mut stream: UnixStream,
     lease: &mut Lease<'_>,
     drain_by: Instant,
-) -> Result<Health, End> {
+) -> Result<End, End> {
     let result = result_of(&mut stream, lease).await;
     if let Err(end) = result {
         let _ = stream.shutdown().await;
@@ -210,7 +221,7 @@ async fn observe(
     result
 }
 
-async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<Health, End> {
+async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<End, End> {
     let mut phase = WorkState::Running;
     loop {
         let reply = lease
@@ -222,7 +233,15 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<Hea
                 phase = WorkState::Finishing;
                 lease.confirm(phase).await?;
             }
-            Reply::Applied { health } if phase == WorkState::Finishing => return Ok(health),
+            Reply::Applied { health } if phase == WorkState::Finishing => {
+                return Ok(End::Applied(health));
+            }
+            Reply::WentBack {
+                health,
+                data_not_restored,
+            } if phase == WorkState::Finishing => {
+                return Ok(End::WentBack(health, data_not_restored));
+            }
             other @ Reply::Failed { .. } => return Err(End::Failed(apply_failure(other))),
             _ => return Err(End::Failed("orphan")),
         }
@@ -246,6 +265,11 @@ impl End {
                 seconds,
             )),
             Self::Applied(health) => Some(reports::applied(held, &health, seconds)),
+            Self::WentBack(health, data_not_restored) => Some(reports::went_back(
+                held,
+                (&health, data_not_restored),
+                seconds,
+            )),
             Self::Stopped(reason) => Some(reports::stopped(held, reason, seconds)),
             Self::Expired => Some(reports::stopped(held, StopReason::Expired, seconds)),
         }

@@ -75,6 +75,8 @@ impl Hosting {
         [
             actions.then_some(WorkType::ContainerAction),
             apply.then_some(WorkType::ApplicationApply),
+            // A program that applies a managed application also brings one back (H19).
+            apply.then_some(WorkType::ApplicationBack),
             // A program that applies a managed application also removes one (H6).
             apply.then_some(WorkType::ApplicationRemove),
         ]

@@ -71,6 +71,20 @@ impl Client {
     }
 }
 
+impl Client {
+    /// Offer an `application_back`: the program reads its kept files, so the daemon sends none.
+    pub(crate) async fn stage_back(&self, item: &Value) -> Result<StagedApply, &'static str> {
+        let (stream, reply) = self.offer(item).await.map_err(|_| "applications_off")?;
+        match reply {
+            Reply::Ready => Ok(StagedApply {
+                stream,
+                hub: self.hub.clone(),
+            }),
+            other => Err(reason(other)),
+        }
+    }
+}
+
 impl StagedApply {
     pub(crate) async fn start(mut self, ack: Reported) -> Result<UnixStream, Error> {
         if ack.stop.is_some() || !self.hub.current().await || ack.lease.until <= Utc::now() {
@@ -99,6 +113,7 @@ pub(crate) fn reason(reply: Reply) -> &'static str {
         "name_taken" => "name_taken",
         "migration_held" => "migration_held",
         "no_digest" => "no_digest",
+        "nothing_kept" => "nothing_kept",
         "not_at_machine" => "not_at_machine",
         "orphan" => "orphan",
         "program_mismatch" => "program_mismatch",

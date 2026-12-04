@@ -74,6 +74,7 @@ pub(super) fn completed(
             seconds,
             health: None,
             removed: None,
+            data_not_restored: None,
             model: None,
             cleanup: Cleanup {
                 isolation: "deleted".into(),

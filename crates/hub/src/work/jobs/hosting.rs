@@ -1,4 +1,7 @@
 //! K10 admission and dispatch for an exact container action on one enrolled machine.
+mod back;
+
+pub use back::enqueue_application_back;
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{
@@ -116,6 +119,9 @@ pub(super) fn validate(job: &NewJob) -> Result<(), Error> {
     if job.work_type == WorkType::ApplicationRemove {
         return validate_removal(job);
     }
+    if job.work_type == WorkType::ApplicationBack {
+        return back::validate(job);
+    }
     let action = serde_json::from_value::<ContainerAction>(job.parameters.clone())
         .ok()
         .filter(ContainerAction::full_id);
@@ -211,6 +217,7 @@ pub(super) fn can_take(claim: &Claim) -> bool {
                 kind,
                 WorkType::ContainerAction
                     | WorkType::ApplicationApply
+                    | WorkType::ApplicationBack
                     | WorkType::ApplicationRemove
             )
         })

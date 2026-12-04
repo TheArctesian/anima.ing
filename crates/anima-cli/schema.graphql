@@ -1213,6 +1213,19 @@ type ApplicationApplyTarget {
   name: String!
 }
 
+"The way back of a managed application to the images of its kept version (HOST-032, K10 Section 6.4.9)."
+type ApplicationBackRequest {
+  id: ID!
+  applicationId: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  "healthy, unhealthy, no_check or not_waited after the wait for health (HOST-033); null until the way back is done."
+  health: String
+  "True when the application has a volume: its data stays as the newer version left it. Null until the way back is done."
+  dataNotRestored: Boolean
+}
+
 input ApplicationRemoveInput {
   applicationId: ID!
   "Also delete the named volumes and the bind folders of the application. The machine refuses it unless its setting \"The hub may delete volumes\" is on."
@@ -4689,6 +4702,8 @@ type Query {
   containerAction(id: ID!): ContainerActionRequest
   applicationApply(id: ID!): ApplicationApplyRequest
   applicationApplyTargets: [ApplicationApplyTarget!]!
+  "The status of one way back of an application to its kept images. Null for an unknown ID."
+  applicationBack(id: ID!): ApplicationBackRequest
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -5006,6 +5021,8 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
+  "Queue the way back of a managed application to the images of its kept version (HOST-032). It does not bring back data. A write credential: a login, a browser session, an API key or an MCP tool (K10 Section 6.4.12). CONFLICT when Anima did not install the application or a different item of it runs; the machine refuses with nothing_kept when no version is kept."
+  queueApplicationBack(applicationId: ID!): ApplicationBackRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."

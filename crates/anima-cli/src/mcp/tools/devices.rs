@@ -45,6 +45,8 @@ pub enum DeviceTool {
     ApplicationApplyStatus,
     ApplicationApplyTargets,
     ApplicationRemoveStatus,
+    ApplicationBack,
+    ApplicationBackStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -61,7 +63,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 32] = [
+    pub const ALL: [Self; 34] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -80,6 +82,8 @@ impl DeviceTool {
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
         Self::ApplicationRemoveStatus,
+        Self::ApplicationBack,
+        Self::ApplicationBackStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -117,7 +121,9 @@ impl DeviceTool {
             | Self::ContainerActionStatus => containers::definition_of(self),
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
-            | Self::ApplicationRemoveStatus => application_apply::definition_of(self),
+            | Self::ApplicationRemoveStatus
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList | Self::CatalogueShow | Self::CatalogueInstall => {
                 catalogue_entries::definition_of(self)
@@ -163,7 +169,9 @@ impl DeviceTool {
             | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
-            | Self::ApplicationRemoveStatus => application_apply::call(self, hub, arguments).await,
+            | Self::ApplicationRemoveStatus
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }

@@ -55,7 +55,20 @@ pub(crate) fn plan_version(
         plan: Plan { steps },
         final_form_sha256,
         holds_volumes: form.holds_volumes,
+        services: services_of(prepared),
     })
+}
+
+fn services_of(prepared: &Prepared) -> Vec<String> {
+    prepared
+        .checked
+        .document
+        .get("services")
+        .and_then(compose_rules::Node::entries)
+        .unwrap_or_default()
+        .iter()
+        .map(|(name, _)| name.clone())
+        .collect()
 }
 
 fn folder_steps(folders: &Folders) -> Vec<Step> {

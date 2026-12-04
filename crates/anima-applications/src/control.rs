@@ -1,6 +1,7 @@
 //! Serve the local daemon's hosting requests after peer and pair checks.
 pub mod applications;
 mod apply;
+mod back;
 mod container;
 mod pairing;
 mod removal;
@@ -138,20 +139,8 @@ impl HostingControl<'_> {
         };
         item.map_or(probe, |item| {
             let authorized = || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
-            if let Work::Apply(version) = &item.work {
-                eprintln!(
-                    "application_apply item={} application={} received",
-                    item.id, version.application
-                );
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = apply::run((self.ready, version), stream, deadline, authorized);
-                eprintln!("application_apply item={} result={reply:?}", item.id);
-                return reply;
-            }
-            if let Work::Remove(removal) = &item.work {
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
-                eprintln!("application_remove item={} result={reply:?}", item.id);
+            let deadline = start + Duration::from_secs(item.seconds);
+            if let Some(reply) = self.application((&item, deadline), stream, &authorized) {
                 return reply;
             }
             self.run(&item, start, |deadline| {
@@ -163,6 +152,36 @@ impl HostingControl<'_> {
                 Ok(())
             })
         })
+    }
+
+    /// The types that change one application that Anima installed, each on its own socket.
+    fn application(
+        &self,
+        (item, deadline): (&request::Request, Instant),
+        stream: &mut UnixStream,
+        authorized: &impl Fn() -> bool,
+    ) -> Option<Reply> {
+        let (name, reply) = match &item.work {
+            Work::Apply(version) => {
+                eprintln!(
+                    "application_apply item={} application={} received",
+                    item.id, version.application
+                );
+                let reply = apply::run((self.ready, version), stream, deadline, authorized);
+                ("application_apply", reply)
+            }
+            Work::Back { application } => {
+                let reply = back::run((self.ready, application), stream, deadline, authorized);
+                ("application_back", reply)
+            }
+            Work::Remove(removal) => {
+                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
+                ("application_remove", reply)
+            }
+            _ => return None,
+        };
+        eprintln!("{name} item={} result={reply:?}", item.id);
+        Some(reply)
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

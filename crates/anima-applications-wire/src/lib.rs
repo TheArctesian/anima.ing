@@ -49,6 +49,12 @@ pub enum Reply {
     Applied {
         health: Health,
     },
+    /// The end of an `application_back` (contract K10 Section 6.4.9): the health after the wait,
+    /// and true when the project has a volume, whose data the way back does not bring back.
+    WentBack {
+        health: Health,
+        data_not_restored: bool,
+    },
     /// The end of an `application_remove` (contract K10 Section 6.4.8).
     Removed {
         removed: Removed,

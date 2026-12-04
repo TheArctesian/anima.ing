@@ -49,6 +49,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-205 | Clone a Code project from Git URL (TH60B, TC9) | Matching desktop, daemon and CLI on macOS or Linux, and a disposable anonymous HTTPS Git repository | Open |
 | HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
+| HT-NEW-applicationback | Bring a managed Compose application back to its earlier images (H19, HOST-032, HOST-033) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and two pinned versions of a test image | Open |
 | HT-NEW-applicationremove | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-190 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
@@ -3946,6 +3947,45 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+## HT-NEW-applicationback — Bring a managed Compose application back to its earlier images
+
+**State.** Open.
+
+**What was built.** Task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h19-rollback`: the work type `application_back` (K10 Section 6.4.9) goes from the hub queue
+(`queueApplicationBack`) to the daemon and the applications program. The program starts the kept Compose file
+and environment file with the kept image digests and no pull, deletes the kept version, waits for health and
+reports `health` and `dataNotRestored`. The command is `anima containers back <application>`;
+`anima containers back-status <id>` and the MCP tool `anima_application_back_status` read the result. Hosting
+shows "Go back to earlier images" in the result of Deploy Compose.
+
+**What the tests did not cover.** The tests check the plan of the way back, the report and the result checks of
+the hub with given facts. No test started Docker or Compose on a real machine, and no test reached a daemon.
+
+**Steps.**
+
+1. Deploy a disposable test application with a named volume and a health check, image version A, as in
+   HT-191. Note its application ID. Write a file into its volume.
+2. Update it to image version B with "Keep the previous version" on. Write a second file into the volume.
+3. In Hosting, in the result of the update, choose "Go back to earlier images". Wait for the final state.
+4. On the VM, run `docker ps` and `docker inspect` on the container of the application, and list the files of
+   the volume.
+5. Run `anima containers back <application ID>` again.
+6. Update to version B again, then run `anima containers back <application ID>` with an API key.
+7. Update to version B with a health check that always fails, then go back.
+
+**Expected.**
+
+1. The apply is healthy.
+2. The update is healthy.
+3. The state becomes `done`, the health shows, and the page says that the data in its volumes was not brought
+   back.
+4. The container runs image version A by its digest. Both files are in the volume. No image was pulled.
+5. The way back is refused with the reason `nothing_kept`, and the command tells you what to do.
+6. The hub accepts the API key. The state becomes `done`.
+7. The update ends with the health `unhealthy`, and Anima does not go back by itself. The way back ends
+   `healthy`.
+
 ## HT-NEW-applicationremove — Remove a managed Compose application
 
 **State.** Open.

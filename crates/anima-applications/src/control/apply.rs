@@ -1,6 +1,6 @@
 //! Run a managed Compose apply on the authenticated owner socket.
 mod cutover;
-mod health;
+pub(in crate::control) mod health;
 mod images;
 pub(in crate::control) mod observe;
 pub(in crate::control) mod records;
@@ -78,17 +78,19 @@ pub(super) fn run(
         inputs,
         (deadline, permitted),
     );
-    drop(executor);
-    if let Err(failure) = result {
-        return failure.reply();
-    }
+    drop((executor, prepared));
+    let services = match result {
+        Ok(services) => services,
+        Err(failure) => return failure.reply(),
+    };
     let folder = ready.paths().application(&apply.application).files();
-    health::report(
+    let health = health::waited(
         (ready.paths(), stream),
-        (prepared, &project, &folder),
+        (&services, &project, &folder),
         deadline,
         authorized,
-    )
+    );
+    Reply::Applied { health }
 }
 
 struct Inputs {
@@ -151,7 +153,7 @@ fn execute(
     (prepared, project): (&Prepared, &str),
     mut inputs: Inputs,
     (deadline, permitted): (Instant, impl Fn() -> Result<(), Fault>),
-) -> Result<(), Failure> {
+) -> Result<Vec<String>, Failure> {
     let paths = ready.paths();
     let mut digests = Vec::with_capacity(prepared.pulls.len());
     for request in &prepared.pulls {
@@ -180,7 +182,7 @@ fn execute(
     if let Some(failure) = report.failed {
         return Err(failure.fault.into());
     }
-    Ok(())
+    Ok(plan.services)
 }
 
 enum Failure {

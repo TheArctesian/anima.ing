@@ -143,7 +143,7 @@ pub(super) async fn targets(ctx: &Context<'_>) -> Result<Vec<ApplicationApplyTar
         .collect())
 }
 
-fn health_name(health: ApplicationHealth) -> String {
+pub(super) fn health_name(health: ApplicationHealth) -> String {
     match health {
         ApplicationHealth::Healthy => "healthy",
         ApplicationHealth::Unhealthy => "unhealthy",

@@ -38,7 +38,7 @@ pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
-pub use hosting::{enqueue_application_remove, enqueue_container_action};
+pub use hosting::{enqueue_application_back, enqueue_application_remove, enqueue_container_action};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -75,6 +75,14 @@ pub async fn container_action(db: &PgPool, id: JobId) -> Result<Option<Job>, Err
 /// Database or stored-record failure.
 pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationApply).await
+}
+
+/// One way back of an application by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn application_back(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::ApplicationBack).await
 }
 
 /// One application removal by its ID.

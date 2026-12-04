@@ -1,4 +1,5 @@
-//! Read Compose apply and removal metadata. Submitting files and removing an application belong to
+//! Read Compose apply and removal metadata, and bring an application back to its kept images
+//! (K10 Section 6.4.12 lets a tool ask). Submitting files and removing an application belong to
 //! the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -6,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, removal},
+    containers::apply::{self, back, removal},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -36,8 +37,29 @@ struct Removal {
     id: String,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Application {
+    /// The application ID of a managed application.
+    application: String,
+}
+
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
-    if tool == DeviceTool::ApplicationRemoveStatus {
+    if tool == DeviceTool::ApplicationBack {
+        Definition::new::<Application>(
+            "anima_application_back",
+            Access::Write,
+            Effect::Acts,
+            "Queue the way back of a managed application to the images of its kept version, with no pull. It does not bring back data: a volume keeps the data of the newer version. A queued request is not completion. Use anima_application_back_status with the returned ID; it gives the health after the wait.",
+        ).returns(&[("back", "object", "The ID, application ID, device ID, state and reason.")])
+    } else if tool == DeviceTool::ApplicationBackStatus {
+        Definition::new::<Status>(
+            "anima_application_back_status",
+            Access::Read,
+            Effect::Reads,
+            "Read the state of a way back of a managed application by its ID, its health after the wait, and whether data was not brought back.",
+        ).returns(&[("back", "object", "The ID, application ID, device ID, state, reason, health and dataNotRestored.")])
+    } else if tool == DeviceTool::ApplicationRemoveStatus {
         Definition::new::<Removal>(
             "anima_application_remove_status",
             Access::Read,
@@ -67,7 +89,13 @@ pub(super) async fn call(
     hub: &Hub,
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
-    if tool == DeviceTool::ApplicationRemoveStatus {
+    if tool == DeviceTool::ApplicationBack {
+        let requested: Application = parse(arguments)?;
+        Ok(json!({ "back": back::queue(hub, requested.application).await? }))
+    } else if tool == DeviceTool::ApplicationBackStatus {
+        let requested: Status = parse(arguments)?;
+        Ok(json!({ "back": back::status(hub, requested.id).await? }))
+    } else if tool == DeviceTool::ApplicationRemoveStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
     } else if tool == DeviceTool::ApplicationApplyStatus {

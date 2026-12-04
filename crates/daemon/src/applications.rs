@@ -2,7 +2,7 @@
 mod apply;
 mod pairing;
 
-pub(crate) use apply::{ApplyFiles, reason as apply_failure};
+pub(crate) use apply::{ApplyFiles, StagedApply, reason as apply_failure};
 use std::{path::Path, time::Duration};
 
 use anima_applications_wire::{
@@ -195,7 +195,7 @@ fn removed_of(removed: &anima_applications_wire::Removed) -> daemon_core::wire::
 pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
     if !matches!(
         item["type"].as_str(),
-        Some("container_action" | "application_apply" | "application_remove")
+        Some("container_action" | "application_apply" | "application_back" | "application_remove")
     ) || item["kind"] != "host"
         || item["attempt"] != 1
     {

@@ -86,6 +86,7 @@ pub(super) fn checked(result: &WorkResult, kind: WorkKind) -> Option<WorkResult>
         model: outcome,
         health: None,
         removed: None,
+        data_not_restored: None,
         ..result.clone()
     })
 }
@@ -134,7 +135,7 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
             "unknown".to_owned()
         }
     });
-    let apply = kind == WorkType::ApplicationApply;
+    let apply = matches!(kind, WorkType::ApplicationApply | WorkType::ApplicationBack);
     let health = if apply { result.health } else { None };
     if apply && state == WorkState::Done && health.is_none() {
         return None;
@@ -144,11 +145,17 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
     } else {
         None
     };
+    let data_not_restored = if kind == WorkType::ApplicationBack && state == WorkState::Done {
+        Some(result.data_not_restored?)
+    } else {
+        None
+    };
     Some(WorkResult {
         cause,
         health,
         model: None,
         removed,
+        data_not_restored,
         ..result.clone()
     })
 }

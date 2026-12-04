@@ -20,6 +20,7 @@ use super::{
     },
 };
 
+pub mod back;
 pub mod removal;
 
 const LARGEST_ENVIRONMENT: usize = 64 * 1024;
@@ -32,6 +33,11 @@ pub enum Command {
     ApplyStatus(Status),
     /// List devices that currently accept Compose applies.
     ApplyTargets,
+    /// Bring an application that Anima installed back to the images of its kept version. It does
+    /// not bring back data.
+    Back(back::Back),
+    /// Show the state and health of a way back of an application.
+    BackStatus(back::Status),
     /// Remove an application that Anima installed, as the signed-in operator (needs a login).
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
@@ -44,6 +50,8 @@ impl Command {
             Self::Apply(args) => args.run(invocation).await,
             Self::ApplyStatus(args) => args.run(invocation).await,
             Self::ApplyTargets => targets(invocation).await,
+            Self::Back(args) => args.run(invocation).await,
+            Self::BackStatus(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
         }

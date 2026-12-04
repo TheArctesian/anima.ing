@@ -4,6 +4,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import GoBack from './GoBack.svelte';
   import { ended, statusMessage, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
   interface Props {
@@ -171,6 +172,9 @@
         <dt>Application ID</dt><dd><code>{status.applicationId}</code></dd>
         <dt>Apply ID</dt><dd><code>{status.id}</code></dd>
       </dl>
+      {#if calls.back !== undefined && status.state === 'done'}
+        {#key status.id}<GoBack calls={calls.back} applicationId={status.applicationId} />{/key}
+      {/if}
     {:else}
       {#if targets === null}
         <p role="status">Finding devices ready for Compose…</p>
