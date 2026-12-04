@@ -30,6 +30,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-stripelive | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
+| HT-NEW-mailsend | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
+| HT-NEW-dmcaagent | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
+| HT-NEW-legalreview | The legal pages after the agent review (OFR-067 to OFR-069) | The drafts of the pages, the review agent of the operator, the EU and UK representatives | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
@@ -3461,6 +3465,82 @@ the screen was not run on this computer. No test used a real hub, a real DNS or 
    on Linux." in place of the list.
 
 Result: Open.
+
+## HT-NEW-stripelive — Stripe in live mode for the hosted plans
+
+Status: Open. Requirement: OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058 (private site plan, HUB-OF2).
+
+The account site charges, refunds and reads invoices in the test mode of Stripe only. The tests use
+a fake of Stripe. No test used the live mode, Stripe Tax with real registrations, or a real card.
+The plan choice, the cancel, the warnings and the day-30 delete stay switched off until this check
+and the checks of those functions pass. The prices are kept outside this repository (R-434).
+
+1. In the Stripe dashboard, in live mode, turn on Stripe Tax and add each registration that the
+   accountant names. Stripe Tax shows each registration as active.
+2. Make the product of Solo with its monthly price from the business plan, with tax behaviour
+   "exclusive". The product has one active monthly price, and the site's production settings name
+   it.
+3. Set the Customer Portal to change the card and to show the invoices only (OFR-054). The preview of
+   the portal shows no cancel and no change of plan.
+4. Add the live webhook endpoint of the account site, and put the live keys and the signing secret of
+   the endpoint in the production settings of the site, as HUB-OF2 says. The site's log shows each
+   signed live event that Stripe sends as accepted, with no signature error.
+5. Register the wallet domains in Stripe. Stripe shows each domain as verified.
+6. Run the move to live of the account site, with the re-account of the pool service, as HUB-OF2
+   says. The run ends with no error, and each existing account has a customer in live mode.
+7. Save a real card on a test account of your own in live mode. The account page shows the card, and
+   no hub changes plan (a saved card alone changes nothing, HUB-C1).
+
+## HT-NEW-mailsend — Automated email of the account site through Scaleway
+
+Status: Open. Requirement: OFR-042, OFR-056, OFR-092 (private site plan, HUB-OF4, HUB-D10, HUB-D11).
+
+The account site sends its automated email through Scaleway Transactional Email and keeps a record of
+each bounce. The tests use a fake transport. Nothing ran against Scaleway, and the DNS of `anima.ing`
+does not yet name Scaleway. Mail that people write stays in Proton Mail.
+
+1. In Scaleway Transactional Email, add the domain `anima.ing`. Add its DKIM record, and add Scaleway
+   to the SPF record beside Proton. Scaleway shows the domain as verified, and Proton still shows its
+   own records as correct.
+2. In Proton, add `notices@anima.ing` as an address of your mailbox (HUB-D10). A message that you
+   send to it from another account arrives.
+3. Make a sending key. Put it, the sender `notices@anima.ing` and a new `CRON_SECRET` in the
+   production settings of the account site with the script of the site for mail settings. After the
+   next deploy, a request to `/cron/daily` with no `authorization` header gets 401, not 503.
+4. After the next daily run at 15:00 UTC, open that run in Vercel. Its answer has a `mail` part, not
+   `"mail": "off"`, and the status is 200.
+5. Reply to an automated email when the first one arrives. The reply reaches your Proton mailbox.
+
+## HT-NEW-dmcaagent — The DMCA agent in the directory of the US Copyright Office
+
+Status: Open. Requirement: OFR-078 (private site plan, HUB-OF10).
+
+The operator decided on 2026-12-03 to register the agent now, before launch. The DMCA page of the
+account site has a blank for the details of the registration. The vault note "Legal Pages Draft"
+holds the details of the agent; they are not in this repository.
+
+1. File the designation of the agent in the DMCA directory of the US Copyright Office, with the
+   details of that note. The confirmation names the company as the service provider and gives a
+   date.
+2. Search the directory for the name of the company. The designation shows, with its date.
+3. Give the date to the agent that writes the DMCA page. The page has no blank for the agent, and the
+   vault records the date of renewal, three years after the date of the designation.
+
+## HT-NEW-legalreview — The legal pages after the agent review
+
+Status: Open. Requirement: OFR-067 to OFR-069 (private site plan, HUB-OF10).
+
+The Terms, Privacy, Acceptable use, Refunds and DMCA pages are drafts in the vault note "Legal Pages
+Draft". The operator decided on 2026-12-03 that an AI agent reviews the whole set, with no lawyer. An
+agent review is not legal advice. The drafts mark each open point with `[COUNSEL]` or `[OPERATOR]`.
+
+1. Give the whole set of drafts to your review agent. It gives an answer for each `[COUNSEL]` point.
+2. Decide each point, and each `[OPERATOR]` point. No `[COUNSEL]` or `[OPERATOR]` mark is left in the
+   drafts.
+3. Sign the representatives in the EU and the UK (GDPR Art. 27) before sign-ups from the EU and the UK
+   open. The Privacy draft names both.
+4. When the account site publishes the pages (HUB-OF10), open each page on `www.anima.ing`. Each page
+   loads, and the footer gives the legal name of the company.
 
 ## Not built yet
 
