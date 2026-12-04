@@ -70,7 +70,7 @@ async fn push(
     headers: axum::http::HeaderMap,
     Json(body): Json<Batch>,
 ) -> Response {
-    k8::observe_renewed(hub.3.as_deref(), &headers);
+    let rotated = k8::observe_renewed(hub.3.as_deref(), &headers);
     assert!(body.daemon_version.is_some());
     let accepted = body
         .check(DEVICE, Utc::now())
@@ -81,10 +81,15 @@ async fn push(
     if summary.summaries.is_empty() {
         return Json(json!({})).into_response();
     }
+    k8::mark(&hub, k8::Phase::NonemptyK8Summary);
+    if rotated {
+        k8::mark(&hub, k8::Phase::RotatedNonemptyK8Summary);
+    }
     if summary.summaries[0].state != "idle" {
         return Json(json!({})).into_response();
     }
     let (attempt, mut receipt) = observe(&hub, &summary);
+    k8::mark(&hub, k8::Phase::IdleK8Summary);
     match &hub.2 {
         Replies::Retry(_) if attempt == 1 => return StatusCode::BAD_GATEWAY.into_response(),
         Replies::Retry(_) if attempt == 2 => return Json(json!({})).into_response(),
@@ -94,6 +99,7 @@ async fn push(
         Replies::Held(gate) => gate.pause().await,
         _ => {}
     }
+    k8::mark(&hub, k8::Phase::K8ReceiptReply);
     Json(PushAccepted {
         agent_threads: Some(receipt),
         keys: None,
