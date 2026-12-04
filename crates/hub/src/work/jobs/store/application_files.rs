@@ -71,3 +71,30 @@ pub(super) async fn clear(conn: &mut PgConnection, job: JobId) -> Result<(), Err
         .await?;
     Ok(())
 }
+
+/// What a queued apply publishes (HOST-008): its services and its ports past the machine.
+pub(in crate::work::jobs) async fn insert_watch(
+    conn: &mut PgConnection,
+    job: JobId,
+    (services, ports): (&[String], serde_json::Value),
+) -> Result<(), Error> {
+    sqlx::query("INSERT INTO jobs.application_watch (job_id, services, ports) VALUES ($1, $2, $3)")
+        .bind(job)
+        .bind(services)
+        .bind(ports)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+pub(in crate::work::jobs) async fn watch(
+    conn: &mut PgConnection,
+    job: JobId,
+) -> Result<Option<(Vec<String>, serde_json::Value)>, Error> {
+    Ok(
+        sqlx::query_as("SELECT services, ports FROM jobs.application_watch WHERE job_id = $1")
+            .bind(job)
+            .fetch_optional(conn)
+            .await?,
+    )
+}
