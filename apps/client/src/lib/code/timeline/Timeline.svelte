@@ -173,6 +173,7 @@
   >
     <div class="content">
       <h2 class="hidden">Conversation</h2>
+      {#if dropped > 0}<p class="lane earlier">{dropped} earlier entries are not shown.</p>{/if}
       {#if turns.length === 0}
         <p class="empty">Send a message to start the conversation.</p>
       {/if}
@@ -226,12 +227,18 @@
   }
 
   /* Fidelity 18: the empty message in the middle of the whole height. */
-  .content:has(.empty) {
+  .content:has(.empty):not(:has(.earlier)) {
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
     min-block-size: 100%;
+  }
+
+  .earlier {
+    margin-block: 0 var(--space-4);
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
   }
 
   .empty {

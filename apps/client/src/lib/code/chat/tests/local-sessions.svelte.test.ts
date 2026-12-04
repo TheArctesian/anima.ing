@@ -32,7 +32,7 @@ afterEach(async () => {
 });
 async function settle(): Promise<void> { flushSync(); await tick(); await tick(); flushSync(); }
 function thread(id: string): Thread {
-  return { id, program: 'codex', title: `${id} title`, folder: `/projects/${id}`, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
+  return { id, program: 'codex', title: `${id} title`, folder: `/projects/${id}`, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: id === 'local' ? 12 : 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
 }
 async function open(chosen: string | null = null) {
   const rows = [thread('local'), thread('imported')];
@@ -61,6 +61,7 @@ it('keeps persisted Anima sessions visible after reopening without an active run
   const { store } = await open('local');
   expect(store.live?.threads.size).toBe(0);
   expect(document.body.textContent).toContain('local private conversation');
+  expect(document.querySelector('[aria-label="Conversation"]')?.textContent).toMatch(/12 earlier entries are not shown\..*local private conversation/s);
   expect(document.body.textContent).not.toContain('imported title');
   expect(store.needsYou).toBe(0);
   if (app) await unmount(app);
