@@ -4,14 +4,17 @@
   import Switch from '$lib/forms/switch/Switch.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueEntry } from './api';
+  import type { Fit } from './runs';
   import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
 
   /**
    * Tasks H38 and H39: the description of one entry. The install button is present and refused with the hub's fixed
    * reason until the install exists (task H6 of the hosted applications plan). The tier, the class, the streams and the
-   * optional parts say what the entry needs beyond an application that Anima tested. Nothing here reaches the device.
+   * optional parts say what the entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each
+   * machine says whether the entry can run there and why not. Nothing here reaches the device.
    */
-  const { entry, installOn = null, onclose }: { entry: CatalogueEntry; installOn?: string | null; onclose: () => void } = $props();
+  const { entry, machineFits = [], installOn = null, onclose }: { entry: CatalogueEntry; machineFits?: readonly Fit[]; installOn?: string | null; onclose: () => void } = $props();
+  const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
 </script>
 
 <section class="pane" aria-label="About {entry.name}">
@@ -63,6 +66,14 @@
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an https:// address of the recipe, outside the application -->
     <dd><a href={entry.documentationUrl} target="_blank" rel="noopener noreferrer">{entry.documentationUrl}</a></dd>
   </dl>
+  {#if machineFits.length > 0}
+    <h4>{entry.name} on the machines</h4>
+    <ul class="fits">
+      {#each machineFits as fit (fit.id)}
+        <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
+      {/each}
+    </ul>
+  {/if}
   <h4>Compose file</h4>
   <pre class="file">{entry.composeFile}</pre>
 </section>
@@ -116,6 +127,40 @@
 
   .description {
     color: var(--text);
+  }
+
+  /* The fit rows of the Library of the models (Frame 9 of the Hosting mockup). */
+  .fits {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .fits li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding-block: var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .why {
+    color: var(--text-secondary);
+  }
+
+  .word.up {
+    color: var(--status-up);
+  }
+
+  .word.down {
+    color: var(--status-down);
+  }
+
+  .word.quiet {
+    color: var(--text-secondary);
   }
 
   .facts {
