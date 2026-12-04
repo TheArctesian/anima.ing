@@ -2,7 +2,7 @@
 
 - From: the operator, 2026-12-03
 - Source: the chat of the orchestrating session, about 8:42 PM PT
-- Status: Raw
+- Status: Framed
 - Serves: not known
 - Owner if it becomes work: [hosted-offering-plan.md](../../plans/hosted-offering-plan.md) (OFR-014, OFR-015), or [hosted-mode.md](../../proposals/hosted-mode.md) for the relay (HM-D36, HUB-009)
 - Effort: L, an estimate. Recommendation: could
@@ -15,7 +15,7 @@ A person who has a hosted hub adds a hub on a server of their own and nominates 
 
 ## Open questions
 
-1. Which load: the relay traffic (the person's server is a relay for their devices beside the relay of Anima.ing, so the allowance of OFR-015 lasts longer), the work of the hub (devices, checks and history: the busy hub of OFR-014 that gets an offer of Solo Plus), or both? Asked of the operator on 2026-12-03.
+1. Which load? Answered (operator, 2026-12-03, 8:45 PM PT, who took the reading of the orchestrating session): the relay traffic. The person's server is a relay for their devices beside the relay of Anima.ing, so the allowance of OFR-015 lasts longer. The work of the hub (OFR-014) is not part of the idea.
 2. Where does the person nominate the hub: in the hosted hub, in the application, or on the account page?
 3. If the work of the hub is shared: which hub holds the devices and the records? ACL-045 of the private pool plan permits no free hub beside a hub of another plan.
 4. Can a free hosted hub nominate a hub of its own?
