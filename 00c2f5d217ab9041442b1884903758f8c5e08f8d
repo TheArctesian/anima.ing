@@ -1,2 +1,2 @@
-2026-12-04T16:10:09.799Z
-`bun run quality:documents` failed on the merge commit: docs/mockup/records/hosting.md: screen-changed-after-mockup apps/client/src/routes/hosting has 1 layout file(s) that changed after 94bc3c262; compare [hosting/index.html](hosting/index.html) again
+2026-12-04T17:25:38.894Z
+a conflict in apps/client/src/lib/catalogue/CatalogueEntryPane.svelte, apps/client/src/lib/catalogue/CatalogueView.svelte, docs/mockup/hosting/index.html
