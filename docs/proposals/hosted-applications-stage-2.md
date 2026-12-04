@@ -1376,7 +1376,8 @@ machine of the account is offline, and then each application is down anyway. Two
   hub for a request from the internet: then any person on the internet could keep a free hub
   awake.
 
-OD-HOST-39 asks whether public names are a function of the paid plans only.
+OD-HOST-39 asked whether public names are a function of the paid plans only. Decided (R-NEW-offering,
+2026-12-03): they are; a free hosted hub has no public name.
 
 ### 12.7 Traffic and abuse
 
@@ -1448,7 +1449,7 @@ note for the orchestrating session; it did not change that plan.
   the review and the cloud plan, not yet for the operator.
 - **OD-HOST-39: public names on a free hub?** A: yes, with the limits of the free plan. B: only on a
   paid plan. Recommendation: B. All public traffic goes through the pool, and an always-on route is
-  the paid step (HM-R6).
+  the paid step (HM-R6). Decided (R-NEW-offering, 2026-12-03): B.
 - **OD-HOST-40: the numbers of the limits of each plan** (bytes each month, connections). A
   decision with the prices. No recommendation in this text.
 - **OD-HOST-43: a second consent at the machine before an application is public?** A: yes; the

@@ -5452,6 +5452,12 @@ OD-22 is decided, task OF10 is Done, and the words, which hold prices, stay outs
 line goes live only when its promise is true (OFR-003), and a figure that changes after its test comes back to the
 operator.
 
+OD-HOST-39 of hosted-applications-plan.md (7:58 PM PT): asked whether an application on a free hosted hub may have
+a public name, with (A) paid plans only, as the overnight answer of R-324 said, recommended, against (B) yes with
+the door limits of the free plan, (C) yes with a warning page in front of browser traffic, or (D) one public name
+for each free hub, the operator answered "A: paid only" (7:58 PM PT). Thus R-324's answer B for OD-HOST-39 is
+confirmed: a public name for an application only on a paid plan, and a free hosted hub has none.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
