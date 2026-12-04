@@ -14,7 +14,7 @@ Status: the header of this document holds the state (PLN-020). History: a propos
 "Decision"). The requirements below are not yet approved one by one.
 Parked (R-161, operator, 2026-11-18: "B: park both"): FND-001 to FND-005 and FND-008 to FND-012 are parked until after the hosted launch. FND-006 (R-141, task F1) and FND-007 are not part of the parking. The header keeps the state "Direction decided", because tasks F1 and F2 are not parked.
 Map: [work-plan.md](../work-plan.md), principles ETH-001 to ETH-005.
-Related: [bulk-data-placement.md](bulk-data-placement.md) for large files and backups.
+Related: [bulk-data-placement.md](../plans/bulk-data-placement-plan.md) for large files and backups.
 
 ## Problem
 
@@ -43,7 +43,7 @@ What this means:
 | Number of copies | The home and at least two standbys, when enough permitted machines exist |
 | Who can write | The home only. A standby is read-only until it becomes the home. |
 | A new home | The hub finds the failure and selects the best standby. The operator confirms one time. No machine becomes the home without that confirmation. |
-| Large data | Not in the database copies. See [bulk-data-placement.md](bulk-data-placement.md). |
+| Large data | Not in the database copies. See [bulk-data-placement.md](../plans/bulk-data-placement-plan.md). |
 | Each client | A small read-only copy of recent data, with its age |
 
 The operator then made [GH-2](../work-items/device-manager/GH-2.md) smaller (2026-11-12): only its phase L0 stays, a hash chain for

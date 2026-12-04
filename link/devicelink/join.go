@@ -55,6 +55,9 @@ func enrol(ctx context.Context, sender *tunnel.Device, key tunnel.DeviceKey, nam
 	if err != nil || json.Unmarshal(line, &reply) != nil {
 		return invites.EnrolReply{}, ErrNoAnswer
 	}
+	if reply.Code == invites.CodeRelayKeys {
+		return invites.EnrolReply{}, fmt.Errorf("%w: the relay did not take the key (%q)", ErrRefused, reply.Code)
+	}
 	if !reply.OK {
 		// %q keeps a hostile hub's code from writing control characters to the user's terminal.
 		return invites.EnrolReply{}, fmt.Errorf("%w (%q)", ErrRefused, reply.Code)
