@@ -5410,6 +5410,11 @@ in the same month, with (A) a refund to the card, pro rata by day, at the cancel
 account, (C) no refund, or (D) a refund only within 14 days of the upgrade, the operator answered "a" (7:19 PM PT).
 Thus OFR-054 says that the site refunds those days to the card at the cancel.
 
+OD-OFR43 (7:21 PM PT): asked how soon the data of a deleted account is deleted, with (A) 7 days after the delete,
+with a link by email that undoes it and the hubs stopped at once, recommended, against (B) at once, (C) 48 hours, or
+(D) 30 days, the operator answered "A: 7 days" (7:21 PM PT). Thus OFR-030 says that after 7 days the hubs, the
+storage, the backups and the key of each hub are deleted.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
