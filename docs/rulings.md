@@ -5371,6 +5371,17 @@ sign-in, which needs a ruling that amends R-128 for that step, (B) a picker on t
 Usage page and in Settings Appearance, recommended, and (C) only in Settings Appearance, the operator answered "B: first
 visit" (6:53 PM PT). Thus HMD-091 and THR-246 name the first visit, and R-128 is not changed.
 
+OD-OFR37 (7:00 PM PT): told that the first pool host in Hillsboro cannot run virtual machines, that no cloud server that
+was checked says that it can, and that the dedicated servers of Hetzner are only in Germany and Finland, and asked which
+servers run the hubs, the operator first answered "Just keep hertnzner for now" (6:55 PM PT), then wrote "Okay if they
+can't run VM's deep infra can host GPUs but we can swap to swomethings also is Tiger something we should be using?"
+(6:56 PM PT). Told that the GPU containers of DeepInfra are not made for hubs, and asked again with (A) Hetzner for free
+hubs and a bare-metal server of a different supplier in Hillsboro for paid hubs, recommended, (B) Hetzner only with paid
+hubs as containers for a time, (C) all hubs on the different supplier and (D) the virtual machines of paid hubs on a
+dedicated server of Hetzner in Germany or Finland, the operator answered "D" (7:00 PM PT). Thus Hetzner stays the one
+supplier of servers, paid hubs run in the EU, and the server in Hillsboro keeps the free hubs. OD-OFR35 and HM-D5 change
+so. Not decided: the country, the server, and how the door and the relay in Hillsboro reach paid hubs in the EU.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
