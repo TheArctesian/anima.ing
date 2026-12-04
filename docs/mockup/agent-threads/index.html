@@ -439,6 +439,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
 
+/* The local Code terminal drawer (TH49). */
+.v2.worktree-terminal { display: grid; width: min(100%, 72rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.worktree-terminal .terminal-frame { display: flex; flex-direction: column; min-inline-size: 0; padding: var(--space-4); }
+.worktree-terminal .terminal-frame + .terminal-frame { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.worktree-terminal .terminal-band { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.worktree-terminal h2 { margin: 0; font-size: var(--t-sm); font-weight: 500; }
+.worktree-terminal .terminal-conversation { min-block-size: var(--space-16); padding: var(--space-4) 0; color: var(--text-secondary); }
+.worktree-terminal .terminal-composer { margin-block-end: var(--space-2); padding: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-secondary); }
+.worktree-terminal .terminal-drawer { min-block-size: var(--space-16); padding-block-start: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
+.worktree-terminal pre { margin-block: var(--space-2) 0; min-block-size: var(--space-16); padding: var(--space-2); background: var(--surface-sunken); color: var(--text); }
+@media (max-width: 48rem) {
+  .v2.worktree-terminal { grid-template-columns: minmax(0, 1fr); }
+  .worktree-terminal .terminal-frame + .terminal-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
+
 /* The Changes dock beside the chat canvas, with its own scroll area. */
 .w4 .thread { flex: 1; }
 .w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
@@ -813,6 +828,28 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </section>
 </div>
 <figcaption>Frame 7. An expanded file approval (TC3, THR-216, R-553). The patch scrolls inside its detail area. A hidden mark is rendered as its Unicode code point. Approve and Decline sit below it. When a command, input or patch exceeds 12 lines or 600 characters, the row first shows a preview with Show more.</figcaption>
+</figure>
+
+<figure id="worktree-terminal">
+<div class="v2 worktree-terminal" data-theme="dark">
+  <section class="terminal-frame" aria-label="Drawer open before starting the terminal">
+    <header class="terminal-band"><h2>Check terminal output</h2><button type="button" class="btn sm ghost" aria-label="Toggle terminal drawer" aria-pressed="true">Terminal drawer</button></header>
+    <p class="terminal-conversation">Send a message to start the conversation.</p>
+    <div class="terminal-composer">Ask anything</div>
+    <div class="terminal-drawer"><div class="terminal-band"><h2>Terminal</h2><button type="button" class="btn sm">Open terminal</button></div></div>
+  </section>
+  <section class="terminal-frame" aria-label="Terminal running">
+    <header class="terminal-band"><h2>Check terminal output</h2><button type="button" class="btn sm ghost" aria-label="Toggle terminal drawer" aria-pressed="true">Terminal drawer</button></header>
+    <p class="terminal-conversation">Send a message to start the conversation.</p>
+    <div class="terminal-composer">Ask anything</div>
+    <div class="terminal-drawer">
+      <div class="terminal-band"><h2>Terminal</h2><button type="button" class="btn sm">Close terminal</button></div>
+      <pre class="mono">Worktree shell ready
+$ </pre>
+    </div>
+  </section>
+</div>
+<figcaption>Local worktree terminal (TH49). The drawer opens below the composer. Open terminal starts or reattaches to the worktree’s shell. The header toggle hides the drawer and leaves the shell running. Close terminal ends the shell.</figcaption>
 </figure>
 
 <figure id="changes-workspace">

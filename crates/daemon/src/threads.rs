@@ -11,6 +11,7 @@ pub mod git;
 pub mod holder;
 pub mod holder_channel;
 pub mod link;
+pub mod local_terminal;
 pub mod marker;
 pub mod notice;
 pub mod outbox;

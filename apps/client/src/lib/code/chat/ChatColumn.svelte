@@ -15,9 +15,10 @@
     /** The room, in px, that the timeline and the composer leave at their end for an inline card. */
     room?: number;
     changes?: Snippet | undefined;
+    terminal?: Snippet | undefined;
   }
 
-  const { header, notice, children, composer, aside, changes, room = 0 }: Props = $props();
+  const { header, notice, children, composer, aside, changes, terminal, room = 0 }: Props = $props();
 </script>
 
 <!--
@@ -32,6 +33,7 @@
       <div class="body">{@render children()}</div>
       {#if composer}<div class="composer">{@render composer()}</div>{/if}
       {@render aside?.()}
+      {#if terminal}<div class="terminal">{@render terminal()}</div>{/if}
     </div>
     {#if changes}<div class="changes">{@render changes()}</div>{/if}
   </div>
@@ -99,6 +101,13 @@
     padding-inline-end: var(--aside-room);
     overflow: hidden;
     transition: padding-inline-end var(--spring-default);
+  }
+
+  .terminal {
+    flex: none;
+    block-size: min(18rem, 40%);
+    min-block-size: 0;
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   .composer {

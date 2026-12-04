@@ -163,6 +163,9 @@ impl Runner {
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
             side_chat_capable: new.side_chat_capable,
+            local_terminal_capable: new.managed_id.is_none()
+                && new.side_chat.is_none()
+                && self.git.terminal_folder(id, &folder).is_some(),
             id,
             program: new.program,
             folder: folder.clone(),

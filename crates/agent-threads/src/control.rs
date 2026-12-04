@@ -19,6 +19,7 @@ mod project;
 mod queue;
 mod refusal;
 mod shelf;
+pub mod terminal;
 mod thread;
 mod workspace;
 pub use limits::{Limits, OVER_LIMIT};
@@ -28,7 +29,7 @@ pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as p
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
 pub use refusal::Refusal;
 pub use shelf::{Activity, MOST_SNOOZE, Marks, SETTLE_AFTER, Shelf};
-pub use thread::{Lineage, ProviderAddress, ThreadRow, folder};
+pub use thread::{Lineage, ProviderAddress, RunState, ThreadRow, folder};
 pub use workspace::{Workspace, WorkspaceKind};
 
 /// The most bytes of one frame of a client.
@@ -49,6 +50,8 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "call", rename_all = "snake_case")]
 pub enum Action {
+    /// Explicit user actions on a registered local worktree terminal.
+    LocalTerminal { terminal: terminal::Action },
     /// The threads that the runner started, with their state.
     List,
     /// The updates of each thread from now on, after the updates that the runner keeps of it.
@@ -259,6 +262,9 @@ pub enum Reply {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum Outcome {
+    LocalTerminal {
+        terminal: terminal::Outcome,
+    },
     ManagedTranscript {
         snapshot: Box<crate::managed::Snapshot>,
     },
@@ -361,23 +367,6 @@ pub enum Outcome {
     Refused {
         why: Refusal,
     },
-}
-
-/// What a thread does now, by the order of trust of THR-085: the end of the process first, then
-/// the stream of the program.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RunState {
-    Starting,
-    Working,
-    /// A request waits for the person; only an answer, a stop or the end of the process clears
-    /// it (THR-086, THR-087).
-    NeedsYou,
-    Idle,
-    /// The program ended; `Stopped` tells why in [`ThreadRow::ended`].
-    Stopped,
-    /// No source can tell the state (THR-086).
-    Unknown,
 }
 
 /// One update of one thread, in the order the runner made them.

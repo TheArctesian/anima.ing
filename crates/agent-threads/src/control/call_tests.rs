@@ -246,7 +246,8 @@ const fn kind(action: &Action) -> usize {
         Action::Compact { .. } => 29,
         Action::CreateProject { .. } => 30,
         Action::StartManaged { .. } => 31,
-        Action::SideChat { .. } => 37,
+        Action::SideChat { .. } => 38,
+        Action::LocalTerminal { .. } => 39,
         Action::ManagedTranscript { .. } => 32,
         Action::ManagedAttention => 33,
         Action::CloneProject { .. } => 34,
@@ -256,7 +257,7 @@ const fn kind(action: &Action) -> usize {
     }
 }
 
-const KINDS: usize = 38;
+const KINDS: usize = 40;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -269,6 +270,13 @@ fn th109_each_call_reads_back_from_its_frame() {
         .chain([Action::SideChat {
             parent: Uuid::nil(),
             source_turn: "selected-turn".into(),
+        }])
+        .chain([Action::LocalTerminal {
+            terminal: super::terminal::Action::Open {
+                thread: Uuid::nil(),
+                rows: 24,
+                cols: 80,
+            },
         }])
     {
         named[kind(&action)] = true;

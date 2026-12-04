@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, git, one_commit, state_is, turns_of};
 
-async fn start(client: &mut Client, folder: &Path, worktree: bool) -> (Uuid, PathBuf) {
+pub(super) async fn start(client: &mut Client, folder: &Path, worktree: bool) -> (Uuid, PathBuf) {
     let asked = client
         .call(Action::Start {
             provider_address: None,

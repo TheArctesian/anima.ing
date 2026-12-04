@@ -1,9 +1,26 @@
 //! The non-secret state clients can read for one runner thread.
-use super::{LastTurn, Queued, RunState, Workspace};
+use super::{LastTurn, Queued, Workspace};
 use crate::drive::{Effort, Mode, Program, Usage};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
+
+/// What a thread does now, by the order of trust of THR-085: the end of the process first, then
+/// the stream of the program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunState {
+    Starting,
+    Working,
+    /// A request waits for the person; only an answer, a stop or the end of the process clears
+    /// it (THR-086, THR-087).
+    NeedsYou,
+    Idle,
+    /// The program ended; `Stopped` tells why in [`ThreadRow::ended`].
+    Stopped,
+    /// No source can tell the state (THR-086).
+    Unknown,
+}
 
 /// The provider route fixed at thread start (TH118). No address or credential is accepted.
 /// Local-model variants belong to the compute integration; they are not implemented here.
@@ -35,6 +52,8 @@ pub struct ThreadRow {
     pub lineage: Option<Lineage>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub side_chat_capable: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub local_terminal_capable: bool,
     pub program: Program,
     pub folder: PathBuf,
     pub mode: Mode,

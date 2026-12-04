@@ -39,6 +39,7 @@ function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
  */
 export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): PageKey | null {
   if (event.defaultPrevented || doc.querySelector(MODAL) !== null) return null;
+  if (event.target instanceof Element && event.target.closest('[data-code-terminal-keys]') !== null) return null;
   const mod = mac ? event.metaKey : event.ctrlKey;
   const own = ownKey(event, mod);
   if (own !== undefined) return own;

@@ -15,6 +15,7 @@ fn row(program: Program) -> ThreadRow {
         provider_address: None,
         lineage: None,
         side_chat_capable: false,
+        local_terminal_capable: false,
         id: Uuid::nil(),
         program,
         folder: PathBuf::from("/w"),

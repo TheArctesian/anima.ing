@@ -215,6 +215,7 @@ async fn assert_saved_child(kit: &Kit, calls: &mut Client, parent: Uuid, child: 
     assert_eq!(row.session.as_deref(), Some(CHILD));
     assert_eq!(row.state, RunState::Idle);
     assert!(!row.preview_files);
+    assert!(!row.local_terminal_capable);
     let record = std::fs::read(kit.threads().join("threads.json")).expect("runner record");
     let record: Value = serde_json::from_slice(&record).expect("saved thread rows");
     let saved = record["threads"]
@@ -225,13 +226,14 @@ async fn assert_saved_child(kit: &Kit, calls: &mut Client, parent: Uuid, child: 
         .expect("child is durable at Started");
     assert_eq!(saved["row"]["session"], CHILD);
     assert!(saved.get("preview_root").is_none());
+    assert!(saved["row"].get("local_terminal_capable").is_none());
     assert_eq!(
         saved["row"]["lineage"],
         serde_json::to_value(&row.lineage).expect("lineage wire shape")
     );
 }
 
-async fn assert_preview_scope(calls: &mut Client, folder: &Path, parent: Uuid, child: Uuid) {
+async fn assert_workspace_scope(calls: &mut Client, folder: &Path, parent: Uuid, child: Uuid) {
     std::fs::write(folder.join("preview-proof.txt"), "The parent workspace\n")
         .expect("preview fixture");
     let preview = |thread| Action::WorkspaceFile {
@@ -250,6 +252,20 @@ async fn assert_preview_scope(calls: &mut Client, folder: &Path, parent: Uuid, c
             result: FilePreview::Unavailable
         }
     );
+    use agent_threads::control::terminal;
+    let opening = Action::LocalTerminal {
+        terminal: terminal::Action::Open {
+            thread: child,
+            rows: 24,
+            cols: 80,
+        },
+    };
+    assert!(matches!(
+        call(calls, opening).await,
+        Outcome::LocalTerminal {
+            terminal: terminal::Outcome::Refused { .. }
+        }
+    ));
 }
 
 #[tokio::test]
@@ -277,7 +293,7 @@ async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
         panic!("the verified side chat starts");
     };
     assert_saved_child(&kit, &mut calls, parent, child).await;
-    assert_preview_scope(&mut calls, &folder, parent, child).await;
+    assert_workspace_scope(&mut calls, &folder, parent, child).await;
     assert_eq!(
         wire(&folder, "turn/start").len(),
         2,

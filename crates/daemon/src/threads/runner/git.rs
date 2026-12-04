@@ -27,6 +27,7 @@ use super::log::Kind;
 use super::socket::Caller;
 use crate::config::home::HOME_VARIABLE;
 use crate::threads::git::place::{Home, records};
+use crate::threads::git::run::folder::FolderId;
 use crate::threads::git::run::hooks::Access;
 use crate::threads::git::wired::{self, Places, Unwired};
 use crate::threads::git::{Caller as Asker, Engine, Target};
@@ -112,6 +113,17 @@ impl Gits {
 
     pub(super) fn read_engine(&self) -> Option<Engine> {
         self.engine.as_ref().ok().cloned()
+    }
+
+    pub(super) fn terminal_folder(
+        &self,
+        thread: Uuid,
+        listed: &Path,
+    ) -> Option<(PathBuf, FolderId)> {
+        let repository = self.repository_of(thread, listed)?;
+        let worktree = self.home.as_ref()?.worktree(thread, &repository).ok()?;
+        let registered = worktree.record().folder_id?;
+        (worktree.folder() == listed).then(|| (worktree.folder().to_owned(), registered))
     }
 
     /// The repository of the worktree that `folder` is, when it is a worktree of `thread`.

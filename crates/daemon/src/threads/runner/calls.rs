@@ -20,6 +20,7 @@ pub(super) use files::PreviewRoot;
 mod folders;
 mod permissions;
 mod queue;
+mod terminal;
 use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
@@ -28,7 +29,7 @@ mod set;
 mod transcript;
 pub(super) use commands::FolderSkills;
 pub(super) use files::Walked;
-use refusal_lines::Say;
+use refusal_lines::refusal_to_daemon_log;
 pub(super) use refusal_lines::{RefusalLines, refusal_word};
 pub(super) use send::SentPrompt;
 
@@ -85,6 +86,7 @@ impl Runner {
                     Ok(()) => return None,
                     Err(why) => Outcome::Refused { why },
                 },
+                Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
                 | Action::Requeue { .. }
@@ -295,6 +297,7 @@ impl Runner {
 /// The thread a call names, for the line of the log of a refusal (THR-044).
 const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
+        Action::LocalTerminal { terminal } => Some(terminal.thread()),
         Action::SideChat { parent: thread, .. }
         | Action::StartManaged { thread, .. }
         | Action::Send { thread, .. }
@@ -319,17 +322,4 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         Action::WorkspaceChanges(request) => Some(request.thread),
         _ => None,
     }
-}
-
-/// The daemon's own log (MET-019) takes the refusals too, so that a person who reads only that
-/// file sees them; the word is fixed, never text of the person or of the program (LOG-007).
-/// At most [`refusal_lines::PER_THREAD`] lines of a thread in a minute; the last says so.
-fn refusal_to_daemon_log(thread: Option<Uuid>, why: &str, say: Say) {
-    let thread = thread.map_or_else(|| "none".to_owned(), |id| id.to_string());
-    let more = match say {
-        Say::Nothing => return,
-        Say::Line => "",
-        Say::LastLine => "; more refusals of this minute are only in runner.log",
-    };
-    tracing::info!(%thread, why, "the runner refused a call{more}");
 }

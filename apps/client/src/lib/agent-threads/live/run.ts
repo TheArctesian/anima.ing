@@ -9,6 +9,7 @@ import { listingsFrom, type Listing, type ListingChange } from '../listing/listi
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
+import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 
@@ -27,6 +28,7 @@ export interface RunRow {
   readonly lineage?: RunLineage | null;
   readonly sideChatCapable?: boolean;
   readonly program: Program;
+  readonly localTerminalCapable?: boolean;
   readonly folder: string;
   readonly mode: Mode;
   readonly model: string | null;
@@ -100,6 +102,7 @@ export interface Limits {
 
 export type Outcome =
   | WorkspaceFileOutcome
+  | TerminalOutcome
   | WorkspaceChangesOutcome
   | VersionOutcome
   | ProjectsOutcome
@@ -124,6 +127,7 @@ export type Outcome =
 
 export type Action =
   | WorkspaceFileAction
+  | TerminalAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
@@ -202,7 +206,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ...(value.preview_files === true && lineage === null ? { previewFiles: true } : {}), ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, sideChatCapable: value.side_chat_capable === true };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ...(value.preview_files === true && lineage === null ? { previewFiles: true } : {}), ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, sideChatCapable: value.side_chat_capable === true, localTerminalCapable: value.local_terminal_capable === true && lineage === null };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -296,6 +300,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     }
     case 'earlier':
       return earlierFrom(value.updates, updateFrom);
+    case 'local_terminal':
+      return terminalFrom(value.terminal);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value);
   }

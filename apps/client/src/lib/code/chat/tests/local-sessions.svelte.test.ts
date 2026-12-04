@@ -190,7 +190,7 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   const { store, live } = await open(parent, { running, sideChat: async (action) => {
     calls.push(action);
     if (calls.length === 1) return reply.promise;
-    running.push({ ...run(child, 'Read-only child', 'idle', parent), mode: 'plan', preview_files: true });
+    running.push({ ...run(child, 'Read-only child', 'idle', parent), mode: 'plan', preview_files: true, local_terminal_capable: true, workspace: { kind: 'worktree', top: '/projects/sample', branch: 'side' } });
     return { outcome: 'started', thread: child, folder: '/projects/sample' };
   } });
   turn(live, parent, 1, { outcome: 'completed', source: 'provider-older' });
@@ -221,6 +221,7 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   expect(sidebarThread(parent).textContent).not.toContain('child needs you');
   expect(document.body.textContent).toContain('Read-only Side Chat');
   expect(document.querySelector('button[aria-label="Toggle files"]')).toBeNull();
+  expect(document.querySelector('button[aria-label="Toggle terminal drawer"]')).toBeNull();
   expect(document.querySelector('button[aria-label="Default model"]')?.getAttribute('aria-disabled')).toBe('true');
   expect(sideChats()).toHaveLength(0);
   vi.setSystemTime(new Date(NOW.getTime() + 1000));
