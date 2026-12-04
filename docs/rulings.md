@@ -5366,6 +5366,11 @@ the bearer token kept, recommended, against (B) mutual TLS, (C) the token only a
 operator answered "A: signed requests" (6:51 PM PT). Thus each request of the site to the pool carries a signature
 before the first paying customer.
 
+HM-D32 of hosted-mode.md (6:53 PM PT): asked where the Usage look choice is offered, with (A) one optional step after
+sign-in, which needs a ruling that amends R-128 for that step, (B) a picker on the first visit to the dashboard or the
+Usage page and in Settings Appearance, recommended, and (C) only in Settings Appearance, the operator answered "B: first
+visit" (6:53 PM PT). Thus HMD-091 and THR-246 name the first visit, and R-128 is not changed.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
