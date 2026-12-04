@@ -37,7 +37,7 @@ func relayVerbs(link *hublink.Link, mover *relaymove.Mover, stop context.CancelF
 			hub, err := identity.LoadHub(mover.Dir)
 			return relayStatus{Relay: link.Relay().Name(), Next: hub.NextRelay.Name(), Since: hub.Move.Announced, Events: hub.Move.Events}, err
 		},
-		"relay.announce": func(_ context.Context, args json.RawMessage) (any, error) {
+		"relay.announce": func(ctx context.Context, args json.RawMessage) (any, error) {
 			var request relayRequest
 			if err := control.Arguments(args, &request); err != nil {
 				return nil, err
@@ -46,13 +46,15 @@ func relayVerbs(link *hublink.Link, mover *relaymove.Mover, stop context.CancelF
 			if errors.Is(err, tunnel.ErrBadRelay) {
 				return nil, &control.Error{Code: "bad_relay", Message: err.Error()}
 			}
+			link.ReportKeys(ctx)
 			if err := mover.Announce(next); err != nil {
 				return nil, err
 			}
 			link.Announce(next)
 			return relayStatus{Relay: link.Relay().Name(), Next: next.Name()}, nil
 		},
-		"relay.switch": func(context.Context, json.RawMessage) (any, error) {
+		"relay.switch": func(ctx context.Context, _ json.RawMessage) (any, error) {
+			link.ReportKeys(ctx)
 			relay, err := mover.Switch()
 			if errors.Is(err, identity.ErrNoNextRelay) {
 				return nil, errNoNextRelay

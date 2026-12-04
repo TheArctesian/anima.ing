@@ -189,6 +189,8 @@ const NO_ANSWER: &str = "The device link (anima-link) did not answer. Check that
 const EXPOSED: &str = "The hub does not use the link's control socket: another user owns it \
                        or can reach it. See the hub's log.";
 const UNKNOWN: &str = "No device on the link has this key.";
+const RELAY_KEYS: &str =
+    "The relay did not take the key of the invite, so no invite was made. Try again later.";
 
 /// The link's control socket; `UNAVAILABLE` when the hub has none.
 fn control_of(ctx: &Context<'_>) -> Result<Control> {
@@ -213,6 +215,7 @@ fn to_graphql(error: &Error, field: Option<&'static str>) -> GraphQlError {
             _,
         ) => unavailable(error),
         (Error::Refused(Refusal::DeviceUnknown), _) => coded(UNKNOWN, ErrorCode::NotFound),
+        (Error::Refused(Refusal::RelayKeys), _) => coded(RELAY_KEYS, ErrorCode::Unavailable),
         (Error::Refused(Refusal::BadName | Refusal::BadRequest), Some(field)) => {
             let rule = if field == "name" { NAME_RULE } else { KEY_RULE };
             invalid(&[FieldError::new(field, rule)])
