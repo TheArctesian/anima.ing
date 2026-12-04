@@ -41,6 +41,12 @@ pub struct Usage {
     pub output: u64,
     /// What Claude Code says the turn cost, in US dollars at list price; Codex says no cost.
     pub cost_usd: Option<f64>,
+    /// On the runner row, the counts are a verified total of this native provider session.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub session_total: bool,
+    /// A decoder receipt. The runner checks it against the actual session before counting it.
+    #[serde(skip)]
+    pub provider_session: Option<String>,
 }
 
 /// `turn/diff/updated` of Codex: the whole diff of the turn so far.
@@ -74,13 +80,22 @@ pub fn codex_plan(params: &Value) -> DriveEvent {
 /// `thread/tokenUsage/updated` of Codex: `total` is the thread, `last` the last request.
 pub fn codex_usage(params: &Value) -> DriveEvent {
     let usage = &params["tokenUsage"];
+    let input = usage["total"]["inputTokens"].as_u64();
+    let output = usage["total"]["outputTokens"].as_u64();
+    let session = params["threadId"].as_str().filter(|id| !id.is_empty());
+    let provider_session = match (input, output, session) {
+        (Some(_), Some(_), Some(id)) => Some(id.to_owned()),
+        _ => None,
+    };
     DriveEvent::Usage {
         usage: Usage {
             context: usage["last"]["totalTokens"].as_u64(),
             window: usage["modelContextWindow"].as_u64(),
-            input: number(&usage["total"]["inputTokens"]),
-            output: number(&usage["total"]["outputTokens"]),
+            input: input.unwrap_or(0),
+            output: output.unwrap_or(0),
             cost_usd: None,
+            session_total: false,
+            provider_session,
         },
     }
 }
@@ -112,6 +127,8 @@ pub fn claude_usage(value: &Value) -> Option<DriveEvent> {
             input: sent(usage),
             output: number(&usage["output_tokens"]),
             cost_usd: value["total_cost_usd"].as_f64(),
+            session_total: false,
+            provider_session: None,
         },
     })
 }

@@ -20,6 +20,7 @@ export interface RunUsage {
   readonly input: number;
   readonly output: number;
   readonly costUsd: number | null;
+  readonly sessionTotal?: true;
 }
 
 const KINDS: readonly string[] = ['checkout', 'worktree', 'folder'];
@@ -44,7 +45,7 @@ export function usageFrom(value: unknown): RunUsage | null {
   const output = count(value.output);
   if (input === null || output === null) return null;
   const cost = typeof value.cost_usd === 'number' && Number.isFinite(value.cost_usd) ? value.cost_usd : null;
-  return { context: count(value.context), window: count(value.window), input, output, costUsd: cost };
+  return { context: count(value.context), window: count(value.window), input, output, costUsd: cost, ...(value.session_total === true ? { sessionTotal: true as const } : {}) };
 }
 
 /** The native runner’s durable link to the precise source of a child thread. */

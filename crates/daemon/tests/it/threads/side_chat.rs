@@ -12,6 +12,7 @@ use uuid::Uuid;
 use super::runner::{CLAUDE, Client, Kit, change};
 
 mod refusals;
+mod usage;
 
 const PARENT: &str = "0190b000-0000-7000-8000-000000000001";
 const CHILD: &str = "0190b000-0000-7000-8000-000000000002";
@@ -50,6 +51,12 @@ while (my $line = <STDIN>) {
         my $turn = $session eq $parent ? 'parent-turn-' . ++$count : 'child-turn-1';
         reply($id, {turn => {id => $turn}});
         note('turn/started', {threadId => $session, turn => {id => $turn, status => 'inProgress'}});
+        if (-f 'usage-fixture') {
+            my $for = -f 'wrong-usage-session' ? 'different-provider-session' : $session;
+            my $input = $session eq $parent ? $count * 100 : 9000;
+            note('thread/tokenUsage/updated', {threadId => $for, turnId => $turn,
+                tokenUsage => {total => {inputTokens => $input, outputTokens => 12}}});
+        }
         note('turn/completed', {threadId => $session, turn => {id => $turn, status => 'completed'}});
     } elsif ($method eq 'config/read') {
         my $config = -f 'enabled-mcp'

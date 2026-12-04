@@ -152,6 +152,37 @@ it('THR-066 shows a nested waiting thread under its renamed ancestor and lets th
   expect(sidebarThread(child).textContent).toContain('1 child needs you');
 });
 
+it('TH85 shows measured use and coverage in the visible lineage', async () => {
+  const [root, child, grandchild, hidden] = [lineageId(26), lineageId(27), lineageId(28), lineageId(29)];
+  const measured = { input: 1_000, output: 42, session_total: true };
+  const rootRow = { ...run(root, 'Measured root', 'idle'), session: 'provider-root', usage: measured };
+  const args = {
+    listings: [{ thread: hidden, archived: true }],
+    running: [
+      rootRow,
+      { ...run(child, 'Repeated title', 'idle', root), session: 'provider-child', usage: { ...measured, input: 9999 } },
+      run(grandchild, 'Repeated title', 'idle', child),
+      run(hidden, 'Archived child', 'idle', root),
+    ],
+  };
+  const { live } = await open(root, args);
+  document.querySelector<HTMLButtonElement>('[aria-label="Toggle thread details"]')?.click();
+  await settle();
+  const details = document.querySelector('section[aria-label="Thread usage"]') ?? expect.fail('Missing thread usage');
+  expect(details.textContent).toContain('1,042 tokens');
+  expect(details.textContent).toContain('Measured on 1 of 3 visible threads.');
+  expect(details.textContent).toContain('Cost estimate unavailable.');
+  expect(details.textContent).not.toContain('10,041');
+  const state = { thread: root, change: 'state', state: 'idle', row: { ...rootRow, usage: { ...measured, input: 2_000 } } };
+  const stale = { ...state, row: rootRow };
+  for (const update of [{ ...state, seq: 2 }, { ...stale, seq: 1 }, { ...state, seq: 2 }]) {
+    live.take(updateFrom(update) ?? expect.fail('Invalid state fixture'));
+  }
+  await settle();
+  expect(details.textContent).toContain('2,042 tokens');
+  expect(details.textContent).not.toContain('4,084');
+});
+
 it('THR-066 renders invalid cycles as independent roots and hides the title of a missing parent', async () => {
   const [first, second, missing] = [lineageId(1), lineageId(2), lineageId(3)];
   await open(first, { running: [run(first, 'First root', 'needs_you', second), run(second, 'Second root', 'needs_you', first), run(lineageId(4), 'Missing-parent root', 'needs_you', missing)] });

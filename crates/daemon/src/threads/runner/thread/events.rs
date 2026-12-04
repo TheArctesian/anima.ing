@@ -100,6 +100,7 @@ impl Thread {
             DriveEvent::Session { id, model, .. } => {
                 if self.row.session.as_deref() != Some(id) {
                     self.codex_turns.clear();
+                    self.row.usage = None;
                 }
                 self.row.session = Some(id.clone());
                 if model.is_some() {
@@ -113,7 +114,24 @@ impl Thread {
                 }
             }
             DriveEvent::State { state } => self.program = Some(*state),
-            DriveEvent::Usage { usage } => self.row.usage = Some(usage.clone()),
+            DriveEvent::Usage { usage } => {
+                let mut usage = usage.clone();
+                let receipt = usage.provider_session.take();
+                // Side Chat eligibility identifies the locally started Codex provider.
+                // A fork is excluded until the provider can prove its own token baseline.
+                usage.session_total = self.row.side_chat_capable
+                    && self.row.lineage.is_none()
+                    && receipt.is_some()
+                    && receipt == self.row.session;
+                let has_total = self
+                    .row
+                    .usage
+                    .as_ref()
+                    .is_some_and(|previous| previous.session_total);
+                if usage.session_total || !has_total {
+                    self.row.usage = Some(usage);
+                }
+            }
             DriveEvent::TurnEnded {
                 outcome,
                 source_turn,
