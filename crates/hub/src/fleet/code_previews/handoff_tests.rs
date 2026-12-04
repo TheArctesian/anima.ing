@@ -1,4 +1,4 @@
-use super::Browser;
+use super::{Browser, COOKIE};
 use crate::fleet::targets::AddressPolicy;
 use agent_threads::managed::preview::{
     Binding, FORWARD_PATH, FORWARD_PROTOCOL, ForwardSession, Open,
