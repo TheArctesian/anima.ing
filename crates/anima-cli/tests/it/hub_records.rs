@@ -3,7 +3,6 @@ mod builders;
 mod events;
 mod extensions;
 mod forge;
-mod key_permissions;
 mod keys;
 mod model_key;
 mod notifications;

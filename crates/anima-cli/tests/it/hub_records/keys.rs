@@ -1,5 +1,7 @@
 //! INT-003, CMD-024.
 
+mod permissions;
+
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
