@@ -5465,6 +5465,8 @@ allowance and then a charge for each byte as use on top, or (D) no limit of byte
 allowance" (8:00 PM PT). Thus OFR-015 counts the bytes of public names in the relay allowance, and the connection
 limits come back to the operator only if a normal small site would feel them.
 
+AC-D41 to AC-D43, AC-D46 and AC-D47 of the private pool plan (8:22 PM PT): asked whether to accept the five open recommendations of the door of the pool, with (A) all five recommended, against (B) AC-D41 to AC-D43 now and the two low ones open, (C) as A but an event to the intake wakes a hub that sleeps, or (D) one at a time, the operator answered "A: accept all five" (8:22 PM PT). Thus OBS-065 of [extensions-plan.md](plans/extensions-plan.md) changes: on a hosted hub the public path goes through the door to a second listener of the hub on the loopback of its instance; a status page of a hub that sleeps shows the last kept copy with its time; a request to the intake of a hub that sleeps gets 503 with `Retry-After` and is not kept. The two corrections of the review (AC-D46, AC-D47) are task T45 of the private pool plan.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
