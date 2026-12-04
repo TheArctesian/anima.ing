@@ -34,10 +34,10 @@ async function open(): Promise<MachineStore> {
 const cells = (row: number) => [...(document.querySelectorAll('tbody tr')[row]?.children ?? [])];
 const words = (row: number) => cells(row).map((cell) => cell.textContent.trim());
 
-it('HSE-016: lists each machine that can host by name, with the status words of the Devices page and a link to its device page', async () => {
+it('HSE-016: lists each machine that can host by name, with the status words of the Devices page and a link to its Hosting page', async () => {
   await open();
   expect([0, 1, 2].map((row) => words(row).slice(0, 2).join(' | '))).toEqual(['mini | Down', 'nas | Up', 'pop-os | Up']);
-  expect(document.querySelector('tbody a')?.getAttribute('href')).toMatch(/\/devices\/m-mini$/);
+  expect(document.querySelector('tbody a')?.getAttribute('href')).toMatch(/\/hosting\/machines\/m-mini$/);
 });
 
 it('HSE-017: each machine has the meters of the Devices list, its numbers of applications, models and volumes, and the age of its last reading', async () => {
