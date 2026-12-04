@@ -678,7 +678,7 @@ adapters share the root-peer socket handshake implementation.
 subscription over the existing authenticated WebSocket. The hub derives the
 principal, checks the workspace owner, enablement, generation and fresh readiness,
 and opens the fixed private-link provider path. A one-second workspace recheck and
-ten-minute deadline bound the stream; the existing WebSocket authentication layer
+595-second hub deadline bound the stream; the existing WebSocket authentication layer
 rechecks login expiry/revocation. Dropping the subscription drops the link stream.
 Only bounded, closed challenge and status frames are forwarded. Codex uses the exact
 device verification URL. Claude uses a validated paste challenge and one live reply.
