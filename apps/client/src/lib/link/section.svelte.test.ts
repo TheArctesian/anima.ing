@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
-import { UNSERVED } from '$lib/hub/error';
 import type { HubResult } from '$lib/hub/hub';
 import type { LinkApi, LinkDevice, LinkRelay } from './api';
 import { timeText } from './devices';
@@ -133,11 +132,11 @@ function relayText(target: HTMLElement): string {
 const PUBLIC = 'A public relay that Anima.ing does not run carries the relayed traffic, encrypted.';
 
 it.each([
-  ['a shared relay', SHARED, false, 'Shared public relay', true],
-  ['a shared relay of a hosted hub', SHARED, true, 'Shared public relay', true],
-  ['the Anima.ing relay of a hosted hub', OWN, true, 'Anima.ing relay', false],
-  ["the operator's own relay", OWN, false, 'Your own relay', false],
-])('HMD-087: the relay rows name %s, its nodes and no control', async (_, place, hosted, title, isPublic) => {
+  { name: 'a shared relay', place: SHARED, hosted: false, title: 'Shared public relay', isPublic: true },
+  { name: 'a shared relay of a hosted hub', place: SHARED, hosted: true, title: 'Shared public relay', isPublic: true },
+  { name: 'the Anima.ing relay of a hosted hub', place: OWN, hosted: true, title: 'Anima.ing relay', isPublic: false },
+  { name: "the operator's own relay", place: OWN, hosted: false, title: 'Your own relay', isPublic: false },
+])('HMD-087: the relay rows name $name, its nodes and no control', async ({ place, hosted, title, isPublic }) => {
   const relay = { relay: { ...place, nodes: [...place.nodes] }, next: null, moveStartedAt: null };
   const target = await open(fakeApi([{ ok: true, value: [LAPTOP, PHONE] }], { ok: true, value: relay }), hosted);
   const said = relayText(target);
@@ -164,7 +163,7 @@ it('HMD-079, HMD-083: a move says where it goes and when it started; an announce
 });
 
 it('HMD-083: a hub older than the read shows its devices and no relay; another failure offers a retry', async () => {
-  let target = await open(fakeApi([{ ok: true, value: [LAPTOP] }], { ok: false, error: UNSERVED }));
+  let target = await open(fakeApi([{ ok: true, value: [LAPTOP] }], { ok: false, error: { code: 'unserved', message: 'This hub is older.' } }));
   expect(target.querySelector('[data-relay]')).toBeNull();
   expect(target.querySelector('[role="alert"]')).toBeNull();
   expect(target.querySelector('li[aria-label="laptop"]')).not.toBeNull();

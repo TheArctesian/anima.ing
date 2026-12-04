@@ -4,8 +4,7 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
-  import { needsNewerHub } from '$lib/hub/error';
-  import type { HubError, HubResult } from '$lib/hub/hub';
+  import { needsNewerHub, type HubError, type HubResult } from '$lib/hub/hub';
   import type { IconName } from '$lib/icons/icons';
   import { createClock } from '$lib/nav/clock.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
