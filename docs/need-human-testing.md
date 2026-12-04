@@ -34,6 +34,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-mailsend | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
 | HT-NEW-dmcaagent | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
 | HT-NEW-legalreview | The legal pages after the agent review (OFR-067 to OFR-069) | The drafts of the pages, the review agent of the operator, the EU and UK representatives | Open |
+| HT-NEW-planchoice | The move to Solo with consent and the first charge (OFR-052) | A local run of the account site, the Stripe sandbox, a test pool service | Open |
+| HT-NEW-cancel | The cancel of Solo and its refund (OFR-054) | The setup of HT-NEW-planchoice | Open |
+| HT-NEW-warnings | The warnings of a failed payment (OFR-056) | The setup of HT-NEW-planchoice, a Stripe test clock, HT-NEW-mailsend passed | Open |
+| HT-NEW-daydelete | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-NEW-warnings, a test hub that may be lost | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
@@ -3544,6 +3548,99 @@ agent review is not legal advice. The drafts mark each open point with `[COUNSEL
    open. The Privacy draft names both.
 4. When the account site publishes the pages (HUB-OF10), open each page on `www.anima.ing`. Each page
    loads, and the footer gives the legal name of the company.
+
+## HT-NEW-planchoice — The move to Solo with consent and the first charge
+
+Status: Open. Requirement: OFR-052 (private site plan, HUB-OF1).
+
+The account site asks for consent to the price, charges the rest of the month and then tells the pool service to
+change the hub. It is built and switched off. The tests use fakes of Stripe and of the pool service. Nothing ran
+against Stripe: not the charge of a saved card, not 3-D Secure, not Checkout, not Stripe Tax.
+
+Setup, used by the checks that name it: run the account site from a checkout of its `main` on your computer with a
+store and a pool service that are only for tests, the test environment of the sign-in service, and the keys of the
+Stripe sandbox, with Stripe Tax and the product of Solo set up there. Run `stripe listen` to the webhook of the local
+site, as the README of the site says. Turn the switch of the plan choice on in that checkout, and do not commit it.
+Never use the production store.
+
+1. Sign in, add the card 4242 4242 4242 4242, make the free hub, then open "Your plan". The page names the card, the
+   sum with tax for the rest of the month, and the monthly terms. Nothing is charged yet.
+2. Do not tick the box and send the form. Nothing is charged.
+3. More than ten minutes after you signed in, tick the box and confirm. The page asks you to sign in again. Nothing
+   is charged.
+4. Sign in again, tick the box and confirm. Stripe shows one paid invoice with the sum that the page showed, with
+   tax. The page says that the hub is on Solo, and the test pool shows the hub on Solo.
+5. With a second account and no card, confirm on "Your plan". Stripe Checkout opens, shows the same sum and the
+   monthly terms beside its button. Pay. The hub changes to Solo, and the card is the default card of the customer.
+6. With a third account, save the card 4000 0025 0000 3155 and confirm. Stripe's page of the invoice asks for the
+   bank's check. Pass it. The hub changes to Solo. Do it again with a fourth account and fail the check: the hub
+   stays free, and the account shows no failed payment.
+7. With a card that is declined when charged (4000 0000 0000 0341), confirm. The page says that nothing changed.
+   Stripe shows the invoice as void, and the account shows no failed payment.
+8. In Stripe, open the invoice of step 4. Its footer carries the terms that the page showed.
+
+## HT-NEW-cancel — The cancel of Solo and its refund
+
+Status: Open. Requirement: OFR-054 (private site plan, HUB-OF15).
+
+"Move back to free" makes the hub free at once and, in the month of the upgrade, refunds the days not used with a
+credit note. It is built and switched off with the plan choice. The tests use a fake of Stripe. No credit note was
+made in Stripe, and none on an invoice that Checkout made.
+
+Use the setup of HT-NEW-planchoice.
+
+1. On the account of its step 4, open "Your plan", then "Move back to free". The page says what happens and names the
+   sum before tax that goes back, counted over the days left in the month, today included.
+2. Press "Move back to free now". The test pool shows the hub as free. Stripe shows one credit note on the invoice
+   with a refund to the card of that sum plus its tax. The page says that the hub is free.
+3. Press the back button and confirm again. No second credit note is made.
+4. Do steps 1 and 2 on an account that paid through Checkout (step 5 of HT-NEW-planchoice). The result is the same.
+5. On a third account on Solo, make the key of the local site unable to create credit notes (a restricted key), then
+   cancel. The hub is free, and the page says that the refund did not go through. Put the key right and press "Try
+   the refund again". One credit note is made.
+6. On a Solo account with a failed payment, cancel. The hub is free and starts when the application opens it. The
+   open invoice stays open in Stripe.
+
+## HT-NEW-warnings — The warnings of a failed payment
+
+Status: Open. Requirement: OFR-056, OFR-092 (private site plan, HUB-T4).
+
+The daily job sends an email on days 1, 14 and 27 after the first failed payment. It is built and switched off. The
+tests use a fake transport and a fake store. No warning was sent, and the dates were not checked against real
+invoices. The words say that the hub sleeps and that its data can be downloaded; the download is not built, so the
+function stays off until it is.
+
+Use the setup of HT-NEW-planchoice with the switch of the warnings on, and Scaleway set up (HT-NEW-mailsend). Make
+each test customer as in step 1 of HT-NEW-retriesend, with a test clock whose time is as many days in the past as the
+debt of the step must be old.
+
+1. One day after the failed charge, call the daily job of the local site with its secret. One email arrives, "A
+   payment for Anima.ing failed", with the right date of the delete.
+2. Call the job again. No second email arrives.
+3. With a debt that is 14 days old, call the job. One email arrives, "A payment for Anima.ing is still open".
+4. With a debt that is 27 days old, call the job. One email arrives that names the day of the delete.
+5. With an account that has no paid hub (moved to free), call the job. No email arrives.
+6. Pay the invoice and call the job. No email arrives.
+7. Read each email in a mail program. The sender is `notices@anima.ing`, and the words are the approved ones.
+
+## HT-NEW-daydelete — The delete of day 30
+
+Status: Open. Requirement: OFR-056 (private site plan, HUB-T5, HUB-D16).
+
+The daily job deletes the paid hubs of an account whose payment is still open 30 days after it first failed. It is
+built and switched off. The tests use fakes. A delete cannot be undone.
+
+Use the setup of HT-NEW-warnings with the switch of the delete on too, and a test hub that may be lost.
+
+1. With a debt that is 30 days old and no warning of day 27 sent, call the daily job. Nothing is deleted, the job
+   answers 500, and its log names the hubs.
+2. With a second account and a debt that is 28 days old, call the job. The warning of day 27 arrives. Call the job
+   again at once. Nothing of that account is deleted.
+3. Two days later, call the job. The test pool shows the paid hub of the second account as deleted. A free hub of an
+   account is not deleted. The invoice is still open in Stripe.
+4. Call the job again. Nothing more happens.
+5. In Stripe's settings, check what happens to an invoice after its last retry. Expected: it stays open (not marked
+   uncollectible). Write what you see.
 
 ## Not built yet
 
