@@ -5317,6 +5317,14 @@ dropped with an email when one is gone, and a certificate from Let's Encrypt, re
 with the `CNAME` record as the only proof and (C) A with bare domains too, by an `A` record to fixed addresses of the
 pool, the operator answered "a" (5:30 PM PT). Thus OFR-091 says how an own domain is added and checked.
 
+HM-D9 of hosted-mode.md (6:38 PM PT): asked which sign-in methods AuthKit shows, with (A) GitHub, Google and an email
+with a one-time code, no passwords, and a passkey offered after the first sign-in, recommended, against (B) A with an
+email and a password, (C) A with Apple and (D) GitHub and the email code only, the operator answered "A, but also
+username and password it good for testing and self hosters will probs want to use usernames and password" (6:38 PM PT).
+Thus AuthKit shows GitHub, Google, an email with a one-time code and an email with a password, and offers a passkey
+after the first sign-in. The password sign-in of AuthKit uses the email address as the user name. A self-hosted hub
+keeps its own password sign-in. The operator turns the methods on in WorkOS Production.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
