@@ -8,6 +8,9 @@ use super::{DriveEvent, MAX_LINE, ProgramState, TurnOutcome, text_of};
 use super::{account, turn_facts};
 use crate::{MAX_OUTPUT, MAX_TEXT, held};
 
+mod meter;
+pub use meter::ClaudeUsageScope;
+
 /// The `system` subtypes that are known and say nothing the view needs.
 const QUIET_SYSTEM: [&str; 6] = [
     "status",
@@ -23,6 +26,7 @@ const QUIET_SYSTEM: [&str; 6] = [
 #[derive(Debug, Default)]
 pub struct ClaudeDecoder {
     session: Option<String>,
+    usage_scope: ClaudeUsageScope,
     /// The kind of fault that an `assistant` line of this turn named (`authentication_failed`),
     /// for the end of the turn (TH99).
     fault: Option<String>,
@@ -57,7 +61,7 @@ impl ClaudeDecoder {
             "control_request" => vec![control_request(&value)],
             "control_response" => control_response(&value["response"]),
             // The use of the turn comes before its end, so that the end is the last word.
-            "result" => turn_facts::claude_usage(&value)
+            "result" => turn_facts::claude_usage(&value, self.usage_scope)
                 .into_iter()
                 .chain([result(&value, self.fault.take())])
                 .collect(),
@@ -86,6 +90,7 @@ impl ClaudeDecoder {
     /// at the start of each later turn of the same session says nothing new.
     fn session(&mut self, value: &Value) -> Option<DriveEvent> {
         let id = value["session_id"].as_str()?.to_owned();
+        self.attest_usage(value, &id);
         if self.session.as_deref() == Some(id.as_str()) {
             return None;
         }

@@ -114,24 +114,7 @@ impl Thread {
                 }
             }
             DriveEvent::State { state } => self.program = Some(*state),
-            DriveEvent::Usage { usage } => {
-                let mut usage = usage.clone();
-                let receipt = usage.provider_session.take();
-                // Side Chat eligibility identifies the locally started Codex provider.
-                // A fork is excluded until the provider can prove its own token baseline.
-                usage.session_total = self.row.side_chat_capable
-                    && self.row.lineage.is_none()
-                    && receipt.is_some()
-                    && receipt == self.row.session;
-                let has_total = self
-                    .row
-                    .usage
-                    .as_ref()
-                    .is_some_and(|previous| previous.session_total);
-                if usage.session_total || !has_total {
-                    self.row.usage = Some(usage);
-                }
-            }
+            DriveEvent::Usage { usage } => self.track_usage(usage),
             DriveEvent::TurnEnded {
                 outcome,
                 source_turn,

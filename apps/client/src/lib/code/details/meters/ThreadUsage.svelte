@@ -4,6 +4,10 @@
 
   const { usage }: { usage: ThreadUsage } = $props();
 
+  const usd = new Intl.NumberFormat(undefined, {
+    style: 'currency', currency: 'USD', currencyDisplay: 'code', maximumFractionDigits: 6,
+  });
+
   function shown(count: CountedUsage): string {
     return count.measured === 0 ? 'Unavailable' : `${count.tokens.toLocaleString()} tokens`;
   }
@@ -19,7 +23,12 @@
   {#if usage.branch.visible > 1}
     <p>Measured on {usage.branch.measured} of {usage.branch.visible} visible threads.</p>
   {/if}
-  <p>Cost estimate unavailable.</p>
+  {#if usage.ownCostUsd === null}
+    <p>Cost estimate unavailable.</p>
+  {:else}
+    <p>Claude list-price estimate for this thread {usage.ownCostUsd > 0 && usage.ownCostUsd < 0.000001
+      ? `< ${usd.format(0.000001)}` : usd.format(usage.ownCostUsd)}</p>
+  {/if}
 </Section>
 
 <style>

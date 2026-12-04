@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::{RunState, ThreadRow, Workspace};
-use agent_threads::drive::{Effort, Launch, Mode, Model, Program, SessionStart};
+use agent_threads::drive::{ClaudeUsageScope, Effort, Launch, Mode, Model, Program, SessionStart};
 use uuid::Uuid;
 
 use super::super::accounts::STANDARD;
@@ -21,6 +21,13 @@ pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Co
         None => codex,
     });
     let mut thread = Thread::new(row, new.effort, codex);
+    if new.managed_id.is_none()
+        && new.side_chat.is_none()
+        && new.provider_address.is_none()
+        && new.program == Program::ClaudeCode
+    {
+        thread.set_claude_usage_scope(ClaudeUsageScope::Fresh(thread.row.id));
+    }
     if new.managed_id.is_none()
         && new.side_chat.is_none()
         && new.provider_address.is_none()
