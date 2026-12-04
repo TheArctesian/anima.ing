@@ -5390,6 +5390,10 @@ servers, the operator answered "A: one door" (7:07 PM PT). Thus the door stays o
 on the first pool host keeps one socket for each paid hub, and the pool service drives the virtual machines over the
 same link. The relay needs no link, because each hub connects out to it.
 
+OD-OFR39 (7:12 PM PT): asked which cap a new account starts with, with (A) a small amount, recommended, against (B) a
+larger amount, (C) zero, or (D) a large amount, the operator answered A, with the amount kept outside this repository
+(R-434) (7:12 PM PT). Thus OFR-042 says that a new account starts with that cap and that the person can change it.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
