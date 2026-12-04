@@ -27,9 +27,14 @@ use super::log::Kind;
 use super::socket::Caller;
 use crate::config::home::HOME_VARIABLE;
 use crate::threads::git::place::{Home, records};
+use crate::threads::git::run::folder::FolderId;
 use crate::threads::git::run::hooks::Access;
 use crate::threads::git::wired::{self, Places, Unwired};
 use crate::threads::git::{Caller as Asker, Engine, Target};
+
+mod comments;
+mod review;
+pub(super) use review::Mark;
 
 /// How often the records are touched, so that the system does not clear them as old.
 const TOUCH_EVERY: Duration = Duration::from_hours(24);
@@ -114,6 +119,17 @@ impl Gits {
         self.engine.as_ref().ok().cloned()
     }
 
+    pub(super) fn terminal_folder(
+        &self,
+        thread: Uuid,
+        listed: &Path,
+    ) -> Option<(PathBuf, FolderId)> {
+        let repository = self.repository_of(thread, listed)?;
+        let worktree = self.home.as_ref()?.worktree(thread, &repository).ok()?;
+        let registered = worktree.record().folder_id?;
+        (worktree.folder() == listed).then(|| (worktree.folder().to_owned(), registered))
+    }
+
     /// The repository of the worktree that `folder` is, when it is a worktree of `thread`.
     pub(super) fn repository_of(&self, thread: Uuid, folder: &Path) -> Option<String> {
         let real = |path: &Path| std::fs::canonicalize(path).ok();
@@ -160,6 +176,14 @@ impl Runner {
             }
         };
         let row = self.threads.get(&thread).map(|thread| &thread.row);
+        if row.is_some_and(|row| row.lineage.is_some()) {
+            back.answer(Outcome::Git {
+                result: GitOutcome::Refused {
+                    why: GitRefusal::NoWorktree,
+                },
+            });
+            return;
+        }
         let running = row.is_some_and(|row| {
             matches!(
                 row.state,

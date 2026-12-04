@@ -119,6 +119,7 @@ fn thr_041_a_leaving_turn_held_back_for_the_record_ends_and_the_profile_stays() 
 
     let codex = Codex::new(PathBuf::from("/home/you"), Mode::Ask, None, None).keeping(Some(kept()));
     let row = ThreadRow {
+        preview_files: false,
         folder: PathBuf::from("/home/you"),
         mode: Mode::Ask,
         ..super::row(Program::Codex)

@@ -122,7 +122,13 @@ async fn wait_for(hub: &Hub, reached: impl Fn(&Launch) -> bool) {
         }
     })
     .await
-    .unwrap_or_else(|_| panic!("remote fixture stalled: {:?}", hub.0.lock().unwrap()));
+    .unwrap_or_else(|_| {
+        panic!(
+            "remote fixture stalled: {:?}; renewal: {:?}",
+            hub.0.lock().unwrap(),
+            hub.3.as_deref()
+        )
+    });
 }
 
 async fn claim(State(hub): State<Hub>, Json(body): Json<Value>) -> Response {
@@ -181,13 +187,19 @@ fn record_dispatch(hub: &Hub, body: &Value) {
     state.runner = Some(runner);
 }
 
-async fn report_work(State(hub): State<Hub>, Json(body): Json<Value>) -> Json<Value> {
+async fn report_work(
+    State(hub): State<Hub>,
+    headers: axum::http::HeaderMap,
+    Json(body): Json<Value>,
+) -> Json<Value> {
+    k8::work_report(&hub, &headers, body["state"].as_str());
     publication::before_running_reply(&hub, &body).await;
     let mut state = hub.0.lock().unwrap();
     if body["state"] == "done" {
         assert!(state.summary);
         assert_eq!(body["result"]["thread"], state.runner.unwrap().to_string());
         state.done = true;
+        k8::mark(&hub, k8::Phase::DoneReport);
     }
     Json(json!({"lease":lease(), "logEnd":0, "stop":null}))
 }

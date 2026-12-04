@@ -10,7 +10,7 @@ use super::*;
 use crate::threads::runner::{
     accounts, attachments, calls, git, holder_events, log, models, projects, record, silence, start,
 };
-use crate::threads::{holder, link};
+use crate::threads::{holder, link, local_terminal::Terminals};
 
 #[tokio::test]
 async fn ready_stop_discards_a_ready_project_before_publication() {
@@ -149,6 +149,8 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        opening_side_chats: BTreeMap::new(),
+        terminals: Terminals::default(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),
@@ -169,6 +171,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         attached: attachments::Attachments::at(dir),
         rights,
         git_reads: super::super::git_reads::Reads::default(),
+        tree_mcp: None,
         remote: super::super::remote_code::Remote::default(),
         git,
     }
