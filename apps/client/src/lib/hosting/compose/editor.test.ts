@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { ComposeFromRun } from './api';
 import { checkSummary, conversionDetails, conversionSummary, environmentProblems, lineCount, offsetOf } from './editor';
 
 it('finds the environment lines that Compose does not read as a variable, with no value', () => {
@@ -22,7 +23,7 @@ it('summarises a check and a conversion', () => {
   const warning = { code: 'VERSION_OBSOLETE', severity: 'WARNING', line: 1, column: 1 } as const;
   expect(checkSummary({ syntaxValid: true, problems: [warning], cut: false })).toBe('Syntax passed with 1 warning.');
   expect(checkSummary({ syntaxValid: false, problems: [{ ...warning, severity: 'ERROR' }], cut: true })).toContain('more problems');
-  const refused = { composeFile: null, refusal: 'PIPE', refusedAt: 12, notes: [], notConverted: [] } as const;
+  const refused: ComposeFromRun = { composeFile: null, refusal: 'PIPE', refusedAt: 12, notes: [], notConverted: [] };
   expect(conversionSummary(refused)).toBe('Not converted at character 12: Pipe.');
   expect(conversionDetails({ ...refused, notes: ['REMOVE_NOT_KEPT'], notConverted: ['--init'] })).toEqual(['Remove not kept', 'Not in the file: --init']);
 });

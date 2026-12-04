@@ -32,7 +32,7 @@
   let problem = $state('');
   let composeField: HTMLTextAreaElement | undefined = $state();
 
-  const composeLines = $derived(Math.max(lineCount(compose), 1));
+  const lineNumbers = $derived(Array.from({ length: Math.max(lineCount(compose), 1) }, (_, index) => index + 1));
   const environmentFaults = $derived(environmentProblems(environment));
   const options = $derived([
     { value: 'compose' as const, label: 'Compose file' },
@@ -85,7 +85,7 @@
   <div class="pane" hidden={pane !== 'compose'}>
     <label class="field">Compose file
       <span class="code">
-        <span class="gutter" aria-hidden="true">{#each { length: composeLines } as _, index (index)}<span>{index + 1}</span>{/each}</span>
+        <span class="gutter" aria-hidden="true">{#each lineNumbers as number (number)}<span>{number}</span>{/each}</span>
         <textarea rows="12" wrap="off" spellcheck={false} autocapitalize="none" bind:this={composeField} bind:value={compose} oninput={() => { syntax = null; }}></textarea>
       </span>
     </label>
