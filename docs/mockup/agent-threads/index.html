@@ -428,6 +428,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .ask b { font-weight: 500; }
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
+/* The Changes dock beside the chat canvas, with its own scroll area. */
+.w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
+.w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+.w4 .change-file { padding: var(--space-2) var(--space-3); border-block: var(--border-thin) solid var(--border-subtle); }
+.w4 .out { margin-inline: var(--space-3); }
+@media (max-width: 46rem) {
+  .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
+  .w4 .changes { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
 </style>
 </head>
 <body>
@@ -732,6 +742,31 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </div>
 <figcaption>Frame 6. The desktop Code inbox card on hover or keyboard focus (TH61). The project gives way to the action group on the first line. The title uses the second line. At rest, the status or age uses the same room. Settle moves the thread to the Settled shelf. More actions offers “End the program” while the program is running.</figcaption>
+</figure>
+<figure>
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Fix the flaky sign-in test</h2><button class="btn sm" type="button" aria-label="Toggle changes" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/></svg></button></div>
+    </div>
+    <div class="workarea">
+      <div>
+        <div class="timeline">
+          <div class="you">Find out why sign-in sometimes fails on Linux.</div>
+          <p>The sign-in test now waits for Continue to become enabled.</p>
+        </div>
+        <div class="composer"><span class="sec">Ask for a change</span></div>
+      </div>
+      <section class="changes" aria-label="Changes">
+        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button></div>
+        <div class="change-file"><code>sign-in.test.ts</code> <span class="sec">modified</span></div>
+        <pre class="out"><span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(continueButton).toBeEnabled();</span></pre>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 7. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree.</figcaption>
 </figure>
 </body>
 </html>

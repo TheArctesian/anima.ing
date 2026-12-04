@@ -2,16 +2,16 @@
   import '../git.css';
   import Counts from '../Counts.svelte';
   import GitIcon from '../GitIcon.svelte';
-  import { scopeLabel, type Changes, type Checkpoint, type Scope } from '../git';
+  import { scopeLabel, type Changes, type Scope } from '../git';
   import PatchView from './PatchView.svelte';
 
   /** Why the panel has no diff to show; the words are T3 Code's (`DiffPanel.tsx:1579-1677`). */
-  export type PanelState = 'ready' | 'loading' | 'no-repository' | 'no-turns' | 'failed';
+  export type PanelState = 'ready' | 'loading' | 'no-repository' | 'no-turns' | 'unsupported' | 'failed';
 
   interface Props {
     scope: Scope;
-    /** The checkpoints of the chat: one "Turn N" choice for each after the first. */
-    checkpoints: readonly Checkpoint[];
+    /** The recent completed checkpoints of the chat. */
+    turns: readonly number[];
     changes: Changes | undefined;
     /** `ready` when there is a diff to show. */
     phase?: PanelState;
@@ -21,16 +21,17 @@
     onRefresh: () => void;
   }
 
-  const { scope, checkpoints, changes, phase = 'ready', failure, onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, phase = 'ready', failure, onScope, onRefresh }: Props = $props();
   let wrap = $state(false);
   let closed = $state<readonly string[]>([]);
 
-  const turns = $derived(checkpoints.filter((checkpoint) => checkpoint.turn > 0));
   const key = (choice: Scope): string => (choice.scope === 'turn' ? `turn-${String(choice.turn)}` : choice.scope);
-  const choices = $derived<readonly Scope[]>([{ scope: 'thread' }, { scope: 'uncommitted' }, ...turns.map((checkpoint): Scope => ({ scope: 'turn', turn: checkpoint.turn })).reverse()]);
+  const choices = $derived<readonly Scope[]>([{ scope: 'thread' }, { scope: 'uncommitted' }, ...turns.map((turn): Scope => ({ scope: 'turn', turn })).reverse()]);
   const empty = $derived(
     phase === 'no-repository'
-      ? 'Turn diffs are unavailable because this project is not a git repository.'
+      ? 'Changes are available for threads with an Anima worktree.'
+      : phase === 'unsupported'
+        ? 'Update the local Anima daemon to see changes.'
       : phase === 'no-turns'
         ? 'No completed turns yet.'
         : changes?.files.length === 0
@@ -53,6 +54,7 @@
     <label class="scope">
       <span class="said">Show changes of</span>
       <select
+        disabled={phase === 'unsupported' || phase === 'no-repository'}
         value={key(scope)}
         onchange={(event) => {
           const chosen = choices.find((choice) => key(choice) === event.currentTarget.value);
@@ -67,7 +69,7 @@
     {#if changes !== undefined}<Counts additions={changes.additions} deletions={changes.deletions} />{/if}
     <span class="tools">
       <button type="button" aria-pressed={wrap} onclick={() => { wrap = !wrap; }}>{wrap ? 'Disable line wrapping' : 'Enable line wrapping'}</button>
-      <button type="button" disabled={phase === 'loading'} onclick={onRefresh}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
+      <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={onRefresh}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
     </span>
   </header>
 
@@ -110,7 +112,7 @@
 <style>
   .panel {
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr);
     min-inline-size: 0;
     block-size: 100%;
     background: var(--surface-base);
@@ -122,7 +124,9 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    block-size: var(--git-panel-head);
+    flex-wrap: wrap;
+    min-block-size: var(--git-panel-head);
+    padding-block: var(--space-1);
     padding-inline: var(--space-4);
     border-block-end: var(--border-thin) solid var(--git-line);
   }
@@ -168,6 +172,7 @@
   }
 
   .body {
+    grid-row: 3;
     min-block-size: 0;
     overflow-y: auto;
     scrollbar-width: thin;
