@@ -104,7 +104,7 @@ fn wrong_session_missing_completion_and_untrusted_boundary_do_not_supply_turns()
 
 #[test]
 fn a_line_over_the_budget_cannot_supply_a_boundary() {
-    let too_long = "x".repeat(usize::try_from(super::MAX_LINE).unwrap() + 2);
+    let too_long = "x".repeat(usize::try_from(super::super::retained::MAX_LINE).unwrap() + 2);
     let excerpt = scan(
         &mut Cursor::new(lines(&[HEADER, START, &too_long, END])),
         SESSION,
