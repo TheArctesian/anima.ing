@@ -256,10 +256,11 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceFile { .. } => 37,
         Action::WorkspaceViewed(_) => 40,
         Action::WorkspaceReview(_) => 41,
+        Action::WorkspacePullRequest(_) => 42,
     }
 }
 
-const KINDS: usize = 42;
+const KINDS: usize = 43;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -282,7 +283,12 @@ fn th109_each_call_reads_back_from_its_frame() {
                 viewed: true,
             },
         )])
-        .chain([git::review_send()])
+        .chain([
+            git::review_send(),
+            Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
+                thread: Uuid::nil(),
+            }),
+        ])
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {
                 thread: Uuid::nil(),

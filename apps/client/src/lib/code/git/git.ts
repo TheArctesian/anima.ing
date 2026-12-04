@@ -93,6 +93,11 @@ const REFUSALS: Record<GitRefusal, string> = {
   not_on_windows: 'Worktrees, checkpoints and the Git actions of a chat are not available on Windows yet.'
 };
 
+export function gitRefusalWords(reason: string): string {
+  if (reason === 'not_pushed') return 'Push the current branch with anima code git push before opening its pull request page.';
+  return Object.hasOwn(REFUSALS, reason) ? REFUSALS[reason as GitRefusal] : 'The runner could not prepare the pull request page.';
+}
+
 /** The one action of the card's main button, with the reason when it is off. */
 export interface QuickAction {
   label: string;
