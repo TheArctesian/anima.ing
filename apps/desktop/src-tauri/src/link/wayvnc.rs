@@ -57,7 +57,7 @@ pub async fn prepare<R: Runtime>(app: &AppHandle<R>, folder: &Path) -> Result<()
         .path()
         .resource_dir()
         .map_err(|_| "The private WayVNC bundle is unavailable.")?
-        .join("wayvnc/bin/wayvnc");
+        .join("../../libexec/anima/wayvnc/bin/wayvnc");
     let folder = folder.to_path_buf();
     tauri::async_runtime::spawn_blocking(move || {
         let mut held = HOST.lock().map_err(|_| "Screen sharing is busy.")?;

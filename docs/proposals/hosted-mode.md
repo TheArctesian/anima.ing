@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Approved
-evidence: 2026-11-29 adds Section 6.14 and Section 8.4, HMD-088 to HMD-091, HM-D32, and tasks HM-T55 to HM-T57: the Anima.ing-owned quantities of a game-style usage meter (presentation in agent-threads.md Section 4.20). Proposed, not approved. No R-nnn. HM-D32 is open; recommendation B (first Usage visit, no amendment of HMD-037). Approved: R-163 (operator, 2026-11-18) approves HMD-001 to HMD-036, and each of HMD-037 to HMD-041 and HMD-043 to HMD-050 has its ruling; approved does not mean built. The move of this document to `docs/plans/` (PLN-018, stage 3) is not done yet: it changes the links in 15 code files and in `contracts/schema.graphql`, so it needs the full gates and a commit of its own. Direction decided before (HM-R1 to HM-R9, operator, 2026-11-16). R-127 names task HM-T1 (the first-run screens of Sign in, with a stand-in cloud). R-128 approves HMD-037 (the first run is only the sign-in). R-129 makes the account the only way into a hosted hub and approves HMD-038 to HMD-041; HM-T2 to HM-T4 build the hub and client side. R-130 approves HMD-043 (the real cloud client in the shell, HM-T6) and HM-T7 (the hosted mode on a pool hub). HM-T1 to HM-T3, HM-T6 and HM-T7 are built and merged to main (operator, 2026-11-17: "Yes, merge it"); HM-T4 is built in the private repositories. HT-022, the first real sign-in, is Passed (operator, 2026-11-17), so HM-T1 to HM-T7 are Done. HM-R6: a free hub sleeps. HM-R7: Apple Pay and Google Pay. HM-R8: no staff access to hubs. HM-R9: WorkOS AuthKit (decides HM-D3). R-159 decides HM-D4 (a second factor is required before the first device with remote access) and HM-D7 (no review by a person from outside); R-163 approves HMD-001 to HMD-036 with the text of the revision (Section 6.7 gives what is built: 15 Built, 5 Changed, 16 Not built) and decides HM-D14. HMD-051 is proposed. R-164 decides HM-D15 (a free hub sleeps after 15 minutes with no connected device and is deleted after 60 days with no sign-in). Open: HM-D2, HM-D8, HM-D11 and HM-D13. HMD-075 to HMD-087 (Section 6.13, the relay of a hosted hub) are approved (R-454, 2026-11-25, relayed by Anima Company & Legal Bot); HM-D21 to HM-D28 are decided; tasks HM-T43 to HM-T54 are approved. R-667 (2026-12-03) approves the texts of HM-T43. HM-T43 and HM-T44 are Done and HM-T53 is In progress; the other tasks are not in `dev`.
+evidence: 2026-11-29 adds Section 6.14 and Section 8.4, HMD-088 to HMD-091, HM-D32, and tasks HM-T55 to HM-T57: the Anima.ing-owned quantities of a game-style usage meter (presentation in agent-threads.md Section 4.20). Proposed, not approved. No R-nnn. HM-D32 is open; recommendation B (first Usage visit, no amendment of HMD-037). Approved: R-163 (operator, 2026-11-18) approves HMD-001 to HMD-036, and each of HMD-037 to HMD-041 and HMD-043 to HMD-050 has its ruling; approved does not mean built. The move of this document to `docs/plans/` (PLN-018, stage 3) is not done yet: it changes the links in 15 code files and in `contracts/schema.graphql`, so it needs the full gates and a commit of its own. Direction decided before (HM-R1 to HM-R9, operator, 2026-11-16). R-127 names task HM-T1 (the first-run screens of Sign in, with a stand-in cloud). R-128 approves HMD-037 (the first run is only the sign-in). R-129 makes the account the only way into a hosted hub and approves HMD-038 to HMD-041; HM-T2 to HM-T4 build the hub and client side. R-130 approves HMD-043 (the real cloud client in the shell, HM-T6) and HM-T7 (the hosted mode on a pool hub). HM-T1 to HM-T3, HM-T6 and HM-T7 are built and merged to main (operator, 2026-11-17: "Yes, merge it"); HM-T4 is built in the private repositories. HT-022, the first real sign-in, is Passed (operator, 2026-11-17), so HM-T1 to HM-T7 are Done. HM-R6: a free hub sleeps. HM-R7: Apple Pay and Google Pay. HM-R8: no staff access to hubs. HM-R9: WorkOS AuthKit (decides HM-D3). R-159 decides HM-D4 (a second factor is required before the first device with remote access) and HM-D7 (no review by a person from outside); R-163 approves HMD-001 to HMD-036 with the text of the revision (Section 6.7 gives what is built: 15 Built, 5 Changed, 16 Not built) and decides HM-D14. HMD-051 is proposed. R-164 decides HM-D15 (a free hub sleeps after 15 minutes with no connected device and is deleted after 60 days with no sign-in). Open: HM-D2, HM-D8, HM-D11 and HM-D13. HMD-075 to HMD-087 (Section 6.13, the relay of a hosted hub) are approved (R-454, 2026-11-25, relayed by Anima Company & Legal Bot); HM-D21 to HM-D28 are decided; tasks HM-T43 to HM-T54 are approved. R-667 (2026-12-03) approves the texts of HM-T43. HM-T43 and HM-T44 are Done and HM-T53 is In progress; the other tasks are not in `dev`. R-670 (2026-12-03) reverses HM-D21: free hosted hubs also use the relay of Anima.ing, with a monthly allowance. The new requirement texts are proposed (HM-D34); HM-D35 to HM-D38 are open. R-671 (2026-12-03) decides HM-D30; the texts of the key check are approved as written (HM-D39).
 ---
 
 # Proposal: the hosted mode as the default first run
@@ -10,11 +10,14 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: the business planning session of 2026-11-16, after the operator tried release 0.2.0 on a
 second Mac (report of the S12 packaging session).
-Version: 21. Date: 2026-12-03. Version 2 added HM-R6 (a free hub sleeps) and the cloud design of the
+Version: 24. Date: 2026-12-03. Version 2 added HM-R6 (a free hub sleeps) and the cloud design of the
 business vault (Section 3, fact 5). Version 3 added HM-R7 (Apple Pay and Google Pay), HM-R8 (no
 staff access to hubs), HMD-030 and HMD-031. Version 4 adds HM-R9 (WorkOS AuthKit, which decides
 HM-D3), the device-code sign-in of Section 4.1 and HMD-032 to HMD-036. HM-D4 is not ruled.
-Version 21 (2026-12-03) records that the link moves a hub to the relay that it is given (HM-T46), and adds task HM-T58 (the move events in the event list of the hub) and the open decision HM-D33. It adds no requirement and approves nothing.
+Version 24 (2026-12-03) records that the link moves a hub to the relay that it is given (HM-T46), and adds task HM-T58 (the move events in the event list of the hub) and the open decision HM-D33. It adds no requirement and approves nothing.
+Version 23 (2026-12-03) records R-NEW-relayanswers, the answers to HM-D34 to HM-D38: the default-relay texts are approved; free hosted hubs keep the public relays until the relay counts and slows each hub (new tasks HM-T66 and HM-T67, in the private pool service); no choice of HUB-009 is preselected; the setting of HUB-007 is `ANIMA_LINK_RELAY`; a self-hosted hub is registered by a free account, with one allowance for each account. The contract text of HMD-092 is written, and the operator approved it as written (HM-D40). The words were given in the chat of the orchestrating session and relayed, not first-hand in the session that records them.
+Version 22 (2026-12-03) records R-671, which decides HM-D30: the relay of Anima.ing admits only known keys and is not opened before the check works. Section 6.13.6 gives HMD-093 to HMD-098, a new contract text and tasks HM-T59 to HM-T65, which the operator approved as written the same day (HM-D39). The word was given in the chat of the orchestrating session and relayed, not first-hand in the session that records it.
+Version 21 (2026-12-03) records R-670, which reverses HM-D21: a free hosted hub also uses the relay of Anima.ing, with a monthly allowance. HMD-075, HMD-076, HMD-080, HMD-084 and HMD-087 get proposed new texts and HMD-092 is proposed; none of these texts is approved (HM-D34). HM-D35 to HM-D38 are open. The words came through two relays. The same ruling gives the person a choice of three when a self-hosted server cannot be a relay (HUB-009, proposed).
 Version 20 (2026-12-03) records R-667: the three texts of HM-T43 are approved as written, and HM-T43 is Done. The read `linkRelay` is in `contracts/hosted-relay.graphql`, not yet in `schema.graphql`. The word was given in the chat of the orchestrating session and relayed, not first-hand in the session that records it.
 Version 19 (2026-12-03) records the review of the relay path (HM-T44): the answers are in [security-findings.md](../security-findings.md), a failure case of two relay nodes that are not meshed is in Section 6.13.2, and the evidence for HM-D30 and HM-D31, which stay open. It adds no requirement.
 Version 18 (2026-11-28) adds the open decisions HM-D29 to HM-D31 and a note on HMD-009, from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). It adds no requirement and approves nothing.
@@ -435,15 +438,18 @@ Answered on 2026-11-20 (R-304): "The page asks the account (Recommended)", form 
 State: approved (R-454). Nothing of this section is built yet. The operator's words were given
 in the chat of Anima Company & Legal Bot on 2026-11-25 at about 10:59 AM ET
 (America/New_York) and were relayed by that bot, not first-hand in the session that records
-them. HM-D21 to HM-D28 are decided (Section 7). The tasks are HM-T43 to HM-T54 (Section 8,
+them. HM-D21 to HM-D28 are decided (Section 7). On 2026-12-03 R-670 reverses HM-D21: a free
+hosted hub also uses the relay of Anima.ing. The new requirement texts below are approved (HM-D34, R-NEW-relayanswers);
+a free hosted hub moves only once the relay counts and slows it (HM-T66, HM-T67). The tasks are HM-T43 to HM-T54 (Section 8,
 Section 8.3). The mockup is
 [hosted-relay/index.html](../mockup/hosted-relay/index.html).
 
-**Purpose.** A paid hosted hub must reach its devices through a relay that Anima.ing runs, not
-through the shared public relays of the default relay map. A free hosted hub, and the free
-hub in the application, stay on those shared relays, and the client says so (HMD-075,
-HMD-087, HM-D21). The link already lets an operator set a relay of their own (LNK-007). This
-section applies that capability to each paid hosted hub: the pool service gives the relay,
+**Purpose.** A hosted hub, paid or free, reaches its devices through a relay that Anima.ing
+runs, not through the shared public relays of the default relay map (R-670, which
+reverses HM-D21). A free hosted hub has a monthly allowance there and is slower after it. The
+free hub in the application stays on the shared relays until the relay counts each hub, and the
+client says so (HMD-087, HM-D36). The link already lets an operator set a relay of their own (LNK-007). This
+section applies that capability to each hosted hub: the pool service gives the relay,
 the hub moves to it with no device that drops off, and the person can see which relay their
 hub uses.
 
@@ -467,11 +473,10 @@ the same day. Each line names its file.
 
 #### 6.13.2 Reviews
 
-**Scope.** In: paid hosted hubs; the relay option of `anima-local-hub`; a relay of two nodes
+**Scope.** In: paid hosted hubs and free hosted hubs (R-670); the relay option of `anima-local-hub`; a relay of two nodes
 (HM-D22); the move of a paid hub that exists; the relay row in the client; the read of the
 relay in the hub API, the command line and MCP (CMD-030); the log of the relay as a product
-requirement; the steps for a self-hosted operator. Out: the free hub in the application and a
-free hosted hub, which keep the shared relays (HM-D21); Headscale and the VPN (VPN-*); a
+requirement; the steps for a self-hosted operator. Out: the free hub in the application (HM-D36); Headscale and the VPN (VPN-*); a
 relay map of our own (Section 6.13.4 explains why a list of nodes is enough); the deployment
 of the relay nodes, which the private pool service plans.
 
@@ -486,8 +491,8 @@ and can log metadata; it cannot open a session (LNK-002 still applies on the hub
 admits each client that connects unless it checks keys. The review of HM-T44
 ([security-findings.md](../security-findings.md), 2026-12-03) read the pinned `derper`: with
 `-verify-client-url` the link of today does not start, and the pool service has no key of a
-device (SF-401). [NEEDS CLARIFICATION: HM-D30, whether the relay admits only keys
-that the pool knows. The operator decides it.]
+device (SF-401). R-671 (2026-12-03) decides HM-D30: the relay of Anima.ing admits only keys that it knows (Section
+6.13.6).
 
 **Failure modes.**
 
@@ -500,6 +505,7 @@ that the pool knows. The operator decides it.]
 | A device was off during the whole move | It knows only the old address. A new invite through the account gives nothing when the device is on the link already. | The account gives a signed-in device the current address (HMD-082). |
 | The pool host is out | Both relay nodes and the hubs on that host are down. Relayed devices of those hubs lose the hub. A device on a direct path to a hub that is still up keeps its tunnel. | The two nodes run on the pool host itself (HM-D23, R-454). They do not give a second location or a second failure domain. The decision is not changed. |
 | A hub sends a flood | The relay is shared by the hubs of one pool host. One hub can slow the others. | A limit for each client on the relay (HMD-085). At the pinned version `derper` limits only the bytes that each connection sends; it has no limit of connections for each client (SF-398, SF-397). |
+| The relay controller does not answer | The relay admits no new connection, also not at the start of a hub (it fails closed). A connection that is open stays. | The controller runs on the pool host beside the nodes, so it is in the same failure domain (HM-D23). It is monitored (HMD-093, proposed). |
 | The hub and a device are on different nodes of one relay | They do not reach each other through the relay. | The two nodes must be a mesh, which is part of the deployment of the pool service (SF-400). The client of the relay skips a node only when its TCP connection fails. |
 
 **Placement and risk (HM-D22, HM-D23, R-454).** The relay has two nodes from the start, and
@@ -511,8 +517,9 @@ the host stays up (HMD-077). The decision is not changed.
 **Capacity.** Only relayed traffic goes through the relay; a direct path does not. The spike
 measured about 4 to 9 Mbit/s at 40 ms and under 1 Mbit/s at 160 ms on a relayed path
 (spike-link.md Section 8, item 9). The capacity of a
-node is not measured. [NEEDS CLARIFICATION: the load test of the pool (shared-pool-hosting.md)
-must add relayed traffic for each hub; task T41 of the pool service sets the size of a node.]
+node is not measured. R-670 adds the relayed traffic of free hosted hubs to the two nodes on the pool host (SF-397).
+[NEEDS CLARIFICATION: the load test of the pool (shared-pool-hosting.md) must add relayed
+traffic for each hub; task T41 of the pool service sets the size of a node.]
 
 **Monitoring.** An HTTPS check of each node from outside the pool, the expiry of its
 certificate, and the number of connections and bytes for each second of each node (HMD-085).
@@ -523,20 +530,35 @@ relay can have more than one node, and a start with a different relay moves the 
 an error. The application and a self-hosted hub keep today's behaviour when they give no
 relay. The hub API gets one new read (`linkRelay`), and no write: a person cannot change the
 relay of a hosted hub. The access answer of the account gets one new field for the address
-(HMD-082). Each change of a contract needs a ruling (CON-001); task HM-T43 wrote the texts, approved by R-667.
+(HMD-082). Each change of a contract needs a ruling (CON-001); task HM-T43 wrote the texts, approved by R-667. R-671 adds one more
+contract, [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), approved as written (HM-D39).
 
-#### 6.13.3 Requirements (approved, R-454)
+#### 6.13.3 Requirements (approved, R-454; changes approved, R-NEW-relayanswers)
 
 - **HMD-075.** A paid hosted hub must use a relay that Anima.ing runs. After the pool service
   gives a paid hosted hub its relay, that hub must not use a relay of the default relay map
   and must not fetch that map. A free hosted hub, and the free hub in the application, keep
   the shared relays of the default map, and the client discloses that (HMD-087). Approved
   (R-454, HM-D21).
+  *New text, approved (R-670; HM-D34, R-NEW-relayanswers):* A hosted hub, paid or free, must use by default a relay that
+  Anima.ing runs. After the pool service gives a hosted hub that relay, the hub must not use a relay of
+  the default relay map and must not fetch that map, unless its owner selects the public relays
+  (HMD-092). A free hosted hub has a monthly allowance of relayed bytes on that relay. Above it the
+  relay must slow the relayed traffic of that hub, and must not cut it off. The size of the allowance
+  is not in this repository (R-434).
+  *Added by R-NEW-relayanswers (HM-D34, HM-D36):* a free hosted hub keeps the shared relays of the default map until the
+  relay counts the relayed bytes of each hub and slows a hub above its allowance (HM-T66, HM-T67). Paid hosted
+  hubs move first. The free hub in the application keeps the shared relays and discloses it (HMD-087). From the
+  same time, the application hub of a signed-in person uses the relay of Anima.ing with the free allowance.
 - **HMD-076.** `anima-local-hub run` must take the option `--link-relay RELAY` and pass it to
   `anima-link hub` as `-relay`. RELAY is one or more `HOST[:PORT]`, with a comma between them.
   The pool service gives the option at the launch of each paid hosted hub, as it gives the
   origin (HMD-069). A free hosted hub is launched with no option. With no option, the hub and
   the link do as they do today. Approved (R-454).
+  *New text, approved (R-670; HM-D34, R-NEW-relayanswers):* In place of the sentences from "The pool service gives" to
+  "launched with no option": the pool service gives the option at the launch of each hosted hub, paid
+  or free, as it gives the origin (HMD-069).
+  *Added by R-NEW-relayanswers (HM-D34):* a free hosted hub gets the option only from the time that HMD-075 gives.
 - **HMD-077.** A relay must be able to have two or more nodes in one region (Tailcat accepts a
   list of host names). `-relay` and `relay.announce` must take the list. Two relays are the same
   relay only when their lists of nodes are the same. A device must try the next node when one
@@ -557,6 +579,10 @@ relay of a hosted hub. The access answer of the account gets one new field for t
   hub moves by itself when the pool service gives it the relay; the service gives it first to
   a test hub, then to the operator's hub, then to the rest of the paid hubs (HM-D25). Approved
   (R-454).
+  *New text, approved (R-670; HM-D34, R-NEW-relayanswers):* In place of the sentence about the order of the move: a hosted hub
+  moves by itself when the pool service gives it the relay; the service gives it first to a test hub,
+  then to the operator's hub, then to the rest of the hosted hubs.
+  *Added by R-NEW-relayanswers (HM-D34):* the paid hubs move first; the free hubs from the time that HMD-075 gives.
 - **HMD-081.** After a switch, if the link cannot start on the new relay three times in 10
   minutes, the hub must go back to the relay of before and write an event. The link must keep
   the relay of before until a device answers on the new relay. Approved (R-454).
@@ -574,6 +600,9 @@ relay of a hosted hub. The access answer of the account gets one new field for t
   time, the node public key, the client IP address and port, the bytes and the reason of the
   end. It must keep the log for 30 days and then delete it. It must not log a packet. The log
   is on the retention list of the pool service. Approved (R-454, HM-D24).
+  *New text, approved (R-670; HM-D34, R-NEW-relayanswers):* "The relay of a paid hosted hub" becomes "the relay of Anima.ing".
+  For the allowance of HMD-075 the relay also keeps, for each free hub, the sum of its relayed bytes in
+  the month, and no other data.
 - **HMD-085.** Each node of the relay must have a limit of connections and of bytes for each
   client, set by the operator of the relay, and must be monitored from outside the pool: an
   HTTPS check, the expiry of the certificate, and the connections and bytes of each node. A node
@@ -587,6 +616,14 @@ relay of a hosted hub. The access answer of the account gets one new field for t
   relay (a free hosted hub, or the free hub in the application) it must say in one sentence
   that a public relay that Anima.ing does not run carries the relayed traffic, encrypted.
   Approved (R-454, HM-D21).
+  *New text, approved (R-670; HM-D34, R-NEW-relayanswers):* In place of "(a free hosted hub, or the free hub in the
+  application)": (the free hub in the application, or a hub whose owner selected the public relays).
+- **HMD-092.** (HM-D34, R-NEW-relayanswers: approved together with its contract text,
+  [hosted-relay-choice.md](../../contracts/hosted-relay-choice.md), which is approved as written (HM-D40,
+  R-NEW-relayanswers).) A hosted hub must use the public relays
+  of the default relay map only when its owner selects them. The choice must be in an advanced part of
+  the settings. A change moves the hub as HMD-079 to HMD-081 give. This needs a write in the hub API,
+  which the contract text of HM-T43 does not have (CON-001).
 
 #### 6.13.4 Why a list of nodes and not a relay map of our own
 
@@ -594,7 +631,7 @@ The hub address holds its relay region (LNK-001). Tailcat can also take a map fr
 own (`DERPMapURL`). A map gives a choice of regions at the first start only; after that the
 address names one region. A map also adds one more server that each hub and device must reach.
 A list of nodes in the one region of the address gives the same redundancy with no new
-server. Thus HMD-077 uses a list, and the default map stays for the free hub in the application and for a free hosted hub (HM-D21).
+server. Thus HMD-077 uses a list, and the default map stays for the free hub in the application (HM-D36) and for a hub whose owner selects it (R-670).
 
 #### 6.13.5 The relay row (HMD-083, HMD-087)
 
@@ -610,6 +647,48 @@ Hub . Link
 +----------------+-----------------------------------------------+-----------+
 During a move:  Relay  "Moving to the Anima.ing relay"  3 of 4 devices told
 ```
+
+#### 6.13.6 The relay admits only known keys (R-671; approved, HM-D39)
+
+R-671 decides HM-D30. Three things stop a relay that checks keys today (SF-401): the start check of the hub uses a new
+random key; a device joins with the key of its invite and later renews its key; and the pool service holds no key of a
+device. The requirements below remove them. They are approved (R-671, HM-D39). The contract text is [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md). It changes only by a
+ruling (CON-001).
+
+**A new flow of data.** The public keys of the devices of a hub, of its open invites and of its start check go from the
+hub to the pool service. Today no key of a device leaves the hub. HMD-097 gives what is kept and when it is deleted, and
+HMD-098 what the Privacy page says. The privacy notes of the operator can follow from these two.
+
+**What counts by it.** The map of keys to hubs is also what the allowance of a free hosted hub (HMD-075, proposed) and
+of a self-hosted hub (HM-D38) counts by. The count of bytes is not part of this section: `derper` at the pinned version
+writes no log of connections (SF-399).
+
+- **HMD-093.** Each node of the relay of Anima.ing must run `derper` with `-verify-client-url` of the relay
+  controller and `-verify-client-url-fail-open=false`, so that it admits only a key that the controller holds, and no key
+  when the controller does not answer. The controller must run on the pool host. The pool service must not give the
+  relay to any hub before the check works there with a real hub and a real device (HM-T64). The host firewall must limit
+  the bytes and the connections of each source address (SF-398), and the controller must be monitored as the nodes are
+  (HMD-085).
+- **HMD-094.** A hub that uses the relay of Anima.ing, hosted or self-hosted, must give the relay controller
+  its own public key, the keys of its permitted devices, the keys of its open invites and the key of its start check, as
+  [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md) gives. It must withdraw a key when its device is removed or its key expires, and when its invite is used or
+  ends.
+- **HMD-095.** The start check of the link must use a key that follows from the private key of the hub, by a
+  one-way derivation with a label of its own, in place of a new random key. The key must not follow from the public key
+  or from the address of the hub.
+- **HMD-096.** The hub must have the answer of the controller that it holds a new key before that key has to
+  connect: before the hub gives out an invite, answers a join, or answers a renewal of a key (LNK-005). When the
+  controller does not take the key, the hub must refuse that step and say why, and the device must keep its current key.
+- **HMD-097.** The controller must keep for each key only the public key, its kind, its hub (and the account,
+  if one exists), the end of an invite key and the time of the last report. It must delete a key when a report leaves it
+  out, when its invite ends, 30 days after the last report of the hub, and when the hub or the account is deleted. The
+  retention list of the pool service must name these keys. The controller must keep no name of a device, no IP address
+  and no hub address.
+- **HMD-098.** The Privacy page must hold this line: "A hub that uses the relay of Anima.ing sends Anima.ing
+  the public keys of the hub, of its devices and of its open invites, so that the relay admits only them. Anima.ing
+  deletes a key when the hub removes it, and at the latest 30 days after the last report of the hub." The page of the
+  outbound connections must hold the connection of the link to the controller (UDOC-041, UDOC-043 of
+  [user-documentation.md](user-documentation.md)).
 
 ### 6.14 Game-style meter of hosted limits (proposed, 2026-11-29)
 
@@ -662,19 +741,26 @@ Recommendation: **B**. R-128 is first-hand and in force. The professional view i
 | HM-D18 | What R-206 left open for the daemon of a computer: (a) while the application is closed; (b) a question before the installation; (c) a computer with no application; (d) the SSH pull. | R-206 decides that the application includes the daemon. The link of the application stopped with the application. | Decided (R-240, operator, 2026-11-19; relayed): (a) the link runs as a background unit of the user too, so the daemon reports while the person is logged in and the application is closed (HMD-058, task HM-T24), and this comes before the daemon ships; (b) no question: the installation at the sign-in, one sentence at the first run, a switch in Settings; (c) a one-line installation for a server, later (task HM-T33); (d) the SSH pull stays as a fallback, with no change. |
 | HM-D19 | What does "usage" of the hub mean on the row `Hub`? | His words: "and the hub that should have metrics (and usage maybe more importantly as well)". Section 6.11 lists four meanings and where each figure is. No meaning of an amount to pay is assumed here. | Decided (R-267, operator, 2026-11-20; relayed). He selected three of the four meanings: "Use against plan limits", "What the hub keeps", and "Hours and amount on the hub's page". Not selected: a copy of the use of the AI agent programs on the page of the hub; the page links to Agent usage. The third is against the recommendation of this row: the card said "The hub must be told billing figures". Thus HMD-073 is written again: the row and the page show memory and processor against the limits of the hub and the size of the data against the limit of the plan; the page also shows what the hub keeps (devices, checks, days of history) and the hours awake and asleep with the amount of the month. How those figures reach the page with the least exposure, and whether the page can take them from the account with no figure in the hub, is asked of the sessions of the pool and of the site; the new text comes back to him. HMD-072 ("no total and no percentage" for the disk) changes with it if the limit of the plan is shown. |
 | HM-D20 | Which address does the web client of a hosted hub give for the download of the application, and are the words of its two new texts right? | HMD-066: the first page of a hub with no computer must offer the application. The web client has no address of a download page today. Built with no link (task HM-T27): the empty list says "Install the Anima.ing application on a computer and sign in there. The computer then shows here." The sign-in page of a hosted hub in a browser says "Signed out", "Signing in" or "Sign in again", with one button. | A link to the download page of the account site, when the operator names its address; the words as built until he changes them. |
-| HM-D21 | Does the free hosted hub also use the Anima.ing relay (HMD-075)? | The free hub in the application stays on the shared relays (Section 6.13.2). A free hosted hub runs the same image as a paid one. Two kinds of hosted hub need two launch paths and two texts on the relay row. | Decided (R-454), against the recommendation. His words: "Paid hubs only; free hosted stays on shared relays and it's disclosed." |
+| HM-D21 | Does the free hosted hub also use the Anima.ing relay (HMD-075)? | The free hub in the application stays on the shared relays (Section 6.13.2). A free hosted hub runs the same image as a paid one. Two kinds of hosted hub need two launch paths and two texts on the relay row. | Superseded by R-670 (2026-12-03): a free hosted hub also uses the relay of Anima.ing, with a monthly allowance, then slower. Before: Decided (R-454), against the recommendation. His words: "Paid hubs only; free hosted stays on shared relays and it's disclosed." |
 | HM-D22 | Does the relay of a hosted hub have one node or two (HMD-077)? | The address holds the list of nodes. A node added later changes the address of each hub and needs a second move. Two nodes need the link change of HM-T45 before the first move. | Decided (R-454), as recommended. His words: "Two nodes from the start." Together with HM-D23, both nodes run on the one pool host. |
 | HM-D23 | Where are the nodes of the relay? | A relayed path goes device, relay, hub. A relay beside the hubs adds the least delay. A node on the pool host itself goes down with the hubs, and its load takes resources from them. The region of the pool for customers is open (HM-D5). | Decided (R-454), against the recommendation. His words: "On the pool host itself." Together with HM-D22, both nodes run on the one pool host, so they do not give a second location or a second failure domain. The decision is not changed. |
 | HM-D24 | How long does the relay keep its log, and what is in it (HMD-084)? | The relay can log only metadata. A short period limits what a log can show; a log that is too short cannot answer an abuse report. | Decided (R-454), as recommended. His words: "30 days, connection events only." |
-| HM-D25 | Does each hub move by itself, or does an operator move each hub (HMD-079, HMD-080)? | A move by an operator needs a command in each hub, which the pool service runs today only for fixed steps. A move by the hub needs only the launch option. The pool service can still give the option to one hub at a time. | Decided (R-454), as recommended. His words: "Each hub moves itself when the service gives it the relay: a test hub, then mine, then the rest, with a 7-day announce." The move applies to paid hubs (HM-D21). |
+| HM-D25 | Does each hub move by itself, or does an operator move each hub (HMD-079, HMD-080)? | A move by an operator needs a command in each hub, which the pool service runs today only for fixed steps. A move by the hub needs only the launch option. The pool service can still give the option to one hub at a time. | Decided (R-454), as recommended. His words: "Each hub moves itself when the service gives it the relay: a test hub, then mine, then the rest, with a 7-day announce." The move applies to paid hubs (HM-D21). R-670 gives free hosted hubs the relay too; the new text of HMD-080 waits for HM-D34. |
 | HM-D26 | Must a self-hosted operator be able to run their own relay, with written steps (HMD-086)? | The link already permits it (LNK-007); `docs/procedures/setup/link.md` gives the relay change, not the setup of a relay. | Decided (R-454), as recommended. His words: "Yes, document it." |
 | HM-D27 | Does a device that missed a move get the current address from the account (HMD-082)? | With no answer, such a device needs a new invite, and the account gives none to a device that is on the link already. The answer adds one field to the access contract. | Decided (R-454), as recommended. His words: "Yes." |
 | HM-D28 | Which ruling lets this work start? | Section 6.13 was proposed. The first request came through another agent (relayed). | Decided (R-454). His words: "Approve HMD-075 to HMD-087 with my answers and tasks HM-T43 to HM-T54, push it to dev, and push the anima-cloud plan too." The words were relayed by Anima Company & Legal Bot, not first-hand in the session that records them. The live read of the first pool host (cloud task T40) was not part of these questions and still needs its own word of the operator. |
 | HM-D29 | Does HMD-009 mean a queue for the owner? A redeemed invite or install code becomes a request (host name, OS, link version, key fingerprint, time) that waits with no access. The owner approves or rejects it, the device can cancel it, "approved" is a time that the owner can remove, and a refusal has a reason from a fixed list. | HMD-009 (R-163) says that a joined device approves each new device, and it is not built. On the link, the approval is only the invite: a stolen sign-in or a leaked install code joins at once. MOB-061 of the mobile plan approves from the phone. From the mesh VPN sweep of 2026-11-28. | Yes. Write the new text of HMD-009 in this form, with the approval by a joined device as one way to answer the request. |
-| HM-D30 | Does the relay of a paid hosted hub admit only the keys that the hubs of the pool know, with `derper -verify-client-url` and `-verify-client-url-fail-open=false` (the question for clarification in Section 6.13.2)? | With the default, a verifier that does not answer lets each client use the paid relay. Headscale answers the same check from its node list (juanfont/headscale@00822e6 `hscontrol/handlers.go:160-216`, a body limit of 4 KiB; BSD-3-Clause, port). The VPN relay already runs `verify_clients: true`, and the link test bed uses the verify hook of `derpserver` (tailscale/tailscale@1477913 `derp/derpserver/derpserver.go:1850-1912`). Task HM-T44 reads the flags. From the mesh VPN sweep of 2026-11-28. HM-T44 (2026-12-03, SF-401): `-verify-client-url-fail-open` is true by default; the check runs once, at the connection; and the link of today does not pass a verifying relay: the hub checks its relay at each start with a new random key, a device joins with the key of its invite, and the pool service holds no device key. A try on loopback with a relay that admitted only the hub key: the hub did not start. | Open. Recommendation of HM-T44, which does not decide it: not for the first move. Start open with a byte limit and a connection limit for each source address (SF-398) and monitoring. Turn the check on only after the hubs give their keys to the controller (a new flow of data, with its own requirement), and then fail closed. The sweep recommended: yes, and fail closed. |
+| HM-D30 | Does the relay of a paid hosted hub admit only the keys that the hubs of the pool know, with `derper -verify-client-url` and `-verify-client-url-fail-open=false` (the question for clarification in Section 6.13.2)? | With the default, a verifier that does not answer lets each client use the paid relay. Headscale answers the same check from its node list (juanfont/headscale@00822e6 `hscontrol/handlers.go:160-216`, a body limit of 4 KiB; BSD-3-Clause, port). The VPN relay already runs `verify_clients: true`, and the link test bed uses the verify hook of `derpserver` (tailscale/tailscale@1477913 `derp/derpserver/derpserver.go:1850-1912`). Task HM-T44 reads the flags. From the mesh VPN sweep of 2026-11-28. HM-T44 (2026-12-03, SF-401): `-verify-client-url-fail-open` is true by default; the check runs once, at the connection; and the link of today does not pass a verifying relay: the hub checks its relay at each start with a new random key, a device joins with the key of its invite, and the pool service holds no device key. A try on loopback with a relay that admitted only the hub key: the hub did not start. | Decided (R-671, 2026-12-03): B. The relay checks keys from the start, admits none when the verifier does not answer, and is not opened to any hub before the check works. Section 6.13.6 holds the proposed texts. Before: Open. Recommendation of HM-T44, which does not decide it: not for the first move. Start open with a byte limit and a connection limit for each source address (SF-398) and monitoring. Turn the check on only after the hubs give their keys to the controller (a new flow of data, with its own requirement), and then fail closed. The sweep recommended: yes, and fail closed. |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | HM-D23 put both nodes on the pool host. The `derper` README asks for one node in each region and no shared address (tailscale/tailscale@1477913 `cmd/derper/README.md:45-58`). A second failure domain outside AWS, GCP and Azure is possible, for example a relay in a Cloudflare Durable Object (EasyTier/EasyTier@ea2d6be `easytier-js/cloudflare/README.md`; LGPL-3.0, idea). From the mesh VPN sweep of 2026-11-28. HM-T44 (2026-12-03) ran it on one computer, on loopback, not on the pool host: two test relays that are not meshed did not deliver across, meshed ones did, and the client of the relay does not skip a node that accepts TCP but does not relay (SF-400). | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. The test on the pool host itself is not done. |
 | HM-D32 | Where is the Usage look choice offered, given R-128 / HMD-037? (A) One optional, skippable step after sign-in, with a ruling that amends HMD-037 for that step only. (B) A picker on the first visit to the dashboard or the Usage page, also in Settings Appearance, with no amendment. | Open. Recommendation: B. Ideas relayed "during onboarding" on 2026-11-29; that is not a ruling. R-128 is first-hand and in force. The professional view is the default, so sign-in can still finish into the product. The choice is still offered early. [NEEDS CLARIFICATION] |
 | HM-D33 | After a hub went back from a new relay (HMD-081), when does it try that relay again, if its link is still given it? | With no limit, each start would begin the same move again. HM-T46 waits one announce period (7 days) for that relay; a different relay that is given starts its own move at once. | Open. Recommendation: keep one announce period. [NEEDS CLARIFICATION] |
+| HM-D34 | Do you approve the new texts that R-670 needs: HMD-075, HMD-076, HMD-080, HMD-084 and HMD-087 as changed, HMD-092 (new), the new sentence of LNK-007, the note in [hosted-relay.graphql](../../contracts/hosted-relay.graphql), and HUB-006 to HUB-009 of the design specification? | The ruling decides the direction, not the words (CON-001). Free hosted hubs add traffic to two nodes on the pool host (SF-397). The count of bytes for each hub that the allowance needs (OFR-015) is not built: `derper` at the pinned version writes no log of connections (SF-399) and has no limit of connections for each client (SF-398). HMD-092 needs a write that the approved contract text does not have. The mockup of the relay row then changes. | Decided (R-NEW-relayanswers, 2026-12-03): B. The texts are approved, HMD-092 together with its contract text (HM-D40); free hosted hubs move only once the byte counter is built, and paid hubs move first; the counter is to be built (HM-T66, HM-T67). |
+| HM-D35 | Is one of the three choices of HUB-009 selected before the person chooses, when a self-hosted server cannot be a relay? | R-670 gives the person the choice: the public relays with a warning, the relay of Anima.ing, or a fix of the server or a free hosted plan. It permits the public relays only when the person chooses them. A selected public relay would be used by a person who only continues, and a selected relay of Anima.ing would send the keys of the hub to Anima.ing with no act of the person. | Decided (R-NEW-relayanswers, 2026-12-03): A. None is preselected; the setup goes on only after the person picks one. |
+| HM-D36 | What is the default relay of the free hub in the application, on the person's own computer? | A personal computer is usually behind NAT, so it cannot run a relay for its devices. Today it uses the shared public relays, and the relay row says so (HMD-087). The relay of Anima.ing would have to know whose traffic it carries and count it (SF-398, SF-401). | Decided (R-NEW-relayanswers, 2026-12-03): B. The public relays now, with the disclosure of HMD-087; once the byte counter works, the application hub of a signed-in person gets the relay of Anima.ing with the free allowance. |
+| HM-D37 | What are the name and the values of the Docker flag of HUB-007? | The link takes `-relay HOST[:PORT]`, with a comma between nodes (HMD-077), not a URL. The placeholder that was proposed is `ANIMA_LINK_RELAY=self\|public\|<url>`, with `self` as the default. | Decided (R-NEW-relayanswers, 2026-12-03): B. `ANIMA_LINK_RELAY` = `self` (the default), `public`, `anima`, or a list `host[:port],host[:port]`; `anima` is refused with the reason until the hub is registered (HM-D38). |
+| HM-D38 | How does a self-hosted hub get an allowance on the relay of Anima.ing, and how is its traffic counted, when it can have no Anima.ing account? | R-670 offers that relay to a self-hosted server that cannot be a relay, and sets no account for it. A key is free to make, so an allowance for each hub key starts again with a new key. A count needs the map of keys to hubs, which no program holds today. The figure of the allowance is not in this repository (R-434). | Decided (R-NEW-relayanswers, 2026-12-03): A. The person signs in with a free Anima.ing account to register the hub; one allowance for each account; the count uses the registered keys. The texts of the registration are not written. |
+| HM-D39 | Do you approve the texts that R-671 needs: HMD-093 to HMD-098 (Section 6.13.6), the contract [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), and the tasks HM-T59 to HM-T65 in their waves (Section 8.5)? | No code starts before (CON-001, R-155). The texts send public keys of devices to the pool service, which is a new flow of data. Values that they set: a key goes 30 days after the last report of its hub; a report at least one time each 24 hours; 5 seconds for an answer; at least 1024 keys for each hub. When the controller does not answer, no invite is given and no key is renewed. Until HM-T64 passes, no hub gets the relay: the move of the paid hubs (HM-D25) and the launch option of the pool wait for it. | Decided (R-671, 2026-12-03): A, approve as written. |
+| HM-D40 | Do you approve the contract text of HMD-092, [hosted-relay-choice.md](../../contracts/hosted-relay-choice.md), as written? | HM-D34 approves HMD-092 together with this text, which did not exist then, and a contract changes only by a ruling (CON-001). The text adds the write `chooseLinkRelay` (a login or browser token only, no MCP tool), the link verb `relay.choose`, and the rule that a hub which switched to the public relays sends no more key reports. No code starts before. | Decided (R-NEW-relayanswers, 2026-12-03): A, approve as written. The operator wrote "approved". |
 
 ### 7.1 HM-D16: the daemon of a computer at a hosted hub (decided, R-206)
 
@@ -825,7 +911,7 @@ Tasks that a ruling names:
 | HM-T42 | First installation on a VPS: install the CLI, browser account sign-in, and enrollment through the existing device-bound enrollment claims (Section 8.2). | Operator request, 2026-11-23 | In progress: verified bundle bootstrap, CLI-only mode and daemon enrollment implemented locally. Release artifacts and site endpoint are not published. Existing HM-T33 installer remains separate. |
 | HM-T43 | The texts of the contracts for the relay of a hosted hub (Section 6.13; CON-001): LNK-007 with a list of nodes and a move in place of an error, the read `linkRelay` in `contracts/hosted-relay.graphql`, and the address field of the access answer. Documents only. | R-454 | Done (2026-12-03, branch `hosted/hm-t43-relay-contracts`; R-667): LNK-007 in [one-click-plan.md](../plans/one-click/one-click-plan.md), [hosted-relay.graphql](../../contracts/hosted-relay.graphql) (the read `linkRelay`; it stays beside `schema.graphql` until HM-T48 serves it and moves it there) and [hosted-access.md](../../contracts/hosted-access.md) (the member `address`). |
 | HM-T44 | The review of the relay path (Section 6.13.2): what a relay sees, whether the relay admits only known keys, the limits for each client of `derper` at the pinned version, and a hub that floods. Findings go to [security-findings.md](../security-findings.md). | R-454 | Done (2026-12-03, branch `hosted/hm-t44-relay-review`): [security-findings.md](../security-findings.md), the review of the relay path, one answer for each of the four questions (one "no finding" for the content; SF-401, SF-398, SF-397, SF-400, SF-399). Read from the code; no live relay. HM-D30 and HM-D31 stay open. |
-| HM-T45 | The link: a relay of two or more nodes (HMD-077, HMD-078) in `-relay` and `relay.announce`, with the comparison of whole lists. | R-454 | Built, not Done (2026-12-03, branch `hosted/hm-t45-relay-nodes`): a comma list of nodes, compared as whole ordered lists; in the test bed, whose nodes are not meshed, a hub on two nodes keeps its address after a restart and a device reaches it with the first node stopped. The mesh steps are in [link.md](../procedures/setup/link.md), Section 9.5. No run with two servers: the human check HT-NEW-relaynodes is Open. |
+| HM-T45 | The link: a relay of two or more nodes (HMD-077, HMD-078) in `-relay` and `relay.announce`, with the comparison of whole lists. | R-454 | Built, not Done (2026-12-03, branch `hosted/hm-t45-relay-nodes`): a comma list of nodes, compared as whole ordered lists; in the test bed, whose nodes are not meshed, a hub on two nodes keeps its address after a restart and a device reaches it with the first node stopped. The mesh steps are in [link.md](../procedures/setup/link.md), Section 9.5. No run with two servers: the human check HT-233 is Open. |
 | HM-T46 | The link: a start with a different relay moves the hub (HMD-079), the record of who read the notice and the end of the move (HMD-080), the way back (HMD-081), and the three events. | R-454 | Built, not Done (2026-12-03, branch `hosted/hm-t46-relay-move`): a start with a different relay starts the link on the saved relay and announces (`link/relaymove`); it switches when each device of the last 30 days read the notice, or after 7 days, and starts again in the same process; after 3 failed starts in 10 minutes it goes back, and does not try that relay again for 7 days (HM-D33); the events are in the saved identity, in the log and in `relay.show` (the event list of the hub is HM-T58). Tested with test relays and one device on one computer; no hub on a real network moved: the human check HT-NEW-relaymove is Open. A hub that is given the Anima.ing relay keeps its shared relay (HMD-075) until the switch. |
 | HM-T47 | `anima-local-hub run --link-relay` (HMD-076) and, on a hosted hub with a relay, no use of the default map (HMD-075). | R-454 | Not started. Approved (Section 8.3, R-454). |
 | HM-T48 | The hub API: the read `linkRelay` (HMD-083), from `relay.show` of the link with the nodes, the kind, the next relay and the start of a move. | R-454 | Not started. Approved (Section 8.3, R-454). |
@@ -836,6 +922,15 @@ Tasks that a ruling names:
 | HM-T53 | The steps for a self-hosted relay in `docs/procedures/setup/link.md` (HMD-086). | R-454 | In progress (2026-12-03, branch `hosted/hm-t53-relay-steps-docs`): [link.md](../procedures/setup/link.md), Section 9 gives the name, `derper` with its certificate and STUN port, and `-relay` of the link, each with its expected output. Not in it: the step with `--link-relay` of `anima-local-hub`, which comes with HM-T47. The `derper` log lines are from a start on loopback with a test certificate; no relay with a public name was run. |
 | HM-T54 | The live check of a move on a hub of the pool with two real devices, one of them off during the move. It adds an entry `HT-nnn` to need-human-testing.md when HM-T46 and HM-T47 are built (PLN-014). | R-454 | Not started. Approved (Section 8.3, R-454). |
 | HM-T58 | The hub writes each step of a relay move into its event list (HMD-079). The link cannot write an event of the hub: the hub reads `relay.show` of the link. Source HUB, so no contract changes. | Not named by a ruling | Not started. HMD-079 is approved (R-454). |
+| HM-T59 | The start check of the link uses a key that follows from the private key of the hub (HMD-095). | R-671 | Done (2026-12-03, branch `hosted/hm-t59-check-key`): the start check uses a key that follows from the private key of the hub (HKDF-SHA256 with its own label, `link/tunnel/keys.go`), and a second start asks a relay that admits only known keys with no key that it did not know (`link/tunnel/checkkey_test.go`). |
+| HM-T60 | The link reports its keys to the relay controller (HMD-094, HMD-096) with `-relay-keys` and `-relay-keys-token-file`, as [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md) gives. | R-671 | Not started. Approved (HM-D39, R-671). |
+| HM-T61 | `anima-local-hub run --relay-keys` and `--relay-keys-token-file`, passed to the link. | R-671 | Not started. Approved (HM-D39, R-671). |
+| HM-T62 | In the private pool service (anima-cloud), not in this repository: the relay controller. It takes the reports, keeps the map of keys to hubs, answers the check of `derper`, deletes keys as HMD-097 gives, and is monitored. | R-671 | Not started. Approved (HM-D39, R-671). |
+| HM-T63 | In the private pool service (anima-cloud), not in this repository: `-verify-client-url` with no fail-open on both relay nodes, the firewall limits for each source address, and the token and both options at the launch of each hosted hub (HMD-093). | R-671 | Not started. Approved (HM-D39, R-671). |
+| HM-T64 | The live check of the key check on the pool host. It adds an entry to need-human-testing.md (PLN-014). No hub gets the relay before it passes. | R-671 | Not started. Approved (HM-D39, R-671). |
+| HM-T65 | The line of the Privacy page and the row of the outbound connection (HMD-098). | R-671 | Not started. Approved (HM-D39, R-671). |
+| HM-T66 | In the private pool service (anima-cloud), not in this repository: the byte counter of the relay (OFR-015; the gate of HM-D34 and HM-D36). **What it counts:** for each calendar month (UTC), the bytes of the packets that the relay takes from the connections of the keys that a hub reported to the relay controller (HM-T62), summed for each hub over both nodes, each relayed packet one time, at its sender; for a self-hosted hub the sums of the hubs of one account are one sum (HM-D38). A direct path, STUN and the copy between the nodes are not counted. **Where it runs:** beside `derper` on the pool host, from the counts of `derper` for each client (`/debug/clients/`, `rxBytes`). Stock `derper` gives them for open connections only (SF-399), so a small change of `derper` must give the count at the end of a connection. Not the counts of the host firewall: they are for each source address, which hubs can share and which names no key. | R-NEW-relayanswers | Not started. |
+| HM-T67 | In the private pool service (anima-cloud), not in this repository: the relay slows the relayed traffic of a hub above its allowance and does not cut it off (HMD-075, OFR-015). The rate limit of `derper` at the pinned version (`-rate-config`) is one value for every client, so a limit for the keys of one hub needs a change of `derper`. | R-NEW-relayanswers | Not started. |
 | HM-T36 | The row `Hub` and its page show the three figures as HMD-073 says, and offer no protocol (HMD-046). The interface session owns the page Overview; the mockup of the row changes in the same commit (PLN-019). | Not named by a ruling | Built on the branch `hosted/hm-t36-hub-row`, not merged yet; check HT-091. The row `Hub` and its tile show the CPU as a share of the processors that the hub may use and the memory as used of the limit of its container ("0.8 of 2.0 GiB") in the places of the memory and the disk, and no disk (HMD-072); they offer no protocol and no set-up of screen sharing (HMD-046). The Overview of the hub shows the same two bars, no card Storage, and the card "What the hub keeps": the count of the devices, the count of the checks, and the days of history of the metrics and of the check results (the retention periods of HUB-005). K1 has no figure for three of them, so the client uses what exists: the limit of the memory is the bytes in use (the series `MEMORY_BYTES`, from the batches of the hub's own device on the list) over `memoryPercent`; the count of the processors that the hub may use is in no figure of K1, so the tooltip names the share only; the count of the checks is the sum of the checks of each device, read in pages of 200. Choices made overnight, not yet confirmed by the operator: the memory shows its percent until the first batch gives the bytes in use (at most 10 seconds); the days of history name the metrics and the check results only; the cards Storage and SSH host key are not drawn for the hub; the limit of the memory is rounded to the whole MiB; the CPU bar of the Overview has the note "of its processors". The mockups devices-v2 and device-overview-v2 (Frame 3) were changed and approved overnight by the orchestrator, human check pending. |
 | HM-T37 | The repair of the unit of the link while the application runs (HMD-058): something outside the application can remove the unit or end its link (a cleaning tool). The loss that was seen on 2026-11-20 had a cause in the repository: the test `a_failed_swap_runs_the_link_before_again_on_its_own_port` of the shell called the join of the shell with a folder of the test, the shell took each installed unit for the unit of its folder, and ran the real `anima-link unit remove` of the computer. Corrected in the same branch: a unit is the unit of the application only when its file names the folder of the link of this application, so a test, or a second copy of the application with a different folder, removes no unit of a different folder; each removal by the application writes a line with its reason to the log. When the link that the application watches does not answer for about 30 seconds and its folder is marked for a unit, the shell installs and starts the unit again, makes the copy of the link program again when it is gone, and writes one line to the log. At most three times for each run of the application. | Not named by a ruling: a correction of HM-T24 part b, asked by the orchestrating session on 2026-11-20 after the observation | Built on the branch `hosted/hm-t24e-link-repair` (tests with a stand-in link program: the count of the looks, the unit that is installed again, a folder with no mark, a program that refuses, a unit of a different folder). Not checked on a real computer: the check is a part of HT-059. Not built: the same for the unit of the daemon, and a word on the device page while the link is down for this reason. |
 | HM-T38 | Who is signed in on a hosted hub (HMD-061), after the operator's check of the hosted hub on 2026-11-20: on a hosted hub, Settings says "Signed in as owner with your Anima.ing account" and links to `https://cloud.anima.ing/account` ("Manage account and sign-in methods"); the hub shows no email, because the ticket of the gateway names no person (HMD-061) and the hub needs none. The Sign out of the phone layout ends the session of the gateway too, as the row of a wide window does. It needs HM-T27. | Not named by a ruling | Built on the branch `hosted/account-row`, which holds HM-T27; tested with a stand-in for the gateway, not checked with the gateway of the pool: the check is steps 8 and 9 of the check of HM-T27. |
@@ -975,6 +1070,35 @@ Ask first: a look step after sign-in while HM-D32 is open or decided as B; a new
 Never: force-push; push to `main`; show a fake relay or compute bar.
 
 Out of scope: potions; plan prices; the design of relay metering; the Usage styles (agent-threads.md).
+
+### 8.5 The key check of the relay: the tasks (R-671; approved, HM-D39; 2026-12-03)
+
+Each task is one pull request. R-671 asks for the build and approves the tasks (HM-D39). HM-T62 and
+HM-T63 are in the private pool service. The tasks of that service that give a hub the relay (T40 to T44), and the live
+move (HM-T54), wait for HM-T64.
+
+| Task | Wave | Requirements | Pass when | Check commands |
+| --- | --- | --- | --- | --- |
+| HM-T59 | 1 | HMD-095 | Two starts of one hub ask a relay, which admits only known keys, with the same two keys, and the second key cannot be made from the public key of the hub. Fail: a start asks with a new key. | `cd link && go test ./...` |
+| HM-T62 | 1 | HMD-094, HMD-097 | A report gets `204`; the check of `derper` then answers yes for each key of the report and no for each other key; a key is gone after each of the four events of HMD-097. | The checks of the private repository |
+| HM-T60 | 2 | HMD-094, HMD-096 | In the test bed, with a relay that admits only reported keys: the hub starts, and a device joins, renews its key and connects; a removed device is refused at its next connection; with the controller stopped, no invite is given and a renewal keeps the old key; no log line holds the token. Fail: a key that connects before the controller took it. | `cd link && go test ./...` |
+| HM-T61 | 3 | HMD-094 | With both options, `anima-link hub` gets `-relay-keys` and `-relay-keys-token-file`; with neither, its arguments do not change; one alone is refused. | `cargo test -p anima-local-hub`, `bun run gates` |
+| HM-T65 | 3 | HMD-098 | The Privacy page holds the line, and the page of the outbound connections holds the connection. | `bun run quality:documents` |
+| HM-T63 | 4 | HMD-093 | Both nodes refuse an unknown key; with the controller stopped they admit none; one source address that passes its limit is limited. | The checks of the private repository |
+| HM-T64 | 5 | HMD-093 to HMD-096 | An entry in need-human-testing.md gives the steps with a real hub, a real device and an unknown key. Only the operator sets it to Passed or Failed. | `bun run quality:documents` |
+
+Wave 2 needs HM-T59. Wave 3 needs HM-T60, and HM-T61 also needs HM-T47. Wave 4 needs HM-T61, HM-T62 and a hub image
+that holds them. Wave 5 needs HM-T63.
+
+### 8.6 The count and the limit of the relay allowance (HM-D34; R-NEW-relayanswers; 2026-12-03)
+
+Both tasks are in the private pool service. No free hub, hosted or in the application, gets the relay of Anima.ing
+before both pass (HMD-075), and none before HM-T64 passes.
+
+| Task | Needs | Pass when | Check commands |
+| --- | --- | --- | --- |
+| HM-T66 | HM-T62, HM-T63 | After traffic of a known size between a hub and a device, on one node and across both, the month's sum of that hub is the size of the packets sent, and the sum of a second hub does not change; the bytes of a connection that ended between two reads are in the sum. Fail: bytes that are lost, or counted two times. | The checks of the private repository |
+| HM-T67 | HM-T66 | A hub above its allowance gets a lower rate and stays connected; a hub below it does not change. Fail: a cut, or a second hub that is slowed. | The checks of the private repository |
 
 ## 9. Changes that this proposal needs in other documents
 

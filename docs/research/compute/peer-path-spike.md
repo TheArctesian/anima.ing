@@ -24,8 +24,7 @@ node a Tailcat server of its own, beside its link to the hub:
 
 The tool is `link/cmd/peer-probe`. `peer-probe local` runs the node and the caller in one process; `peer-probe
 node` and `peer-probe caller` run them on two machines. The model on loopback is a stand-in: it streams 64
-tokens as server-sent events, or sends a block of bytes. The relay was the nearest shared relay of Tailscale's
-map, as a hub with no relay of its own uses (LNK-007); its ping from `pop-os` was 10 to 13 ms.
+tokens as server-sent events, or sends a block of bytes. The relay was the nearest shared relay of the default map of Tailcat, as a hub with no relay of its own uses (LNK-007); its ping from `pop-os` was 10 to 13 ms.
 
 ## 2. What the gates prove
 
