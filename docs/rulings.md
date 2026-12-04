@@ -5380,7 +5380,8 @@ hubs and a bare-metal server of a different supplier in Hillsboro for paid hubs,
 hubs as containers for a time, (C) all hubs on the different supplier and (D) the virtual machines of paid hubs on a
 dedicated server of Hetzner in Germany or Finland, the operator answered "D" (7:00 PM PT). Thus Hetzner stays the one
 supplier of servers, paid hubs run in the EU, and the server in Hillsboro keeps the free hubs. OD-OFR35 and HM-D5 change
-so. Not decided: the country, the server, and how the door and the relay in Hillsboro reach paid hubs in the EU.
+so. Then asked which server, the operator answered "A: AX42 Falkenstein" (7:02 PM PT): an AX42 in Falkenstein, Germany,
+rented before the first paying customer. Not decided: how the door and the relay in Hillsboro reach paid hubs in the EU.
 
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
