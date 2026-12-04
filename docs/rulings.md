@@ -5415,6 +5415,12 @@ with a link by email that undoes it and the hubs stopped at once, recommended, a
 (D) 30 days, the operator answered "A: 7 days" (7:21 PM PT). Thus OFR-030 says that after 7 days the hubs, the
 storage, the backups and the key of each hub are deleted.
 
+OD-OFR44 (7:23 PM PT): asked what starts again the 60 days after which a free hub with no sign-in is deleted (R-164),
+with (A) a sign-in, a refresh of the token of the application, or a day with a device of the account connected to
+the hub, recommended, against (B) only a sign-in, (C) a sign-in or a refresh of the token, or (D) only a connected
+device, the operator answered "A: any use" (7:23 PM PT). Thus HMD-021 and HM-D15 are changed: a hub that is in
+use is not deleted.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
