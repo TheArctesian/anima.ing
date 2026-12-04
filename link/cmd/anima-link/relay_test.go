@@ -63,8 +63,15 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 	if text, code := hub.ctl(t, "relay.announce", `{"relay":"`+nodes+`"}`); code != 0 || !strings.Contains(text, `"next":"relay.example.org"`) {
 		t.Fatalf("relay.announce: %q, exit %d", text, code)
 	}
-	if text, _ := hub.ctl(t, "relay.show"); !strings.Contains(text, `"next":"relay.example.org"`) || !strings.Contains(text, `"relay":"`+before+`"`) {
+	text, _ := hub.ctl(t, "relay.show")
+	if !strings.Contains(text, `"next":"relay.example.org"`) || !strings.Contains(text, `"relay":"`+before+`"`) {
 		t.Errorf("relay.show after the announce = %s; the hub must still be on its relay", text)
+	}
+	// HMD-083: the relay in use is of a map, the announced one is the operator's, each with its nodes in order.
+	for _, said := range []string{`"kind":"shared"`, `"nodes":["127.0.0.1:`, `"nextKind":"own"`, `"nextNodes":["relay.example.org:8443","relay2.example.org"]`} {
+		if !strings.Contains(text, said) {
+			t.Errorf("relay.show = %s; want %s", text, said)
+		}
 	}
 
 	if text, code := hub.ctl(t, "relay.switch"); code != 0 || !strings.Contains(text, `"relay":"relay.example.org"`) {

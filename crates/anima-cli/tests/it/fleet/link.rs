@@ -48,6 +48,41 @@ async fn lnk_004_link_devices_prints_each_device_with_its_path_and_key() {
 }
 
 #[tokio::test]
+async fn hmd_083_link_relay_prints_each_member_and_the_move_that_waits() {
+    let hub = FakeHub::start().await;
+    let shared = json!({ "name": "ams", "nodes": ["derp1.example", "derp2.example:8443"], "kind": "SHARED" });
+    let own = json!({ "name": "a.example.net", "nodes": ["a.example.net"], "kind": "OWN" });
+    let moving =
+        json!({ "relay": shared, "next": own, "moveStartedAt": "2030-05-06T07:08:09+00:00" });
+    hub.answer("LinkRelay", data(json!({ "linkRelay": moving })));
+
+    let run = signed_in()
+        .run(&["link", "relay", "--hub", &hub.origin])
+        .await;
+
+    assert_eq!(run.code, 0, "{run:?}");
+    let rows: Vec<Vec<&str>> = (run.stdout.lines())
+        .map(|line| line.splitn(2, "  ").map(str::trim).collect())
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ["Relay", "ams"],
+            ["Kind", "SHARED"],
+            ["Nodes", "derp1.example, derp2.example:8443"],
+            ["Next relay", "a.example.net"],
+            ["Next kind", "OWN"],
+            ["Next nodes", "a.example.net"],
+            ["Move started", "2030-05-06T07:08:09+00:00"],
+        ]
+    );
+    let run = signed_in()
+        .run(&["link", "relay", "--json", "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.json(), moving);
+}
+
+#[tokio::test]
 async fn lnk_003_link_invite_prints_only_the_invite_on_stdout_and_the_expiry_on_stderr() {
     let hub = FakeHub::start().await;
     hub.answer("LinkInvite", invite_answer());

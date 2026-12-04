@@ -14,8 +14,8 @@ mod tests;
 mod wire;
 
 pub use claims::{Claims, CommandLineClaims, ComputerClaims};
-pub use model::LinkPath;
 pub(crate) use model::Refusal;
+pub use model::{LinkPath, LinkRelayKind};
 pub use presence::{Presence, presence};
 
 /// Why a call to the link failed. No variant holds a reply, an invite or a key (LOG-007).

@@ -56,6 +56,7 @@ pub struct Query(
     events::graphql::Query,
     extensions::graphql::Query,
     link::graphql::Query,
+    link::graphql::RelayQuery,
     links::graphql::Query,
     maintenance::graphql::Query,
     metrics::graphql::Query,
