@@ -8,6 +8,7 @@ mod drives;
 mod gpu;
 mod linux;
 mod macos;
+mod mounts;
 
 fn assert_close(actual: f64, expected: f64) {
     assert!(

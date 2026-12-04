@@ -176,8 +176,17 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 		go stopWhenClosed(streams.in, stop)
 	}
 	log.Info("the device link is ready", "local", link.LocalAddr().String(), "daemonSocket", *daemonSocket, "key", device.Key.Public())
-	err = control.Serve(ctx, listener, map[string]control.Verb{
+	err = control.Serve(ctx, listener, deviceVerbs(link, dir, device, selected))
+	log.Info("the device link stopped")
+	return err
+}
+
+func deviceVerbs(link *devicelink.Link, dir *statedir.Dir, device identity.Device, selected *ports.Selection) map[string]control.Verb {
+	return map[string]control.Verb{
 		portTurnVerb: turnVerb(selected),
+		"hub.fingerprint": func(context.Context, json.RawMessage) (any, error) {
+			return device.Hub.HubFingerprint(), nil
+		},
 		"status": func(context.Context, json.RawMessage) (any, error) {
 			path := link.Path()
 			open, err := ports.List(dir)
@@ -187,7 +196,5 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 				OpenPorts: append([]uint16{}, open...),
 			}, err
 		},
-	})
-	log.Info("the device link stopped")
-	return err
+	}
 }

@@ -45,12 +45,21 @@ anima-link hub -state <HUB_STATE_DIR> -target 127.0.0.1:<PORT>
   If the relay does not carry it, the start fails with "the relay does not carry this hub's
   messages". The relay is then not reachable, or it refuses this hub's key.
 
-Relays. With no `-relay`, the hub uses the nearest of Tailscale's shared relays. A relay cannot
-read traffic, but Tailscale can record which keys and addresses connect, and the shared relays
-have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
+Relays. With no `-relay`, the hub uses the nearest of the shared relays in the default relay map of
+Tailcat (`https://tailcat.dev/derpmap.json`). A relay cannot read traffic, but whoever runs it can
+record which keys and addresses connect, and these relays have a rate limit. A relayed path is slow for remote display (about 4 to 9 Mbit/s when the relay
 adds 40 ms; spike report `docs/plans/one-click/spike-link.md`, on its branch). To use a relay
-of your own, start the first time with `-relay <HOST>[:<PORT>]`. The Headscale relay of the VPN
-setup does not work as it is: it accepts only the keys of its own network.
+of your own, start with `-relay <HOST>[:<PORT>]` (9). A hub that already has a relay moves to the
+one that you give (6.1). The Headscale relay of the VPN setup does not work as it is: it accepts
+only the keys of its own network.
+
+A relay that admits only known keys (HMD-093 to HMD-096) needs a relay controller. Give the hub link both
+`-relay-keys <ADDRESS>` and `-relay-keys-token-file <FILE>`, or neither: `<ADDRESS>` is the `https://` address of
+the controller, and `<FILE>` holds this hub's token, which is a secret. The hub then sends the public keys of the
+hub, of its devices and of its open invites before each of them connects
+([hosted-relay-keys.md](../../../contracts/hosted-relay-keys.md)). When the controller does not take a new key, the
+hub gives no invite, permits no new device and renews no key. The controller is a part of the pool service. How a
+self-hosted hub gets a token is not decided (HM-D38 of [hosted-mode.md](../../proposals/hosted-mode.md)).
 
 ## 3. Add a device
 
@@ -143,11 +152,13 @@ anima-link ctl -state <HUB_STATE_DIR> relay.announce '{"relay":"<HOST>[:<PORT>]"
 anima-link ctl -state <HUB_STATE_DIR> relay.switch
 ```
 
+For a relay of more than one node, give `relay` the list of nodes (9.5).
+
 After step 2 the hub has a new address. If you use a domain name, put the new address
 (`address.show`) in the TXT record.
 
-If the hub link cannot start on the new relay (for example the name was wrong), no verb can run.
-Start it once with `-relay <HOST>[:<PORT>] -replace-relay` to take a relay that works. The
+If the hub link cannot start on the new relay after step 2 (for example the name was wrong), no
+verb can run. Start it once with `-relay <HOST>[:<PORT>] -replace-relay` to take a relay that works. The
 devices that learned the announced address cannot follow this change.
 
 A device that gets no answer at the old address tries the announced address after about 45
@@ -162,6 +173,44 @@ invite, or a domain name:
   refuses each key that is not in its list.
 - A device moves only to an address that has the key and the pre-shared key of the hub that it
   joined. So a false record in DNS cannot send a device to another hub; it can only fail to help.
+
+### 6.1 Give the hub link a different relay
+
+When you start a hub that has a relay with a different one in `-relay` (or in `--link-relay` of
+`anima-local-hub run`), the hub moves to it by itself (HMD-079 to HMD-081):
+
+1. The link starts on the relay that it has and tells the connected devices the address that the
+   hub will have.
+2. It switches when each device that connected in the last 30 days has read that address, or after
+   7 days, whichever comes first. The hub also waits for a device of which it has no record of a
+   connection. A hub with no device switches about 30 seconds after its start.
+3. At the switch the link starts again by itself. Open sessions end. A device that read the
+   address reaches the hub again after about 45 seconds.
+4. Until a device connects on the new relay, the hub keeps the relay of before. If the link does
+   not start on the new relay 3 times in 10 minutes, the hub goes back to it. It then does not try
+   the refused relay again for 7 days.
+
+A start with no `-relay` does not stop a move that waits. A start that gives the relay that the
+hub has cancels it. A device that was off during the whole move needs a new invite or a domain
+name, as above.
+
+```sh
+# On the hub computer.
+anima-link ctl -state <HUB_STATE_DIR> relay.show
+```
+
+Expected output while a move waits:
+
+```json
+{"relay":"<OLD_NAME>","next":"<NEW_NAME>","since":"<TIME>","events":[{"at":"<TIME>","step":"started","from":"<OLD_NAME>","to":"<NEW_NAME>"}]}
+```
+
+`step` is `started`, `ended` (the link started on the new relay), `went_back` or `cancelled`. The
+log holds one line for each step, with the two relay names.
+
+`relay.switch` during a move switches at once, and the way back stays. `relay.announce` of a
+different relay cancels the move. `-replace-relay` takes the given relay at once, with no move and
+no way back: the devices cannot follow.
 
 ## 7. The hub behind the link
 
@@ -247,3 +296,183 @@ Other limits:
   cause is in the library and is not known).
 - No more than 128 open connections for each device and 1024 for all devices.
 - `anima-link` uses an unreleased version of the Tailcat library. See `link/UPSTREAM.md`.
+
+## 9. Run a relay of your own
+
+A relay of your own carries the relayed traffic of your hub and its devices in place of the shared
+relays (HMD-086). The relay is `derper`, a program of Tailscale. It sees which keys and addresses
+connect. It cannot read the traffic.
+
+**Who can use it.** `derper` admits each client that connects to it, so a person who knows its name
+can send traffic through your server. Do not use the option `-verify-client-url` of `derper`: at
+its start the hub link sends a message to itself with a new key that no list holds, and a relay
+that checks keys refuses that key, so the start fails. See
+[security-findings.md](../../security-findings.md), "The security review of the relay path of a
+paid hosted hub".
+
+You need:
+
+- a server with a public IPv4 address that runs only this relay on ports 80, 443 and 3478;
+- a DNS name for it (`<RELAY_NAME>`, for example `relay.example.net`);
+- these ports open from the internet: TCP 443 (the relay), TCP 80 (the certificate) and UDP 3478
+  (STUN, which helps devices to find a direct path).
+
+The STUN port must stay 3478: `-relay` has no way to name another STUN port. With a certificate
+from Let's Encrypt the relay port must be 443.
+
+### 9.1 The name and the ports
+
+Add an `A` record of `<RELAY_NAME>` to the public address of the server. Do not put a proxy in
+front of it.
+
+```sh
+# On any computer.
+dig +short <RELAY_NAME>
+```
+
+Expected output: the public address of the server, one line.
+
+### 9.2 Install `derper`
+
+```sh
+# On the relay server. Go is necessary, as in 1.
+go install tailscale.com/cmd/derper@latest
+sudo install -m 0755 "$(go env GOPATH)/bin/derper" /usr/local/bin/derper
+derper -version
+```
+
+Expected output: nothing from the first two commands (`go` can report the modules that it gets),
+then a version line.
+
+### 9.3 Start the relay with a certificate
+
+```sh
+# On the relay server. derper gets a certificate from Let's Encrypt for <RELAY_NAME> and renews it.
+# It accepts the terms of Let's Encrypt for you: read them first.
+sudo derper -hostname <RELAY_NAME> -a :443 -http-port 80 -stun-port 3478 \
+  -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs
+```
+
+Expected output, with the date and time at the start of each line (the first of the three can come
+later than the others):
+
+```text
+STUN server listening on [::]:3478
+No mesh key configured
+derper: serving on :443 with TLS
+```
+
+The program stays in the foreground. For a relay that must stay up, start the same command from the
+service manager of the server. `/var/lib/derper/derper.key` is a secret of the relay.
+
+With a certificate of your own, use `-certmode manual` and put `<RELAY_NAME>.crt` and
+`<RELAY_NAME>.key` in the folder of `-certdir`. The relay can then use a different port than 443
+(`-a :<PORT>`).
+
+Check the relay from another computer. The first request can take some seconds while the relay
+gets its certificate:
+
+```sh
+# On any computer other than the relay server.
+curl -sS -o /dev/null -w '%{http_code}\n' https://<RELAY_NAME>/derp/probe
+```
+
+Expected output:
+
+```text
+200
+```
+
+### 9.4 Give the relay to the hub
+
+For a hub link that you start by hand, at its first start:
+
+```sh
+# On the hub computer.
+anima-link hub -state <HUB_STATE_DIR> -target <SOCKET> -relay <RELAY_NAME>
+```
+
+Expected output: a log line that holds `msg="the hub link is ready" relay=<RELAY_NAME>`. The hub
+link sends a message to itself through the relay before it writes that line, so the line shows that
+the relay carries the hub. For a relay on a port other than 443, give `<RELAY_NAME>:<PORT>`.
+
+```sh
+# On the hub computer, in a second shell.
+anima-link ctl -state <HUB_STATE_DIR> relay.show
+```
+
+Expected output:
+
+```json
+{"relay":"<RELAY_NAME>"}
+```
+
+For a hub that you start with `anima-local-hub run`, give the relay to `run`
+([local-hub.md](local-hub.md), Section 2). Stop an installed hub first.
+
+```sh
+# On the hub computer.
+anima-local-hub run --link-relay <RELAY_NAME>
+```
+
+Expected output: `ready`. The file `log/anima-link.log` below the hub root holds a line with
+`msg="the hub link is ready" relay=<RELAY_NAME>`.
+
+`anima-local-hub install` does not write `--link-relay` into the unit file. The link saves the
+relay, so a start of the unit with no option keeps it.
+
+A hub that saved a different relay before does not use the new one at once: it moves to it (6.1).
+
+### 9.5 A relay of two nodes
+
+A relay can have two or more nodes (HMD-077). When one node does not answer, a device and the hub
+use the next one, with no change of the hub address. Each node is a server with its own DNS name
+and certificate (`<RELAY_A>`, `<RELAY_B>`): do 9.1 to 9.3 for each one.
+
+The nodes must be meshed: the hub and a device can be connected to different nodes, and a node that
+is not meshed does not pass their messages on. The mesh needs TCP 443 from each node to the other,
+and one key that both hold. The key is a secret: a server that has it can join the mesh and see
+which keys connect.
+
+```sh
+# On the first relay server. Then copy the file to the same path of the second one by a private channel.
+openssl rand -hex 32 | sudo tee /var/lib/derper/mesh.key >/dev/null
+sudo chmod 600 /var/lib/derper/mesh.key
+```
+
+Expected output: none. Then start `derper` on each node with the two options of the mesh:
+
+```sh
+# On each relay server, with its own name in -hostname.
+sudo derper -hostname <RELAY_A> -a :443 -http-port 80 -stun-port 3478 \
+  -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs \
+  -mesh-psk-file /var/lib/derper/mesh.key -mesh-with <RELAY_A>,<RELAY_B>
+```
+
+Expected output holds these lines (here from the first node):
+
+```text
+Got mesh key from static file
+DERP mesh key configured
+mesh("<RELAY_A>"): will dial "<RELAY_A>" for "<RELAY_A>"
+mesh("<RELAY_B>"): will dial "<RELAY_B>" for "<RELAY_B>"
+```
+
+A node also lists itself and then ignores itself. When both nodes run, no new line that holds
+`mesh connect:` appears. Such lines repeat while a node cannot reach the other.
+
+Give the hub both names, with a comma and no space, in `-relay` or `--link-relay`:
+
+```sh
+# On the hub computer, at the first start of the hub link.
+anima-link hub -state <HUB_STATE_DIR> -target <SOCKET> -relay <RELAY_A>,<RELAY_B>
+```
+
+Expected output: a log line that holds `msg="the hub link is ready" relay=<RELAY_A>`. The relay has
+the name of its first node.
+
+The hub address holds the names in this order, and a device tries them in this order. The same
+names in a different order are a different relay (6). A device moves to the next node only when it
+cannot open a connection to a node: a node that accepts the connection and then does not work is
+not passed over. Monitor each node from outside.
+

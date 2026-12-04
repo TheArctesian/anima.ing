@@ -15,6 +15,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon uninstall
        anima-daemon stop
        anima-daemon work <on | off>
+       anima-daemon applications <on | off>
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
@@ -48,6 +49,10 @@ pub enum Command {
     Stop,
     /// The switch at the machine (USE-004).
     Work {
+        on: bool,
+    },
+    /// The setting "Manage applications" of the administrator (task H32).
+    Applications {
         on: bool,
     },
     KeyRead {
@@ -98,7 +103,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         Some("run") => run(args),
         Some("uninstall") if args.next().is_none() => Ok(Command::Uninstall),
         Some("stop") if args.next().is_none() => Ok(Command::Stop),
-        Some("work") => work(args),
+        Some("work") => work(args).map(|on| Command::Work { on }),
+        Some("applications") => work(args).map(|on| Command::Applications { on }),
         Some("enrol") => enrol(args),
         Some("install") => install(args),
         Some("key") => key(args),
@@ -157,7 +163,8 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     Ok(Command::Run { hosted_hub })
 }
 
-fn work(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
+/// `on` or `off`, and nothing after it.
+fn work(mut args: impl Iterator<Item = String>) -> Result<bool, CliError> {
     let on = match args.next().as_deref() {
         Some("on") => true,
         Some("off") => false,
@@ -166,7 +173,7 @@ fn work(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     if args.next().is_some() {
         return Err(CliError::Usage);
     }
-    Ok(Command::Work { on })
+    Ok(on)
 }
 
 fn key(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {

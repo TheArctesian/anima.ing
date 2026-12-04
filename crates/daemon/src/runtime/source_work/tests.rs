@@ -1,3 +1,5 @@
+mod link;
+
 use super::*;
 use crate::{
     config::origin::Origin,

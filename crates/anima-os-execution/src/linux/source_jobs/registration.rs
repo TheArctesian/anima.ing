@@ -10,7 +10,8 @@ pub(super) fn register(
     coordinated: bool,
 ) -> Result<Value> {
     let (device, origin) = enrollment;
-    validate_identity(execution, device, &origin)?;
+    let link = daemon_core::source_jobs::link_fingerprint(&origin).is_some();
+    validate_identity(execution, device, &origin, coordinated && link)?;
     let mut job = work_policy::check_item(item)?;
     if job.work_type != WorkType::Build
         || job.parameters["recipe"] != "source_image_v1"
@@ -20,7 +21,8 @@ pub(super) fn register(
             "This node cannot register the requested source recipe or architecture.",
         ));
     }
-    if !(job.secrets.is_empty() || coordinated && daemon_core::source_jobs::private_checkout(&job))
+    if !(job.secrets.is_empty()
+        || coordinated && !link && daemon_core::source_jobs::private_checkout(&job))
     {
         return Err(Error::Refused(
             "This source job has unsupported checkout credentials.",
@@ -67,16 +69,17 @@ pub(super) fn register(
     Ok(serde_json::to_value(record)?)
 }
 
-fn validate_identity(execution: Uuid, device: Uuid, origin: &str) -> Result<()> {
+fn validate_identity(execution: Uuid, device: Uuid, origin: &str, link: bool) -> Result<()> {
     if execution.is_nil()
         || device.is_nil()
         || origin.len() > 512
-        || !origin.strip_prefix("https://").is_some_and(|host| {
-            !host.is_empty()
-                && host
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b))
-        })
+        || !(link
+            || origin.strip_prefix("https://").is_some_and(|host| {
+                !host.is_empty()
+                    && host
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b))
+            }))
     {
         return Err(Error::Refused(
             "Choose valid source-job execution and enrollment identities.",

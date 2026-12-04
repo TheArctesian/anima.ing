@@ -122,7 +122,7 @@ async fn apply(
         Err(end @ End::Stopped(_)) => return Err(end),
         Err(_) => return Err(End::Lost),
     }
-    let files = fetch(authority, held, &mut lease, &work.parameters).await?;
+    let files = fetch((client, authority), held, &mut lease, &work.parameters).await?;
     let owner_deadline = Instant::now() + work.lifetime + TIMEOUT;
     let prepared = lease
         .while_held(WorkState::Preparing, client.stage_apply(item, files))
@@ -140,13 +140,13 @@ async fn apply(
 }
 
 async fn fetch(
-    authority: &Authority,
+    enrollment: (&Client, &Authority),
     held: Held,
     lease: &mut Lease<'_>,
     parameters: &ApplicationApply,
 ) -> Result<ApplyFiles, End> {
     let compose = read_file(
-        authority,
+        enrollment,
         held,
         lease,
         (COMPOSE_FILE, &parameters.file_sha256),
@@ -154,7 +154,7 @@ async fn fetch(
     .await?;
     let environment = if let Some(hash) = &parameters.environment_sha256 {
         lease.confirm(WorkState::Preparing).await?;
-        Some(read_file(authority, held, lease, (ENVIRONMENT_FILE, hash)).await?)
+        Some(read_file(enrollment, held, lease, (ENVIRONMENT_FILE, hash)).await?)
     } else {
         None
     };
@@ -169,13 +169,20 @@ async fn fetch(
 }
 
 async fn read_file(
-    authority: &Authority,
+    (client, authority): (&Client, &Authority),
     held: Held,
     lease: &Lease<'_>,
     (purpose, hash): (&'static str, &str),
 ) -> Result<ReleasedSecret, End> {
+    if !client.current().await {
+        return Err(End::Lost);
+    }
     let call = authority.hub.apply_file(&authority.token, held, purpose);
-    match time::timeout_at(lease.end(), call).await {
+    let reply = time::timeout_at(lease.end(), call).await;
+    if !client.current().await {
+        return Err(End::Lost);
+    }
+    match reply {
         Ok(Answer::Accepted(file)) if hex(&Sha256::digest(file.bytes())) == hash => Ok(file),
         Ok(Answer::Refused(code)) if relinquished(code) => Err(End::Lost),
         _ => Err(End::Failed("secret_failed")),

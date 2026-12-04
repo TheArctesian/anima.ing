@@ -51,7 +51,8 @@ credentials. Never install it on real hardware or expose its console to others.
 
 On the recorded Arch host, install Nix, QEMU and OVMF. Start `nix-daemon.socket`
 for the build session. KVM must be accessible to the builder and current user.
-On Linux the harness uses KVM and `/usr/share/edk2/x64/OVMF_{CODE,VARS}.4m.fd`.
+The Linux harness uses KVM and finds the matched 4 MiB OVMF firmware files
+under `/usr/share/edk2/x64` or `/usr/share/OVMF`.
 On macOS it discovers the x86-64 UEFI pair from Homebrew QEMU's firmware descriptors,
 uses HVF on Intel Macs and TCG emulation on Apple Silicon. APFS/HFS disk-backed storage
 is required; disk-image volumes are refused. Image builds still require Linux Nix.
@@ -227,6 +228,14 @@ A source-work report is acknowledged together with its full hub response. The sa
 On managed Linux nodes, the daemon now runs source-work journal recovery and K10 report delivery in a separate task. It reports only executions already owned by this enrollment, preserving pending reports across failed delivery and applying saved hub stop/renewal decisions through the root broker. Root readiness is reported as finishing. The daemon reports success after it records the hub's receipt and root confirms release. The hub independently checks private retention for the same device, job and attempt before accepting success. Run the container-only runtime and source-work checks serially (`source_work:: -- --include-ignored --test-threads=1`) in a disposable Linux container; they use synthetic HTTP and root-socket peers.
 
 
+An enrolled AnimaOS builder can claim public-repository builds and deliver
+the verified OCI archive over HTTPS or the installed private link. For a
+private-link enrollment, the daemon stores the authenticated Hub
+fingerprint with its source-work journal. If the link changes to a
+different Hub, source claims, reports, and uploads pause. The node's
+existing lease deadline still applies. A build that needs provider
+checkout credentials requires an HTTPS enrollment.
+
 Signed-in operators can find the repository ID with `anima project get <slug> --json`, queue a public commit with `anima project build queue <repository-id> <commit> --target linux-x86_64 --strategy railpack` and read its status with `anima project build status <build-id>`. The default build reservation is 2048 MiB. Use `--memory-mib` to select a request from 512 to 2048 MiB. Source-build output stays private in the hub until a separate hosting operation consumes it.
 
 When systemd reports that the build ran out of memory, the routed attempt
@@ -288,14 +297,27 @@ deployments are available for the enrolled node in Hosting in Anima.
 Administrators can also provision settings directly using the format defined
 for the work route. Restart the service after a planned settings edit. Its
 socket is `/run/anima-applications/control.sock`. It checks the daemon UID
-and the recorded hub and device pair before accepting work. The enrolled
-daemon advertises the service through the work route. Hosting and
+and the recorded hub and device pair before accepting work. Hosted
+enrollment pairs the device with the private link's hub key fingerprint.
+Moving the link to another relay keeps the pair. Changing the hub key
+requires the administrator to authorize the new pair through Manage
+applications. Older OS generations before private-link pairing hold
+Hub-managed Hosting actions for such records. The enrolled daemon
+advertises the service through the work route. Hosting and
 `anima containers apply` submit Compose updates with verified image digests
 and a health result. The service reconciles private version records before
 the next apply. An indeterminate result asks the operator to check the
 application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
 
 For private image pulls, add the registry authority to `registriesWithLogin` in the local settings. Place a root-owned `config.json` with mode 0600 in `/persist/anima-applications/docker-client` with only the Docker `auths` member. Scope its credential to pulling the intended repository. Run the startup check with that configuration directory and restart the applications service after changing the settings or credentials. When the persistent config is absent the service uses `/etc/anima/docker-client`.
+
+For a registry signed by an internal CA, put its PEM certificate in
+`/persist/anima-applications/registry-certificates/<registry-authority>/ca.crt`
+as root. AnimaOS links Docker's `/etc/docker/certs.d` to this persistent
+directory. Match the authority in the image reference, including its port
+when the reference specifies one. The certificate configures Docker's
+trust in that registry. Keep the pull credential in the Docker client
+configuration described above. [Docker registry certificates](https://docs.docker.com/engine/security/certificates/)
 
 ### Workloads inventory
 
@@ -380,8 +402,9 @@ watcher tracks that exact process if the relay exits unexpectedly. Deliberately
 detached child processes remain the application's responsibility. The relay
 bounds its buffers and sends session metadata to the local journal. Terminal text
 and input stay in the PTY. A reopen waits for the previous xterm to exit.
-Locking the console clears a queued reopen. Installed lock, display and
-cleanup qualification remain under HT-190.
+Locking the console clears a queued reopen. The published fresh-install
+fixture exercised the application terminal against a digest-pinned service. [HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions)
+tracks the enrolled Hosting and physical display checks.
 
 ### Hosting during maintenance
 
@@ -429,7 +452,16 @@ The live supervisor accepts lease renewals during the wait. It rechecks the
 same attempt and its current lease before dispatching. Cancellation, lease
 expiry or supervisor exit sends the staged build through reconciliation.
 
-Inspect transitions with `journalctl -u anima-hosting-pressure.service`. An active pressure record keeps new agent reservations paused if the service fails during recovery. The installed contention check remains open. [HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions) [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
+Inspect transitions with `journalctl -u anima-hosting-pressure.service`. An
+active pressure record keeps new agent reservations paused if the service
+fails during recovery. The published x86-64 preview passed a disposable VM
+test for the memory limit, admission hold, recovery, and hosted HTTP
+availability. A fixture-signed system containing `92c9134d514` also resumed
+a held source build and verified its OCI export. Check the
+[qualification record](../docs/research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
+for the tested generations. Enrolled Code behavior and hardware latency
+remain open.
+[HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions) [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
 
 When a build stops, the node proves its cgroup has ended and seals the
 export before reading the archive. It releases the admission and receipt
@@ -503,6 +535,25 @@ anima-applications authorize-cutover /persist/anima-applications <application-id
 ```
 
 The authorization binds the imported manifest to the observed Podman storage root. It can be repeated for the same backup and source. Hosting checks retained source IDs, restart policy and any observed systemd units before authorizing, starting or confirming a candidate. Observed launchers must be inactive and persistently masked. A version 2 import can accept an absent container recorded as auto-remove when its captured ID and name are both absent and the launcher is fenced. A replacement using the captured name, an unavailable manager, or a missing uncaptured ID holds the request. The check uses the system manager for root and the original account's user manager for rootless Podman. The administrator remains responsible for starters outside the observed unit list.
+
+For a rootful launcher, the installed
+`/etc/systemd/system` points into the read-only Nix store.
+During local privileged maintenance with the root filesystem writable,
+leave the original definition in place and put a symlink named for the
+reviewed service, pointing to `/dev/null`, in
+`/etc/systemd/system.control/`. Restore the read-only root and reload
+the system manager. Before authorizing, confirm with
+`systemctl show <unit>` that `LoadState=masked`,
+`ActiveState=inactive` and `UnitFileState=masked`.
+[System unit search paths](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#System%20Unit%20Search%20Path)
+
+A rootless Quadlet that auto-removes its container can leave its systemd
+unit in the `failed` state.
+Review its journal and verify that the source container is gone and the
+persistent mask is in place. From the original Podman account, clear the
+failed state with `systemctl --user reset-failed <unit>`. Before retrying
+authorization, confirm that `systemctl --user show <unit>` reports
+`LoadState=masked`, `ActiveState=inactive` and `UnitFileState=masked`.
 
 On installed AnimaOS, authorize after the boot trial has settled. The running generation and Anima-managed boot entries must support the Hosting cutover record. A compatible staged update refreshes the managed fallback to the running generation. After authorization, the updater checks the actual boot entries against the compatible closures before activation and rollback. Version 2 authorization requires every Anima-managed boot entry to support the captured record. Version 1 authorizations continue to use the existing compatibility marker. Manual boot selections and external Podman launchers require local review.
 

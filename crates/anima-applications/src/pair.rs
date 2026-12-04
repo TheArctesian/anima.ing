@@ -1,11 +1,11 @@
 //! The one hub that the settings are made for (contract K10 Section 6.4.2).
 
 use crate::{
-    forms::{is_origin, is_uuid},
+    forms::{is_digest, is_origin, is_uuid},
     strict::{self, Members},
 };
 
-/// The origin of a hub and the device identifier of the machine at that hub.
+/// The HTTPS origin or private-link hub fingerprint, paired with its device identifier.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pair {
     origin: String,
@@ -13,12 +13,12 @@ pub struct Pair {
 }
 
 impl Pair {
-    /// The pair of a request; `None` when a part does not have its form. The origin is the
-    /// scheme, the host in lower case and the port, always written; the device identifier is
-    /// a UUID of 36 lower-case characters.
+    /// The pair of a request. A network origin includes its port and a link origin
+    /// uses the canonical `link:sha256:` fingerprint of the Hub public key.
     #[must_use]
     pub fn of(origin: &str, device: &str) -> Option<Self> {
-        (is_origin(origin) && is_uuid(device)).then(|| Self {
+        let known_hub = is_origin(origin) || origin.strip_prefix("link:").is_some_and(is_digest);
+        (known_hub && is_uuid(device)).then(|| Self {
             origin: origin.to_owned(),
             device: device.to_owned(),
         })

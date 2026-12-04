@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import ConnectionCheck from './ConnectionCheck.svelte';
   import { desktopAgentsShell, type AgentsShell } from '$lib/desktop/mcp/agents-shell';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { present, rowAction, stateTone, stateWords, toSetUp, touched, type AgentRow } from './agents';
@@ -68,6 +69,7 @@
     {/if}
   </header>
   <p class="note">Each agent starts <code>anima mcp</code> with the sign-in of the anima command. This changes no permission: the tool groups below apply to every agent.</p>
+  <ConnectionCheck />
   {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
   {#if rows !== null && shown.length === 0}
     <p class="note">No coding agent that Anima.ing knows is on this computer.</p>

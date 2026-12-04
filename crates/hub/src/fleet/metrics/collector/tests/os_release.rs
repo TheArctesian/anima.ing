@@ -31,6 +31,22 @@ fn dev_016_quoted_and_bare_ids_are_read() {
 }
 
 #[test]
+fn fedora_variants_use_their_own_distribution_ids() {
+    for (file, expected) in [
+        (
+            &b"ID=fedora\nVARIANT_ID=\"silverblue\"\n"[..],
+            "fedora-silverblue",
+        ),
+        (&b"VARIANT_ID=kinoite\nID=fedora\n"[..], "fedora-kinoite"),
+        (&b"ID=fedora\nVARIANT_ID=coreos\n"[..], "fedora-coreos"),
+        (&b"ID=fedora\nVARIANT_ID=workstation\n"[..], "fedora"),
+        (&b"ID=nobara\nVARIANT_ID=kinoite\n"[..], "nobara"),
+    ] {
+        assert_eq!(id(file).as_deref(), Some(expected));
+    }
+}
+
+#[test]
 fn dev_016_other_keys_are_not_the_id() {
     assert_eq!(
         id(b"ID_LIKE=debian\nVERSION_ID=\"12\"\n# ID=debian\n"),

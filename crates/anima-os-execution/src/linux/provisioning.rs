@@ -8,6 +8,7 @@ use anima_os_maintenance::{
     capacity::Resources,
     reservations::{Reservation, RuntimeOwner},
 };
+use std::time::Duration;
 use uuid::Uuid;
 use workspace::record::Phase as Local;
 
@@ -19,18 +20,21 @@ pub(super) async fn deliver(
     if !command.fits() {
         return Err(Error::Refused("Invalid workspace lifecycle request."));
     }
-    let store = receipts::Store::open()?;
-    if let Some(previous) = store.read(command.request)? {
-        if previous.command != command {
-            return Err(Error::Refused(
-                "This request identity already belongs to another operation.",
-            ));
+    let store = loop {
+        let delivery = receipts::Store::open().and_then(|store| {
+            let previous = authorize_delivery(&store, &command)?;
+            Ok((store, previous))
+        });
+        match delivery {
+            Ok((_, Some(previous))) => return Ok(previous),
+            Ok((store, None)) => break store,
+            Err(Error::WorkspaceBusy) => (),
+            Err(error) => return Err(error),
         }
-        return Ok(previous);
-    }
-    if !matches!(command.action, Action::Prepare { .. }) {
-        inspect(command.workspace, command.principal)?;
-    }
+        tokio::time::timeout_at(deadline, tokio::time::sleep(Duration::from_millis(100)))
+            .await
+            .map_err(|_| Error::Refused("Workspace authorization expired."))?;
+    };
     if tokio::time::Instant::now() >= deadline {
         return Err(Error::Refused("Workspace authorization expired."));
     }
@@ -65,6 +69,21 @@ pub(super) async fn deliver(
     }
     store.save(&receipt)?;
     Ok(receipt)
+}
+
+fn authorize_delivery(store: &receipts::Store, command: &Command) -> Result<Option<Receipt>> {
+    if let Some(previous) = store.read(command.request)? {
+        if previous.command != *command {
+            return Err(Error::Refused(
+                "This request identity already belongs to another operation.",
+            ));
+        }
+        return Ok(Some(previous));
+    }
+    if !matches!(command.action, Action::Prepare { .. }) {
+        inspect(command.workspace, command.principal)?;
+    }
+    Ok(None)
 }
 
 async fn execute(

@@ -3,7 +3,7 @@ name: Staging qualification
 
 on:
   schedule:
-    - cron: '15 3 * * *'
+    - cron: '0 3 * * *'
       timezone: America/Los_Angeles
   workflow_dispatch:
 
@@ -87,6 +87,16 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/nightly.yml
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      NIGHTLY_UPDATER_PRIVATE_KEY: ${{ secrets.NIGHTLY_UPDATER_PRIVATE_KEY }}
+      NIGHTLY_UPDATER_PASSWORD: ${{ secrets.NIGHTLY_UPDATER_PASSWORD }}
+      NIGHTLY_R2_ACCESS_KEY_ID: ${{ secrets.NIGHTLY_R2_ACCESS_KEY_ID }}
+      NIGHTLY_R2_SECRET_ACCESS_KEY: ${{ secrets.NIGHTLY_R2_SECRET_ACCESS_KEY }}
     with:
       source: ${{ needs.select.outputs.source }}
       tree: ${{ needs.select.outputs.tree }}
@@ -97,6 +107,8 @@ jobs:
     needs: [select, qualify, nightly]
     if: >-
       !cancelled() && !failure() && needs.qualify.result == 'success' &&
+      ((needs.nightly.result == 'success' && needs.nightly.outputs.signed == 'success') ||
+      (vars.ANIMA_NIGHTLY_BUILDS != 'on' && needs.nightly.result == 'skipped')) &&
       github.ref == 'refs/heads/main' && vars.ANIMA_STAGING_ADVANCE == 'on'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

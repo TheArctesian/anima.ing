@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -307,5 +308,15 @@ func checkJoined(t *testing.T, state, printed string) {
 	}
 	if !strings.Contains(printed, device.Key.Public().Fingerprint()) {
 		t.Error("join did not print the fingerprint of the device's key")
+	}
+}
+
+func TestHMD094TheTwoRelayKeyOptionsAreGivenTogether(t *testing.T) {
+	for _, one := range [][]string{{"-relay-keys", "https://controller.example"}, {"-relay-keys-token-file", "/nowhere/token"}} {
+		var stderr bytes.Buffer
+		args := append([]string{"hub", "-state", stateDir(t), "-target", "127.0.0.1:1"}, one...)
+		if code := run(t.Context(), args, stdio{strings.NewReader(""), io.Discard, &stderr}); code != 1 || !strings.Contains(stderr.String(), "given together") {
+			t.Errorf("run with only %s: code %d, %q", one[0], code, stderr.String())
+		}
 	}
 }

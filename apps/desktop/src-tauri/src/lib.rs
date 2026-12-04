@@ -55,6 +55,8 @@ mod phone_resume;
 #[cfg(desktop)]
 mod process_log;
 #[cfg(desktop)]
+mod settings_file;
+#[cfg(desktop)]
 mod stay_awake;
 #[cfg(desktop)]
 mod system_browser;

@@ -19,7 +19,7 @@ export interface AgentRow {
 const WORDS: Readonly<Record<AgentState, string>> = {
   not_installed: 'Not on this computer',
   not_set_up: 'Not set up',
-  set_up: 'Set up',
+  set_up: 'Configured',
   different: 'Starts a different anima',
   unreadable: 'Its file cannot be read',
 };
@@ -28,7 +28,7 @@ const WORDS: Readonly<Record<AgentState, string>> = {
 const TONES: Readonly<Record<AgentState, 'up' | 'warning' | 'down' | 'unknown'>> = {
   not_installed: 'unknown',
   not_set_up: 'unknown',
-  set_up: 'up',
+  set_up: 'unknown',
   different: 'warning',
   unreadable: 'down',
 };

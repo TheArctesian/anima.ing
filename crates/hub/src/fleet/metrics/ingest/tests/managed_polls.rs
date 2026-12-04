@@ -113,3 +113,71 @@ async fn poll(
     let bytes = to_bytes(body, 4096).await.unwrap();
     (parts.status, serde_json::from_slice(&bytes).unwrap())
 }
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn enrolled_workspace_and_code_offers_fit_node_clocks_with_small_offsets(pool: PgPool) {
+    let now = database_now(&pool).await;
+    let token = enrolled_pve(&pool, now, 49).await;
+    let workspace = uuid::Uuid::now_v7();
+    let principal = uuid::Uuid::now_v7();
+    let (lifecycle, code) = queued_actions(&pool, now, workspace, principal).await;
+    let router = daemon_router_within(
+        pool,
+        Bus::new(16),
+        Arc::new(FixedClock(now)),
+        Deadlines::HUB,
+    );
+    let capacity = json!({"device": pve(), "ready": true, "report": null,
+        "capacity": {"storageBytes": 1_073_741_824, "memoryBytes": 0, "cpuMillis": 0, "tasks": 0}});
+    let inventory = json!({"poll": {"device": pve(), "reports": [],
+        "workspaces": [{"workspace": workspace, "generation": 1, "ready": true}]}, "servers": []});
+    for (path, request, expected) in [
+        ("/daemon/v2/workspaces/poll", capacity, lifecycle),
+        ("/daemon/v2/code/poll", inventory, code),
+    ] {
+        let (status, offer) = poll(&router, path, &token, &request).await;
+        assert_eq!(status, StatusCode::OK, "{path}");
+        assert_eq!(offer["command"], expected);
+        let deadline: DateTime<Utc> = serde_json::from_value(offer["valid_until"].clone()).unwrap();
+        for offset in [-2, 2] {
+            let node_now = now + TimeDelta::seconds(offset);
+            let left = deadline - node_now;
+            assert!(
+                left > TimeDelta::zero() && left <= TimeDelta::seconds(15),
+                "{path} refused by a node at offset {offset}s"
+            );
+        }
+        assert!(
+            deadline <= now + TimeDelta::seconds(15),
+            "{path} offer expires within the delivery bound"
+        );
+    }
+}
+
+async fn queued_actions(
+    pool: &PgPool,
+    now: DateTime<Utc>,
+    workspace: uuid::Uuid,
+    principal: uuid::Uuid,
+) -> (Value, Value) {
+    let lifecycle = json!({"request": uuid::Uuid::now_v7(), "workspace": workspace,
+        "principal": principal, "action": {"kind": "prepare", "storage_bytes": 1_073_741_824}});
+    let code = json!({"request": uuid::Uuid::now_v7(), "workspace": workspace,
+        "generation": 1, "principal": principal,
+        "action": {"call": "stop", "thread": uuid::Uuid::now_v7()}});
+    let expires = now + TimeDelta::minutes(5);
+    sqlx::query("INSERT INTO agent_threads.workspace_owners(device_id,workspace,principal,created_at) VALUES($1,$2,$3,$4)")
+        .bind(pve()).bind(workspace).bind(principal).bind(now).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO agent_threads.workspace_requests(request,device_id,workspace,principal,payload,state,created_at,expires_at) VALUES($1,$2,$3,$4,$5,'queued',$6,$7)")
+        .bind(uuid::Uuid::parse_str(lifecycle["request"].as_str().unwrap()).unwrap()).bind(pve())
+        .bind(workspace).bind(principal).bind(&lifecycle).bind(now).bind(expires).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO agent_threads.workspaces(device_id,workspace,generation,ready,enabled,seen_at) VALUES($1,$2,1,true,true,$3)")
+        .bind(pve()).bind(workspace).bind(now).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO agent_threads.commands(request,device_id,workspace,generation,principal,payload,state,created_at,expires_at) VALUES($1,$2,$3,1,$4,$5,'queued',$6,$7)")
+        .bind(uuid::Uuid::parse_str(code["request"].as_str().unwrap()).unwrap()).bind(pve())
+        .bind(workspace).bind(principal).bind(&code).bind(now).bind(expires).execute(pool).await.unwrap();
+    (lifecycle, code)
+}

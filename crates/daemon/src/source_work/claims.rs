@@ -52,12 +52,12 @@ impl Coordinator {
         )
         .await
         .ok_or(Error::Unconfirmed)?;
-        SourceOffer::new(self.device, &capacity).map(Some)
+        SourceOffer::new(self.device, &capacity, self.link.is_none()).map(Some)
     }
 }
 
 impl SourceOffer {
-    fn new(device: uuid::Uuid, capacity: &Value) -> Result<Self, Error> {
+    fn new(device: uuid::Uuid, capacity: &Value, checkout_available: bool) -> Result<Self, Error> {
         let free: Free = serde_json::from_value(capacity["free"].clone())?;
         if capacity["enabled"] != true || capacity["available"] != true || free.slots != 1 {
             return Err(Error::Unconfirmed);
@@ -72,7 +72,7 @@ impl SourceOffer {
             _ => return Err(Error::Unconfirmed),
         };
         let mut recipes = vec!["source_image_v1".into()];
-        if capacity["privateCheckout"] == true {
+        if checkout_available && capacity["privateCheckout"] == true {
             recipes.push(SOURCE_IMAGE_PRIVATE_CHECKOUT.into());
         }
         let build_recipes = BuildRecipes::try_from(recipes).map_err(|_| Error::Unconfirmed)?;
@@ -146,7 +146,7 @@ mod tests {
         let mut capacity = json!({"enabled":true,"available":true,"repositories":"example/sample",
             "free":{"slots":1,"memoryBytes":1_073_741_824_u64,"diskBytes":24 * 1024_u64.pow(3)}});
         let device = uuid::Uuid::now_v7();
-        let offer = SourceOffer::new(device, &capacity).unwrap();
+        let offer = SourceOffer::new(device, &capacity, true).unwrap();
         let now = Utc::now();
         let mut job = super::super::tests::job();
         job.lease.until = now + chrono::TimeDelta::seconds(60);
@@ -154,17 +154,7 @@ mod tests {
         let item = serde_json::to_value(&job).unwrap();
         assert!(matches!(offer.select(&item, now), Selection::Job(_)));
 
-        let mut private = job.clone();
-        private.project = Some(uuid::Uuid::now_v7());
-        private.secrets = vec![daemon_core::wire::REPOSITORY_TOKEN.to_owned()];
-        let private = serde_json::to_value(private).unwrap();
-        assert!(matches!(offer.select(&private, now), Selection::Refused(_)));
-        capacity["privateCheckout"] = json!(true);
-        let private_offer = SourceOffer::new(device, &capacity).unwrap();
-        assert!(matches!(
-            private_offer.select(&private, now),
-            Selection::Job(_)
-        ));
+        check_checkout_admission(device, (&job, &item), &mut capacity, now);
 
         let mut outside = item.clone();
         outside["repository"]["owner"] = json!("other");
@@ -187,6 +177,32 @@ mod tests {
         ));
 
         capacity["available"] = json!(false);
-        assert!(SourceOffer::new(device, &capacity).is_err());
+        assert!(SourceOffer::new(device, &capacity, true).is_err());
+    }
+
+    fn check_checkout_admission(
+        device: uuid::Uuid,
+        (job, item): (&WorkJob, &Value),
+        capacity: &mut Value,
+        now: DateTime<Utc>,
+    ) {
+        let offer = SourceOffer::new(device, capacity, true).unwrap();
+        let mut private = job.clone();
+        private.project = Some(uuid::Uuid::now_v7());
+        private.secrets = vec![daemon_core::wire::REPOSITORY_TOKEN.to_owned()];
+        let private = serde_json::to_value(private).unwrap();
+        assert!(matches!(offer.select(&private, now), Selection::Refused(_)));
+        capacity["privateCheckout"] = json!(true);
+        let private_offer = SourceOffer::new(device, capacity, true).unwrap();
+        assert!(matches!(
+            private_offer.select(&private, now),
+            Selection::Job(_)
+        ));
+        let link_offer = SourceOffer::new(device, capacity, false).unwrap();
+        assert!(matches!(link_offer.select(item, now), Selection::Job(_)));
+        assert!(matches!(
+            link_offer.select(&private, now),
+            Selection::Refused(_)
+        ));
     }
 }
