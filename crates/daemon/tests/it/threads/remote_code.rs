@@ -187,7 +187,12 @@ fn record_dispatch(hub: &Hub, body: &Value) {
     state.runner = Some(runner);
 }
 
-async fn report_work(State(hub): State<Hub>, Json(body): Json<Value>) -> Json<Value> {
+async fn report_work(
+    State(hub): State<Hub>,
+    headers: axum::http::HeaderMap,
+    Json(body): Json<Value>,
+) -> Json<Value> {
+    k8::work_report(&hub, &headers, body["state"].as_str());
     publication::before_running_reply(&hub, &body).await;
     let mut state = hub.0.lock().unwrap();
     if body["state"] == "done" {

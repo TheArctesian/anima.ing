@@ -89,7 +89,7 @@ async fn push(
         return Json(json!({})).into_response();
     }
     let (attempt, mut receipt) = observe(&hub, &summary);
-    k8::mark(&hub, k8::Phase::IdleK8Summary);
+    k8::idle_summary(&hub, &headers, &summary);
     match &hub.2 {
         Replies::Retry(_) if attempt == 1 => return StatusCode::BAD_GATEWAY.into_response(),
         Replies::Retry(_) if attempt == 2 => return Json(json!({})).into_response(),

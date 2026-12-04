@@ -4,10 +4,27 @@ use std::time::{Duration, Instant};
 
 use axum::http::{HeaderMap, header::AUTHORIZATION};
 use chrono::{TimeDelta, Utc};
-use daemon_core::wire::{EnrolRequest, Enrolled, Renewed};
+use daemon_core::wire::{EnrolRequest, Enrolled, Renewed, ThreadSummaries};
 use tokio::sync::Notify;
 
 use super::{DEVICE, DaemonToken, Hub, Json, Router, State, post, protected};
+
+// The trace records fixed classifications and revisions. It never formats headers or credentials.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CredentialKind {
+    Original,
+    Rotated,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ReportKind {
+    Preparing,
+    Running,
+    Finishing,
+    Done,
+    Other,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Phase {
@@ -15,8 +32,9 @@ pub(super) enum Phase {
     RotatedK8Request,
     NonemptyK8Summary,
     RotatedNonemptyK8Summary,
-    IdleK8Summary,
+    IdleK8Summary(CredentialKind),
     K8ReceiptReply,
+    WorkReport(ReportKind, CredentialKind),
     DoneReport,
     FirstCommandPoll,
     FirstEligibleCommandPoll,
@@ -39,6 +57,7 @@ pub(super) struct Renewal {
     started: Instant,
     phases: Mutex<Vec<(Phase, Duration)>>,
     polls: Mutex<PollTrace>,
+    idle_revisions: Mutex<Option<(i64, i64)>>,
 }
 
 impl Default for Renewal {
@@ -49,6 +68,7 @@ impl Default for Renewal {
             started: Instant::now(),
             phases: Mutex::default(),
             polls: Mutex::default(),
+            idle_revisions: Mutex::default(),
         }
     }
 }
@@ -59,6 +79,10 @@ impl fmt::Debug for Renewal {
             .field("elapsed", &self.started.elapsed())
             .field("first_seen", &*self.phases.lock().unwrap())
             .field("polls", &*self.polls.lock().unwrap())
+            .field(
+                "last_idle_summary_count_and_row_revisions",
+                &*self.idle_revisions.lock().unwrap(),
+            )
             .finish_non_exhaustive()
     }
 }
@@ -87,6 +111,36 @@ impl Renewal {
 pub(super) fn mark(hub: &Hub, phase: Phase) {
     if let Some(renewal) = &hub.3 {
         renewal.mark(phase);
+    }
+}
+
+pub(super) fn idle_summary(hub: &Hub, headers: &HeaderMap, summary: &ThreadSummaries) {
+    if let (Some(renewal), Some(row)) = (&hub.3, summary.summaries.first()) {
+        renewal.mark(Phase::IdleK8Summary(credential_kind(headers)));
+        *renewal.idle_revisions.lock().unwrap() = Some((summary.count_revision, row.revision));
+    }
+}
+
+pub(super) fn work_report(hub: &Hub, headers: &HeaderMap, state: Option<&str>) {
+    if let Some(renewal) = &hub.3 {
+        let kind = match state {
+            Some("preparing") => ReportKind::Preparing,
+            Some("running") => ReportKind::Running,
+            Some("finishing") => ReportKind::Finishing,
+            Some("done") => ReportKind::Done,
+            _ => ReportKind::Other,
+        };
+        renewal.mark(Phase::WorkReport(kind, credential_kind(headers)));
+    }
+}
+
+fn credential_kind(headers: &HeaderMap) -> CredentialKind {
+    if uses(headers, 3) {
+        CredentialKind::Original
+    } else if uses(headers, 4) {
+        CredentialKind::Rotated
+    } else {
+        CredentialKind::Other
     }
 }
 
