@@ -6,6 +6,7 @@
   const { root, onClose }: { root: HTMLElement | undefined; onClose: () => void } = $props();
   const highlight = 'code-find-current';
   let field = $state<HTMLInputElement>();
+  let panel = $state<HTMLDivElement>();
   let query = $state('');
   let current = $state(0);
   let limited = $state(false);
@@ -41,7 +42,10 @@
       return;
     }
     if (typeof Highlight === 'function') globalThis.CSS?.highlights?.set(highlight, new Highlight(range));
-    if (!scroll) return;
+    if (scroll) reveal(range);
+  }
+
+  function reveal(range: Range): void {
     const node = range.startContainer.parentElement;
     const list = node?.closest<HTMLElement>('[data-code-conversation]');
     if (list === undefined || list === null) return;
@@ -49,7 +53,7 @@
     if (clue === undefined) return;
     const frame = list.getBoundingClientRect();
     list.dispatchEvent(new Event('code-find-match'));
-    if (clue.top < frame.top + (field?.closest('[role="search"]')?.parentElement?.offsetHeight ?? 0) || clue.bottom > frame.bottom) {
+    if (clue.top < frame.top + (panel?.offsetHeight ?? 0) || clue.bottom > frame.bottom) {
       list.scrollTop += clue.top - frame.top - list.clientHeight * 0.35;
     }
   }
@@ -85,7 +89,7 @@
   });
 </script>
 
-<div class="search">
+<div class="search" bind:this={panel}>
   <FindBar {query} {find} onQuery={setQuery} onNext={() => step(1)} onPrevious={() => step(-1)} onRetry={() => rescan(true)} {onClose} bind:input={field} />
   <p>Searches visible text in loaded turns.</p>
 </div>
