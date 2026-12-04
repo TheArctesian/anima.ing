@@ -5346,6 +5346,12 @@ owner and off by default, recommended, against (B) the queue on by default for e
 hubs only and (D) HMD-009 as written, the operator answered "A: opt-in queue" (6:45 PM PT). Thus HMD-009 gets the text
 of the queue and stays off by default (HM-R2).
 
+HM-D5 of hosted-mode.md (6:47 PM PT): asked where the first pool host for paying customers is, with (A) the server in
+Hillsboro (US West) that the operator rented on 2026-11-17, and a second region when customers elsewhere ask,
+recommended, against (B) a move to Ashburn (US East), (C) a host in the EU first and (D) Hillsboro and an EU host at the
+launch, the operator answered "A: keep Hillsboro" (6:47 PM PT). Thus the first pool host for paying customers is in
+Hillsboro. This decides the region, not the supplier.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
