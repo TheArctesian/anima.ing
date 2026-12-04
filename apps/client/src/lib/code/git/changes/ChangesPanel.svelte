@@ -1,10 +1,12 @@
 <script lang="ts">
   import '../git.css';
+  import type { CommentAnchor, ReviewAction, ReviewComment } from '$lib/agent-threads/workspace/comments';
   import type { Viewable } from '$lib/agent-threads/workspace/changes';
   import Counts from '../Counts.svelte';
   import GitIcon from '../GitIcon.svelte';
   import { scopeLabel, type Changes, type Scope } from '../git';
   import PatchView from './PatchView.svelte';
+  import ReviewComments from './ReviewComments.svelte';
 
   /** Why the panel has no diff to show; the words are T3 Code's (`DiffPanel.tsx:1579-1677`). */
   export type PanelState = 'ready' | 'loading' | 'no-repository' | 'no-turns' | 'unsupported' | 'failed';
@@ -20,6 +22,9 @@
     failure?: string;
     singleFile?: boolean;
     viewed?: readonly Viewable[] | undefined;
+    comments?: readonly ReviewComment[] | undefined;
+    reviewing?: boolean;
+    onReview?: ((action: ReviewAction) => Promise<boolean>) | undefined;
     saving?: string | undefined;
     markProblem?: string | undefined;
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
@@ -27,9 +32,10 @@
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, saving, markProblem, onViewed, onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
   const changedWords = 'This file changed since you marked it Viewed.';
+  let anchor = $state<CommentAnchor | null>(null);
   let wrap = $state(false);
   let closed = $state<readonly string[]>([]);
   let expanded = $state<string | null>(null);
@@ -74,6 +80,7 @@
           const chosen = choices.find((choice) => key(choice) === event.currentTarget.value);
           if (chosen !== undefined) {
             expanded = null;
+            anchor = null;
             onScope(chosen);
           }
         }}
@@ -86,7 +93,7 @@
     {#if changes !== undefined}<Counts additions={changes.additions} deletions={changes.deletions} />{/if}
     <span class="tools">
       <button type="button" aria-pressed={wrap} onclick={() => { wrap = !wrap; }}>{wrap ? 'Disable line wrapping' : 'Enable line wrapping'}</button>
-      <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={() => { expanded = null; onRefresh(); }}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
+      <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={() => { expanded = null; anchor = null; onRefresh(); }}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
     </span>
   </header>
 
@@ -97,6 +104,9 @@
   {/if}
 
   <div class="body">
+    {#if phase === 'ready' && scope.scope !== 'uncommitted' && onReview !== undefined}
+      {#key key(scope)}<ReviewComments {scope} {comments} {anchor} busy={reviewing} onApply={onReview} onClose={() => { anchor = null; }} />{/key}
+    {/if}
     {#if phase === 'loading' && changes === undefined}
       <p class="center" role="status">Loading changes...</p>
     {:else if phase === 'failed'}
@@ -119,7 +129,7 @@
           </h3>
           {#if mark !== undefined && onViewed !== undefined}
             <label class="viewed">
-              <input type="checkbox" checked={mark.state === 'viewed'} disabled={saving !== undefined}
+              <input type="checkbox" checked={mark.state === 'viewed'} disabled={reviewing || saving !== undefined}
                 aria-label={`Viewed ${file.path}`} aria-describedby={mark.state === 'changed' ? description : undefined}
                 onchange={(event) => {
                   const next = event.currentTarget.checked;
@@ -138,7 +148,13 @@
             {#if file.binary === true}
               <p class="center">Binary file</p>
             {:else}
-              <PatchView path={file.path} patch={file.patch} {wrap} />
+              <PatchView path={file.path} patch={file.patch} {wrap}
+                onComment={mark !== undefined && file.patch !== undefined && onReview !== undefined ? (side, line) => {
+                  if (file.patch !== undefined) {
+                    anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch: file.patch, side, line };
+                  }
+                } : undefined}
+              />
             {/if}
           {/if}
         </article>

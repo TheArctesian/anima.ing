@@ -21,11 +21,13 @@ mod queue;
 mod queue_receipt;
 mod record;
 mod remote_code;
+mod review;
 mod settings;
 mod side_chat;
 mod step;
 
 pub use record::Saved;
+pub(super) use review::Review;
 pub use settings::Changes;
 pub use step::Step;
 
@@ -79,6 +81,7 @@ pub struct Thread {
     pub row: ThreadRow,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
     pub(super) viewed: Vec<super::git::Mark>,
+    pub(super) review: Review,
     driver: Driver,
     open: BTreeMap<Uuid, Open>,
     program: Option<ProgramState>,
@@ -123,6 +126,7 @@ impl Thread {
             row,
             preview_root: None,
             viewed: Vec::new(),
+            review: Review::default(),
             driver,
             open: BTreeMap::new(),
             program: None,

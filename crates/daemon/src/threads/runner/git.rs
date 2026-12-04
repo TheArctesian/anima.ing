@@ -32,6 +32,7 @@ use crate::threads::git::run::hooks::Access;
 use crate::threads::git::wired::{self, Places, Unwired};
 use crate::threads::git::{Caller as Asker, Engine, Target};
 
+mod comments;
 mod review;
 pub(super) use review::Mark;
 

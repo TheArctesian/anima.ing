@@ -9,7 +9,8 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         Action::WorkspaceFile { .. }
         | Action::LocalTerminal { .. }
         | Action::WorkspaceChanges(_)
-        | Action::WorkspaceViewed(_) => !managed_owner,
+        | Action::WorkspaceViewed(_)
+        | Action::WorkspaceReview(_) => !managed_owner,
         _ => true,
     }
 }
@@ -36,6 +37,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
             | Action::WorkspaceViewed(_)
+            | Action::WorkspaceReview(_)
             | Action::WorkspaceFile { .. }
             | Action::Files { .. }
             | Action::Folders { .. }
@@ -228,6 +230,10 @@ mod tests {
                     path: "notes.txt".into(),
                     proof: String::new(),
                     viewed: true,
+                }),
+                Action::WorkspaceReview(workspace::ReviewRequest {
+                    thread,
+                    review: workspace::ReviewAction::Remove { id: other },
                 }),
             ]);
         for action in person_only {

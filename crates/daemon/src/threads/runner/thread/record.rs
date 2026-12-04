@@ -19,6 +19,8 @@ pub struct Saved {
     preview_root: Option<PreviewRoot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     viewed: Vec<super::super::git::Mark>,
+    #[serde(default, skip_serializing_if = "super::Review::is_empty")]
+    review: super::Review,
     pub row: ThreadRow,
     pub effort: Option<Effort>,
     pub codex_thread: Option<String>,
@@ -75,6 +77,7 @@ impl Thread {
         Saved {
             preview_root: self.preview_root,
             viewed: self.viewed.clone(),
+            review: self.review.clone(),
             row: self.row.clone(),
             prepared_queue: self.prepared_queue.clone(),
             claude_queue_replay: self.claude_queue_replay,
@@ -191,6 +194,7 @@ impl Thread {
         if thread.row.lineage.is_none() {
             thread.preview_root = saved.preview_root;
             thread.viewed = saved.viewed;
+            thread.review = saved.review;
         }
         thread.row.preview_files = thread.preview_root.is_some();
         thread.prepared_queue = saved.prepared_queue;

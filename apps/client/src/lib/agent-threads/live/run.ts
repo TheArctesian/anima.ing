@@ -9,6 +9,7 @@ import { listingsFrom, type Listing, type ListingChange } from '../listing/listi
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
+import type { WorkspaceReviewAction } from '../workspace/comments';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
@@ -133,6 +134,7 @@ export type Action =
   | EarlierAction
   | WorkspaceChangesAction
   | WorkspaceViewedAction
+  | WorkspaceReviewAction
   | VersionAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }

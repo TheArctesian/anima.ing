@@ -41,7 +41,7 @@ impl Runner {
         let marks = stored
             .filter(|stored| stored.row.lineage.is_none() && stored.row.provider_address.is_none())
             .zip(ViewScope::of(request.scope))
-            .map(|(stored, scope)| (scope, stored.viewed.clone()));
+            .map(|(stored, scope)| (scope, stored.viewed.clone(), stored.review.clone()));
         let engine = self.git.read_engine();
         tokio::spawn(async move {
             let mut result = match (engine, repository) {
@@ -63,12 +63,18 @@ impl Runner {
                         .await
                 }
             };
-            if let Some((scope, marks)) = marks
+            if let Some((scope, marks, review)) = marks
                 && let workspace::Outcome::Ready {
-                    changes, viewed, ..
+                    changes,
+                    viewed,
+                    comments,
+                    commentable,
+                    ..
                 } = &mut result
             {
                 *viewed = viewable(thread, scope, changes, &marks);
+                *comments = review.shown(scope, changes);
+                *commentable = !changes.truncated;
             }
             back.answer(Outcome::WorkspaceChanges { result });
         });
@@ -86,28 +92,14 @@ impl Runner {
 
     fn save_workspace_mark(&mut self, request: ViewRequest) -> Result<(), Refusal> {
         let thread = request.thread;
-        let digest = accepted(&request).ok_or_else(|| Refusal::CannotChange {
-            said: "Refresh the diff before changing its Viewed mark.".into(),
-        })?;
+        let digest =
+            accepted(thread, request.scope, &request.path, &request.proof).ok_or_else(|| {
+                Refusal::CannotChange {
+                    said: "Refresh the diff before changing its Viewed mark.".into(),
+                }
+            })?;
         let stored = self.threads.get(&thread).ok_or(Refusal::UnknownThread)?;
-        let repository = self.git.repository_of(thread, &stored.row.folder);
-        if stored.row.lineage.is_some()
-            || stored.row.provider_address.is_some()
-            || !self
-                .git
-                .read_engine()
-                .zip(repository)
-                .is_some_and(|(engine, repository)| {
-                    engine.workspace_reviewable(Target {
-                        thread,
-                        repository: &repository,
-                    })
-                })
-        {
-            return Err(Refusal::CannotChange {
-                said: "This worktree’s Viewed marks are unavailable.".into(),
-            });
-        }
+        self.check_workspace_review(thread)?;
         let named = |mark: &Mark| mark.scope == request.scope && mark.path == request.path;
         self.check_workspace_mark_room(&stored.viewed, &request)?;
         let stored = self
@@ -138,6 +130,29 @@ impl Runner {
             }
         }
     }
+    pub(super) fn check_workspace_review(&self, thread: Uuid) -> Result<(), Refusal> {
+        let stored = self.threads.get(&thread).ok_or(Refusal::UnknownThread)?;
+        let repository = self.git.repository_of(thread, &stored.row.folder);
+        if stored.row.lineage.is_some()
+            || stored.row.provider_address.is_some()
+            || !self
+                .git
+                .read_engine()
+                .zip(repository)
+                .is_some_and(|(engine, repository)| {
+                    engine.workspace_reviewable(Target {
+                        thread,
+                        repository: &repository,
+                    })
+                })
+        {
+            return Err(Refusal::CannotChange {
+                said: "Review controls for this worktree are unavailable.".into(),
+            });
+        }
+        Ok(())
+    }
+
     fn check_workspace_mark_room(
         &self,
         marks: &[Mark],
@@ -205,17 +220,18 @@ fn viewable(thread: Uuid, scope: ViewScope, changes: &Changes, marks: &[Mark]) -
         .collect()
 }
 
-fn accepted(request: &ViewRequest) -> Option<PatchDigest> {
-    if !valid_path(&request.path) || request.proof.len() != PROOF_CHARS {
+pub(super) fn accepted(
+    thread: Uuid,
+    scope: ViewScope,
+    path: &str,
+    encoded: &str,
+) -> Option<PatchDigest> {
+    if !valid_path(path) || encoded.len() != PROOF_CHARS {
         return None;
     }
-    let proof: [u8; 64] = URL_SAFE_NO_PAD
-        .decode(&request.proof)
-        .ok()?
-        .try_into()
-        .ok()?;
+    let proof: [u8; 64] = URL_SAFE_NO_PAD.decode(encoded).ok()?.try_into().ok()?;
     let digest: PatchDigest = proof[..32].try_into().ok()?;
-    proof_mac(request.thread, request.scope, &request.path, &digest)?
+    proof_mac(thread, scope, path, &digest)?
         .verify_slice(&proof[32..])
         .ok()?;
     Some(digest)

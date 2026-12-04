@@ -65,6 +65,8 @@ impl Engine {
             turns,
             changes,
             viewed: Vec::new(),
+            comments: Vec::new(),
+            commentable: false,
         })
     }
 }

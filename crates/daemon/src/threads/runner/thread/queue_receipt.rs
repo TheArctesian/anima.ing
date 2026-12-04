@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use agent_threads::drive::{DriveEvent, MAX_LINE, ProgramRequestId};
+use agent_threads::git::workspace::RoundState;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -70,11 +71,14 @@ impl Thread {
             return self.recover_dispatch(queued, uncertain);
         }
         if self.finish_queued_dispatch(queued).is_some() {
+            self.review.settled(queued, RoundState::Received);
             return None;
         }
         // The same holder can replay an acknowledged provider line after its Exit.
         // An edit or removal invalidates the matching receipt first.
-        self.remove_queued(queued).ok().map(|_| self.row_change())
+        self.remove_queued(queued).ok()?;
+        self.review.settled(queued, RoundState::Received);
+        Some(self.row_change())
     }
 
     pub(super) fn unconfirmed_legacy_input(&mut self, queued: Option<Uuid>) -> Vec<Step> {
