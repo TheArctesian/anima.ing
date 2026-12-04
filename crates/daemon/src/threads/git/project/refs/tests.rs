@@ -23,10 +23,12 @@ fn a_name_that_is_no_ref_or_leaves_the_refs_is_refused() {
     ] {
         assert_eq!(name(bad), None, "{bad}");
     }
-    assert_eq!(
-        name("refs/heads/anima/12345678"),
-        Some("refs/heads/anima/12345678")
-    );
+    for branch in [
+        "refs/heads/anima/12345678",
+        "refs/heads/anima/123456789abcdef0123456789abcdef0",
+    ] {
+        assert_eq!(name(branch), Some(branch));
+    }
     assert_eq!(id(A), Some(A));
     assert_eq!(id("HEAD"), None);
     assert_eq!(id(&A.to_uppercase().replace('1', "A")), None);

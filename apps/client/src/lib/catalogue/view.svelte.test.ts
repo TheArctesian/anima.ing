@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import CatalogueView from './CatalogueView.svelte';
+import type { CatalogueMachine } from './runs';
 import { CatalogueStore } from './store.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
@@ -33,9 +34,9 @@ async function settle(): Promise<void> {
 
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === label);
 
-async function openCatalogue(): Promise<void> {
+async function openCatalogue(machines: readonly CatalogueMachine[] = []): Promise<void> {
   const store = new CatalogueStore(calls);
-  app = mount(CatalogueView, { target: document.body, props: { store } });
+  app = mount(CatalogueView, { target: document.body, props: { store, machines } });
   await store.open();
   await settle();
 }
@@ -138,4 +139,19 @@ it('H39: an empty catalogue says what the catalogue is and reads it again on Che
   button('Check again')?.click();
   await settle();
   expect(calls.entriesAsked).toBe(2);
+});
+
+it('H56: the description says on which machine the entry can run and why not, and Install names the first that fits', async () => {
+  await openCatalogue([
+    { id: 'm-mini', name: 'mini', state: 'DOWN', status: 'failed', problem: 'Timed out.', containers: [] },
+    { id: 'm-pop', name: 'pop-os', state: 'UP', status: 'ready', problem: '', containers: [] },
+  ]);
+  row('PostgreSQL')?.click();
+  flushSync();
+  const lines = [...document.querySelectorAll('.fits li')].map((line) => [...line.children].map((part) => part.textContent));
+  expect(lines).toEqual([
+    ['pop-os', expect.stringContaining('Docker answered') as string, 'Can run'],
+    ['mini', 'The machine is offline, so the hub cannot read it.', 'Offline'],
+  ]);
+  expect(button('Install on pop-os')).toBeDefined();
 });

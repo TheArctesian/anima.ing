@@ -157,7 +157,12 @@ async fn no_hook_of_the_repository_runs_and_a_changed_remote_waits_for_the_perso
     );
     let pushed = bench.call(PERSON, PUSH).await;
     assert!(matches!(pushed, GitOutcome::Pushed { .. }), "{pushed:?}");
-    let sent = ["log", "-1", "--format=%s", "anima/12345678"];
+    let sent = [
+        "log",
+        "-1",
+        "--format=%s",
+        "anima/123456789abcdef0123456789abcdef0",
+    ];
     assert_eq!(bench.git_in(&moved, &sent).await, "by the person");
     assert!(!ran.exists(), "a hook or a helper of the repository ran");
 }
