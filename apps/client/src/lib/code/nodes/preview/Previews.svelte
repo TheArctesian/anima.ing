@@ -27,7 +27,6 @@
   const canForward = capabilities().webViewTabs;
   let error = $state('');
   let notice = $state('');
-  const browserClosed = 'Preview access closed. Close any preview window still open.';
   let prepared = $state<{ endpoint: string; handoff: Handoff } | null>(null);
   let attempt: { endpoint: string; port: number } | null = null;
   let alive = false;
@@ -118,13 +117,13 @@
         onforget?.({ ...scope, port: grant.port });
         grantsRevision += 1;
         notice = 'Preview access closed.';
-        discard(grant.endpoint);
+        discard(grant.endpoint, true);
         rows = rows.filter((row) => row.endpoint !== grant.endpoint);
       }
     }
     busy = false;
   }
-  function discard(endpoint: string): void {
+  function discard(endpoint: string, accessClosed = false): void {
     onclosed?.(endpoint);
     if (prepared?.endpoint === endpoint) prepared = null;
     if (forward?.endpoint === endpoint) forward = null;
@@ -132,7 +131,9 @@
       stopWindow?.();
       stopWindow = undefined;
       openedEndpoint = null;
-      notice = browserClosed;
+      notice = accessClosed
+        ? 'Preview access closed. Close any preview window still open.'
+        : 'This preview is no longer listed in Code. Close any preview window still open.';
     }
   }
   function launch(): void {
