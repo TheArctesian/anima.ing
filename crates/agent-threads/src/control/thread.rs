@@ -40,6 +40,10 @@ pub struct Lineage {
 
 /// One thread of the runner.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Independent capability flags and queue state preserve the local wire format"
+)]
 pub struct ThreadRow {
     /// The route, never its secret address; absent in records from before TH118.
     #[serde(default, skip_serializing_if = "Option::is_none")]
