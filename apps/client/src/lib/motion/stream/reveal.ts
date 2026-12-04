@@ -2,6 +2,7 @@
  * Copyright (c) 2025-present Mohamed Boudra
  * SPDX-License-Identifier: Apache-2.0
  * Adapted from Paseo at 6655aa7 for a bounded per-arrival streaming reveal in Anima.
+ * See apps/client/static/LICENSE-Paseo.txt for the upstream license.
  */
 
 const HORIZON_MS = 150;
