@@ -1,8 +1,8 @@
 # Contract: the owner's choice of relay on a hosted hub (HMD-092)
 
-Status: **proposed**, version 0.1, 2026-12-03. HMD-092 of [hosted-mode.md](../docs/proposals/hosted-mode.md),
-Section 6.13.3, is approved together with this text, which the operator has not read (HM-D40). No code starts before
-the approval (CON-001, R-155). After it, this text changes only by a ruling.
+Status: **accepted** (R-NEW-relayanswers, operator, 2026-12-03: as written, HM-D40), version 0.1, 2026-12-03. The
+requirement is HMD-092 of [hosted-mode.md](../docs/proposals/hosted-mode.md), Section 6.13.3. The question to the
+operator gave a summary of this text. It is not served yet. It changes only by a ruling (CON-001).
 
 ## What it is
 

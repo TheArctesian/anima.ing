@@ -5146,11 +5146,11 @@ Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.
 Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
 are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.
 
-## R-NEW-relayanswers — The default-relay texts are approved; free hubs wait for the byte counter and the slowing; the flag, the choice and the registration
+## R-NEW-relayanswers — The default-relay texts are approved; free hubs wait for the byte counter and the slowing; the flag, the choice and the registration; the contract of HMD-092
 
-Operator, 2026-12-03, 3:07 to 3:11 PM PT (23:07Z to 23:11Z) and 4:03 PM PT (2026-12-04T00:03Z), in the chat of the
-orchestrating session. The words are first-hand there and were relayed to the session that records them (HM-D34 to
-HM-D38 and HM-D40, HMD-075, HMD-076, HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of
+Operator, 2026-12-03, 3:07 to 3:11 PM PT (23:07Z to 23:11Z) and 4:03 to 4:04 PM PT (2026-12-04T00:03Z to 00:04Z), in
+the chat of the orchestrating session. The words are first-hand there and were relayed to the session that records them
+(HM-D34 to HM-D38 and HM-D40, HMD-075, HMD-076, HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of
 [hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
 to HUB-009 of [design-spec.md](spec/design-spec.md); SF-398, SF-399 of [security-findings.md](security-findings.md);
 R-NEW-relaydefaults; R-NEW-relaykeys; CON-001; PLN-007; PLN-021). The options are as the orchestrating session reports
@@ -5202,8 +5202,19 @@ the byte counter.
 It decides, for (b), (c) and (e): a free hosted hub, and the application hub of a signed-in person, gets the relay of
 Anima.ing only once both HM-T66 and HM-T67 work, and above its allowance such a hub is slowed.
 
-It does not decide: the words of the contract text of HMD-092,
-[hosted-relay-choice.md](../contracts/hosted-relay-choice.md), which is written and proposed (HM-D40); the texts of the
-registration of (g), which are not written, nor how a registered hub or the application hub of a signed-in person gets
-the token that the key check needs (R-NEW-relaykeys); the size of an allowance (R-434); HM-D31 or HM-D33. It starts no
-code in this repository.
+7. HM-D40, the contract text of HMD-092, [hosted-relay-choice.md](../contracts/hosted-relay-choice.md), asked once it
+   was written. The question gave a summary of the text and did not quote it: one write, `chooseLinkRelay` (given or
+   public), for a login or browser token only, with an audit entry and no MCP tool; the command `anima link relay
+   choose given|public`; the choice holds over restarts; the key reports stop after the switch, and the keys are
+   deleted within 30 days (HMD-097); the choice is in an advanced part of the settings, with the warning of HUB-009.
+   The options: A (recommended), approve as written; B, approve, but show the choice on the relay row; C, approve, but
+   keep the keys while the hub is on the public relays, which changes HMD-097; D, do not build the choice for launch.
+   The operator wrote: "approved". The recording session read the question and this word in the transcript of the
+   orchestrating session.
+
+It decides: HM-D40 is A. The contract is approved as written, so HMD-092 has its contract text and CON-001 is met for
+it. The operator named no option; B, C and D are not taken.
+
+It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
+application hub of a signed-in person gets the token that the key check needs (R-NEW-relaykeys); the size of an
+allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
