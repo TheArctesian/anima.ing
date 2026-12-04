@@ -50,7 +50,7 @@ export class LocalHistory {
     this.#disposed = true;
   }
 
-  async load(thread: LiveThread): Promise<void> {
+  async load(thread: LiveThread, beforeAppend?: () => void): Promise<void> {
     if (this.pending || !this.canLoad(thread)) return;
     const before = this.#cursor(thread);
     this.pending = true;
@@ -59,7 +59,7 @@ export class LocalHistory {
       const result = await this.call({ call: 'earlier', thread: this.thread, before, most: EARLIER_PAGE_SIZE });
       if (this.#disposed) return;
       if (!result.ok) this.problem = result.words;
-      else if (result.outcome.outcome === 'earlier') this.#take(thread, before, result.outcome);
+      else if (result.outcome.outcome === 'earlier') this.#take(thread, before, result.outcome, beforeAppend);
       else this.problem = FAILED;
     } catch {
       if (!this.#disposed) this.problem = FAILED;
@@ -68,7 +68,7 @@ export class LocalHistory {
     }
   }
 
-  #take(thread: LiveThread, before: number, page: EarlierPage): void {
+  #take(thread: LiveThread, before: number, page: EarlierPage, beforeAppend: (() => void) | undefined): void {
     const { range } = page;
     if (range === null) {
       this.exhausted = true;
@@ -90,6 +90,10 @@ export class LocalHistory {
     this.#seen = seen;
     this.#before = range.first;
     this.exhausted = range.first === 1;
-    if (updates.length > 0) this.entries = historyOf(thread, this.#updates);
+    if (updates.length > 0) {
+      const entries = historyOf(thread, this.#updates);
+      if (entries.length > this.entries.length) beforeAppend?.();
+      this.entries = entries;
+    }
   }
 }

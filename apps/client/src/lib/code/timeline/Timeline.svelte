@@ -25,8 +25,7 @@
     dropped?: number;
     /** A local earlier page can recover discarded entries without rekeying the running timeline. */
     notShown?: number;
-    earlier?: Snippet;
-    earlierCount?: number;
+    earlier?: Snippet<[beforeAppend: () => void]>;
     /**
      * For this long after it opens, the conversation says nothing and moves no focus: what it holds then, and what the
      * runner sends again after its watch connects (THR-059), is not new to the person.
@@ -35,7 +34,7 @@
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, earlier, earlierCount = 0, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, earlier, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
   const missing = $derived(notShown ?? dropped);
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
@@ -44,18 +43,16 @@
   let following = $state(true);
   let atEnd = $state(true);
   let scroller = $state<HTMLElement>();
-  let shownEarlier = 0;
-  $effect.pre(() => {
+  function preserveEarlierPlace(): void {
     const list = scroller;
-    const grew = earlierCount > shownEarlier;
-    shownEarlier = earlierCount;
-    if (!grew || list === undefined) return;
+    if (list === undefined) return;
     const place = rememberEarlierPlace(list);
     following = false;
     void tick().then(() => {
       if (scroller === list) restoreEarlierPlace(list, place);
     });
-  });
+  }
+
   /** The person moved the list (wheel, touch, keys, the bar): only that releases the follow, not the timeline's own scroll. */
   let moved = false;
   /** The live regions (findings 3 and 4): the start and the end of a turn, politely; a request of the agent, at once. */
@@ -194,7 +191,7 @@
     <div class="content">
       <h2 class="hidden">Conversation</h2>
       {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
-      {@render earlier?.()}
+      {@render earlier?.(preserveEarlierPlace)}
       {#if turns.length === 0}
         <p class="empty">Send a message to start the conversation.</p>
       {/if}
@@ -224,12 +221,15 @@
 
   .timeline {
     position: relative;
+    display: flex;
+    flex-direction: column;
     block-size: 100%;
     min-block-size: 0;
   }
 
   .scroller {
-    block-size: 100%;
+    flex: 1 1 0px;
+    min-block-size: 0;
     overflow: hidden auto;
     overscroll-behavior-y: contain;
     overflow-anchor: none;

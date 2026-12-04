@@ -34,13 +34,12 @@
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
   dropped={thread.dropped}
   {notShown}
-  earlierCount={history.entries.length}
   {onDecide}
 >
-  {#snippet earlier()}
+  {#snippet earlier(beforeAppend)}
     {#if canLoad || history.exhausted || history.limited}
       <div class="history">
-        <button type="button" aria-disabled={!canLoad || history.pending} onclick={() => { if (canLoad) void history.load(thread); }}>
+        <button type="button" aria-disabled={!canLoad || history.pending} onclick={() => { if (canLoad) void history.load(thread, beforeAppend); }}>
           {history.pending ? 'Loading earlier turns…' : 'Load earlier turns'}
         </button>
         {#if history.problem !== null}
