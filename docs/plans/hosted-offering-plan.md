@@ -427,7 +427,7 @@ These decisions of other documents must also be made before a stage of Section 6
 | Private pool plan | AC-D1, AC-D2, AC-C-D1 (decided on 2026-12-03) | 1 |
 | Private pool plan | AC-D26 (the yearly plan; decided on 2026-12-03: the year is paid up front, as one invoice) | 2 |
 | [extensions-plan.md](../plans/extensions-plan.md) | OD-E33 | 4 |
-| [cloud-machines.md](../proposals/cloud-machines.md) | OD-CVM1 | After stage 1 |
+| [cloud-machines.md](../proposals/cloud-machines.md) | OD-CVM1 (decided by R-614 on 2026-12-02) | After stage 1 |
 
 ## 9. Tasks in this repository
 
