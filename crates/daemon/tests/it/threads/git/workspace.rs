@@ -83,6 +83,13 @@ async fn changes_follow_the_stored_thread_to_its_registered_worktree() {
         Read::Ready { changes, .. } if changes.files.is_empty())
     );
 
+    std::fs::write(folder.join("a"), "m\n".repeat(1_600)).expect("write small multi-line patch");
+    assert!(matches!(
+        changes(&mut client, registered, Scope::Uncommitted).await,
+        Read::Ready { changes, .. } if changes.truncated
+            && changes.additions == 1_600 && changes.files[0].patch.is_none()
+    ));
+
     let linked = checkout.with_file_name("unregistered");
     git(
         &checkout,

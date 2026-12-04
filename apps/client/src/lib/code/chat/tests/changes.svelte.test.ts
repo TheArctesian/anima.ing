@@ -74,8 +74,11 @@ function patch(path: string, line: string): Outcome {
     result: {
       result: 'ready', turns: [1],
       changes: {
-        files: [{ path, kind: 'added', additions: 1, deletions: 0, binary: false, patch: `@@ -0,0 +1 @@\n+${line}` }],
-        additions: 1, deletions: 0, truncated: false,
+        files: [
+          { path, kind: 'added', additions: 1, deletions: 0, binary: false, patch: `@@ -0,0 +1 @@\n+${line}` },
+          { path: 'other.txt', kind: 'added', additions: 1, deletions: 0, binary: false, patch: '@@ -0,0 +1 @@\n+another file patch' },
+        ],
+        additions: 2, deletions: 0, truncated: false,
       },
     },
   });
@@ -98,16 +101,30 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
   clickChanges();
   await settle();
   expect(document.body.textContent).toContain('Loading changes');
+  expect(document.querySelector<HTMLSelectElement>('[aria-label="Changes"] select')?.disabled).toBe(true);
   expect(call).toHaveBeenCalledWith({ call: 'workspace_changes', thread: FIRST, scope: { scope: 'uncommitted' } });
 
   await store.open(SECOND);
   await settle();
   const panel = document.querySelector('[aria-label="Changes"]') ?? expect.fail('Changes panel is open');
+  const files = [...panel.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')];
+  const [primary, other] = files;
+  expect(files.map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+  expect(panel.textContent).not.toContain('selected thread patch');
+  expect(panel.textContent).not.toContain('another file patch');
+  primary?.click();
+  await settle();
   expect(panel.textContent).toContain('selected thread patch');
+  other?.click();
+  await settle();
+  expect(files.map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+  expect(panel.textContent).not.toContain('selected thread patch');
+  expect(panel.textContent).toContain('another file patch');
+
   first.resolve(patch('first.txt', 'stale patch from first thread'));
   await settle();
-  expect(panel.textContent).not.toContain('stale patch');
-  expect(panel.textContent).toContain('selected thread patch');
+  expect(panel.textContent).not.toContain('first.txt');
+  expect(panel.textContent).toContain('another file patch');
 
   const scope = panel.querySelector('select') ?? expect.fail('Changes scope is selectable');
   scope.value = 'turn-1';
@@ -116,5 +133,5 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
   expect(call).toHaveBeenCalledWith({ call: 'workspace_changes', thread: SECOND, scope: { scope: 'turn', turn: 1 } });
   expect(call).toHaveBeenCalledWith({ call: 'version' });
   expect(panel.textContent).toContain('Update the local Anima daemon to see changes');
-  expect(panel.textContent).not.toContain('selected thread patch');
+  expect(panel.textContent).not.toContain('another file patch');
 });

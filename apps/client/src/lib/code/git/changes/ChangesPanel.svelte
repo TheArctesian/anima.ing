@@ -17,13 +17,15 @@
     phase?: PanelState;
     /** The words of a load that failed. */
     failure?: string;
+    singleFile?: boolean;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, phase = 'ready', failure, onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, onScope, onRefresh }: Props = $props();
   let wrap = $state(false);
   let closed = $state<readonly string[]>([]);
+  let expanded = $state<string | null>(null);
 
   const key = (choice: Scope): string => (choice.scope === 'turn' ? `turn-${String(choice.turn)}` : choice.scope);
   const choices = $derived<readonly Scope[]>([{ scope: 'thread' }, { scope: 'uncommitted' }, ...turns.map((turn): Scope => ({ scope: 'turn', turn })).reverse()]);
@@ -40,6 +42,10 @@
   );
 
   const toggle = (path: string): void => {
+    if (singleFile) {
+      expanded = expanded === path ? null : path;
+      return;
+    }
     closed = closed.includes(path) ? closed.filter((other) => other !== path) : [...closed, path];
   };
 </script>
@@ -54,11 +60,14 @@
     <label class="scope">
       <span class="said">Show changes of</span>
       <select
-        disabled={phase === 'unsupported' || phase === 'no-repository'}
+        disabled={phase === 'loading' || phase === 'unsupported' || phase === 'no-repository'}
         value={key(scope)}
         onchange={(event) => {
           const chosen = choices.find((choice) => key(choice) === event.currentTarget.value);
-          if (chosen !== undefined) onScope(chosen);
+          if (chosen !== undefined) {
+            expanded = null;
+            onScope(chosen);
+          }
         }}
       >
         {#each choices as choice (key(choice))}
@@ -69,7 +78,7 @@
     {#if changes !== undefined}<Counts additions={changes.additions} deletions={changes.deletions} />{/if}
     <span class="tools">
       <button type="button" aria-pressed={wrap} onclick={() => { wrap = !wrap; }}>{wrap ? 'Disable line wrapping' : 'Enable line wrapping'}</button>
-      <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={onRefresh}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
+      <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={() => { expanded = null; onRefresh(); }}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
     </span>
   </header>
 
@@ -86,7 +95,7 @@
       <p class="center">{empty}</p>
     {:else if changes !== undefined}
       {#each changes.files as file (file.path)}
-        {@const open = !closed.includes(file.path)}
+        {@const open = singleFile ? expanded === file.path : !closed.includes(file.path)}
         <article>
           <h3>
             <button type="button" class="file" aria-expanded={open} onclick={() => { toggle(file.path); }}>

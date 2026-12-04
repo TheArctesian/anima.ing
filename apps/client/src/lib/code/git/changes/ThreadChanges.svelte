@@ -42,7 +42,7 @@
   });
 </script>
 
-<ChangesPanel {scope} {turns} changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
+<ChangesPanel {scope} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
   onScope={(next) => { scope = next; }}
   onRefresh={() => { refresh += 1; }}
 />

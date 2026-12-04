@@ -8,6 +8,7 @@ use super::{Engine, Target, changes, checkpoint};
 const MOST_TURNS: usize = 100;
 const MOST_FILES: usize = 400;
 const MOST_PATCH_BYTES: usize = 256 * 1024;
+const MOST_PATCH_LINES: usize = 1_500;
 
 impl Engine {
     pub(in crate::threads) async fn workspace_changes(
@@ -48,12 +49,12 @@ impl Engine {
         }
         let mut remaining = MOST_PATCH_BYTES;
         for file in &mut changes.files {
-            let bytes = file.patch.as_ref().map_or(0, String::len);
-            if let Some(left) = remaining.checked_sub(bytes) {
-                remaining = left;
-            } else {
+            let Some(patch) = &file.patch else { continue };
+            if patch.len() > remaining || patch.lines().nth(MOST_PATCH_LINES).is_some() {
                 changes.truncated = true;
                 file.patch = None;
+            } else {
+                remaining -= patch.len();
             }
         }
         Ok(Outcome::Ready { turns, changes })
