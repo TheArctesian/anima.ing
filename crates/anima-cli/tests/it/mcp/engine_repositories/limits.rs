@@ -56,5 +56,5 @@ async fn mcp_008_an_issue_or_comment_over_the_hubs_limits_is_refused_before_any_
     }
     session.finish().await;
     let operations: Vec<String> = hub.seen().into_iter().map(|seen| seen.operation).collect();
-    assert_eq!(operations, ["Me"]);
+    assert_eq!(operations, ["Me", "KeyPermissions"]);
 }

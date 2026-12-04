@@ -13,6 +13,7 @@ use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::Value;
 
 use super::approval;
+use super::catalogue::KeyPermission;
 use super::outcome::{OPERATOR_ONLY, result};
 use super::permissions::State;
 use super::selection::{Row, statement};
@@ -34,11 +35,13 @@ pub struct Server {
 
 impl Server {
     #[must_use]
-    pub fn new(hub: Hub, token: TokenKind, rows: Vec<Row>) -> Self {
+    pub fn new(hub: Hub, token: TokenKind, rows: Vec<Row>, held: &[KeyPermission]) -> Self {
         let instructions = instructions(&statement(&rows));
         let sign_in_only = rows
             .iter()
-            .filter(|row| token == TokenKind::ApiKey && row.entry.definition.access.needs_sign_in())
+            .filter(|row| {
+                token == TokenKind::ApiKey && !row.entry.definition.access.open_to_key(held)
+            })
             .map(|row| row.entry.name)
             .collect();
         let listed = rows
