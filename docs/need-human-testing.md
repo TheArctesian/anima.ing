@@ -30,7 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-relaymove | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
@@ -3922,7 +3922,7 @@ No test ran two `derper` servers with public names, certificates from Let's Encr
    no change on the hub or the device.
 4. Start it again and stop `derper` on the second server. The device still reaches the service.
 
-## HT-NEW-relaymove — A hub that moves to a new relay by itself
+## HT-234 — A hub that moves to a new relay by itself
 
 Status: Open. Requirement: HMD-079, HMD-080, HMD-081.
 

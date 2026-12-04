@@ -78,7 +78,7 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | Measurement | Running and asleep seconds of each hub, by account, size and plan, in an append-only log. Disk used is shown, not billed. | Storage, relayed bytes, AI and cloud machine hours. The copy of the log off the host (private T17). | `anima-cloud` |
 | The invoice | One invoice for each account and period, with Stripe Tax on, tested against fakes | Never sent to Stripe (private T15). Stripe is in its sandbox. No line for use on top. No cap. | `anima-cloud`; `anima-site` |
 | A failed payment | The site answers 402 and sends sleep for a past-due account (HUB-D2). Tested against fakes. | Warning emails and the delete job of R-159 (e) (private HUB-T4 to HUB-T6). No state "suspended". | `anima-site`; `anima-cloud` |
-| The relay of a hosted hub | Approved for paid hubs (R-454, HMD-075 to HMD-087). R-670 adds free hosted hubs (R-NEW-relayanswers approves its texts); they move once the relay counts and slows each hub (HM-T66, HM-T67). | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](hosted-mode.md) Section 6.13 |
+| The relay of a hosted hub | Approved for paid hubs (R-454, HMD-075 to HMD-087). R-670 adds free hosted hubs (R-672 approves its texts); they move once the relay counts and slows each hub (HM-T66, HM-T67). | All of it: HM-T43 to HM-T54 and private T40 to T44. No count of relayed bytes for each account. | [hosted-mode.md](hosted-mode.md) Section 6.13 |
 | Backups of a hosted hub | Snapshots during a release only | The backup of HMD-014 | `anima-cloud` |
 | S3-compatible storage | Nothing | All of it | This proposal |
 | Hosted AI | Nothing. [ai-direction.md](ai-direction.md) says that Anima does not sell tokens. | All of it | This proposal |
@@ -128,7 +128,7 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
 - **OFR-014.** A busy hub must get an offer of Solo Plus. The load of a hub must never be billed on top.
 
 **The relay.** HMD-075 to HMD-087 are approved and own the relay (R-454). R-670 gives free hosted hubs
-the relay too, with a monthly allowance, once the relay counts and slows each hub (R-NEW-relayanswers). This proposal adds the count.
+the relay too, with a monthly allowance, once the relay counts and slows each hub (R-672). This proposal adds the count.
 
 - **OFR-015.** The relay must count the relayed bytes of each hub in each month. Above the allowance of OFR-002, the relay must slow the relayed traffic of that hub. It must not bill it and must not cut it off.
 

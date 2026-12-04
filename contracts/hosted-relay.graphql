@@ -3,7 +3,7 @@
 # schema.graphql with the hub code, and HM-T49 and HM-T50 add the command and the MCP read (CMD-030).
 # Compose with schema.graphql. No value here is a hub address, a key or an invite (LNK-008).
 
-# Approved (HM-D34, R-NEW-relayanswers): OWN also names the relay of Anima.ing of a free hosted hub, and a hub owner who selects
+# Approved (HM-D34, R-672): OWN also names the relay of Anima.ing of a free hosted hub, and a hub owner who selects
 # the public relays needs a write, which this text does not have. That write is in hosted-relay-choice.md
 # (HMD-092), approved as written (HM-D40).
 """Who runs a relay of the link (HMD-083, HMD-087)."""

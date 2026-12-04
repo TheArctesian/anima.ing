@@ -57,3 +57,11 @@ Serves priority row 4.1. The operator approved this task on 2026-12-03:
 Validation, 2026-12-03: lint, type checks and the 294 quality-package tests passed.
 The local fast gate could not pass the deployment suite: the available PostgreSQL 17 build has no XML support.
 The backup and restore tests failed for that reason; the run was stopped after those failures. CI remains required.
+
+## Contract documentation reconciliation
+
+Serves priority rows 4.17 (daemon installation) and 4.24 (agent threads).
+
+| Task | Work and acceptance | State |
+| --- | --- | --- |
+| CONTRACT-DOCS | Reconcile K8 daemon-link installation and managed Code provider sign-in with the implementation under CON-001. Keep HT-188 open. | Not started. Operator approved the two corrections in chat. |
