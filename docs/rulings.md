@@ -5010,6 +5010,19 @@ workflow can be run by hand for a selected revision. An enabled public Windows r
 requires Windows qualification for the exact release commit. Windows publication
 remains a separate operator decision.
 
+## R-677 — iPadOS is an operating system of a device
+
+Operator, 2026-12-02, first-hand in the session "Level 1 model service" (UI-014; the same words are quoted in the ruling
+of the branch `ui/brand-colour` that puts brand marks in their real colours): "we are missing a few linux distros popos
+anima os (need an icon for that) ipad os, popos, omarchy, i have a bazzite instance also running". So the Devices list
+names an iPad as iPadOS. The Linux distributions of that request are os-release `ID` values of a Linux device (DEV-016)
+and need no change of a contract; iPadOS is not Linux, so it needs a new value of the operating system. This ruling
+permits the change of K1 (`enum OperatingSystem` in `contracts/schema.graphql` gets `IPADOS`) and of K2 (the check of
+`devices.devices.os` accepts `ipados`) under CON-001. The work is task M3-9 of
+[mobile-plan.md](plans/mobile-plan.md) (MOB-044): the hub, the `anima` command (`--os ipados`), the MCP tools that
+create and change a device, and the client, in the order of CMD-030. The Anima app on an iPad enrolls its own device
+with this value. The client shows the label "iPadOS" with the Apple mark of the sources of UI-014. The SSH detection of
+the operating system (DEV-016) and the daemon install of a computer (`anima daemon install`) do not give this value.
 ### R-544: Bundle WayVNC for the existing Hyprland session
 
 Operator, 2026-12-02, relayed from a side chat at the operator's explicit request:

@@ -7,6 +7,7 @@ describe('operating system logo', () => {
     ['LINUX', 'simple-icons:linux', 'Linux'],
     ['MACOS', 'simple-icons:apple', 'macOS'],
     ['WINDOWS', 'simple-icons:windows', 'Windows'],
+    ['IPADOS', 'simple-icons:apple', 'iPadOS'],
     ['OTHER', 'carbon:screen', 'Other OS'],
   ])('UI-003: %s shows %s and is named %s', (os, icon, label) => {
     expect(osIcon(os)).toBe(icon);

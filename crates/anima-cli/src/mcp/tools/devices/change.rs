@@ -25,6 +25,7 @@ use crate::sites::documents::{SiteCreate, site_create};
 pub enum OsInput {
     Linux,
     Macos,
+    Ipados,
     Other,
 }
 

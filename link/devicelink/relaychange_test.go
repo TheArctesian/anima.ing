@@ -1,10 +1,13 @@
 package devicelink_test
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/TheArctesian/anima/link/devicelink"
+	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/tunnel/testbed"
 )
 
@@ -82,5 +85,46 @@ func TestLNK007ADeviceReadsNoNextAddressWhenNoChangeIsPlanned(t *testing.T) {
 	time.Sleep(time.Second)
 	if !saved.get().NextHub.IsZero() {
 		t.Error("the device has a next address although the hub announced none")
+	}
+}
+
+func TestHMD082ADeviceThatMissedAMoveTakesTheAddressOfItsHubOnly(t *testing.T) {
+	hub := startInvitingHub(t)
+	device := hub.joined(t)
+	other := startInvitingHub(t)
+	hub.link.Close()
+	hub.identity.Relay = testbed.StartRelay(t)
+	moved := hub.startLink(t)
+
+	saved := &kept{device: device}
+	link, err := devicelink.Start(devicelink.Config{Identity: device, Listen: "127.0.0.1:0", Keepalive: 300 * time.Millisecond, AnswerLimit: time.Second, Save: saved.save})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer link.Close()
+
+	foreign := other.link.Address().Reveal()
+	for _, refused := range []struct {
+		text string
+		want error
+	}{{foreign, devicelink.ErrOtherHub}, {"not an address", tunnel.ErrBadAddress}} {
+		err := link.Offer(refused.text)
+		if !errors.Is(err, refused.want) || strings.Contains(err.Error(), refused.text) {
+			t.Errorf("an offer that must be refused with %q gave another answer", refused.want)
+		}
+	}
+	if _, err := get(link, 3*time.Second); err == nil {
+		t.Fatal("a device that missed the move reached the hub with no new address")
+	}
+	if after := saved.get(); after.Hub != device.Hub || !after.NextHub.IsZero() {
+		t.Fatal("a refused offer changed the saved address")
+	}
+
+	if err := link.Offer(moved.Address().Reveal()); err != nil {
+		t.Fatal(err)
+	}
+	getUntil(t, link, 60*time.Second)
+	if after := saved.get(); after.Hub != moved.Address() || !after.NextHub.IsZero() {
+		t.Error("the device did not save the offered address as the hub's address")
 	}
 }
