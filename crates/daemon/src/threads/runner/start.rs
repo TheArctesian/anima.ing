@@ -4,13 +4,12 @@
 use std::path::PathBuf;
 
 use agent_threads::control::{Refusal, RunState};
-use agent_threads::drive::{Mode, Program};
+use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::accounts::Asked;
 use super::codex::Codex;
 use super::socket::Caller;
-use super::thread::Thread;
 use super::{Runner, Waits, login};
 
 /// The shortest time between two asks of the login shell after a program was not found.
@@ -20,9 +19,12 @@ use crate::threads::wire;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
+mod side_chat;
+pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
 pub(super) use new_thread::NewThread;
+use new_thread::thread_for_start;
 pub(super) use worktree::WorktreeMade;
 
 /// The starts whose copy is being asked for its version (TH97).
@@ -68,22 +70,6 @@ struct Asking {
     copies: Vec<PathBuf>,
     /// The thread, when it was decided before the start: its worktree is made first.
     id: Option<Uuid>,
-}
-
-fn thread_for_start(
-    new: &NewThread,
-    row: agent_threads::control::ThreadRow,
-    codex: Option<Codex>,
-) -> Thread {
-    let mut thread = Thread::new(row, new.effort, codex);
-    if new.managed_id.is_none()
-        && new.provider_address.is_none()
-        && !(new.program == Program::Codex && new.mode == Mode::Plan)
-    {
-        thread.preview_root = super::calls::PreviewRoot::find(&thread.row.folder);
-        thread.row.preview_files = thread.preview_root.is_some();
-    }
-    thread
 }
 
 impl Runner {
@@ -318,6 +304,7 @@ impl Runner {
     /// Ends each thread that is still starting after [`super::silence::FIRST_ANSWER`]; its end
     /// says which program at which path said nothing (TH97).
     pub(super) async fn end_the_silent(&mut self) {
+        self.expire_side_chats().await;
         let threads: Vec<_> = self
             .threads
             .values()

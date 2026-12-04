@@ -3,19 +3,26 @@
   import { LocalHistory } from '$lib/agent-threads/live/history/local.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { withSent, type LiveThread, type SentPrompt } from '$lib/agent-threads/live/timeline';
+  import SideChatButton from '../../timeline/meta/SideChatButton.svelte';
   import Timeline from '../../timeline/Timeline.svelte';
+  import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
   import { works } from '../../timeline/turns';
 
   interface Props {
     thread: LiveThread;
     live: LiveThreads;
     sent: SentPrompt | null;
+    onSideStarted?: ((parent: string, child: string) => void) | undefined;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { thread, live, sent, onDecide }: Props = $props();
+  const { thread, live, sent, onSideStarted, onDecide }: Props = $props();
   const history = new LocalHistory(untrack(() => thread.row.id), (action) => live.call(action));
-  onDestroy(() => history.dispose());
+  const sideChat = new SideChatLaunch((action) => live.call(action));
+  onDestroy(() => {
+    history.dispose();
+    sideChat.dispose();
+  });
   const current = $derived(withSent(thread.entries, sent));
   const entries = $derived(history.entries.length > 0 ? [...history.entries, ...current] : current);
   const recoveredDrops = $derived(history.entries.filter(({ seq }) =>
@@ -36,6 +43,20 @@
   {notShown}
   {onDecide}
 >
+  {#snippet turnActions(turn)}
+    {@const source = turn.sourceTurn}
+    {#if source !== undefined && offersSideChat(thread.row) && onSideStarted !== undefined}
+      <SideChatButton
+        busy={sideChat.pending !== null}
+        starting={sideChat.pending === source}
+        problem={sideChat.problem?.source === source ? sideChat.problem.words : undefined}
+        onclick={() => {
+          const parent = thread.row;
+          void sideChat.start(parent, source, (child) => onSideStarted?.(parent.id, child));
+        }}
+      />
+    {/if}
+  {/snippet}
   {#snippet earlier(beforeAppend)}
     {#if canLoad || history.exhausted || history.limited}
       <div class="history">

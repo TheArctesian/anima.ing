@@ -4,6 +4,7 @@
   import type { RunRow } from '$lib/agent-threads/live/run';
   import type { DetailsShown } from '../../aside/shown.svelte';
   import ThreadAside from '../../aside/ThreadAside.svelte';
+  import type { Related } from '../../details/model';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
@@ -15,6 +16,8 @@
     thread: string | null;
     detailed: RunRow | undefined;
     details: DetailsShown;
+    related?: readonly Related[];
+    onRelated?: ((row: Related, other: boolean) => void) | undefined;
     mac: boolean;
     changes: boolean;
     files: boolean;
@@ -26,9 +29,9 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, header: band, notice, composer, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, header: band, notice, composer, children }: Props = $props();
   const available = $derived(live !== null && thread !== null);
-  const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true);
+  const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
   const showFiles = $derived(canReadFiles && files);
   const showChanges = $derived(available && changes);
   const open = $derived(showChanges || showFiles);
@@ -56,7 +59,7 @@
 
 <ChatColumn {notice} {composer} {children} room={open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet header()}{@render band(parts.length > 0 ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if !open && detailed !== undefined}<ThreadAside row={detailed} shown={details} />{/if}{/snippet}
+  {#snippet aside()}{#if !open && detailed !== undefined}<ThreadAside row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
 </ChatColumn>
 
 <style>

@@ -12,6 +12,8 @@ export interface ThreadRow {
   readonly started: Date | null;
   readonly last: Date | null;
   readonly tail: Tail;
+  /** The local Side Chat is idle before its first turn has ended. */
+  readonly sideChatReady?: true;
 }
 
 /** How the session file ends (THR-055), or for a thread that the runner drives, what its program reports. */

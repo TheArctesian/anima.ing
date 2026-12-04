@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use super::super::Runner;
 use super::super::log::Kind;
+use super::super::socket::Caller;
 use super::refused;
 use crate::threads::wire::Outcome as HolderOutcome;
 
@@ -50,16 +51,16 @@ impl Runner {
     pub(super) async fn start_done(
         &mut self,
         id: Uuid,
-        first: (&str, &[Uuid]),
+        first: (&str, &[Uuid], &Caller),
         outcome: &HolderOutcome,
-    ) -> Outcome {
-        let (prompt, files) = first;
+    ) -> Option<Outcome> {
+        let (prompt, files, back) = first;
         if matches!(outcome, HolderOutcome::Refused { .. }) {
             self.threads.remove(&id);
             self.attached.give_back(id);
             // The launcher lets go of the seat of the thread at once.
             self.rights_now();
-            match outcome {
+            Some(match outcome {
                 HolderOutcome::Refused { why: crate::threads::wire::Refusal::RelayFailed } => refused(Refusal::ProviderAddress {
                     said: "The local model relay could not start. No agent was started.".to_owned(),
                 }),
@@ -67,9 +68,16 @@ impl Runner {
                     said: "Claude Code settings set ANTHROPIC_BASE_URL or could not be checked. Remove the conflicting setting before using the relay.".to_owned(),
                 }),
                 _ => refused(Refusal::Holder),
-            }
+            })
+        } else if self
+            .threads
+            .get(&id)
+            .is_some_and(|thread| thread.row.lineage.is_some())
+        {
+            self.side_chat_began(id, back.clone()).await;
+            None
         } else {
-            self.began(id, prompt, files).await
+            Some(self.began(id, prompt, files).await)
         }
     }
 }

@@ -14,6 +14,8 @@
   import { detailedRun } from '../aside/place';
   import { DetailsShown } from '../aside/shown.svelte';
   import { inboxEngine } from '../inbox/engine';
+  import { ancestorsOf } from '../inbox/lineage/forest';
+  import { relatedOf } from '../inbox/lineage/related';
   import { projectsOf } from '../inbox/inbox';
   import InboxColumn from '../inbox/InboxColumn.svelte';
   import { InboxView } from '../inbox/view.svelte';
@@ -69,7 +71,6 @@
   let said = $state('');
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
-  /** The row of the open thread, for the band. */
   const palette = $derived(
     paletteHost({
       rows: store.listedRows === null ? null : view.shown,
@@ -85,7 +86,10 @@
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
   const dock = $state({ changes: false, files: false });
-  const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices));
+  const lineageId = $derived(draft === null && selected ? store.chosen : null);
+  const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
+  const related = $derived(relatedOf(view.forest, lineageId));
+  const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
@@ -124,9 +128,7 @@
 
   async function raise(threads: LiveThreads): Promise<CallResult> {
     const result = await threads.raiseLimit();
-    if (result.ok && result.outcome.outcome === 'started') {
-      void choose(result.outcome.thread, true);
-    }
+    if (result.ok && result.outcome.outcome === 'started') void choose(result.outcome.thread, true);
     return result;
   }
 
@@ -220,10 +222,12 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={draft === null && selected ? store.chosen : null} {detailed} {details} {mac} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} onDetails={toggleDetails}>
+  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} onDetails={toggleDetails}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
+        {ancestors}
+        onancestor={(id) => void choose(id)}
         end={toggles}
         inset={!shown || narrow}
         onproject={newOff === null ? newThread : undefined}
@@ -234,7 +238,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
 </div>
@@ -255,16 +259,6 @@
     overflow: hidden;
     background: var(--surface-base);
     transition: grid-template-columns var(--spring-default);
-  }
-
-  /* Code fills the window beside Anima's bar edge to edge, its band at the top of the window, with no frame (02 section
-     4; decision 1: the band starts at the inbox column's left edge). The page room of the root layout is left out. */
-  :global(:root main:has([data-code-page])) {
-    padding: 0;
-  }
-
-  :global(:root .pages:has([data-code-page])) {
-    padding-inline: 0;
   }
 
   /* The list slides shut, as T3's offcanvas sidebar; it goes from sight when the slide ends. */

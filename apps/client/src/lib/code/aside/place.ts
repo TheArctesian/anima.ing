@@ -1,5 +1,5 @@
 import type { RunRow } from '$lib/agent-threads/live/run';
-import type { Details } from '../details/model';
+import type { Details, Related } from '../details/model';
 import { shows, type ShownChoices, type ShownId } from '../details/shown';
 
 /**
@@ -36,9 +36,11 @@ const PART_ITEM = { runContext: 'environment', branch: 'branch', context: 'conte
  * an empty card would stand over the chat with only "Choose what to show" in it. A part that the person hid keeps the
  * card, so its menu can show the part again (T3 keeps an emptied card for that).
  */
-export function detailedRun(row: RunRow | undefined, chosen: string | null, choices: ShownChoices = {}): RunRow | undefined {
+export function detailedRun(row: RunRow | undefined, chosen: string | null, choices: ShownChoices = {}, related: readonly Related[] = []): RunRow | undefined {
   if (row === undefined || row.id !== chosen) return undefined;
   const items = (Object.keys(detailsOf(row)) as (keyof typeof PART_ITEM)[]).map((part) => PART_ITEM[part]);
+  if (related.some((row) => row.kind === 'side_chat') && (shows(choices, 'sideChats') || choices.sideChats === false)) return row;
+  if (related.some((row) => row.kind !== 'side_chat') && (shows(choices, 'lineage') || choices.lineage === false)) return row;
   return items.some((item) => shows(choices, item) || choices[item] === false) ? row : undefined;
 }
 

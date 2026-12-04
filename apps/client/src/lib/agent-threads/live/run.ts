@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { usageFrom, workspaceFrom, type RunUsage, type RunWorkspace } from './details';
+import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -24,6 +24,8 @@ export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 export interface RunRow {
   readonly previewFiles?: true;
   readonly id: string;
+  readonly lineage?: RunLineage | null;
+  readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly folder: string;
   readonly mode: Mode;
@@ -71,7 +73,7 @@ export type Said =
   | { readonly kind: 'tool_call'; readonly id: string; readonly name: string; readonly input: string }
   | { readonly kind: 'tool_output_delta'; readonly id: string; readonly text: string }
   | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean }
-  | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null }
+  | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null; readonly sourceTurn?: string }
   | { readonly kind: 'notice'; readonly text: string };
 
 export type Change =
@@ -127,6 +129,7 @@ export type Action =
   | WorkspaceChangesAction
   | VersionAction
   | { readonly call: 'list' }
+  | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
   | {
       readonly call: 'start';
       readonly program: Program;
@@ -198,7 +201,8 @@ export function runRowFrom(value: unknown): RunRow | null {
   const open = strings(value.open);
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ...(value.preview_files === true ? { previewFiles: true } : {}), ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage) };
+  const lineage = lineageFrom(value.lineage, id);
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ...(value.preview_files === true && lineage === null ? { previewFiles: true } : {}), ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, sideChatCapable: value.side_chat_capable === true };
 }
 
 function questionFrom(value: unknown): Question | null {

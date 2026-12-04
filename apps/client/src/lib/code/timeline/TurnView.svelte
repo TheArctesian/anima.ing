@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { OpenAsk } from '$lib/agent-threads/live/timeline';
   import ApprovalRow from '../approval/ApprovalRow.svelte';
   import { approvalContext, type ApprovalKind, type ApprovalThread } from '../approval/approval';
@@ -18,10 +19,11 @@
     /** The newest turn of the thread: only its stop reads "You stopped…" (fidelity 7). */
     latest?: boolean;
     /** The person's answer to a request of the agent: "decline", "accept" or a choice of the "More" menu. */
+    turnActions?: Snippet<[Turn]> | undefined;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { turn, now, approvalThread, latest = false, onDecide }: Props = $props();
+  const { turn, now, approvalThread, latest = false, turnActions, onDecide }: Props = $props();
   let open = $state(false);
   const fold = $derived(folded(turn));
   const shown = $derived(turn.running ? turn.parts : open ? fold.hidden : []);
@@ -88,6 +90,7 @@
       {#each shown as each (each.key)}{@render part(each)}{/each}
     {/if}
     {#if fold.answer !== null}{@render answer(fold.answer)}{/if}
+    {@render turnActions?.(turn)}
   {/if}
 </section>
 

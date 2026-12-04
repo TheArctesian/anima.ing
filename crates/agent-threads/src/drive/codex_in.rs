@@ -4,6 +4,8 @@
 
 use std::path::Path;
 
+mod side_chat;
+
 use serde_json::{Value, json};
 
 use super::DriveError;
@@ -21,6 +23,8 @@ pub enum CodexMethod {
     ThreadStart,
     ThreadResume,
     ThreadFork,
+    ThreadGoalGet,
+    ConfigRead,
     TurnStart,
     TurnSteer,
     TurnInterrupt,
@@ -45,6 +49,8 @@ impl CodexMethod {
             Self::ThreadStart => "thread/start",
             Self::ThreadResume => "thread/resume",
             Self::ThreadFork => "thread/fork",
+            Self::ThreadGoalGet => "thread/goal/get",
+            Self::ConfigRead => "config/read",
             Self::TurnStart => "turn/start",
             Self::TurnSteer => "turn/steer",
             Self::TurnInterrupt => "turn/interrupt",

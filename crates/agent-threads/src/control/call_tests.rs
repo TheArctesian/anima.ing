@@ -246,6 +246,7 @@ const fn kind(action: &Action) -> usize {
         Action::Compact { .. } => 29,
         Action::CreateProject { .. } => 30,
         Action::StartManaged { .. } => 31,
+        Action::SideChat { .. } => 37,
         Action::ManagedTranscript { .. } => 32,
         Action::ManagedAttention => 33,
         Action::CloneProject { .. } => 34,
@@ -265,6 +266,10 @@ fn th109_each_call_reads_back_from_its_frame() {
         .chain(changes())
         .chain(lists())
         .chain(files())
+        .chain([Action::SideChat {
+            parent: Uuid::nil(),
+            source_turn: "selected-turn".into(),
+        }])
     {
         named[kind(&action)] = true;
         let call = Call {

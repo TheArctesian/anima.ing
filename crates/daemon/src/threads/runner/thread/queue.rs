@@ -149,7 +149,7 @@ impl Thread {
     }
 
     fn running(&self) -> Result<(), Refusal> {
-        if self.row.state == RunState::Stopped || !self.held {
+        if self.row.state == RunState::Stopped || !self.held || self.waiting_for_side_chat() {
             return Err(Refusal::NotRunning);
         }
         Ok(())

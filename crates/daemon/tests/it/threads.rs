@@ -25,6 +25,7 @@ mod relay;
 mod remote_code;
 mod requests;
 mod runner;
+mod side_chat;
 mod start;
 mod stop;
 mod workspace_file;

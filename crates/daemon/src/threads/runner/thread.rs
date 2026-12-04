@@ -21,6 +21,7 @@ mod queue;
 mod record;
 mod remote_code;
 mod settings;
+mod side_chat;
 mod step;
 
 pub use record::Saved;
@@ -86,6 +87,7 @@ pub struct Thread {
     /// The holder started the program: a line may be written to it.
     held: bool,
     last_error: Option<String>,
+    codex_turns: VecDeque<String>,
     /// The queue stopped after an interrupt or a failed turn, until the person sends (TH109).
     stalled: bool,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
@@ -125,6 +127,7 @@ impl Thread {
             controls: 0,
             held: false,
             last_error: None,
+            codex_turns: VecDeque::new(),
             stalled: false,
             pending: 0,
             asked: settings::Asked::default(),
@@ -174,7 +177,7 @@ impl Thread {
     /// # Errors
     /// [`Refusal::NotRunning`] when the program ended or the holder did not start it yet.
     pub fn send(&mut self, prompt: &Prompt, person: bool) -> Result<Vec<String>, Refusal> {
-        if self.row.state == RunState::Stopped || !self.held {
+        if self.row.state == RunState::Stopped || !self.held || self.waiting_for_side_chat() {
             return Err(Refusal::NotRunning);
         }
         if matches!(&self.driver, Driver::Grok(grok) if !grok.saved.ready || grok.saved.turn.is_some() || !self.asked.claude.is_empty())

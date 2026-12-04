@@ -303,6 +303,7 @@ fn result(value: &Value, fault: Option<String>) -> DriveEvent {
     let refused = value["permission_denials"].as_array().map_or(0, Vec::len);
     DriveEvent::TurnEnded {
         outcome,
+        source_turn: None,
         detail: fault.or_else(|| (!reason.is_empty()).then(|| reason.to_owned())),
         refused: u32::try_from(refused).unwrap_or(u32::MAX),
     }

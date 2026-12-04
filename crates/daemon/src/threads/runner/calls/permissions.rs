@@ -25,6 +25,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::RaiseLimit
             | Action::Start { .. }
             | Action::StartManaged { .. }
+            | Action::SideChat { .. }
             | Action::ChangeListing { .. }
             | Action::ChangeProject { .. }
             | Action::CreateProject { .. }

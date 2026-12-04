@@ -28,7 +28,7 @@ pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as p
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
 pub use refusal::Refusal;
 pub use shelf::{Activity, MOST_SNOOZE, Marks, SETTLE_AFTER, Shelf};
-pub use thread::{ProviderAddress, ThreadRow, folder};
+pub use thread::{Lineage, ProviderAddress, ThreadRow, folder};
 pub use workspace::{Workspace, WorkspaceKind};
 
 /// The most bytes of one frame of a client.
@@ -90,6 +90,8 @@ pub enum Action {
     /// the root-authenticated managed socket accepts this wrapper, and `start`
     /// must be a direct Start without a new worktree.
     StartManaged { thread: Uuid, start: Box<Action> },
+    /// The person opens a read-only native Codex side chat at a known completed turn.
+    SideChat { parent: Uuid, source_turn: String },
     /// A prompt to a thread: to its running turn, or as a new turn, with the files that the
     /// person attached for it (TH111).
     Send {

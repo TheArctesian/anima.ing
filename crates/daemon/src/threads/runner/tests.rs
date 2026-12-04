@@ -13,6 +13,8 @@ fn row(program: Program) -> ThreadRow {
     ThreadRow {
         preview_files: false,
         provider_address: None,
+        lineage: None,
+        side_chat_capable: false,
         id: Uuid::nil(),
         program,
         folder: PathBuf::from("/w"),

@@ -7,14 +7,36 @@ use agent_threads::drive::{Effort, Launch, Mode, Model, Program, SessionStart};
 use uuid::Uuid;
 
 use super::super::accounts::STANDARD;
+use super::super::codex::Codex;
+use super::super::thread::Thread;
 use super::super::{Runner, login};
+use super::SideChatStart;
 use super::chosen_folder;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
 
+pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
+    let codex = codex.map(|codex| match &new.side_chat {
+        Some(side) => codex.for_side_chat(side.source.clone()),
+        None => codex,
+    });
+    let mut thread = Thread::new(row, new.effort, codex);
+    if new.managed_id.is_none()
+        && new.side_chat.is_none()
+        && new.provider_address.is_none()
+        && !(new.program == Program::Codex && new.mode == Mode::Plan)
+    {
+        thread.preview_root = super::super::calls::PreviewRoot::find(&thread.row.folder);
+        thread.row.preview_files = thread.preview_root.is_some();
+    }
+    thread
+}
+
 /// A new thread as the client named it.
 pub(in crate::threads::runner) struct NewThread {
     pub managed_id: Option<Uuid>,
+    pub side_chat: Option<SideChatStart>,
+    pub side_chat_capable: bool,
     pub program: Program,
     pub provider_address: Option<agent_threads::control::ProviderAddress>,
     pub folder: PathBuf,
@@ -76,6 +98,10 @@ impl NewThread {
                 base,
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
                 managed_id,
+                side_chat: None,
+                side_chat_capable: managed_id.is_none()
+                    && program == Program::Codex
+                    && provider_address.is_none(),
                 program,
                 provider_address,
                 folder,
@@ -135,6 +161,8 @@ impl Runner {
         let row = ThreadRow {
             provider_address: new.provider_address,
             preview_files: false,
+            lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
+            side_chat_capable: new.side_chat_capable,
             id,
             program: new.program,
             folder: folder.clone(),

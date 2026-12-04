@@ -10,6 +10,8 @@ use super::{DriveEvent, MAX_LINE, ProgramState, TurnOutcome, text_of};
 use super::{account, turn_facts};
 use crate::{MAX_OUTPUT, MAX_TEXT, held};
 
+mod side_chat;
+
 /// Notifications that are known and say nothing the view needs.
 const QUIET: [&str; 6] = [
     "mcpServer/startupStatus/updated",
@@ -170,8 +172,13 @@ impl CodexDecoder {
         let detail = turn["error"]["message"]
             .as_str()
             .map(|text| held(text, MAX_TEXT));
+        let source_turn = (outcome == TurnOutcome::Completed)
+            .then(|| turn["id"].as_str().filter(|id| side_chat::turn_id(id)))
+            .flatten()
+            .map(str::to_owned);
         events.push(DriveEvent::TurnEnded {
             outcome,
+            source_turn,
             detail,
             refused: 0,
         });
@@ -301,8 +308,7 @@ fn replied(id: ProgramRequestId, value: &Value) -> Vec<DriveEvent> {
     events
 }
 
-/// The answer to a call of the runner. Only the IDs of the thread and of the turn are kept, and
-/// of an error its code and message: the answer to `initialize` names the home folder, and the
+/// Keep identity and side-chat policy evidence. Of an error keep its code and message: the answer to `initialize` names the home folder, and the
 /// account facts of `account/read` go only into [`DriveEvent::Account`] (THR-051).
 fn reply(id: ProgramRequestId, value: &Value) -> DriveEvent {
     let ok = value.get("error").is_none();
@@ -313,6 +319,7 @@ fn reply(id: ProgramRequestId, value: &Value) -> DriveEvent {
                 kept.insert(key.to_owned(), serde_json::json!({"id": given}));
             }
         }
+        side_chat::keep_receipt(&mut kept, &value["result"]);
         Value::Object(kept)
     } else {
         serde_json::json!({
