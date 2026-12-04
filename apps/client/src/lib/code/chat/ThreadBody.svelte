@@ -5,6 +5,7 @@
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
+  import { positionFor, type ReadingPosition } from '../timeline/history/anchor';
   import Timeline from '../timeline/Timeline.svelte';
   import LocalTimeline from './history/LocalTimeline.svelte';
   import { decided } from './decide';
@@ -12,11 +13,12 @@
   interface Props {
     store: ThreadsStore;
     now: Date;
+    positions?: Map<string, ReadingPosition>;
     body?: HTMLElement | undefined;
     onSideStarted?: (thread: string) => void;
   }
 
-  let { store, now, onSideStarted, body = $bindable() }: Props = $props();
+  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -35,7 +37,7 @@
   {#if store.liveThread !== null && live !== null}
     {@const thread = store.liveThread}
     {#key thread.row.id}
-      <LocalTimeline {thread} {live} {sent} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
+      <LocalTimeline {thread} {live} {sent} position={positionFor(positions, thread.row.id)} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
         if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
       }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
     {/key}
@@ -44,7 +46,7 @@
   {:else if store.thread !== null && store.thread.id === store.chosen}
     {@const thread = store.thread}
     {#key thread.id}
-      <Timeline entries={storedTimeline(thread)} dropped={thread.dropped} working={threadState(thread, now, store.seen) === 'working'} onDecide={() => undefined} />
+      <Timeline position={positionFor(positions, thread.id)} entries={storedTimeline(thread)} dropped={thread.dropped} working={threadState(thread, now, store.seen) === 'working'} onDecide={() => undefined} />
     {/key}
   {:else if sent !== null}
     <!-- Started here, and the runner has not listed it yet: the prompt shows at once, with the program at work. -->

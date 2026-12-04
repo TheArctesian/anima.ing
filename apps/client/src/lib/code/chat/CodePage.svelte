@@ -38,6 +38,7 @@
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
+  import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
 
@@ -58,7 +59,6 @@
   const narrow = $derived(sizes.narrow);
   let sheetOpen = $state(false);
   const shown = $derived(narrow ? sheetOpen : inboxOpen);
-  const held = $derived(sizes.held);
   let renaming = $state(false);
   const visits = new Visits();
   let startedHere = $state<string | null>(null);
@@ -92,6 +92,7 @@
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
   const find = new ThreadSearch();
+  const positions = new Map<string, ReadingPosition>();
   const finding = $derived(find.shown(lineageId));
   $effect(() => find.changed(lineageId));
 
@@ -198,7 +199,7 @@
 <svelte:window {onkeydown} />
 
 <!-- The page Code as T3 Code lays it out (02 section 4): the inbox column beside the chat column, each under its band. -->
-<div class="code" class:folded={!inboxOpen} class:narrow class:sheet={narrow && sheetOpen} style:--inbox-width="{held}px" data-code-page bind:this={page} {@attach fillRoom()} {@attach sizes.measure}>
+<div class="code" class:folded={!inboxOpen} class:narrow class:sheet={narrow && sheetOpen} style:--inbox-width="{sizes.held}px" data-code-page bind:this={page} {@attach fillRoom()} {@attach sizes.measure}>
   <!-- T3's toggle stands in the corner, 13 px in, whether the list shows or not (08 band 18). -->
   <span class="corner"><InboxToggle open={shown} key={mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
@@ -211,7 +212,7 @@
     <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={() => (narrow ? (sheetOpen = true) : (inboxOpen = true))} bind:field />
     {#if !narrow && inboxOpen}
       <InboxRail
-        width={held}
+        width={sizes.held}
         min={INBOX_WIDTH.min}
         max={sizes.maximum}
         onwidth={sizes.resize}
@@ -237,7 +238,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} bind:body={find.root} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
 </div>

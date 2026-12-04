@@ -37,3 +37,50 @@ export function restoreEarlierPlace(list: HTMLElement, place: Place): void {
   }
   list.scrollTop = place.scrollTop + list.scrollHeight - place.height;
 }
+
+interface ReadingPlace {
+  readonly scrollTop: number;
+  readonly anchor?: { readonly selector: string; readonly offset: number };
+}
+
+/** A page-owned slot. An empty slot follows the newest end. */
+export interface ReadingPosition {
+  place: ReadingPlace | undefined;
+}
+
+export function positionFor(positions: Map<string, ReadingPosition>, thread: string): ReadingPosition {
+  const existing = positions.get(thread);
+  if (existing !== undefined) return existing;
+  const position: ReadingPosition = { place: undefined };
+  positions.set(thread, position);
+  return position;
+}
+
+/** Save keys and geometry only. A reply or turn can be remounted when the person changes threads. */
+export function rememberReadingPlace(list: HTMLElement): ReadingPlace {
+  const scrollTop = list.scrollTop;
+  const viewport = list.getBoundingClientRect();
+  const x = viewport.left + viewport.width / 2;
+  const y = viewport.top + Math.min(24, viewport.height / 2);
+  const visible = list.ownerDocument.elementsFromPoint?.(x, y) ?? [];
+  for (const element of visible) {
+    const node = element.closest<HTMLElement>(ROWS);
+    if (node === null || !list.contains(node)) continue;
+    const reply = node.dataset.replyKey;
+    const turn = node.dataset.turnKey;
+    const selector = reply !== undefined && reply !== 'streaming' ? `[data-reply-key="${CSS.escape(reply)}"]` :
+      turn !== undefined && turn !== 'turn-now' ? `[data-turn-key="${CSS.escape(turn)}"]` : undefined;
+    if (selector !== undefined) return { scrollTop, anchor: { selector, offset: node.getBoundingClientRect().top - viewport.top } };
+  }
+  return { scrollTop };
+}
+
+export function restoreReadingPlace(list: HTMLElement, place: ReadingPlace): void {
+  const anchor = place.anchor === undefined ? null : list.querySelector(place.anchor.selector);
+  if (anchor === null || place.anchor === undefined) {
+    // Once the remembered rows are evicted, the browser clamps the old offset to the retained transcript.
+    list.scrollTop = place.scrollTop;
+  } else {
+    list.scrollTop += anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - place.anchor.offset;
+  }
+}

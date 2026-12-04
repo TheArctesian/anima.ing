@@ -4,6 +4,7 @@
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { withSent, type LiveThread, type SentPrompt } from '$lib/agent-threads/live/timeline';
   import SideChatButton from '../../timeline/meta/SideChatButton.svelte';
+  import type { ReadingPosition } from '../../timeline/history/anchor';
   import Timeline from '../../timeline/Timeline.svelte';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
   import RetainedSession from './RetainedSession.svelte';
@@ -13,11 +14,12 @@
     thread: LiveThread;
     live: LiveThreads;
     sent: SentPrompt | null;
+    position: ReadingPosition;
     onSideStarted?: ((parent: string, child: string) => void) | undefined;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { thread, live, sent, onSideStarted, onDecide }: Props = $props();
+  const { thread, live, sent, position, onSideStarted, onDecide }: Props = $props();
   const history = new LocalHistory(untrack(() => thread.row.id), (action) => live.call(action));
   const sideChat = new SideChatLaunch((action) => live.call(action));
   onDestroy(() => {
@@ -37,6 +39,7 @@
 
 <Timeline
   {entries}
+  {position}
   streaming={thread.streaming}
   asks={thread.asks}
   approvalThread={thread.row}
