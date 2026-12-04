@@ -170,6 +170,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-080 | The web client of a hosted hub behind the gateway: the sign-in with no password page, the sign-out, a session that ended (HMD-059, HMD-062, HMD-063, HMD-066; task HM-T27) | A hub of the pool whose image has this build of the web client, and the gateway of the pool at `hub.anima.ing` | Open |
 | HT-104 | Connect GitHub on a hosted hub through the gateway at `hub.anima.ing` (HMD-068, HMD-069; task HM-T29) | A hub of the pool started with its own public origin `https://<hub id>.hub.anima.ing` and an image of this build, the door of the pool for that address, an application of this build, and a GitHub account that may get a new App | Open |
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
+| HT-235 | A check and a web interface entry for an installed application (HOST-008, H17) | A Linux machine with the daemon, the applications program, Docker and SSH set up in Anima | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
 
 ### HT-231: Linux MCP startup and connection health
@@ -7250,6 +7251,24 @@ drive. The tests use captured outputs; they did not run on a real Fedora Atomic 
 2. On a Mac with the daemon, mount a disk image (open `Anima.dmg`). Storage shows no row for the
    image under `/Volumes`, and the fleet Disk value is the value of `/System/Volumes/Data`.
 3. On a Linux device collected over SSH (no daemon), the disks are the same as before the update.
+
+## HT-235 — A check and a web interface entry for an installed application
+
+Status: Open. Requirement: HOST-008 (R-212), task H17 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+When an apply of an application is done, the hub adds a Docker check for the first container of each
+service (`anima-<application>-<service>-1`) and, for each TCP port that the file publishes on an address
+other than the machine itself, a web interface entry `http://<address>:<port>/` with the name of the service.
+The tests use a synthetic report; they did not run on a real machine.
+
+1. In Hosting, install an application whose Compose file has two services and publishes no port past the
+   machine. Open the device. Checks shows one Docker check for each service. After the next run of the
+   checks, each is Up.
+2. Stop one container in Hosting. Its check goes Down after the retries.
+3. On a machine with "Open to the network" on, install an application that publishes port 8080 with no
+   address. The device shows the web interface entry of the service; it opens the page of the application.
+4. Update the same application. No second check and no second entry is added.
 
 ## HT-232 — Switch between the installed desktop channels
 
