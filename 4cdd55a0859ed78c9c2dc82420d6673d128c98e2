@@ -1,2 +1,2 @@
-2026-12-04T14:19:34.761Z
-a conflict in apps/client/src/lib/agent-threads/live/run.ts, crates/daemon/src/threads/runner/thread.rs, crates/daemon/src/threads/runner/thread/record.rs
+2026-12-04T16:10:09.799Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/mobile.md: screen-changed-after-mockup apps/client/src/routes/devices has 2 layout file(s) that changed after 5bc5556d80a9e0d59c421574fbe8ba94ff87a9cd; compare [mobile/index.html](mobile/index.html) again
