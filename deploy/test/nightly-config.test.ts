@@ -33,3 +33,24 @@ test.skipIf(process.platform === "win32")("the opt-in bundle uses separate updat
     requireSignedVersion: true,
   });
 });
+
+test("the staging call forwards every nightly credential by name", () => {
+  const workflows = join(root, ".github", "workflows");
+  const nightly = readFileSync(join(workflows, "nightly.yml"), "utf8");
+  const staging = readFileSync(join(workflows, "staging.yml"), "utf8");
+  const called = Bun.YAML.parse(nightly) as {
+    on: { workflow_call: { secrets?: Record<string, unknown> } };
+  };
+  const caller = Bun.YAML.parse(staging) as {
+    jobs: Record<string, { uses?: string; secrets?: Record<string, string> }>;
+  };
+  const names = [...new Set(Array.from(nightly.matchAll(/\bsecrets\.([A-Z][A-Z0-9_]+)\b/g), (match) => match[1]))].sort();
+  const call = Object.values(caller.jobs).find((job) => job.uses === "./.github/workflows/nightly.yml");
+  const bindings = call?.secrets ?? {};
+  expect(names.length).toBeGreaterThan(0);
+  expect(Object.keys(called.on.workflow_call.secrets ?? {}).sort()).toEqual(names);
+  expect(Object.keys(bindings).sort()).toEqual(names);
+  for (const name of Object.keys(bindings)) {
+    expect(bindings[name]?.replace(/\s/g, "")).toBe("$" + "{{secrets." + name + "}}");
+  }
+});

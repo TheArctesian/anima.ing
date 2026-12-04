@@ -157,6 +157,14 @@ pub async fn lock(conn: &mut PgConnection, id: DeviceId) -> Result<(), Error> {
     store::lock_device(conn, id).await
 }
 
+/// The address of the device, read in the caller's transaction.
+///
+/// # Errors
+/// `NotFound` when there is no such device.
+pub async fn host_in(conn: &mut PgConnection, id: DeviceId) -> Result<String, Error> {
+    Ok(store::fetch(conn, id).await?.host)
+}
+
 /// Locks the device row as [`lock`] does and returns its metrics source as it is now, so the
 /// caller's transaction acts on a source no other transaction can change before it ends
 /// (MET-011, MET-018).

@@ -50,14 +50,29 @@ func StartRelay(t testing.TB) tunnel.Relay {
 // StartRefusingRelay starts a relay on loopback that refuses each key, like a relay of another network.
 func StartRefusingRelay(t testing.TB) tunnel.Relay {
 	t.Helper()
-	refuse := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(tailcfg.DERPAdmitClientResponse{Allow: false})
+	return StartVerifyingRelay(t, func(tunnel.DeviceKey) bool { return false })
+}
+
+// StartVerifyingRelay starts a relay on loopback that asks admit for each key that connects, as `derper`
+// does with `-verify-client-url`.
+func StartVerifyingRelay(t testing.TB, admit func(tunnel.DeviceKey) bool) tunnel.Relay {
+	t.Helper()
+	verifier := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request tailcfg.DERPAdmitClientRequest
+		var asked tunnel.DeviceKey
+		allow := false
+		if json.NewDecoder(r.Body).Decode(&request) == nil {
+			if text, err := request.NodePublic.MarshalText(); err == nil && asked.UnmarshalText(text) == nil {
+				allow = admit(asked)
+			}
+		}
+		_ = json.NewEncoder(w).Encode(tailcfg.DERPAdmitClientResponse{Allow: allow})
 	}))
-	t.Cleanup(refuse.Close)
+	t.Cleanup(verifier.Close)
 	relay := derpserver.New(key.NewNode(), logger.Discard)
-	relay.SetVerifyClientURL(refuse.URL)
+	relay.SetVerifyClientURL(verifier.URL)
 	node, _ := startNode(t, "r1", relay)
-	return relayOf(t, "refusing", node)
+	return relayOf(t, "verifying", node)
 }
 
 // StartTwoNodeRelay starts a relay of two nodes on loopback that are not meshed, and gives a function that

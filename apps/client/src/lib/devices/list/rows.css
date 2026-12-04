@@ -105,7 +105,7 @@
   justify-content: end;
 }
 
-.device-rows .c-meta {
+.device-rows .narrow-uptime {
   display: none;
 }
 
@@ -223,11 +223,12 @@
   gap: var(--space-2);
 }
 
-.device-rows .addresses {
-  padding-inline-start: calc(var(--icon-md) + var(--space-2));
+.device-rows .identity {
+  min-inline-size: 0;
 }
 
 .device-rows .c-name a {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text);
@@ -264,7 +265,7 @@
   .device-rows .c-status,
   .device-rows .c-uptime,
   .device-rows .c-beats,
-  .device-rows .addresses {
+  .device-rows .addresses .ip {
     display: none;
   }
 
@@ -275,7 +276,7 @@
 
   .device-rows .device {
     display: grid;
-    grid-template: 'name detail connect' auto 'meta detail connect' auto / minmax(0, 1fr) minmax(0, 1.2fr) calc(var(--control-md) * 3 + var(--space-4));
+    grid-template: 'name detail connect' auto / minmax(0, 1fr) minmax(0, 1.2fr) calc(var(--control-md) * 3 + var(--space-4));
     align-items: center;
     gap: 0 var(--space-5);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
@@ -346,11 +347,8 @@
     flex-wrap: wrap;
   }
 
-  .device-rows .c-meta {
-    grid-area: meta;
-    display: flex;
-    gap: var(--space-2);
-    padding-inline-start: calc(var(--icon-md) + var(--space-2));
+  .device-rows .narrow-uptime {
+    display: inline;
     color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
@@ -359,7 +357,7 @@
 /* On a phone the right column goes. */
 @media (max-width: 767.98px) {
   .device-rows .device {
-    grid-template: 'name connect' auto 'meta connect' auto / minmax(0, 1fr) calc(var(--control-md) * 3 + var(--space-4));
+    grid-template: 'name connect' auto / minmax(0, 1fr) calc(var(--control-md) * 3 + var(--space-4));
     gap: 0 var(--space-3);
   }
 

@@ -142,6 +142,21 @@ pub(super) async fn http_urls(
     Ok(grouped)
 }
 
+pub(super) async fn has_container(
+    conn: &mut sqlx::PgConnection,
+    device: DeviceId,
+    container: &str,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM checks.checks \
+         WHERE device_id = $1 AND type = 'docker' AND config ->> 'container' = $2)",
+    )
+    .bind(device)
+    .bind(container)
+    .fetch_one(conn)
+    .await
+}
+
 pub(super) async fn standings(db: &PgPool, devices: &[DeviceId]) -> Result<Vec<Standing>, Error> {
     let rows: Vec<StandingRow> = sqlx::query_as(
         "SELECT id, device_id, parent_id, type, paused, status FROM checks.checks \
