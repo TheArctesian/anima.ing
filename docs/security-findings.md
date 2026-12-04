@@ -4656,7 +4656,7 @@ permitted keys (LNK-002).
 
 Mitigation now: None, no relay is deployed. LNK-002 keeps each hub closed.
 
-Recommendation of HM-T44 for HM-D30 (the operator decided otherwise, R-NEW-relaykeys): do not turn the verification on for the
+Recommendation of HM-T44 for HM-D30 (the operator decided otherwise, R-671): do not turn the verification on for the
 first move. Start the relay
 open, with the limits of SF-398 and the monitoring of HMD-085. Verification needs first: (1) the hub
 gives the permitted keys, the keys of its open invites and the key of its start check to the relay controller; (2)
@@ -4666,7 +4666,7 @@ pool service, which is a new flow of data: it needs its own requirement and a ru
 `-verify-client-url-fail-open=false`, and monitor the controller, because with it a controller that does not answer
 stops each new connection, also the start of a hub.
 
-Decision (R-NEW-relaykeys, 2026-12-03): the relay checks keys, admits none when the controller does not answer, and no hub uses
+Decision (R-671, 2026-12-03): the relay checks keys, admits none when the controller does not answer, and no hub uses
 it before the check works. What will fix this finding: HMD-093 to HMD-096 of
 [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6 (approved, HM-D39) and tasks HM-T59 to HM-T64. The limits
 for each source address (SF-398) are part of it.

@@ -143,7 +143,7 @@ if (unknown.length > 0) {
   process.exit(2);
 }
 
-const baseRef = process.env["BASE_REF"] || "phase-2";
+const baseRef = process.env["BASE_REF"] || "origin/dev";
 const cache = compileCache(process.env, existsSync);
 console.log(cache.note);
 

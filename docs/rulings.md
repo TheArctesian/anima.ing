@@ -5062,7 +5062,18 @@ place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
 member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
 (HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
 
-## R-NEW-relaydefaults — The relay of Anima.ing is the default; a free hosted hub gets it with an allowance
+## R-668 — Plan by domain and compare the quality baseline with dev
+## R-669 — Plan by domain and compare the quality baseline with dev
+
+Operator, first-hand, 2026-12-03: "okay lets remove them and the phases from the plan".
+This accepts the preceding recommendation to retire the Phase 2 gate dependency, keep its historical checkpoint as a tag,
+and compare baseline changes with the target dev revision. Task PLAN-RETIRE-PHASES serves priority row 4.1.
+The work plan's priority order and each domain's tasks replace the numbered delivery phases in the active delivery map.
+Requirements, acceptance checks, historical evidence paths and internal stages of domain plans remain in force.
+The audit checkpoints of CQ-050 and Section 5.8 of the specification now use the owning plan's acceptance checkpoints, not phase completion.
+CQ-011 compares with the target dev revision, pinned in CI; a push to dev compares with its previous tip.
+An explicit baseline ref remains available. No baseline allowance increases, and no task becomes accepted by this cleanup.
+## R-670 — The relay of Anima.ing is the default; a free hosted hub gets it with an allowance
 
 Operator, 2026-12-03, about 1:00 to 1:38 PM PT, written in a side chat of the orchestrating session. Two hops: the side
 chat relayed the words to the orchestrating session, and that session relayed them to the session that records them.
@@ -5105,7 +5116,7 @@ of Anima.ing and how its traffic is counted, when it can have no Anima.ing accou
 free hub in the application (HM-D36); the name or the values of the flag (HM-D37); or HM-D30. The new texts of
 requirements and contracts are proposed, not approved, until HM-D34 is decided (CON-001). This ruling starts no code.
 
-## R-NEW-relaykeys — The relay of Anima.ing admits only known keys, and no hub uses it before the check works
+## R-671 — The relay of Anima.ing admits only known keys, and no hub uses it before the check works
 
 Operator, 2026-12-03, 1:38 PM PT (21:38Z), in the chat of the orchestrating session. The words are first-hand there and
 were relayed to the session that records them (HM-D30, HM-D39 and HMD-093 to HMD-098 of
@@ -5153,10 +5164,10 @@ the chat of the orchestrating session. The words are first-hand there and were r
 (HM-D34 to HM-D38 and HM-D40, HMD-075, HMD-076, HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of
 [hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
 to HUB-009 of [design-spec.md](spec/design-spec.md); SF-398, SF-399 of [security-findings.md](security-findings.md);
-R-NEW-relaydefaults; R-NEW-relaykeys; CON-001; PLN-007; PLN-021). The options are as the orchestrating session reports
+R-670; R-671; CON-001; PLN-007; PLN-021). The options are as the orchestrating session reports
 that it gave them.
 
-1. HM-D34, the texts of R-NEW-relaydefaults. The options: A, approve as written, with HMD-092 only once its contract
+1. HM-D34, the texts of R-670. The options: A, approve as written, with HMD-092 only once its contract
    text exists; B (recommended), as A, but free hosted hubs move to the relay of Anima.ing only once the byte counter for
    their allowance is built, and paid hubs move first; C, hold. The session explained that `derper` writes no count for
    each hub (SF-399), so the free allowance cannot be enforced, and that HMD-092 needs a write that the approved contract
@@ -5216,5 +5227,5 @@ It decides: HM-D40 is A. The contract is approved as written, so HMD-092 has its
 it. The operator named no option; B, C and D are not taken.
 
 It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
-application hub of a signed-in person gets the token that the key check needs (R-NEW-relaykeys); the size of an
+application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
 allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.

@@ -27,7 +27,7 @@ const (
 func runHub(ctx context.Context, args []string, streams stdio) error {
 	flags, statePath := stateFlags("hub")
 	target := flags.String("target", "", "the path of the hub's socket for the link; or a loopback address, host:port, for a service that needs no device names")
-	relay := flags.String("relay", "", "the hub's own relay, host or host:port; at the first start only")
+	relay := flags.String("relay", "", "the hub's own relay: host or host:port, with commas between the nodes of one relay; at the first start only")
 	replaceRelay := flags.Bool("replace-relay", false, "with -relay: take this relay although the hub has one; its devices cannot follow")
 	stopWithStdin := flags.Bool("stop-with-stdin", false, "stop when standard input closes")
 	if err := flags.Parse(args); err != nil || *statePath == "" || *target == "" || flags.NArg() != 0 {

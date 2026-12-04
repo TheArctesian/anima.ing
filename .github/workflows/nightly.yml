@@ -32,7 +32,7 @@ jobs:
         include:
           - target: darwin-universal
             runner: macos-15
-            environment: nightly-macos
+            environment: release
           - target: linux-x86_64
             runner: ubuntu-22.04
             environment: nightly-linux
@@ -97,11 +97,11 @@ jobs:
       - name: Build, sign and notarize the nightly Mac app
         if: runner.os == 'macOS'
         env:
-          APPLE_CERTIFICATE: ${{ secrets.NIGHTLY_APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.NIGHTLY_APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.NIGHTLY_APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.NIGHTLY_APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.NIGHTLY_APPLE_TEAM_ID }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -eu
           rustup target add aarch64-apple-darwin x86_64-apple-darwin

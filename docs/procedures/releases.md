@@ -223,7 +223,7 @@ The push is the release, when the switch is on. `dev` needs no merge back: the n
 
 The branch rule set `main line` keeps the first line of `main`: it restricts deletions and blocks force pushes ("The state of GitHub"). It must not get "Require linear history": that forbids the merge commit that the version needs. The rule set `release tags` is no longer used by the workflow; it can stay.
 
-What each other stream that pushes to `main` today must be told (Codex, and each coding agent with rules of its own): (1) start from `origin/dev` and merge into `dev`; (2) never push to `main`: a push to `main` is a public release; (3) never fast-forward `main`; (4) the base of a gates run does not change (`BASE_REF`, default `phase-2`).
+What each other stream that pushes to `main` today must be told (Codex, and each coding agent with rules of its own): (1) start from `origin/dev` and merge into `dev`; (2) never push to `main`: a push to `main` is a public release; (3) never fast-forward `main`; (4) the baseline gate uses `BASE_REF` (default `origin/dev` locally); CI pins the target dev revision, or the previous tip for a push to dev.
 
 ### The state of GitHub
 
@@ -301,9 +301,10 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
 3. Set up `https://nightly-releases.anima.ing` and the separate `anima-nightlies` bucket.
    Set the repository variable `NIGHTLY_UPDATER_PUBLIC_KEY`. Put the corresponding
    `NIGHTLY_UPDATER_PRIVATE_KEY` and optional `NIGHTLY_UPDATER_PASSWORD` in `nightly-sign`.
-   Configure the Developer ID
-   and notary inputs in `nightly-macos` with the `NIGHTLY_APPLE_` names in the workflow.
-   Restrict these environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
+   The Mac nightly build uses the Developer ID and notary inputs in the existing
+   `release` environment. The nightly workflow takes only these Apple credentials
+   from that environment, and it runs only on `main`.
+   Restrict the nightly environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
    sign artifacts. Use disposable GUI environments for install checks. Complete the
    isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
    `nightly-publish` uses `NIGHTLY_RELEASES_ENDPOINT`, `NIGHTLY_R2_ACCESS_KEY_ID` and
