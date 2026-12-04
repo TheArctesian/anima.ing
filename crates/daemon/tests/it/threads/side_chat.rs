@@ -5,13 +5,13 @@ use std::time::Duration;
 
 use agent_threads::control::{Action, Change, Lineage, Outcome, Refusal, Reply, RunState};
 use agent_threads::drive::{DriveEvent, Mode, Program};
-use agent_threads::files::FilePreview;
 use serde_json::Value;
 use uuid::Uuid;
 
 use super::runner::{CLAUDE, Client, Kit, change};
 
 mod refusals;
+mod scope;
 mod usage;
 
 const PARENT: &str = "0190b000-0000-7000-8000-000000000001";
@@ -240,41 +240,6 @@ async fn assert_saved_child(kit: &Kit, calls: &mut Client, parent: Uuid, child: 
     );
 }
 
-async fn assert_workspace_scope(calls: &mut Client, folder: &Path, parent: Uuid, child: Uuid) {
-    std::fs::write(folder.join("preview-proof.txt"), "The parent workspace\n")
-        .expect("preview fixture");
-    let preview = |thread| Action::WorkspaceFile {
-        thread,
-        path: "preview-proof.txt".to_owned(),
-    };
-    assert!(matches!(
-        call(calls, preview(parent)).await,
-        Outcome::WorkspaceFile {
-            result: FilePreview::Text { .. }
-        }
-    ));
-    assert_eq!(
-        call(calls, preview(child)).await,
-        Outcome::WorkspaceFile {
-            result: FilePreview::Unavailable
-        }
-    );
-    use agent_threads::control::terminal;
-    let opening = Action::LocalTerminal {
-        terminal: terminal::Action::Open {
-            thread: child,
-            rows: 24,
-            cols: 80,
-        },
-    };
-    assert!(matches!(
-        call(calls, opening).await,
-        Outcome::LocalTerminal {
-            terminal: terminal::Outcome::Refused { .. }
-        }
-    ));
-}
-
 #[tokio::test]
 async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
     let kit = kit();
@@ -300,7 +265,7 @@ async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
         panic!("the verified side chat starts");
     };
     assert_saved_child(&kit, &mut calls, parent, child).await;
-    assert_workspace_scope(&mut calls, &folder, parent, child).await;
+    scope::assert_workspace_scope(&mut calls, &folder, parent, child).await;
     assert_eq!(
         wire(&folder, "turn/start").len(),
         2,
