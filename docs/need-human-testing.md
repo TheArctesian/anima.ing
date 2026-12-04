@@ -4090,7 +4090,8 @@ one computer. systemd never loaded the unit files. No real `age` ran. Not covere
 command of a self-hosted hub, the emails of a failed payment and the delete of day 30.
 
 This entry fits AC-D78 decided as B only, which the plan does not recommend: the check puts the restore key on the pool
-server. With AC-D78 decided as A, the entry is written again after that build.
+server. With AC-D78 decided as A, the entry is written again after that build. Step 1 fits AC-D79 decided as A (a
+public name of its own with TLS on the pool server). AC-D79 is open: with a different answer, step 1 is written again.
 
 Use a test account and test hubs. Do not write a token, a key, a link or the content of a backup in the result. `<hub>`
 is the instance of the test hub (with `<r>:` in front on the paid server). `<id>` is the id of the hub. `<files>` is the
