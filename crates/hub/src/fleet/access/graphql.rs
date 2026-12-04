@@ -112,6 +112,11 @@ impl Query {
     /// The permissions of the API key that signs this request, so a program can tell what it
     /// may do before it tries. Empty for any other token (R-335).
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "async-graphql resolvers must be async; this one can fail"
+    )]
     async fn key_permissions(&self, ctx: &Context<'_>) -> async_graphql::Result<Vec<Permission>> {
         Ok(need::<Identity>(ctx)?.permissions().to_vec())
     }

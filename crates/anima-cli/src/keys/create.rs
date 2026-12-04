@@ -107,7 +107,7 @@ impl CreateArgs {
     }
 }
 
-/// ", with DEVICE_POLICY" for a key that holds a permission; nothing for a key that holds none.
+/// ", with `DEVICE_POLICY`" for a key that holds a permission; nothing for a key that holds none.
 fn permissions_note(held: &[key_create::KeyPermission]) -> String {
     if held.is_empty() {
         return String::new();
