@@ -153,6 +153,8 @@ export type ApiKeyInput = {
   /** Required; it cannot change later (operator, 2026-11-13, LOG-012 to LOG-020; ruling number to be assigned) (LOG-015). */
   madeFor: MadeFor;
   name: string;
+  /** None when left out. VALIDATION on `permissions` when the scope is READ (R-335). */
+  permissions?: Array<KeyPermission>;
   scope: TokenScope;
 };
 
@@ -749,6 +751,11 @@ export type IpVersion =
 export type IssueCloseReason =
   | 'COMPLETED'
   | 'NOT_PLANNED';
+
+/** A permission that an API key may hold beyond its scope (R-335). Only a login or browser token grants one, only to a key with the scope WRITE, and only when the key is made. */
+export type KeyPermission =
+  /** May call setDevicePolicy (CAP-010). */
+  | 'DEVICE_POLICY';
 
 export type KeyState =
   | 'EXPIRED'
