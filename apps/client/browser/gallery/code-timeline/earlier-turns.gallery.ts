@@ -23,9 +23,15 @@ test.use({ viewport: { width: 1280, height: 900 } });
 test.skip(process.env['GALLERY_CODE_HISTORY'] !== '1', 'Run the local Code history check only when requested.');
 
 test('earlier runner pages preserve the visible turn and leave with their selected chat', async ({ page, context }) => {
-  const older = [...turn(91, 'One earlier turn'), ...turn(94, EARLIER) ];
+  const newerPage = turn(98, EARLIER);
+  const olderPage = [...turn(91, 'An entry before the live observation window'), ...turn(95, 'The oldest discarded turn')];
+  const discarded = [...turn(95, 'The oldest discarded turn'), ...newerPage];
   const retained = Array.from({ length: 12 }, (_, index) => turn(101 + index * 3, index === 0 ? FIRST_VISIBLE : `Retained turn ${String(index)}`)).flat();
-  await installDesktopShell(context, { ...EVERY_STATE, updates: [...EVERY_STATE.updates.filter((update) => update['thread'] !== IDS.talked), ...retained] });
+  const fill = Array.from({ length: 2000 - retained.length }, (_, index) => ({
+    thread: IDS.talked, seq: 200 + index, change: 'said', event: { kind: 'notice', text: 'Synthetic retained runner update' },
+  }));
+  const other = EVERY_STATE.updates.filter((update) => update['thread'] !== IDS.talked);
+  await installDesktopShell(context, { ...EVERY_STATE, updates: [...other, ...discarded, ...retained, ...fill] });
   await context.addInitScript(() => {
     Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
   });
@@ -35,8 +41,9 @@ test('earlier runner pages preserve the visible turn and leave with their select
   const conversation = page.getByRole('region', { name: 'Conversation' });
   const retainedPrompt = conversation.getByText(FIRST_VISIBLE, { exact: true });
   await expect(retainedPrompt).toBeAttached();
+  await expect(conversation.getByText('6 earlier entries are not shown.')).toBeAttached();
 
-  await page.evaluate(({ older, thread }) => {
+  await page.evaluate(({ newerPage, olderPage, thread }) => {
     const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
       invoke: (command: string, args?: { action?: { call: string; thread: string; before: number } }) => Promise<unknown>;
     };
@@ -44,7 +51,8 @@ test('earlier runner pages preserve the visible turn and leave with their select
     shell.invoke = (command, args) => {
       const action = args?.action;
       if (command !== 'agent_runner_call' || action?.call !== 'earlier') return invoke(command, args);
-      if (action.thread === thread && action.before === 101) return Promise.resolve({ outcome: 'earlier', updates: older });
+      if (action.thread === thread && action.before === 101) return Promise.resolve({ outcome: 'earlier', updates: newerPage });
+      if (action.thread === thread && action.before === 98) return Promise.resolve({ outcome: 'earlier', updates: olderPage });
       if (action.thread === thread && action.before === 91) {
         return new Promise((done) => window.addEventListener('resolve-earlier', () => {
           done({ outcome: 'earlier', updates: [{ thread, seq: 1, change: 'prompt', source: 'person', text: 'The old response' }] });
@@ -52,7 +60,7 @@ test('earlier runner pages preserve the visible turn and leave with their select
       }
       throw new Error('Unexpected earlier cursor');
     };
-  }, { older, thread: IDS.talked });
+  }, { newerPage, olderPage, thread: IDS.talked });
 
   const load = conversation.getByRole('button', { name: CALL_BUTTON, exact: true });
   await load.scrollIntoViewIfNeeded();
@@ -62,8 +70,14 @@ test('earlier runner pages preserve the visible turn and leave with their select
   const oldTop = await anchor.evaluate((node) => node.getBoundingClientRect().top);
   await load.click();
   await expect(conversation.getByText(EARLIER)).toBeAttached();
+  await expect(conversation.getByText('3 earlier entries are not shown.')).toBeAttached();
   await expect.poll(async () => Math.abs(await anchor.evaluate((node) => node.getBoundingClientRect().top) - oldTop)).toBeLessThan(2);
   expect(await anchor.evaluate((node) => node.isConnected)).toBe(true);
+
+  await load.click();
+  await expect(conversation.getByText('The oldest discarded turn')).toBeAttached();
+  await expect(conversation.getByText('An entry before the live observation window')).toBeAttached();
+  await expect(conversation.getByText(/earlier entries are not shown/)).toHaveCount(0);
 
   await load.click();
   await expect(conversation.getByRole('button', { name: 'Loading earlier turns…' })).toBeDisabled();

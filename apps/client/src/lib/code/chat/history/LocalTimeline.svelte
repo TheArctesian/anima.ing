@@ -18,6 +18,10 @@
   onDestroy(() => history.dispose());
   const current = $derived(withSent(thread.entries, sent));
   const entries = $derived(history.entries.length > 0 ? [...history.entries, ...current] : current);
+  const recoveredDrops = $derived(history.entries.filter(({ seq }) =>
+    seq !== undefined && seq >= (thread.firstSeq ?? Number.POSITIVE_INFINITY) && seq < (thread.entries[0]?.seq ?? 0)
+  ).length);
+  const notShown = $derived(Math.max(0, thread.dropped - recoveredDrops));
   const mayHaveEarlier = $derived(thread.dropped > 0 || (thread.firstSeq ?? 0) > 1);
   const canLoad = $derived(mayHaveEarlier && history.canLoad(thread));
 </script>
@@ -28,6 +32,7 @@
   asks={thread.asks}
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
   dropped={thread.dropped}
+  {notShown}
   earlierCount={history.entries.length}
   {onDecide}
 >

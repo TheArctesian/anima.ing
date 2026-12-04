@@ -21,6 +21,8 @@
     clock?: () => Date;
     /** How many entries the page let go from the front (`LiveThread.dropped`). */
     dropped?: number;
+    /** A local earlier page can recover discarded entries without rekeying the running timeline. */
+    notShown?: number;
     earlier?: Snippet;
     earlierCount?: number;
     /**
@@ -31,7 +33,8 @@
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], working = false, clock = () => new Date(), dropped = 0, earlier, earlierCount = 0, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], working = false, clock = () => new Date(), dropped = 0, notShown, earlier, earlierCount = 0, quietMs = REPLAY_MS, onDecide: decided }: Props = $props();
+  const missing = $derived(notShown ?? dropped);
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
   let now = $state(new Date());
@@ -188,7 +191,7 @@
   >
     <div class="content">
       <h2 class="hidden">Conversation</h2>
-      {#if dropped > 0}<p class="lane earlier">{dropped} earlier entries are not shown.</p>{/if}
+      {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
       {@render earlier?.()}
       {#if turns.length === 0}
         <p class="empty">Send a message to start the conversation.</p>
