@@ -1,5 +1,8 @@
 use super::Error;
-use crate::config::{home::Home, private_file};
+use crate::{
+    config::{home::Home, private_file},
+    hub::link_identity::LinkIdentity,
+};
 use daemon_core::{
     artifact::Receipt,
     wire::{WorkJob, WorkReport},
@@ -109,6 +112,35 @@ impl Journal {
             Err(Error::Conflict)
         } else {
             Ok(())
+        }
+    }
+
+    pub(super) fn bind_link(
+        &self,
+        device: Uuid,
+        observed: LinkIdentity,
+    ) -> Result<LinkIdentity, Error> {
+        let name = format!("link-{device}");
+        match open(&self.dir.join(&name), false) {
+            Ok(file) => {
+                let bytes = private_file::read_limited(
+                    file,
+                    daemon_core::source_jobs::LINK_ORIGIN_PREFIX.len() + 64,
+                )?;
+                let saved = std::str::from_utf8(&bytes).map_err(|_| Error::Conflict)?;
+                LinkIdentity::parse(saved.to_owned()).ok_or(Error::Conflict)
+            }
+            Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+                if self.entries.iter().any(|entry| {
+                    entry.device == device
+                        && daemon_core::source_jobs::link_fingerprint(&entry.origin).is_some()
+                }) {
+                    return Err(Error::Conflict);
+                }
+                private_file::write(&self.dir, &name, observed.origin().as_bytes())?;
+                Ok(observed)
+            }
+            Err(error) => Err(error),
         }
     }
 

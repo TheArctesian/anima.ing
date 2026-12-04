@@ -38,9 +38,9 @@ pub(super) struct Hosting {
 }
 
 impl Hosting {
-    pub(super) fn open(home: &Home, target: &HubTarget) -> Option<Self> {
-        let client = Client::enrolled(&target.origin, target.device)?;
-        let journal = Journal::open(home, target.device, target.origin.as_text())
+    pub(super) async fn open(home: &Home, target: &HubTarget) -> Option<Self> {
+        let client = Client::enrolled(&target.origin, target.device).await?;
+        let journal = Journal::open(home, target.device, client.journal_origin().to_owned())
             .map_err(|_| {
                 tracing::warn!("Hosting work journal could not be opened.");
             })
@@ -51,6 +51,10 @@ impl Hosting {
             commands: JoinSet::new(),
             delivery: JoinSet::new(),
         })
+    }
+
+    pub(super) async fn current(&self) -> bool {
+        self.client.current().await
     }
 
     pub(super) fn holds(&self) -> Vec<Held> {

@@ -65,7 +65,14 @@ impl Workshop<'_> {
         on_disk::renew(&work)?;
         let identity = signer.map(|signer| signer.identity.as_str());
         self.run(&tree::build(&self.clone, target, &work, identity)?)
-            .await
+            .await?;
+        if target == Target::LinuxX86_64 {
+            self.committed(commit, &tree::WAYVNC_COMMITTED).await?;
+            let wayvnc_work = work.with_file_name("wayvnc-tree");
+            on_disk::renew(&wayvnc_work)?;
+            self.run(&tree::wayvnc(&self.clone, &wayvnc_work)).await?;
+        }
+        Ok(())
     }
 
     pub async fn link(&self, commit: &Commit, target: Target) -> Result<(), BuilderError> {

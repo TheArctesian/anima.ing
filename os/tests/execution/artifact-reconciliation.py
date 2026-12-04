@@ -31,7 +31,12 @@ for directory in [root / 'locks', Path('/run/anima-os'),
 for name, script in {
     'systemctl': "printf '%s\\n' LoadState=not-found ActiveState=inactive MainPID=0 ControlPID=0 ControlGroup=",
     'btrfs': """case "$1:$2" in
-      property:set) test "$6" = true ;;
+      property:get)
+        test "$3:$5" = '-ts:ro' && test -d "$4" || exit 2
+        if test -f "$4.sealed"; then echo ro=true; else echo ro=false; fi ;;
+      property:set)
+        test "$3:$5:$6" = '-ts:ro:true' && test -d "$4" || exit 2
+        : > "$4.sealed" ;;
       subvolume:create) exec /bin/mkdir -- "$3" ;;
       qgroup:limit) test -d "$4" ;;
       *) exit 2 ;;
@@ -109,7 +114,7 @@ def pause_after_open(id, path):
     while time.monotonic() < until and proc.poll() is None:
         for fd in Path(f'/proc/{proc.pid}/fd').glob('*'):
             try:
-                if os.readlink(fd) == str(path):
+                if os.readlink(fd) == str(path) and path.parent.with_suffix('.sealed').is_file():
                     os.kill(proc.pid, signal.SIGSTOP)
                     _, status = os.waitpid(proc.pid, os.WUNTRACED)
                     assert os.WIFSTOPPED(status), 'Verification completed before it could be paused'

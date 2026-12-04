@@ -114,7 +114,11 @@ pub fn shown(step: &Step) -> String {
         .join(" ")
 }
 
-fn step(elevation: Elevation, program: &'static str, args: Vec<String>) -> Step {
+pub(in crate::units) fn step(
+    elevation: Elevation,
+    program: &'static str,
+    args: Vec<String>,
+) -> Step {
     match elevation {
         Elevation::Root => Step::new(program, &[]).with_args(args),
         Elevation::Sudo => Step::new(SUDO, &[])

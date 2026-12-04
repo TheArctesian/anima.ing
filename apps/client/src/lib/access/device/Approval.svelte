@@ -61,7 +61,7 @@
 </section>
 
 <style>
-  .approval { max-inline-size: 36rem; margin-inline: auto; padding: var(--space-6); }
+  .approval { margin-block: var(--space-6); }
   form { display: grid; gap: var(--space-3); }
   input { font-family: var(--font-mono); text-transform: uppercase; padding: var(--space-3); }
   button { padding: var(--space-3) var(--space-4); cursor: pointer; }

@@ -1,6 +1,8 @@
 """Probe the shipped workspace lifecycle and preview brokers in the offline guest."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+import fcntl
 import json
 from pathlib import Path
 import socket
@@ -177,9 +179,26 @@ def capacity():
     return reply['value']['capacity']
 
 
+def stop_after_workspace_unlocks(identity):
+    lock = Path('/persist/anima-workspaces/locks') / identity['workspace']
+    with ThreadPoolExecutor(max_workers=1) as executor, lock.open('rb') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        stop = executor.submit(lifecycle, identity, 'stopped', kind='stop', generation=1)
+        try:
+            stop.result(timeout=2)
+            raise AssertionError('The stop completed while its workspace was locked')
+        except TimeoutError:
+            pass
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+        stop.result(timeout=80)
+
+
 def stop_and_delete(identity, sampled_bytes=None):
-    lifecycle(identity, 'stopped', kind='stop', generation=1)
-    if sampled_bytes is not None:
+    if sampled_bytes is None:
+        lifecycle(identity, 'stopped', kind='stop', generation=1)
+    else:
+        stop_after_workspace_unlocks(identity)
         assert storage_usage(identity['workspace']) >= sampled_bytes, 'Stopped workspace lost its storage sample'
     lifecycle(identity, 'deleted', kind='delete', generation=1, confirmed=True)
 

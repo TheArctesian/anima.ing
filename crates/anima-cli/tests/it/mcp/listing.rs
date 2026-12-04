@@ -1,5 +1,7 @@
 //! MCP-002, MCP-003, MCP-009.
 
+mod doctor;
+
 use serde_json::json;
 
 use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub};

@@ -24,6 +24,7 @@ use chrono::{DateTime, Days, TimeDelta, Utc};
 use sqlx::PgPool;
 
 pub use capabilities::{Capabilities, CapabilityFilter, DeviceCapabilities};
+pub(crate) use collector::os_release::Appliance;
 pub use collector::{Collecting, spawn_collector};
 pub use daemon_core::{
     points::{MAX_LABELS, Sample, samples},
@@ -224,6 +225,16 @@ pub async fn daemon_needs(
 #[must_use]
 pub fn distribution_of(os_release: &[u8]) -> Option<crate::fleet::devices::Distribution> {
     collector::os_release::distribution(os_release)
+}
+
+/// Appliance markers to check on the hub's own filesystem (DEV-016, HMD-046).
+pub fn appliance_markers(
+    distribution: Option<&crate::fleet::devices::Distribution>,
+) -> impl Iterator<Item = (&'static str, crate::fleet::devices::Distribution)> {
+    Appliance::ALL
+        .into_iter()
+        .filter(move |appliance| appliance.applies_to(distribution))
+        .filter_map(|appliance| Some((appliance.marker(), appliance.distribution()?)))
 }
 
 /// HMD-071.

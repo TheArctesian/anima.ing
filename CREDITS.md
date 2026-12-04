@@ -27,6 +27,11 @@ Each of these has its licence notice beside the files that use it.
 - `@pierre/diffs`: [notice](apps/client/src/lib/code/panel/diff/LICENSE-PierreDiffs.txt)
 - `@pierre/trees`, which includes code from [headless-tree](https://github.com/lukasbach/headless-tree): [notice](apps/client/src/lib/code/panel/tree/LICENSE-PierreTrees.txt)
 - [Carbon](https://github.com/carbon-design-system/carbon) icons: [notice](apps/client/src/lib/icons/LICENSE-Carbon.txt)
+- [Lobe Icons](https://github.com/lobehub/lobe-icons) brand marks in colour: [notice](apps/client/src/lib/icons/LICENSE-LobeIcons.txt)
+- The [Bazzite](https://github.com/ublue-os/bazzite) logo: [notice](apps/client/src/lib/icons/LICENSE-Bazzite.txt)
+- Monochrome [Font Logos vectors](https://github.com/Lukas-W/font-logos/tree/d3bf5d299e54595db1b19681a0cc57ab10454857/vectors): [Unlicense notice](design/brand/upstream/LICENSE-font-logos.txt). The AOSC source also records its [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/) by the Anthon OS project.
+- The [ChimeraOS logo](https://github.com/ChimeraOS/chimeraos/blob/89b58ba69f52b4723a7bff472b9445b8b220c91f/assets/logo.svg) in monochrome, based on the [Shimmer adaptation](https://github.com/slaughterhousesoftware/shimmer/blob/5fc1fdd5712b3d46d7a5442b89daa6a48c74b536/Glimmer/Assets.xcassets/HostLogo-chimeraOS.imageset/logo.svg): [MIT notice](design/brand/upstream/LICENSE-ChimeraOS.txt)
+- [SVG Logos](https://github.com/gilbarbara/logos) by Gil Barbara and [Simple Icons](https://github.com/simple-icons/simple-icons) brand marks and brand colours (CC0-1.0, no notice required)
 - [IBM Plex](https://github.com/IBM/plex): [notice](apps/client/src/styles/fonts/LICENSE-IBMPlex.txt)
 - [OpenDyslexic](https://github.com/antijingoist/opendyslexic): [notice](apps/client/src/styles/fonts/LICENSE-OpenDyslexic.txt)
 - [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts): [notice](apps/client/src/styles/fonts/LICENSE-NerdFonts.txt) and [Symbols Nerd Font notice](apps/client/src/styles/fonts/LICENSE-SymbolsNerdFont.txt)

@@ -20,6 +20,8 @@ pub mod rdp;
 mod repair;
 mod restarts;
 mod state;
+#[cfg(target_os = "linux")]
+pub mod wayvnc;
 
 #[cfg(all(test, unix))]
 mod tests;
@@ -180,6 +182,8 @@ fn replace(
 ) -> Result<(), LinkError> {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     rdp::close();
+    #[cfg(target_os = "linux")]
+    wayvnc::close();
     device.stop();
     // A unit of the join before must not run while its folder is swapped.
     if let Some(before) = kept::now(&folders.device, port) {
@@ -303,6 +307,8 @@ pub async fn link_leave<R: Runtime>(
         let folders = folders()?;
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         rdp::close();
+        #[cfg(target_os = "linux")]
+        wayvnc::close();
         device.stop();
         if let Some(link) = kept::now(&folders.device, 0) {
             link.remove_because("this device leaves its hub")?;

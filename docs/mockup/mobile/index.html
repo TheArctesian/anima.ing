@@ -52,6 +52,7 @@
   --cam-1: #3b3f46; --cam-2: #1a1c1f;
 }
 .gd, .gl {
+  --mark-tile-light: #F6F7F8; --mark-tile-dark: #16181B; /* Tux sits on the light tile in both appearances (UI-014) */
   --accent-tint: color-mix(in srgb, var(--accent) var(--mix), var(--surface-raised));
   --down-tint: color-mix(in srgb, var(--status-down) var(--mix), var(--surface-raised));
   --degraded-tint: color-mix(in srgb, var(--status-degraded) var(--mix), var(--surface-raised));
@@ -254,8 +255,7 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .dev .w { flex: 1; min-inline-size: 0; display: grid; gap: 3px; }
 .dev .nm { font-size: 16px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dev .l2 { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; min-inline-size: 0; }
-.dev .os-name { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
-.dev .os-name svg { inline-size: 20px; block-size: 20px; flex: none; fill: var(--text-secondary); }
+.dev > svg { inline-size: 18px; block-size: 18px; flex: none; fill: var(--text-secondary); }
 .dev .usage { display: flex; gap: 8px; color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .usage .reading { display: grid; flex: 0 1 58px; grid-template-columns: auto 1fr; align-items: center; gap: 4px; }
 .usage .reading::after { content: ""; grid-column: 1 / -1; block-size: 2px; background: linear-gradient(to right, var(--accent) var(--read), var(--border-subtle) var(--read)); }
@@ -377,6 +377,11 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
   .chat-sheet { padding: 20px; border-radius: 24px; background: var(--surface-base); }
   .chat-user { margin: 20px 0 20px 32px; padding: 16px; border-radius: 24px; background: var(--surface-base); }
   .code-chat .btn, .code-chat input, .code-chat select { border-radius: 24px; }
+[data-tabs="settings"] .set[hidden], .settings-menu [hidden] { display: none; }
+.settings-menu { max-height: 34vh; overflow: auto; }
+.settings-menu label { display: grid; gap: 8px; }
+.settings-menu input { padding: 8px; background: var(--surface-base); color: inherit; border: 1px solid var(--border-subtle); }
+.settings-menu summary { padding: 8px 0; }
 </style>
 </head>
 <body>
@@ -443,14 +448,14 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <div class="search"><svg class="i"><use href="#i-search"/></svg>Search</div>
     <div class="scroll">
       <div class="group"><span class="cap">Needs a look<span class="ct">2</span></span></div>
-      <div class="dev" data-edge="down"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">nas-synology-ds920</span></span><span class="l2"><span class="badge down">Down</span><span>Uptime 98.50 %</span></span><span class="why">Ping failed</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
-      <div class="dev" data-edge="degraded"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">proxmox-ve-cluster-node-03.lab.okita.internal</span></span><span class="l2"><span class="badge degraded">Degraded</span><span>Uptime 99.72 %</span></span><span class="why">CPU 93%</span><span class="usage"><span class="reading" style="--read:93%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>93%</span><span class="reading" style="--read:67%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>67%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev" data-edge="down"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">nas-synology-ds920</span><span class="l2"><span class="badge down">Down</span><span>Uptime 98.50 %</span></span><span class="why">Ping failed</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev" data-edge="degraded"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">proxmox-ve-cluster-node-03.lab.okita.internal</span><span class="l2"><span class="badge degraded">Degraded</span><span>Uptime 99.72 %</span></span><span class="why">CPU 93%</span><span class="usage"><span class="reading" style="--read:93%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>93%</span><span class="reading" style="--read:67%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>67%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
       <div class="group"><span class="cap">Up<span class="ct">5</span></span></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">home-assistant</span></span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:8%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>8%</span><span class="reading" style="--read:21%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>21%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-apple"/></svg><span class="nm">studio-mac-mini</span></span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:14%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>14%</span><span class="reading" style="--read:48%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>48%</span></span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>VNC</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-windows"/></svg><span class="nm">win11-workstation</span></span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 99.92 %</span></span><span class="usage"><span class="reading" style="--read:26%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>26%</span><span class="reading" style="--read:56%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>56%</span></span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>RDP</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">edge-router</span></span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">backup-pi</span></span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:38%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>38%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">home-assistant</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:8%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>8%</span><span class="reading" style="--read:21%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>21%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-apple"/></svg><div class="w"><span class="nm">studio-mac-mini</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:14%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>14%</span><span class="reading" style="--read:48%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>48%</span></span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>VNC</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-windows"/></svg><div class="w"><span class="nm">win11-workstation</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 99.92 %</span></span><span class="usage"><span class="reading" style="--read:26%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>26%</span><span class="reading" style="--read:56%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>56%</span></span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>RDP</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">edge-router</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">backup-pi</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:38%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>38%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
     </div>
   </div>
 </template>
@@ -606,7 +611,10 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings"><div class="body tabsroom">
         <div class="pagehead"><h3 class="display">Settings</h3></div>
-        <button class="btn">Jump to section</button>
+        <nav class="settings-menu" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label>
+        <details><summary>Hub and account</summary><button class="btn" data-choice="Account">Account</button><button class="btn" data-choice="Hub">Hub</button></details>
+        <details><summary>This computer</summary><button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button></details>
+        <details><summary>Connections</summary><button class="btn" data-choice="Integrations">Integrations</button><button class="btn" data-choice="Leave">Leave</button></details></nav>
         <div class="scroll">
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>
             <div class="kv"><span>User name</span><span class="v"><span>okita</span></span></div>
@@ -614,32 +622,32 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
             <div class="kv"><a href="/device">Command-line approval and sessions</a></div>
             <div class="kv"><span>Sign out</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Hub</span>
+          <div class="set" hidden><span class="cap">Hub</span>
             <div class="kv"><span>Hub</span><span class="v"><i class="dot up"></i><span>home-hub</span></span></div>
             <div class="kv"><span>Link</span><span class="v"><span>2 s ago</span></span></div>
             <div class="kv"><span>This device</span><span class="v"><span>okita-iphone</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Appearance</span>
+          <div class="set" hidden><span class="cap">Appearance</span>
             <div class="setrow">Theme</div>
             <div class="seg"><span>System</span><span class="on">Dark</span><span>Light</span></div>
             <div class="kv"><span>Palette</span><span class="v"><span>Graphite</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
             <div class="kv"><span>Font</span><span class="v"><span>IBM Plex Sans</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Runner capabilities</span>
+          <div class="set" hidden><span class="cap">Runner capabilities</span>
             <p class="fine">Memory, storage, power, and thermal state.</p>
             <div class="kv"><span>Last checked <time datetime="2026-11-20T10:21:00Z">2:21 AM</time></span><button class="btn">Refresh</button></div>
           </div>
-          <div class="set"><span class="cap">Integrations</span>
+          <div class="set" hidden><span class="cap">Integrations</span>
             <div>GitHub</div>
             <p class="fine">Makes a GitHub App in your account. The hub keeps its key.</p>
             <div class="btnrow"><button class="btn">Connect GitHub</button><button class="btn">Use key file</button></div>
           </div>
-          <div class="set"><span class="cap">Leave</span>
+          <div class="set" hidden><span class="cap">Leave</span>
             <button class="btn danger" style="margin-top:12px">Leave hub</button>
           </div>
         </div>
       </div></div></div>
-        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Account, Hub, Appearance, and Runner capabilities. The report uses native readings on both mobile platforms. "Leave hub" sits apart, below the bar until you scroll.</p></figcaption></figure>
+        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Search and collapsible category groups select one panel at a time. Account is selected. Runner capabilities and Leave each have their own menu entry.</p></figcaption></figure>
     </div>
   </section>
 
@@ -825,5 +833,16 @@ Failed with result 'exit-code'.
 })();
 </script>
 
+<script>
+const settingsFrame = document.querySelector('[data-tabs="settings"]');
+settingsFrame.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
+  settingsFrame.querySelectorAll('.set').forEach(panel => panel.hidden = panel.querySelector('.cap').textContent !== button.dataset.choice);
+}));
+settingsFrame.querySelector('input[type="search"]').addEventListener('input', event => {
+  const query = event.target.value.toLowerCase();
+  settingsFrame.querySelectorAll('[data-choice]').forEach(button => { button.hidden = !button.textContent.toLowerCase().includes(query); });
+  settingsFrame.querySelectorAll('.settings-menu details').forEach(group => { if (query) group.open = true; });
+});
+</script>
 </body>
 </html>

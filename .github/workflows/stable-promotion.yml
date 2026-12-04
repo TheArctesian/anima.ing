@@ -1,0 +1,105 @@
+# B8l. Rehearse every candidate before the opt-in Sunday promotion.
+name: Stable promotion
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Optional exact candidate SHA for a rehearsal before staging advances'
+        type: string
+        default: ''
+
+permissions: {}
+concurrency:
+  group: stable-promotion
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      vars.ANIMA_SUNDAY_REHEARSAL == 'on' || vars.ANIMA_SUNDAY_PROMOTION == 'on')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      main: ${{ steps.plan.outputs.main }}
+      source: ${{ steps.plan.outputs.source }}
+      tree: ${{ steps.plan.outputs.tree }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        name: Rehearse the candidate against current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ inputs.source }}
+          HOLD: ${{ vars.ANIMA_STABLE_RELEASE_HOLD }}
+        run: |
+          set -eu
+          if [ "$HOLD" = on ]; then
+            echo 'Stable promotion is on hold.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          source=${CANDIDATE:-$(git rev-parse --verify 'origin/staging^{commit}')}
+          printf '%s\n' "$source" | grep -Eq '^[0-9a-f]{40}$'
+          git merge-base --is-ancestor "$source" origin/dev
+          proof=$(sh deploy/bin/staging-proof "$GITHUB_REPOSITORY" "$source")
+          if [ -z "$proof" ]; then
+            echo 'The candidate needs a successful full staging qualification.' >&2
+            exit 1
+          fi
+          main=$(git rev-parse --verify 'origin/main^{commit}')
+          affected=$(sh deploy/bin/affected-applications "$main" "$source")
+          if [ -z "$affected" ]; then
+            echo 'There are no releasable application changes.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          promotion=$(sh deploy/bin/rehearse-promotion "$main" "$source")
+          if [ -z "$promotion" ]; then
+            echo 'There is no new staging tree to promote.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo '### Stable promotion rehearsal'
+            printf 'Staging run and attempt: %s\n\n' "$proof"
+            printf '```text\n%s\n```\n' "$promotion"
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$promotion" >> "$GITHUB_OUTPUT"
+
+  promote:
+    needs: rehearse
+    if: >-
+      github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      vars.ANIMA_SUNDAY_PROMOTION == 'on' && vars.ANIMA_PUBLIC_RELEASES == 'on' &&
+      vars.ANIMA_STABLE_RELEASE_HOLD != 'on' && needs.rehearse.outputs.source != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: stable-promotion
+    permissions:
+      contents: read
+    steps:
+      # An external credential triggers the existing push publishers. GITHUB_TOKEN cannot.
+      - name: Require the protected push credential
+        env:
+          PUSH_TOKEN: ${{ secrets.ANIMA_STABLE_PROMOTION_TOKEN }}
+        run: test -n "$PUSH_TOKEN"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.ANIMA_STABLE_PROMOTION_TOKEN }}
+      - name: Advance main only from the rehearsed parent
+        env:
+          MAIN: ${{ needs.rehearse.outputs.main }}
+          SOURCE: ${{ needs.rehearse.outputs.source }}
+          TREE: ${{ needs.rehearse.outputs.tree }}
+          VERSION: ${{ needs.rehearse.outputs.version }}
+        run: sh deploy/bin/promote-staging "$MAIN" "$SOURCE" "$TREE" "$VERSION"

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Emit the Tauri configuration of an opt-in desktop nightly (B8l).
+set -eu
+[ "$#" -eq 2 ] || { echo 'Usage: nightly-config TAURI_CONFIG TARGET' >&2; exit 2; }
+case "$2" in
+    darwin-universal | linux-x86_64) ;;
+    *) echo 'Unsupported nightly target.' >&2; exit 2 ;;
+esac
+: "${NIGHTLY_UPDATER_PUBLIC_KEY:?Set the nightly updater public key.}"
+fingerprint() {
+    decoded=$(printf '%s' "$1" | base64 --decode) || return
+    packet=$(printf '%s\n' "$decoded" | sed -n '2p')
+    printf '%s\n' "$packet" | grep -Ex 'RW[A-Za-z0-9+/]{54}'
+}
+stable=$(jq -er '.plugins.updater.pubkey' "$1")
+stable_packet=$(fingerprint "$stable")
+nightly_packet=$(fingerprint "$NIGHTLY_UPDATER_PUBLIC_KEY")
+if [ "$stable_packet" = "$nightly_packet" ]; then
+    echo 'A distinct nightly updater public key is required.' >&2
+    exit 1
+fi
+# Linux uses lib/Anima.ing/database as the bundled database resource path.
+jq -e --arg key "$NIGHTLY_UPDATER_PUBLIC_KEY" --arg target "$2" '
+    .identifier += ".nightly"
+    | if $target == "darwin-universal" then .productName += " Nightly" else . end
+    | .plugins.updater.pubkey = $key
+    | .plugins.updater.endpoints = ["https://nightly-releases.anima.ing/{{target}}-{{arch}}/latest.json"]
+    | .plugins.updater.allowDowngrades = false' "$1"

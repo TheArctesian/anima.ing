@@ -8,6 +8,7 @@ use daemon_core::readings::{
     df,
     drives::{self, LSBLK_ARGS, LSBLK_OLD_ARGS},
     linux,
+    mounts::ReadOnly,
 };
 
 use super::command::FixedCommand;
@@ -38,16 +39,18 @@ const LSBLK_OLD: FixedCommand = FixedCommand {
 };
 
 pub async fn reading() -> Reading {
-    let (stat, meminfo, net, uptime, loadavg, diskstats) = tokio::join!(
+    let (stat, meminfo, net, uptime, loadavg, diskstats, mount_table) = tokio::join!(
         proc("/proc/stat"),
         proc("/proc/meminfo"),
         proc("/proc/net/dev"),
         proc("/proc/uptime"),
         proc("/proc/loadavg"),
         proc("/proc/diskstats"),
+        proc("/proc/mounts"),
     );
+    let read_only = mount_table.map_or_default(|bytes| ReadOnly::linux(&bytes));
     let disks = match DF.run().await {
-        Ok(output) => df::disks(&output, 1),
+        Ok(output) => read_only.writable_disks(df::disks(&output, 1)),
         Err(error) => {
             tracing::debug!(%error, "df gave no reading");
             Vec::new()
@@ -60,7 +63,9 @@ pub async fn reading() -> Reading {
         uptime_seconds: uptime.and_then(|bytes| linux::uptime_seconds(&bytes)),
         disks,
         interfaces: net.map_or_default(|bytes| linux::interfaces(&bytes)),
-        drives: drive_list().await,
+        drives: drive_list()
+            .await
+            .map(|drives| read_only.writable_drives(drives)),
         drive_counters: diskstats.map_or_default(|bytes| linux::drive_counters(&bytes)),
         hub_storage: None,
         batteries: battery_list().await,

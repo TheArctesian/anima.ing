@@ -82,8 +82,8 @@ impl FromStr for OperatingSystem {
     }
 }
 
-/// The Linux distribution a device runs: the `ID` of its os-release, 1 to 32 characters of
-/// `a-z`, `0-9`, `.`, `_` and `-` (DEV-016). Text from the device, so nothing else is kept.
+/// The detected Linux distribution or appliance: 1 to 32 characters of
+/// `a-z`, `0-9`, `.`, `_` and `-` (DEV-016).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Distribution(String);
 

@@ -28,6 +28,9 @@ pub fn bundle(
     }
     let mut bundled = carried.clone();
     bundled["createUpdaterArtifacts"] = false.into();
+    if target == Target::LinuxX86_64 {
+        bundled["linux"]["appimage"]["files"]["/usr/libexec/anima/wayvnc"] = "wayvnc".into();
+    }
     let compile_config = serde_json::json!({ "version": version.as_str(), "bundle": carried });
     let bundle_config = serde_json::json!({ "version": version.as_str(), "bundle": bundled });
     match target {

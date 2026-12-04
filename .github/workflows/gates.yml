@@ -28,6 +28,7 @@ on:
   push:
     branches-ignore:
       - main
+      - staging
       # The conductor starts the gates of a train itself (`workflow_dispatch`). A train that a
       # person pushed from a checkout must not start a second run, which stops the first.
       - "train/**"
@@ -43,8 +44,12 @@ on:
         required: false
         type: string
         default: ""
+      native_macos:
+        description: "Run the native macOS suite in a full qualification call."
+        type: boolean
+        default: false
       base_ref:
-        description: "The ref that the baseline gate compares with. The default is origin/phase-2."
+        description: "The ref that the baseline gate compares with. The default is origin/dev."
         required: false
         type: string
         default: ""
@@ -64,7 +69,7 @@ env:
   BUN_VERSION: "1.3.14"
   CI: "true"
   # The baseline gate compares with this ref (CQ-011); the checkout has the whole history.
-  BASE_REF: ${{ inputs.base_ref || 'origin/phase-2' }}
+  BASE_REF: ${{ inputs.base_ref || 'origin/dev' }}
 
 jobs:
   # The commit of `dev` that a push of a branch is tested with; empty for `dev` and for a call.
@@ -77,11 +82,13 @@ jobs:
       actions: read
     outputs:
       dev_sha: ${{ steps.dev.outputs.dev_sha }}
+      baseline_sha: ${{ steps.dev.outputs.baseline_sha }}
       rust: ${{ steps.jobs.outputs.rust }}
       go: ${{ steps.jobs.outputs.go }}
       documents_only: ${{ steps.jobs.outputs.documents_only }}
       rust_crates: ${{ steps.jobs.outputs.rust_crates }}
       proved: ${{ steps.jobs.outputs.proved }}
+      macos_required: ${{ steps.native.outputs.required }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,12 +106,18 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           CALLED_REF: ${{ inputs.ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -eu
           dev_sha=""
           if [ "$EVENT" = "push" ] && [ "$REF_NAME" != "dev" ] && [ -z "$CALLED_REF" ]; then
             dev_sha="$(git ls-remote origin refs/heads/dev | cut -f1)"
           fi
+          baseline_sha="${dev_sha:-$(git rev-parse origin/dev)}"
+          if [ "$EVENT" = "push" ] && [ "$REF_NAME" = "dev" ] && [ -z "$CALLED_REF" ]; then
+            baseline_sha="$BEFORE"
+          fi
+          echo "baseline_sha=$baseline_sha" >> "$GITHUB_OUTPUT"
           echo "dev_sha=$dev_sha" >> "$GITHUB_OUTPUT"
           # Outside the checkout: the next step counts each untracked file as a change of the branch,
           # and a file here made each branch need each job.
@@ -142,10 +155,38 @@ jobs:
             printf 'rust=true\ngo=true\ndocuments_only=false\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
+      - id: native
+        name: Record native coverage and shadow the targeted train
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          AUTO_NATIVE: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') }}
+          FULL_NATIVE: ${{ inputs.native_macos || false }}
+          DOCUMENTS_ONLY: ${{ steps.jobs.outputs.documents_only }}
+          TARGETED_TRAIN: ${{ vars.ANIMA_TARGETED_DEV_TRAIN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          required=false
+          if [ "$FULL_NATIVE" = true ] || { [ "$AUTO_NATIVE" = true ] && [ "$DOCUMENTS_ONLY" != true ]; }; then
+            required=true
+          fi
+          case "$REF_NAME" in
+            train/*)
+              proposal=$(bun quality/bin/gates.ts --train-macos "$REF_NAME")
+              echo "macOS train proposal: $proposal" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$TARGETED_TRAIN" = on ] && [ "$proposal" = optional ] && [ "$FULL_NATIVE" != true ] &&
+                  staging=$(git rev-parse --verify 'origin/staging^{commit}') &&
+                  proof=$(sh deploy/bin/staging-proof "$GITHUB_REPOSITORY" "$staging") && [ -n "$proof" ]; then
+                required=false
+              fi
+              ;;
+          esac
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+
   # The tests that only a Mac runs (deploy/bin/macos-tests, also used by gates-macos of the release).
   macos:
     needs: base
-    if: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') && needs.base.outputs.documents_only != 'true' }}
+    if: needs.base.outputs.macos_required == 'true'
     runs-on: macos-15
     timeout-minutes: 90
     permissions:
@@ -343,6 +384,7 @@ jobs:
           save-if: false
       - name: Run the bun gates and the quality gates
         env:
+          BASE_REF: ${{ inputs.base_ref || needs.base.outputs.baseline_sha }}
           GATES_DOCUMENTS_ONLY: ${{ needs.base.outputs.documents_only }}
         run: bun quality/bin/gates.ts --group bun,quality
 
@@ -359,10 +401,14 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
           RUST_NEEDED: ${{ needs.base.outputs.rust }}
           GO_NEEDED: ${{ needs.base.outputs.go }}
+          MACOS_NEEDED: ${{ needs.base.outputs.macos_required }}
         run: |
           set -eu
           echo "results: $RESULTS"
-          # macos runs only for dev, trains and runs started by hand. A Rust or Go job may
-          # be skipped only when the job base said that the changes do not need it (`--jobs`); any
-          # other skip fails.
+          # The base job declares the expected coverage before the other jobs start.
+          case "${MACOS_NEEDED:-}" in
+            true) echo "$RESULTS" | jq -e '.macos.result == "success"' > /dev/null ;;
+            false) ;;
+            *) echo 'The base job did not declare macOS coverage.' >&2; exit 1 ;;
+          esac
           echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null

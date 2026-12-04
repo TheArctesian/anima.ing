@@ -17,7 +17,7 @@ const LAYOUT: Layout = {
     { folder: "deploy", name: "@anima/deploy" },
   ],
 };
-const FULL = gateList("phase-2");
+const FULL = gateList("origin/dev");
 const run = (paths: string[]) => changedGates(choose(paths, LAYOUT), FULL, LAYOUT, paths);
 const names = (paths: string[]) => run(paths).gates.map((gate) => gate.name);
 const argvOf = (paths: string[], name: string) => run(paths).gates.find((gate) => gate.name === name)?.argv.join(" ");

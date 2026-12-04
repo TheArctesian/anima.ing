@@ -8,10 +8,6 @@ use serde_json::Value;
 use super::{Error, Result, users};
 
 const MAX_ENTRIES: usize = 128;
-const QUADLETS: &str = concat!(
-    r#"{{range .}}{"name":{{json .Name}},"path":{{json .Path}},"unit":{{json .UnitName}}}"#,
-    "{{println}}{{end}}",
-);
 
 #[derive(Serialize)]
 pub(super) struct Inventory {
@@ -20,10 +16,12 @@ pub(super) struct Inventory {
 }
 
 #[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
 struct Quadlet {
+    #[serde(rename(deserialize = "Name"))]
     name: String,
+    #[serde(rename(deserialize = "Path"))]
     path: String,
+    #[serde(rename(deserialize = "UnitName"))]
     unit: String,
 }
 
@@ -55,16 +53,17 @@ async fn quadlets(user: &User) -> Result<Vec<Quadlet>> {
     let output = users::run(
         user,
         "/run/current-system/sw/bin/podman",
-        &["--remote=false", "quadlet", "list", "--format", QUADLETS],
+        &["--remote=false", "quadlet", "list", "--format", "json"],
         6,
     )
     .await?;
-    let mut entries = Vec::new();
-    for line in output.lines().filter(|line| !line.is_empty()) {
-        let row: Quadlet = serde_json::from_str(line)?;
+    let mut entries: Vec<Quadlet> = serde_json::from_str(&output)?;
+    if entries.len() > MAX_ENTRIES {
+        return Err(unavailable());
+    }
+    for row in &entries {
         let path = Path::new(&row.path);
-        if entries.len() >= MAX_ENTRIES
-            || row.path.len() > 2048
+        if row.path.len() > 2048
             || row.path.chars().any(char::is_control)
             || !path.is_absolute()
             || path.file_name().and_then(std::ffi::OsStr::to_str) != Some(row.name.as_str())
@@ -72,7 +71,6 @@ async fn quadlets(user: &User) -> Result<Vec<Quadlet>> {
         {
             return Err(unavailable());
         }
-        entries.push(row);
     }
     entries.sort_unstable_by(|a, b| a.name.cmp(&b.name).then(a.path.cmp(&b.path)));
     Ok(entries)

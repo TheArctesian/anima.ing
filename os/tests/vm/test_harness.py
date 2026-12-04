@@ -1,4 +1,5 @@
 """The runner must not report success after detecting an unsafe test result."""
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -24,11 +25,13 @@ class ShellTests(unittest.TestCase):
                  'HISTFILE': '/dev/null'})
         os.close(slave)
         self.machine = vm.Machine.__new__(vm.Machine)
+        self.machine.resources = ExitStack()
         self.machine.master = master
+        self.machine.resources.callback(os.close, master)
         self.machine.process = process
         self.machine.buffer = ''
         self.machine.offset = 0
-        self.machine.log = (Path(self.folder.name) / 'serial.log').open('w')
+        self.machine.log = self.machine.resources.enter_context((Path(self.folder.name) / 'serial.log').open('w'))
         self.addCleanup(self.machine.close)
 
     def test_shell_handshake_ignores_theme_and_checks_actual_user(self):
