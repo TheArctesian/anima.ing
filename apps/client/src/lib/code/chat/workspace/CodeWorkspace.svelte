@@ -12,6 +12,9 @@
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import ThreadFiles from './files/ThreadFiles.svelte';
+  import Tooltip from '../../kit/Tooltip.svelte';
+  import ThreadFind from '../find/ThreadFind.svelte';
+  import type { ThreadSearch } from '../find/shown.svelte';
 
   interface Props {
     live: LiveThreads | null;
@@ -25,13 +28,15 @@
     files: boolean;
     fileRow: RunRow | undefined;
     onDetails: () => void;
+    find: ThreadSearch;
     header: Snippet<[Snippet | undefined]>;
     notice: Snippet;
     composer: Snippet;
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, header: band, notice, composer, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, find, header: band, notice, composer, children }: Props = $props();
+  const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
   const showFiles = $derived(canReadFiles && files);
@@ -55,8 +60,13 @@
 
 {#snippet toggles()}
   <span data-details-toggle class="panels">
+    {#if thread !== null}
+      <Tooltip text={mac ? 'Find in thread (⌘F)' : 'Find in thread (Ctrl+F)'} side="below">
+        <IconButton label="Find in thread" icon="text-search" pressed={finding} onclick={() => { if (thread !== null) void find.open(thread, document.activeElement); }} />
+      </Tooltip>
+    {/if}
     {#if canReadFiles}<IconButton label="Toggle files" icon="folder" pressed={showFiles} onclick={() => { files = !files; changes = false; }} />{/if}
-    <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
+    <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
     keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { changes = !changes; files = false; } else if (part === 'terminal') drawerFor = terminalOn ? null : terminalThread; else onDetails(); }} /></span>
 {/snippet}
 
@@ -75,9 +85,9 @@
   {/if}
 {/snippet}
 
-<ChatColumn {notice} {composer} {children} terminal={terminalOn ? drawer : undefined} room={open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
-  {#snippet header()}{@render band(parts.length > 0 ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if !open && detailed !== undefined}<ThreadAside row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
+<ChatColumn {notice} {composer} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
+  {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
 </ChatColumn>
 
 <style>

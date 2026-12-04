@@ -49,3 +49,11 @@ export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): Page
   const other = mac ? event.ctrlKey : event.metaKey;
   return keyAction({ key: event.key, mod, shift: event.shiftKey, alt: event.altKey || other, typing: typing(event.target) });
 }
+
+/** Keep a keyboard selection in the inbox only when it started on a thread there. */
+export function focusThreadRow(page: HTMLElement | undefined, id: string, from: EventTarget | null): boolean {
+  if (!(from instanceof Element) || from.closest('.inbox [data-thread]') === null) return false;
+  const row = page?.querySelector<HTMLElement>(`.inbox [data-thread="${CSS.escape(id)}"] > .main`);
+  row?.focus();
+  return row != null;
+}

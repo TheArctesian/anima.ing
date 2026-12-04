@@ -33,9 +33,10 @@
   import { applyReader, storedReader } from '../settings/reader';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
+  import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
-  import { heldWidth, INBOX_WIDTH, InboxWidth, storeWidth } from '../shell/inbox-width.svelte';
-  import { pageKey } from './page-keys';
+  import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
+  import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -90,6 +91,9 @@
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
+  const find = new ThreadSearch();
+  const finding = $derived(find.shown(lineageId));
+  $effect(() => find.changed(lineageId));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
@@ -110,12 +114,9 @@
     page?.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
-  /** After a key opened `id`: focus follows in the list; elsewhere the title is said (09 finding 13). */
   async function follow(id: string, from: EventTarget | null): Promise<void> {
     await choose(id);
-    const row = page?.querySelector<HTMLElement>(`.inbox [data-thread="${CSS.escape(id)}"] > .main`);
-    if (row !== null && row !== undefined && from instanceof Element && from.closest('.inbox [data-thread]') !== null) row.focus();
-    else said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
+    if (!focusThreadRow(page, id, from)) said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
   }
 
   /** Shows or hides the list; focus moves to the toggle in its new place (09 finding 14). */
@@ -150,9 +151,12 @@
       case 'leave':
         if (target instanceof HTMLElement) target.blur();
         return true;
+      case 'find':
+        if (lineageId === null) return false;
+        void find.open(lineageId, target);
+        return true;
       // The timeline folds each work group by itself (T3 Code): there is no switch of every tool call.
       case 'tools':
-      case 'find':
       case 'help':
         return false;
     }
@@ -162,17 +166,13 @@
   function onkeydown(event: KeyboardEvent): void {
     const action = pageKey(event, mac, document);
     if (action === null) return;
-    if (action.kind === 'new') {
-      event.preventDefault();
-      newThread();
-      return;
-    }
     if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
   }
 
   /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */
   function own(kind: string): boolean {
-    if (kind === 'inbox') void toggleInbox();
+    if (kind === 'new') newThread();
+    else if (kind === 'inbox') void toggleInbox();
     else if (kind === 'back' || kind === 'forward') step(kind === 'back' ? -1 : 1);
     else if ((kind === 'settle' || kind === 'pin') && selected && store.chosen !== null) inbox?.toggleMark(store.chosen, kind);
     else if (kind === 'details' && detailed !== undefined) toggleDetails();
@@ -182,7 +182,9 @@
 
   function toggleDetails(): void {
     if (detailed === undefined) return;
-    if ((!dock.changes && !dock.files) || !details.open(detailed.id)) details.toggle(detailed.id);
+    const searching = finding;
+    if (searching) find.close(false);
+    if ((!searching && !dock.changes && !dock.files) || !details.open(detailed.id)) details.toggle(detailed.id);
     dock.changes = false;
     dock.files = false;
   }
@@ -211,18 +213,15 @@
       <InboxRail
         width={held}
         min={INBOX_WIDTH.min}
-        max={heldWidth(Number.POSITIVE_INFINITY, sizes.room)}
-        onwidth={(next) => (sizes.width = heldWidth(next, sizes.room))}
-        ondone={() => storeWidth(globalThis.localStorage ?? null, held)}
-        onreset={() => {
-          sizes.width = INBOX_WIDTH.default;
-          storeWidth(globalThis.localStorage ?? null, sizes.width);
-        }}
+        max={sizes.maximum}
+        onwidth={sizes.resize}
+        ondone={sizes.save}
+        onreset={sizes.reset}
       />
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} onDetails={toggleDetails}>
+  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
@@ -238,7 +237,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} bind:body={find.root} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
 </div>

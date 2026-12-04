@@ -35,6 +35,8 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         daemon_env,
         asked_again: None,
         threads: [(THREAD, thread::Thread::new(row, None, None))].into(),
+        opening_side_chats: BTreeMap::new(),
+        terminals: crate::threads::local_terminal::Terminals::default(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),

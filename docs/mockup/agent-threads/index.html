@@ -485,6 +485,39 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   .v2.side-fork { grid-template-columns: minmax(0, 1fr); }
   .side-fork .fork-frame + .fork-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
 }
+
+.find-sample .timeline { position: relative; min-height: 13rem; }
+.find-sample .search-box {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  width: min(17.5rem, calc(100% - 1.5rem));
+}
+.find-sample .search-row {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem;
+  border: 1px solid #a2b1cc;
+  border-radius: .5rem;
+  background: #1d2025;
+  color: #d4d6db;
+}
+.find-sample .search-row input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding-left: .35rem;
+}
+.find-sample .search-box small {
+  display: block;
+  margin-top: .25rem;
+  padding: .25rem .45rem;
+  background: #252a30;
+}
+.find-sample mark { background: #da907c; color: #191b1f; }
 </style>
 </head>
 <body>
@@ -936,6 +969,31 @@ await continueButton.click();</code></pre>
   </section>
 </div>
 <figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
+</figure>
+
+<figure id="find-in-thread">
+<div class="v2 w4 find-sample" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Searchable conversation</h2><button class="btn sm" type="button" aria-label="Find in thread" aria-pressed="true">Find</button></div>
+    </div>
+    <div class="timeline">
+      <div class="search-box">
+        <div class="search-row" role="search" aria-label="Find in thread">
+          <input type="search" aria-label="Find in thread" value="MARKER (ONE)" readonly>
+          <span>1/2</span>
+          <button class="btn sm ghost" type="button" aria-label="Previous match">⌃</button>
+          <button class="btn sm ghost" type="button" aria-label="Next match">⌄</button>
+          <button class="btn sm ghost" type="button" aria-label="Close find">×</button>
+        </div>
+        <small>Searches visible text in loaded turns.</small>
+      </div>
+      <p>Earlier build log</p>
+      <p><mark>Marker (one)</mark></p>
+    </div>
+  </section>
+</div>
+<figcaption>Find in thread (TH49). The search box opens at the end of the transcript. Enter advances, Shift+Enter goes back, and Escape closes it. The selected match is highlighted. The search covers visible text in loaded turns.</figcaption>
 </figure>
 </body>
 </html>
