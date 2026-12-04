@@ -53,6 +53,14 @@ of your own, start with `-relay <HOST>[:<PORT>]` (9). A hub that already has a r
 one that you give (6.1). The Headscale relay of the VPN setup does not work as it is: it accepts
 only the keys of its own network.
 
+A relay that admits only known keys (HMD-093 to HMD-096) needs a relay controller. Give the hub link both
+`-relay-keys <ADDRESS>` and `-relay-keys-token-file <FILE>`, or neither: `<ADDRESS>` is the `https://` address of
+the controller, and `<FILE>` holds this hub's token, which is a secret. The hub then sends the public keys of the
+hub, of its devices and of its open invites before each of them connects
+([hosted-relay-keys.md](../../../contracts/hosted-relay-keys.md)). When the controller does not take a new key, the
+hub gives no invite, permits no new device and renews no key. The controller is a part of the pool service. How a
+self-hosted hub gets a token is not decided (HM-D38 of [hosted-mode.md](../../proposals/hosted-mode.md)).
+
 ## 3. Add a device
 
 ```sh
