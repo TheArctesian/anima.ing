@@ -55,13 +55,21 @@ function endsTable(line: string): boolean {
   return line.trim() === '' || FENCE.test(line) || HEADING.test(line) || ITEM.test(line) || TABLE_END.test(line);
 }
 
-function tableAt(lines: readonly string[], at: number): { block: Extract<Block, { kind: 'table' }>; next: number } | null {
+function literalTableTail(lines: readonly string[], at: number): { block: Block; next: number } {
+  let next = at + 1;
+  while (next < lines.length && !endsTable(lines[next] ?? '')) next += 1;
+  const text = lines.slice(at, next).join('\n');
+  return { block: { kind: 'paragraph', inline: [{ kind: 'text', text }] }, next };
+}
+
+function tableAt(lines: readonly string[], at: number): { blocks: readonly Block[]; next: number } | null {
   const line = lines[at] ?? '';
   if (endsTable(line)) return null;
   const head = tableHeader(line, lines[at + 1] ?? '');
   if (head === null) return null;
   const columns = head.cells.length;
   const rows: Cells[] = [];
+  const table: Block = { kind: 'table', head: head.cells.map(inlineParts), rows, align: head.align };
   let padding = 0;
   let index = at + 2;
   for (; index < lines.length; index += 1) {
@@ -69,10 +77,14 @@ function tableAt(lines: readonly string[], at: number): { block: Extract<Block, 
     if (endsTable(line)) break;
     const cells = tableRow(line);
     padding += Math.max(0, columns - cells.length);
-    if (padding > TABLE_PADDING_MAX) return null;
+    if (padding > TABLE_PADDING_MAX) {
+      // Consume the rest once, or repeated header-like rows can reparse the same suffix.
+      const { block, next } = literalTableTail(lines, index);
+      return { blocks: [table, block], next };
+    }
     rows.push(Array.from({ length: columns }, (_, column) => inlineParts(cells[column] ?? '')));
   }
-  return { block: { kind: 'table', head: head.cells.map(inlineParts), rows, align: head.align }, next: index };
+  return { blocks: [table], next: index };
 }
 
 /** A block with no end takes the rest. */
@@ -128,7 +140,7 @@ export function markdownBlocks(text: string): readonly Block[] {
         index += 1;
       } else {
         close();
-        blocks.push(table.block);
+        blocks.push(...table.blocks);
         index = table.next;
       }
       continue;

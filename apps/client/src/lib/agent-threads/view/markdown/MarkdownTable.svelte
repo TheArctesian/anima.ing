@@ -3,10 +3,19 @@
   import InlineText from './InlineText.svelte';
 
   const { table }: { table: Extract<Block, { kind: 'table' }> } = $props();
+  const PAN_STEP = 40;
+
+  function onkeydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }): void {
+    const scroll = event.currentTarget;
+    if (event.target !== scroll || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || scroll.scrollWidth <= scroll.clientWidth) return;
+    event.preventDefault();
+    scroll.scrollBy({ left: event.key === 'ArrowLeft' ? -PAN_STEP : PAN_STEP, behavior: 'instant' });
+  }
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex (the scroll container is reachable by keyboard) -->
-<div class="table-scroll" tabindex="0" role="group" aria-label="Scrollable table" data-own-keys>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the keyboard can reach and pan the scroll container) -->
+<div class="table-scroll" tabindex="0" role="group" aria-label="Scrollable table" data-own-keys {onkeydown}>
   <table>
     <thead>
       <tr>
