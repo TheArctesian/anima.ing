@@ -47,6 +47,7 @@ function seedRunner(made: Scenario): void {
     folder: (action) => ({ outcome: 'folder', notice: world.notices?.[String(action['folder'])] ?? [] }),
     models: () =>
       world.modelsSaid === undefined ? { outcome: 'models', models: world.models ?? [] } : { outcome: 'refused', refusal: 'program_does_not_answer', said: world.modelsSaid },
+    projects: () => ({ outcome: 'projects', projects: [] }),
     folders: (action) => {
       const folder = String(action['folder']);
       const names = world.disk?.[folder];
