@@ -6836,6 +6836,14 @@ Claude follow-on: use `--provider claude` and the Code panel on desktop/mobile. 
 
 State: Open for real provider sign-in and end-to-end Hub and Code behavior.
 
+MacBook 2 SSH attempt: `anima ssh` connected and the installed CLI was present.
+Workspace lookup from the SSH session stopped with "The key store failed."
+Trying the user's macOS session via `launchctl asuser` was refused with
+"Operation not permitted." The hub separately reported the AnimaOS test node
+unavailable for managed workspaces. Provider sign-in did not start. The operator
+asked to stop testing for now. To resume, use a logged-in Mac session with
+key-store access and an available AnimaOS node with a running test workspace.
+
 The Hub's enrolled poll and installed broker checks cover workspace and Code
 command deadlines with a two-second clock offset. The packaged AnimaOS daemon
 also enrolled against the disposable Hub and returned prepare, start, Code,
