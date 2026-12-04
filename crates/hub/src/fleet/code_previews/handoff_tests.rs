@@ -38,7 +38,7 @@ async fn preview_http_handoffs_reach_only_the_leased_workspace_and_close_on_revo
     let listener = UnixListener::bind(&dial).unwrap();
     let fixture = tokio::spawn(workspace_peer(listener, binding.clone()));
     let app = preview_router(&pool, dial, binding.endpoint);
-    let forward = browser_then_forward(&app, &pool, &binding).await;
+    let (forward, cookie) = browser_then_forward(&app, &pool, &binding).await;
     let live = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
         .await
         .unwrap();
@@ -46,6 +46,11 @@ async fn preview_http_handoffs_reach_only_the_leased_workspace_and_close_on_revo
     let router = app.router.clone();
     let server = tokio::spawn(async move { axum::serve(live, router).await.unwrap() });
     exercise_forward(port, &app.host, &forward, revoke(&pool, binding.endpoint)).await;
+    assert_eq!(
+        browse(&app, &cookie).await.status(),
+        StatusCode::UNAUTHORIZED,
+        "a browser tab's existing cookie cannot read another response after revocation"
+    );
     server.abort();
     tokio::time::timeout(Duration::from_secs(5), fixture)
         .await
@@ -146,9 +151,13 @@ fn preview_router(pool: &PgPool, dial: std::path::PathBuf, endpoint: uuid::Uuid)
     App { router, host }
 }
 
-async fn browser_then_forward(app: &App, pool: &PgPool, binding: &Binding) -> ForwardSession {
+async fn browser_then_forward(
+    app: &App,
+    pool: &PgPool,
+    binding: &Binding,
+) -> (ForwardSession, String) {
     let ticket = seed_handoff(pool, binding, 1).await;
-    check_browser(app, &ticket).await;
+    let cookie = check_browser(app, &ticket).await;
     assert_eq!(
         redeem_forward(app, ticket).await.status(),
         StatusCode::UNAUTHORIZED
@@ -161,10 +170,10 @@ async fn browser_then_forward(app: &App, pool: &PgPool, binding: &Binding) -> Fo
         StatusCode::UNAUTHORIZED
     );
     let bytes = to_bytes(response.into_body(), 512).await.unwrap();
-    serde_json::from_slice(&bytes).unwrap()
+    (serde_json::from_slice(&bytes).unwrap(), cookie)
 }
 
-async fn check_browser(app: &App, ticket: &str) {
+async fn check_browser(app: &App, ticket: &str) -> String {
     let handoff = axum::http::Request::post("/.anima/handoff")
         .header(header::HOST, &app.host)
         .header(header::ORIGIN, APP_ORIGIN)
@@ -177,19 +186,24 @@ async fn check_browser(app: &App, ticket: &str) {
     for attribute in ["Path=/", "Secure", "HttpOnly", "SameSite=Strict"] {
         assert!(set_cookie.split(';').any(|part| part.trim() == attribute));
     }
-    let cookie = set_cookie.split(';').next().unwrap();
+    let cookie = set_cookie.split(';').next().unwrap().to_owned();
     assert!(cookie.starts_with(COOKIE));
-    let browse = axum::http::Request::get("/public")
-        .header(header::HOST, &app.host)
-        .header(header::COOKIE, format!("{cookie}; app_session=fixture"))
-        .body(Body::empty())
-        .unwrap();
-    let response = app.router.clone().oneshot(browse).await.unwrap();
+    let response = browse(app, &cookie).await;
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
         to_bytes(response.into_body(), 256).await.unwrap(),
         "workspace response"
     );
+    cookie
+}
+
+async fn browse(app: &App, cookie: &str) -> axum::response::Response {
+    let request = axum::http::Request::get("/public")
+        .header(header::HOST, &app.host)
+        .header(header::COOKIE, format!("{cookie}; app_session=fixture"))
+        .body(Body::empty())
+        .unwrap();
+    app.router.clone().oneshot(request).await.unwrap()
 }
 
 async fn redeem_forward(app: &App, ticket: String) -> axum::response::Response {
