@@ -4,7 +4,7 @@
   import CodeIcon from '../icons/CodeIcon.svelte';
   import Menu from '../kit/Menu.svelte';
   import type { MenuEntry } from '../kit/menu';
-  import { APPROVAL_LOOKS, DEFAULT_MORE, PROCESS_GONE, type ApprovalKind } from './approval';
+  import { APPROVAL_LOOKS, DEFAULT_MORE, PROCESS_GONE, visibleApprovalText, type ApprovalKind } from './approval';
 
   interface Props {
     kind: ApprovalKind;
@@ -46,18 +46,18 @@
 <div class="approval" role="group" aria-label={look.name}>
   <div class="line">
     <span class="slot"><CodeIcon name={look.icon} /></span>
-    <ApprovalText label={DETAIL_NAMES[kind]} text={detail.trim() === '' ? look.name : detail} fold={kind !== 'file-change' && kind !== 'file-read'} />
+    <ApprovalText label={DETAIL_NAMES[kind]} text={detail.trim() === '' ? look.name : detail} />
   </div>
   <div class="under">
     {#if machine || folder || tool}
       <dl class="context">
-        {#if machine}<dt>Machine</dt><dd>{machine}</dd>{/if}
-        {#if folder}<dt>Folder</dt><dd>{folder}</dd>{/if}
-        {#if tool}<dt>Tool</dt><dd>{tool}</dd>{/if}
+        {#if machine}<dt>Machine</dt><dd>{visibleApprovalText(machine)}</dd>{/if}
+        {#if folder}<dt>Folder</dt><dd>{visibleApprovalText(folder)}</dd>{/if}
+        {#if tool}<dt>Tool</dt><dd>{visibleApprovalText(tool)}</dd>{/if}
       </dl>
     {/if}
-    {#if app !== undefined}<span class="quiet">{app}</span>{/if}
-    {#if reason !== undefined}<span class="quiet">{reason}</span>{/if}
+    {#if app !== undefined}<span class="quiet">{visibleApprovalText(app)}</span>{/if}
+    {#if reason !== undefined}<span class="quiet">{visibleApprovalText(reason)}</span>{/if}
     {#if patch !== undefined}
       <span class="quiet">Patch</span>
       <ApprovalText label="Patch" text={patch} />

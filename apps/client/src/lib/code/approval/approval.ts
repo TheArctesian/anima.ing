@@ -68,3 +68,15 @@ export function approvalPreview(text: string): string {
   }
   return text;
 }
+
+
+const HIDDEN_APPROVAL_MARK = /[\p{Cc}\p{Default_Ignorable_Code_Point}\u2028\u2029\ufff9-\ufffb]/gu;
+
+/** Preserve the request while making any mark that can hide or reorder the review visible (THR-125). */
+export function visibleApprovalText(text: string): string {
+  return text.replace(HIDDEN_APPROVAL_MARK, (mark) => {
+    if (mark === '\n' || mark === '\t') return mark;
+    const point = (mark.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0');
+    return '⟦U+' + point + '⟧';
+  });
+}

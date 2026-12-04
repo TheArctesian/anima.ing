@@ -4,6 +4,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { frame, madeShell, stateFrame, THREAD } from '$lib/agent-threads/live/tests/frames.fixture';
 import { ThreadsStore } from '$lib/agent-threads/store.svelte';
+import type { Program } from '$lib/agent-threads/thread';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import ThreadBody from '../chat/ThreadBody.svelte';
 import ApprovalRow from './ApprovalRow.svelte';
@@ -31,24 +32,31 @@ function button(name: string): HTMLButtonElement | undefined {
   return [...document.querySelectorAll('button')].find((found) => found.textContent.trim() === name);
 }
 
-it('shows the context and literal patch of a live approval without changing its answer', async () => {
+async function openEdit(program: Program, tool: string, subject: string, diff: string | null) {
   const shell = madeShell();
   const live = new LiveThreads(shell, () => ({ front: true, chosen: THREAD }), () => NOW);
   await live.begin();
-  shell.emit(stateFrame(1, 'working', { program: 'codex' }));
-  const patch = [
-    '--- a/example.txt', '+++ b/example.txt', '@@ -1,8 +1,9 @@', '-old',
-    ...Array.from({ length: 8 }, () => ' same'),
-    '+<img src="https://example.test/pixel">',
-  ].join('\n');
+  shell.emit(stateFrame(1, 'working', { program }));
   shell.emit(frame(2, { change: 'asked', request: 'approval-1', detail: {
-    kind: 'file_change', tool: 'provider-item-8', subject: 'Update the example output', diff: patch, session_rules: [], questions: [],
+    kind: 'file_change', tool, subject, diff, session_rules: [], questions: [],
   } }));
   const store = new ThreadsStore({ list: () => Promise.resolve([]), read: () => Promise.reject(new Error('no file')) }, null, () => NOW, live);
   await store.open(THREAD);
   app = mount(ThreadBody, { target: document.body, props: { store, now: NOW } });
   await tick();
   flushSync();
+  return shell;
+}
+
+it('shows a live patch with HTML literal and hidden marks visible while keeping the approval ID', async () => {
+  const hidden = [String.fromCodePoint(0x202e), String.fromCodePoint(0x1b)];
+  const markLine = '+cfg' + hidden[0] + 'txt' + hidden[1];
+  const patch = [
+    '--- a/example.txt', '+++ b/example.txt', '@@ -1,9 +1,10 @@', '-old',
+    ...Array.from({ length: 8 }, () => ' same'),
+    '+<img src="https://example.test/pixel">', markLine,
+  ].join('\n');
+  const shell = await openEdit('codex', 'provider-item-8', 'Update the example output', patch);
 
   const row = document.querySelector('[aria-label="File change approval"]') ?? expect.fail('Approval is not shown in the live thread');
   expect([...row.querySelectorAll('dt, dd')].map((entry) => entry.textContent?.trim())).toEqual(['Folder', '/w/anima.ing', 'Tool', 'File change']);
@@ -58,11 +66,25 @@ it('shows the context and literal patch of a live approval without changing its 
   expect(preview.textContent).not.toContain('<img');
   button('Show more')?.click();
   flushSync();
-  expect(preview.textContent).toBe(patch);
+  const visiblePatch = patch.replace(markLine, '+cfg⟦U+202E⟧txt⟦U+001B⟧');
+  expect(preview.textContent).toBe(visiblePatch);
   expect(row.querySelector('img')).toBeNull();
   expect(button('Decline')).toBeDefined();
   button('Approve')?.click();
   expect(shell.calls.at(-1)).toEqual({ call: 'answer', thread: THREAD, request: 'approval-1', answer: { answer: 'allow' } });
+});
+
+it('folds long Grok file input when the adapter sends no patch', async () => {
+  const argument = JSON.stringify({ path: 'example.txt', replacement: 'x'.repeat(620) + 'end of input' });
+  await openEdit('grok', 'Edit file', argument, null);
+
+  const row = document.querySelector('[aria-label="File change approval"]') ?? expect.fail('Grok edit request is missing');
+  const detail = row.querySelector('[aria-label="File"]') ?? expect.fail('No Grok edit input to review');
+  expect(detail.textContent).not.toContain('end of input');
+  expect(row.querySelector('[aria-label="Patch"]')).toBeNull();
+  button('Show more')?.click();
+  flushSync();
+  expect(detail.textContent).toBe(argument);
 });
 
 const twelve = Array.from({ length: 12 }, () => 'line').join('\n');

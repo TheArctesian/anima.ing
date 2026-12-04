@@ -1,18 +1,18 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
-  import { approvalPreview } from './approval';
+  import { approvalPreview, visibleApprovalText } from './approval';
 
-  const { label, text, fold = true }: { label: string; text: string; fold?: boolean } = $props();
+  const { label, text }: { label: string; text: string } = $props();
   const id = $props.id();
   const normalized = $derived(text.replace(/\r\n?/gu, '\n'));
-  const preview = $derived(fold ? approvalPreview(normalized) : normalized);
+  const preview = $derived(approvalPreview(normalized));
   let openText = $state<string | null>(null);
   const expanded = $derived(openText === normalized);
 </script>
 
 <div class="detail">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (the approval text scrolls independently and must be reachable by keyboard) -->
-  <code {id} tabindex="0" role="group" aria-label={label} data-own-keys>{expanded || preview === normalized ? normalized : preview + '…'}</code>
+  <code {id} tabindex="0" role="group" aria-label={label} data-own-keys>{visibleApprovalText(expanded || preview === normalized ? normalized : preview + '…')}</code>
   {#if preview !== normalized}
     <FormButton size="sm" tone="ghost" aria-controls={id} aria-expanded={expanded} onclick={() => (openText = expanded ? null : normalized)}>{expanded ? 'Show less' : 'Show more'}</FormButton>
   {/if}
