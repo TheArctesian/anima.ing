@@ -60,6 +60,8 @@ pub struct Prepared {
 /// Final local outcome after the daemon grants a start.
 pub enum Outcome {
     Succeeded,
+    /// The end of an `application_remove`, with what it took away.
+    Removed(daemon_core::wire::Removed),
     Failed(String),
 }
 
@@ -167,6 +169,7 @@ impl Prepared {
             send(&mut self.stream, &Decision::Start, MAX_REPLY_BYTES).await?;
             match read(&mut self.stream).await? {
                 Reply::Succeeded => Ok(Outcome::Succeeded),
+                Reply::Removed { removed } => Ok(Outcome::Removed(removed_of(&removed))),
                 Reply::Failed { cause } => Ok(Outcome::Failed(failure(&cause).to_owned())),
                 _ => Err(Error::Protocol),
             }
@@ -176,10 +179,23 @@ impl Prepared {
     }
 }
 
+fn removed_of(removed: &anima_applications_wire::Removed) -> daemon_core::wire::Removed {
+    let freed = |count: anima_applications_wire::Count| daemon_core::wire::Freed {
+        count: count.count,
+        bytes: count.bytes,
+    };
+    daemon_core::wire::Removed {
+        containers: freed(removed.containers),
+        networks: freed(removed.networks),
+        volumes: removed.volumes.map(freed),
+        images: removed.images.map(freed),
+    }
+}
+
 pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
     if !matches!(
         item["type"].as_str(),
-        Some("container_action" | "application_apply")
+        Some("container_action" | "application_apply" | "application_remove")
     ) || item["kind"] != "host"
         || item["attempt"] != 1
     {

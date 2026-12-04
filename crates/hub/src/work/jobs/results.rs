@@ -7,8 +7,8 @@ use daemon_core::model_work::found::{MAX_FOUND, Tool, is_shown_name};
 use daemon_core::model_work::memory::keep::IDLE_SECONDS;
 use daemon_core::model_work::names::{Word as _, is_lower_hex};
 use daemon_core::wire::{
-    Cleanup, CopyOutcome, FoundEntry, LoadEntry, ModelOutcome, ModelState, ServerLoads, WorkKind,
-    WorkResult, WorkState, WorkType,
+    Cleanup, CopyOutcome, FoundEntry, Freed, LoadEntry, ModelOutcome, ModelState, Removed,
+    ServerLoads, WorkKind, WorkResult, WorkState, WorkType,
 };
 
 /// The outcomes of K10 Section 7.
@@ -85,6 +85,7 @@ pub(super) fn checked(result: &WorkResult, kind: WorkKind) -> Option<WorkResult>
         cause,
         model: outcome,
         health: None,
+        removed: None,
         ..result.clone()
     })
 }
@@ -138,12 +139,32 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
     if apply && state == WorkState::Done && health.is_none() {
         return None;
     }
+    let removed = if kind == WorkType::ApplicationRemove && state == WorkState::Done {
+        result.removed.map(checked_removed)
+    } else {
+        None
+    };
     Some(WorkResult {
         cause,
         health,
         model: None,
+        removed,
         ..result.clone()
     })
+}
+
+/// A count or a size above the integers that a JSON number holds exactly is not a fact.
+fn checked_removed(removed: Removed) -> Removed {
+    let fit = |freed: Freed| Freed {
+        count: freed.count.min(1 << 53),
+        bytes: freed.bytes.min(1 << 53),
+    };
+    Removed {
+        containers: fit(removed.containers),
+        networks: fit(removed.networks),
+        volumes: removed.volumes.map(fit),
+        images: removed.images.map(fit),
+    }
 }
 
 /// A copy outcome of a state of K11 Section 11, with at most one hash for each file.

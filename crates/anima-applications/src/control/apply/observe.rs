@@ -79,7 +79,7 @@ impl ProjectContainer {
     }
 }
 
-pub(super) fn machine(paths: &Paths, deadline: Instant) -> Result<Machine, Fault> {
+pub(in crate::control) fn machine(paths: &Paths, deadline: Instant) -> Result<Machine, Fault> {
     check_socket(paths)?;
     let command = paths.docker(&["info", "--format", ENGINE], &[]);
     let info = process::capture_bounded(paths, &command, deadline, 8192)?;
@@ -95,7 +95,7 @@ pub(super) fn machine(paths: &Paths, deadline: Instant) -> Result<Machine, Fault
     })
 }
 
-pub(super) fn inventory(
+pub(in crate::control) fn inventory(
     paths: &Paths,
     project: &str,
     deadline: Instant,
