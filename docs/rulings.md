@@ -5360,6 +5360,12 @@ recommended, (C) virtual machines for each hub and (D) containers with a review 
 VMs for paid" (6:49 PM PT). Thus each paid hub is a virtual machine with its own kernel from the first paying customer,
 and free hubs stay containers. The supplier of the server for the virtual machines is not decided.
 
+OD-OFR36 (6:51 PM PT): asked how the pool service knows that a request comes from the site, with (A) signed requests, an
+HMAC over the method, the path, a timestamp and the body, refused after 5 minutes or for a request ID seen before, with
+the bearer token kept, recommended, against (B) mutual TLS, (C) the token only and (D) a tunnel with service tokens, the
+operator answered "A: signed requests" (6:51 PM PT). Thus each request of the site to the pool carries a signature
+before the first paying customer.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
