@@ -55,11 +55,14 @@ pub fn read(dir: &Path) -> std::io::Result<Record> {
     }
 }
 
-/// Writes the record: to a new file of mode 0600 first, then in place of the old one.
-///
-/// # Errors
-/// The I/O error of the file.
-pub fn write(dir: &Path, record: &Record) -> std::io::Result<()> {
+pub(super) enum RecordSave {
+    Synced,
+    NotInstalled,
+    Unsynced,
+}
+
+/// Install a new owner-only record atomically. Folder sync is a distinct publication phase.
+fn install(dir: &Path, record: &Record) -> std::io::Result<()> {
     use std::os::unix::fs::OpenOptionsExt as _;
     let text = serde_json::to_vec(record).map_err(std::io::Error::other)?;
     let new = dir.join(format!("{FILE}.new"));
@@ -75,7 +78,10 @@ pub fn write(dir: &Path, record: &Record) -> std::io::Result<()> {
         .open(&new)?;
     file.write_all(&text)?;
     file.sync_all()?;
-    std::fs::rename(new, dir.join(FILE))?;
+    std::fs::rename(new, dir.join(FILE))
+}
+
+fn sync_directory(dir: &Path) -> std::io::Result<()> {
     // The new name is on the disk only when the folder is too. A disk that cannot sync a
     // folder (some network and FAT disks) keeps the record as its files are kept.
     match std::fs::File::open(dir)?.sync_all() {
@@ -89,6 +95,22 @@ pub fn write(dir: &Path, record: &Record) -> std::io::Result<()> {
         }
         synced => synced,
     }
+}
+
+fn write_record(dir: &Path, record: &Record) -> RecordSave {
+    if let Err(error) = install(dir, record) {
+        warn_record_save(&error, "install");
+        return RecordSave::NotInstalled;
+    }
+    if let Err(error) = sync_directory(dir) {
+        warn_record_save(&error, "directory sync");
+        return RecordSave::Unsynced;
+    }
+    RecordSave::Synced
+}
+
+fn warn_record_save(error: &std::io::Error, phase: &str) {
+    tracing::warn!(%error, phase, "could not save the runner record");
 }
 
 /// Makes the folder of the threads, and checks that it is a private folder of this user.
@@ -205,10 +227,14 @@ impl Runner {
     /// Writes the record, after it lets go of the oldest stopped threads; whether it was
     /// written.
     pub(super) fn written(&mut self) -> bool {
+        matches!(self.save_record(), RecordSave::Synced)
+    }
+
+    pub(super) fn save_record(&mut self) -> RecordSave {
         let mut stopped: Vec<(chrono::DateTime<chrono::Utc>, Uuid)> = self
             .threads
             .values()
-            .filter(|thread| thread.row.state == RunState::Stopped)
+            .filter(|thread| thread.row.state == RunState::Stopped && !thread.has_retained_queue())
             .map(|thread| (thread.row.started, thread.row.id))
             .collect();
         stopped.sort();
@@ -226,13 +252,7 @@ impl Runner {
             listings: self.listings.values().cloned().collect(),
             projects: self.projects.clone(),
         };
-        match write(&self.dir, &record) {
-            Ok(()) => true,
-            Err(error) => {
-                tracing::warn!(%error, "the record of the runner was not written");
-                false
-            }
-        }
+        write_record(&self.dir, &record)
     }
 }
 
@@ -262,7 +282,7 @@ impl Runner {
         let back = self
             .threads
             .get_mut(&id)
-            .and_then(|thread| thread.put_back(queued.id, queued.text.clone()));
+            .and_then(|thread| thread.put_back(queued.id));
         let waits = back.is_some();
         if let Some(back) = back {
             self.own_step(id, back, None);

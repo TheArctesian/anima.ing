@@ -277,10 +277,11 @@ impl Runner {
     }
 
     pub(super) async fn stop(&mut self, id: Uuid, back: Caller) -> Result<(), Refusal> {
-        let thread = self.threads.get(&id).ok_or(Refusal::UnknownThread)?;
+        let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
         if thread.row.state == RunState::Stopped {
             return Err(Refusal::NotRunning);
         }
+        thread.stall();
         let command = self
             .command(wire::Action::Stop {
                 thread: id.to_string(),

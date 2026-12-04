@@ -159,8 +159,10 @@ const NO_QUEUE: QueueParts = { queue: cannot(NO_QUEUE_WORDS), queued: [], enqueu
 /** Why the runner's queue sends nothing on its own, by how the last turn ended; null while it goes on. */
 function runnerWaits(row: RunRow & QueueOfRow): string | null {
   if (row.queued === undefined || row.queued.length === 0 || phaseOf(row) !== 'idle') return null;
+  if (row.queued[0]?.maybeSent) return 'Check the message that may have been sent before resuming.';
   if (row.lastTurn === 'interrupted') return STOPPED_TURN;
-  return row.lastTurn === 'failed' ? FAILED_TURN : null;
+  if (row.lastTurn === 'failed') return FAILED_TURN;
+  return row.queuePaused === true ? 'Queue paused. Send a message to resume.' : null;
 }
 
 /**
@@ -171,7 +173,9 @@ function runnerQueue(row: RunRow & QueueOfRow, call: QueueCall, send: (prompt: s
   const act = async (action: QueueAct): Promise<Outcome> => outcomeOf(await call(action));
   return {
     queue: CAN,
-    queued: (row.queued ?? []).map((prompt) => ({ id: prompt.id, prompt: prompt.text, saving: false })),
+    queued: (row.queued ?? []).map(({ id, text, maybeSent }) => ({
+      id, prompt: text, saving: false, ...(maybeSent === true ? { maybeSent } : {}),
+    })),
     queueWaits: runnerWaits(row),
     // The turn can end between the press and this call: what would wait for nothing goes now.
     enqueue: (message) => (phaseOf(row) === 'running' ? act({ call: 'queue', text: message.prompt }) : send(message.prompt)),

@@ -1,7 +1,7 @@
 //! The record of a thread: what the runner writes, so that a runner that starts again has the
 //! thread, its open requests and what the person changed (THR-030, TH110).
 
-use agent_threads::control::{RunState, ThreadRow};
+use agent_threads::control::{Queued, RunState, ThreadRow};
 use agent_threads::drive::{DriveEvent, Effort, ProgramState};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -43,6 +43,10 @@ pub struct Saved {
     pub seq: u64,
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     pub codex_turns: VecDeque<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prepared_queue: Vec<Queued>,
+    #[serde(default)]
+    pub claude_queue_replay: bool,
 }
 
 impl Thread {
@@ -68,7 +72,9 @@ impl Thread {
         };
         Saved {
             preview_root: self.preview_root,
-            row: self.recorded_row(),
+            row: self.row.clone(),
+            prepared_queue: self.prepared_queue.clone(),
+            claude_queue_replay: self.claude_queue_replay,
             effort: self.row.effort,
             codex_thread,
             codex_turn,
@@ -145,11 +151,20 @@ impl Thread {
                 Driver::Codex(codex) => codex.model_provider.as_deref(),
                 _ => None,
             },
+            self.row
+                .queued
+                .iter()
+                .map(|queued| queued.id)
+                .collect::<Vec<_>>(),
+            self.prepared_queue
+                .iter()
+                .map(|queued| queued.id)
+                .collect::<Vec<_>>(),
         ))
         .unwrap_or_default()
     }
 
-    /// The row as the record holds it: never the prompts that wait (TH109).
+    /// The row used for change detection. Queue mutations write their own record.
     fn recorded_row(&self) -> ThreadRow {
         ThreadRow {
             queued: Vec::new(),
@@ -174,6 +189,9 @@ impl Thread {
             thread.preview_root = saved.preview_root;
         }
         thread.row.preview_files = thread.preview_root.is_some();
+        thread.prepared_queue = saved.prepared_queue;
+        thread.claude_queue_replay = saved.claude_queue_replay;
+        thread.recover_prepared_queue();
         if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
             thread.pending = u32::from(saved.turn.is_some());
             grok.failed = !saved.ready;

@@ -67,10 +67,11 @@ pub struct ThreadRow {
     pub ended: Option<String>,
     /// The requests that wait for the person.
     pub open: Vec<Uuid>,
-    /// The prompts that wait for the turn to end, oldest first (TH109). In the memory of the
-    /// runner only: the record never holds them.
+    /// The prompts that wait for the turn to end, oldest first (TH109, THR-196).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub queued: Vec<Queued>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub queue_paused: bool,
     /// How the last turn ended, when one ended (TH109).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_turn: Option<LastTurn>,
