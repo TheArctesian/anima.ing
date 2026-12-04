@@ -5251,6 +5251,14 @@ Stripe for a new account, recommended, against (B) 1 week, (C) 3 weeks and (D) 1
 hub sleeps, the operator answered "A: 2 weeks" (4:11 PM PT). Thus a paid hub works with a notice for about 2 weeks, sleeps
 on about day 14, and is deleted on day 30 (R-159 (e)). The window is a setting of the Stripe account.
 
+OD-OFR26 (4:13 PM PT): asked whether HMD-051 of hosted-mode.md is approved (the hub of a paid account whose payment
+failed is deleted 30 days after the first failed payment, with warning emails before), with (A) approve as written,
+recommended, against (B) approve and add a download of the data of the hub while it sleeps, until the delete, (C) approve
+and keep the last backup for 30 more days after the delete and (D) leave it not approved, the operator answered
+"B: add a download" (4:13 PM PT). Thus HMD-051 is approved, and OFR-090 is added and approved: while a paid hub sleeps
+for a failed payment, its owner can download the data of the hub until the delete of day 30. Task OF18 builds it. What
+the download holds, its form and where it is offered are not decided.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,

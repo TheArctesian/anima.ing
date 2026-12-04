@@ -32,7 +32,7 @@ Version 8 clarifies HMD-022: with no chosen hub, the desktop app opens the accou
 Version 6 adds Section 6.7 (the revision of HMD-001 to HMD-036 for approval), R-159 and the open decisions HM-D14 and HM-D15.
 Version 5 adds the task table of Section 8, task HM-T1 (R-127), HMD-037 (R-128), HMD-038 to HMD-041 with tasks HM-T2 to HM-T4 (R-129), and HMD-043 with tasks HM-T6 and HM-T7 (R-130).
 Status: the header of this document holds the state (PLN-020). History: Draft. The direction is decided by the operator (Section 2). The requirements
-HMD-001 to HMD-041 and HMD-043 to HMD-050 are approved (Section 6; R-163 for HMD-001 to HMD-036; no requirement has the number HMD-042); HMD-052 to HMD-072 and HMD-074 are approved (R-266); HMD-073 is approved in form B (R-304); HMD-051 is proposed; HMD-075 to HMD-087 (Section 6.13) are approved (R-454).
+HMD-001 to HMD-041 and HMD-043 to HMD-050 are approved (Section 6; R-163 for HMD-001 to HMD-036; no requirement has the number HMD-042); HMD-052 to HMD-072 and HMD-074 are approved (R-266); HMD-073 is approved in form B (R-304); HMD-051 is approved with the download of OFR-090 of [hosted-offering-plan.md](../plans/hosted-offering-plan.md) (R-NEW-offering, OD-OFR26); HMD-075 to HMD-087 (Section 6.13) are approved (R-454).
 Map: [work-plan.md](../work-plan.md). Parent plans: [one-click-plan.md](../plans/one-click/one-click-plan.md)
 Section 1.3 (the hosted mode) and item S6 (first run), and [other-operators.md](other-operators.md)
 (OD-W2). This proposal serves row 4.17 of [priorities.md](../plan/priorities.md): tier 1
@@ -191,7 +191,7 @@ The free mode and the self-host mode keep OR-5: no directory can give access to 
 
 ## 6. Proposed requirements
 
-HMD-001 to HMD-036 are approved (R-163, operator, 2026-11-18: "Approve both"), with the text of the revision of Section 6.7. Approved does not mean built or checked: Section 6.7 gives the mark of each requirement. HMD-051 is proposed and not approved. The cloud side of each requirement
+HMD-001 to HMD-036 are approved (R-163, operator, 2026-11-18: "Approve both"), with the text of the revision of Section 6.7. Approved does not mean built or checked: Section 6.7 gives the mark of each requirement. HMD-051 was proposed and not approved then; R-NEW-offering approves it (OD-OFR26). The cloud side of each requirement
 is built in the private repository (fact 5); this repository holds the client and the hub side.
 
 ### 6.1 Account directory and site
@@ -224,7 +224,7 @@ is built in the private repository (fact 5); this repository holds the client an
 - **HMD-019.** Payment is on the site, through Stripe. The application must show the plan and open the site for a change. The checkout takes Apple Pay and Google Pay (HMD-030). Approved (R-163).
 - **HMD-020.** An account must have no more than one free hub. Approved (R-163).
 - **HMD-021.** A free hub with no sign-in for 60 days must be paused. The directory must warn the person by email before it deletes a paused hub. Approved (R-163).
-- **HMD-051.** The hub of a paid account whose payment failed must be deleted 30 days after the first failed payment. The account must get warning emails before the deletion. Proposed, not approved: R-159 (e) holds the answer of the operator, and no ruling approves this text. HMD-018 is for a hub above the usage line, which is a different case.
+- **HMD-051.** The hub of a paid account whose payment failed must be deleted 30 days after the first failed payment. The account must get warning emails before the deletion. While the hub sleeps, its owner must be able to download the data of the hub until the deletion (OFR-090 of [hosted-offering-plan.md](../plans/hosted-offering-plan.md)). Approved (R-NEW-offering, OD-OFR26, 2026-12-03); R-159 (e) holds the first answer of the operator. HMD-018 is for a hub above the usage line, which is a different case.
 - **HMD-030.** On a mobile device, the checkout must offer Apple Pay and Google Pay first, and a normal card form when no wallet is available (HM-R7). The page of the checkout must be on `cloud.anima.ing`. Card and wallet details must never reach the directory or its logs. Only Stripe identifiers may. Approved (R-163).
 - **HMD-031.** The staff tools of the directory must show account, billing and job data only. Staff must not open a session on a customer's hub or read its content (HM-R8). Access to a hub is allowed only on a plan with a support tier that includes it, after the customer opts in, and the hub must write each access to its audit log. Approved (R-163).
 
@@ -303,8 +303,8 @@ in the commit that builds the requirement.
 | HMD-035 | Built | This repository holds the client ID (`ANIMA_CLOUD_CLIENT_ID` at build time) and `ANIMA_CLOUD_URL` only. |
 | HMD-036 | Not built | No removal of a device from the site (HMD-008), and no code ends the WorkOS sessions of one device. |
 
-Of HMD-051 (proposed): the site sleeps the hub of an account that is past due (private site plan, HUB-D2). The
-deletion after 30 days and the warning emails are not built.
+Of HMD-051 (approved, R-NEW-offering): the site sleeps the hub of an account that is past due (private site plan, HUB-D2). The
+deletion after 30 days, the warning emails and the download of OFR-090 are not built.
 
 HM-D15 (a free hub that is not used: HMD-021, HMD-024) is decided by R-164. Open:
 
