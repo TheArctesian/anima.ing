@@ -23,24 +23,25 @@ impl RelayArgs {
 
 fn record(link: &link_relay::LinkRelayLinkRelay) -> Table {
     let mut record = Table::record();
-    place(&mut record, ["Relay", "Kind", "Nodes"], &link.relay);
+    record.pair("Relay", named(&link.relay));
+    record.pair("Nodes", link.relay.nodes.join(", "));
     let Some(next) = &link.next else {
-        record.pair("Next relay", "-");
+        record.pair("Next", "none");
         return record;
     };
-    place(&mut record, ["Next relay", "Next kind", "Next nodes"], next);
+    record.pair("Next", named(next));
+    record.pair("Next nodes", next.nodes.join(", "));
     record.pair(
         "Move started",
         link.move_started_at
             .as_deref()
-            .unwrap_or("- (announced by an operator: the hub does not switch by itself)"),
+            .unwrap_or("no: announced by the operator, so the hub does not switch by itself"),
     );
     record
 }
 
-fn place(record: &mut Table, labels: [&'static str; 3], place: &link_relay::LinkRelayPlaceFields) {
-    let [name, kind, nodes] = labels;
-    record.pair(name, place.name.as_str());
-    record.pair(kind, enum_name(&place.kind));
-    record.pair(nodes, place.nodes.join(", "));
+/// A relay with its kind: `name (own)` or `name (shared)`.
+fn named(place: &link_relay::LinkRelayPlaceFields) -> String {
+    let kind = enum_name(&place.kind).to_lowercase();
+    format!("{} ({kind})", place.name)
 }

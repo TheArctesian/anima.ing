@@ -67,11 +67,9 @@ async fn hmd_083_link_relay_prints_each_member_and_the_move_that_waits() {
     assert_eq!(
         rows,
         [
-            ["Relay", "ams"],
-            ["Kind", "SHARED"],
+            ["Relay", "ams (shared)"],
             ["Nodes", "derp1.example, derp2.example:8443"],
-            ["Next relay", "a.example.net"],
-            ["Next kind", "OWN"],
+            ["Next", "a.example.net (own)"],
             ["Next nodes", "a.example.net"],
             ["Move started", "2030-05-06T07:08:09+00:00"],
         ]
