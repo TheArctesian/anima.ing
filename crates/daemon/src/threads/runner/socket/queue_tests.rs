@@ -40,16 +40,44 @@ async fn thr_196_only_the_person_receives_waiting_prompt_text() {
         },
     ];
 
-    check_waiting_prompt_visibility(Authority::Local, &replies, true).await;
-    check_waiting_prompt_visibility(Authority::WorkspaceAgent, &replies, false).await;
+    check_person(&replies).await;
+    check_workspace_agent(&replies).await;
 }
 
-async fn check_waiting_prompt_visibility(authority: Authority, replies: &[Reply], visible: bool) {
-    let (client, server) = UnixStream::pair().expect("a synthetic connection");
+async fn check_person(replies: &[Reply]) {
+    // An unnamed socket pair does not establish person authority on every host. Start
+    // with the person role so the fixture exercises the production projection and writer.
+    let (client, server) = UnixStream::pair().expect("a person reply socket");
+    let (reading, _) = client.into_split();
+    let (_, writing) = server.into_split();
+    let (caller, queue) = internal_caller();
+    let serving = tokio::spawn(write_frames(
+        writing,
+        queue,
+        Arc::clone(&caller.client.waiting),
+        Arc::clone(&caller.client.closed),
+    ));
+    check_waiting_prompt_visibility(
+        &caller.client,
+        replies,
+        true,
+        BufReader::new(reading).lines(),
+    )
+    .await;
+    drop(caller);
+    serving.await.expect("the person writer ended");
+}
+
+async fn check_workspace_agent(replies: &[Reply]) {
+    let (client, server) = UnixStream::pair().expect("a workspace agent connection");
     let (read, mut write) = client.into_split();
-    let mut frames = BufReader::new(read).lines();
     let (send, mut calls) = mpsc::channel(1);
-    let serving = tokio::spawn(serve(server, send, PathBuf::from("/fixture"), authority));
+    let serving = tokio::spawn(serve(
+        server,
+        send,
+        PathBuf::from("/fixture"),
+        Authority::WorkspaceAgent,
+    ));
     write
         .write_all(b"{\"id\":1,\"call\":\"list\"}\n")
         .await
@@ -58,8 +86,27 @@ async fn check_waiting_prompt_visibility(authority: Authority, replies: &[Reply]
         .await
         .expect("runner accepted the connection")
         .expect("list call");
+    assert!(incoming.agent, "the workspace socket is an agent");
+    check_waiting_prompt_visibility(
+        &incoming.client,
+        replies,
+        false,
+        BufReader::new(read).lines(),
+    )
+    .await;
+    drop(write);
+    drop(incoming);
+    serving.await.expect("the agent connection ended");
+}
+
+async fn check_waiting_prompt_visibility(
+    client: &Client,
+    replies: &[Reply],
+    visible: bool,
+    mut frames: tokio::io::Lines<BufReader<tokio::net::unix::OwnedReadHalf>>,
+) {
     for reply in replies {
-        assert!(tell(&incoming.client, reply));
+        assert!(tell(client, reply));
         let frame = tokio::time::timeout(Duration::from_secs(8), frames.next_line())
             .await
             .expect("reply deadline")
@@ -75,7 +122,4 @@ async fn check_waiting_prompt_visibility(authority: Authority, replies: &[Reply]
             "other thread metadata stays visible"
         );
     }
-    drop(write);
-    drop(incoming);
-    serving.await.expect("the connection ended");
 }
