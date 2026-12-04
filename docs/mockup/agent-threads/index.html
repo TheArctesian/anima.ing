@@ -434,7 +434,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
 .w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
 .w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
-.w4 .change-file { padding: var(--space-2) var(--space-3); border-block: var(--border-thin) solid var(--border-subtle); }
+.w4 .change-file { display: block; inline-size: 100%; text-align: start; padding: var(--space-2) var(--space-3); border: 0; border-block: var(--border-thin) solid var(--border-subtle); background: none; color: var(--text); }
 @media (max-width: 46rem) {
   .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
   .w4 .changes { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
@@ -760,14 +760,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       </div>
       <section class="changes" aria-label="Changes">
         <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button></div>
-        <div class="change-file"><code>sign-in.test.ts</code> <span class="sec">modified</span></div>
+        <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
         <pre class="out"><span class="del">- await page.click('#continue');</span>
 <span class="add">+ await expect(continueButton).toBeEnabled();</span></pre>
       </section>
     </div>
   </section>
 </div>
-<figcaption>Frame 7. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree.</figcaption>
+<figcaption>Frame 7. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. This frame shows one opened patch.</figcaption>
 </figure>
 </body>
 </html>
