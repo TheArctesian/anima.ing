@@ -7,7 +7,14 @@ import { folderOutcomeFrom, type FolderOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
+import type { Answer } from '../requests/answer';
+import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
+import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
+import { saidFrom } from './wire/said';
+
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
+
+export type { Answer } from '../requests/answer';
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
 export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
@@ -90,7 +97,10 @@ export interface Limits {
 }
 
 export type Outcome =
+  | WorkspaceChangesOutcome
+  | VersionOutcome
   | ProjectsOutcome
+  | EarlierPage
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
@@ -109,14 +119,11 @@ export type Outcome =
    */
   | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
 
-export type Answer =
-  | { readonly answer: 'allow' }
-  | { readonly answer: 'allow_for_session'; readonly rule: number }
-  | { readonly answer: 'deny'; readonly message: string }
-  | { readonly answer: 'choose'; readonly answers: readonly (readonly [string, string])[] };
-
 export type Action =
   | ProjectAction
+  | EarlierAction
+  | WorkspaceChangesAction
+  | VersionAction
   | { readonly call: 'list' }
   | {
       readonly call: 'start';
@@ -212,44 +219,6 @@ function askFrom(value: unknown): Ask | null {
   return { kind, tool, subject, diff: str(value.diff), sessionRules, questions: questions as Question[] };
 }
 
-function toolSaidFrom(value: Fields): Said | null {
-  const text = str(value.text);
-  const id = str(value.id);
-  switch (value.kind) {
-    case 'tool_call': {
-      const name = str(value.name);
-      const input = str(value.input);
-      return id === null || name === null || input === null ? null : { kind: 'tool_call', id, name, input };
-    }
-    case 'tool_output_delta':
-      return id === null || text === null ? null : { kind: 'tool_output_delta', id, text };
-    case 'tool_output': {
-      const output = str(value.output);
-      return id === null || output === null ? null : { kind: 'tool_output', id, output, failed: value.failed === true };
-    }
-    default:
-      return null;
-  }
-}
-
-function saidFrom(value: unknown): Said | null {
-  if (!isRecord(value)) return null;
-  const text = str(value.text);
-  switch (value.kind) {
-    case 'text_delta':
-    case 'notice':
-      return text === null ? null : { kind: value.kind, text };
-    case 'message':
-      return text === null || value.parent !== null ? null : { kind: 'message', text };
-    case 'turn_ended': {
-      const outcome = str(value.outcome);
-      return outcome === null ? null : { kind: 'turn_ended', outcome, detail: str(value.detail) };
-    }
-    default:
-      return toolSaidFrom(value);
-  }
-}
-
 function changeFrom(value: Fields): Change | null {
   const request = str(value.request);
   switch (value.change) {
@@ -309,13 +278,21 @@ function refusedFrom(value: unknown): Outcome | null {
   return { outcome: 'refused', why, ...(said === null ? {} : { said }), ...(answered.length === 0 ? {} : { answered }) };
 }
 
-function listsFrom(value: Fields): Outcome | null {
-  if (value.outcome === 'models') {
-    const models = modelListsFrom(value.models);
-    return models === null ? null : { outcome: 'models', models };
+function collectionOutcomeFrom(value: Fields): Outcome | null {
+  switch (value.outcome) {
+    case 'models': {
+      const models = modelListsFrom(value.models);
+      return models === null ? null : { outcome: 'models', models };
+    }
+    case 'listings': {
+      const listings = listingsFrom(value.listings);
+      return listings === null ? null : { outcome: 'listings', listings };
+    }
+    case 'earlier':
+      return earlierFrom(value.updates, updateFrom);
+    default:
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value);
   }
-  const listings = listingsFrom(value.listings);
-  return listings === null ? null : { outcome: 'listings', listings };
 }
 
 function startedFrom(thread: unknown): Outcome | null {
@@ -337,18 +314,11 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return limitsFrom(value.limits);
     case 'stopped':
       return { outcome: 'stopped', allEnded: value.all_ended === true };
-    case 'folder':
-    case 'folders':
-    case 'files':
-      return folderOutcomeFrom(value);
-    case 'listings':
-    case 'models':
-      return listsFrom(value);
     case 'attached':
       return attachedFrom(value);
     case 'refused':
       return refusedFrom(value.why);
     default:
-      return null;
+      return collectionOutcomeFrom(value);
   }
 }

@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use agent_threads::control::{Outcome, RunState};
 use agent_threads::drive::Mode;
-use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
+use agent_threads::git::{GitAction, GitOutcome, GitRefusal, workspace};
 use uuid::Uuid;
 
 use super::Runner;
@@ -186,6 +186,37 @@ impl Runner {
             };
             let result = engine.call(asker, target, action).await;
             back.answer(Outcome::Git { result });
+        });
+    }
+
+    pub(super) fn workspace_changes(&self, request: workspace::Request, back: Caller) {
+        let thread = request.thread;
+        let repository = self
+            .threads
+            .get(&thread)
+            .and_then(|stored| self.git.repository_of(thread, &stored.row.folder));
+        let engine = self.git.read_engine();
+        tokio::spawn(async move {
+            let result = match (engine, repository) {
+                (_, None) => workspace::Outcome::Refused {
+                    why: workspace::Refusal::NoWorktree,
+                },
+                (None, _) => workspace::Outcome::Refused {
+                    why: workspace::Refusal::Unavailable,
+                },
+                (Some(engine), Some(repository)) => {
+                    engine
+                        .workspace_changes(
+                            Target {
+                                thread,
+                                repository: &repository,
+                            },
+                            request.scope,
+                        )
+                        .await
+                }
+            };
+            back.answer(Outcome::WorkspaceChanges { result });
         });
     }
 

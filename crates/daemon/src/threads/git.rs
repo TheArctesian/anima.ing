@@ -20,6 +20,7 @@ pub mod checkpoint;
 pub mod commit;
 pub mod place;
 mod read;
+mod workspace;
 pub use place::wired;
 pub mod project;
 pub mod push;

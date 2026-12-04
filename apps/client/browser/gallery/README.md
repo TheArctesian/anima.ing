@@ -88,3 +88,21 @@ for f in apps/client/gallery-shots/pictures/*.png; do cwebp -q 80 -resize 560 0 
 ```
 
 `cwebp` comes from `brew install webp`. Make the pictures again when the page of a built extension changes.
+
+## Seeded Code streaming check
+
+Build the client, then run the opt-in WebKit check in `apps/client`.
+
+```sh
+MEASURE_CODE_STREAM=1 bunx playwright test --config browser/gallery/gallery.config.ts stream.gallery.ts --repeat-each 3 --workers 1
+```
+
+The fixture injects runner text deltas through the desktop shell on the real Code page. Seed 593 sends 24 bursts. The check samples rendered text on each animation frame, reports the p95 interval between frames whose text changed, and reports the standard deviation of added characters across all sampled frames, including frames with no new text.
+
+On 2026-12-04, the unpaced baseline at 1280 × 900 with default motion measured 84–86 ms p95, 38.86–40.09 characters of standard deviation, and a maximum jump of 130 characters. There were 50–51 visible updates over 119–120 frames in each run. The opt-in gate uses first ceilings of 120 ms and 55 characters to allow for WebKit timer and frame scheduling differences.
+
+The local history check uses the same built Code page. It loads a runner page above the retained turns, checks that the same prompt stays in place, and switches threads before a delayed response resolves.
+
+```sh
+GALLERY_CODE_HISTORY=1 bunx playwright test --config browser/gallery/gallery.config.ts earlier-turns.gallery.ts
+```

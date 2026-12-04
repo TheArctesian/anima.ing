@@ -6,7 +6,7 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import Timeline from '../timeline/Timeline.svelte';
-  import { works } from '../timeline/turns';
+  import LocalTimeline from './history/LocalTimeline.svelte';
   import { decided } from './decide';
 
   interface Props {
@@ -33,16 +33,7 @@
   {#if store.liveThread !== null && live !== null}
     {@const thread = store.liveThread}
     {#key thread.row.id}
-      <Timeline
-        entries={withSent(thread.entries, sent)}
-        streaming={thread.streaming}
-        asks={thread.asks}
-        working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
-        dropped={thread.dropped}
-        onDecide={(request, decision) => {
-          decide(thread.row.id, request, decision);
-        }}
-      />
+      <LocalTimeline {thread} {live} {sent} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
     {/key}
   {:else if store.threadProblem !== null}
     <ErrorState message={store.threadProblem} onRetry={() => (store.chosen === null ? undefined : void store.open(store.chosen))} />

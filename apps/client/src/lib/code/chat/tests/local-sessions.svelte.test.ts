@@ -31,11 +31,11 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 async function settle(): Promise<void> { flushSync(); await tick(); await tick(); flushSync(); }
-function thread(id: string): Thread {
-  return { id, program: 'codex', title: `${id} title`, folder: `/projects/${id}`, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
+function thread(id: string, folder = `/projects/${id}`): Thread {
+  return { id, program: 'codex', title: `${id} title`, folder, branch: null, model: null, started: NOW, last: NOW, tail: 'turn_ended', prompts: 1, dropped: id === 'local' ? 12 : 0, entries: [{ kind: 'reply', at: NOW, text: `${id} private conversation` }] };
 }
-async function open(chosen: string | null = null, native: { running?: readonly unknown[]; listings?: readonly unknown[] } = {}) {
-  const rows = [thread('local'), thread('imported')];
+async function open(chosen: string | null = null, native: { running?: readonly unknown[]; listings?: readonly unknown[]; localFolder?: string } = {}) {
+  const rows = [thread('local', native.localFolder), thread('imported')];
   const read = vi.fn(async (id: string) => rows.find((row) => row.id === id) ?? expect.fail('Unknown fixture thread'));
   const live = new LiveThreads({ call: async (action) => {
     const result = outcomeFrom(action.call === 'list'
@@ -64,6 +64,7 @@ it('keeps persisted Anima sessions visible after reopening without an active run
   const { store } = await open('local');
   expect(store.live?.threads.size).toBe(0);
   expect(document.body.textContent).toContain('local private conversation');
+  expect(document.querySelector('[aria-label="Conversation"]')?.textContent).toMatch(/12 earlier entries are not shown\..*local private conversation/s);
   expect(document.body.textContent).not.toContain('imported title');
   expect(store.needsYou).toBe(0);
   if (app) await unmount(app);
@@ -148,4 +149,12 @@ it('THR-066 renders invalid cycles as independent roots and hides the title of a
   expect(sidebarThread(first).querySelector('button[aria-expanded]')).toBeNull();
   expect(sidebarThread(second).querySelector('button[aria-expanded]')).toBeNull();
   expect(sidebarThread(lineageId(4)).textContent).not.toContain('Child of');
+});
+
+it('opens a scratch draft from a selected Anima scratch thread', async () => {
+  await open('local', { localFolder: '/Users/example/Anima Scratch/2026-11-23' });
+  const newThread = document.querySelector<HTMLButtonElement>('button[aria-label="New thread"]') ?? expect.fail('No new thread button');
+  newThread.click();
+  await settle();
+  expect(document.querySelector('h1')?.textContent.trim()).toBe('What should we work on?');
 });

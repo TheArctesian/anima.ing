@@ -428,6 +428,28 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .ask b { font-weight: 500; }
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
+
+/* Inline approval context (THR-216). */
+.v2.approval-detail { box-sizing: border-box; width: min(100%, calc(var(--space-16) * 10)); padding: var(--space-4); }
+.v2 .approval-fragment { display: grid; flex: 1; min-width: 0; gap: var(--space-2); padding-inline-start: var(--space-6); }
+.v2 .approval-fragment .kv { margin: 0; gap: var(--space-1) var(--space-2); }
+.v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
+.v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.v2 .approval-fragment .btn.ghost { justify-self: start; }
+.v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
+
+/* The Changes dock beside the chat canvas, with its own scroll area. */
+.w4 .thread { flex: 1; }
+.w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
+.w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+.w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
+.w4 .change-file { display: block; inline-size: 100%; text-align: start; padding: var(--space-2) var(--space-3); border: 0; border-block: var(--border-thin) solid var(--border-subtle); background: none; color: var(--text); }
+@media (max-width: 46rem) {
+  .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
+  .w4 .changes { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
 </style>
 </head>
 <body>
@@ -470,6 +492,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="facts"><span>Claude Code</span><span><span class="st deg">Your turn</span></span><span>This Mac</span><span class="mono">anima.ing</span><span class="mono">fix/sign-in-test</span><span>claude-opus-5-5</span><span>Started 10:02</span></div>
       </div>
       <div class="timeline">
+        <p class="sec">12 earlier entries are not shown.</p>
+        <button class="btn sm" type="button" style="align-self: flex-start">Load earlier turns</button>
         <div class="you">The sign-in test fails about one time in five on Linux. Find out why and fix it.<span class="at">10:02</span></div>
         <div class="reason"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>Reasoning, 14 s</div>
         <div class="calls">
@@ -732,6 +756,69 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </div>
 <figcaption>Frame 6. The desktop Code inbox card on hover or keyboard focus (TH61). The project gives way to the action group on the first line. The title uses the second line. At rest, the status or age uses the same room. Settle moves the thread to the Settled shelf. More actions offers “End the program” while the program is running.</figcaption>
+</figure>
+
+<figure id="approval-context">
+<div class="v2 approval-detail" data-theme="dark">
+  <section class="approval-fragment" aria-label="File change approval">
+    <code class="mono">example.txt</code>
+    <dl class="kv">
+      <dt>Folder</dt><dd>/work/example</dd>
+      <dt>Tool</dt><dd>Edit</dd>
+    </dl>
+    <span class="note">Claude Code</span>
+    <span class="note">Patch</span>
+    <pre id="approval-patch" tabindex="0" aria-label="Patch">--- a/example.txt
++++ b/example.txt
+@@ -1,11 +1,11 @@
+-Old option
++New option
++cfg⟦U+202E⟧txt
+ Context line 1
+ Context line 2
+ Context line 3
+ Context line 4
+ Context line 5
+ Context line 6
+ Context line 7
+ Context line 8
+ Final line</pre>
+    <button class="btn sm ghost" type="button" aria-expanded="true" aria-controls="approval-patch">Show less</button>
+    <div class="answers">
+      <span class="waiting">Waiting for approval</span>
+      <button class="btn sm" type="button">Decline</button>
+      <button class="btn sm primary" type="button">Approve</button>
+      <button class="btn sm ghost" type="button" aria-label="More approval options">…</button>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 7. An expanded file approval (TC3, THR-216, R-553). The patch scrolls inside its detail area. A hidden mark is rendered as its Unicode code point. Approve and Decline sit below it. When a command, input or patch exceeds 12 lines or 600 characters, the row first shows a preview with Show more.</figcaption>
+</figure>
+
+<figure id="changes-workspace">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Fix the flaky sign-in test</h2><button class="btn sm" type="button" aria-label="Toggle changes" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/></svg></button></div>
+    </div>
+    <div class="workarea">
+      <div>
+        <div class="timeline">
+          <div class="you">Find out why sign-in sometimes fails on Linux.</div>
+          <p>The sign-in test now waits for Continue to become enabled.</p>
+        </div>
+        <div class="composer"><span class="sec">Ask for a change</span></div>
+      </div>
+      <section class="changes" aria-label="Changes">
+        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button></div>
+        <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
+        <pre class="out"><span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(continueButton).toBeEnabled();</span></pre>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. This frame shows one opened patch.</figcaption>
 </figure>
 </body>
 </html>

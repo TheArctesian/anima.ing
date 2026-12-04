@@ -1,9 +1,10 @@
-import type { RunnerShell } from '$lib/desktop/agent-threads/runner';
+import { RunnerShellError, type RunnerShell } from '$lib/desktop/agent-threads/runner';
 import { foreseen, type Listing, type ListingChange } from '../listing/listing';
 import { noticeFor, type Looking } from './notify';
 import type { FoundFile } from './files';
 import { REFUSAL_WORDS } from './refusals';
 import type { Action, Outcome, Update } from './run';
+import type { Scope, WorkspaceChanges } from '../workspace/changes';
 import { applied, begun, type LiveThread } from './timeline';
 
 /** The runner replays its kept updates when the watch reaches it; no notification goes out this long after (THR-059). */
@@ -165,6 +166,23 @@ export class LiveThreads {
     if (outcome.why === 'over_limit' && action.call === 'start') this.overLimit = action;
     const words = outcome.said ?? REFUSAL_WORDS[outcome.why];
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
+  }
+
+  async workspaceChanges(thread: string, scope: Scope): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+    try {
+      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
+      if (answer.outcome === 'workspace_changes') return answer.result;
+    } catch (reason) {
+      if (reason instanceof RunnerShellError) {
+        if (reason.problem === 'older_daemon') return { result: 'unsupported' };
+        if (reason.problem === 'not_running') {
+          // A same-version daemon can close an unknown call and still answer Version.
+          const version = await this.shell.call({ call: 'version' }).catch(() => null);
+          if (version?.outcome === 'version' && !version.workspaceChanges) return { result: 'unsupported' };
+        }
+      }
+    }
+    return { result: 'refused', why: 'unavailable' };
   }
 
   /** When the raise fails, the start still waits, so that the dialog can say why. */

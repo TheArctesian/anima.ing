@@ -18,6 +18,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::ChangeProject { .. }
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
+            | Action::WorkspaceChanges(_)
             | Action::Files { .. }
             | Action::Folders { .. }
             | Action::Queue { .. }
@@ -39,7 +40,7 @@ mod tests {
 
     use agent_threads::control::{Action, ListingChange, ProjectChange};
     use agent_threads::drive::{Answer, Mode, Program};
-    use agent_threads::git::{GitAction, Scope};
+    use agent_threads::git::{GitAction, Scope, workspace};
     use uuid::Uuid;
 
     fn git(action: GitAction) -> Action {
@@ -197,7 +198,11 @@ mod tests {
         ];
         let person_only = person_only_on_threads(thread, other)
             .into_iter()
-            .chain(person_only_on_projects_queue_and_files(thread, other));
+            .chain(person_only_on_projects_queue_and_files(thread, other))
+            .chain([Action::WorkspaceChanges(workspace::Request {
+                thread,
+                scope: Scope::Uncommitted,
+            })]);
         for action in person_only {
             assert!(
                 super::for_the_person(&action),
