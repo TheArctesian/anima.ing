@@ -5394,6 +5394,11 @@ OD-OFR39 (7:12 PM PT): asked which cap a new account starts with, with (A) a sma
 larger amount, (C) zero, or (D) a large amount, the operator answered A, with the amount kept outside this repository
 (R-434) (7:12 PM PT). Thus OFR-042 says that a new account starts with that cap and that the person can change it.
 
+OD-OFR40 (7:14 PM PT): asked which response target Solo email support has, with (A) "Email support, with a reply
+aimed for within two working days", published, recommended, against (B) one working day, (C) two working days as an
+internal aim only, or (D) best effort with no time, the operator answered "A" (7:14 PM PT). Thus OFR-080 sets the
+target of Solo as an aim, not a guarantee; the targets of Solo Plus and Team are not set.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
