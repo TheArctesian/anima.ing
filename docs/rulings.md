@@ -5444,6 +5444,14 @@ OD-OFR48 (7:54 PM PT): asked what the cap counts, with (A) only the use on top, 
 and the use on top, before tax, the operator answered "A: use on top only" (7:54 PM PT). Thus OFR-042 says that the
 cap counts only the use on top, before tax, and that the price of the plan and tax are outside it.
 
+OD-22 of the design specification (7:55 PM PT): asked whether the operator approves the words of the pricing page,
+with (A) approval now, with each figure that waits for a test and each line that promises what is not built kept
+as a gate, recommended, against (B) the plans and the cap now and the questions later, (C) approval after the load
+test and the storage test, or (D) changes first, the operator answered "A: approve, keep gates" (7:56 PM PT). Thus
+OD-22 is decided, task OF10 is Done, and the words, which hold prices, stay outside this repository (R-434). A
+line goes live only when its promise is true (OFR-003), and a figure that changes after its test comes back to the
+operator.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
