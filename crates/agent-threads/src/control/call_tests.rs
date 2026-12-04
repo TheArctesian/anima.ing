@@ -251,11 +251,11 @@ const fn kind(action: &Action) -> usize {
         Action::CloneProject { .. } => 34,
         Action::GitRead(_) => 35,
         Action::WorkspaceChanges(_) => 36,
-        Action::WorkspaceFile { .. } => 61,
+        Action::WorkspaceFile { .. } => 37,
     }
 }
 
-const KINDS: usize = 37;
+const KINDS: usize = 38;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
