@@ -268,6 +268,7 @@ impl Runner {
             (Step::Account(_) | Step::Models(_), None)
             | (
                 Step::Write(_)
+                | Step::SaveQueueDispatch(_)
                 | Step::Mark
                 | Step::EndChildren
                 | Step::EndProgram
@@ -286,7 +287,19 @@ impl Runner {
         let grok = self.threads.get(&id).map(Thread::program) == Some(Program::Grok);
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
-        for step in steps {
+        let mut queue_save_failed = false;
+        let mut queued_write = None;
+        for mut step in steps {
+            if let Step::SaveQueueDispatch(queued) = step {
+                queued_write = Some(queued);
+                queue_save_failed = !self.written();
+                held |= queue_save_failed;
+                continue;
+            }
+            if queue_save_failed && let Step::Write(line) = &step {
+                self.queue_dispatch_blocked(id, line);
+                continue;
+            }
             if let Step::Write(line) = &step
                 && self.held_back(id, line)
             {
@@ -295,11 +308,18 @@ impl Runner {
             }
             if let (true, Step::Queued(queued)) = (held, &step) {
                 put_back |= self.waits_first(id, queued);
+                self.save();
                 continue;
             }
             // A refused dispatch has already published the corrected state.
             if (put_back || (held && grok)) && matches!(step, Step::Change(Change::State { .. })) {
                 continue;
+            }
+            if let Step::Write(line) = &mut step
+                && let Some(queued) = queued_write.take()
+                && let Some(thread) = self.threads.get_mut(&id)
+            {
+                thread.expect_queue_receipt(queued, line);
             }
             let Some(action) = step.command(&key) else {
                 if step == Step::SideChatReady && !self.side_chat_ready(id).await {

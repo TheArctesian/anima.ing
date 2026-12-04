@@ -178,6 +178,7 @@ impl Runner {
             ended: None,
             open: Vec::new(),
             queued: Vec::new(),
+            queue_paused: false,
             last_turn: None,
             effort: new.effort,
             speed: new.speed.clone().filter(|speed| speed != STANDARD),

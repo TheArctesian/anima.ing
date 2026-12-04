@@ -3,6 +3,7 @@
 
 use agent_threads::control::{Change, Queued};
 use agent_threads::drive::{AccountFacts, ModelChoice};
+use uuid::Uuid;
 
 use crate::threads::wire::Action;
 
@@ -25,6 +26,8 @@ pub enum Step {
     Account(Box<AccountFacts>),
     /// The models that the program offers (TH104): for the runner, not an update.
     Models(Vec<ModelChoice>),
+    /// Save the pending queue dispatch before the following prompt writes.
+    SaveQueueDispatch(Uuid),
     /// A prompt of the queue whose lines are the writes before this step: it is shown as sent
     /// when the holder took its last line, and waits again in the queue when not (TH109).
     Queued(Queued),
@@ -52,6 +55,7 @@ impl Step {
             | Self::Change(_)
             | Self::Account(_)
             | Self::Models(_)
+            | Self::SaveQueueDispatch(_)
             | Self::Queued(_)
             | Self::Workspace
             | Self::SideChatReady => return None,
