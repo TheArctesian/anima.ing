@@ -5325,6 +5325,14 @@ Thus AuthKit shows GitHub, Google, an email with a one-time code and an email wi
 after the first sign-in. The password sign-in of AuthKit uses the email address as the user name. A self-hosted hub
 keeps its own password sign-in. The operator turns the methods on in WorkOS Production.
 
+HM-D10 of hosted-mode.md (6:41 PM PT): told that a passkey works only on the domain where it was made, and asked which
+address the sign-in page uses, with (A) a free custom subdomain of `authkit.app` now, set before passkeys are turned on,
+and `auth.anima.ing` later, recommended, against (B) `auth.anima.ing` from the launch, (C) the free subdomain for good
+and (D) the free subdomain with passkeys off until `auth.anima.ing`, the operator answered "i think it's already using
+auth but we wull use the free subdomain for now" (6:41 PM PT). Thus A: the free subdomain now, set before passkeys are
+turned on, and `auth.anima.ing` later. `auth.anima.ing` already points to WorkOS and answers as a host of an API; which
+setting uses it is not checked.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
