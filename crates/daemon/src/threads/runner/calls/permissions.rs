@@ -194,7 +194,9 @@ mod tests {
 
     #[test]
     fn pull_request_page_requires_the_local_person() {
-        let action = Action::WorkspacePullRequest(workspace::PullRequest { thread: Uuid::nil() });
+        let action = Action::WorkspacePullRequest(workspace::PullRequest {
+            thread: Uuid::nil(),
+        });
         assert!(super::for_the_person(&action));
         assert!(super::allowed_socket(&action, false));
         assert!(!super::allowed_socket(&action, true));
