@@ -6,12 +6,11 @@
 
 use chrono::{DateTime, Months, Utc};
 
-use super::Wanted;
+use super::{Wanted, permission::distinct};
 use crate::{
     api_errors::FieldError,
     fleet::access::{
         Permission, Scope,
-        permission::distinct,
         tokens::{TOKEN_BYTES, Token},
     },
     text::is_plain,

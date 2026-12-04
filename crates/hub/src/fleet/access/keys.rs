@@ -4,6 +4,7 @@
 //! LOG-005, LOG-015, D-23, P3-004).
 
 mod graphql;
+mod permission;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -14,9 +15,10 @@ use sqlx::{PgConnection, PgExecutor};
 use zeroize::Zeroizing;
 
 pub(super) use graphql::{ApiKeyCreated, ApiKeyInput, api_keys, create_api_key, revoke_api_key};
+pub use permission::Permission;
 
 use super::{
-    MadeFor, Permission, Scope,
+    MadeFor, Scope,
     store::{self, KEY_NAME_INDEX, NewKey, StoredKey},
     tokens::TOKEN_BYTES,
 };

@@ -24,6 +24,14 @@ describe("the probe's copies of the hub's lists", () => {
     expect(list).toEqual([...refusals.REFUSED_ROOTS]);
   });
 
+  test("R-335: the permission-gated roots are those that Permission::gating names", () => {
+    const permission = source("crates/hub/src/fleet/access/keys/permission.rs");
+    const list = quoted(/const GATED_ROOTS: \[\(&str, Permission\); \d+\] = \[([^;]*)\];/.exec(permission)?.[1] ?? "");
+    expect(list).toEqual(["setDevicePolicy"]);
+    expect(list).toEqual([...refusals.PERMISSION_GATED_ROOTS]);
+    for (const root of list) expect(refusals.REFUSED_ROOTS).not.toContain(root);
+  });
+
   test("D-23: each refused root is a field of the root type its document selects it from", () => {
     const schema = source("contracts/schema.graphql");
     const fields = (type: string) => {

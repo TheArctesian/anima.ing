@@ -18,7 +18,6 @@ mod login;
 mod networks;
 mod origin;
 mod password;
-mod permission;
 mod rebinding;
 mod recheck;
 mod store;
@@ -50,13 +49,13 @@ pub use guard::{
     Authenticated, BUILDER_FIELDS, BuilderSignedIn, SignInRequired, operator_only, person_only,
 };
 pub use identity::{Identity, client_addr, identify, identify_connection, operator_for_token};
+pub use keys::Permission;
 pub use layer::{Edge, permitted_networks_layer};
 pub use login::browser_ticket::{BrowserTickets, TICKET_BYTES};
 pub use login::hosted::{BrowserSession, HostedDevice, sign_in_hosted, sign_in_hosted_browser};
 pub use login::remote_sessions::{RemoteAuthPayload, sign_in_remote};
 pub use origin::{CLIENT_ORIGINS, PublicOrigin};
 pub use password::Password;
-pub use permission::Permission;
 pub use rebinding::loopback_names_layer;
 pub use recheck::{RECHECK_WINDOW, Recheck, recheck_totp};
 pub use tokens::{Scope, TokenKind};

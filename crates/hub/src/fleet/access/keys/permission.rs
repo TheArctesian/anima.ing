@@ -23,14 +23,14 @@ const GATED_ROOTS: [(&str, Permission); 1] = [("setDevicePolicy", Permission::De
 
 impl Permission {
     /// The text stored in `api_tokens.permissions` and written in the audit entry: the K1 name.
-    pub(super) const fn as_str(self) -> &'static str {
+    pub(in crate::fleet::access) const fn as_str(self) -> &'static str {
         match self {
             Self::DevicePolicy => "DEVICE_POLICY",
         }
     }
 
     /// The permission stored as `text`; `None` for anything else.
-    pub(super) fn from_stored(text: &str) -> Option<Self> {
+    pub(in crate::fleet::access) fn from_stored(text: &str) -> Option<Self> {
         match text {
             "DEVICE_POLICY" => Some(Self::DevicePolicy),
             _ => None,
@@ -38,7 +38,7 @@ impl Permission {
     }
 
     /// The permission that the root field `name` needs; `None` for a field with no such rule.
-    pub(super) fn gating(name: &str) -> Option<Self> {
+    pub(in crate::fleet::access) fn gating(name: &str) -> Option<Self> {
         GATED_ROOTS
             .iter()
             .find_map(|(root, permission)| (*root == name).then_some(*permission))
@@ -46,7 +46,7 @@ impl Permission {
 }
 
 /// The permissions in `wanted` once each, in the order of their first mention.
-pub(super) fn distinct(wanted: &[Permission]) -> Vec<Permission> {
+pub(in crate::fleet::access) fn distinct(wanted: &[Permission]) -> Vec<Permission> {
     let mut kept = Vec::with_capacity(wanted.len());
     for permission in wanted {
         if !kept.contains(permission) {
