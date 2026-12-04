@@ -97,17 +97,29 @@ pub async fn agent_threads_list<R: Runtime>(
     .await
 }
 
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum ThreadRead {
+    Thread(Shown),
+    Retained(files::RetainedCodex),
+}
+
 /// One thread of this computer with its entries (THR-011).
 #[tauri::command]
 pub async fn agent_thread_read<R: Runtime>(
     webview: Webview<R>,
     id: String,
-) -> Result<Shown, ThreadsError> {
+    retained: Option<bool>,
+) -> Result<ThreadRead, ThreadsError> {
     with(&webview, move || {
         let home = threads::home().map_err(|_| ThreadsError::Home)?;
         let file = threads::find(&home, &id).map_err(|_| ThreadsError::NotFound)?;
+        if retained.unwrap_or(false) {
+            let excerpt = files::retained_codex(&file, &id).map_err(|_| ThreadsError::Failed)?;
+            return Ok(ThreadRead::Retained(excerpt));
+        }
         let thread = files::read(&file).map_err(|_| ThreadsError::Failed)?;
-        Ok(Shown::of(&file, &thread))
+        Ok(ThreadRead::Thread(Shown::of(&file, &thread)))
     })
     .await
 }

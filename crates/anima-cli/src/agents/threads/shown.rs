@@ -75,7 +75,7 @@ impl Shown {
 }
 
 impl ShownEntry {
-    fn of(entry: &Entry) -> Self {
+    pub(super) fn of(entry: &Entry) -> Self {
         let at = entry.at;
         match &entry.kind {
             EntryKind::Prompt { text, images } => Self {

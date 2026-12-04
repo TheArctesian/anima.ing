@@ -101,7 +101,7 @@ The fixture injects runner text deltas through the desktop shell on the real Cod
 
 On 2026-12-04, the unpaced baseline at 1280 × 900 with default motion measured 84–86 ms p95, 38.86–40.09 characters of standard deviation, and a maximum jump of 130 characters. There were 50–51 visible updates over 119–120 frames in each run. The opt-in gate uses first ceilings of 120 ms and 55 characters to allow for WebKit timer and frame scheduling differences.
 
-The local history check uses the same built Code page. It loads a runner page above the retained turns, checks that the same prompt stays in place, and switches threads before a delayed response resolves.
+The local history check uses the same built Code page. It loads a runner page above the retained turns, checks that the same prompt stays in place, and switches threads before a delayed response resolves. The Codex session-file case checks that exhausted runner history opens the exact local provider session as a separate excerpt and leaves the live omission count alone.
 
 ```sh
 GALLERY_CODE_HISTORY=1 bunx playwright test --config browser/gallery/gallery.config.ts earlier-turns.gallery.ts

@@ -4,6 +4,7 @@
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { withSent, type LiveThread, type SentPrompt } from '$lib/agent-threads/live/timeline';
   import Timeline from '../../timeline/Timeline.svelte';
+  import RetainedCodex from './RetainedCodex.svelte';
   import { works } from '../../timeline/turns';
 
   interface Props {
@@ -48,6 +49,9 @@
           <p>The earlier turns shown reached this conversation’s display limit.</p>
         {:else if history.exhausted}
           <p>No more earlier turns are available from the local runner.</p>
+        {/if}
+        {#if (history.exhausted || history.limited) && thread.row.program === 'codex' && thread.row.session !== null}
+          {#key thread.row.session}<RetainedCodex session={thread.row.session} />{/key}
         {/if}
       </div>
     {/if}
