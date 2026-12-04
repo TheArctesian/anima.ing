@@ -5030,6 +5030,19 @@ reaches its hub through the socket of `anima-link`, gets container work, the ope
 different form: the pair names the hub by `link:sha256:` and the fingerprint of the transport key of the hub (commit
 `7ae201acb`, HT-190). That form names the hub; `unix:<path>` names only the local socket. So the contract does not
 get `unix:<path>`, and the operator dropped the task that would add it (2026-12-02, first-hand: "Yes, drop H61").
+## R-677 — iPadOS is an operating system of a device
+
+Operator, 2026-12-02, first-hand in the session "Level 1 model service" (UI-014; the same words are quoted in the ruling
+of the branch `ui/brand-colour` that puts brand marks in their real colours): "we are missing a few linux distros popos
+anima os (need an icon for that) ipad os, popos, omarchy, i have a bazzite instance also running". So the Devices list
+names an iPad as iPadOS. The Linux distributions of that request are os-release `ID` values of a Linux device (DEV-016)
+and need no change of a contract; iPadOS is not Linux, so it needs a new value of the operating system. This ruling
+permits the change of K1 (`enum OperatingSystem` in `contracts/schema.graphql` gets `IPADOS`) and of K2 (the check of
+`devices.devices.os` accepts `ipados`) under CON-001. The work is task M3-9 of
+[mobile-plan.md](plans/mobile-plan.md) (MOB-044): the hub, the `anima` command (`--os ipados`), the MCP tools that
+create and change a device, and the client, in the order of CMD-030. The Anima app on an iPad enrolls its own device
+with this value. The client shows the label "iPadOS" with the Apple mark of the sources of UI-014. The SSH detection of
+the operating system (DEV-016) and the daemon install of a computer (`anima daemon install`) do not give this value.
 ### R-544: Bundle WayVNC for the existing Hyprland session
 
 Operator, 2026-12-02, relayed from a side chat at the operator's explicit request:
@@ -5746,6 +5759,17 @@ K8 records the installed link unit and daemon socket of HM-T33.
 The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
 Existing authentication and credential boundaries apply. HT-188 remains open.
 
+## R-678 — The fit of a catalogue entry has no limit of memory, disk or processor type for now
+
+The operator answered OD-HOST-68 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) in chat on
+2026-12-03. The question gave three options: A, add to each entry its memory and disk need and the platforms of its
+image index, and to Hosting the free memory and disk of each machine; B, no limit, so that the fit says only what the hub
+knows; C, a fixed rule, for example "Low on disk" above 90 % of the disk in use. The operator wrote: "B: no limit for now".
+
+It decides: OD-HOST-68 is B. The fit of task H56 (HSE-023) says Can run, Port in use, Not read, Offline or Reading, from
+the state of the device and the containers with their ports. It names no memory, disk or processor reason.
+
+It does not decide: A or C later ("for now"); a change of the catalogue format of task H36 or of K10.
 ## R-674 — The hub in the application asks about the relay first; once the relay of Anima.ing works, a signed-in person gets it with no question
 
 Operator, 2026-12-03, 8:45 and 8:59 PM PT (2026-12-04T04:45Z and 04:59Z), in the chat of a session that builds the

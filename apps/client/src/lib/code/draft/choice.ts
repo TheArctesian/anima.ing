@@ -3,7 +3,7 @@ import type { Effort, Mode } from '$lib/agent-threads/live/run';
 import { programName, type Program } from '$lib/agent-threads/thread';
 import { CAN, cannot } from '../composer/draft';
 import { PROGRAM_ICONS } from '../icons/program';
-import { PERMISSION_MODES, type Catalogue, type Choice, type ModelsNotice, type PermissionMode } from '../composer/picker/catalogue';
+import { PERMISSION_MODES, type Catalogue, type Choice, type ModelsNotice, type PermissionMode, type Provider } from '../composer/picker/catalogue';
 import { EFFORT_HEAD, EFFORT_WORDS, level } from '../composer/run/choice';
 
 /** What a new thread starts with, as the composer's pickers set it before the first send. */
@@ -56,12 +56,23 @@ function modesOf(program: Program): readonly PermissionMode[] {
   return [...offered, program === 'codex' ? { ...PLAN_MODE, can: cannot(NO_PLAN) } : PLAN_MODE];
 }
 
-/** Why a program has only its default: the picker shows it on a line of its own; `undefined` once each listed models. */
+/** The status of the request for all provider lists. */
 function noticeOf(models: DraftModels): ModelsNotice | undefined {
   if (models.state === 'waiting') return { words: 'Models load when the programs answer.', failed: false, ...(models.since === undefined ? {} : { since: models.since }) };
   if (models.state === 'failed') return { words: `Models could not load: ${models.words}`, failed: true };
-  const none = PROGRAMS.filter((program) => (models.lists[program] ?? []).length === 0).map(programName);
-  return none.length === 0 ? undefined : { words: `${none.join(' and ')} listed no models.`, failed: false };
+  return undefined;
+}
+
+function providerOf(program: Program, models: DraftModels): Provider {
+  const name = programName(program);
+  const empty = models.state === 'listed' && (models.lists[program] ?? []).length === 0;
+  return {
+    id: program,
+    name,
+    icon: PROGRAM_ICONS[program],
+    can: CAN,
+    ...(empty ? { notice: { words: `${name} listed no models.`, failed: false } } : {}),
+  };
 }
 
 /**
@@ -87,7 +98,7 @@ export function draftCatalogue(choice: DraftChoice, models: DraftModels): { cata
   const notice = noticeOf(models);
   return {
     catalogue: {
-      providers: PROGRAMS.map((program) => ({ id: program, name: programName(program), icon: PROGRAM_ICONS[program], can: CAN })),
+      providers: PROGRAMS.map((program) => providerOf(program, models)),
       models: modelsOf(models),
       modes: modesOf(choice.program),
       ...(notice === undefined ? {} : { notice }),

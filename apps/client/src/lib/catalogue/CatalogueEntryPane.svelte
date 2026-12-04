@@ -4,21 +4,25 @@
   import Switch from '$lib/forms/switch/Switch.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueEntry } from './api';
+  import type { Fit } from './runs';
   import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
 
   /**
-   * Tasks H38, H39 and H60: the description of one entry. Install queues the entry on the machine that the picker chose
-   * and the line under the head follows the apply; with a refusal, or with no machine chosen, Install is off and the line
-   * gives the reason. The tier, the class, the streams and the optional parts say what the entry needs beyond an
-   * application that Anima tested.
+   * Tasks H38, H39 and H60: the description of one entry. Install queues the entry on the machine that the picker chose,
+   * else the first where it can run, and the line under the head follows the apply; with a refusal, or with no machine,
+   * Install is off and the line gives the reason. The tier, the class, the streams and the optional parts say what the
+   * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
+   * entry can run there and why not.
    */
-  const { entry, installOn = null, installs = null, onclose }: {
+  const { entry, machineFits = [], installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
+    machineFits?: readonly Fit[];
     installOn?: { readonly id: string; readonly name: string } | null;
     installs?: Installs | null;
     onclose: () => void;
   } = $props();
+  const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
   const progress = $derived(installs?.of(entry.id) ?? null);
   const off = $derived(entry.install.refusal !== null || installOn === null || installs === null || progress?.running === true);
   const line = $derived(
@@ -79,6 +83,14 @@
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an https:// address of the recipe, outside the application -->
     <dd><a href={entry.documentationUrl} target="_blank" rel="noopener noreferrer">{entry.documentationUrl}</a></dd>
   </dl>
+  {#if machineFits.length > 0}
+    <h4>{entry.name} on the machines</h4>
+    <ul class="fits">
+      {#each machineFits as fit (fit.id)}
+        <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
+      {/each}
+    </ul>
+  {/if}
   <h4>Compose file</h4>
   <pre class="file">{entry.composeFile}</pre>
 </section>
@@ -132,6 +144,40 @@
 
   .description {
     color: var(--text);
+  }
+
+  /* The fit rows of the Library of the models (Frame 9 of the Hosting mockup). */
+  .fits {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .fits li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding-block: var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .why {
+    color: var(--text-secondary);
+  }
+
+  .word.up {
+    color: var(--status-up);
+  }
+
+  .word.down {
+    color: var(--status-down);
+  }
+
+  .word.quiet {
+    color: var(--text-secondary);
   }
 
   .facts {

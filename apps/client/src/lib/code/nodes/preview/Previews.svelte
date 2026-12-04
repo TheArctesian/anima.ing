@@ -26,6 +26,7 @@
   let forward = $state<PreviewGrant | null>(null);
   const canForward = capabilities().webViewTabs;
   let error = $state('');
+  let notice = $state('');
   let prepared = $state<{ endpoint: string; handoff: Handoff } | null>(null);
   let attempt: { endpoint: string; port: number } | null = null;
   let alive = false;
@@ -80,7 +81,7 @@
   }
   async function add(selectedPort = port): Promise<void> {
     if (busy || !available || !previewPort(selectedPort)) return;
-    busy = true; error = '';
+    busy = true; error = ''; notice = '';
     selectPort(selectedPort);
     const held = attempt?.port === selectedPort ? attempt : { endpoint: crypto.randomUUID(), port: selectedPort };
     attempt = held;
@@ -115,20 +116,29 @@
       else {
         onforget?.({ ...scope, port: grant.port });
         grantsRevision += 1;
-        discard(grant.endpoint);
+        notice = 'Preview access closed.';
+        discard(grant.endpoint, true);
         rows = rows.filter((row) => row.endpoint !== grant.endpoint);
       }
     }
     busy = false;
   }
-  function discard(endpoint: string): void {
+  function discard(endpoint: string, accessClosed = false): void {
     onclosed?.(endpoint);
     if (prepared?.endpoint === endpoint) prepared = null;
     if (forward?.endpoint === endpoint) forward = null;
-    if (openedEndpoint === endpoint) { stopWindow?.(); stopWindow = undefined; openedEndpoint = null; }
+    if (openedEndpoint === endpoint) {
+      stopWindow?.();
+      stopWindow = undefined;
+      openedEndpoint = null;
+      notice = accessClosed
+        ? 'Preview access closed. Close any preview window still open.'
+        : 'This preview is no longer listed in Code. Close any preview window still open.';
+    }
   }
   function launch(): void {
     if (!prepared || !available) return;
+    notice = '';
     stopWindow?.();
     stopWindow = undefined;
     openedEndpoint = null;
@@ -185,7 +195,8 @@
       <Forward {api} endpoint={forward.endpoint} port={forward.port} {appOrigin} onclose={() => (forward = null)} />
     {/key}
   {/if}
-  {#if prepared}<p role="status">Ready to open in a private preview window.</p>{/if}
+  {#if prepared}<p role="status">Ready to open in a private preview window.</p>
+  {:else if notice}<p role="status">{notice}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
 </section>
 

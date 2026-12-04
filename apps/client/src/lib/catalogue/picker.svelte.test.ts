@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import CataloguePicker from './CataloguePicker.svelte';
+import type { CatalogueMachine } from './runs';
 import { CatalogueStore } from './store.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
@@ -30,9 +31,9 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-const MACHINES = [
-  { id: 'm-pop', name: 'pop-os', images: ['example/app:2'] },
-  { id: 'm-nas', name: 'nas', images: [] },
+const MACHINES: readonly CatalogueMachine[] = [
+  { id: 'm-pop', name: 'pop-os', state: 'UP', status: 'ready', problem: '', containers: [{ name: 'app', image: 'example/app:2', ports: [] }] },
+  { id: 'm-nas', name: 'nas', state: 'UP', status: 'ready', problem: '', containers: [] },
 ];
 
 async function pick(machine: string): Promise<void> {

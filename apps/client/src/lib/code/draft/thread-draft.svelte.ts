@@ -123,7 +123,7 @@ export class ThreadDraft {
     if (!result.ok) {
       // The files can change before the next send: it reads them again.
       this.notice = null;
-      return { ok: false, words: result.words };
+      return result;
     }
     if (result.outcome.outcome !== 'started') return { ok: false, words: NOT_STARTED };
     started(result.outcome.thread);
