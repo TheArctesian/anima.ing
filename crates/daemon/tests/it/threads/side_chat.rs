@@ -12,6 +12,7 @@ use super::runner::{CLAUDE, Client, Kit, change};
 
 mod refusals;
 mod scope;
+mod tree_tools;
 mod usage;
 
 const PARENT: &str = "0190b000-0000-7000-8000-000000000001";
@@ -25,6 +26,11 @@ use strict;
 use warnings;
 use JSON::PP qw(decode_json encode_json);
 $| = 1;
+if (($ARGV[0] // '') eq '--version') {
+    print "codex-cli 0.174.0
+";
+    exit 0;
+}
 my $parent = '0190b000-0000-7000-8000-000000000001';
 my $child = '0190b000-0000-7000-8000-000000000002';
 my $model = 'fixture-model';
@@ -44,7 +50,10 @@ while (my $line = <STDIN>) {
     print $seen $line;
     close $seen or die $!;
     next unless defined $id;
-    if ($method eq 'thread/start') {
+    if ($method eq 'initialize') {
+        my $version = -f 'older-initialize' ? '0.170.0' : '0.174.0';
+        reply($id, {userAgent => "anima/$version (synthetic fixture)"});
+    } elsif ($method eq 'thread/start') {
         reply($id, {thread => {id => $parent}, model => $model, modelProvider => 'fixture'});
         note('thread/started', {thread => {id => $parent}});
     } elsif ($method eq 'turn/start') {

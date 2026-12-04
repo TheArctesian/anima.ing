@@ -10,7 +10,10 @@ use super::{DriveEvent, MAX_LINE, ProgramState, TurnOutcome, text_of};
 use super::{account, turn_facts};
 use crate::{MAX_OUTPUT, MAX_TEXT, held};
 
+mod receipt;
 mod side_chat;
+
+use receipt::reply;
 
 /// Notifications that are known and say nothing the view needs.
 const QUIET: [&str; 6] = [
@@ -306,26 +309,4 @@ fn replied(id: ProgramRequestId, value: &Value) -> Vec<DriveEvent> {
     };
     events.insert(0, reply(id, value));
     events
-}
-
-/// Keep identity and side-chat policy evidence. Of an error keep its code and message: the answer to `initialize` names the home folder, and the
-/// account facts of `account/read` go only into [`DriveEvent::Account`] (THR-051).
-fn reply(id: ProgramRequestId, value: &Value) -> DriveEvent {
-    let ok = value.get("error").is_none();
-    let result = if ok {
-        let mut kept = serde_json::Map::new();
-        for key in ["thread", "turn"] {
-            if let Some(given) = value["result"][key]["id"].as_str() {
-                kept.insert(key.to_owned(), serde_json::json!({"id": given}));
-            }
-        }
-        side_chat::keep_receipt(&mut kept, &value["result"]);
-        Value::Object(kept)
-    } else {
-        serde_json::json!({
-            "code": value["error"]["code"],
-            "message": held(&text_of(&value["error"]["message"]), 1024),
-        })
-    };
-    DriveEvent::Reply { id, ok, result }
 }

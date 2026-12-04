@@ -20,5 +20,6 @@ pub mod program;
 pub mod record;
 pub mod runner;
 pub mod stop;
+pub mod thread_mcp;
 pub mod tree;
 pub mod wire;

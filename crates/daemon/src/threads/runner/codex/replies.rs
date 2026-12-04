@@ -29,7 +29,7 @@ impl Codex {
             };
         }
         match call {
-            Call::Initialize => Ok(self.initialized()),
+            Call::Initialize => Ok(self.initialized(result)),
             Call::ThreadStart => {
                 let Some(thread) = result["thread"]["id"].as_str() else {
                     return Err("Codex gave no ID for its thread.".to_owned());
@@ -70,10 +70,15 @@ impl Codex {
         }
     }
 
-    fn initialized(&mut self) -> Vec<String> {
+    fn initialized(&mut self, result: &Value) -> Vec<String> {
         if self.side_chat {
             return vec![CodexInput::initialized(), self.read_side_chat_config()];
         }
+        let mcp = self
+            .thread_mcp
+            .take()
+            .filter(|_| result["animaInitializeVersion"] == super::TREE_MCP_VERSION);
+        self.thread_mcp_sent = mcp.is_some();
         let id = self.call(Call::ThreadStart);
         let account = self.call(Call::Other);
         let limits = self.call(Call::Other);
@@ -86,6 +91,7 @@ impl Codex {
                 CodexPlace {
                     folder: &self.folder,
                     kept: self.kept.as_ref(),
+                    mcp: mcp.as_ref(),
                 },
                 self.mode,
                 self.model.as_ref(),
