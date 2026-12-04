@@ -5311,6 +5311,12 @@ against (B) the same form with only the names of Anima.ing kept back and (C) A w
 person, the operator answered "a" (5:07 PM PT). Thus OFR-091 gives the rules of a chosen prefix. How an own domain is
 added and checked is not decided.
 
+OD-OFR34 (5:30 PM PT): asked how the person adds and proves an own domain on a Solo hub, with (A) subdomains only, a
+`CNAME` record to the address of the hub and a `TXT` record with a token, both kept and checked each day, the domain
+dropped with an email when one is gone, and a certificate from Let's Encrypt, recommended, against (B) subdomains only
+with the `CNAME` record as the only proof and (C) A with bare domains too, by an `A` record to fixed addresses of the
+pool, the operator answered "a" (5:30 PM PT). Thus OFR-091 says how an own domain is added and checked.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
