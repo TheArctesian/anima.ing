@@ -253,12 +253,7 @@ impl Thread {
 
     pub fn sent_to(&mut self, shown: &Shown, queued: Option<Uuid>) -> Vec<Step> {
         let mut steps = Self::sent(shown);
-        if let Some(recovered) = self.unconfirmed_legacy_input(queued) {
-            steps.push(recovered);
-            steps.push(said(DriveEvent::Notice {
-                text: "This Claude Code session cannot confirm queued delivery. Check the transcript before resending, or start a new session for queue receipts.".into(),
-            }));
-        }
+        steps.extend(self.unconfirmed_legacy_input(queued));
         steps.extend(self.state_change());
         steps
     }

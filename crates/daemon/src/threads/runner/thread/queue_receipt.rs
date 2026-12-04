@@ -3,11 +3,11 @@
 
 use std::collections::HashMap;
 
-use agent_threads::drive::{MAX_LINE, ProgramRequestId};
+use agent_threads::drive::{DriveEvent, MAX_LINE, ProgramRequestId};
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::{Driver, Step, Thread};
+use super::{Driver, Step, Thread, said};
 
 pub(super) type Receipts = HashMap<Uuid, ProgramRequestId>;
 
@@ -77,11 +77,19 @@ impl Thread {
         self.remove_queued(queued).ok().map(|_| self.row_change())
     }
 
-    pub(super) fn unconfirmed_legacy_input(&mut self, queued: Option<Uuid>) -> Option<Step> {
+    pub(super) fn unconfirmed_legacy_input(&mut self, queued: Option<Uuid>) -> Vec<Step> {
         if self.claude_queue_replay || !matches!(self.driver, Driver::Claude(_)) {
-            return None;
+            return Vec::new();
         }
-        self.recover_dispatch(queued?, true)
+        let Some(step) = queued.and_then(|id| self.recover_dispatch(id, true)) else {
+            return Vec::new();
+        };
+        vec![
+            step,
+            said(DriveEvent::Notice {
+                text: "This Claude Code session cannot confirm queued delivery. Check the transcript before resending, or start a new session for queue receipts.".into(),
+            }),
+        ]
     }
 }
 

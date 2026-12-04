@@ -4,7 +4,7 @@
 
 use std::os::unix::fs::PermissionsExt as _;
 
-use agent_threads::control::{Action, Outcome, Refusal};
+use agent_threads::control::{Action, ListingChange, Outcome, Refusal};
 use agent_threads::drive::{Mode, Program};
 use serde_json::Value;
 use uuid::Uuid;
@@ -140,4 +140,56 @@ fn assert_private_queue(kit: &Kit, text: &str) {
 fn record(kit: &Kit) -> Value {
     let path = kit.threads().join("threads.json");
     serde_json::from_slice(&std::fs::read(path).expect("runner record")).expect("JSON")
+}
+
+#[tokio::test]
+async fn thr196_removing_a_stopped_queue_reports_failed_persistence_and_allows_retry() {
+    let kit = Kit::with(CLAUDE);
+    let mut client = kit.client().await;
+    let thread = start_claude(&kit, &mut client).await;
+    let queue = client
+        .call(Action::Queue {
+            thread,
+            text: "remove with thread".into(),
+        })
+        .await;
+    assert_eq!(client.done(queue).await, Outcome::Ok);
+    super::listing::stopped(&mut client, thread).await;
+
+    let blocked = kit.threads().join("threads.json.new");
+    std::fs::create_dir(&blocked).expect("make atomic installation fail");
+    let remove = Action::ChangeListing {
+        thread,
+        change: ListingChange::Remove,
+    };
+    let call = client.call(remove.clone()).await;
+    let refused = client.done(call).await;
+    assert!(matches!(
+        refused,
+        Outcome::Refused {
+            why: Refusal::CannotChange { .. }
+        }
+    ));
+    assert_private_queue(&kit, "remove with thread");
+
+    let list = client.call(Action::List).await;
+    let Outcome::Threads { threads, .. } = client.done(list).await else {
+        panic!("read the runner jobs");
+    };
+    assert!(
+        threads
+            .iter()
+            .any(|row| row.id == thread && row.queued.len() == 1)
+    );
+
+    std::fs::remove_dir(blocked).expect("allow atomic installation");
+    let call = client.call(remove).await;
+    assert!(matches!(client.done(call).await, Outcome::Listings { .. }));
+    assert_eq!(
+        record(&kit)["threads"]
+            .as_array()
+            .expect("saved rows")
+            .len(),
+        0
+    );
 }

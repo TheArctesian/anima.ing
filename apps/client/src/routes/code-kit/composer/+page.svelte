@@ -16,7 +16,7 @@
   import { ATTACHMENTS, QUEUE, RICH, SceneEngine } from './scenes.svelte';
 
   const row: RunRow = { id: 'r1', program: 'claude_code', folder: '/work/anima', mode: 'accept_edits', model: 'opus', state: 'idle', session: null, title: 'Tighten the gate', started: new Date(0), ended: null, open: [] };
-  const recovered = [
+  const recovered: NonNullable<RunRow['queued']> = [
     { id: 'q1', text: 'Check the changed paths.', maybeSent: true },
     { id: 'q2', text: 'Summarize the result.' },
   ];
