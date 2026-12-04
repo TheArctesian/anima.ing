@@ -262,7 +262,10 @@ it('UI-015: a tab opened with the device\'s OS shows its logo in place of the co
   flushSync();
   const firstPath = (parts: readonly IconPart[]): string | undefined =>
     parts.map(([tag, attributes, children = []]) => (tag === 'path' ? attributes['d'] : firstPath(children))).find((d) => d !== undefined);
-  const firstShape = (name: IconName) => firstPath(iconShape(name).parts);
+  const firstShape = (name: IconName) => {
+    const shape = iconShape(name);
+    return firstPath((shape.monochrome ?? shape).parts);
+  };
   const shapes = tabs().map((tab) => tab.querySelector('.icon path')?.getAttribute('d'));
   expect(shapes).toEqual([firstShape('simple-icons:apple'), firstShape('carbon:terminal')]);
   expect(tabs()[0]?.querySelector('[role="img"]')).toBeNull();

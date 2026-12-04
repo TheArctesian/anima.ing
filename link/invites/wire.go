@@ -20,6 +20,9 @@ type Notice struct {
 	NextHub string `json:"nextHub,omitempty"`
 }
 
+// CodeRelayKeys is the code of a step that the hub refused because its relay did not take a key (HMD-096).
+const CodeRelayKeys = "relay_keys"
+
 // EnrolReply is the one line that the hub link answers.
 type EnrolReply struct {
 	OK bool `json:"ok"`

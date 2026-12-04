@@ -26,8 +26,8 @@ Start a short-lived branch from `dev` and use `dev` as the target for your pull 
 Run `bun run gates:fast` before pushing. GitHub runs the branch checks, then the merge train
 checks the combined result before landing it on `dev`.
 
-After the release cutover, `staging` qualifies a pinned `dev` tree and serves the opt-in
-nightly. `main` publishes the complete stable release from a qualified staging tree,
+After cutover, `staging` qualifies a pinned `dev` tree for the opt-in desktop nightly,
+internal TestFlight, and Anima OS preview. `main` publishes the stable release from a qualified staging tree,
 with scheduled promotion on Sunday Pacific time once enabled. For the operating rules,
 see [AGENTS.md](AGENTS.md#development-and-release-branches) and the
 [release cutover procedure](docs/procedures/releases.md#staged-release-cutover-b8l).

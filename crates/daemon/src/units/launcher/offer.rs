@@ -8,6 +8,9 @@ use super::{ADMIN_DEADLINE, Elevation, PROGRAM_NAME, elevation, is_yes, shown};
 use crate::model::tree::launcher;
 use crate::units::step::{Step, run_step};
 
+const HEADING: &str =
+    "The model launcher needs these commands (AppArmor restricts user namespaces here):";
+
 /// What the admin step did.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Offer {
@@ -58,7 +61,7 @@ pub fn install(program: &Path, uid: u32) -> Result<Offer, OfferError> {
         .and_then(|()| rendered.flush())
         .map_err(OfferError::Profile)?;
     let steps = super::install_steps(elevation, &source, rendered.path());
-    confirmed_run(elevation, &steps, super::QUESTION)
+    confirmed_run(elevation, &steps, (HEADING, super::QUESTION))
 }
 
 /// Removes the profile and the launcher when one of them is there, after the question when the
@@ -78,7 +81,7 @@ pub fn uninstall(uid: u32) -> Result<Offer, OfferError> {
     confirmed_run(
         elevation,
         &steps,
-        "Remove the model launcher with sudo? [y/N] ",
+        (HEADING, "Remove the model launcher with sudo? [y/N] "),
     )
 }
 
@@ -112,13 +115,13 @@ pub fn uninstall_and_say(uid: u32) -> Result<(), OfferError> {
     Ok(())
 }
 
-/// Shows `steps`, asks `question` for `sudo`, and runs them in order.
-fn confirmed_run(
+/// Shows `heading` and `steps`, asks `question` for `sudo`, and runs them in order.
+pub(in crate::units) fn confirmed_run(
     elevation: Elevation,
     steps: &[Step],
-    question: &str,
+    (heading, question): (&str, &str),
 ) -> Result<Offer, OfferError> {
-    eprintln!("The model launcher needs these commands (AppArmor restricts user namespaces here):");
+    eprintln!("{heading}");
     for step in steps {
         eprintln!("  {}", shown(step));
     }

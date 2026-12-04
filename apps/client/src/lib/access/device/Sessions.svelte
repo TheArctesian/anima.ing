@@ -61,7 +61,7 @@
 {/if}
 
 <style>
-  .sessions { max-inline-size: 48rem; margin-inline: auto; padding: var(--space-6); }
+  .sessions { margin-block: var(--space-6); }
   article { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-block: var(--space-4); }
   h3, p { overflow-wrap: anywhere; }
   .pages { display: flex; gap: var(--space-3); }

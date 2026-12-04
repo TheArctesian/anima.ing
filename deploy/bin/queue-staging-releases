@@ -1,0 +1,22 @@
+#!/bin/sh
+# The stage push uses GITHUB_TOKEN, so a separate run dispatches the publishers.
+set -eu
+repo=${GITHUB_REPOSITORY:?}
+here=$(dirname "$0")
+source=$(git rev-parse --verify --quiet 'origin/staging^{commit}') || exit 0
+proof=$(sh "$here/staging-proof" "$repo" "$source")
+[ -n "$proof" ] || exit 0
+
+queue() {
+    workflow=$1
+    runs=$(gh run list --repo "$repo" --workflow "$workflow" --branch staging --commit "$source" \
+        --limit 20 --json conclusion --jq '[.[] | select(.conclusion != "cancelled" and .conclusion != "skipped")] | length') || return 1
+    if [ "$runs" = 0 ]; then
+        gh workflow run "$workflow" --repo "$repo" --ref staging -f source="$source"
+    fi
+}
+
+status=0
+if [ "${TESTFLIGHT_STAGING:-}" = on ]; then queue testflight.yml || status=1; fi
+if [ "${OS_RELEASES:-}" = on ]; then queue os-release.yml || status=1; fi
+exit "$status"

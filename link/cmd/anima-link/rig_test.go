@@ -102,14 +102,25 @@ func startHubOn(t *testing.T, state string) runningHub {
 	return startHubInFrontOf(t, state, fakeHub(t))
 }
 
-func startHubInFrontOf(t *testing.T, state, target string) runningHub {
+func startHubInFrontOf(t *testing.T, state, target string, more ...string) runningHub {
 	t.Helper()
 	stdinReader, stdinWriter := io.Pipe()
 	hub := runningHub{state: state, stdin: stdinWriter, log: &output{}, exited: make(chan int, 1)}
+	done := make(chan struct{})
 	go func() {
-		hub.exited <- run(context.Background(), []string{"hub", "-state", state, "-target", target, "-stop-with-stdin"}, stdio{stdinReader, io.Discard, hub.log})
+		defer close(done)
+		args := append([]string{"hub", "-state", state, "-target", target, "-stop-with-stdin"}, more...)
+		hub.exited <- run(context.Background(), args, stdio{stdinReader, io.Discard, hub.log})
 	}()
-	t.Cleanup(func() { stdinWriter.Close() })
+	// Some tests change the waits of a relay move, so no hub link of an earlier test may still run.
+	t.Cleanup(func() {
+		stdinWriter.Close()
+		select {
+		case <-done:
+		case <-time.After(30 * time.Second):
+			t.Error("the hub link did not stop")
+		}
+	})
 	deadline := time.Now().Add(20 * time.Second)
 	for !strings.Contains(hub.log.String(), "ready") {
 		if time.Now().After(deadline) {

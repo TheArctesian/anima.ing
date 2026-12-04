@@ -2,6 +2,7 @@
 package tunnel
 
 import (
+	"crypto/hkdf"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -53,6 +54,19 @@ func (k PrivateKey) Reveal() string {
 
 // IsZero reports whether the key was never set.
 func (k PrivateKey) IsZero() bool { return k.node.IsZero() }
+
+// checkKeyLabel separates the check key from each other use of the secret of a hub.
+const checkKeyLabel = "anima link relay check key v1"
+
+// CheckKey is the key that a hub uses for the start check of its relay. It follows one way from the private
+// key, so it is the same at each start and a relay can know it before the check connects (HMD-095).
+func (k PrivateKey) CheckKey() PrivateKey {
+	seed, err := hkdf.Key(sha256.New, []byte(k.Reveal()), nil, checkKeyLabel, 32)
+	if err != nil {
+		panic("tunnel: HKDF with SHA-256 gives 32 bytes")
+	}
+	return PrivateKeyFromSeed([32]byte(seed))
+}
 
 // Public returns the key that a hub puts in its list of permitted devices.
 func (k PrivateKey) Public() DeviceKey { return DeviceKey{k.node.Public()} }

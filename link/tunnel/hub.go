@@ -46,7 +46,7 @@ type HubConfig struct {
 	PresharedKey PresharedKey
 	// Relay is the saved relay; when it is zero, the hub takes the nearest relay of the map at RelayMapURL.
 	Relay Relay
-	// RelayMapURL is empty for Tailscale's map of shared relays.
+	// RelayMapURL is empty for Tailcat's default map of shared relays.
 	RelayMapURL string
 	// Admit decides if a device key can connect; it is not asked again while the device stays connected (LNK-002).
 	Admit func(DeviceKey) bool
@@ -99,15 +99,14 @@ func StartHub(ctx context.Context, cfg HubConfig) (*Hub, error) {
 		relay = Relay{parsed.Region[0]}
 	}
 	hub.relay = relay
-	if err := hub.checkRelay(ctx, cfg.DebugLogf); err != nil {
+	if err := hub.checkRelay(ctx, cfg.Key.CheckKey(), cfg.DebugLogf); err != nil {
 		server.Close()
 		return nil, err
 	}
 	return hub, nil
 }
 
-func (h *Hub) checkRelay(ctx context.Context, debugLogf Logf) error {
-	probeKey := NewPrivateKey()
+func (h *Hub) checkRelay(ctx context.Context, probeKey PrivateKey, debugLogf Logf) error {
 	public := probeKey.node.Public()
 	h.probe.Store(&public)
 	defer func() {

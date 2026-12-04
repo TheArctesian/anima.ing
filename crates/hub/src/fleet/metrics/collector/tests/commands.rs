@@ -6,7 +6,7 @@ use std::time::Duration;
 use crate::fleet::{
     devices::OperatingSystem,
     metrics::{
-        GpuVendor,
+        Appliance, GpuVendor,
         collector::{DEADLINE, GPU_WINDOW},
         commands::{Command, Source, commands, gpu_commands},
     },
@@ -53,6 +53,21 @@ fn met_002_linux_runs_the_cat_mounts_df_and_lsblk_commands_then_reads_os_release
                 5
             ),
             command(Source::OsRelease, &["cat", "/etc/os-release"], 5),
+            command(
+                Source::Appliance(Appliance::Proxmox),
+                &["test", "-f", "/usr/bin/pveversion"],
+                5
+            ),
+            command(
+                Source::Appliance(Appliance::TrueNas),
+                &["test", "-f", "/usr/lib/systemd/system/middlewared.service"],
+                5
+            ),
+            command(
+                Source::Appliance(Appliance::Unraid),
+                &["test", "-f", "/etc/unraid-version"],
+                5
+            ),
         ]
     );
 }
@@ -74,6 +89,9 @@ fn met_027_only_the_distribution_the_drive_and_the_mount_reads_may_fail_without_
             Source::Drives,
             Source::DrivesOld,
             Source::OsRelease,
+            Source::Appliance(Appliance::Proxmox),
+            Source::Appliance(Appliance::TrueNas),
+            Source::Appliance(Appliance::Unraid),
             Source::MountList,
         ]
     );
