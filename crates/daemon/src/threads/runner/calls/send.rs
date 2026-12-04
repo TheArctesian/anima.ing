@@ -89,7 +89,7 @@ impl Runner {
             .takes(&skills)?;
         let mut prompt = self.prompt_of(id, text, &attachments)?;
         prompt.skills = skills;
-        let (lines, counted) = match self.lines_for(id, &prompt, person) {
+        let (lines, counted) = match self.lines_for(id, &prompt, sender) {
             Ok(went) => went,
             Err(why) => {
                 self.attached.restore(id, &attachments);
@@ -162,11 +162,16 @@ impl Runner {
         &mut self,
         id: Uuid,
         prompt: &Prompt,
-        person: bool,
+        sender: Sender,
     ) -> Result<(Vec<String>, bool), Refusal> {
         let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
         let before = thread.turns_waiting();
-        let lines = thread.send(prompt, person)?;
+        let mut lines = thread.send(prompt, sender != Sender::Agent)?;
+        if let Sender::Queue(queued) = sender
+            && let Some(line) = lines.last_mut()
+        {
+            thread.expect_queue_receipt(queued, line);
+        }
         Ok((lines, thread.turns_waiting() > before))
     }
 
@@ -178,12 +183,6 @@ impl Runner {
         outcome: &HolderOutcome,
     ) -> (Uuid, Outcome) {
         let thread = prompt.thread;
-        if taken(outcome).is_none()
-            && let Some(queued) = prompt.queued
-            && let Some(waiting) = self.threads.get_mut(&thread)
-        {
-            waiting.finish_queued_dispatch(queued);
-        }
         let result = self.sent(thread, &prompt.shown, outcome).await;
         self.files_went(thread, &prompt.files, &result);
         if matches!(result, Outcome::Refused { .. }) {
@@ -199,8 +198,7 @@ impl Runner {
             });
             let _ = self.apply(thread, next.unwrap_or_default()).await;
             if let Some(queued) = prompt.queued {
-                self.queued_back(thread, queued, prompt.shown.text.clone())
-                    .await;
+                self.queued_back(thread, queued).await;
             }
         }
         (thread, result)

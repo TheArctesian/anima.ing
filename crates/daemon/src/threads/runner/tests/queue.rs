@@ -208,19 +208,13 @@ fn th109_a_queued_prompt_that_did_not_go_waits_again_first_with_its_id() {
     thread.begin("busy");
     queue(&mut thread, 1, "first");
     queue(&mut thread, 2, "second");
-    let (text, _) = thread.take_queued(second).expect("taken");
-    assert!(thread.put_back(second, text).is_some());
+    thread.take_queued(second).expect("taken");
+    assert!(thread.put_back(second).is_some());
     let ids: Vec<Uuid> = thread.row.queued.iter().map(|queued| queued.id).collect();
     assert_eq!(ids, [second, first]);
-    assert!(
-        thread.put_back(second, "again".to_owned()).is_none(),
-        "a prompt waits once"
-    );
+    assert!(thread.put_back(second).is_none(), "a prompt waits once");
     thread.exited(Some(0), None);
-    assert!(
-        thread.put_back(first, "late".to_owned()).is_none(),
-        "a stop ends the queue"
-    );
+    assert!(thread.put_back(first).is_none(), "a stop ends the queue");
 }
 
 #[test]
@@ -245,11 +239,7 @@ fn th109_a_queued_prompt_that_went_by_itself_and_was_refused_waits_and_the_queue
     // The holder refused the line: the turn does not come and the prompt waits again.
     thread.not_sent(true);
     assert_eq!(thread.turns_waiting(), 0);
-    assert!(
-        thread
-            .put_back(Uuid::from_u128(1), "next".to_owned())
-            .is_some()
-    );
+    assert!(thread.put_back(Uuid::from_u128(1)).is_some());
     assert_eq!(
         prompts(&line(&mut thread, IDLE)),
         NONE,

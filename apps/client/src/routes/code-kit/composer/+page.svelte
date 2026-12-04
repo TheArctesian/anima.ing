@@ -16,6 +16,10 @@
   import { ATTACHMENTS, QUEUE, RICH, SceneEngine } from './scenes.svelte';
 
   const row: RunRow = { id: 'r1', program: 'claude_code', folder: '/work/anima', mode: 'accept_edits', model: 'opus', state: 'idle', session: null, title: 'Tighten the gate', started: new Date(0), ended: null, open: [] };
+  const recovered = [
+    { id: 'q1', text: 'Check the changed paths.', maybeSent: true },
+    { id: 'q2', text: 'Summarize the result.' },
+  ];
   const never = () => Promise.resolve({ ok: false as const, words: 'The specimen sends nothing.' });
   const LEVELS = Array.from({ length: 24 }, (_, index) => 0.25 + 0.7 * Math.abs(Math.sin(index * 0.9)));
   const MENUS = [
@@ -85,6 +89,8 @@
     <div class="lane" data-kit="real-idle"><Composer row={{ ...row, id: 'r-idle' }} onSend={never} onInterrupt={never} onStop={never} /></div>
     <div class="lane" data-kit="real-running"><Composer row={{ ...row, id: 'r-running', state: 'working' }} onSend={never} onInterrupt={never} onStop={never} /></div>
     <div class="lane" data-kit="real-ended"><Composer row={{ ...row, id: 'r-ended', state: 'stopped', ended: 'The program was closed.' }} onSend={never} onInterrupt={never} onStop={never} /></div>
+    <div class="lane" data-kit="queue-recovered"><Composer row={{ ...row, id: 'r-recovered', queuePaused: true, queued: recovered }} onQueue={never} onSend={never} onInterrupt={never} onStop={never} /></div>
+    <div class="lane" data-kit="queue-retained"><Composer row={{ ...row, id: 'r-retained', state: 'stopped', ended: 'The program was closed.', queuePaused: true, queued: recovered }} onSend={never} onInterrupt={never} onStop={never} /></div>
     <div class="lane" data-kit="real-set"><Composer row={{ ...row, id: 'r-set' }} onSend={never} onInterrupt={never} onStop={never} onSet={never} /></div>
     <div class="lane" data-kit="real-read"><Composer row={null} onSend={never} onInterrupt={never} onStop={never} /></div>
   </Section>

@@ -126,13 +126,13 @@ impl Runner {
         let _ = self.apply(id, vec![step]).await;
         let send = Action::Send {
             thread: id,
-            text: text.clone(),
+            text,
             attachments: Vec::new(),
             skills: Vec::new(),
         };
         let went = self.send(send, back, Sender::Queue(queued)).await;
         if went.is_err() {
-            self.queued_back(id, queued, text).await;
+            self.queued_back(id, queued).await;
         }
         went
     }
@@ -152,11 +152,11 @@ impl Runner {
     }
 
     /// A prompt of the queue that did not go waits again, first in the queue.
-    pub(in super::super) async fn queued_back(&mut self, id: Uuid, queued: Uuid, text: String) {
+    pub(in super::super) async fn queued_back(&mut self, id: Uuid, queued: Uuid) {
         let Some(step) = self
             .threads
             .get_mut(&id)
-            .and_then(|thread| thread.put_back(queued, text))
+            .and_then(|thread| thread.put_back(queued))
         else {
             return;
         };

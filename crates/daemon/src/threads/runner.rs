@@ -262,7 +262,7 @@ impl Runner {
             (Step::Account(_) | Step::Models(_), None)
             | (
                 Step::Write(_)
-                | Step::SaveQueueDispatch
+                | Step::SaveQueueDispatch(_)
                 | Step::Mark
                 | Step::EndChildren
                 | Step::EndProgram
@@ -281,8 +281,10 @@ impl Runner {
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
         let mut queue_save_failed = false;
-        for step in steps {
-            if step == Step::SaveQueueDispatch {
+        let mut queued_write = None;
+        for mut step in steps {
+            if let Step::SaveQueueDispatch(queued) = step {
+                queued_write = Some(queued);
                 queue_save_failed = !self.written();
                 held |= queue_save_failed;
                 continue;
@@ -305,6 +307,12 @@ impl Runner {
             // A refused dispatch has already published the corrected state.
             if (put_back || (held && grok)) && matches!(step, Step::Change(Change::State { .. })) {
                 continue;
+            }
+            if let Step::Write(line) = &mut step
+                && let Some(queued) = queued_write.take()
+                && let Some(thread) = self.threads.get_mut(&id)
+            {
+                thread.expect_queue_receipt(queued, line);
             }
             let Some(action) = step.command(&key) else {
                 if step == Step::Workspace {

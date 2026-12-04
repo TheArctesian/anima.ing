@@ -19,6 +19,7 @@ mod commands;
 mod events;
 mod kept;
 mod queue;
+mod queue_receipt;
 mod record;
 mod remote_code;
 mod settings;
@@ -115,6 +116,7 @@ pub struct Thread {
     held: bool,
     last_error: Option<String>,
     prepared_queue: Vec<Queued>,
+    queue_receipts: queue_receipt::Receipts,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
     /// prompt goes only at none, also when the program says that it is idle in between. Claude
     /// Code holds a prompt sent during a turn and runs it as a turn of its own (THR-020), so each
@@ -152,6 +154,7 @@ impl Thread {
             held: false,
             last_error: None,
             prepared_queue: Vec::new(),
+            queue_receipts: queue_receipt::Receipts::new(),
             pending: 0,
             asked: settings::Asked::default(),
             lists: None,

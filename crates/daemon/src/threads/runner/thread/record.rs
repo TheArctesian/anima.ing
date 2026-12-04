@@ -95,6 +95,10 @@ impl Thread {
                 _ => None,
             },
             open,
+            self.prepared_queue
+                .iter()
+                .map(|queued| queued.id)
+                .collect::<Vec<_>>(),
         ))
         .unwrap_or_default()
     }

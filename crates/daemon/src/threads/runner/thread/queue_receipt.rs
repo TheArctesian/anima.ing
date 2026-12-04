@@ -1,0 +1,78 @@
+//! Proof that the provider accepted queued input. Admission to the holder's input
+//! buffer is independent of provider delivery.
+
+use std::collections::HashMap;
+
+use agent_threads::drive::ProgramRequestId;
+use serde_json::Value;
+use uuid::Uuid;
+
+use super::{Driver, Thread};
+
+pub(super) type Receipts = HashMap<Uuid, ProgramRequestId>;
+
+impl Thread {
+    /// Bind a queued dispatch to a provider reply. Claude replays the UUID supplied
+    /// with the input. Codex and Grok answer the JSON-RPC request ID.
+    pub fn expect_queue_receipt(&mut self, queued: Uuid, line: &mut String) {
+        let Ok(mut input) = serde_json::from_str::<Value>(line) else {
+            return;
+        };
+        let id = match &self.driver {
+            Driver::Claude(_) if input["type"] == "user" => {
+                let receipt = Uuid::now_v7().to_string();
+                input["uuid"] = Value::String(receipt.clone());
+                *line = input.to_string();
+                Some(ProgramRequestId::Text(receipt))
+            }
+            Driver::Codex(_)
+                if matches!(input["method"].as_str(), Some("turn/start" | "turn/steer")) =>
+            {
+                input["id"].as_i64().map(ProgramRequestId::Number)
+            }
+            Driver::Grok(_) if input["method"] == "session/prompt" => text_id(&input["id"]),
+            _ => None,
+        };
+        if let Some(id) = id {
+            self.queue_receipts.insert(queued, id);
+        }
+    }
+
+    pub(super) fn confirm_queued_input(&mut self, line: &str) {
+        if self.queue_receipts.is_empty() {
+            return;
+        }
+        let Ok(output) = serde_json::from_str::<Value>(line) else {
+            return;
+        };
+        let received = match &self.driver {
+            Driver::Claude(_) if output["type"] == "user" && output["isReplay"] == true => {
+                text_id(&output["uuid"])
+            }
+            Driver::Codex(_) if rpc_reply(&output) => {
+                output["id"].as_i64().map(ProgramRequestId::Number)
+            }
+            Driver::Grok(_) if rpc_reply(&output) => text_id(&output["id"]),
+            _ => None,
+        };
+        let queued = self
+            .queue_receipts
+            .iter()
+            .find_map(|(queued, id)| (Some(id) == received.as_ref()).then_some(*queued));
+        if let Some(queued) = queued {
+            self.finish_queued_dispatch(queued);
+        }
+    }
+}
+
+fn text_id(value: &Value) -> Option<ProgramRequestId> {
+    value
+        .as_str()
+        .map(|id| ProgramRequestId::Text(id.to_owned()))
+}
+
+fn rpc_reply(output: &Value) -> bool {
+    output.get("result").is_some()
+        && output.get("error").is_none()
+        && output.get("method").is_none()
+}

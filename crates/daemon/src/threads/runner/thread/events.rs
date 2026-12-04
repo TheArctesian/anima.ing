@@ -10,6 +10,7 @@ use super::{Driver, Step, Thread, closed, said};
 impl Thread {
     /// One line of standard output of the program.
     pub fn line(&mut self, text: &str, new_id: &mut impl FnMut() -> Uuid) -> Vec<Step> {
+        self.confirm_queued_input(text);
         let events = self.decode(text.as_bytes());
         let ended = events
             .iter()

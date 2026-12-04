@@ -720,6 +720,28 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <p>Permissions: Ask or Full access. Change permissions by starting a new thread.</p>
 </section>
 <figure>
+  <div class="v2" data-theme="dark">
+    <div class="composer">
+      <p class="sec">Check the message that may have been sent before resuming.</p>
+      <ol>
+        <li><strong>May have been sent</strong><p>Check the changed paths.</p></li>
+        <li>Summarize the result.</li>
+      </ol>
+    </div>
+    <div class="composer">
+      <details>
+        <summary>Retained queue (2)</summary>
+        <ol>
+          <li><strong>May have been sent</strong><p>Check the changed paths.</p></li>
+          <li>Summarize the result.</li>
+        </ol>
+      </details>
+      <p class="sec">The program was closed.</p>
+    </div>
+  </div>
+  <figcaption>Queue recovery (TH109, THR-196). The live composer shows an uncertain prompt in order with the remaining queue. A stopped thread keeps the messages in a disclosure above the closed-program status.</figcaption>
+</figure>
+<figure>
 <div class="v2 inbox-detail" data-theme="dark">
   <div class="inbox-card">
     <div class="inbox-project"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h4l1.5 1.5h5.5v6h-11z"/></svg><span>device-dashboard-integration</span></div>

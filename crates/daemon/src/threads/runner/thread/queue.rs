@@ -75,6 +75,7 @@ impl Thread {
     }
 
     pub fn finish_queued_dispatch(&mut self, id: Uuid) -> Option<Queued> {
+        self.queue_receipts.remove(&id);
         let at = self
             .prepared_queue
             .iter()
@@ -116,6 +117,7 @@ impl Thread {
 
     pub(super) fn recover_prepared_queue(&mut self) {
         self.stall();
+        self.queue_receipts.clear();
         let uncertain = self.prepared_queue.drain(..).map(|mut queued| {
             queued.maybe_sent = true;
             queued
@@ -125,16 +127,9 @@ impl Thread {
 
     /// A prompt of the queue that did not go waits again, first, with its ID, and the queue stops
     /// until the person sends, so that a holder that refuses does not get it again and again.
-    pub fn put_back(&mut self, id: Uuid, text: String) -> Option<Step> {
+    pub fn put_back(&mut self, id: Uuid) -> Option<Step> {
+        let queued = self.finish_queued_dispatch(id)?;
         self.stall();
-        let queued = self.finish_queued_dispatch(id).unwrap_or(Queued {
-            id,
-            text,
-            maybe_sent: false,
-        });
-        if self.row.queued.iter().any(|waiting| waiting.id == id) {
-            return None;
-        }
         self.row.queued.insert(0, queued);
         Some(self.row_change())
     }
@@ -164,7 +159,7 @@ impl Thread {
             return Vec::new();
         };
         self.prepared_queue.push(queued.clone());
-        let mut steps = vec![Step::SaveQueueDispatch];
+        let mut steps = vec![Step::SaveQueueDispatch(queued.id)];
         steps.extend(lines.into_iter().map(Step::Write));
         steps.push(Step::Queued(queued));
         steps.push(self.state_change().unwrap_or_else(|| self.row_change()));

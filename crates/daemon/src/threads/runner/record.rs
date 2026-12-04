@@ -99,14 +99,18 @@ fn sync_directory(dir: &Path) -> std::io::Result<()> {
 
 fn write_record(dir: &Path, record: &Record) -> RecordSave {
     if let Err(error) = install(dir, record) {
-        tracing::warn!(%error, "the record of the runner was not installed");
+        warn_record_save(&error, "install");
         return RecordSave::NotInstalled;
     }
     if let Err(error) = sync_directory(dir) {
-        tracing::warn!(%error, "the record of the runner was installed but not synced");
+        warn_record_save(&error, "directory sync");
         return RecordSave::Unsynced;
     }
     RecordSave::Synced
+}
+
+fn warn_record_save(error: &std::io::Error, phase: &str) {
+    tracing::warn!(%error, phase, "could not save the runner record");
 }
 
 /// Makes the folder of the threads, and checks that it is a private folder of this user.
@@ -273,7 +277,7 @@ impl Runner {
         let back = self
             .threads
             .get_mut(&id)
-            .and_then(|thread| thread.put_back(queued.id, queued.text.clone()));
+            .and_then(|thread| thread.put_back(queued.id));
         let waits = back.is_some();
         if let Some(back) = back {
             self.own_step(id, back, None);
