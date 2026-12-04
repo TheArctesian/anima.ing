@@ -2,16 +2,19 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
+import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
 import MachineList from './MachineList.svelte';
 import { MachineStore } from './store.svelte';
 
 let app: ReturnType<typeof mount> | undefined;
 let calls: FakeHosting;
+let copies: FakeCopies;
 
 beforeEach(() => {
   installAnimations();
   calls = fakeHosting();
+  copies = fakeCopies();
 });
 
 afterEach(async () => {
@@ -21,20 +24,45 @@ afterEach(async () => {
 });
 
 async function open(): Promise<MachineStore> {
-  const store = new MachineStore(calls);
+  const store = new MachineStore(calls, copies, () => Date.parse('2026-12-04T10:00:00Z'));
   app = mount(MachineList, { target: document.body, props: { store } });
   await store.load();
   flushSync();
   return store;
 }
 
-const rows = () => [...document.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent.trim()).join(' | '));
+const cells = (row: number) => [...(document.querySelectorAll('tbody tr')[row]?.children ?? [])];
+const words = (row: number) => cells(row).map((cell) => cell.textContent.trim());
 
 it('HSE-016: lists each machine that can host by name, with the status words of the Devices page and a link to its device page', async () => {
   await open();
-  expect(rows()).toEqual(['mini | Down', 'nas | Up', 'pop-os | Up']);
+  expect([0, 1, 2].map((row) => words(row).slice(0, 2).join(' | '))).toEqual(['mini | Down', 'nas | Up', 'pop-os | Up']);
   expect(document.querySelector('tbody a')?.getAttribute('href')).toMatch(/\/devices\/m-mini$/);
-  expect(document.querySelectorAll('thead th')).toHaveLength(2);
+});
+
+it('HSE-017: each machine has the meters of the Devices list, its numbers of applications, models and volumes, and the age of its last reading', async () => {
+  await open();
+  const pop = cells(2);
+  const meters = [...(pop[2]?.querySelectorAll('[role="meter"]') ?? [])].map((meter) => meter.getAttribute('aria-valuenow'));
+  expect(meters).toEqual(['12', '40', '91']);
+  // immich is one application of two containers, and watchtower one alone; two copies of models; three volumes.
+  expect(words(2).slice(3)).toEqual(['2', '2', '3', '30 s ago']);
+  expect(words(1).slice(3)).toEqual(['1', '1', '1', '30 s ago']);
+  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Load', 'Applications', 'Models', 'Volumes', 'Last read']);
+});
+
+it('HSE-017: a machine that is down is not asked through SSH; its numbers say Not read and why, and its models are still counted', async () => {
+  await open();
+  expect(words(0).slice(2)).toEqual(['Waiting for metrics', 'Not read', '0', 'Not read', 'No reading']);
+  expect(cells(0)[3]?.getAttribute('title')).toBe('The machine is offline, so the hub cannot read it.');
+  expect(calls.containersAsked).not.toContain('m-mini');
+});
+
+it('HSE-017: a machine whose Docker does not answer gives the words of the hub on its numbers', async () => {
+  calls.failing['m-nas'] = 'Docker was not read: the device cannot be reached over SSH.';
+  await open();
+  expect(words(1).slice(3, 6)).toEqual(['Not read', '1', 'Not read']);
+  expect(cells(1)[5]?.getAttribute('title')).toBe('Docker was not read: the device cannot be reached over SSH.');
 });
 
 it('HSE-016: a hub with no machine that can host says how to add one', async () => {

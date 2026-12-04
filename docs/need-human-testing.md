@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-machineload | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
@@ -7266,3 +7267,28 @@ installer links after nightly publication has passed the isolation check in HT-2
    The switch is on. Use the same test hub and confirm the devices and projects are still available.
 3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
    from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.
+
+## HT-NEW-machineload — The load and the numbers of each machine in Hosting > Machines
+
+Built on the branch `hosted/h50-machine-load` (task H50, HSE-017): each row of Hosting > Machines has the meters of the
+Devices list, the numbers of its applications, models and volumes, and the age of its last reading. The hub reads the
+containers and the volumes of each machine through SSH; the models come from the hub. The tests use a fake hub; nobody
+has seen the columns with real machines.
+
+1. In the desktop application of this build, signed in to a hub with a machine that has SSH on and sends metrics (for
+   example `pop-os`), open Devices, then Hosting > Machines.
+   Expected: the row of the machine has the same CPU, memory and disk values as its row in Devices, and VRAM when it
+   has a GPU with its own memory. A value over 85 % has the warning colour in both places.
+2. Read the numbers of the row while the page loads, then after it loads.
+   Expected: each number says Reading, then a number. Applications is the number of rows of the machine in Hosting >
+   Applications; Models is the number of its copies in Hosting > Models; Volumes is the number of its volumes in
+   Hosting > Storage.
+3. Read Last read.
+   Expected: a time such as "30 s ago", no older than the time since the last metrics of the machine.
+4. Turn off a machine that has SSH on, wait until Devices says Down, then press Refresh in Hosting > Machines.
+   Expected: the row says Down; Applications and Volumes say Not read, and the pointer over them shows "The machine is
+   offline, so the hub cannot read it."; Models still has a number; the page does not wait for the machine.
+5. Make the window narrower than a phone (below 768 px).
+   Expected: each row keeps the name, the status and the meters; the numbers and Last read are not shown.
+
+Result: Open.
