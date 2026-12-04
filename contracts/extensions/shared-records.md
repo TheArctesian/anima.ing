@@ -155,7 +155,7 @@ pub trait Holder: Send + Sync {
 `files.attachment (id uuid pk, hash text not null references files.piece, owner text not null, name text not null, media_type text not null, archive_id uuid null references files.archive, latitude double precision null, longitude double precision null, created_at timestamptz not null, created_by text not null)`, with an index on `owner`.
 
 - **A piece** is one file after it is sealed. `hash` is the SHA-256 of the plain bytes, in lower case hexadecimal, with the name of its key before it: the same bytes under two keys are two pieces, and the same bytes under one key are stored one time. The store keeps a piece at `<root>/<key_name>/<first two characters>/<hash>` (FIL-001, R-145).
-- **The store** is one interface, so that the place of the pieces can change later ([bulk-data-placement.md](../../docs/proposals/bulk-data-placement.md)). Now it has one form, a folder of the hub named by `ANIMA_FILES_DIR`. With no `ANIMA_FILES_DIR` the hub has no file store: an upload answers `UNAVAILABLE` and the other domains work.
+- **The store** is one interface, so that the place of the pieces can change later ([bulk-data-placement.md](../../docs/plans/bulk-data-placement-plan.md)). Now it has one form, a folder of the hub named by `ANIMA_FILES_DIR`. With no `ANIMA_FILES_DIR` the hub has no file store: an upload answers `UNAVAILABLE` and the other domains work.
 
 ```rust
 #[async_trait]

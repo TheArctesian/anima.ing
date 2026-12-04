@@ -39,13 +39,18 @@ fn is_one_variable(value: &str) -> bool {
         })
 }
 
+/// A name that ends in `_DIR` with a fixed absolute path is the folder of a key, not a key, for
+/// example `ARTEX_JWT_KEY_DIR: /app/keys`.
+fn is_folder(name: &str, value: &str) -> bool {
+    name.to_ascii_uppercase().ends_with("_DIR") && value.starts_with('/') && !value.contains('$')
+}
+
 /// A secret name with a literal or a `:-` default, in the environment or the commands (SF-251).
 pub(crate) fn secret_in_file(services: &[(String, Node)]) -> bool {
     services.iter().any(|(_, service)| {
-        environment(service)
-            .into_iter()
-            .any(|(name, value)| is_secret_name(name) && !is_one_variable(value))
-            || commands::secret_literal(service, is_secret_name)
+        environment(service).into_iter().any(|(name, value)| {
+            is_secret_name(name) && !is_one_variable(value) && !is_folder(name, value)
+        }) || commands::secret_literal(service, is_secret_name)
     })
 }
 

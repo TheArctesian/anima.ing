@@ -1,11 +1,11 @@
 //! A holder's report (K10 Section 7), and the end of leases that ran out and attempts too long.
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState};
+use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState, WorkType};
 use sqlx::PgConnection;
 
 use super::{
-    Error, Queue, Reporting, ended,
+    Error, Queue, Reporting, application_apply, ended,
     lifecycle::{self, Refusal},
     model::{Fault, Job, State},
     placement, results, store, trail,
@@ -78,6 +78,9 @@ pub(crate) async fn report_in(
         next.log_end = job.log_end + part.text.len() as u64;
     }
     store::save(conn, &next).await?;
+    if next.state == State::Done && job.asked.work_type == WorkType::ApplicationApply {
+        application_apply::watch::add(conn, &next, now).await?;
+    }
     if report.state == WorkState::Refused {
         if counts_toward_cooldown(job.asked.kind) {
             fault(conn, bus, (device, Fault::Refused), now).await?;
