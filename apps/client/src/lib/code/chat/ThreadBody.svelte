@@ -12,9 +12,10 @@
   interface Props {
     store: ThreadsStore;
     now: Date;
+    body?: HTMLElement | undefined;
   }
 
-  const { store, now }: Props = $props();
+  let { store, now, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -29,7 +30,7 @@
 
 <!-- The open thread in T3 Code's timeline: as the runner drives it (which wins over an earlier failed read of a file), or
      as its session file holds it. -->
-<div class="body" aria-busy={store.loadingThread}>
+<div class="body" bind:this={body} aria-busy={store.loadingThread}>
   {#if store.liveThread !== null && live !== null}
     {@const thread = store.liveThread}
     {#key thread.row.id}

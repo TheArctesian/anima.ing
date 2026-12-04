@@ -101,3 +101,12 @@
   --code-quiet-text: var(--text);
   --code-line: var(--border-strong);
 }
+
+/* Code fills the root page edge to edge. */
+:root main:has([data-code-page]) {
+  padding: 0;
+}
+
+:root .pages:has([data-code-page]) {
+  padding-inline: 0;
+}

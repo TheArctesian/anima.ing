@@ -143,7 +143,10 @@
     watch.observe(list);
     for (const child of list.children) watch.observe(child);
     toEnd(list, false);
+    const pause = (): void => { following = false; };
+    list.addEventListener('code-find-match', pause);
     return () => {
+      list.removeEventListener('code-find-match', pause);
       watch.disconnect();
     };
   }
@@ -180,6 +183,7 @@
     aria-label="Conversation"
     tabindex="0"
     data-own-keys
+    data-code-conversation
     bind:this={scroller}
     onscroll={scrolled}
     onwheel={byPerson}

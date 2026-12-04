@@ -31,9 +31,10 @@
   import { applyReader, storedReader } from '../settings/reader';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
+  import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
-  import { heldWidth, INBOX_WIDTH, InboxWidth, storeWidth } from '../shell/inbox-width.svelte';
-  import { pageKey } from './page-keys';
+  import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
+  import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -85,6 +86,10 @@
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
   let changes = $state(false);
+  const find = new ThreadSearch();
+  const searchable = $derived(draft === null && selected ? store.chosen : null);
+  const finding = $derived(find.shown(searchable));
+  $effect(() => find.changed(searchable));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
@@ -106,12 +111,9 @@
     page?.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
-  /** After a key opened `id`: focus follows in the list; elsewhere the title is said (09 finding 13). */
   async function follow(id: string, from: EventTarget | null): Promise<void> {
     await choose(id);
-    const row = page?.querySelector<HTMLElement>(`.inbox [data-thread="${CSS.escape(id)}"] > .main`);
-    if (row !== null && row !== undefined && from instanceof Element && from.closest('.inbox [data-thread]') !== null) row.focus();
-    else said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
+    if (!focusThreadRow(page, id, from)) said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
   }
 
   /** Shows or hides the list; focus moves to the toggle in its new place (09 finding 14). */
@@ -148,9 +150,12 @@
       case 'leave':
         if (target instanceof HTMLElement) target.blur();
         return true;
+      case 'find':
+        if (searchable === null) return false;
+        void find.open(searchable, target);
+        return true;
       // The timeline folds each work group by itself (T3 Code): there is no switch of every tool call.
       case 'tools':
-      case 'find':
       case 'help':
         return false;
     }
@@ -180,7 +185,9 @@
 
   function toggleDetails(): void {
     if (detailed === undefined) return;
-    if (!changes || !details.open(detailed.id)) details.toggle(detailed.id);
+    const searching = finding;
+    if (searching) find.close(false);
+    if ((!searching && !changes) || !details.open(detailed.id)) details.toggle(detailed.id);
     changes = false;
   }
 
@@ -208,18 +215,15 @@
       <InboxRail
         width={held}
         min={INBOX_WIDTH.min}
-        max={heldWidth(Number.POSITIVE_INFINITY, sizes.room)}
-        onwidth={(next) => (sizes.width = heldWidth(next, sizes.room))}
-        ondone={() => storeWidth(globalThis.localStorage ?? null, held)}
-        onreset={() => {
-          sizes.width = INBOX_WIDTH.default;
-          storeWidth(globalThis.localStorage ?? null, sizes.width);
-        }}
+        max={sizes.maximum}
+        onwidth={sizes.resize}
+        ondone={sizes.save}
+        onreset={sizes.reset}
       />
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={draft === null && selected ? store.chosen : null} {detailed} {details} {mac} bind:changes onDetails={toggleDetails}>
+  <CodeWorkspace {live} thread={draft === null && selected ? store.chosen : null} {detailed} {details} {mac} bind:changes onDetails={toggleDetails} {find} {searchable}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
@@ -233,7 +237,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} now={view.moment} bind:body={find.root} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
 </div>
@@ -254,16 +258,6 @@
     overflow: hidden;
     background: var(--surface-base);
     transition: grid-template-columns var(--spring-default);
-  }
-
-  /* Code fills the window beside Anima's bar edge to edge, its band at the top of the window, with no frame (02 section
-     4; decision 1: the band starts at the inbox column's left edge). The page room of the root layout is left out. */
-  :global(:root main:has([data-code-page])) {
-    padding: 0;
-  }
-
-  :global(:root .pages:has([data-code-page])) {
-    padding-inline: 0;
   }
 
   /* The list slides shut, as T3's offcanvas sidebar; it goes from sight when the slide ends. */
