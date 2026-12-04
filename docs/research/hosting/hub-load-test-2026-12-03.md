@@ -6,7 +6,7 @@
 | Date | 2026-12-03 |
 | Measured | A release build of `origin/dev` at `a8d0e36fed7ce7f67a786d79a557e7dfb3af2012` |
 | Machine | A Docker Desktop 29.9.3 VM with 18 processors and 7.7 GiB of memory (linux/arm64, kernel 7.0.14, cgroup v2), on a Mac with an Apple M5 Pro and 48 GB |
-| For | HM-D2 and HM-D8 in [hosted-mode.md](../../proposals/hosted-mode.md) (step 2 of its work order); Section 5 of [shared-pool-hosting.md](../../proposals/shared-pool-hosting.md); Solo Plus (OFR-010) in [hosted-offering.md](../../proposals/hosted-offering.md) |
+| For | HM-D2 and HM-D8 in [hosted-mode.md](../../proposals/hosted-mode.md) (step 2 of its work order); Section 5 of [shared-pool-hosting.md](../../proposals/shared-pool-hosting.md); Solo Plus (OFR-010) in [hosted-offering.md](../../plans/hosted-offering-plan.md) |
 | Files | [hub-load-test/](hub-load-test/): the image, the Compose file, the device simulator and the measurement scripts |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 

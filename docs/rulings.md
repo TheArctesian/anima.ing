@@ -295,7 +295,7 @@ Integration branch: `phase-1`. Merge to `main` only after operator checkpoint 4.
 - **R-142 (operator, 2026-11-17: "yes it should be planned and built out", given in a side session and passed on, then here "no you got it right" as the answer to the question whether that was the decision; HM-D11; HMD-046; PLN-007).** The row of a hosted hub shows the metrics of the hub. The ruling approves HMD-046 of [hosted-mode.md](proposals/hosted-mode.md) and names its task HM-T10. It needs a new hub image of the pool.
 - **R-143 (operator, 2026-11-18: "the hub is an ubuntu server but otherwise it looks good we can move to phase 2?", then "off by default but turning it on should be one or 2 clicks otherwise build it also build in windows support we have no way of testing it tho", the answer to the design and its defaults: the computer keeps open streams to the hub and the hub asks for a local port on one of them; ports 22 and 5900 only; off by default; the computer holds the list of the ports; the default check is the presence on the link; a computer is Unknown, not Down, while a free hub sleeps; HM-D11; HMD-047 to HMD-050; K1).** The path from a hosted hub to a computer on its link is built now. The ruling approves HMD-047 to HMD-050 of [hosted-mode.md](proposals/hosted-mode.md), names their tasks HM-T11 to HM-T15, and allows the change of the link contract that the path needs (a port of the hub link for the streams of the path). Each port is off until the person turns it on, in one or two clicks. The Windows program of the link is built and is not tested: no Windows computer is available.
 - **R-144 (operator, 2026-11-18: "Engine and Projects (Recommended)", the answer to "PH-E-000 says no extension work starts before the device manager is finished. Is that gate released?"; before it, through the orchestrating session, relayed and not first-hand: "lift it"; OD-E18, PH-E-000).** PH-E-000 is released for the engine (E0, with Writing as its sample extension) and for Projects. It stays in force for the other extensions until the Phase 3 acceptance run (WP-53). The lines of the work items E0-5, E0-6, E0-7 and XP-03 that name the gate are text of the old issues and do not stop these builds.
-- **R-145 (operator, 2026-11-18; E0-5 T0; PLC, FIL-001; work plan row 4.11).** Three decisions for E0-5. (1) The location provider. Through the orchestrating session, relayed and not first-hand: "either from a open source service or from android app location/iphone app location follow, i use darawich", then "on the location point can also set up a local darawich or owntracks as part of the service and a portainer clone also does need to be built into this app if that isn't already there". In the build session: "all", the answer to "Where do your location samples come from?" (the Anima phone app, the OwnTracks app, Dawarich); then, to the reading "samples may come from Dawarich, OwnTracks or the Anima phone apps; to run such a server for you is row 4.9, not this build": "Check what other people also injeset as well as this is a limited list but otherwise that looks right. Also build a quick way to deploy an owntracks server quickly"; and the order "Dawarich, OwnTracks, Anima app (Recommended)". Thus: one ingestion contract takes samples from more than one provider and keeps the identity of the provider. The build order is Dawarich (the operator uses it; "darawich" is Dawarich, R-050), then OwnTracks, then the hub part for the Anima phone apps (the phone part is a task of the mobile plan). The build session must compare the inputs that comparable programs take and record the result before the contract freezes. A quick way to deploy an OwnTracks server is a task of E0-5 (T6). To run Dawarich inside Anima, and the "portainer clone", are [hosted-applications-plan.md](plans/hosted-applications-plan.md) (row 4.9) and are not approved by this ruling. (2) The match of an event with a sample: "2 min / 10 min". A sample not more than 2 minutes from the event is evidence "at the time". If there is none, the nearest sample not more than 10 minutes from the event is evidence "nearest, inferred". If there is none, the location is unknown. A sample with no accuracy, or with an accuracy worse than 200 m, is "uncertain" and is never a confirmed place. (3) Bulk data: "On the hub, sealed (Recommended)". The file store keeps sealed pieces, named by content hash, in a folder of the hub, behind one store interface (FIL-001, FIL-002). With a hosted hub (R-130) the disk is of the hosted service, not of the operator's VPS. [bulk-data-placement.md](proposals/bulk-data-placement.md) stays a proposal; it can replace the place of the pieces later, and E0-5 does not wait for it.
+- **R-145 (operator, 2026-11-18; E0-5 T0; PLC, FIL-001; work plan row 4.11).** Three decisions for E0-5. (1) The location provider. Through the orchestrating session, relayed and not first-hand: "either from a open source service or from android app location/iphone app location follow, i use darawich", then "on the location point can also set up a local darawich or owntracks as part of the service and a portainer clone also does need to be built into this app if that isn't already there". In the build session: "all", the answer to "Where do your location samples come from?" (the Anima phone app, the OwnTracks app, Dawarich); then, to the reading "samples may come from Dawarich, OwnTracks or the Anima phone apps; to run such a server for you is row 4.9, not this build": "Check what other people also injeset as well as this is a limited list but otherwise that looks right. Also build a quick way to deploy an owntracks server quickly"; and the order "Dawarich, OwnTracks, Anima app (Recommended)". Thus: one ingestion contract takes samples from more than one provider and keeps the identity of the provider. The build order is Dawarich (the operator uses it; "darawich" is Dawarich, R-050), then OwnTracks, then the hub part for the Anima phone apps (the phone part is a task of the mobile plan). The build session must compare the inputs that comparable programs take and record the result before the contract freezes. A quick way to deploy an OwnTracks server is a task of E0-5 (T6). To run Dawarich inside Anima, and the "portainer clone", are [hosted-applications-plan.md](plans/hosted-applications-plan.md) (row 4.9) and are not approved by this ruling. (2) The match of an event with a sample: "2 min / 10 min". A sample not more than 2 minutes from the event is evidence "at the time". If there is none, the nearest sample not more than 10 minutes from the event is evidence "nearest, inferred". If there is none, the location is unknown. A sample with no accuracy, or with an accuracy worse than 200 m, is "uncertain" and is never a confirmed place. (3) Bulk data: "On the hub, sealed (Recommended)". The file store keeps sealed pieces, named by content hash, in a folder of the hub, behind one store interface (FIL-001, FIL-002). With a hosted hub (R-130) the disk is of the hosted service, not of the operator's VPS. [bulk-data-placement.md](plans/bulk-data-placement-plan.md) stays a proposal; it can replace the place of the pieces later, and E0-5 does not wait for it.
 - **R-146 (operator, 2026-11-18: "Hosted hub, own keys (Recommended)", the answer to "Where do health, money and location records (Class B) live, now that you use only the hosted hub? (OD-E1)"; OD-E1, VLT-003).** Class B records are on the hosted hub, sealed with one data key for each extension, and each data key is different from the credential key (VLT-003). There is no home hub for Class B data (R-130). The operator accepts that a breach of the hosted hub that also gets the keys exposes Class B data. Class A does not change: the hub cannot read it (VLT-001).
 - **R-147 (operator, 2026-11-18; E0-6 T0; SEC-003, VLT-003).** The decisions for the operational keys. The store and the identity: "Hub database, daemon token (Recommended)". The operational keys are in the `credentials` domain of the hub, in PostgreSQL; no vault service outside the hub is used. A server gets its keys with the daemon token that it received when it was admitted; to remove the machine ends the token. The cache: "7 days, at each report". A daemon learns the current versions each time it reports to the hub and gets a changed key then; a daemon with no contact to the hub for 7 days deletes its cache. The recommendation was 24 hours; the operator selected 7 days. The versions: "Old stops at once (Recommended)". A key has one active version. When a new version is made, the hub gives the old one no more, and a connected server stops its use at its next report. Anima records a rotation; the operator changes or revokes the key at the provider. The names of operational keys and the data keys of personal records are separate.
 - **R-148 (operator, 2026-11-18: "Yes, approve (Recommended)", the answer to "May I write the three engine contracts (K-E4 places and files, K-E5 vault, K-E6 reminders) and change the shared contracts they touch (API, database, hub domains)? (CON-001)"; and "Your ntfy channel + the app (Recommended)", the answer to "How are reminders delivered?"; K-E4, K-E5, K-E6, K1, K2, K3; REM-008, REM-010; PLN-007).** The engine may write K-E4 (the places and files parts), K-E5 and K-E6, and may make the changes to K1, K2 and K3 that E0-5, E0-6 and E0-7 need (CON-001). This also gives `contracts/extensions/shared-records.md` its ruling number. Reminders use the notification code that exists (its outbox and its channels); no second transport is built. REM-008 changes: a reminder goes to an open application and to the ntfy channel that the operator set in the notifications, on any ntfy server, with a random topic; on a hosted hub Anima runs no ntfy server of its own. This ruling names the tasks of E0-5, E0-6 and E0-7 in Section 5.1 of [extensions-plan.md](plans/extensions-plan.md), and Writing (XP-03) as the sample extension, for a build. In the same session the operator gave a direction that is not a requirement yet (OD-E19): "Desktop and IOS app with the ability to subscribe to the update chanel and plug in something like photon.codes or something like that whatever Nous Research's bot also offers or openclaw offers we should also offer", and "we can directly copy thier code". Code of a different project is copied only after its licence is read and recorded.
@@ -384,7 +384,7 @@ None open.
 - **R-158 (operator, 2026-11-18; through the orchestrating session, relayed and not first-hand in the session that records it; OD-ROL-15; OD-REL-1 to OD-REL-7; RLS-001, RLS-002, RLS-006, RLS-012; work plan rows 4.1, 4.14 and 4.18; PLN-021).** The operator answered the open decisions of [release-four-platforms.md](proposals/release-four-platforms.md) and decision OD-ROL-15 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md). The orchestrating session put each question to him with its options, their advantages and their disadvantages. His words are the texts of the buttons that he selected. (1) OD-ROL-15, who signs: "B: release server". A small server that only makes releases holds the updater key and signs (option B of Section 5 of the proposal). It is at Hetzner and it is not a host of the pool. The hub on the VPS signs until that server has published one release; then the VPS hub can go away (R-130). There is one updater key. It moves one time, and no new key is made (UPD-012, OD-ROL-2). (2) OD-REL-1: "A: one version". A release has one version and one commit on macOS, Linux, iOS and Android. A target that did not build keeps its older version. This approves RLS-001 and RLS-002. (3) OD-REL-2: "A: script on my Mac". The first signed builds of the phone applications run by a script on the Mac of the operator. The script is in the repository. The phones join the Builds flow when a build is work of a project (group A). (4) OD-REL-4 and OD-REL-5: "A: hub-checked APK". The Android APK is a target of the release: the hub checks it and writes it to the bucket. The installed application reads the feed of its target and shows a notice with a link. It installs nothing by itself. This approves RLS-006 and RLS-012. (5) OD-REL-3 and OD-REL-6: "A: TestFlight first". Other persons get the iOS application as testers in TestFlight first, on the Apple team that exists (R-116). The account of the company is decided before a store listing. (6) OD-REL-7: "A: wait". The first release for other persons on a phone waits for the link in the application (stage M3, HT-025) and for the sign-in on a phone (task M3-4). The installations of the operator from TestFlight do not wait. The proposal stays a proposal, with the state "Direction decided" (PLN-007): the operator approved the direction and four requirements, and did not approve RLS-003 to RLS-005, RLS-007 to RLS-011, RLS-013 and RLS-014. The tasks that these decisions name, and that a session can thus build: U2 and U12 (1); M5-4 and M5-5 (3); R10 and M5-6 (4). Reading of the session that records this ruling, not words of the operator: task M5-3, the rule for the build number, is a part of M5-4 and M5-5, because a script cannot make a build with no number; it is built with them. The number R-157 is not used here: the branch `offline-copy`, which is not merged, has it.
 - **R-159 (operator, 2026-11-18, through the orchestrating session, which put each question to him with options, their advantages and their disadvantages; the quoted words are the texts of the answers that he chose; HM-D4, HM-D7, HMD-006, HMD-015, HMD-033; PLN-021).** The operator answered seven questions of the hosted mode. This ruling approves no requirement and names no task: HMD-001 to HMD-036 of [hosted-mode.md](proposals/hosted-mode.md) stay proposed until he approves their revision. The number R-157 is in use on two branches and R-158 on the branch `release/four-platforms-proposal`, so this ruling is R-159. (a) The second factor (HM-D4, HMD-006): "C: required later". The sign-in stays one step. A second factor is required before the first device with remote access is added, and not for each account at the sign-in. What "remote access" means is not decided: HM-D14. (b) The review of the security of the pool and of the path from the account to a device (HM-D7): he chose option D, "no review; rely on the design and the tests". (c) A release is not signed on a server of the pool. The ruling for that is on the branch `release/four-platforms-proposal` and is not on `main` yet; this ruling does not copy it. (d) The check of a token by the site (HMD-033; HUB-D3 of the private plan of the site): "A: add the checks". The site checks the claims `iss` and `client_id` and takes RS256 only, after the claims of one real Production token are read. (e) The hub of an account that stops paying: "A: after 30 days". The hub is deleted 30 days after the first failed payment, with warning emails. This is for a paid account that is past due. He did not answer the question of a free hub that is not used (HMD-021, HMD-024): HM-D15. (f) The move of Stripe from the sandbox to live: "B: re-account hubs". Each hub keeps its data and is set to the live customer of the same account. The private plans own this work. (g) A new hub image for the pool: "B: after the merges". One image is made after the branches of the offline copy, the mobile application, the hosted applications, the engine and the collector are on `main`. Until then HT-027, HT-028, HT-029 and HT-031 stay Open.
 - **R-160 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; R-115; OD-W10; USE-004; work plan rows 4.7 and 4.9; PLN-021).** The work route. The question: may the hub send work to the daemon of a machine, and is that on by default, now that the default hub is a hosted hub on the pool? The options: (A) on by default on each hub; (B) on by default for a hub of his own and off by default on a hosted hub; (C) off on each hub; (D) keep R-115. His answer: "A: on everywhere". This confirms OD-W10 (operator, 2026-11-12: "it should be on by default") also for a hosted hub: there is one daemon, and a machine with the daemon takes work. It is the ruling that [jobs.md](proposals/jobs.md), "Needs", asks for. It replaces the item of R-115 "Not taken: a command channel from the agent to the hub"; the other items of R-115 stay. The limits of [jobs.md](proposals/jobs.md), "Decision", stay: the daemon accepts only the work types of a fixed list; a job runs in a container; a machine that is set off at the machine cannot be set on from the hub; each item of work is in the audit log. MET-020 is not changed. Task W1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) no longer waits for a ruling. Before code, the work route still needs its contract (task W1) and its security review. This ruling approves no requirement of [jobs.md](proposals/jobs.md) one by one. CMP-002 and [OD-C8](work-items/decisions/OD-C8.md) say "off by default" and must change to agree, as [jobs.md](proposals/jobs.md) says. The number R-157 is not used here: the branch `offline-copy`, which is not merged, has it.
-- **R-161 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; FND-001 to FND-005, FND-008 to FND-012; STO-001 to STO-011; work plan rows 4.10 and 4.11; PLN-021).** The question: the requirements of [coordinator-standby.md](proposals/coordinator-standby.md) (FND-001 to FND-012 without FND-006 and FND-007) and of [bulk-data-placement.md](proposals/bulk-data-placement.md) (STO-001 to STO-011), rows 4.10 and 4.11. His answer: "B: park both". The two are parked until after the hosted launch. No requirement is approved. FND-006 (R-141, row 4.2) and FND-007 are not part of this ruling. A note of the orchestrating session, not words of the operator: no document says what happens when the 20 GiB disk of a hosted hub is full after the file store of E0-5 is in use.
+- **R-161 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; FND-001 to FND-005, FND-008 to FND-012; STO-001 to STO-011; work plan rows 4.10 and 4.11; PLN-021).** The question: the requirements of [coordinator-standby.md](proposals/coordinator-standby.md) (FND-001 to FND-012 without FND-006 and FND-007) and of [bulk-data-placement.md](plans/bulk-data-placement-plan.md) (STO-001 to STO-011), rows 4.10 and 4.11. His answer: "B: park both". The two are parked until after the hosted launch. No requirement is approved. FND-006 (R-141, row 4.2) and FND-007 are not part of this ruling. A note of the orchestrating session, not words of the operator: no document says what happens when the 20 GiB disk of a hosted hub is full after the file store of E0-5 is in use.
 - **R-162 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; OD-W22; OD-WDG-1 to OD-WDG-13; work plan row 4.19; PLN-018, PLN-021).** The watchdog. His answer: "A: approve, tier 3". The option that he selected: approve the direction of [watchdog.md](proposals/watchdog.md) with the recommendations of the proposal for OD-WDG-1 to OD-WDG-13, and put it at tier 3, after jobs. The state of the proposal is "Direction decided" (PLN-007). It stays in `proposals/`: the operator approved the direction and the thirteen decisions, not the requirements WDG-001 to WDG-041 one by one, and PLN-018 moves a proposal to `plans/` only when the requirements are approved. This ruling names no task for a build. Stage 2 of the watchdog still needs the work route (task W1; R-160).
 - **R-163 (operator, 2026-11-18, through the orchestrating session: "Approve both", the answer to the question "approve the revised hosted requirements and the definition of remote access as written, or change something?"; HMD-001 to HMD-036; HM-D14; PLN-007, PLN-021).** The operator approved the revision of HMD-001 to HMD-036 of [hosted-mode.md](proposals/hosted-mode.md) as its Section 6.7 gave it: the proposed text where the table gave one (HMD-004, HMD-005, HMD-006, HMD-010, HMD-013, HMD-015, HMD-025, HMD-026 and HMD-033), and the text as it was for the other 27. He approved the definition of "remote access" as the row HM-D14 proposed it: an account needs a second factor before a port of a computer of the link is turned on, and before SSH, VNC, RDP or a credential is added to a device of the hub; the rows of HMD-044 and HMD-045 and the check `Connected` need none. Approved does not mean built or checked: Section 6.7 keeps the mark of each requirement with its evidence, and 16 of the 36 are not built. This ruling names no task. Not approved by this answer: HMD-051 (the hub of a paid account whose payment failed), which stays proposed, and the open decisions HM-D2, HM-D8, HM-D11, HM-D13 and HM-D15. The numbers R-160 to R-162 are in use on the branch `rulings/2026-11-18-operator-queue`.
 - **R-164 (operator, 2026-11-18, through the orchestrating session: "A: sleep, delete at 60", the answer to the question of HM-D15, what occurs to a free hub that nobody uses; the other options were B never delete, C delete after 30 days, D export then delete; HM-D15; HMD-021, HMD-024; PLN-021).** A free hub sleeps after 15 minutes with no device connected, and it is deleted after 60 days with no sign-in, with warnings by email. HMD-021 and HMD-024 of [hosted-mode.md](proposals/hosted-mode.md) thus stay as R-163 approved them. Option A also gave two points, which he accepted with it: "use" means that a device is connected on the link of the hub (the presence that the hub link records, HMD-047), and the site decides and instructs the pool, as it does for a failed payment. This ruling names no task in this repository: the private plan of the pool service owns the build (its task T7 and its open decision AC-D32). The rule for a paid account that is past due is R-159 (e) and HMD-051.
@@ -5049,6 +5049,428 @@ system in the contract and is not in this change. Asked whether to download the 
 from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
 to `design/brand/upstream/` and drawn as `upstream:bazzite`.
 
+## R-676 — The open decisions of the hosted offering
+
+Operator, 2026-12-03, first-hand in the chat of the orchestrating session that wrote
+[hosted-offering.md](plans/hosted-offering-plan.md); each question was put alone, with options A to C and a
+recommendation. OD-OFR1 (1:40 PM PT): asked "Does the hosted offering stay under row 4.17 (A), or take B or C?", where
+B was a row of its own and C a split of 4.17 into hosting and selling, the operator answered "A: row 4.17". Thus the
+proposal serves row 4.17 of [priorities.md](plan/priorities.md), the hosted mode and the shared pool.
+OD-OFR2 (1:42 PM PT): asked "Does the AI gateway run in the pool service (A), or B or C?", where B was a scoped
+provider token for each account, given to its hub, and C the provider key on each hosted hub, the operator answered
+"A: pool service". Thus the private pool service holds the provider key and gives each account a gateway token
+(OFR-032, OFR-033).
+OD-OFR3 (1:43 PM PT): asked "Does the line change so hosted plans include AI (A), or B or C?", where A was to change
+the line of Section 3 of [ai-direction.md](proposals/ai-direction.md), "Anima does not sell tokens", so that hosted plans
+include model access through the Anima.ing gateway and the person's own keys stay the default on a self-hosted hub; B
+was the same change with own keys the default on hosted plans too; and C was to keep the line and drop the AI allowance
+of hosted plans, the operator answered "A". Thus that line of ai-direction.md changes as A said.
+OD-OFR5 (1:53 PM PT): asked "Is the spending cap one number for the account (A), or B or C?", where A was one cap for
+the account with the use of each kind shown, B one cap for each kind of use, and C one account cap with optional caps
+for each kind, the operator answered "A: one account cap". Thus OFR-042 applies one monthly cap to storage, AI and cloud
+machines together, and the cap of cloud machines (CVM-010) becomes part of it.
+OD-OFR6 (1:55 PM PT): asked "What stops at the cap: all new paid use (A), or B or C?", where A stopped all new paid use
+(AI falls back to the cheap-model pool, storage refuses new writes above the included size, a running cloud machine
+stops and keeps its disk), B was A with cloud machines running on, and C only warned, the operator wrote "I think allow a
+grace period to get certain work done but if they don't buy more credits or upgrade a plan within x hrs everything
+breaks", then "we can do enable auto upgrade or auto api billing", then "and let them set the limit". Thus at the cap a
+grace period lets work finish; if the person does not raise the cap or buy credit, or upgrade the plan, in that period,
+paid use stops (read as the stops of A, cloud machines included); and the person can turn on an automatic upgrade or
+automatic billing with a limit that the person sets. Not decided: the length of the grace period (OD-OFR15), and whether
+use above the allowances is paid on the invoice or from prepaid credit, and what the automatic upgrade changes
+(OD-OFR16).
+OD-OFR16 (about 2:00 PM PT): asked "Is extra use billed on the monthly invoice up to the cap (A), or prepaid as credit (B), or
+both (C)?", where A kept the monthly invoice of 2026-12-02 and let automatic billing go on past the cap up to a second,
+hard limit that the person sets, B was prepaid credit with automatic reload, and C prepaid credit for AI and cloud
+machines with the invoice for storage, the operator answered "A: monthly invoice". Thus use above the allowances stays
+on the one monthly invoice (OFR-044); "buy more credits" in the answer to OD-OFR6 means raising the cap. What the
+automatic upgrade changes is open (OD-OFR17).
+OD-OFR15 (2:08 PM PT): asked how long the grace period at the cap is, after the operator had asked "the overruns they
+will have to pay for yes?" and was told that, as the decisions stand, use in the grace period goes on the monthly
+invoice, the operator wrote "Give warnings at 80%, 100% say they get 102.5% percent grace before charging ontop or shut
+down gives (depending on what they have set) them a chance to upgrade the account use a reset (which we should also
+implement) or stop/transfer the work". Thus the app and email warn at 80% and at 100%; the grace period lasts until use
+reaches 102.5% of the cap; in it the person can upgrade the account, use a reset, or stop or move the work; at 102.5%,
+use goes on billed on top if the person turned on automatic billing, else the stops of OD-OFR6 apply. A reset is to be
+built (OFR-085); what it does is open (OD-OFR18).
+Asked then "Is the use from 100% to 102.5% billed (A), or a free buffer (B)?", the operator answered "B: free buffer".
+Thus the use in the grace period is not billed; Anima.ing absorbs it, and no use on top is billed above the cap unless the
+person turned on automatic billing.
+OD-OFR17 (2:26 PM PT): asked "Which upgrades happen on their own: free to Solo only (B), or A or C?", where A was that a
+free hub that reaches its usage line or relay allowance becomes Solo and a Solo hub becomes Solo Plus when its load stays
+high, B only the first of these, and C no upgrade by itself, the operator answered "A: both upgrades". Thus, when the
+person turned on the automatic upgrade, both moves happen by themselves.
+OD-OFR18 (2:27 PM PT): asked "What does a reset do: pay now and restart the meter (A), or B or C?", where B was to buy one more
+allowance for the month and C to raise the cap once for the month, the operator answered "A: pay and restart". Thus a
+reset charges the use of the month so far at once and starts the meter again at zero under the same cap (OFR-085).
+OD-OFR7 (2:28 PM PT): asked "Do plan and size change in place (A), or by moving to a new hub (B)?", where A was that the
+plan and the size change in place with an entry in the usage log, the account stays fixed, and a member hub gets a "paid
+by" field, the operator answered "A: in place". Thus OFR-011 and OFR-012 hold, and the private pool plan changes the rules
+that keep the plan of a hub fixed.
+OD-OFR8 (2:28 PM PT): asked "When does a paid hub sleep: when Stripe's retries end (B), or A or C?", where A was at the
+first failed attempt (private HUB-D2 as built) and C a fixed number of days after the first failure, the operator answered
+"B: retries end". Thus the first failed payment starts the warning emails of OFR-056, the 30 days of R-159 (e) count from
+it, and the paid hubs sleep when Stripe's retries end.
+OD-OFR9 (2:29 PM PT): asked "When a payment fails, do storage, AI and machines stop but keep their data until day 30 (A),
+or B or C?", where B deleted all of them when Stripe's retries end and C deleted the storage and the disks of the machines
+then, the operator answered "A: keep until day 30". Thus, when the paid hubs sleep, AI stops, the storage becomes
+read-only, and the cloud machines stop; the storage and the disks are kept until the delete of R-159 (e).
+OD-OFR10 (2:30 PM PT): asked "How are hosted hubs backed up: A, B or C?", where A was a backup of a paid hub each day and
+of a free hub each time it goes to sleep, with a key for each hub in the pool's key store that only the restore job
+reads; B was as A, but free hubs have no backup, with the note that this breaks HMD-014 for free hubs; and C was a key
+that only the person holds, the operator answered "B". Thus a paid hub is backed up each day with the key handling of A,
+a free hosted hub has no backup, and HMD-014 of [hosted-mode.md](proposals/hosted-mode.md) changes to say so.
+OD-OFR11 (2:34 PM PT): shown which storage supplier competitors use (Home Assistant Cloud: Cloudflare; Railway and
+Fly.io: Tigris; Vercel Blob: Amazon S3) and asked "Do I check Tigris first (D), or do you pick B2 (B), R2 (A) or Hetzner
+(C) now?", where C was Hetzner Object Storage, with the note that no key API and no default encryption were found, the
+operator wrote "We can keep Hertzner now but keep rigris as an option for things to move towards". Thus Hetzner Object
+Storage is the first storage supplier, and Tigris is the option to move toward. How keys, use and encryption work on
+Hetzner is open (OD-OFR19).
+Pay now and the allowance reset (2:35 PM PT, in a side chat of the operator's): a business review of a priced reset,
+which the operator had asked for, made four points: (1) on the free plan, one free reset for each account, then a bought
+reset at most one time in 90 days, credited to the first month of Solo if the account upgrades within 30 days; (2) on
+Solo, a bought reset at most two times a month, and also relay traffic in units and AI credit in packs; (3) keep the
+reset of OD-OFR18, renamed "Pay now": it acts on the cap, the bought reset acts on the allowances, so they sit side by
+side; (4) the Solo reset price is not final until the size of the AI pool is set. Asked "Should I send the main session
+the reviewer's version (points 1 to 4), or keep your original prices?", the operator answered "Reviewer's version".
+Thus OD-OFR18 stays decided as A and is named "Pay now" (OFR-085); the bought allowance reset (OFR-086) and the units and
+packs (OFR-087) are added. A team hub has no allowance reset until its allowances are defined. The prices are kept
+outside this repository (R-434). How bought credit and the monthly invoice work together is open (OD-OFR20).
+CVM-029 (2:38 PM PT and 2:39 PM PT, in a side chat of the operator's): the operator wrote "also for people renting server servers from us like for hosting always on apps they should be able to choose say this will eat up x percent of usage every month or pay ontop of the plan ie the server [a price, left out by R-434] lays outside of the usage limit so that it will always be on."
+Shown two billing modes for a rented machine (counts toward the cap, or a fixed add-on outside it) and asked "Should I
+send this to the main session to record as a new decision on cloud machines, with the metered mode as the default?",
+the operator wrote "Yes, send it". Thus each machine that Anima.ing rents to the person is metered under the one cap of
+the account by default, or, if the person chooses, a fixed always-on add-on at a set monthly price, outside the cap
+(CVM-029 of cloud-machines.md). This is an exception to OD-OFR5. How a fixed machine acts when a payment fails, when its
+mode changes and in the warnings is proposed, not decided (OD-CVM2). The price is kept outside this repository (R-434).
+OD-OFR19 (2:46 PM PT): shown four ways for keys, use measures and encryption on Hetzner Object Storage, with (A) a
+storage gateway in the pool service recommended, the operator asked "what do you think?", then wrote "oh wait no A is
+obvious". Thus the pool service puts a storage gateway between the hubs and the supplier: it gives each account its own
+keys, checks each request against that account's storage, measures the use of each account and encrypts the data; only
+the gateway holds the key of the supplier (OFR-088).
+OD-OFR14 (2:47 PM PT): asked what the team hub includes, with (A) the Solo Plus size and the allowances of one Solo hub,
+shared by the team, recommended, against (B) no allowance and (C) allowances that grow with the size of the team, the
+operator answered "A: one shared Solo". Thus the team hub has the Solo Plus size and the allowances of one Solo hub,
+which the members of the team share; use above them is billed on top. Its allowance reset (OFR-086) restores those
+allowances.
+OD-OFR12 (2:49 PM PT): asked whether a hub keeps files on the person's own machines at launch, with (A) only the person's
+own S3 bucket at launch, bulk-data-placement.md staying parked, recommended, against (B) unpark it now, the operator
+answered "B: unpark it now". Thus bulk-data-placement.md is unparked and is part of stage 1 of the hosted launch; this
+changes R-161 for that proposal only (STO-001 to STO-011, row 4.11). coordinator-standby.md stays parked under R-161.
+No requirement of STO-001 to STO-011 is approved: they wait for a ruling before a build (PLN-007).
+OD-OFR13 (2:50 PM PT): asked where the entries of the Enterprise contact form and the waitlist toggle go, with (A) the
+store of the account site and an email to the operator for each Enterprise entry recommended, against (B) a form service
+of a third party, the operator answered "A: our own store". Thus the entries go to the store of the account site, each
+Enterprise entry also sends an email to the operator, and no form service of a third party is used (OFR-072).
+OD-OFR20 (2:51 PM PT): asked how bought AI credit packs and use on the monthly invoice work together, with (A) credit
+used first and kept with no end date, (B) credit that ends at the end of the month, (C) packs in place of AI use on the
+invoice, and (D) as A with credit that ends 12 months after it was bought, recommended, the operator answered "D: ends
+after 12 months". Thus use above the AI allowance takes from bought credit first, then goes on the monthly invoice up to
+the cap; bought credit does not count against the cap and ends 12 months after it was bought (OFR-087). Counsel must
+check the end date against the rules on prepaid value; nothing here is legal advice.
+OD-CVM2 (2:52 PM PT): asked how a machine in the fixed mode of CVM-029 acts, with (A) the three rules proposed in the
+side chat recommended, against (B) a change of mode at once with the month split pro rata and (C) a fixed machine that
+keeps running after a failed payment until the delete on day 30, the operator answered "A: all three". Thus a failed
+payment still stops a fixed machine, which sleeps with the other paid use and keeps its disk until the delete on day 30;
+a change of mode takes effect at the start of the next billing month; and the warnings at 80% and 100% of the cap show
+fixed machines apart from the cap (CVM-029 of cloud-machines.md).
+OF14 (2:53 PM PT): asked whether to remove the price and cost figures from shared-pool-hosting.md, cloud-machines.md and
+hosted-mode.md, with (A) remove all of them now recommended, against (B) keep the public list prices of suppliers and
+(C) leave them, the operator answered "A: remove all". Thus each price, cost, margin and markup in those three proposals
+is removed; a figure that the business plan does not hold yet is first copied there. The figures stay in the history of
+the repository, because no history is rewritten.
+
+OFR-001 to OFR-088 (3:30 PM PT): asked whether to approve the requirements of
+[hosted-offering.md](plans/hosted-offering-plan.md), with (A) approve OFR-001 to OFR-088 as changed, except the hosted AI
+rules (OFR-031 to OFR-041, OFR-076 and OFR-077), which wait for OD-OFR4 and the reply of DeepInfra, recommended, against (B) approve all 88 now, (C)
+approve section by section and (D) keep the proposal a Draft until the prices and the load test are done, the operator
+answered "A: all but AI". Thus OFR-001 to OFR-030, OFR-042 to OFR-075 and OFR-078 to OFR-088 are approved as changed.
+OFR-031 to OFR-041, OFR-076 and OFR-077 are not approved; they wait for OD-OFR4. The part of OFR-087 on bought AI credit has no use before hosted AI is
+approved. The prices stay in the business plan (R-434). The next step is the move of the proposal to `plans/` with its
+task rows (PLN-018).
+
+The keys in a backup (3:43 PM PT): asked whether the daily backup of a hub holds its `vault.key` and its folder
+`data-keys/`, with (A) in the backup, sealed together with the database by the backup key of the hub from the pool's key
+store (OD-OFR10), recommended, against (B) not in the backup, with the key store holding each hub's `vault.key` and
+sealing keys, (C) not kept anywhere else and (D) sealed with a recovery key that only the person holds, the operator
+answered "A: in the backup". Thus OFR-017 says that the backup holds the database, `vault.key` and `data-keys/`, sealed
+together with the backup key, and that the restore job puts all three back. The key store holds only the backup key of
+each hub. STO-002 follows.
+
+HM-D2 (3:49 PM PT, in a side chat of the orchestrating session, first-hand; the side chat sent the answer to the
+orchestrating session, which checked it in the transcript of the side chat): asked where the usage line of a free hosted hub
+sits, after the load test of 2026-12-03, with (A) 10 devices and 14 days of history, recommended, (B) 5 devices and 14
+days, (C) 25 devices and 7 days and (D) a disk line only, the operator answered "I think lets do 10 devices actually" (3:49 PM PT), and then "then send both decisons".
+Thus the usage line of a free hosted hub is 10 devices, with history kept for 14 days (HMD-017, HMD-018). What happens at
+the line stays as decided: the automatic upgrade of OD-OFR17 when the person turned it on, and HMD-018.
+
+OD-OFR21 (3:48 PM PT, in the same side chat, first-hand): asked whether a free hosted hub gets hosted AI once hosted AI is
+approved, with (A) none and (B) a small capped pool of cheap models that slows down at its cap and never bills, the
+operator answered "Small capped pool" (3:48 PM PT). Thus a free hub gets B once OFR-031 to OFR-041 are approved (OD-OFR4). The size of the pool is not
+set.
+
+OD-OFR22 (3:52 PM PT): asked what protects the disk of a Solo hub, which fills at about 35 devices with 30 days of raw
+samples (load test of 2026-12-03), with (A) 14 days of raw samples by default, a longer period by choice, and a guard that
+warns at 80% and deletes the oldest raw samples first before the disk is full, recommended, against (B) 30 days with
+warnings and a guard at 95%, (C) about 40 GB of disk for Solo and (D) a device line of 25 on Solo, the operator answered
+"A: 14 days, guard" (3:52 PM PT). Thus OFR-089 is added and approved: a Solo hub keeps raw samples and heartbeats for 14 days by default, and each
+hosted hub of a paid plan has the disk guard. Task OF17 builds it.
+
+HM-D8 (3:53 PM PT): asked how long a free hub waits before it sleeps and how long a wake may take, after the load test of
+2026-12-03, with (A) keep the 15 minutes of HMD-024 and the 30 seconds of HMD-026 and check them on a pool host,
+recommended, against (B) 5 minutes, (C) 60 minutes and (D) a wake limit of 10 seconds, the operator answered "A: keep 15m and 30s" (3:53 PM PT). Thus
+HMD-024 and HMD-026 keep their numbers. Step 5 of hosted-mode.md checks them on one pool host with a database of full age
+before a page states them.
+OD-OFR23 (4:00 PM PT): asked when the load of a Solo hub stays high (OFR-014, OD-OFR17), after the load test of
+2026-12-03 found processor and memory far below the slice and the disk full first, with (A) 7 days in a row on which the
+disk is above 80% of the slice or the average processor or memory use of the day is above 80% of the slice, recommended,
+against (B) the disk only, above 80% on 7 days in a row, (C) the signals of A over 24 hours and (D) the signals of A over
+30 days, the operator answered "A: any signal, 7 days" (4:00 PM PT). Thus OFR-014 says when a Solo hub is busy: the app
+offers Solo Plus, and a hub whose person turned on the automatic upgrade becomes Solo Plus (OD-OFR17). Task OF6 builds
+the offer.
+
+OD-OFR24 (4:06 PM PT): asked how Pay now (OFR-085) charges the card, when the key of the pool service may write invoices
+and invoice items only (OFR-057), with (A) a one-off invoice of the use so far, made by the invoice command of the pool
+service, which Stripe charges on the saved card as it charges the monthly invoice, with no change of the key,
+recommended, against (B) the pool service also starts the payment, with a key that may also write payment intents,
+(C) the site makes the charge and (D) an invoice with a link to pay, the operator answered "A: one-off invoice"
+(4:06 PM PT). Thus OFR-085 says how the charge is made. The test in the Stripe sandbox (task T15 of the pool service)
+shows when the charge is made; if the key cannot do it, the operator decides again.
+
+OD-CVM3 (4:07 PM PT): asked whether CVM-029, which is in the Draft cloud-machines.md, is built before a machine that
+Anima.ing rents is approved (CVM-015), with (A) it waits and is built with the rented machine, recommended, against (B) a
+ruling approves CVM-029 and both modes are built now, (C) a ruling approves CVM-029 and only the metered mode is built
+now, with the one cap of the account, and (D) the whole proposal is approved now, the operator answered "C: metered only"
+(4:07 PM PT). Thus CVM-029 is approved for its metered mode: the cap of OFR-042 counts the hours of a metered machine, and
+this part is built with the cap. The fixed mode and OD-CVM2 wait until a machine that Anima.ing rents is approved.
+CVM-001 to CVM-024 stay not approved.
+
+OD-OFR25 (4:11 PM PT): asked how long Stripe's retries of a failed payment run (OD-OFR8, OFR-056), because a window of a
+month or more would bring the delete of day 30 before the hub sleeps, with (A) 2 weeks, up to 8 tries, the default of
+Stripe for a new account, recommended, against (B) 1 week, (C) 3 weeks and (D) 1 month with the delete 30 days after the
+hub sleeps, the operator answered "A: 2 weeks" (4:11 PM PT). Thus a paid hub works with a notice for about 2 weeks, sleeps
+on about day 14, and is deleted on day 30 (R-159 (e)). The window is a setting of the Stripe account.
+
+OD-OFR26 (4:13 PM PT): asked whether HMD-051 of hosted-mode.md is approved (the hub of a paid account whose payment
+failed is deleted 30 days after the first failed payment, with warning emails before), with (A) approve as written,
+recommended, against (B) approve and add a download of the data of the hub while it sleeps, until the delete, (C) approve
+and keep the last backup for 30 more days after the delete and (D) leave it not approved, the operator answered
+"B: add a download" (4:13 PM PT). Thus HMD-051 is approved, and OFR-090 is added and approved: while a paid hub sleeps
+for a failed payment, its owner can download the data of the hub until the delete of day 30. Task OF18 builds it. What
+the download holds, its form and where it is offered are not decided.
+
+OD-OFR27 (4:15 PM PT): asked what the download of OFR-090 holds, with (A) a whole-hub copy, the latest daily backup with
+its backup key shown once to the owner after a fresh sign-in, which a self-hosted hub restores with a restore command,
+recommended, against (B) a readable export of the CSV files of UI-035 and the checks document of CHK-024 with no
+secrets, (C) both and (D) a read-only wake of the hub so that its own exports work, the operator answered
+"A: whole-hub copy" (4:15 PM PT). Thus OFR-090 says what the download holds, and OFR-017 has one exception: the owner of
+a hub that sleeps for a failed payment gets its backup key once, after a fresh sign-in. Task OF18 builds the download
+and the restore command of a self-hosted hub. Where the download is offered is not decided.
+
+OD-OFR28 (4:16 PM PT): asked where the owner gets the download of OFR-090, with (A) the account page of the site after a
+fresh sign-in, with links in the emails of days 14 and 27, recommended, against (B) the card of the hub in the
+application, (C) both and (D) only a short-lived link in the emails, the operator answered "A: account page"
+(4:16 PM PT). Thus OFR-090 says where the download is offered, and task OF18 builds it there.
+
+OD-OFR29 (4:22 PM PT): asked how the hubs, whose addresses are all below `hub.anima.ing`, are kept apart from each other
+and from the account site, with (A) ask the Public Suffix List to list `hub.anima.ing`, (B) the hubs on a registered
+domain of their own, also asked for the list, recommended, (C) accept, with each cookie that matters named `__Host-`
+and no public page or application below `anima.ing`, and (D) C now and A before other people use the door, the operator
+answered "offer own domain as a paid plan perk, otherwise public hub is their username/name (however it's inputed) then
+hub.anima.ing" (4:22 PM PT). Thus OFR-091 is added and approved: the public address of a hosted hub is the name that the
+person entered, then `.hub.anima.ing`, and a hub of a paid plan can use the person's own domain. B is not taken for all
+hubs. Not decided: A, what holds until then, and how names are made valid, kept unique and changed.
+
+OD-OFR29, changed (4:24 PM PT): two minutes after the answer above, the operator wrote "actually we can have their UID as the prefix and then let them be able to change the prefix with the solo plan or use their own domain"
+(4:24 PM PT). Thus OFR-091 changes: the public address of a hosted hub is its identifier, then `.hub.anima.ing`, as the
+address of each hub of the private pool service already is; on Solo, the person can change that prefix or use their
+own domain. The name that the person entered is no longer the default prefix. Not decided: the Public Suffix List, what
+holds until then, and which words a prefix may hold.
+
+OD-OFR30 (4:29 PM PT): asked whether the one free allowance on the relay of a free account is shared by its free hosted
+hub and its self-hosted hubs, with (A) one allowance for the account, shared by all of them, recommended, against (B)
+an allowance of the same size for the self-hosted hubs on top of that of the hosted hub and (C) a smaller one on top,
+the operator answered A, with the size (4:29 PM PT). Thus OFR-015 says that the relay adds the bytes of the free hubs
+of an account together, and more hubs give no more free relay. The size is kept outside this repository (R-434).
+
+OD-OFR31 (4:32 PM PT): asked whether the free hub in the application of a person who signed in shares the one free
+allowance on the relay of the account, with (A) yes, every free hub of the account takes from one allowance,
+recommended, against (B) an allowance of the same size of its own and (C) a smaller one of its own, the operator
+answered "a" (4:32 PM PT). Thus OFR-015 adds the hub in the application to the hubs that share the allowance.
+
+OD-OFR32 (4:39 PM PT): asked what happens to a prefix of the address of a hub that its owner gave up, with (A) a hold of
+90 days in which the old address forwards to the current address of the hub and no other hub can take it, recommended,
+against (B) never used again, (C) free at once with no forward and (D) free at once with a forward until a different hub
+takes it, the operator answered "a" (4:39 PM PT). Thus OFR-091 holds a prefix that its owner gave up for 90 days, with
+the forward, and then frees it.
+
+OD-OFR33 (5:07 PM PT): asked what a prefix that the person chooses on Solo may hold, with (A) 3 to 20 lowercase letters,
+digits and single hyphens with no hyphen at either end, the names of Anima.ing and each prefix that starts with `anima`
+kept back, a list of well-known brands and offensive words refused, and the first to ask gets a free prefix, recommended,
+against (B) the same form with only the names of Anima.ing kept back and (C) A with a check of each new prefix by a
+person, the operator answered "a" (5:07 PM PT). Thus OFR-091 gives the rules of a chosen prefix. How an own domain is
+added and checked is not decided.
+
+OD-OFR34 (5:30 PM PT): asked how the person adds and proves an own domain on a Solo hub, with (A) subdomains only, a
+`CNAME` record to the address of the hub and a `TXT` record with a token, both kept and checked each day, the domain
+dropped with an email when one is gone, and a certificate from Let's Encrypt, recommended, against (B) subdomains only
+with the `CNAME` record as the only proof and (C) A with bare domains too, by an `A` record to fixed addresses of the
+pool, the operator answered "a" (5:30 PM PT). Thus OFR-091 says how an own domain is added and checked.
+
+HM-D9 of hosted-mode.md (6:38 PM PT): asked which sign-in methods AuthKit shows, with (A) GitHub, Google and an email
+with a one-time code, no passwords, and a passkey offered after the first sign-in, recommended, against (B) A with an
+email and a password, (C) A with Apple and (D) GitHub and the email code only, the operator answered "A, but also
+username and password it good for testing and self hosters will probs want to use usernames and password" (6:38 PM PT).
+Thus AuthKit shows GitHub, Google, an email with a one-time code and an email with a password, and offers a passkey
+after the first sign-in. The password sign-in of AuthKit uses the email address as the user name. A self-hosted hub
+keeps its own password sign-in. The operator turns the methods on in WorkOS Production.
+
+HM-D10 of hosted-mode.md (6:41 PM PT): told that a passkey works only on the domain where it was made, and asked which
+address the sign-in page uses, with (A) a free custom subdomain of `authkit.app` now, set before passkeys are turned on,
+and `auth.anima.ing` later, recommended, against (B) `auth.anima.ing` from the launch, (C) the free subdomain for good
+and (D) the free subdomain with passkeys off until `auth.anima.ing`, the operator answered "i think it's already using
+auth but we wull use the free subdomain for now" (6:41 PM PT). Thus A: the free subdomain now, set before passkeys are
+turned on, and `auth.anima.ing` later. `auth.anima.ing` already points to WorkOS and answers as a host of an API; which
+setting uses it is not checked.
+
+HM-D20 of hosted-mode.md (6:43 PM PT): asked which download address the web client of a hosted hub gives, with (A)
+`https://www.anima.ing/download`, a fixed address that forwards to the install section of the home page now,
+recommended, against (B) `https://www.anima.ing/#install`, (C) a page of the account site and (D) direct links to the
+files, the operator answered "A: ／download" (6:43 PM PT). Thus the page of HM-T27 links to
+`https://www.anima.ing/download`, the site forwards that address, and the two texts stay as built.
+
+HM-D29 of hosted-mode.md (6:45 PM PT): asked how new devices are approved, with (A) HMD-009 as a queue (a redeemed code
+makes a request with no access; the owner approves or refuses it in the application, on the phone or on a joined device;
+the device can cancel it; an approval can be removed; a refusal has a reason from a fixed list), still a setting of the
+owner and off by default, recommended, against (B) the queue on by default for each hub, (C) on by default for hosted
+hubs only and (D) HMD-009 as written, the operator answered "A: opt-in queue" (6:45 PM PT). Thus HMD-009 gets the text
+of the queue and stays off by default (HM-R2).
+
+HM-D5 of hosted-mode.md (6:47 PM PT): asked where the first pool host for paying customers is, with (A) the server in
+Hillsboro (US West) that the operator rented on 2026-11-17, and a second region when customers elsewhere ask,
+recommended, against (B) a move to Ashburn (US East), (C) a host in the EU first and (D) Hillsboro and an EU host at the
+launch, the operator answered "A: keep Hillsboro" (6:47 PM PT). Thus the first pool host for paying customers is in
+Hillsboro. This decides the region, not the supplier.
+
+OD-OFR35 (6:49 PM PT): told that the hubs on the first pool host are system containers that share one kernel, that a hub
+holds the sign-in data of the machines of its person, and that the first pool host cannot run virtual machines, and asked
+how hubs are kept apart for paying customers, with (A) containers at the launch and virtual machines later, (B) a virtual
+machine for each paid hub from the first paying customer, on a US server that can run them, with free hubs as containers,
+recommended, (C) virtual machines for each hub and (D) containers with a review from outside, the operator answered "B:
+VMs for paid" (6:49 PM PT). Thus each paid hub is a virtual machine with its own kernel from the first paying customer,
+and free hubs stay containers. The supplier of the server for the virtual machines is not decided.
+
+OD-OFR36 (6:51 PM PT): asked how the pool service knows that a request comes from the site, with (A) signed requests, an
+HMAC over the method, the path, a timestamp and the body, refused after 5 minutes or for a request ID seen before, with
+the bearer token kept, recommended, against (B) mutual TLS, (C) the token only and (D) a tunnel with service tokens, the
+operator answered "A: signed requests" (6:51 PM PT). Thus each request of the site to the pool carries a signature
+before the first paying customer.
+
+HM-D32 of hosted-mode.md (6:53 PM PT): asked where the Usage look choice is offered, with (A) one optional step after
+sign-in, which needs a ruling that amends R-128 for that step, (B) a picker on the first visit to the dashboard or the
+Usage page and in Settings Appearance, recommended, and (C) only in Settings Appearance, the operator answered "B: first
+visit" (6:53 PM PT). Thus HMD-091 and THR-246 name the first visit, and R-128 is not changed.
+
+OD-OFR37 (7:00 PM PT): told that the first pool host in Hillsboro cannot run virtual machines, that no cloud server that
+was checked says that it can, and that the dedicated servers of Hetzner are only in Germany and Finland, and asked which
+servers run the hubs, the operator first answered "Just keep hertnzner for now" (6:55 PM PT), then wrote "Okay if they
+can't run VM's deep infra can host GPUs but we can swap to swomethings also is Tiger something we should be using?"
+(6:56 PM PT). Told that the GPU containers of DeepInfra are not made for hubs, and asked again with (A) Hetzner for free
+hubs and a bare-metal server of a different supplier in Hillsboro for paid hubs, recommended, (B) Hetzner only with paid
+hubs as containers for a time, (C) all hubs on the different supplier and (D) the virtual machines of paid hubs on a
+dedicated server of Hetzner in Germany or Finland, the operator answered "D" (7:00 PM PT). Thus Hetzner stays the one
+supplier of servers, paid hubs run in the EU, and the server in Hillsboro keeps the free hubs. OD-OFR35 and HM-D5 change
+so. Then asked which server, the operator answered "A: AX42 Falkenstein" (7:02 PM PT): an AX42 in Falkenstein, Germany,
+rented before the first paying customer. Not decided: how the door and the relay in Hillsboro reach paid hubs in the EU.
+
+OD-OFR38 (7:07 PM PT): asked how a browser reaches a paid hub on the server in Falkenstein, with (A) one door in
+Hillsboro over a private WireGuard link to that server, recommended, against (B) a second door on that server, (C) the
+first pool host passing the encrypted traffic of paid names to a door there, or (D) Cloudflare Tunnel in front of both
+servers, the operator answered "A: one door" (7:07 PM PT). Thus the door stays one program at one name, a forwarder
+on the first pool host keeps one socket for each paid hub, and the pool service drives the virtual machines over the
+same link. The relay needs no link, because each hub connects out to it.
+
+OD-OFR39 (7:12 PM PT): asked which cap a new account starts with, with (A) a small amount, recommended, against (B) a
+larger amount, (C) zero, or (D) a large amount, the operator answered A, with the amount kept outside this repository
+(R-434) (7:12 PM PT). Thus OFR-042 says that a new account starts with that cap and that the person can change it.
+
+OD-OFR40 (7:14 PM PT): asked which response target Solo email support has, with (A) "Email support, with a reply
+aimed for within two working days", published, recommended, against (B) one working day, (C) two working days as an
+internal aim only, or (D) best effort with no time, the operator answered "A" (7:14 PM PT). Thus OFR-080 sets the
+target of Solo as an aim, not a guarantee; the targets of Solo Plus and Team are not set.
+
+OD-OFR41 (7:16 PM PT): asked what happens when a person cancels Solo, with (A) the hub falls back to free at once,
+recommended, against (B) Solo to the end of the calendar month, (C) the hub stops and everything is kept 30 days for
+export, or (D) a choice at the cancel between A and a delete now, the operator answered "A: free at once" (7:16 PM
+PT). Thus OFR-054 says that the charge of Solo stops at the cancel, the hub keeps its data on the free plan, storage is
+read-only for 30 days and then deleted, backups and an own domain stop, and a chosen prefix is held for 90 days.
+
+OD-OFR42 (7:19 PM PT): asked what happens to the unused days of the charge at an upgrade when the person cancels Solo
+in the same month, with (A) a refund to the card, pro rata by day, at the cancel, recommended, against (B) a credit on the
+account, (C) no refund, or (D) a refund only within 14 days of the upgrade, the operator answered "a" (7:19 PM PT).
+Thus OFR-054 says that the site refunds those days to the card at the cancel.
+
+OD-OFR43 (7:21 PM PT): asked how soon the data of a deleted account is deleted, with (A) 7 days after the delete,
+with a link by email that undoes it and the hubs stopped at once, recommended, against (B) at once, (C) 48 hours, or
+(D) 30 days, the operator answered "A: 7 days" (7:21 PM PT). Thus OFR-030 says that after 7 days the hubs, the
+storage, the backups and the key of each hub are deleted.
+
+OD-OFR44 (7:23 PM PT): asked what starts again the 60 days after which a free hub with no sign-in is deleted (R-164),
+with (A) a sign-in, a refresh of the token of the application, or a day with a device of the account connected to
+the hub, recommended, against (B) only a sign-in, (C) a sign-in or a refresh of the token, or (D) only a connected
+device, the operator answered "A: any use" (7:23 PM PT). Thus HMD-021 and HM-D15 are changed: a hub that is in
+use is not deleted.
+
+OD-OFR45 (7:24 PM PT): asked which warnings go out before a free hub is deleted, with (A) emails 14, 7 and 1 days
+before and the delete at day 60, recommended, against (B) one email 7 days before, (C) a pause at day 60 and the
+delete at day 90, or (D) one email 1 day before, the operator answered "A: 14, 7, 1 days" (7:24 PM PT). Thus HMD-021
+deletes the hub at day 60, not pauses it, and any use in the warning time starts the 60 days again.
+
+OD-OFR46 (7:27 PM PT): asked whether the hosted plans launch as a beta and with which promise of uptime, with (A) a
+beta, no service level and a public status page, recommended, against (B) no label and no promise, (C) an aim of
+99.5% a month, or (D) a service level of 99.9% with credits, the operator answered "A: beta, status page" (7:27 PM
+PT). Thus OFR-081 says that the status page is public from the launch and that the hosted plans are a beta until
+the monthly restore runs and paid hubs have a second server.
+
+OD-OFR47 (7:29 PM PT): asked which supplier sends the automated emails, after the operator asked "We can't just
+use my proton?", with (B) Scaleway Transactional Email from the launch and Proton for the mail that people write,
+recommended, against (A) Proton at the launch and Scaleway before the first warning of a delete, (C) Proton only,
+or (D) SMTP2GO, Lettermint or Cloudflare Email Service, the operator answered "B: Scaleway now" (7:30 PM PT). Thus
+OFR-092 sends the warnings, the emails of a failed payment and the undo link of a deleted account through Scaleway,
+records each bounce, and keeps Proton for support, and OFR-069 names the email supplier on the Privacy page.
+
+OD-OFR48 (7:54 PM PT): asked what the cap counts, with (A) only the use on top, before tax, recommended, against
+(B) the use on top with its tax, (C) the whole bill with the price of the plan and tax, or (D) the price of the plan
+and the use on top, before tax, the operator answered "A: use on top only" (7:54 PM PT). Thus OFR-042 says that the
+cap counts only the use on top, before tax, and that the price of the plan and tax are outside it.
+
+OD-22 of the design specification (7:55 PM PT): asked whether the operator approves the words of the pricing page,
+with (A) approval now, with each figure that waits for a test and each line that promises what is not built kept
+as a gate, recommended, against (B) the plans and the cap now and the questions later, (C) approval after the load
+test and the storage test, or (D) changes first, the operator answered "A: approve, keep gates" (7:56 PM PT). Thus
+OD-22 is decided, task OF10 is Done, and the words, which hold prices, stay outside this repository (R-434). A
+line goes live only when its promise is true (OFR-003), and a figure that changes after its test comes back to the
+operator.
+
+OD-HOST-39 of hosted-applications-plan.md (7:58 PM PT): asked whether an application on a free hosted hub may have
+a public name, with (A) paid plans only, as the overnight answer of R-324 said, recommended, against (B) yes with
+the door limits of the free plan, (C) yes with a warning page in front of browser traffic, or (D) one public name
+for each free hub, the operator answered "A: paid only" (7:58 PM PT). Thus R-324's answer B for OD-HOST-39 is
+confirmed: a public name for an application only on a paid plan, and a free hosted hub has none.
+
+OD-HOST-40 of hosted-applications-plan.md (8:00 PM PT): asked which limits the public traffic of the applications
+of a paid hub has, with (A) the relay allowance of the plan, then slower and never billed, and connection limits
+that the build sets from a load test, recommended, against (B) a separate allowance for public traffic, (C) an
+allowance and then a charge for each byte as use on top, or (D) no limit of bytes, the operator answered "A: relay
+allowance" (8:00 PM PT). Thus OFR-015 counts the bytes of public names in the relay allowance, and the connection
+limits come back to the operator only if a normal small site would feel them.
+
+AC-D41 to AC-D43, AC-D46 and AC-D47 of the private pool plan (8:22 PM PT): asked whether to accept the five open recommendations of the door of the pool, with (A) all five recommended, against (B) AC-D41 to AC-D43 now and the two low ones open, (C) as A but an event to the intake wakes a hub that sleeps, or (D) one at a time, the operator answered "A: accept all five" (8:22 PM PT). Thus OBS-065 of [extensions-plan.md](plans/extensions-plan.md) changes: on a hosted hub the public path goes through the door to a second listener of the hub on the loopback of its instance; a status page of a hub that sleeps shows the last kept copy with its time; a request to the intake of a hub that sleeps gets 503 with `Retry-After` and is not kept. The two corrections of the review (AC-D46, AC-D47) are task T45 of the private pool plan.
+
+AC-OF5 of the private pool plan (8:36 PM PT): asked how the storage of each account is laid out at the supplier, with (A) one key of the supplier, held only by the gateway, and a prefix for each account in a few shared buckets recommended, against (B) a bucket for each account behind the one key, (C) a bucket and a key of the supplier for each account, joined by a bucket policy, or (D) A now and a bucket for each account later for a person who asks, the operator answered "A: folder per account" (8:36 PM PT). The supplier makes keys only in its console and limits the buckets and keys of a customer account. Thus OFR-024 names a prefix for each account, with keys that the gateway makes.
+
+OFR-054 of hosted-offering-plan.md (9:19 PM PT): asked whether the cancel of Solo moves from the Customer Portal to the plan page of the site, because the site makes no Stripe subscription that the portal could cancel (private site plan HUB-OF15), with (A) the cancel on the plan page and the portal for the card and the invoices only recommended, against (B) OFR-054 as written and a Stripe subscription so that the portal can cancel, the operator answered "A: plan page" (9:19 PM PT). Thus OFR-054 puts the cancel on the plan page. OD-OFR41 and OD-OFR42 do not change.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
@@ -5062,6 +5484,74 @@ place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
 member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
 (HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
 
+## R-675 — The open decisions of bulk data placement, version 2
+
+Operator, 2026-12-03, first-hand in the chat of the orchestrating session; each question was put alone, with options
+and a recommendation, from version 2 of [bulk-data-placement.md](plans/bulk-data-placement-plan.md). No requirement of
+STO-001 to STO-015 is approved by this ruling. OD-STO1 (3:01 PM PT): asked who chooses where the files of a hub live,
+with (A) one place for each hub, chosen by the person, recommended, against (B) a place for each kind of data, (C) the
+plan decides and (D) the hub decides by a policy over all three places, the operator answered "A: one place per hub".
+Thus the person chooses one place for each hub (Anima.ing storage, the person's own bucket or the person's own
+machines), and the choice covers all files of the hub.
+OD-STO2 (3:02 PM PT): asked what counts as the second copy of STO-004, with (B) two copies in any place, where Anima.ing
+storage or the person's own bucket can hold the second copy, recommended, against (A) two always-on machines at two
+sites, (C) one copy with a warning and (D) two machines before the feature turns on, the operator answered "B: two
+anywhere". Thus each piece has two copies in any places; when the place of the hub is the person's own machines, the
+second copy may be in Anima.ing storage, where it counts in the storage of the account, or in the person's own bucket.
+OD-STO3 (3:02 PM PT): asked whether the daily backup of a paid hosted hub can also go to the person's own machines,
+with (C) not at launch recommended, against (A) an extra copy, (B) a replacement for Anima.ing storage and (D) a choice
+of places, the operator answered "A: extra copy". Thus a paid hosted hub keeps its daily backup in Anima.ing storage
+(OD-OFR10), and an extra copy goes to the person's own machines as pieces when the hub has store machines (STO-011).
+The restore drill uses the copy in Anima.ing storage.
+OD-STO4 (3:03 PM PT): told that the index and the keys of a free hosted hub have no backup and that an unused free hub
+is deleted after 60 days (R-164), so files on own machines could become unreadable, and asked whether a free hosted hub
+can keep files on the person's own machines, with (B) paid plans only recommended, against (A) yes with warnings, (C)
+yes with scheduled wakes and (D) yes with checks by each machine, the operator answered "B: paid plans only". Thus a
+hosted hub offers the person's own machines as the place of its files on a paid plan only. A self-hosted hub is not
+changed. What happens when such a hub goes back to free is open (OD-STO11).
+OD-STO11 (3:04 PM PT): asked what happens to files on the person's own machines when a paid hosted hub goes back to
+free, with (C) both of the other options recommended, against (A) read-only files with a prompt to move them and (B) a
+downgrade that waits until the files are moved, the operator answered "C: both". Thus a downgrade waits until the files
+are in a different place, and after a failed payment the files become read-only, stay readable, and the client asks the
+person to move them, within the delete on day 30 of OD-OFR9 (STO-012).
+OD-STO9 (3:06 PM PT): asked what repair copies (STO-006) and deletes (STO-010) do while Anima.ing storage refuses new
+writes at the cap or after a failed payment, with (B) deletes go on, repair copies into Anima.ing storage stop with a
+warning, and repair copies between the person's own machines go on, recommended, against (A) both go on and (C) all
+writes stop, the operator answered "B". Thus nothing new is billed above the cap, space can always be freed, and repair
+on the person's own machines goes on (STO-006).
+OD-STO10 (3:12 PM PT): asked who seals the pieces and with which key, with (A) the hub seals each piece with the data key
+of its class for every place and the gateway encrypts again in Anima.ing storage, recommended, against (B) the client
+seals everything and (C) as A but the gateway skips sealed pieces, the operator answered "A: hub seals". Thus the hub
+seals each piece for every place (FIL-002), Class A stays sealed on the client (VLT-001), and the gateway of OFR-088
+encrypts again at rest in Anima.ing storage (STO-002). Whether the key store of OD-OFR10 holds the data keys is not
+decided.
+OD-STO5 (3:14 PM PT): asked how big one piece of a file is, with (A) 4 MiB, (B) 16 MiB, recommended, (C) 64 MiB and
+(D) a size scaled by the size of the file, the operator answered "B: 16 MiB". Thus the hub cuts a file into pieces of
+16 MiB, and a smaller file or the last part of a file makes a smaller piece (STO-001). The size is not measured yet.
+OD-STO6 (3:15 PM PT): asked how long a store machine can have no contact before the policy makes new copies, with
+(A) 24 hours since the last contact, recommended, (B) 1 hour, (C) 7 days and (D) a time for each kind of machine, the
+operator answered "A: 24 hours". Thus the policy makes the missing copies when a store machine has had no contact with
+the hub for 24 hours (STO-006). Own machines need a paid plan (OD-STO4), so the hub is always on and counts the time.
+The value is not measured.
+OD-STO7 (3:16 PM PT): asked which work types the daemon of a store machine needs (USE-006), with (A) two,
+`store-piece` and `send-piece`, (B) one, `piece`, with the verb in its data, and (C) four, `store-piece`, `send-piece`,
+`check-piece` and `delete-piece`, recommended, the operator answered "C: four types". Thus the fixed list of USE-006
+holds these four work types, each with its own limit, and a `check-piece` hashes the piece on the machine and sends
+back only the result (STO-007, STO-010).
+OD-STO8 (3:17 PM PT): asked how the cache of STO-001 works against the small disk of a hosted hub, with (A) one area of
+a fixed size for the cache and the pieces in transit, where the least used piece leaves first and new uploads are
+refused when it is full, recommended, (B) no cache, (C) a staging area for uploads only and (D) no limit, the operator
+answered "A: fixed area". Thus STO-014 keeps the cache and the pieces in transit in one area of a fixed size, set below
+the free disk, and the client says why an upload is refused. The size of the area is not set. With OD-STO8, each open
+decision of bulk-data-placement.md is decided; STO-001 to STO-015 are not approved.
+STO-001 to STO-015 (3:18 PM PT): asked whether to approve STO-001 to STO-015 as they now read, with (A) approve all
+fifteen now, and the tasks that rest on a rule of hosted-offering.md wait for that rule, recommended, against (B) approve
+them later with the storage rules of hosted-offering.md, (C) approve now only the rules that cite no rule of
+hosted-offering.md and (D) wait for a measurement of the piece size and the cache size, the operator answered
+"A: approve all". Thus STO-001 to STO-015 are approved as changed. STO-002, STO-011, STO-012 and STO-015 cite rules of
+hosted-offering.md (OFR-016 to OFR-018, OFR-027 to OFR-029, OFR-042, OFR-088), which is a Draft; a task that rests on
+such a rule waits for it. The next step is the move of the proposal to `plans/` with task rows (PLN-018). The piece
+size and the size of the cache area are settings to measure.
 ## R-668 — Plan by domain and compare the quality baseline with dev
 ## R-669 — Plan by domain and compare the quality baseline with dev
 
@@ -5100,7 +5590,7 @@ The words shortly before 1:38 PM PT, on what a self-hosted server that cannot be
 The options of that question were: A, fall back to the public Tailcat relays, with a nudge to the paid add-on; B, our
 relay, with a small allowance, then slower; C, no relay: connect directly only, with a prompt to open a port or buy the
 add-on. The paid add-on that A and C name is still only a waitlist toggle (decided 2026-12-02; OFR-071 and OFR-074 of
-the draft [hosted-offering.md](proposals/hosted-offering.md)).
+the draft hosted-offering.md, now [hosted-offering-plan.md](plans/hosted-offering-plan.md)).
 
 It decides: (a) a free hosted hub uses the relay of Anima.ing by default, with a monthly allowance, and is slower after
 it. This reverses HM-D21. (b) Nothing changes for a paid hosted hub. (c) A self-hosted hub uses by default a relay that
