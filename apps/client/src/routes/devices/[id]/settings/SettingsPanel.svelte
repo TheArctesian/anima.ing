@@ -70,7 +70,7 @@
     <DeviceSection {draft} />
     <MonitoringSection {draft} {device} {daemon} {now} {onOpenChecks} />
     <ConnectionsSection {draft} {device} {saved} {calls} {section} {onTest} />
-    <HostingSection host={device.host} shell={daemon.shell} />
+    <HostingSection host={device.host} os={device.os} shell={daemon.shell} />
     <SessionsSection {draft} deviceId={device.id} />
     <div class="web" id={SECTIONS.web.id} data-section={SECTIONS.web.id}>
       <WebInterfaces interfaces={device.webInterfaces} suggestions={device.webInterfaceSuggestions} calls={calls.webInterfaces} />

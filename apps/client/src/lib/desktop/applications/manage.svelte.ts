@@ -1,5 +1,4 @@
 import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
-import { isThisComputer } from '$lib/devices/screen-sharing/setup';
 import { readManageApplications, turnManageApplications, type ApplicationsState, type ApplicationsTurn } from './applications';
 
 export interface ApplicationsCalls {
@@ -20,16 +19,16 @@ export class ManageApplications {
   private epoch = 0;
 
   constructor(
-    private readonly shell: Pick<ThisComputerShell, 'thisMachine'> | null,
-    private readonly device: { readonly host: string },
+    private readonly shell: Pick<ThisComputerShell, 'ownsHost'> | null,
+    private readonly device: { readonly host: string; readonly os: string },
     private readonly calls: ApplicationsCalls = SHELL_CALLS,
   ) {}
 
   async check(): Promise<void> {
-    if (this.shell === null) return;
+    if (this.shell === null || this.device.os !== 'LINUX') return;
     const epoch = this.epoch;
-    const machine = await this.shell.thisMachine();
-    if (epoch !== this.epoch || !isThisComputer(this.device, machine) || machine.os !== 'LINUX') return;
+    const here = await this.shell.ownsHost(this.device.host);
+    if (epoch !== this.epoch || !here) return;
     const state = await this.calls.read();
     if (epoch === this.epoch) this.state = state;
   }

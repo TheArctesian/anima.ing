@@ -1,16 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ThisMachine } from '../this-machine';
 import { ManageApplications, type ApplicationsCalls } from './manage.svelte';
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn(() => true) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: tauri.invoke, isTauri: tauri.isTauri }));
 
 const HERE = '100.64.0.9';
-const LINUX: ThisMachine = { name: 'pop-os', user: 'ada', os: 'LINUX', vpnAddress: HERE, sshListening: true };
+/** This computer: its system and the address that it owns. */
+interface Here {
+  readonly os: string;
+  readonly address: string;
+}
 
-function made(machine: ThisMachine | null, calls: Partial<ApplicationsCalls> = {}, host = HERE): ManageApplications {
-  const shell = { thisMachine: () => Promise.resolve(machine) };
-  return new ManageApplications(shell, { host }, {
+const LINUX: Here = { os: 'LINUX', address: HERE };
+
+function made(here: Here | null, calls: Partial<ApplicationsCalls> = {}, host = HERE): ManageApplications {
+  const shell = { ownsHost: (asked: string) => Promise.resolve(here?.address === asked) };
+  return new ManageApplications(shell, { host, os: here?.os ?? 'LINUX' }, {
     read: calls.read ?? (() => Promise.resolve('off')),
     turn: calls.turn ?? ((on) => Promise.resolve({ ok: true, on })),
   });

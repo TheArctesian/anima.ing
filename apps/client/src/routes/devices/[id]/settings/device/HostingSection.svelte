@@ -8,15 +8,16 @@
 
   interface Props {
     host: string;
+    os: string;
     /** `null` outside the desktop app. */
     shell: ThisComputerShell | null;
   }
 
-  const { host, shell }: Props = $props();
+  const { host, os, shell }: Props = $props();
 
   // The device and the shell are fixed for the life of the tab.
   // svelte-ignore state_referenced_locally
-  const manage = new ManageApplications(shell, { host });
+  const manage = new ManageApplications(shell, { host, os });
   const known = $derived(manage.state === 'on' || manage.state === 'off');
 
   $effect(() => {
