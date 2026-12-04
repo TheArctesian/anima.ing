@@ -5229,6 +5229,14 @@ against (B) the disk only, above 80% on 7 days in a row, (C) the signals of A ov
 offers Solo Plus, and a hub whose person turned on the automatic upgrade becomes Solo Plus (OD-OFR17). Task OF6 builds
 the offer.
 
+OD-OFR24 (4:06 PM PT): asked how Pay now (OFR-085) charges the card, when the key of the pool service may write invoices
+and invoice items only (OFR-057), with (A) a one-off invoice of the use so far, made by the invoice command of the pool
+service, which Stripe charges on the saved card as it charges the monthly invoice, with no change of the key,
+recommended, against (B) the pool service also starts the payment, with a key that may also write payment intents,
+(C) the site makes the charge and (D) an invoice with a link to pay, the operator answered "A: one-off invoice"
+(4:06 PM PT). Thus OFR-085 says how the charge is made. The test in the Stripe sandbox (task T15 of the pool service)
+shows when the charge is made; if the key cannot do it, the operator decides again.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
