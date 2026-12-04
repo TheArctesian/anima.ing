@@ -59,7 +59,7 @@ impl fmt::Debug for Renewal {
             .field("elapsed", &self.started.elapsed())
             .field("first_seen", &*self.phases.lock().unwrap())
             .field("polls", &*self.polls.lock().unwrap())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
