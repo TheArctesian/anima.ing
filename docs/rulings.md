@@ -5426,6 +5426,12 @@ before and the delete at day 60, recommended, against (B) one email 7 days befor
 delete at day 90, or (D) one email 1 day before, the operator answered "A: 14, 7, 1 days" (7:24 PM PT). Thus HMD-021
 deletes the hub at day 60, not pauses it, and any use in the warning time starts the 60 days again.
 
+OD-OFR46 (7:27 PM PT): asked whether the hosted plans launch as a beta and with which promise of uptime, with (A) a
+beta, no service level and a public status page, recommended, against (B) no label and no promise, (C) an aim of
+99.5% a month, or (D) a service level of 99.9% with credits, the operator answered "A: beta, status page" (7:27 PM
+PT). Thus OFR-081 says that the status page is public from the launch and that the hosted plans are a beta until
+the monthly restore runs and paid hubs have a second server.
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
