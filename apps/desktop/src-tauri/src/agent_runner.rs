@@ -20,13 +20,15 @@ const RETRY: Duration = Duration::from_secs(2);
 const TITLE_CHARS: usize = 120;
 const WORDS_CHARS: usize = 80;
 
-/// Why a call did not reach the runner. Carries no path and no text of a thread (LOG-007).
+/// Why a runner call failed. Carries no path and no text of a thread (LOG-007).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum RunnerError {
     #[error("only the main window may ask")]
     Caller,
     #[error("the thread runner of this computer is not running")]
     NotRunning,
+    #[error("the runner did not confirm whether it received the prompt")]
+    OutcomeUnknown,
     #[error("the socket of the runner is not a private socket of this user")]
     Foreign,
     #[error("the call did not read")]
@@ -43,6 +45,7 @@ impl RunnerError {
         match self {
             Self::Caller => "caller",
             Self::NotRunning => "not_running",
+            Self::OutcomeUnknown => "outcome_unknown",
             Self::Foreign => "foreign",
             Self::BadCall => "bad_call",
             Self::Notification => "notification",
@@ -53,6 +56,7 @@ impl RunnerError {
     fn of(failure: &Failure) -> Self {
         match failure {
             Failure::Forbidden { .. } => Self::Foreign,
+            Failure::NotDelivered { .. } => Self::OutcomeUnknown,
             // The runner closed the call and names an older daemon, or none (HMD-055).
             Failure::Conflict { .. } => Self::OlderDaemon,
             _ => Self::NotRunning,

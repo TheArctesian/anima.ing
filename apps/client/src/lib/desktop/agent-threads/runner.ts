@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { outcomeFrom, updateFrom, type Action, type Outcome, type Update } from '$lib/agent-threads/live/run';
 
 /** The shell's codes (THR-128). */
-export type RunnerProblem = 'caller' | 'not_running' | 'foreign' | 'bad_call' | 'notification' | 'older_daemon' | 'failed';
+export type RunnerProblem = 'caller' | 'not_running' | 'foreign' | 'bad_call' | 'notification' | 'older_daemon' | 'outcome_unknown' | 'failed';
 
 const MESSAGES: Readonly<Record<RunnerProblem, string>> = {
   caller: 'Only the main window can drive the threads.',
@@ -13,6 +13,7 @@ const MESSAGES: Readonly<Record<RunnerProblem, string>> = {
   notification: 'The notification was not shown.',
   older_daemon:
     'The daemon on this computer is older than this app and does not know this call. Quit Anima and open it again: the app updates the daemon at its start. Or install the daemon again in the settings of this computer, at Metrics source: Daemon.',
+  outcome_unknown: 'The prompt may already have reached the runner. Check the thread before sending it again.',
   failed: 'The thread runner did not answer.',
 };
 
