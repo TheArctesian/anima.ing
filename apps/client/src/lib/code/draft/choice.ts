@@ -4,7 +4,7 @@ import { programName, type Program } from '$lib/agent-threads/thread';
 import { CAN, cannot } from '../composer/draft';
 import { PROGRAM_ICONS } from '../icons/program';
 import { PERMISSION_MODES, type Catalogue, type Choice, type ModelsNotice, type PermissionMode, type Provider } from '../composer/picker/catalogue';
-import { EFFORT_HEAD, EFFORT_WORDS, level } from '../composer/run/choice';
+import { EFFORT_HEAD, EFFORT_WORDS, level, modelSpeeds, selectedSpeed, STANDARD_SPEED } from '../composer/run/choice';
 
 /** What a new thread starts with, as the composer's pickers set it before the first send. */
 export interface DraftChoice {
@@ -13,6 +13,7 @@ export interface DraftChoice {
   readonly model: string | null;
   readonly effort: Effort | null;
   readonly mode: Mode;
+  readonly speed?: string;
 }
 
 /** T3 Code's default: full access (agent-threads.md Section 6.2, decision of the operator). */
@@ -91,7 +92,7 @@ function modelsOf(models: DraftModels): Catalogue['models'] {
     const named = [...new Map(listed.filter((model) => model.id !== DEFAULT).map((model) => [model.id, model])).values()];
     return [own, ...named.map((model) => ({
       ...blank, id: model.id, label: model.label, efforts: levels(model),
-      legacy: model.legacy ?? false,
+      legacy: model.legacy ?? false, speeds: modelSpeeds(program, model),
     }))];
   });
 }
@@ -99,14 +100,17 @@ function modelsOf(models: DraftModels): Catalogue['models'] {
 /** The picker's catalogue and choice for a thread that has not started: both programs, each with its models. */
 export function draftCatalogue(choice: DraftChoice, models: DraftModels): { catalogue: Catalogue; choice: Choice } {
   const notice = noticeOf(models);
+  const rows = modelsOf(models);
+  const selected = rows.find(({ provider, id }) => provider === choice.program && id === (choice.model ?? DEFAULT));
+  const speed = selectedSpeed(selected?.speeds ?? [], choice.speed);
   return {
     catalogue: {
       providers: PROGRAMS.map((program) => providerOf(program, models)),
-      models: modelsOf(models),
+      models: rows,
       modes: modesOf(choice.program),
       ...(notice === undefined ? {} : { notice }),
     },
-    choice: { provider: choice.program, model: choice.model ?? DEFAULT, effort: choice.effort, speed: null, toggles: [], mode: MODE_IDS[choice.mode] },
+    choice: { provider: choice.program, model: choice.model ?? DEFAULT, effort: choice.effort, speed, toggles: [], mode: MODE_IDS[choice.mode] },
   };
 }
 
@@ -117,6 +121,7 @@ export function chosen(current: DraftChoice, next: Choice): DraftChoice {
   return {
     program,
     model: next.model === DEFAULT ? null : next.model,
+    ...(program === 'codex' && next.speed !== null && next.speed !== STANDARD_SPEED ? { speed: next.speed } : {}),
     effort: EFFORTS.find((each) => each === next.effort) ?? null,
     // Codex has no plan mode: a draft that moves to Codex keeps the default.
     mode: (program === 'codex' && mode === 'plan') || (program === 'grok' && !['ask', 'full_access'].includes(mode)) ? FIRST_CHOICE.mode : mode,

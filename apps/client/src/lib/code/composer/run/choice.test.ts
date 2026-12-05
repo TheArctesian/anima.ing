@@ -74,3 +74,18 @@ describe('the models of the program of a chat', () => {
     expect(catalogueOf(row, false, listed).catalogue.models.map((model) => model.id)).toEqual(['gpt']);
   });
 });
+
+it('TC12 offers runner speeds and returns to Standard when the next model has no speed control', () => {
+  const listed = [
+    { id: 'gpt', label: 'GPT', efforts: [], speeds: [{ id: 'fast', label: 'Fast' }] },
+    { id: 'gpt-mini', label: 'GPT mini', efforts: [] },
+  ];
+  const { catalogue, choice } = catalogueOf(row, true, listed);
+  expect(catalogue.models[0]?.speeds.map(({ label }) => label)).toEqual(['Standard', 'Fast']);
+  expect(choice.speed).toBe('default');
+  expect(changeOf(row, { ...choice, speed: 'fast' })).toEqual({ speed: 'fast' });
+  const faster = { ...row, speed: 'fast' };
+  expect(catalogueOf(faster, true, listed).choice.speed).toBe('fast');
+  expect(changeOf(faster, { ...choice, model: 'gpt-mini', speed: null })).toEqual({ model: 'gpt-mini', speed: 'default' });
+  expect(catalogueOf(faster, false, listed).catalogue.models[0]?.speeds).toEqual([]);
+});

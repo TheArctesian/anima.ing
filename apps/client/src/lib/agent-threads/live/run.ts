@@ -48,6 +48,7 @@ export interface RunRow {
   readonly queuePaused?: true;
   readonly lastTurn?: LastTurn | null;
   readonly effort?: Effort | null;
+  readonly speed?: string | null;
   /** Where the thread works, and the use of tokens that the program last said (TH112). */
   readonly workspace?: RunWorkspace | null;
   readonly usage?: RunUsage | null;
@@ -148,6 +149,7 @@ export type Action =
       readonly mode: Mode;
       readonly model: string | null;
       readonly effort: Effort | null;
+      readonly speed?: string;
       readonly prompt: string;
       /** The copy of the program to run; only a copy that the runner finds is taken (TH97). */
       readonly program_path?: string;
@@ -173,7 +175,7 @@ export type Action =
   | { readonly call: 'unqueue'; readonly thread: string; readonly queued: string }
   | { readonly call: 'send_queued'; readonly thread: string; readonly queued: string }
   /** The model, the effort or the mode of a thread from its next turn (TH110): only the person. */
-  | { readonly call: 'set'; readonly thread: string; readonly model?: string; readonly effort?: Effort; readonly mode?: Mode };
+  | { readonly call: 'set'; readonly thread: string; readonly model?: string; readonly effort?: Effort; readonly mode?: Mode; readonly speed?: string };
 
 const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const STATES: readonly string[] = ['starting', 'working', 'needs_you', 'idle', 'stopped', 'unknown'];
@@ -221,7 +223,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -322,10 +324,6 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
   }
 }
 
-function startedFrom(thread: unknown): Outcome | null {
-  return typeof thread === 'string' ? { outcome: 'started', thread } : null;
-}
-
 export function outcomeFrom(value: unknown): Outcome | null {
   if (!isRecord(value)) return null;
   switch (value.outcome) {
@@ -334,7 +332,7 @@ export function outcomeFrom(value: unknown): Outcome | null {
     case 'ok':
       return { outcome: 'ok' };
     case 'started':
-      return startedFrom(value.thread);
+      return typeof value.thread === 'string' ? { outcome: 'started', thread: value.thread } : null;
     case 'threads':
       return threadsFrom(value.threads, value.holder);
     case 'limits':
