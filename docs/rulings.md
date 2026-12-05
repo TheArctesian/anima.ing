@@ -6726,3 +6726,24 @@ built: the gateway listens on loopback TCP with no authentication. (c) The Unix 
 open item in Section 9 of the S2 task breakdown.
 
 It does not decide: the K7 change for the socket, when the socket is built, or the other items of Section 9.
+
+## R-NEW-aosrow — The spare-computer OS stays under row 4.16
+
+Operator, 2026-12-04, 7:54 PM PT (2026-12-05T03:54Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS2 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; row 4.16 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-AOS2, keep the proposal under row 4.16 or give
+it a priority row of its own? The facts given with it: the proposal is a Draft; `priorities.md` already lists it under
+row 4.16 as a second install path, as it does the Orchard proposal; the sentence of `priorities.md` that said that its
+tasks OS0 to OS8 are not approved or started is wrong: R-276 authorizes the first feasibility slice, the status of the
+proposal names the OS1 recovery experiment and the preview slices of the installer and the console of OS2 and OS3 as
+authorized, and `dev` holds an `os/` folder and seven `anima-os-*` crates. The options: A (recommended by the
+orchestrating session), it stays under row 4.16 as a second install path, its tier does not change, no work is
+authorized ahead of the existing tasks of row 4.16, and the wrong sentence is corrected; B, a new priority row of its
+own, with its tier and position in a later question. The operator wrote: "A for OD-AOS2"
+
+It decides: (a) The spare-computer OS proposal stays under row 4.16 as a second install path. (b) Its tier does not
+change, and no work is authorized ahead of the existing tasks of row 4.16. (c) The sentence of `priorities.md` is
+corrected: rulings authorize named slices only (R-276, R-277, R-274 and the rulings after it), and no release is
+authorized.
+
+It does not decide: the adoption of the proposal, OD-AOS4, OD-AOS6 or OD-AOS7, or any task after the authorized slices.
