@@ -34,6 +34,16 @@ export function builtInCommands(can: BuiltInCans): Command[] {
 
 const NONE = cannot('Not offered here.');
 
+/** Preserve built-in commands when the provider reuses one of those names. */
+export function withProviderCommands(builtIn: readonly Command[], commands: readonly Command[]): readonly Command[] {
+  const available = new Map(builtIn.map((command) => [command.name.toLowerCase(), command]));
+  for (const command of commands) {
+    const name = command.name.toLowerCase();
+    if (!available.has(name)) available.set(name, command);
+  }
+  return [...available.values()];
+}
+
 /** A row of the `/` list before it is drawn: a command, or a skill under its `/skill:` name. */
 export type SlashRow = { readonly command: Command } | { readonly skill: Skill };
 

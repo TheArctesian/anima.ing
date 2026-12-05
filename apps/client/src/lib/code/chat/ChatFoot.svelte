@@ -12,6 +12,7 @@
   import type { VisualDraftSelection } from './side/visual-destination';
   import SourceTurn from './side/SourceTurn.svelte';
   import type { ContextSources } from '../composer/context/sources';
+  import type { CommandSearch } from '../composer/mentions/sources';
 
   interface Props {
     /** The thread the runner drives; `null` for a thread that is only read from its file. */
@@ -29,6 +30,17 @@
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
   const lineage = $derived(thread?.row.lineage);
+  const commandsThread = $derived(thread?.row.id === id && program === 'claude_code' && runState === 'idle' && lineage == null ? id : null);
+  const onCommands = $derived.by((): CommandSearch | undefined => {
+    const runner = live;
+    const owner = commandsThread;
+    if (runner?.linked !== true || owner === null) return undefined;
+    return async () => {
+      if (runner.linked !== true || commandsThread !== owner) return null;
+      const answer = await runner.call({ call: 'commands', thread: owner });
+      return answer.ok && answer.outcome.outcome === 'commands' ? answer.outcome : null;
+    };
+  });
   let composer = $state<Composer>();
 
   export function addContext(thread: string, context: DraftContext): boolean {
@@ -73,6 +85,7 @@
   <Composer bind:this={composer}
     row={thread?.row ?? null}
     {sources}
+    {onCommands}
     draft={id}
     onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
     onAttach={(act, thread) => live?.call({ ...act, thread }) ?? Promise.resolve(NO_RUNNER)}
