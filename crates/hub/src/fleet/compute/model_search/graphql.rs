@@ -19,6 +19,9 @@ use crate::{
 
 /// The kept answers and the counts of the searches of this hub process.
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
+/// One HTTP client for the process, built at the first search, so a refused or kept search builds none.
+static SOURCE: LazyLock<Result<HuggingFaceSearch, super::SourceError>> =
+    LazyLock::new(HuggingFaceSearch::new);
 
 #[derive(SimpleObject)]
 #[graphql(name = "ModelHubRepository")]
@@ -90,14 +93,9 @@ fn to_graphql(error: Error) -> GraphQlError {
     }
 }
 
-/// One caller of the limit: the operator and, for an API key, the name of the key.
+/// One caller of the limit: the operator, with each of its tokens and keys together.
 fn caller(ctx: &Context<'_>) -> Result<String> {
-    let operator = schema_dependency::<Operator>(ctx)?;
-    Ok(format!(
-        "{}:{}",
-        operator.id,
-        operator.actor.api_key_name().unwrap_or_default()
-    ))
+    Ok(schema_dependency::<Operator>(ctx)?.id.to_string())
 }
 
 #[derive(Default)]
@@ -115,7 +113,9 @@ impl Query {
         #[graphql(default_with = "Sort::Downloads")] sort: Sort,
         #[graphql(default = 30)] first: i32,
     ) -> Result<SearchView> {
-        let source = HuggingFaceSearch::new().map_err(|error| to_graphql(error.into()))?;
+        let source = SOURCE
+            .as_ref()
+            .map_err(|_| to_graphql(super::SourceError::Unavailable.into()))?;
         let request = Request {
             text,
             scope,

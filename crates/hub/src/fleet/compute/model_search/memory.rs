@@ -8,7 +8,8 @@ use super::answer::{Found, Scope, Sort};
 
 const KEEP_MINUTES: i64 = 10;
 const MOST_ANSWERS: usize = 200;
-const SEARCHES_A_MINUTE: usize = 30;
+/// The reads of Hugging Face in one minute for all callers; an approved search makes up to 8.
+const READS_A_MINUTE: usize = 60;
 const SEARCHES_A_MINUTE_FOR_ONE: usize = 10;
 
 /// The key of an answer: the scope, the ordered organisations, the sort and the text in lower case.
@@ -48,7 +49,7 @@ impl Key {
 #[derive(Debug, Default)]
 pub struct Memory {
     answers: HashMap<Key, (DateTime<Utc>, Vec<Found>)>,
-    searches: VecDeque<(DateTime<Utc>, String)>,
+    searches: VecDeque<(DateTime<Utc>, String, usize)>,
 }
 
 impl Memory {
@@ -60,12 +61,13 @@ impl Memory {
             .map(|(read_at, found)| (found.clone(), *read_at))
     }
 
-    /// Counts a search of `caller` when both limits permit it; returns false when one does not.
-    pub fn admit(&mut self, caller: &str, now: DateTime<Utc>) -> bool {
+    /// Counts a search of `caller` that makes `reads` reads when both limits permit it; returns
+    /// false when one does not.
+    pub fn admit(&mut self, caller: &str, reads: usize, now: DateTime<Utc>) -> bool {
         while self
             .searches
             .front()
-            .is_some_and(|(at, _)| now - *at >= Duration::minutes(1))
+            .is_some_and(|(at, _, _)| now - *at >= Duration::minutes(1))
         {
             self.searches.pop_front();
         }

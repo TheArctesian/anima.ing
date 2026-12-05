@@ -174,17 +174,18 @@ async fn a_bad_text_or_count_is_refused_before_any_read() {
 }
 
 #[test]
-fn the_limits_count_searches_for_all_and_for_one_caller() {
+fn the_limits_count_reads_for_all_and_searches_for_one_caller() {
     let mut memory = Memory::default();
     for _ in 0..10 {
-        assert!(memory.admit("a", now()));
+        assert!(memory.admit("a", 1, now()));
     }
-    assert!(!memory.admit("a", now()));
-    for index in 0..20 {
-        assert!(memory.admit(&format!("b{index}"), now()));
+    assert!(!memory.admit("a", 1, now()));
+    for index in 0..6 {
+        assert!(memory.admit(&format!("b{index}"), 8, now()));
     }
-    assert!(!memory.admit("c", now()));
-    assert!(memory.admit("a", now() + Duration::minutes(1)));
+    assert!(!memory.admit("c", 8, now()));
+    assert!(memory.admit("c", 2, now()));
+    assert!(memory.admit("a", 1, now() + Duration::minutes(1)));
 }
 
 #[test]

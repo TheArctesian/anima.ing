@@ -193,7 +193,7 @@ async fn read_or_keep(
         if let Some(answer) = kept.kept(key, now) {
             return Ok(answer);
         }
-        if !kept.admit(caller, now) {
+        if !kept.admit(caller, key.organisations().len().max(1), now) {
             return Err(Error::Limited);
         }
     }
