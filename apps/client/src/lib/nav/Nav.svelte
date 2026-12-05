@@ -77,7 +77,7 @@
   <!-- The top row holds the window buttons on a Mac, and moves the window there (data-tauri-drag-region). -->
   <!-- Collapsed, the bar is one rail on every page, the rail of the page Code: the top row holds the window buttons
        alone, and the mark below it opens the bar (operator, 2026-11-22). -->
-  <div class="bar" data-tauri-drag-region>
+  <div class="bar" class:empty={!(canCollapse && ontogglecollapse && !collapsed)} data-tauri-drag-region>
     {#if canCollapse && ontogglecollapse && !collapsed}
       <CollapseToggle {collapsed} ontoggle={ontogglecollapse} />
     {/if}
@@ -162,8 +162,9 @@
     padding-inline-start: var(--titlebar-buttons-inline-size);
   }
 
-  :global(:root:not([data-titlebar='overlay'])[data-nav='icons']) .bar {
-    justify-content: center;
+  /* Without window buttons to hold, an empty row is only dead space above the mark. */
+  :global(:root:not([data-titlebar='overlay'])) .bar.empty {
+    display: none;
   }
 
   /* With the window's own title bar the toggle sits at the end of the brand row, as on the website (UR-7). */
@@ -273,6 +274,7 @@
 
   :global(:root[data-nav='icons']) .brand {
     justify-content: center;
+    padding: 0 0 var(--space-3);
   }
 
   /* No blur: a backdrop filter would make the bar the containing block of the fixed strip below. */

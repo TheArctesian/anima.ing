@@ -36,14 +36,15 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-warning-tint);
-    /* The text colour of the status, as in the mockup: small text on the tint needs it (WCAG 1.4.3). */
+    /* No pill: the warning colour on the icon and the word is enough beside the status, and it sits quietly in a row. */
     color: var(--status-warning-text);
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
     white-space: nowrap;
+  }
+
+  .badge :global(.icon) {
+    color: var(--status-warning);
   }
 
   /* bp-compact: below 768 px (the token's maxPx is exclusive). */

@@ -1,6 +1,6 @@
 /*
- * Parts of a page head in the phone layout (mockups 4 and 6): a filled button of 44 px beside the title, and a
- * search field of 44 px under it.
+ * Parts of a page head in the phone layout (mockups 4 and 6): a quiet icon button of 44 px beside the title, and a
+ * search field of 44 px under it, outlined as the other fields (operator, 2026-12-04): no filled blocks.
  */
 
 .phone-head-button {
@@ -11,9 +11,14 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--text);
+  background: none;
+  color: var(--text-secondary);
   cursor: pointer;
+}
+
+.phone-head-button:active {
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .phone-search {
@@ -23,8 +28,9 @@
   block-size: var(--target-min-touch);
   margin-block-start: var(--space-1);
   padding: 0 var(--space-3);
+  border: var(--border-thin) solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: none;
   color: var(--text-tertiary);
 }
 
