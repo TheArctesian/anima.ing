@@ -9,10 +9,8 @@ const HEADER: &str =
     "sl local_address rem_address st tx_queue tr tm->when retrnsmt uid timeout inode";
 
 fn row(
-    local: [u8; 4],
-    local_port: u16,
-    remote: [u8; 4],
-    remote_port: u16,
+    (local, local_port): ([u8; 4], u16),
+    (remote, remote_port): ([u8; 4], u16),
     uid: u32,
     inode: u64,
 ) -> String {
@@ -29,9 +27,9 @@ fn addresses_and_both_ports_must_match_a_unique_established_socket() {
         remote: "127.0.0.1:53342".parse().unwrap(),
     };
     let loopback = Ipv4Addr::LOCALHOST.octets();
-    let reverse = row(loopback, 53342, loopback, 41337, 17, 84);
-    let other_address = row(loopback, 41337, [127, 0, 0, 2], 53342, 77, 85);
-    let right = row(loopback, 41337, loopback, 53342, 42, 778);
+    let reverse = row((loopback, 53342), (loopback, 41337), 17, 84);
+    let other_address = row((loopback, 41337), ([127, 0, 0, 2], 53342), 77, 85);
+    let right = row((loopback, 41337), (loopback, 53342), 42, 778);
     let table = format!("{HEADER}\n{reverse}\n{other_address}\n{right}");
     assert_eq!(
         in_table(&table, false, endpoint).unwrap(),
