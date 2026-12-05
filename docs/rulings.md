@@ -5794,3 +5794,20 @@ machine allows the hub to delete volumes.
 
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
+
+## R-NEW-wp53hosted — The acceptance run of Phase 3 is the nine checks that stay, on the hosted hub
+
+Operator, 2026-12-04, 5:30 PM PT (2026-12-05T01:30Z), first-hand in the chat of the orchestrating session, which
+records it (OD-W25; WP-53; R-130; R-144; R-169; PLN-014; PLN-021; row 4.1 of [priorities.md](plan/priorities.md)). The
+question: what is the acceptance run of Phase 3 (WP-53) on a hosted hub, now that R-169 defers P-1 to P-6, P-14 and
+P-16? The options: A (recommended by the orchestrating session), the run is the nine checks that stay, P-7 to P-13,
+P-15 and P-17, done on the hosted hub, and the eight deferred checks stay Deferred; B, the run waits for the self-host
+path; C, a ruling accepts Phase 3 with no run and names the deferred checks. The operator wrote: "A for OD-W25"
+
+It decides: (a) WP-53 is the checks P-7 to P-13, P-15 and P-17 of [need-human-testing.md](need-human-testing.md),
+with the steps for a hosted hub that R-169 gave, done on the hosted hub. (b) P-1 to P-6, P-14 and P-16 stay Deferred
+(PLN-014). They are not part of WP-53, and they are checks of the self-host path again if a hub on a server of the
+operator comes back. (c) When the nine checks pass, WP-53 is done, and R-144 ends as it says.
+
+It does not decide: the steps of each check, which R-169 gave. P-13 needs a daemon on the hosted hub (HM-D16), which
+is not verified. It starts no code.
