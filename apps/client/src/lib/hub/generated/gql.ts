@@ -136,6 +136,7 @@ type Documents = {
     "\n  mutation HostingQueueApplyFromRepository($input: ApplicationSourceInput!) {\n    queueApplicationApplyFromRepository(input: $input) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingQueueApplyFromRepositoryDocument,
     "\n  query HostingSourceRepositories {\n    projects(first: 100) {\n      edges { node { repositories { id fullName access gone leftOut } } }\n    }\n  }\n": typeof types.HostingSourceRepositoriesDocument,
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
+    "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": typeof types.HostingApplicationWorkDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingRemovalStatusDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
@@ -389,6 +390,7 @@ const documents: Documents = {
     "\n  mutation HostingQueueApplyFromRepository($input: ApplicationSourceInput!) {\n    queueApplicationApplyFromRepository(input: $input) { id applicationId deviceId state reason health }\n  }\n": types.HostingQueueApplyFromRepositoryDocument,
     "\n  query HostingSourceRepositories {\n    projects(first: 100) {\n      edges { node { repositories { id fullName access gone leftOut } } }\n    }\n  }\n": types.HostingSourceRepositoriesDocument,
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": types.HostingCheckComposeDocument,
+    "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": types.HostingApplicationWorkDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingRemovalStatusDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
@@ -1022,6 +1024,10 @@ export function graphql(source: "\n  query HostingSourceRepositories {\n    proj
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n"): (typeof documents)["\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"): (typeof documents)["\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

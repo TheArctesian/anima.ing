@@ -22,7 +22,7 @@ interface ComposerShot {
 const editorOf = (part: Locator): Locator => part.getByRole('textbox');
 
 const hover = (name: string) => async (page: Page, part: Locator) => {
-  await part.getByRole('button', { name }).hover();
+  await part.getByRole('button', { name: new RegExp(name, 'u') }).hover();
   const tip = page.getByRole('tooltip');
   await expect(tip).toBeVisible();
   return tip;
@@ -57,7 +57,7 @@ const SHOTS: readonly ComposerShot[] = [
   } },
   { name: 'card-send-tip', part: 'rich', act: hover('Submit message') },
   { name: 'card-send-failed', part: 'failed', act: press('Submit message') },
-  { name: 'card-attach-tip', part: 'rest', act: hover('Attach files') },
+  { name: 'card-attach-tip', part: 'rest', act: hover('^Add to message') },
   { name: 'running-stop', part: 'running-empty' },
   { name: 'running-stop-pending', part: 'running-empty', act: press('Stop generation') },
   { name: 'running-steer', part: 'running-steer' },
@@ -82,7 +82,7 @@ const SHOTS: readonly ComposerShot[] = [
   } },
   { name: 'voice-pills', part: 'voice' },
   { name: 'runner-idle', part: 'real-idle' },
-  { name: 'runner-no-attachments-tip', part: 'real-idle', act: hover('Attach files') },
+  { name: 'runner-no-attachments-tip', part: 'real-idle', act: hover('^Add to message') },
   { name: 'runner-fixed-model-tip', part: 'real-idle', act: async (page, part) => {
     await part.getByRole('button').nth(1).hover();
     const tip = page.getByRole('tooltip');
@@ -145,6 +145,24 @@ const SHOTS: readonly ComposerShot[] = [
     await expect(part.getByText('May have been sent', { exact: true })).toBeVisible();
     await expect(part.getByRole('button', { name: 'Send now' })).toHaveCount(0);
     return undefined;
+  } },
+  { name: 'context-tools', part: 'rest', act: async (page, part) => {
+    const add = part.getByRole('button', { name: 'Add to message' });
+    const menu = part.getByRole('dialog', { name: 'Add to message' });
+    await add.press('Enter');
+    await expect(menu.getByRole('button', { name: '/clear' })).toHaveCount(0);
+    await expect(menu.getByRole('button', { name: '/model' })).toBeVisible();
+    const skill = menu.getByRole('button', { name: 'Code review' });
+    await expect(skill).toBeVisible();
+    await skill.press('Enter');
+    await expect(editorOf(part)).toContainText(/Code review|\$code-review/u);
+    await add.press('Enter');
+    await menu.getByRole('button', { name: 'File or folder reference' }).press('Enter');
+    await expect(editorOf(part)).toContainText('@');
+    await expect(page.getByRole('listbox', { name: 'Files and folders' }).last()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await add.press('Enter');
+    return menu;
   } },
 ];
 

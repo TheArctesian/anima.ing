@@ -6,6 +6,7 @@
   import SideChatButton from '../../timeline/meta/SideChatButton.svelte';
   import type { ReadingPosition } from '../../timeline/history/anchor';
   import Timeline from '../../timeline/Timeline.svelte';
+  import type { ReplySelectionHost } from '../../timeline/visual/selection';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
   import RetainedSession from './RetainedSession.svelte';
   import { works, type Turn } from '../../timeline/turns';
@@ -16,11 +17,12 @@
     sent: SentPrompt | null;
     position: ReadingPosition;
     onSideStarted?: ((parent: string, child: string) => void) | undefined;
+    replySelection?: ReplySelectionHost | undefined;
     onDecide: (request: string, decision: string) => void;
     afterTurn?: Snippet<[Turn]>;
   }
 
-  const { thread, live, sent, position, onSideStarted, onDecide, afterTurn }: Props = $props();
+  const { thread, live, sent, position, onSideStarted, replySelection, onDecide, afterTurn }: Props = $props();
   const history = new LocalHistory(untrack(() => thread.row.id), (action) => live.call(action));
   const sideChat = new SideChatLaunch((action) => live.call(action));
   onDestroy(() => {
@@ -48,6 +50,7 @@
   dropped={thread.dropped}
   {notShown}
   {onDecide}
+  {replySelection}
 >
   {#snippet turnActions(turn)}
     {@const source = turn.sourceTurn}

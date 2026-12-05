@@ -17,3 +17,4 @@ Before paying (about 15 USD/year), check bridge.simplefin.org for Bank of Americ
 
 **Plan:** [Section 7](../../plans/extensions-plan.md)
 **Requirements:** OD-E3
+**Research pass:** [money.md](../../research/extensions/money.md) (2026-12-05)

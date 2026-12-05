@@ -1,5 +1,5 @@
 //! The calls of a hosted hub (HMD-037, R-129); the cloud never sees a device's token.
-//! `hostedDeviceInvite` and `claimDeviceToken` write no invite, claim, token or cloud key to a log or an entry (LOG-007).
+//! No call here writes an invite, claim, token, cloud key or hub address to a log or an entry (LOG-007, LNK-008).
 
 use std::{path::Path, sync::Arc};
 
@@ -12,7 +12,7 @@ use subtle::ConstantTimeEq as _;
 
 use super::{
     super::claims::{CLAIM_BYTES, ClaimHash, Claims, OpenClaim},
-    ListedDevice, MadeInvite, NAME_CHARS, NAME_RULE, Request, control_of, to_graphql,
+    HubAddress, ListedDevice, MadeInvite, NAME_CHARS, NAME_RULE, Request, control_of, to_graphql,
 };
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
@@ -100,6 +100,18 @@ impl HostedMutation {
         name: String,
     ) -> Result<HostedDeviceInvite> {
         make_invite(ctx, cloud_key, name, schema_dependency::<Claims>(ctx)?).await
+    }
+
+    /// Where this hub is now, for the Anima.ing cloud only: it sends the key of
+    /// `ANIMA_HOSTED_CLOUD_KEY_FILE` and gives the address to a device that is on the link
+    /// already, so that a device that missed a move finds the hub (HMD-082). The address holds
+    /// the pre-shared key of the link: nothing is written. Needs no token.
+    async fn hosted_link_address(&self, ctx: &Context<'_>, cloud_key: String) -> Result<String> {
+        check_cloud_key(&cloud_key_file(ctx)?, &cloud_key).await?;
+        let address: HubAddress = (control_of(ctx)?.call(Request::AddressShow).await)
+            .map_err(|error| to_graphql(&error, None))?;
+        ctx.insert_http_header("cache-control", "no-store");
+        Ok(address.expose().to_owned())
     }
 
     /// A one-time ticket for a browser of the account, for the Anima.ing cloud only: it sends

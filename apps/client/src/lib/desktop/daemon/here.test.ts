@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { HubError, HubResult } from '$lib/hub/hub';
 import { forgetDaemonHere, installDaemonHere, installDaemonOnThisComputer, type DaemonHereParts, type HubDevice } from './here';
@@ -19,12 +19,12 @@ const ORIGIN = 'http://127.0.0.1:41001';
 const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
 
-type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
+type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
 
 function parts(answers: Answers = {}) {
   return {
     bundled: vi.fn(() => Promise.resolve(answers.bundled ?? true)),
-    linkAddress: vi.fn(() => Promise.resolve(answers.linkAddress ?? { address: ADDRESS })),
+    address: vi.fn(() => Promise.resolve(answers.address ?? { address: ADDRESS })),
     devices: vi.fn(() => Promise.resolve(answers.devices ?? ok(HUB_DEVICES))),
     enrol: vi.fn<DaemonHereParts['enrol']>(() => Promise.resolve(answers.enrol ?? ok({ code: CODE }))),
     install: vi.fn<DaemonHereParts['install']>(() => Promise.resolve(answers.install ?? { ok: true })),
@@ -37,6 +37,11 @@ function parts(answers: Answers = {}) {
 beforeEach(() => {
   forgetDaemonHere();
   tauri.invoke.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('daemon startup through Anima Link', () => {
@@ -62,6 +67,96 @@ describe('daemon startup through Anima Link', () => {
   });
 });
 
+const VPN_ADDRESS = '100.64.0.7';
+const LAPTOP = { name: 'laptop', user: 'me', os: 'MACOS', vpnAddress: VPN_ADDRESS, sshListening: false };
+const hostsAnswer = (devices: readonly HubDevice[]) => ({ devices: { edges: devices.map((node) => ({ node })), pageInfo: { hasNextPage: false } } });
+
+/** A hub of the person at its own https address, reached over the VPN; the device of this computer appears when the app adds it. */
+function ownHub(devices: readonly HubDevice[] = []) {
+  let added = false;
+  const faked = fakeHub({
+    VpnLoginServer: { vpnLoginServer: 'https://hs.example.net' },
+    get DeviceHosts() {
+      return hostsAnswer(added ? [...devices, { id: 'laptop', host: VPN_ADDRESS, metricsSource: 'NONE' }] : devices);
+    },
+    Sites: { sites: [{ id: 'vpn', name: 'VPN', subnet: '100.64.0.0/10' }] },
+    get CreateDevice() {
+      added = true;
+      return { createDevice: { id: 'laptop' } };
+    },
+    EnrolDaemon: { enrolDaemon: { code: CODE } },
+  });
+  tauri.invoke.mockImplementation((command: string) => {
+    if (command === 'this_machine_read') return Promise.resolve(LAPTOP);
+    return Promise.resolve(command === 'daemon_bundled');
+  });
+  return faked;
+}
+
+const named = (requests: readonly { readonly operation: string }[], operation: string) => requests.filter((request) => request.operation === operation);
+
+describe('daemon startup on a hub of the person at its own address (R-382)', () => {
+  it('adds this computer at its VPN address, enrols the new device, and installs the daemon for the https address of the hub, with one read of the VPN client (DEF-005)', async () => {
+    const { hub, requests } = ownHub();
+    const show = vi.fn();
+    expect(await installDaemonOnThisComputer(hub, show)).toEqual({ kind: 'installed' });
+    expect(named(requests, 'CreateDevice')).toEqual([{
+      operation: 'CreateDevice',
+      variables: { input: { siteId: 'vpn', name: 'laptop', host: VPN_ADDRESS, kind: 'workstation', os: 'MACOS', tags: [] } },
+    }]);
+    expect(named(requests, 'EnrolDaemon')).toEqual([{ operation: 'EnrolDaemon', variables: { deviceId: 'laptop' } }]);
+    expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: 'https://hub.test' });
+    expect(tauri.invoke.mock.calls.filter(([command]) => command === 'this_machine_read')).toHaveLength(1);
+    expect(show.mock.calls).toEqual([['installing'], [{ kind: 'installed' }]]);
+  });
+
+  it('adds nothing and makes no code when the daemon of this computer reports already', async () => {
+    const { hub, requests } = ownHub([{ id: 'laptop', host: VPN_ADDRESS, metricsSource: 'DAEMON' }]);
+    expect(await installDaemonOnThisComputer(hub, vi.fn())).toEqual({ kind: 'present' });
+    expect(named(requests, 'CreateDevice')).toEqual([]);
+    expect(named(requests, 'EnrolDaemon')).toEqual([]);
+  });
+
+  it('on a hosted hub leaves the add to the Devices page (HMD-044), and never runs the VPN client (R-222)', async () => {
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'anima.hostedHub' ? 'https://hub.test' : null) });
+    vi.useFakeTimers();
+    const { hub, requests } = ownHub();
+    const done = installDaemonOnThisComputer(hub, vi.fn());
+    await vi.runAllTimersAsync();
+    expect(await done).toEqual({ kind: 'not-ready' });
+    expect(named(requests, 'CreateDevice')).toEqual([]);
+    expect(tauri.invoke).not.toHaveBeenCalledWith('this_machine_read', expect.anything());
+  });
+});
+
+describe('installDaemonHere when the hub of the person does not list this computer yet (R-382)', () => {
+  it('adds this computer first, then enrols the device it added', async () => {
+    const hub = { ...parts(), add: vi.fn(() => Promise.resolve('added' as const)) };
+    hub.devices.mockResolvedValueOnce(ok([HUB_DEVICES[0] as HubDevice]));
+    expect(await installDaemonHere(hub)).toEqual({ kind: 'installed' });
+    expect(hub.add).toHaveBeenCalledTimes(1);
+    expect(hub.enrol).toHaveBeenCalledExactlyOnceWith('mac');
+    expect(hub.log.mock.calls.map(([line]) => line)).toEqual([
+      'the daemon of this computer: this computer is a device of the hub now',
+      'the daemon of this computer: try 1 of 5: installed',
+    ]);
+  });
+
+  it('asks the hub to add it once for each start: after a refusal it makes no code, and the log says why', async () => {
+    const hub = { ...parts({ devices: ok([HUB_DEVICES[0] as HubDevice]) }), add: vi.fn(() => Promise.resolve('failed' as const)) };
+    expect(await installDaemonHere(hub)).toEqual({ kind: 'not-ready' });
+    expect(hub.add).toHaveBeenCalledTimes(1);
+    expect(hub.enrol).not.toHaveBeenCalled();
+    expect(hub.log.mock.calls.at(-1)).toEqual(['the daemon of this computer: try 5 of 5: not ready (device-not-added)']);
+  });
+
+  it('adds nothing when this computer is a device of the hub', async () => {
+    const hub = { ...parts(), add: vi.fn(() => Promise.resolve('added' as const)) };
+    expect(await installDaemonHere(hub)).toEqual({ kind: 'installed' });
+    expect(hub.add).not.toHaveBeenCalled();
+  });
+});
+
 describe('installDaemonHere (HMD-053, R-240)', () => {
   it('enrols the device of this computer, found by its link address, and has the shell install with the code', async () => {
     const hub = parts();
@@ -80,9 +175,10 @@ describe('installDaemonHere (HMD-053, R-240)', () => {
 
   it.each<[string, Answers]>([
     ['a build that carries no daemon', { bundled: false }],
-    ['a shell that cannot read this computer', { linkAddress: 'shell-does-not-read-this-computer' }],
-    ['a computer that is not on the link', { linkAddress: 'not-on-the-link' }],
-    ['a link list that cannot be read', { linkAddress: 'link-list-not-read' }],
+    ['a shell that cannot read this computer', { address: 'shell-does-not-read-this-computer' }],
+    ['a computer that is not on the link', { address: 'not-on-the-link' }],
+    ['a link list that cannot be read', { address: 'link-list-not-read' }],
+    ['a computer that the VPN client does not show', { address: 'not-on-the-vpn' }],
     ['a computer that is not a device of the hub yet', { devices: ok([HUB_DEVICES[0] as HubDevice]) }],
     ['a device list that cannot be read', { devices: denied }],
     ['two device records for the same address', { devices: ok([...HUB_DEVICES, { id: 'duplicate', host: ADDRESS, metricsSource: 'NONE' }]) }],

@@ -22,6 +22,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "the Anima.ing cloud only: takes the cloud key, a secret (R-129)",
     ),
     (
+        "Mutation.hostedLinkAddress",
+        "the Anima.ing cloud only: takes the cloud key, a secret (HMD-082)",
+    ),
+    (
         "Mutation.hostedBrowserTicket",
         "the Anima.ing cloud only: takes the cloud key, a secret (HMD-061)",
     ),
@@ -71,5 +75,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "Query.vaultKeyOffer",
         "client work: a client adds a client by QR code; no command takes part in a key offer \
          (K-E5 Section 3, a trust decision)",
+    ),
+    (
+        "Query.applicationWork",
+        "client work: the history of an application names the person who queued each item, so \
+         only a login or browser token reads it, and task H20 names no command (R-691)",
     ),
 ];

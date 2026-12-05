@@ -27,12 +27,14 @@
 /// Applying operator Compose can send environment secrets (K10 Section 6.4.12), and so can the
 /// apply of a file from a repository or of a newer commit of its branch, while a follow mode
 /// decides who chooses what a machine runs (task H23).
+/// The work of an application names the person who queued each item: login or browser token
+/// only (HOST-036, R-691).
 /// Making an application public on the internet, checking its proof and removing it is for a
 /// person with a second factor (HOST-046, SF-232, task H21).
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 94] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 95] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -106,6 +108,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 94] = [
     "setApplicationFollow",
     "applyPendingSource",
     "queueApplicationRemove",
+    "applicationWork",
     "createLocationIngestToken",
     "connectDawarich",
     "addApplicationRoute",
