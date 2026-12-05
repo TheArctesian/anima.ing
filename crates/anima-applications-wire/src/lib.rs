@@ -46,9 +46,39 @@ pub enum Reply {
     Ready,
     Succeeded,
     CheckingHealth,
-    Applied { health: Health },
-    Refused { cause: String },
-    Failed { cause: String },
+    Applied {
+        health: Health,
+    },
+    /// The end of an `application_remove` (contract K10 Section 6.4.8).
+    Removed {
+        removed: Removed,
+    },
+    Refused {
+        cause: String,
+    },
+    Failed {
+        cause: String,
+    },
+}
+
+/// What a removal took away: a member only for what the item named (contract K10 Section 7).
+#[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Removed {
+    pub containers: Count,
+    pub networks: Count,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Count>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<Count>,
+}
+
+/// The count and the bytes that the engine says it freed; 0 bytes when the engine does not say.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Count {
+    pub count: u64,
+    pub bytes: u64,
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]

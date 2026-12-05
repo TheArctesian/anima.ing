@@ -3,8 +3,8 @@
 
 mod hosting;
 pub use hosting::{
-    ApplicationApply, ApplicationHealth, COMPOSE_FILE, ContainerAction, ContainerVerb,
-    ENVIRONMENT_FILE, HostWork,
+    ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, ContainerAction,
+    ContainerVerb, ENVIRONMENT_FILE, Freed, HostWork, Removed,
 };
 
 use chrono::{DateTime, Utc};
@@ -32,6 +32,8 @@ pub enum WorkType {
     Runner,
     ContainerAction,
     ApplicationApply,
+    /// K10 Section 6.4.8.
+    ApplicationRemove,
     /// The model work types (`contracts/compute/model-work.md` Section 2) have the kind [`WorkKind::Model`].
     ModelReport,
     RuntimeInstall,
@@ -75,6 +77,7 @@ impl WorkType {
             Self::Runner => "runner",
             Self::ContainerAction => "container_action",
             Self::ApplicationApply => "application_apply",
+            Self::ApplicationRemove => "application_remove",
             Self::ModelReport => "model_report",
             Self::RuntimeInstall => "runtime_install",
             Self::ModelPull => "model_pull",
@@ -98,6 +101,7 @@ impl WorkType {
             Self::Runner,
             Self::ContainerAction,
             Self::ApplicationApply,
+            Self::ApplicationRemove,
         ]
         .into_iter()
         .chain(MODEL_TYPES)
@@ -248,6 +252,9 @@ pub struct WorkResult {
     pub model: Option<ModelOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health: Option<ApplicationHealth>,
+    /// What an `application_remove` took away (K10 Section 7); only for that type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removed: Option<Removed>,
 }
 
 /// `POST /work/v1/report` (K10 Section 7).
