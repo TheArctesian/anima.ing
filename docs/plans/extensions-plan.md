@@ -1564,7 +1564,7 @@ crates/
 | OD-EXT-NEW-accountkeys | Do the account key, the plan and the limit windows of each program leave the machine for the hub now? THR-051 kept them at the machine; R-313 (made overnight, never in force) sent a keyed hash only. | Decided by THR-149 of [agent-threads.md](../proposals/agent-threads.md) ("we do whatever t3 code does"; for the address, "Send the address"): the key, the address, the plan and the windows go to the hub, on by default (AU-8). |
 | OD-E1 | Hub location for Class B data. | Decided: Class B records are on the hosted hub, sealed with one data key for each extension, different from the credential key (VLT-003). No home hub. (operator, 2026-11-18, R-146) |
 | OD-E2 | Collector form: a separate program (`anima-collector`), or a part of `anima-daemon`? | Decided: a part of `anima-daemon`, not a separate program (COL-001). The daemon already reads the session files for the counts (R-135). The additions to K8 and K-E2 need a contract review before the daemon reads the text of a file. OD-C2 of [compute-plan.md](compute-plan.md) recommends two programs and is not changed by this decision. (operator, 2026-11-18, R-166) |
-| OD-E3 | Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and costs about 15 USD each year (its pages give different prices). Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use statement uploads. |
+| OD-E3 | Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use statement uploads. |
 | OD-E4 | Hosted vision model for Class B and C extraction | Decided (R-743, operator, 2026-12-04: "B or if there are vison enabled models that we offer or that the person is hosting we should use them", against the recommendation): no model of a different provider. The extraction uses a vision model that the operator runs or that Anima.ing offers, when one exists; otherwise it runs on the client (VIS-003). Documents stay on the client (VIS-002). The recommendation was: permit a hosted model for Wardrobe and Library photos, with the operator switch. |
 | OD-E5 | Hub folder grouping (REPO-E-001) | Decided: the operator approved the engine items one at a time (the Status of this plan), and task E0-1 did this grouping in a separate change: `fleet/`, `engine/` and `work/` are on `main` (commit `09aa22bed`, merge `78df5bcb`, 2026-11-13). `vault/` and `life/` come with their extensions. The recommendation was: group by parent nouns as the first task of E0, in a separate change. |
 | OD-E6 | Telemetry for projects | Decided: PostHog and Vercel Web Analytics for analytics, Anima checks for uptime, and the service APIs for deployment state. No custom telemetry endpoint. R-242 (OD-OBS15) reverses this when the PostHog extension of Section 4.17 works (OB18 Passed): Anima.ing's own product analytics then moves to it. Until then it stands. |
@@ -1695,7 +1695,7 @@ Anima is a personal application for one operator. Register each developer applic
 | Gemini (exchange) | Gemini > Settings > API | Money | Make a key with the Auditor role only. |
 | Coinbase | Coinbase Developer Platform > API keys | Money | Make a key with the View permission only. No trade or transfer permission. |
 | Interactive Brokers | Client Portal > Performance and Reports > Flex Queries | Money | Make Activity Flex Queries (positions, trades, cash) and a Flex Web Service token. |
-| SimpleFIN Bridge | bridge.simplefin.org | Money (BofA, Chase, Robinhood, Acorns) | Paid (about 15 USD each year). Connect each institution in the Bridge. Give Anima one setup token. |
+| SimpleFIN Bridge | bridge.simplefin.org | Money (BofA, Chase, Robinhood, Acorns) | Paid, each year. Connect each institution in the Bridge. Give Anima one setup token. |
 | MetaMask | Copy the public addresses only | Money | No key. Never give a seed phrase or a private key. |
 | Garmin Connect | Your Garmin email and password, one time | Health | The bridge keeps only the tokens (GAR-004). MFA is supported. |
 | OpenRouter | openrouter.ai > Keys | Model gateway | Keep it as a global secret. Set a credit limit on the key. |
@@ -1726,9 +1726,9 @@ Anima is a personal application for one operator. Register each developer applic
 | Account | Cost | When |
 | --- | --- | --- |
 | Hostinger VPS | Existing | Now |
-| Apple Developer Program | 99 USD each year | Only for the iOS client (Phase 5) and for signed macOS releases |
+| Apple Developer Program | Paid, each year | Only for the iOS client (Phase 5) and for signed macOS releases |
 | Hosted vision model | Pay for use | Not used (OD-E4, R-743) |
-| SimpleFIN Bridge | About 15 USD each year | For the US accounts (OD-E3) |
+| SimpleFIN Bridge | Paid, each year | For the US accounts (OD-E3) |
 | OpenRouter and model providers | Pay for use | For the model gateway (Section 4.15). A local model has no cost. |
 
 ## Council follow-up: a useful agent action (2026-11-18)

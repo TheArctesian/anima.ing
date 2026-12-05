@@ -11,9 +11,9 @@ Progress: the index [README.md](../README.md) holds the state of this item (PLN-
 | Version | 1.0 |
 | Date | 2026-11-16 |
 | Origin | GitHub issue #30: made 2026-11-06, last changed 2026-11-08, open at import. Labels: extensions, decision, design, priority: later. |
-| Text | Copied from the issue on 2026-11-16 (R-119). Only the links were changed. Not written in STE yet. "This issue" in the text means this document. |
+| Text | Copied from the issue on 2026-11-16 (R-119). Only the links were changed, and the price was removed on 2026-12-05 (R-434). Not written in STE yet. "This issue" in the text means this document. |
 
-Before paying (about 15 USD/year), check bridge.simplefin.org for Bank of America, Chase, Robinhood and Acorns. Any that are not covered fall back to statement upload.
+Before paying for it, check bridge.simplefin.org for Bank of America, Chase, Robinhood and Acorns. Any that are not covered fall back to statement upload.
 
 **Plan:** [Section 7](../../plans/extensions-plan.md)
 **Requirements:** OD-E3
