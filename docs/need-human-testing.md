@@ -217,6 +217,23 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-268 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
 | HT-270 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-268 passed, the invoice run of the pool service against the Stripe sandbox | Open |
 | HT-273 | The delete of an account that pays for the hub of another person (OFR-030) | HT-268 passed, a test pool service that lists the hubs that are paid for others | Open |
+| HT-300 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
+| HT-301 | The root key of the storage gateway can be put back (OFR-029) | HT-300 passed, the copy of the root key that is kept offline | Open |
+| HT-299 | The storage gateway applies the mode of an account, its limits, and the delete (OFR-026, OFR-030) | HT-300 passed, two test accounts | Open |
+| HT-298 | The storage gateway measures the stored use of each account each day (OFR-027, STO-015) | HT-300 passed, two days | Open |
+| HT-295 | The pool service with the server for paid hubs, also with the link down (private pool plan AC-OF23, ACL-065) | A deploy of the pool service with the paid remote, the server for paid hubs, the WireGuard link (AC-OF22) and the operator on both servers | Open |
+| HT-292 | A paid hub made as a virtual machine (private pool plan AC-OF24, ACL-066) | A deploy of the pool service with the paid make, HT-295 done, a test account, and the operator on both servers | Open |
+| HT-290 | The way from the front door to a paid hub (private pool plan AC-OF25, ACL-067) | HT-295 done, the network of the bridge of the paid server (steps 1 and 2), a test account, a browser, and the operator on both servers | Open |
+| HT-293 | The move of a hub between the pool server and the paid server (private pool plan AC-OF26, ACL-068) | HT-292 and HT-290 passed, both images of one public commit, a test account with a test hub, a joined test device, a browser, and the operator on both servers | Open |
+| HT-287 | The daily backups of paid hubs and the restore drill (private pool plan AC-OF4, ACL-069; OFR-016 to OFR-018) | HT-300 passed, HT-295 and HT-292 done, a test account with a test hub on a paid plan, a second host with Incus and `age`, and the operator | Open |
+| HT-289 | The download of a hub that sleeps for a failed payment (private pool plan AC-OF28, ACL-070) | HT-287 and HT-299 passed, AC-D78 decided as B (this entry fits B only), AC-D79 decided, a public address of the storage, a test account with a test hub on a paid plan, a second computer with `age`, and the operator | Open |
+| HT-296 | A hub sleeps when Stripe's retries end, and wakes at the payment (OFR-056) | The setup of HT-241, a Stripe test clock | Open |
+| HT-297 | Signed requests from the account site to the pool service | The production settings of the account site and of the pool service | Open |
+| HT-302 | Leaving the old waitlist, and the retention of the logs of the site (OFR-067) | The account site, its store, the Vercel dashboard | Open |
+| HT-286 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
+| HT-288 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-286 passed, the invoice run of the pool service against the Stripe sandbox | Open |
+| HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
+| HT-291 | The delete of an account that pays for the hub of another person (OFR-030) | HT-286 passed, a test pool service that lists the hubs that are paid for others | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -4264,6 +4281,29 @@ job looks from the 3rd of the month after the delete was asked. Wait for that da
    log says that a customer was not deleted, with no customer id in it.
 
 ## HT-273 — The delete of an account that pays for the hub of another person
+## HT-294 — The server for paid hubs does not answer
+
+Status: Open. Private site plan, HUB-D26.
+
+While the server for paid hubs of the pool service does not answer, the usage answer of the pool service says that it
+is partial. The site then treats the answer as a failure. It is built and switched off. The server for paid hubs of the
+pool service is built and switched off too, and it is not deployed. The tests make up the answers of the pool service;
+no request reached a pool service with such a server.
+
+1. In the settings of the project in Vercel, read how long a function of the site may run. Expected: more than 30
+   seconds.
+2. With the switch on and a test pool service whose paid server runs, take a test account with one paid hub. The
+   account page shows its usage.
+3. Stop the paid server. The account page says that the usage of the hub is not available now. The application shows
+   an error, and never that the account has no hub or that a hub can be made.
+4. With the same account in a failed payment, call the daily job. It sends no warning and deletes no hub.
+5. With the paid server still stopped, take an account whose hub is on the free server. Its hub opens and wakes. Write
+   down how long a wake takes.
+6. With the paid server stopped, cancel the paid plan of an account with a paid hub. The page says that the hub could
+   not be moved. Stripe shows no credit note and no refund, and the account is still on the paid plan.
+7. Start the paid server. The account page shows the usage again, and the next daily job sends the warning.
+
+## HT-291 — The delete of an account that pays for the hub of another person
 
 Status: Open. Requirement: OFR-030 (private site plan, HUB-OF16, HUB-D27).
 
