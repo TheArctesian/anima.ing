@@ -5888,3 +5888,11 @@ D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 o
 
 It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
 check. It starts no code.
+## R-688 — Local model-address access for the first release
+
+The operator, 2026-12-04, first-hand in this chat, was asked whether the first release should use
+the same-user listener and device-bound hub credential in the draft
+[model-address contract](../contracts/compute/model-request.md). The listener runs on macOS and Linux.
+The operator answered "Yes, use the proposed rules".
+
+This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.
