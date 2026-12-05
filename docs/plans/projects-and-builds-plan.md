@@ -8,7 +8,7 @@ evidence: It was a proposal until 2026-11-17 (PLN-018). PRO-031 to PRO-053 have 
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 2.16. Date: 2026-11-23. Version 2.16 records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
+Version: 2.17. Date: 2026-12-05. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W-NEW-w7key)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W-NEW-w7key. It changes no contract and no requirement. Version 2.16 (2026-11-23) Version 2.16 records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
 From: a side chat with the operator on 2026-11-13, sent to the planning session. Version 2 adds
 the rulings of 2026-11-16 (OD-W13) and the plan for the two build models.
 Status: the header of this document holds the state (PLN-020). History: In progress. The operator decided the six points in "Decision" (OD-W11), the points in
@@ -186,6 +186,237 @@ These requirements come from Section 4 of [w2-isolation.md](../research/work-iso
 - **PRO-068. The build user of a Mac is clean at each job.** The build user is not in the group of the operator. At each end, as root, the machine ends each process of the build user and gives it back its home folder from a clean template (or makes a new user for each job). The starter program owned by root accepts only a job folder below one fixed parent, owned by the build user, with no symbolic link.
 - **PRO-069. Signing.** No job gets the Developer ID identity of the operator; the signature of a Mac release is a fixed recipe of the daemon outside each job (Section 4.4 of the record; R-116). A keychain for one job is a file in the job folder, never in the search list, deleted with the job, and its password never goes on a command line. This decides nothing of OD-W36.
 - **PRO-070. A fork on a public repository.** No job of a pull request from a fork on a public repository runs on a machine before a virtual machine for each job is measured and accepted with a ruling.
+
+## The key of a device (task W7; draft for a ruling, OD-W-NEW-w7key)
+
+This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take into
+contract K10 ([work-route.md](../../contracts/work-route.md)), contract K8
+([daemon-push.md](../../contracts/daemon-push.md)) and contract K1. The open decision is OD-W-NEW-w7key in
+[decisions.md](../plan/decisions.md). No code is built from it before that ruling (PLN-007).
+
+### W7.1 Why, and what the key does not do
+
+R-186 asks for "a key of the device that signs each claim and each request for a secret, so that a daemon
+token alone gets no secret", before a machine that the operator does not own alone takes work. Four more
+rulings wait for the same task: R-230 (the signature of the operator on a removal of volumes), R-231 (the
+environment file of an application), R-236 (a signature of the hub or of the operator on each request on the
+socket of the applications program, SF-039) and R-460 (the prompts and the results of an agent thread). SF-006
+and SF-026 name the key as the planned control.
+
+What the key stops, and what it does not stop:
+
+| A person who has | Today | With a key in a file | With a key in the hardware |
+| --- | --- | --- | --- |
+| The daemon token only (a log, a screen, a copy of the Keychain item or of the token file alone) | Claims, reports and secrets of that device | Nothing of the work route | Nothing of the work route |
+| A copy of the folder of the daemon (a backup, a disk image, a stolen disk) | Each thing of the device | Each thing of the device: the key file is in the copy | Nothing of the work route: the key cannot leave the chip |
+| A program that runs as the user of the daemon on the machine, now | Each thing of the device | Each thing of the device | Each thing of the device, while it runs there: it can ask the chip to sign |
+| Control of the hub | What K10 Section 3 says | The same | The same |
+
+Thus the key does not protect a machine from a program on that machine, and it does not protect a machine from
+its hub. It makes a stolen token useless away from the machine. A key in the hardware also makes a copy of the
+files useless.
+
+### W7.2 The algorithm
+
+ECDSA with the curve P-256 and SHA-256 (ES256), on each system. It is the one algorithm that the Secure
+Enclave of a Mac, a TPM 2.0 and the TPM provider of Windows each have. Ed25519, which the daemon already uses
+elsewhere, is not in the Secure Enclave and is not in most TPMs. A key in a file uses the same algorithm, so
+the hub has one way to check a signature.
+
+### W7.3 Where the key is made and kept
+
+The daemon makes the key itself, at its first enrolment or at its first start after the update that has W7.
+No person types a value, and no person moves a file (the zero-touch rule of the operator). The private part never
+leaves the machine and never goes to the hub, to a log or to a command line (LOG-007).
+
+| System | First choice: a key in the hardware | When there is no such hardware: a key in a file |
+| --- | --- | --- |
+| Linux, also AnimaOS | A key of the TPM 2.0 (`/dev/tpmrm0`), a child of the standard storage key of the owner hierarchy. The daemon keeps the wrapped key (the blob that only this TPM can load) in the file `device-key.tpm` in its folder, mode `0600`, written to a temporary file and renamed, as the token. The user of the daemon must be able to open `/dev/tpmrm0` (on most distributions: the group `tss`); the installer and AnimaOS add it | A PKCS#8 file `device-key` in the folder of the daemon, mode `0600`, written as the token is (K8 Section 2) |
+| macOS | A key of the Secure Enclave (a Mac with Apple silicon or the T2 chip), made with no condition of user presence, because the daemon runs with no person. The daemon keeps the wrapped form of the key (data that only this Secure Enclave can use) in one Keychain item beside the token | The private key in one Keychain item beside the token (an Intel Mac with no T2 chip) |
+| Windows | A key of the Microsoft Platform Crypto Provider (the TPM), stored by name for the account that runs the daemon, marked not exportable | A key of the Microsoft Software Key Storage Provider, marked not exportable. The daemon makes it this way when a Windows machine takes work |
+| iOS, iPadOS | No daemon runs there, and no such device takes work. The key of the device does not apply. Question d gives a different key, the key of the operator, to the client on iOS | — |
+
+- The daemon says the kind of its key to the hub: `hardware` or `file`. The hub cannot prove it: this draft has
+  no attestation of a TPM or of the Secure Enclave. The hub shows the kind as the daemon said it, with the words
+  "said by the machine".
+- pop-os, the Linux machine of the operator, shows no TPM device (2026-12-05). It would have a key in a file.
+- To prove on a real machine in the build task: that the daemon, a program written in Rust and run with no
+  person, can make and use a Secure Enclave key with no entitlement of the Keychain; and that a TPM key works for
+  the user of the daemon on AnimaOS. Each gets an entry in [need-human-testing.md](../need-human-testing.md) when it
+  is built (PLN-014).
+
+### W7.4 How the hub learns the public part
+
+**At the enrolment (K8 Section 3).** The request gains the member `key`:
+
+```json
+{
+  "code": "anima_enrol_…",
+  "key": { "algorithm": "ES256", "public": "<base64url of the SubjectPublicKeyInfo, DER>", "kind": "hardware", "proof": "<base64url signature>" }
+}
+```
+
+- `proof` is the signature of the text `anima-device-key-v1 enrol` and the code, so the hub knows that the daemon
+  holds the private part. The hub checks it in the transaction that uses the code. A wrong proof is the same
+  `401 ENROLMENT_REFUSED` as a wrong code, and the code is used.
+- The hub keeps, with the device: the public part, the key identifier (the base64url of the SHA-256 of the
+  public part), the kind, the time and the state `confirmed`. An enrolment with a code is a confirmation: the
+  operator made the code.
+- A new enrolment replaces the key, as it replaces the token.
+
+**A device that is already enrolled, or that lost its key.** A new route of K8:
+`POST /daemon/v1/device-key`, with the daemon token and the body `{ "device", "key" }` (with `proof` over the
+text `anima-device-key-v1 add` and the device). The hub keeps the key in the state `waiting`. It never replaces a
+`confirmed` key by itself.
+
+- The hub writes an event and a notification: "A new device key for <device> waits for you". The device page
+  shows the key identifier, the kind, the time and the address that sent it. The machine shows the same key
+  identifier with `anima-daemon device-key show`.
+- The operator confirms it with a login (question c). Then it is `confirmed`, and a key that was `confirmed`
+  before is removed.
+- One device has at most one waiting key. A new one replaces the earlier waiting key and writes a new event.
+- The limit: a thief with the token can send a key first. The comparison of the key identifier on the screen
+  and at the machine is the control. An operator who confirms with no comparison can confirm the key of the
+  thief. Option B of question c (a new enrolment at the machine) has no such limit, but needs a visit to the
+  machine.
+
+### W7.5 What is signed
+
+Each request of K10 (Section 2: claim, report, secret; Section 6.5: each route of an agent thread) carries one
+header:
+
+```text
+Anima-Signature: v1; key=<key identifier>; time=<RFC 3339 UTC, seconds>; nonce=<base64url of 16 random bytes>; sig=<base64url of r and s, 64 bytes>
+```
+
+The signed text is these seven lines, joined with a line feed, in UTF-8:
+
+```text
+anima-work-signature-v1
+<the hub identity of K10 Section 6.4.2: the origin, or link:sha256:<64 hex characters>>
+<the method> <the path, with no query>
+<the device>
+<time>
+<nonce>
+<the SHA-256 of the exact bytes of the body, as 64 lower-case hex characters>
+```
+
+- The body is in the signature through its hash, so a changed body fails. The hub identity is in it, so a request
+  for one hub is not valid at a different hub.
+- The hub checks the token first (K8), then the signature, then the body. The signature must be by the
+  `confirmed` key of the device of the token.
+- The claim, the report and the secret request are signed (R-186 names the claim and the secret; the report is
+  signed too, because a false report of a thief is the risk of R-460).
+- Question e: also sign the renewal of K8 Section 5 and the fetch of an operational key of K8 Section 9. A thief
+  with the token can renew today and then shut out the real daemon, and a fetch gives a value.
+- Not signed: the push of K8 Section 4 (metrics and observations). It gives no secret and no work.
+- The answer of the hub is not signed by the device key. It comes over HTTPS or the link, as today. The hub
+  signature of an item for the applications program is question d.
+
+### W7.6 Replay
+
+- The hub refuses a `time` more than 120 seconds before or after its own clock.
+- The hub keeps each pair of device and `nonce` for 300 seconds and refuses a pair that it has. A daemon makes a
+  new `nonce` for each request, also for a request that it sends again.
+- The daemon takes the time from its clock, corrected by the `Date` header of the last answer of the hub. A
+  machine with a wrong clock thus still signs a time that the hub accepts.
+- One refusal for each failure: `401 SIGNATURE_REFUSED` (a new code of K10 Section 11), with no word on which
+  test failed: no header, an unknown key, a bad signature, a time out of the window, a nonce that was used. The
+  daemon sends the request one more time with a new time and nonce. When it gets the code again it ends each
+  item that it holds, sends no claim for one hour, and shows "This machine's device key is not accepted".
+- Each `SIGNATURE_REFUSED` is in the event log with the device, at most once a minute (as K8 Section 6). The first
+  in an hour also makes a notification: it can be a thief with the token.
+
+### W7.7 Rotation and loss
+
+- **Rotation.** The daemon makes a new key with each renewal of its token (K8 Section 5, once in about 335 days).
+  The body of the renewal gains `key`, as in W7.4, and the request is signed by the old key (question e). The hub
+  replaces the key in the transaction that makes the new token; the old key stops at the first use of the new
+  token, as the old token does. The operator can also ask for a rotation at once from the device page.
+- **Loss.** The key is lost when the disk is cleared, the TPM is cleared, the Keychain item goes, or the system
+  goes to a different computer (a key in the hardware does not move with a backup; that is the purpose). The
+  daemon then has a token and no key. It sends a new key to `POST /daemon/v1/device-key` (W7.4), and takes no
+  work until the operator confirms it.
+- **Removal.** The operator can remove the key of a device with a login. The device then gets what a daemon with no
+  key gets (W7.8). The removal of a device, a new enrolment and the change of the device away from the daemon
+  remove its key.
+- The hub writes an audit entry for each key that is added, confirmed, replaced or removed, with the actor, the
+  device and the key identifier (LOG-005).
+
+### W7.8 What a daemon without a key gets
+
+A daemon of a version before W7, a daemon whose key waits for the operator, and a daemon whose key was removed
+each have no `confirmed` key. Question b. The recommended rule:
+
+- Each claim gets `204`, with no item, of each work type. The hub shows the machine as "Needs a device key"
+  for work, as it shows "Needs an update" today (USE-008).
+- Each secret request gets `409 SECRET_REFUSED`. Each report gets `409 NOT_HOLDER`, because such a device
+  holds no item.
+- The push of K8 still works: the machine still shows its metrics.
+- From the day the hub has W7, a request of a device whose key is `confirmed` and that has no signature gets
+  `401 SIGNATURE_REFUSED`. There is no way back to the token alone for that device.
+- The accepted risks R-231 and R-460 then end, and SF-006, SF-026 and SF-039 can close when the code exists. R-186
+  is met: a machine that the operator does not own alone can take work only with a confirmed key.
+
+### W7.9 The hosting items that name W7 (question d)
+
+R-230 asks for the signature of the operator on `application_remove` with `volumes` true. K10 Section 6.4.9
+asks the same for `application_back` with `data` true. R-236 asks for "a signature of the hub or of the operator"
+on each request on the socket of the applications program. The key of the device cannot give these: the
+applications program checks a request that comes from the daemon, and the daemon has the key. These need a key
+that the machine does not have:
+
+- **The key of the hub (R-236).** The hub makes one ES256 key at its first start with W7 and keeps its private
+  part with its other secrets (as K8 Section 2 asks: not as plain text in a log). The hub signs each container
+  item: the signed text is `anima-item-signature-v1`, the hub identity, the device, the item identifier, the
+  attempt, the end of the lease and the SHA-256 of the item as JSON, in the canonical form of RFC 8785. The
+  daemon gives the item and its signature to the applications program on the socket. The applications program
+  checks the signature with the key of the hub that it recorded, and refuses an item identifier that it saw
+  before (`member_unknown`). The public part of the key of the hub is recorded with the pair of K10 Section 6.4.2:
+  the program that the administrator runs to set "Manage applications" on shows the key identifier that the daemon
+  reports, the administrator compares it with the hub settings screen, and the program writes it into the settings.
+- **The key of the operator (R-230).** The client of the person makes one ES256 key on its own device: on macOS and
+  iOS in the Secure Enclave with the condition of user presence (Touch ID, Face ID or the code of the device at
+  each signature); on Linux and Windows as in W7.3, with the confirmation of the dialog only. The client registers
+  the public part at the hub with a login. When the person confirms a removal with volumes or a way back with data,
+  the client signs the text `anima-operator-signature-v1`, the hub identity, the device, the application, the
+  type, `volumes` or `data`, an intent identifier and an expiry 10 minutes later. The mutation carries the
+  signature; the hub puts it in the item. The applications program checks it with the keys of the operator that
+  the administrator accepted at the machine (the same step as the key of the hub, when the administrator sets
+  "The hub may delete volumes" on), checks the expiry with its clock, and keeps each intent identifier until its
+  expiry. With no valid signature it refuses with `not_at_machine`.
+- **The terminal of a container is not in this list.** The operator decided on 2026-12-05 (decision D2 of the
+  review of task H12, SF-407; the ruling is recorded on the branch `hosted/h12-rulings` and is not on `dev`
+  yet): the terminal does not wait for task W7. Its guard is the setting "Container terminal" at the machine. The
+  applications program accepts a terminal request with no signature of the hub or of the operator. A later ruling
+  can add it with the same key of the hub.
+- What these do not stop: a person who controls the hub can still sign each item with the key of the hub, as K10
+  Section 3 says today. The key of the operator stops that for the two items that delete data, because the hub
+  does not have it.
+
+### W7.10 What it adds for a person (CMD-030)
+
+- Confirm a waiting device key, ask for a rotation, remove a device key; register and remove a key of the
+  operator. Each is a mutation of K1 with an `anima` command, closed to an API key, and with no MCP tool: each is a
+  trust decision (MCP-004; Section 7 of [cli-mcp-plan.md](cli-mcp-plan.md)).
+- The kind and the key identifier of a device are fields of a device in K1, and of `anima device show`. They are
+  not secret, so the MCP device tool can show them.
+- K1 changes only by a ruling (CON-001). The exact fields are written with the build, as for OD-W50.
+
+### W7.11 The questions of OD-W-NEW-w7key
+
+| Question | A | B | C | Recommendation |
+| --- | --- | --- | --- | --- |
+| a. Where the key of the device is kept | In the hardware when the machine has it, else in a file; the hub shows which, "said by the machine" | In a file on each machine | Only in the hardware; a machine with no TPM or Secure Enclave takes no work | A. B adds little against a copy of the files. C stops pop-os and each Intel Mac with no T2 from work |
+| b. What a daemon with no confirmed key gets | No item of any type, and no secret (W7.8) | Items with no secret only (for example `container_action`, `build` with no secret) | As today, until the operator sets a switch in the hub | A. It is the one rule that closes R-231 and R-460, and the daemon makes its key with no person |
+| c. How a device that is already enrolled, or that lost its key, gets a key | The daemon sends it; the operator confirms it with a login, after a comparison of the key identifier | A new enrolment at the machine, with a new code | — | A, with the limit of W7.4 written on the confirmation screen |
+| d. The hosting items | The key of the hub on each container item (R-236) and the key of the operator on the two items that delete data (R-230), each accepted by the administrator at the machine | The key of the hub only; R-230 is changed to "the hub or the operator" | Not in W7; R-231 and R-236 stay accepted risks, and a later task does it | A, built after the key of the device, as a second part of W7 |
+| e. The renewal and the fetch of an operational key of K8 | Signed too | Not signed | — | A. A stolen token can renew today and shut out the real daemon |
+
+The build order, with option A of each question: (1) the key of the device, its enrolment, the signature of
+the routes of K10 and K8, the refusal, the rotation and the loss; (2) the person functions of W7.10; (3) the key
+of the hub and the key of the operator for the applications program. Step 1 is what R-186 needs before a
+machine that the operator does not own alone takes work.
 
 ## Builds in the client (operator, 2026-11-13)
 
@@ -1033,7 +1264,7 @@ table has the order.
 | W4 | The daemon: do a container job and a native job on a Mac, and delete each thing at the end (PRO-029). A test proves that a job reads the local copy and does not call the service (PRO-006, Q3). | W1, W2 for isolated jobs. The same-user `agent_thread` path follows TH30. | A test proves that a job cannot read the daemon token or the home folder, and that nothing stays after a stop. A test proves that a machine with no list of repositories refuses each item that names a repository, and that a machine with a list refuses a repository that is not in it (R-185, SF-003). | In progress. The part that needs no result of W2 is built on the branch `daemon/w4-work-route` (2026-11-20), and runs nothing: `crates/daemon-core/src/work/` reads an item that the hub gave and refuses it by the fixed causes of K10 Section 5 (`checks.rs`: the type, the kind, each member and value, the secrets of the type and of the origin, the version of the runner program, the switch, the policy, the isolation, a machine that is not clean, the list of repositories); the list of repositories that the owner of the machine sets (`work_repositories.rs`; R-185: no list, no work); the report of a refusal (`refusal.rs`); and the entry of the machine's own log (`record.rs`, SF-012; it holds the purposes of the secrets and no value). Tests: 10, with each cause of the table and the rules of R-185. Branch tip `80ddcc062` is in dev. Commits `48d3b9e02` and `65a430444` cover validation only. The TH32 daemon worker (`7b8d5482`) owns the claim, dispatch and recovery path for the `agent_thread` type under K10 Section 6.5. It runs as the signed-in user on a device the operator owns alone before W7 (R-292, R-186). W2 is accepted (R-467) and HT-065 is Passed. General job and container execution must meet PRO-064 to PRO-070. That remaining work includes the general claim loop of the daemon (the daemon does not ask the hub for work yet, so the work route stays off at each machine), where the switch, the list and the log of the machine are kept so that a job cannot write them, each isolation, each start of a program, the clean-up, and the tests that a job cannot read the daemon token or the home folder. With no isolation each item is refused `no_isolation`. | Branch `daemon/w4-work-route` |
 | W5 | "Takes work" for each machine, and "native jobs" for each Mac (USE-004, USE-008, PRO-024). The switch at the machine is built by task L1-6d of [compute-plan.md](compute-plan.md) (`anima-daemon work on` and `off`, the file `work-switch` in the daemon folder), because model work needs it first; this task keeps the switch in the client, USE-008 and the native jobs of PRO-024. | W3 | A machine that is set off at the machine refuses work from the hub. | Not started | — |
 | W6 | The list of what runs, in the hub and in the client (PRO-026, PRO-052). | W3 | The area shows a build and a session, and shows nothing when nothing runs. | Not started | — |
-| W7 | The key of a device that signs each claim and each request for a secret, so that a daemon token alone gets no secret (R-186; SF-006; point W1-P4 of contract K10). First: the change of K10, with a ruling (CON-001): where the key is made and kept on each system, how the hub learns its public part at the enrolment, what is signed, and what a daemon without a key gets. Then the hub and the daemon. It adds no function for a person, so no command and no MCP tool (CMD-030), unless the change of the contract adds one. | W3, W4. It must be done before a machine that the operator does not own alone takes work (R-186) | A test: a request with a correct daemon token and no signature, or a signature of a different device, gets no secret and no item with a secret. | Not started | — |
+| W7 | The key of a device that signs each claim and each request for a secret, so that a daemon token alone gets no secret (R-186; SF-006; point W1-P4 of contract K10). First: the change of K10, with a ruling (CON-001): where the key is made and kept on each system, how the hub learns its public part at the enrolment, what is signed, and what a daemon without a key gets. Then the hub and the daemon. It adds no function for a person, so no command and no MCP tool (CMD-030), unless the change of the contract adds one. | W3, W4. It must be done before a machine that the operator does not own alone takes work (R-186) | A test: a request with a correct daemon token and no signature, or a signature of a different device, gets no secret and no item with a secret. | Not started. The draft of the change of the contracts is the section "The key of a device (task W7; draft for a ruling, OD-W-NEW-w7key)" of this plan (2026-12-05, branch `docs/w7-k10-draft`). It waits for the ruling of OD-W-NEW-w7key; no code before it (CON-001, PLN-007) | — |
 
 Group B: runners.
 
