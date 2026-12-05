@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (232)
+## 2. Open decisions (231)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -225,7 +225,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HM-D12 | What must the phone app have before a phone can use "Sign in"? | Build M5-1 with M3-1. Not ruled. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. The test on the pool host itself is not done. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D33 | After a hub went back from a new relay (HMD-081), when does it try that relay again, if its link is still given it? | Open. Recommendation: keep one announce period. [NEEDS CLARIFICATION] | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
-| HM-D41 | Do you approve HMD-099 and the changed sentences of HMD-075 and HMD-087, which R-674 needs? | Open. A (recommended): approve as written, with nothing preselected. B: as A, but once the relay of Anima.ing works, it is preselected for a person who is not s… | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | OD-ROU10 | Does LOG-007 get a written, narrow exception for the redacted command text of a routed command line? (yes/no) | Open. Recommendation: yes. LOG-007 stays in force for a password, a private key, an access token, and the content of a session (output and prompt stay out of th… | [proposals/jobs.md](proposals/jobs.md) |
 | Q1 | Is the root helper (Section 4) accepted as a design? | Yes, after a security review. Ship the basic level first. | [proposals/power-health.md](proposals/power-health.md) |
 | Q2 | Does the SSH collector also get these readers, or the daemon only? | Daemon first. Add the basic readers to the SSH collector later (MET-016 makes this cheap). | [proposals/power-health.md](proposals/power-health.md) |

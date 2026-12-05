@@ -5794,3 +5794,20 @@ machine allows the hub to delete volumes.
 
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
+
+## R-NEW-relaytexts — The texts of HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written
+
+Operator, 2026-12-04, 5:14 PM PT (2026-12-05T01:14Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D41, HMD-075,
+HMD-087 and HMD-099 of [hosted-mode.md](proposals/hosted-mode.md); R-674; CON-001; PLN-007; PLN-021). The question
+gave three options: A (recommended), approve HMD-099 and the changed sentences of HMD-075 and HMD-087 as written, with
+nothing preselected; B, as A, but once the relay of Anima.ing works, it is preselected for a person who is not signed
+in; C, hold, or change the words. It named the two points that R-674 does not decide: an application that uses a
+public relay keeps it until its person answers once; and later, a signed-in person moves to the relay of Anima.ing
+also after picking the public relays. The operator wrote: "A for HM-D41"
+
+It decides: HM-D41 is A. (a) HMD-099 is approved as written, with the two points above. (b) The changed sentences of
+HMD-075 and HMD-087 are approved as written. (c) Nothing is preselected.
+
+It does not decide: the screen of the question, which has no mockup yet; the tasks that build HMD-099; the texts of
+the registration of a self-hosted hub (HM-D38). It adds no task.
