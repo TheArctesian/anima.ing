@@ -1,0 +1,2 @@
+2026-12-05T16:06:29.343Z
+a conflict in apps/client/src/lib/hub/generated/gql.ts, apps/client/src/lib/hub/generated/graphql.ts, contracts/schema.graphql, crates/anima-cli/schema.graphql, crates/hub/src/fleet/access/guard/refused.rs, deploy/acceptance/refusals.ts, docs/plans/hosted-applications-plan.md
