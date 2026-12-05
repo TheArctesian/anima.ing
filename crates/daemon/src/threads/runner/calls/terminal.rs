@@ -1,6 +1,6 @@
 //! Person-side terminal use. The runner binds each terminal to the registered worktree.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use agent_threads::control::Outcome;
 use agent_threads::control::terminal::{Action, Outcome as TerminalOutcome, SessionAction};
@@ -19,10 +19,8 @@ impl Runner {
         };
         let terminal = match action {
             Action::ListSessions { .. } => self
-                .registered_terminal_folder(thread)
-                .map_or_else(no_worktree, |(_, identity)| {
-                    self.terminals.list(thread, identity)
-                }),
+                .registered_terminal_root(thread)
+                .map_or_else(no_worktree, |root| self.terminals.list(thread, root)),
             Action::Session {
                 session, command, ..
             } => self.named_terminal(thread, session, command),
@@ -47,12 +45,9 @@ impl Runner {
         self.git.terminal_folder(thread, &stored.row.folder)
     }
 
-    fn registered_terminal_folder(&self, thread: Uuid) -> Option<(PathBuf, FolderId)> {
-        if !self.threads.get(&thread)?.row.local_terminal_capable {
-            return None;
-        }
-        let (folder, identity) = self.terminal_folder(thread)?;
-        (FolderId::of(&folder) == Some(identity)).then_some((folder, identity))
+    fn registered_terminal_root(&self, thread: Uuid) -> Option<&Path> {
+        let row = &self.threads.get(&thread)?.row;
+        (row.local_terminal_capable && row.lineage.is_none()).then_some(row.folder.as_path())
     }
 
     fn open_terminal(&mut self, key: TerminalKey, size: (u16, u16)) -> TerminalOutcome {
@@ -62,8 +57,22 @@ impl Runner {
         let Some((folder, identity)) = self.terminal_folder(key.thread) else {
             return no_worktree();
         };
+        let registration = if key.session.is_some() {
+            let Some(registration) = self
+                .git
+                .terminal_registration(key.thread, &folder, identity)
+            else {
+                return no_worktree();
+            };
+            if FolderId::of(&folder) != Some(identity) {
+                return no_worktree();
+            }
+            Some(registration)
+        } else {
+            None
+        };
         self.terminals
-            .open((key, &folder, identity), size, &self.env)
+            .open((key, &folder, identity), size, &self.env, registration)
     }
 
     fn named_terminal(
@@ -75,14 +84,14 @@ impl Runner {
         if session.is_nil() {
             return refused("This terminal session ID is invalid.");
         }
-        let Some((_, identity)) = self.registered_terminal_folder(thread) else {
+        let Some(root) = self.registered_terminal_root(thread) else {
             return no_worktree();
         };
         let key = TerminalKey {
             thread,
             session: Some(session),
         };
-        if !matches!(command, SessionAction::Open { .. }) && !self.terminals.owns(key, identity) {
+        if !matches!(command, SessionAction::Open { .. }) && !self.terminals.owns(key, root) {
             return refused("This workspace terminal is closed.");
         }
         self.terminal_command(key, command)

@@ -11,7 +11,7 @@ use tokio::io::AsyncReadExt as _;
 use tokio::process::Child;
 use tokio::sync::mpsc;
 
-use super::{Control, Output, launch};
+use super::{Control, Output, Registration, launch};
 
 const ACTIVE: Duration = Duration::from_millis(16);
 const IDLE: Duration = Duration::from_millis(125);
@@ -22,12 +22,13 @@ pub(super) struct Worker {
     pub output: Arc<Mutex<Output>>,
     pub commands: mpsc::Receiver<Control>,
     pub close: Arc<AtomicBool>,
+    pub registration: Option<Registration>,
 }
 
 impl Worker {
     pub async fn run(mut self) {
         if self.ready().await {
-            self.relay().await;
+            self.relay_until_revoked().await;
         }
         self.output
             .lock()
@@ -44,6 +45,17 @@ impl Worker {
             }
             let _ = self.child.start_kill();
             let _ = self.child.wait().await;
+        }
+    }
+
+    async fn relay_until_revoked(&mut self) {
+        if let Some(registration) = self.registration.take() {
+            tokio::select! {
+                () = self.relay() => {},
+                () = registration.until_revoked() => self.close.store(true, Ordering::Relaxed),
+            }
+        } else {
+            self.relay().await;
         }
     }
 

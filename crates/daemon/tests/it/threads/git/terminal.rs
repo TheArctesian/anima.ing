@@ -240,11 +240,7 @@ async fn th49_a_replaced_registered_folder_cannot_open_a_shell() {
     let mut client = kit.client().await;
     watch(&mut client).await;
     let (thread, original) = start(&mut client, &kit.path("work"), true).await;
-    let moved = original.with_extension("original");
-    std::fs::rename(&original, &moved).expect("move the original workspace aside");
-    std::fs::create_dir(&original).expect("substitute a directory at its path");
-    std::fs::copy(moved.join(".git"), original.join(".git"))
-        .expect("copy the nominal Git registration");
+    substitute_folder(&original);
     let result = terminal(
         &mut client,
         Term::Open {
@@ -255,6 +251,61 @@ async fn th49_a_replaced_registered_folder_cannot_open_a_shell() {
     )
     .await;
     assert!(matches!(result, Terminal::Refused { .. }), "{result:?}");
+}
+
+#[tokio::test]
+async fn th68_a_named_terminal_is_revoked_when_its_registered_folder_changes() {
+    let kit = interactive_kit();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    let (thread, root) = start(&mut client, &kit.path("work"), true).await;
+    let session = Uuid::from_u128(1);
+    let open = SessionAction::Open { rows: 20, cols: 70 };
+    assert_eq!(
+        terminal(&mut client, named(thread, session, open.clone())).await,
+        Terminal::Ready
+    );
+    expect_sessions(&mut client, thread, vec![session]).await;
+    let ready = SessionAction::Write {
+        bytes: b"printf '%s_READY\n' SHELL\n".to_vec(),
+    };
+    assert_eq!(
+        terminal(&mut client, named(thread, session, ready)).await,
+        Terminal::Ready
+    );
+    read_until(
+        &mut client,
+        |after| named(thread, session, SessionAction::Read { after }),
+        "SHELL_READY",
+    )
+    .await;
+    substitute_folder(&root);
+
+    tokio::time::timeout(Duration::from_secs(6), async {
+        while terminal(&mut client, Term::ListSessions { thread }).await
+            == (Terminal::Sessions {
+                sessions: vec![session],
+            })
+        {
+            tokio::time::sleep(Duration::from_millis(40)).await;
+        }
+    })
+    .await
+    .expect("the named terminal notices the new folder");
+
+    expect_sessions(&mut client, thread, vec![]).await;
+    for command in [SessionAction::Read { after: 0 }, open] {
+        let result = terminal(&mut client, named(thread, session, command)).await;
+        assert!(matches!(result, Terminal::Refused { .. }), "{result:?}");
+    }
+}
+
+fn substitute_folder(original: &Path) {
+    let moved = original.with_extension("original");
+    std::fs::rename(original, &moved).expect("move the original workspace aside");
+    std::fs::create_dir(original).expect("substitute a directory at its path");
+    std::fs::copy(moved.join(".git"), original.join(".git"))
+        .expect("copy the nominal Git registration");
 }
 
 #[test]

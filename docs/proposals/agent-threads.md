@@ -2008,7 +2008,7 @@ For TH44, the Git revert restores files from a checkpoint in the runner's worktr
 
 Stages 1 to 4 hold each function marked must or should in Section 3.3. Stage 5 holds the rest. Each task that starts a program or opens a path to a machine has its own security read first.
 
-TH68 adds named local terminal sessions to the person-only runner protocol. The runner resolves the registered worktree for the thread and checks its folder identity. A named request carries both thread and session IDs. An older runner rejects the new frame, and the existing default terminal keeps its own frame. The runner can list live named sessions in the worktree. The next UI slice can offer an explicit New terminal action and reconnect to a listed session. The existing local socket starts an interactive shell only on the person's Open. Project scripts will need their own launch and confirmation.
+TH68 adds named local terminal sessions to the person-only runner protocol. An explicit Open resolves the registered worktree and checks its folder identity before starting an interactive shell. A named request carries both thread and session IDs. An older runner rejects the new frame, and the default terminal keeps its existing frame. Lists and terminal I/O use the in-memory binding. The named terminal checks its worktree registration off the runner loop, shares a bounded set of outstanding probes with other terminals, and ends when it loses the registration or cannot verify it in time. The next UI slice can offer an explicit New terminal action and reconnect to a listed session. Project scripts will need their own launch and confirmation.
 
 | Task | Work | State |
 | --- | --- | --- |

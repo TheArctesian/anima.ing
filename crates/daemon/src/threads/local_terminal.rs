@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -14,8 +14,10 @@ use uuid::Uuid;
 use super::git::run::folder::FolderId;
 
 mod launch;
+mod registration;
 mod worker;
 pub use launch::helper;
+pub(super) use registration::Registration;
 
 const MOST_TERMINALS: usize = 8;
 const MOST_PER_THREAD: usize = 4;
@@ -36,7 +38,8 @@ pub(super) struct Terminals {
 
 #[derive(Debug)]
 struct Session {
-    folder: FolderId,
+    root: PathBuf,
+    identity: FolderId,
     output: Arc<Mutex<Output>>,
     input: mpsc::Sender<Control>,
     close: Arc<AtomicBool>,
@@ -61,22 +64,20 @@ enum Control {
 }
 
 impl Terminals {
-    pub fn list(&self, thread: Uuid, folder: FolderId) -> Outcome {
+    pub fn list(&self, thread: Uuid, root: &Path) -> Outcome {
         let sessions = self
             .sessions
             .iter()
-            .filter(|(key, saved)| {
-                key.thread == thread && saved.folder == folder && saved.running()
-            })
+            .filter(|(key, saved)| key.thread == thread && saved.root == root && saved.running())
             .filter_map(|(key, _)| key.session)
             .collect();
         Outcome::Sessions { sessions }
     }
 
-    pub fn owns(&self, key: TerminalKey, folder: FolderId) -> bool {
+    pub fn owns(&self, key: TerminalKey, root: &Path) -> bool {
         self.sessions
             .get(&key)
-            .is_some_and(|saved| saved.folder == folder)
+            .is_some_and(|saved| saved.root == root)
     }
 
     pub fn open(
@@ -84,13 +85,14 @@ impl Terminals {
         (key, folder, identity): (TerminalKey, &Path, FolderId),
         size: (u16, u16),
         env: &[(String, String)],
+        registration: Option<Registration>,
     ) -> Outcome {
         if let Some(saved) = self
             .sessions
             .get(&key)
             .filter(|saved| !saved.input.is_closed())
         {
-            if key.session.is_some() && saved.folder != identity {
+            if key.session.is_some() && (saved.root != folder || saved.identity != identity) {
                 return missing();
             }
             if !saved.running() {
@@ -105,7 +107,7 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open((folder, identity), size, env) {
+        match Session::open((folder, identity), size, env, registration) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready
@@ -220,6 +222,7 @@ impl Session {
         folder: (&Path, FolderId),
         size: (u16, u16),
         env: &[(String, String)],
+        registration: Option<Registration>,
     ) -> io::Result<Self> {
         let (process, master) = launch::open(folder, size, env)?;
         let output = Arc::new(Mutex::new(Output::default()));
@@ -232,11 +235,13 @@ impl Session {
                 output: output.clone(),
                 commands,
                 close: close.clone(),
+                registration,
             }
             .run(),
         );
         Ok(Self {
-            folder: folder.1,
+            root: folder.0.to_owned(),
+            identity: folder.1,
             output,
             input,
             close,
