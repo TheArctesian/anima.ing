@@ -6,6 +6,7 @@
 # An addition marked @pending is ignored until the hub declares it; then the
 # programme orchestrator removes @pending (P2-002, P3-002, K7 / WP-17 E-2).
 # The remote Code operations implement the accepted TH30 amendment (R-460).
+# Container.use and ContainerUse (HOST-018) were added by R-NEW-h10k8 (2026-12-05).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -1293,6 +1294,20 @@ type Container {
   composeFiles: [String!]!
   "The one state of the Compose project of the container (HOST-019); null when it has none. Each container of a project has the same value."
   composeProjectState: ComposeProjectState
+  "The use of the container in the last sample of the daemon (HOST-018, R-NEW-h10k8); null when the device sent no current sample for it."
+  use: ContainerUse @pending
+}
+
+"The processor and memory use of one container in the last sample of the daemon (K8 Section 4, `containers`). A sample that the hub received more than 90 seconds before is not current."
+type ContainerUse @pending {
+  "Percent of all the online processors of the machine, 0 to 100; null when the daemon has no sample before for the container."
+  cpuPercent: Float
+  "`memory.current` less `inactive_file`."
+  memoryBytes: Float!
+  "`memory.max`; null when the container has no memory limit."
+  memoryLimitBytes: Float
+  "The time of the sample."
+  at: DateTime!
 }
 
 "The health check that Docker runs in a container."

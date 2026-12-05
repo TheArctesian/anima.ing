@@ -5871,5 +5871,10 @@ of the engine, also one that K10 Section 6.4.3 protects, and sends only numbers 
 hub keeps the last sample of each device only. (c) The daemon samples each 30 seconds. (d) The rate of a following
 log is a rule of the daemon; K10 Section 7 does not change.
 
-It does not decide: the exact text of K8, of K10 Section 6.4.13 and of K1 in Section 18 of the proposal, which goes
-into the contracts after its review; the screens of H10 and H57. It starts no code.
+After a second review, the operator saw a summary of the text of option B in Section 18 and answered, first-hand in
+the same overnight session and relayed the same way: "Yes, into contracts (Recommended)". So it also decides: (e)
+Sections 18.4, 18.5 and 18.7 go into K8 Section 4 (the member `containers` and the row `OUT_OF_RANGE`), the first
+item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`, marked `@pending` until the hub declares
+them), as written.
+
+It does not decide: the screens of H10 and H57. It starts no code.

@@ -2,6 +2,8 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
+The first item of Section 6.4.13 (the use of each container is read by the daemon from the control groups) was changed by R-NEW-h10k8 (operator, 2026-12-05; HOST-018, task H10; CON-001).
+
 Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
 
 Requirements: USE-001 to USE-009 and JOB-010, JOB-011 of [jobs.md](../docs/proposals/jobs.md); PRO-006, PRO-022 to PRO-024, PRO-029, PRO-030, PRO-034, PRO-039 to PRO-043, PRO-050 of the plan above; MET-013, MET-020, LOG-005, LOG-007, LOG-012 of the design specification. The number K9 is reserved for the link ([s6-spec-delta.md](../docs/plans/one-click/s6-spec-delta.md)).
@@ -654,8 +656,15 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
 
 #### 6.4.13 What is not a container type
 
-- **The processor and memory use of each container (HOST-018).** A change of K8, not a work type.
-  The daemon gets these values from the applications program, not from the engine.
+- **The processor and memory use of each container (HOST-018).** A change of K8 (Section 4,
+  `containers`), not a work type (R-NEW-h10k8). The daemon reads these values itself from the files
+  of the control groups of the engine, which each local user can read. That is not the right to use
+  Docker (Section 6.4.1): the daemon opens no socket of the engine, starts no command, asks the
+  applications program for nothing, and cannot change or inspect a container. The reading does not
+  depend on a setting of Section 6.4.2. It covers each container of the engine, also one that
+  Section 6.4.3 protects and one that Anima did not install; the daemon sends only numbers and the
+  full container ID, and no other text. The hub stores them, shows only the containers of its own
+  list, and deletes them with the device.
 - **A raw Docker API through the hub or the daemon.** Never: it is the administrator of the machine.
 - **The terminal in a container (HOST-024).** A session of the hub, after its own review (task H12).
 - **A scheduled command in a container.** Not proposed (USE-006, JOB-015).
