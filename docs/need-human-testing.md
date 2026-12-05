@@ -7540,6 +7540,9 @@ real account.
 7. Start a Claude Code thread in a folder that has `.claude/commands/deploy.md`, and run
    `anima agents commands --thread <thread>`.
    Expected: the built-in commands of Claude Code and `deploy` are listed, one line each.
+8. In the Codex thread from step 4, run `anima code send <thread> "Use the hello skill" --skill hello`.
+   Expected: the provider receives the catalog entry for `hello` with the prompt. A missing or ambiguous name refuses
+   before Send. A catalog still loading asks the operator to try again.
 
 Result: Open.
 
