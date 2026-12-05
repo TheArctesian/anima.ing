@@ -6790,3 +6790,29 @@ and its update tests are defined. (d) Decision 16 stays as decided: custom packa
 
 It does not decide: the schema of the declared lists, the review of a module, who may approve a host change, OD-AOS7, or
 the authorization of OS4.
+
+## R-NEW-aosoffline — Work on an OS machine that loses the hub follows K10
+
+Operator, 2026-12-04, 7:59 PM PT (2026-12-05T03:59Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS7 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; Decisions 8, 19 and 21 of its
+Appendix A; Sections 7 and 9 of [work-route.md](../contracts/work-route.md)). The question: which option for OD-AOS7,
+how does work on an OS machine that cannot reach the hub agree with the rules of K10? The facts given with it: Decision
+8 lets jobs and agents that run continue without the hub; Decisions 19 and 21 keep and back up the job outputs that are
+not marked as disposable; K10 already keeps applications running, lets a GitHub runner continue until its orphan time,
+lets a container step finish and lets agent threads continue; a `build` ends after 90 seconds with no accepted report,
+and the hub can then give it to a second machine, so that two machines never run one build; Section 9 of K10 deletes
+the work folders at the completion and at a restart of the daemon; OS4 acceptance waits for the answer, and OS4 is not
+started or authorized. The options: A (recommended by the orchestrating session), K10 stays as it is, Decision 8
+changes for a build, and the kept outputs are a later K10 change with its own ruling, before OS4 acceptance needs it;
+B, Decisions 8, 19 and 21 stay in full, and the owner of the work route writes a K10 change for each work type (a
+build continues offline and the hub refuses a late result by its attempt number) and kept datasets, with a ruling of
+CON-001, and OS4 acceptance waits for it. The operator wrote: "A for OD-AOS7"
+
+It decides: (a) K10 does not change for work on a machine of the spare-computer OS. (b) Decision 8 holds for
+applications, GitHub runners, container steps and agent threads, as K10 already does. (c) For a `build`, Decision 8
+changes: a build on an OS machine that loses the hub ends after 90 seconds, and the hub may run it again on another
+machine. (d) The kept outputs of a job (an export into a kept dataset, Decisions 19 and 21) are a later change of K10
+with its own ruling, made before OS4 acceptance needs it.
+
+It does not decide: the text of that later change of K10, the authorization of OS4 or F4, or the rules of a hub that
+is not an OS machine.
