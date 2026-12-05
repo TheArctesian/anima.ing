@@ -6,7 +6,7 @@ import type { ScreenOpener } from '$lib/sessions/screen/screen';
 import { TerminalCalls } from './calls';
 import LocalTerminalDrawer from './LocalTerminalDrawer.svelte';
 
-const surface = vi.hoisted(() => ({ selected: '', changed: (_hasSelection: boolean): void => undefined }));
+const surface = vi.hoisted((): { selected: string; changed: (hasSelection: boolean) => void } => ({ selected: '', changed: () => undefined }));
 vi.mock('$lib/sessions/screen/screen', () => ({
   openScreen: ((_host, hooks) => {
     surface.changed = (selected) => hooks.onselectionchange?.(selected);
@@ -46,8 +46,8 @@ function select(text: string): void {
 
 it('adds only an explicit, bounded terminal selection to the owning draft', async () => {
   vi.stubGlobal('ResizeObserver', class {
-    observe(): void {}
-    disconnect(): void {}
+    observe = vi.fn();
+    disconnect = vi.fn();
   });
   const clipboard = vi.fn();
   vi.stubGlobal('navigator', { clipboard: { writeText: clipboard } });
