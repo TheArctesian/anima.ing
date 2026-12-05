@@ -5960,3 +5960,25 @@ GPU memory, with no model name. (c) Which machine serves models stays with the s
 (CMP-002). (d) L1-6 and L1-8 no longer wait for OD-C1.
 
 It does not decide: a runtime or a model for a machine (L1-8), or the "always on" of a machine.
+
+## R-NEW-watchdog — The watchdog requirements are approved, and the tasks G1 to G8 are named
+
+Operator, 2026-12-04, 6:00 PM PT (2026-12-05T02:00Z), first-hand in the chat of the orchestrating session, which
+records it ([watchdog.md](proposals/watchdog.md); row 4.19 of [priorities.md](plan/priorities.md); R-162; R-160;
+R-209; R-467; R-638; MET-002; contract K8; CON-001; PLN-007). The question: does the operator approve the requirements
+of the watchdog (WDG-001 to WDG-041)? The facts given with it: R-162 approved only the direction, tier 3 after jobs, and
+decided OD-WDG-1 to OD-WDG-13; since then R-160 decided OD-W10, the design W2 is accepted (R-467), the contract K10 is
+accepted (R-209), and R-638 took the watchdog out of ROL-056; the prototype G1 is in progress, and the right of WDG-040
+needs the security review; the approval adds to MET-002 an exception for the restart of a watched program (WDG-026) and
+changes K8 for the reports of WDG-031 (CON-001); stage 2 (G7) needs the work route (W4, W5). The options: A (recommended
+by the orchestrating session), approve WDG-001 to WDG-041 with the change of MET-002 and of K8, and name the tasks G1 to
+G8, with G1 going on now and G2 to G8 after jobs (row 4.7); B, approve the requirements only; C, keep it open until jobs
+are done. The operator wrote: "A for WDG"
+
+It decides: (a) WDG-001 to WDG-041 are approved. (b) MET-002 takes one more exception: the daemon can restart a program
+that the operator marked to watch (WDG-026). The text of the specification changes in the commit of task G4. (c) K8
+takes the reports of WDG-031 (CON-001); task G2 writes the change. (d) This ruling names the tasks G1 to G8 of the
+proposal. G1 goes on now. G2 to G8 start after the jobs of row 4.7, as R-162 placed the watchdog; G7 also needs the work
+route (W4, W5), and G8 is the security review, which also decides the right of WDG-040.
+
+It does not decide: the right of WDG-040 itself, which the security review of G8 gives.
