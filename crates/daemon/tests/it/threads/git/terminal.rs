@@ -112,16 +112,8 @@ async fn th68_named_sessions_keep_input_and_close_scoped_to_the_exact_terminal()
             Terminal::Ready
         );
     }
-    assert_eq!(
-        terminal(&mut client, Term::ListSessions { thread }).await,
-        Terminal::Sessions {
-            sessions: vec![one, two]
-        }
-    );
-    assert_eq!(
-        terminal(&mut client, Term::ListSessions { thread: other }).await,
-        Terminal::Sessions { sessions: vec![] }
-    );
+    expect_sessions(&mut client, thread, vec![one, two]).await;
+    expect_sessions(&mut client, other, vec![]).await;
     let cross_thread = named(other, one, SessionAction::Close);
     assert!(matches!(
         terminal(&mut client, cross_thread).await,
@@ -150,30 +142,33 @@ async fn th68_named_sessions_keep_input_and_close_scoped_to_the_exact_terminal()
     )
     .await;
 
-    assert_eq!(
-        terminal(&mut client, named(thread, one, SessionAction::Close)).await,
-        Terminal::Ready
-    );
+    close_session(&mut client, thread, one).await;
     assert!(matches!(
         terminal(&mut client, read(0)).await,
         Terminal::Refused { .. }
     ));
-    assert_eq!(
-        terminal(&mut client, Term::ListSessions { thread }).await,
-        Terminal::Sessions {
-            sessions: vec![two]
-        }
-    );
-    assert_eq!(
-        terminal(&mut client, named(thread, two, SessionAction::Close)).await,
-        Terminal::Ready
-    );
+    expect_sessions(&mut client, thread, vec![two]).await;
+    close_session(&mut client, thread, two).await;
     let invalid = named(thread, Uuid::nil(), SessionAction::Close);
     assert!(matches!(
         terminal(&mut client, invalid).await,
         Terminal::Refused { .. }
     ));
     assert_no_output(&mut client, Term::Read { thread, after: 0 }, &expected).await;
+}
+
+async fn expect_sessions(client: &mut Client, thread: Uuid, sessions: Vec<Uuid>) {
+    assert_eq!(
+        terminal(client, Term::ListSessions { thread }).await,
+        Terminal::Sessions { sessions }
+    );
+}
+
+async fn close_session(client: &mut Client, thread: Uuid, session: Uuid) {
+    assert_eq!(
+        terminal(client, named(thread, session, SessionAction::Close)).await,
+        Terminal::Ready
+    );
 }
 
 async fn assert_no_output(client: &mut Client, read: Term, unexpected: &str) {
