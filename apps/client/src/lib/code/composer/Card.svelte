@@ -5,7 +5,7 @@
   import AttachMenu from './attachments/AttachMenu.svelte';
   import ContextCards from './context/ContextCards.svelte';
   import type { DraftContext } from './context/context';
-  import { attachReplyImage, insertReplyQuote } from './context/reply-context';
+  import { attachReplyImage } from './context/reply-context';
   import type { ReplyImageSelection } from '../timeline/visual/selection';
   import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
@@ -163,9 +163,8 @@
     return attachReplyImage(card, engine, target, selection);
   }
 
-  export function addContext(thread: string, text: string | DraftContext): boolean {
-    if (typeof text !== 'string') return card.addContext(thread, text);
-    return thread === draft && insertReplyQuote(card, editor, text);
+  export function addContext(thread: string, context: DraftContext): boolean {
+    return card.addContext(thread, context);
   }
 
   /**

@@ -31,8 +31,8 @@
   const lineage = $derived(thread?.row.lineage);
   let composer = $state<Composer>();
 
-  export function addContext(thread: string, text: string | DraftContext): boolean {
-    return thread === id && composer?.addContext(thread, text) === true;
+  export function addContext(thread: string, context: DraftContext): boolean {
+    return thread === id && composer?.addContext(thread, context) === true;
   }
 
   export function addReply(selection: VisualDraftSelection, source = id): boolean {

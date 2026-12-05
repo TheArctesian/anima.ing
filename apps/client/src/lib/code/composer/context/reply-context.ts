@@ -3,9 +3,6 @@ import type { ReplyChartSelection, ReplyImageSelection } from '../../timeline/vi
 import type { DraftContext } from './context';
 import type { CardState } from '../card-state.svelte';
 import type { ComposerEngine } from '../engine';
-import type Editor from '../editor/Editor.svelte';
-import { lines } from '../editor/markdown/blocks';
-import { LIMITS } from '../attachments/attach';
 
 export type ReplyImageProvenance = Pick<ReplyImageSelection, 'source' | 'label' | 'region'>;
 
@@ -58,20 +55,4 @@ export function attachReplyImage(card: CardState, engine: ComposerEngine, target
   if (file === null) return false;
   const { source, label, region } = selection;
   return card.add([file], 0, { source, label, ...(region === undefined ? {} : { region }) });
-}
-
-/** Insert the confirmed child quotation while retaining the parent's existing prompt. */
-export function insertReplyQuote(card: CardState, editor: Editor | undefined, text: string): boolean {
-  if (card.busy || card.editing !== null || editor === undefined) return false;
-  const end = card.prompt.length;
-  const addition = `${end === 0 ? '' : '\n\n'}${text}`;
-  if (end + addition.length > LIMITS.promptChars) return false;
-  const last = lines(card.prompt, 'rich').at(-1)?.kind;
-  if (last === 'fence' || last === 'code') {
-    card.problem = 'Finish the open code block before adding workspace context.';
-    return false;
-  }
-  editor.replace(end, end, addition);
-  editor.focus();
-  return true;
 }
