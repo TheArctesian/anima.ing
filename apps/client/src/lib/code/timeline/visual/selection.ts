@@ -1,5 +1,5 @@
 import type { ChartSelection } from './chart/chart';
-import type { Comparison } from './reply';
+import type { ReplyImages } from './images';
 import type { ImageRegion } from './crop/region';
 
 interface ReplySource {
@@ -29,8 +29,8 @@ export interface ReplySelectionHost {
 }
 
 export interface ReplyInspection {
-  readonly comparison: Extract<Comparison, { kind: 'images' }>;
-  readonly side: 'before' | 'after';
+  readonly presentation: ReplyImages;
+  readonly imageIndex: number;
   readonly trigger: HTMLButtonElement;
   readonly reply: string;
   readonly selection?: ReplySelectionHost | undefined;

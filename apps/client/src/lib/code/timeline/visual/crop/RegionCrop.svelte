@@ -1,6 +1,6 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
-  import { REPLY_PNG_BYTES_MAX, type ReplyImage } from '../reply';
+  import { REPLY_PNG_BYTES_MAX, type ReplyImage } from '../images';
   import { between, cropImage, imagePoint, validRegion, type CroppedRegion } from './region';
 
   interface Props {

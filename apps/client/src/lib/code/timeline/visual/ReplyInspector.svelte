@@ -2,26 +2,34 @@
   import { onMount, untrack } from 'svelte';
   import Markdown from '$lib/agent-threads/view/Markdown.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import ReplyThumbnails from './ReplyThumbnails.svelte';
   import RegionCrop from './crop/RegionCrop.svelte';
   import type { CroppedRegion } from './crop/region';
   import type { ReplyInspection } from './selection';
 
   const { opened, onClose }: { opened: ReplyInspection; onClose: () => void } = $props();
-  let side = $state(untrack(() => opened.side));
+  let index = $state(untrack(() => opened.imageIndex));
   let large = $state(false);
-  let broken = $state(false);
+  let preview = $state<'loading' | 'ready' | 'broken'>('loading');
   let cropping = $state(false);
   let cropTrigger: HTMLButtonElement | undefined = $state();
   let notice = $state('');
   let heading: HTMLHeadingElement | undefined = $state();
-  const image = $derived(opened.comparison[side]);
+  const presentation = $derived(opened.presentation);
+  const image = $derived(presentation.images[index] ?? presentation.images[0]);
+  const label = $derived(presentation.format === 'comparison' ? (index === 0 ? 'Before image' : 'After image') : image.alt);
+  const headingText = $derived(presentation.format === 'comparison' ? 'Image comparison'
+    : presentation.format === 'gallery' ? 'Image gallery' : 'Image preview');
+  const closeText = $derived(presentation.format === 'comparison' ? 'Close comparison'
+    : presentation.format === 'gallery' ? 'Close gallery' : 'Close image');
 
   onMount(() => { heading?.focus(); });
 
-  function show(which: 'before' | 'after'): void {
+  function show(next: number): void {
+    if (next === index) return;
     cropping = false;
-    side = which;
-    broken = false;
+    index = next;
+    preview = 'loading';
     notice = '';
   }
 
@@ -39,10 +47,10 @@
 
   function offer(crop?: CroppedRegion): boolean {
     const host = opened.selection;
-    if (host?.onSelection === undefined || broken) return false;
+    if (host?.onSelection === undefined || preview !== 'ready') return false;
     const selected = host.onSelection({
       kind: 'reply-image',
-      label: `${side === 'before' ? 'Before' : 'After'} image${crop === undefined ? '' : ' region'}`,
+      label: `${label}${crop === undefined ? '' : ' region'}`,
       image: { mime: 'image/png', dataUrl: crop?.dataUrl ?? image.src },
       ...(crop === undefined ? {} : { region: crop.region }),
       source: { thread: host.thread, reply: opened.reply },
@@ -54,34 +62,39 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Escape closes only while focus is within the inspector.) -->
-<section class="inspector" aria-label="Image comparison inspector" onkeydown={escape}>
+<section class="inspector" aria-label={`${headingText} inspector`} onkeydown={escape}>
   <header>
-    <h2 tabindex="-1" bind:this={heading}>Image comparison</h2>
-    <FormButton size="sm" onclick={onClose}>Close comparison</FormButton>
+    <h2 tabindex="-1" bind:this={heading}>{headingText}</h2>
+    <FormButton size="sm" onclick={onClose}>{closeText}</FormButton>
   </header>
   <div class="controls">
-    <FormButton size="sm" aria-pressed={side === 'before'} onclick={() => show('before')}>Before</FormButton>
-    <FormButton size="sm" aria-pressed={side === 'after'} onclick={() => show('after')}>After</FormButton>
-    <FormButton size="sm" disabled={broken || cropping} onclick={() => (large = !large)}>{large ? 'Fit image' : 'Zoom in'}</FormButton>
+    {#if presentation.format === 'comparison'}
+      <FormButton size="sm" aria-pressed={index === 0} onclick={() => show(0)}>Before</FormButton>
+      <FormButton size="sm" aria-pressed={index === 1} onclick={() => show(1)}>After</FormButton>
+    {/if}
+    <FormButton size="sm" disabled={preview !== 'ready' || cropping} onclick={() => (large = !large)}>{large ? 'Fit image' : 'Zoom in'}</FormButton>
     {#if opened.selection?.onSelection !== undefined}
-      <FormButton size="sm" disabled={broken || cropping} onclick={() => offer()}>Add image to draft</FormButton>
-      <FormButton size="sm" disabled={broken} aria-expanded={cropping} onclick={(event) => {
+      <FormButton size="sm" disabled={preview !== 'ready' || cropping} onclick={() => offer()}>Add image to draft</FormButton>
+      <FormButton size="sm" disabled={preview !== 'ready'} aria-expanded={cropping} onclick={(event) => {
         cropTrigger = event.currentTarget;
         if (cropping) stopCropping();
         else { notice = ''; cropping = true; }
       }}>Select region</FormButton>
     {/if}
   </div>
+  {#if presentation.format === 'gallery' && !cropping}
+    <ReplyThumbnails {presentation} selected={index} onSelect={show} />
+  {/if}
   {#if cropping}
     <RegionCrop {image} onCrop={offer} onCancel={stopCropping} />
   {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="viewport" class:large tabindex="0" role="region" aria-label="Enlarged image" data-own-keys>
-      {#if broken}
-        <Markdown text={opened.comparison.fallback} />
+      {#if preview === 'broken'}
+        <Markdown text={presentation.fallback} />
       {:else}
-        {#key side}
-          <img src={image.src} alt={image.alt} width={image.width} height={image.height} onerror={() => (broken = true)} />
+        {#key index}
+          <img src={image.src} alt={image.alt} width={image.width} height={image.height} onerror={() => (preview = 'broken')} onload={() => (preview = 'ready')} />
         {/key}
       {/if}
     </div>

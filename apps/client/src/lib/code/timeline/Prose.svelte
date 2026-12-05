@@ -3,7 +3,7 @@
   import InlineText from '$lib/agent-threads/view/markdown/InlineText.svelte';
   import MarkdownTable from '$lib/agent-threads/view/markdown/MarkdownTable.svelte';
   import CodeBlock from './CodeBlock.svelte';
-  import ComparisonCard from './visual/ComparisonCard.svelte';
+  import ImageReply from './visual/ImageReply.svelte';
   import { visualReplies } from './visual/reply';
   import ReplyChart from './visual/chart/ReplyChart.svelte';
   import ReplyDiagram from './visual/diagram/ReplyDiagram.svelte';
@@ -38,13 +38,13 @@
      this page with the session's text inside them as text. -->
 <div class="prose" class:streaming data-streaming={streaming ? '' : undefined}>
   {#each blocks as block, index (index)}
-    {@const comparison = visualBlocks?.get(index)}
-    {#if comparison?.kind === 'chart'}
-      <div class="fresh"><ReplyChart chart={comparison.chart} onSelection={visual?.selection?.onChartSelection === undefined ? undefined : offerChart} /></div>
-    {:else if comparison?.kind === 'diagram'}
-      <div class="fresh"><ReplyDiagram layout={comparison.layout} source={comparison.source} /></div>
-    {:else if comparison !== undefined && visual !== undefined}
-      <div class="fresh"><ComparisonCard {comparison} {visual} /></div>
+    {@const entry = visualBlocks?.get(index)}
+    {#if entry?.kind === 'chart'}
+      <div class="fresh"><ReplyChart chart={entry.chart} onSelection={visual?.selection?.onChartSelection === undefined ? undefined : offerChart} /></div>
+    {:else if entry?.kind === 'diagram'}
+      <div class="fresh"><ReplyDiagram layout={entry.layout} source={entry.source} /></div>
+    {:else if entry !== undefined && visual !== undefined}
+      <div class="fresh"><ImageReply presentation={entry} {visual} /></div>
     {:else if block.kind === 'code'}
       <div class="fresh"><CodeBlock language={block.language} text={block.text} {streaming} /></div>
     {:else if block.kind === 'heading'}

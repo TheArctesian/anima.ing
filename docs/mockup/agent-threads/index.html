@@ -455,6 +455,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 }
 
 /* The Changes dock beside the chat canvas, with its own scroll area. */
+#visual-reply-gallery .workarea { flex: 1; min-inline-size: 0; }
+#visual-reply-gallery .thread { padding: var(--space-3); }
+#visual-reply-gallery .gallery-thumbnails { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); }
+#visual-reply-gallery .gallery-thumbnails button { block-size: auto; padding: var(--space-2); }
+#visual-reply-gallery .gallery-thumbnails button[aria-pressed="true"] { border-color: var(--accent); }
+#visual-reply-gallery .gallery-thumbnails img { display: block; max-inline-size: 100%; block-size: auto; }
+#visual-reply-gallery .gallery-preview { display: block; inline-size: 100%; block-size: auto; }
+@media (max-width: 800px) {
+  #visual-reply-gallery .workarea { grid-template-columns: minmax(0, 1fr); }
+}
+
 .w4 .thread { flex: 1; }
 .w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
@@ -1012,6 +1023,30 @@ await continueButton.click();</code></pre>
   </section>
 </div>
 <figcaption>Visual replies (TH151). The person can enlarge a checked comparison beside the conversation, or below it in a narrow lane. The comparison retains its text summary.</figcaption>
+</figure>
+
+<figure id="visual-reply-gallery">
+<div class="v2 w4" data-theme="dark">
+  <div class="workarea">
+    <section class="thread" aria-label="Conversation">
+      <p class="sec">Review both header treatments.</p>
+      <div class="gallery-thumbnails" role="group" aria-label="Image thumbnails">
+        <button type="button" class="btn sm" aria-label="Enlarge Warm header"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==" width="128" height="64" alt="Warm header"></button>
+        <button type="button" class="btn sm" aria-label="Enlarge Blue header"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" width="128" height="64" alt="Blue header"></button>
+      </div>
+    </section>
+    <section class="changes" aria-label="Image gallery inspector">
+      <div class="change-bar"><strong>Image gallery</strong><button class="btn sm" type="button">Close gallery</button></div>
+      <div class="change-bar"><button class="btn sm" type="button">Zoom in</button></div>
+      <div class="gallery-thumbnails" role="group" aria-label="Image thumbnails">
+        <button type="button" class="btn sm" aria-label="Show Warm header" aria-pressed="false"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==" width="52" height="26" alt="Warm header"></button>
+        <button type="button" class="btn sm" aria-label="Show Blue header" aria-pressed="true"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" width="52" height="26" alt="Blue header"></button>
+      </div>
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" class="gallery-preview" width="128" height="64" alt="Blue header">
+    </section>
+  </div>
+</div>
+<figcaption>Visual replies (TH151). The gallery opens beside the conversation at wide widths and below it at narrow widths. Its thumbnail strip selects the enlarged image.</figcaption>
 </figure>
 
 <figure id="side-chat-lineage">
