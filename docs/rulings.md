@@ -5815,3 +5815,18 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-oneclick — The one-click D-n recommendations are approved
+
+Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
+by that chat, not first-hand in the session that records it (PLN-021). The words: "Approve the one-click D-n rows".
+The session that records it then asked the operator whether to record this ruling and mark the 23 rows; the operator
+answered first-hand in that session: "Yes, record it".
+
+It decides: the recommendation as written in each of the 23 `D-n` rows of the three one-click task files is approved:
+D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 of
+[s2-vnc-tasks.md](plans/one-click/s2-vnc-tasks.md) and D-1 to D-10 of
+[s3-database-tasks.md](plans/one-click/s3-database-tasks.md). These numbers are local to each file.
+
+It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
+check. It starts no code.

@@ -64,10 +64,10 @@ byte for byte. This keeps one `ANIMA_GUACD` value and needs no hub change.
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
-| D-1 | The seam: a gateway program with the `guacd` protocol (1.1), or VNC code inside the hub with a worker that the hub starts? | The gateway program. No change to the hub's session code, to K3, K4 or K7. The other way changes the `tunnel` router signature (K3), adds a setting (K7) and touches `lib.rs`. |
-| D-2 | The gateway listens on loopback TCP with no authentication, as `guacd` does (GW-003). On a Mac any local program can connect to it. Such a program gets no credential and no session; it can ask the gateway to connect to a VNC host, which it can also do itself. Accept this for the first version? | Yes. A Unix socket with owner-only access is better, but `ANIMA_GUACD` is `host:port` in K7. Ask for that K7 change with the security review of T6. |
-| D-3 | A Mac with several displays sends all of them as one screen of about 14 megapixels (spike 4.2). First version: scale the screen down in the gateway to a largest size, or show one display? | Scale down to at most the client's window size (the `size` instruction gives it). It needs no Apple-specific message and also cuts bytes. One display at a time is a later task. |
-| D-4 | Name: crate `crates/anima-gateway`, program `anima-gateway`. "Gateway" is the spec's word for this role (Section 4.3). | Yes. |
+| D-1 | The seam: a gateway program with the `guacd` protocol (1.1), or VNC code inside the hub with a worker that the hub starts? | **Decided (R-NEW-oneclick, operator, 2026-12-04):** The gateway program. No change to the hub's session code, to K3, K4 or K7. The other way changes the `tunnel` router signature (K3), adds a setting (K7) and touches `lib.rs`. |
+| D-2 | The gateway listens on loopback TCP with no authentication, as `guacd` does (GW-003). On a Mac any local program can connect to it. Such a program gets no credential and no session; it can ask the gateway to connect to a VNC host, which it can also do itself. Accept this for the first version? | **Decided (R-NEW-oneclick, operator, 2026-12-04):** Yes. A Unix socket with owner-only access is better, but `ANIMA_GUACD` is `host:port` in K7. Ask for that K7 change with the security review of T6. |
+| D-3 | A Mac with several displays sends all of them as one screen of about 14 megapixels (spike 4.2). First version: scale the screen down in the gateway to a largest size, or show one display? | **Decided (R-NEW-oneclick, operator, 2026-12-04):** Scale down to at most the client's window size (the `size` instruction gives it). It needs no Apple-specific message and also cuts bytes. One display at a time is a later task. |
+| D-4 | Name: crate `crates/anima-gateway`, program `anima-gateway`. "Gateway" is the spec's word for this role (Section 4.3). | **Decided (R-NEW-oneclick, operator, 2026-12-04):** Yes. |
 
 ## 2. Tasks
 
