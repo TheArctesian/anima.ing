@@ -29,7 +29,7 @@ function submit(): void {
 }
 
 it('opens only an explicitly submitted numeric loopback destination and can retry a failed opener', async () => {
-  const retry = Promise.withResolvers<void>();
+  const retry = Promise.withResolvers<undefined>();
   const openBrowser = vi.fn<(address: string) => Promise<void>>()
     .mockRejectedValueOnce(new Error('Synthetic browser refusal'))
     .mockReturnValueOnce(retry.promise);
@@ -58,7 +58,7 @@ it('opens only an explicitly submitted numeric loopback destination and can retr
   expect(inputPort().readOnly).toBe(true);
   expect(document.activeElement).toBe(inputPort());
   expect(openBrowser.mock.calls).toEqual([['http://127.0.0.1:3000/'], ['http://127.0.0.1:3000/']]);
-  retry.resolve();
+  retry.resolve(undefined);
   await vi.waitFor(() => expect(inputPort().readOnly).toBe(false));
   expect(document.querySelector('[role="alert"]')).toBeNull();
 });
