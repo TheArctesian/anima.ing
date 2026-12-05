@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import type { FoundFile } from '$lib/agent-threads/live/files';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+  import { programName } from '$lib/agent-threads/thread';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import Button from '../../../kit/IconButton.svelte';
   import type { AddDraftContext } from '../../../composer/context/context';
@@ -113,7 +114,7 @@
     const active = following;
     if (active === undefined) return;
     if (!canFollow || root !== active || live.linked !== true || run === undefined) return pauseFollow();
-    const latest = latestFile(run.entries, active, followed);
+    const latest = latestFile(run.entries, active, followed, run.row.program);
     if (latest === undefined) return;
     followed = latest.seq;
     const request = ++followRequest;
@@ -133,7 +134,7 @@
     <div class="file-actions">
       {#if selected !== undefined}<Button label="Back to files" icon="arrow-left" onclick={closeFile} />{/if}
       {#if canFollow}
-        <button class="follow" type="button" bind:this={followButton} aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow Claude Code</button>
+        <button class="follow" type="button" bind:this={followButton} aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow {programName(row.program)}</button>
         {#if canJump && following === undefined}
           <button class="follow" type="button" disabled={live.linked !== true} onclick={() => beginFollow(true)}>Jump to live</button>
         {/if}

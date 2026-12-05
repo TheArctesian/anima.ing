@@ -87,6 +87,7 @@ fn tool_update(update: &Value) -> Vec<DriveEvent> {
         output: held(&output, MAX_OUTPUT),
         failed: update["status"] == "failed",
         decided_by: None,
+        changed_paths: Vec::new(),
     }]
 }
 

@@ -10,6 +10,11 @@ function str(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+function pathsFrom(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return (value as unknown[]).slice(0, 32).filter((path): path is string => typeof path === 'string' && path.length <= 4096);
+}
+
 function toolSaidFrom(value: Fields): Said | null {
   const text = str(value.text);
   const id = str(value.id);
@@ -23,7 +28,8 @@ function toolSaidFrom(value: Fields): Said | null {
       return id === null || text === null ? null : { kind: 'tool_output_delta', id, text };
     case 'tool_output': {
       const output = str(value.output);
-      return id === null || output === null ? null : { kind: 'tool_output', id, output, failed: value.failed === true };
+      const changedPaths = value.failed === false ? pathsFrom(value.changed_paths) : [];
+      return id === null || output === null ? null : { kind: 'tool_output', id, output, failed: value.failed === true, ...(changedPaths.length === 0 ? {} : { changedPaths }) };
     }
     default:
       return null;

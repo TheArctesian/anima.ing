@@ -115,6 +115,8 @@ pub enum DriveEvent {
         output: String,
         failed: bool,
         decided_by: Option<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        changed_paths: Vec<String>,
     },
     /// The program asks the person (THR-030, THR-117).
     Request(Request),

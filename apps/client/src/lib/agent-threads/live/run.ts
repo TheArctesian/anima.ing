@@ -79,7 +79,7 @@ export type Said =
   | { readonly kind: 'message'; readonly text: string }
   | { readonly kind: 'tool_call'; readonly id: string; readonly name: string; readonly input: string }
   | { readonly kind: 'tool_output_delta'; readonly id: string; readonly text: string }
-  | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean }
+  | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean; readonly changedPaths?: readonly string[] }
   | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null; readonly sourceTurn?: string }
   | { readonly kind: 'notice'; readonly text: string };
 
