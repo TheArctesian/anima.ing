@@ -23,6 +23,7 @@ pub mod kinds;
 mod model;
 pub mod names;
 pub mod proof;
+mod renewal;
 mod serving;
 mod store;
 mod target;
@@ -37,6 +38,7 @@ use uuid::Uuid;
 
 pub use self::dns::SystemDns;
 pub use self::model::{Added, CertificateState, NewRoute, Route, Traffic, Waits};
+pub use self::renewal::{Renewed, order_due, warn_expiring};
 pub use self::serving::{Served, served, served_streams, target_of};
 use self::{
     certificates::Issuer,
@@ -49,7 +51,7 @@ use crate::{
     config::Config,
     fleet::{
         credentials::{self, Vault},
-        devices,
+        devices, notifications,
         targets::{self, AddressPolicy, on_link},
     },
     ids::{ApplicationId, DeviceId, RouteId},
@@ -90,6 +92,8 @@ pub enum Error {
     Seal(#[source] credentials::Error),
     #[error("a stored route cannot be read")]
     Unreadable,
+    #[error("the warning before the end of a certificate cannot be queued")]
+    Notifications(#[source] notifications::Error),
     #[error("device store error")]
     Devices(#[source] devices::Error),
     #[error("database error")]

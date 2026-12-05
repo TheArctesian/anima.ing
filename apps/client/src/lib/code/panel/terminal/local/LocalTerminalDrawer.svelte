@@ -7,17 +7,19 @@
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import type { TerminalCalls } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
-  import { MAX_SELECTION_CHARS, terminalContext } from './selection';
+  import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
+  import type { AddDraftContext } from '../../../composer/context/context';
 
   interface Props {
     thread: string;
     calls: TerminalCalls;
-    onContext?: ((thread: string, text: string) => boolean) | undefined;
+    worktree?: string | undefined;
+    onContext?: AddDraftContext | undefined;
   }
 
-  const { thread, calls, onContext }: Props = $props();
-  const owner = untrack(() => thread);
-  const terminal = new LocalTerminalConnection(owner, (request) => calls.call(request));
+  const { thread, calls, worktree, onContext }: Props = $props();
+  const owner = untrack(() => ({ thread, worktree }));
+  const terminal = new LocalTerminalConnection(owner.thread, (request) => calls.call(request));
   onDestroy(() => terminal.detach());
   let host = $state<HTMLElement>();
   let finding = $state(false);
@@ -53,15 +55,17 @@
   }
 
   function addSelection(): void {
-    if (onContext === undefined || thread !== owner) return;
+    if (onContext === undefined || thread !== owner.thread || worktree !== owner.worktree) return;
     const selection = terminal.screen?.selection() ?? '';
     if (selection.length > MAX_SELECTION_CHARS) {
       actionWords = `Select at most ${String(MAX_SELECTION_CHARS)} characters of terminal output.`;
       return;
     }
-    const context = terminalContext(selection);
-    if (context === null) return;
-    actionWords = onContext(owner, context) ? 'Terminal selection added to draft.' : 'Could not add the terminal selection to this draft.';
+    const text = terminalExcerpt(selection);
+    if (text === null) return;
+    actionWords = onContext(owner.thread, {
+      kind: 'terminal-excerpt', sourceThread: owner.thread, worktree: owner.worktree, terminal: owner.thread, text,
+    }) ? 'Terminal selection added to draft.' : 'Could not add the terminal selection to this draft.';
   }
 
   function measure(node: HTMLElement): () => void {
@@ -94,7 +98,7 @@
         <button type="button" onclick={() => void terminal.close()}>Close terminal</button>
       {/if}
       {#if onContext !== undefined && terminal.screen !== null}
-        <button type="button" disabled={!hasSelection || thread !== owner} onclick={addSelection}>Add selection to draft</button>
+        <button type="button" disabled={!hasSelection || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>Add selection to draft</button>
       {/if}
     </div>
   </div>

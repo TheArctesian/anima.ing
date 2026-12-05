@@ -47,7 +47,7 @@ impl Sender {
             (Some(title), Some(body)) => (title, body),
             _ => (&defaults.title_template, &defaults.body_template),
         };
-        let rendered = if kind == NotificationKind::Reminder {
+        let rendered = if kind.has_own_words() {
             template::given(values)
         } else {
             template::render(title, body, values)

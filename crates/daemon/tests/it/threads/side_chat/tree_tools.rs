@@ -73,7 +73,9 @@ async fn th82_local_broker_binds_each_root_and_revokes_its_credential() {
         "runner shutdown removes the live credential"
     );
     kit.start();
-    let _new_client = kit.client().await;
+    let mut restarted = kit.client().await;
+    // The control socket binds before the runner replaces the broker directory.
+    assert_eq!(call(&mut restarted, Action::Watch).await, Outcome::Ok);
     write_private(&two_file, &two_token);
     assert_refused(&two_file);
 }

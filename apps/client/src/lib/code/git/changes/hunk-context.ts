@@ -1,23 +1,21 @@
-import type { ViewScope } from '$lib/agent-threads/workspace/changes';
+import { boundedExcerpt } from '../../composer/context/context';
 import type { PatchView } from './patch';
 
-const MAX_CONTEXT_CHARS = 4000;
-
-export function shareableHunk(view: PatchView, index: number): string | null {
-  if (view.more !== 0 || view.lines[index]?.kind !== 'hunk') return null;
-  let end = index + 1;
-  for (const line of view.lines.slice(end)) {
-    if (line.kind === 'hunk' || (line.kind === 'note' && line.text === 'Binary file')) break;
-    end += 1;
+/** Exact captured patch text, with no file header or content past the selected hunk. */
+export function hunkContexts(patch: string, view: PatchView): ReadonlyMap<number, string> {
+  const hunks = new Map<number, string>();
+  if (view.more !== 0) return hunks;
+  const starts = [...patch.matchAll(/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@.*$/gm)];
+  let hunk = 0;
+  for (const [row, line] of view.lines.entries()) {
+    if (line.kind !== 'hunk') continue;
+    const from = starts[hunk];
+    if (from === undefined || from[0] !== line.text) return new Map();
+    const section = patch.slice(from.index, starts[hunk + 1]?.index);
+    const nextFile = section.search(/^diff --git /m);
+    const excerpt = (nextFile < 0 ? section : section.slice(0, nextFile)).replace(/\n$/, '');
+    if (boundedExcerpt(excerpt)) hunks.set(row, excerpt);
+    hunk += 1;
   }
-  const lines = view.lines.slice(index, end);
-  const prefixes = { hunk: '', added: '+', removed: '-', same: ' ', note: '\\ ' } as const;
-  const hunk = lines.map((line) => prefixes[line.kind] + line.text).join('\n');
-  return hunk.length <= MAX_CONTEXT_CHARS ? hunk : null;
-}
-
-export function draftHunk(scope: ViewScope, path: string, hunk: string): string {
-  const location = scope.scope === 'turn' ? `turn ${String(scope.turn)}` : 'thread';
-  const fence = '`'.repeat(Math.max(2, ...Array.from(hunk.matchAll(/`+/g), ([ticks]) => ticks.length)) + 1);
-  return `Diff from ${location}, ${JSON.stringify(path)}\n${fence}diff\n${hunk}\n${fence}`;
+  return hunks;
 }

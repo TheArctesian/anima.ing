@@ -2,6 +2,7 @@ import { container, fakeCalls, type FakeCalls } from '$lib/containers/containers
 import type { Container, ContainerStorage, ContainerVolume, ImageUpdate } from '$lib/containers/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from './api';
+import type { WorkEntry } from './history/api';
 
 // Test support: three machines in the hub's shape, and calls that answer with them and record what the list asked.
 
@@ -54,9 +55,17 @@ const removal: HostingCalls['removal'] = {
   status: () => Promise.resolve(ok({ id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } })),
 };
 
+/** Task H20 (HOST-036): an update that failed on a full disk after an install that ended well. The names are examples. */
+export const WORK: readonly WorkEntry[] = [
+  { id: 'job-2', kind: 'UPDATE', state: 'FAILED', reason: 'limit_disk', queuedAt: '2026-12-04T10:00:00Z', endedAt: '2026-12-04T10:03:00Z', actorName: 'Sam' },
+  { id: 'job-1', kind: 'INSTALL', state: 'DONE', reason: null, queuedAt: '2026-12-01T09:00:00Z', endedAt: '2026-12-01T09:05:00Z', actorName: 'Sam' },
+];
+
+const history: HostingCalls['history'] = { work: () => Promise.resolve(ok(WORK)) };
+
 /** The calls of the device tab over the fake calls of one device: its containers, newer images, log and details. */
 export function deviceHosting(calls: FakeCalls): HostingCalls {
-  return { actions, apply, removal, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
+  return { actions, apply, removal, history, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
 }
 
 export interface FakeHosting extends HostingCalls {
@@ -77,6 +86,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
     actions,
     apply,
     removal,
+    history,
     containersAsked: [],
     updatesAsked: [],
     storageAsked: [],

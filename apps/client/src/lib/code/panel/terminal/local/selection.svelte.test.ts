@@ -77,7 +77,9 @@ it('adds only an explicit, bounded terminal selection to the owning draft', asyn
   expect(document.activeElement).toBe(add);
   add.click();
   flushSync();
-  expect(onContext).toHaveBeenCalledExactlyOnceWith(thread, 'Selected terminal output:\n````text\nbefore\n```\uFFFD\tend\n````');
+  expect(onContext).toHaveBeenCalledExactlyOnceWith(thread, {
+    kind: 'terminal-excerpt', sourceThread: thread, terminal: thread, worktree: undefined, text: 'before\n```\uFFFD\tend',
+  });
   expect(document.body.textContent).toContain('Terminal selection added to draft.');
   expect(runner.mock.calls.every(([request]) => request.kind !== 'write')).toBe(true);
   expect(clipboard).not.toHaveBeenCalled();

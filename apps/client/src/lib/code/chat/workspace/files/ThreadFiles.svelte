@@ -4,18 +4,22 @@
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import Button from '../../../kit/IconButton.svelte';
+  import type { AddDraftContext } from '../../../composer/context/context';
+  import FileContextRange from './FileContextRange.svelte';
   import { parentPath } from '../../../panel/files/crumbs';
   import FileSurface from '../../../panel/files/FileSurface.svelte';
   import FilesSurface from '../../../panel/files/FilesSurface.svelte';
   import { baseName, type FileRead } from '../../../panel/files/kinds';
   import { followRoot, latestFile } from './follow';
 
-  const { live, row }: { live: LiveThreads; row: RunRow } = $props();
+  const { live, row, onContext }: { live: LiveThreads; row: RunRow; onContext?: AddDraftContext } = $props();
+  const worktree = $derived(row.workspace?.top ?? row.folder);
   const project = $derived(baseName(row.folder) || 'Workspace');
   let folder = $state('');
   let query = $state('');
   let selected = $state<string>();
   let file = $state<FileRead>({ state: 'loading' });
+  let fileWorktree = $state<string>();
   let list = $state<{ paths: readonly FoundFile[]; more: boolean }>();
   let error = $state<string>();
   let refresh = $state(0);
@@ -58,8 +62,11 @@
     const request = ++fileRequest;
     selected = path;
     file = { state: 'loading' };
+    const requestedWorktree = worktree;
     const result = await read(path);
-    if (request === fileRequest) file = result;
+    if (request !== fileRequest || requestedWorktree !== worktree) return;
+    fileWorktree = requestedWorktree;
+    file = result;
   }
 
   function closeFile(): void {
@@ -99,10 +106,12 @@
     if (latest === undefined) return;
     followed = latest.seq;
     const request = ++followRequest;
+    const requestedWorktree = worktree;
     void read(latest.path).then((result) => {
-      if (request !== followRequest || following !== active || !canFollow || root !== active || live.linked !== true || result.state !== 'ready') return;
+      if (request !== followRequest || following !== active || !canFollow || root !== active || live.linked !== true || requestedWorktree !== worktree || result.state !== 'ready') return;
       fileRequest += 1;
       selected = latest.path;
+      fileWorktree = requestedWorktree;
       file = result;
     });
   });
@@ -120,6 +129,9 @@
   {#if selected !== undefined}
     {#key selected}
       {@const path = selected}
+      {#if onContext !== undefined && fileWorktree === worktree && file.state === 'ready' && file.truncated !== true && file.text !== undefined}
+        <FileContextRange text={file.text} {path} thread={row.id} {worktree} {onContext} />
+      {/if}
       <FileSurface {project} {path} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path); }} />
     {/key}
   {:else}

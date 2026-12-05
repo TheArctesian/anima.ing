@@ -13,8 +13,9 @@
   import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
   import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { installDaemonOnThisComputer } from '$lib/desktop/daemon/here';
+  import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
-  import { daemonHere, stateAfter } from '$lib/desktop/daemon/state.svelte';
+  import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import { watchMobileMetrics } from '$lib/metrics/mobile/report';
@@ -110,12 +111,8 @@
       ...(recent === undefined ? {} : { recent }),
     });
     provideHub(hub);
-    // Install the daemon when this desktop is a device of the hub it reaches through Anima Link.
-    if (capabilities().thisMachine) {
-      void installDaemonOnThisComputer(hub, (did) => {
-        daemonHere.current = did === 'installing' ? { kind: 'installing' } : stateAfter(did);
-      });
-    }
+    // On each hub the app installs the daemon of this computer with no question (R-382, HMD-053).
+    if (capabilities().thisMachine) void installDaemonOnThisComputer(hub, showDaemonHere);
     // The daemon has no token while it waits in the Keychain, so the app tells each hub (R-322).
     if (capabilities().thisMachine) $effect(() => watchDaemonNeedHere(hub, () => !showsSignedOutPage(page.url)));
     watchAccessConnection(hub);
@@ -235,6 +232,7 @@
       </div>
     </main>
     <UpdateBanner />
+    <InstalledLine />
   </div>
 {:else if start.kind === 'refused'}
   <p class="refused" role="alert">{start.message}</p>

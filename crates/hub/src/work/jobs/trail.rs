@@ -208,7 +208,8 @@ pub(super) async fn attempt_ended(
         "lost": job.lost,
     });
     let asker = (Operator::hub(), client);
-    audit(conn, job, (AuditAction::End, change), (asker, now)).await
+    audit(conn, job, (AuditAction::End, change), (asker, now)).await?;
+    super::application_apply::failed::notify(conn, job, now).await
 }
 
 /// A pin or an exclusion of a machine changed (ROU-006).
