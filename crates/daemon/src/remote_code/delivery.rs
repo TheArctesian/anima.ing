@@ -2,8 +2,7 @@
 
 use std::{collections::BTreeMap, sync::Mutex, time::Duration};
 
-use daemon_core::wire::{RefusalCode, Reported, WorkState};
-use serde_json::json;
+use daemon_core::wire::RefusalCode;
 
 use crate::{
     config::{
@@ -19,13 +18,15 @@ use crate::{
 };
 
 use super::{
-    Store,
+    Store, StoreError,
     broker::{Ask, DispatchReply, Phase, Reply},
     claim::Advertised,
     command::{Delivered, Receipt},
-    launch::Reservation,
+    launch::{Reservation, publication::retry_lock},
     wire::{ControlUpload, DispatchRequest, LaunchReceipt},
 };
+
+mod publication;
 
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(35);
 const ERROR_DELAY: Duration = Duration::from_secs(5);
@@ -132,23 +133,31 @@ impl Delivery {
     }
 
     fn reservation(&self, request: &DispatchRequest) -> Option<Reservation> {
-        let saved = self.store.reservation(request).ok()?;
+        self.checked_reservation(request).ok()
+    }
+
+    fn checked_reservation(&self, request: &DispatchRequest) -> Result<Reservation, StoreError> {
+        let saved = self.store.reservation(request)?;
         saved
             .enrolled_at(self.config.device, &self.config.hub)
             .then_some(saved)
+            .ok_or(StoreError::Conflict)
     }
 
-    pub(crate) fn publication(
+    pub(crate) async fn publication(
         &self,
         home: &Home,
         request: &DispatchRequest,
     ) -> Option<super::launch::PublicationProgress> {
-        self.reservation(request)?;
-        self.store
-            .request_publication(request, self.credential_stamp(), || {
-                crate::runtime::thread_sync::revision(home)
-            })
-            .ok()
+        retry_lock(|| {
+            self.checked_reservation(request)?;
+            self.store
+                .request_publication(request, self.credential_stamp(), || {
+                    crate::runtime::thread_sync::revision(home)
+                })
+        })
+        .await
+        .ok()
     }
 
     pub(crate) async fn remains_enrolled(&self, home: &Home) -> bool {
@@ -175,45 +184,6 @@ impl Delivery {
         })
         .await
         .unwrap_or(false)
-    }
-
-    /// Ordinary reports do not renew or reopen a final attempt. After `NOT_HOLDER` the caller
-    /// sends evidence on the original launch tuple; it leaves the local process running.
-    pub(crate) async fn report_started(
-        &self,
-        home: &Home,
-        request: &DispatchRequest,
-        allowed: impl Fn() -> bool,
-    ) -> Answer<Reported> {
-        use super::wire::EvidenceOutcome;
-        let Some(started) = self.reservation(request).and_then(|saved| saved.evidence()) else {
-            return Answer::Failed(Cause::Unreadable);
-        };
-        let token = &self.credential.token;
-        let EvidenceOutcome::Created { thread, .. } = started.outcome else {
-            return Answer::Failed(Cause::Unreadable);
-        };
-        for state in [WorkState::Running, WorkState::Finishing] {
-            let report = json!({
-                "id": started.work, "attempt": started.attempt, "state": state,
-                "log": null, "result": null
-            });
-            let result = self.observed(self.hub.report_work(token, &report).await);
-            if !matches!(result, Answer::Accepted(_)) {
-                return result;
-            }
-        }
-        if !self.remains_enrolled(home).await || !allowed() {
-            return Answer::Failed(Cause::Unreadable);
-        }
-        let report = json!({
-            "id": started.work, "attempt": started.attempt, "state": WorkState::Done,
-            "log": null, "result": {
-                "outcome": "succeeded", "cause": null, "seconds": 0, "thread": thread,
-                "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }
-            }
-        });
-        self.observed(self.hub.report_work(token, &report).await)
     }
 
     pub async fn evidence(&self, request: &DispatchRequest) -> Answer<LaunchReceipt> {

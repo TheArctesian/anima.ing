@@ -1,6 +1,6 @@
 //! Durable coordination between the remote runner and the normal K8 metrics publisher.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, time::Duration};
 
 use daemon_core::wire::{
     ThreadSummaries, ThreadSummariesReceipt, ThreadSummary, ThreadSummaryReceipt,
@@ -11,6 +11,20 @@ use uuid::Uuid;
 use super::{DispatchRequest, Origin, Store, StoreError, find};
 
 pub(crate) type CredentialStamp = [u8; 32];
+
+/// A writer can briefly hold the protected journal while publication is ready.
+/// Retry the storage operation without repeating any outbound request.
+pub(crate) async fn retry_lock<T>(
+    mut operation: impl FnMut() -> Result<T, StoreError>,
+) -> Result<T, StoreError> {
+    for delay in [25, 50, 100] {
+        match operation() {
+            Err(StoreError::Busy) => tokio::time::sleep(Duration::from_millis(delay)).await,
+            result => return result,
+        }
+    }
+    operation()
+}
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Intent {

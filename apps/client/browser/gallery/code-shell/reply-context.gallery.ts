@@ -2,9 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
+import { addWorkspaceEvidence, CHILD, PARENT, PATCH, quoteChildReply, sendChildEvidence, SOURCE_LINE, SOURCE_PATH } from './reply-workspace';
 
-const PARENT = '0190a000-0000-7000-8000-000000000071';
-const CHILD = '0190a000-0000-7000-8000-000000000072';
 const STORED = '0190a000-0000-7000-8000-000000000073';
 const BEFORE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==';
 const AFTER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==';
@@ -16,13 +15,19 @@ const reply = [
   JSON.stringify({ before: { src: BEFORE, alt: 'Warm header' }, after: { src: AFTER, alt: 'Blue header' }, fallback: 'The header changed.' }),
   FENCE, '', FENCE + 'anima-chart-v1',
   JSON.stringify({ title: 'Editor timings', unit: 'ms', categories: ['Open', 'Search'], series: [{ label: 'Before', values: [215, 82] }, { label: 'After', values: [144, 76] }], fallback: 'The editor got faster.' }),
+  FENCE, '', FENCE + 'mermaid',
+  'flowchart LR\nEditor[Editor] --> Cache[Syntax cache]\nCache --> Parser[Parser]',
+  FENCE, '', FENCE + 'mermaid',
+  'flowchart LR\nA --> B\nB --> A',
   FENCE,
 ].join('\n');
 
 function row(id: string, title: string) {
   return {
     id, title, program: 'codex', mode: 'ask', folder: '/projects/fixture/worktree', state: 'idle', started: '@-1', side_chat_capable: id === PARENT,
-    ended: null, open: [], ...(id === CHILD ? { lineage: { parent: PARENT, source_turn: 'parent-turn' } } : {}),
+    ended: null, open: [], ...(id === CHILD ? { lineage: { parent: PARENT, source_turn: 'parent-turn' } } : {
+      preview_files: true, local_terminal_capable: true, workspace: { kind: 'worktree', top: '/projects/fixture/worktree', branch: 'code/timings' },
+    }),
   };
 }
 
@@ -37,7 +42,7 @@ function scenario(docking = false) {
       { kind: 'prompt', at: '@-5', text: 'Compare the changes.', images: 0 },
       { kind: 'reply', at: '@-4', text: reply },
       { kind: 'turn_end', at: '@-4', stopped: false },
-    ] } }, running, updates: [],
+    ] } }, running, updates: [], files: [{ path: SOURCE_PATH, folder: false }],
     listings: [...running, stored].map(({ id }) => ({
       thread: id, started_by_anima: true, pinned: true, archived: false, title: null, removed: false,
     })),
@@ -62,7 +67,7 @@ async function select(page: Page, name: RegExp): Promise<void> {
 }
 
 async function connectFixture(page: Page, id: string, docking = false): Promise<void> {
-  await page.evaluate(({ id, reply, docking, parent, child, sourceTurn }) => {
+  await page.evaluate(({ id, reply, docking, parent, child, sourceTurn, path, line, patch }) => {
     interface Action { call: string; thread: string; size: number; bytes?: string; text?: string; attachments?: string[]; parent?: string; source_turn?: string }
     const calls: Action[] = [];
     Reflect.set(window, '__replyAttachmentCalls', calls);
@@ -71,6 +76,16 @@ async function connectFixture(page: Page, id: string, docking = false): Promise<
     };
     const invoke = shell.invoke;
     let opened = false;
+    function workspace(action: Action): Promise<unknown> | undefined {
+      if (action.call !== 'workspace_file' && action.call !== 'workspace_changes') return undefined;
+      if (action.thread !== parent.id) throw new Error('Workspace reads must use the parent thread');
+      if (action.call === 'workspace_file') return Promise.resolve({
+        outcome: 'workspace_file', result: { result: 'text', text: ['before', line, 'after'].join('\n'), truncated: false },
+      });
+      return Promise.resolve({ outcome: 'workspace_changes', result: {
+        result: 'ready', turns: [1], changes: { files: [{ path, kind: 'modified', additions: 1, deletions: 1, patch, binary: false }], additions: 1, deletions: 1, truncated: false },
+      } });
+    }
     shell.invoke = (command, args) => {
       const action = args?.action;
       if (command !== 'agent_runner_call' || action === undefined) return invoke(command, args);
@@ -84,6 +99,8 @@ async function connectFixture(page: Page, id: string, docking = false): Promise<
         const started = new Date().toISOString();
         return Promise.resolve({ outcome: 'threads', threads: [{ ...parent, state: 'working', started }, { ...child, started }] });
       }
+      const evidence = workspace(action);
+      if (evidence !== undefined) return evidence;
       if (action.call === 'attach') return Promise.resolve({ outcome: 'attached', id: 'fixture-crop', received: action.size });
       return invoke(command, args);
     };
@@ -98,7 +115,7 @@ async function connectFixture(page: Page, id: string, docking = false): Promise<
       publish(154, { change: 'prompt', source: 'person', text: 'Keep the parent working.' });
       publish(155, { change: 'said', event: { kind: 'text_delta', text: 'Parent is still streaming.' } });
     }
-  }, { id, reply, docking, parent: row(PARENT, 'Source comparison'), child: row(CHILD, 'Side comparison'), sourceTurn: PARENT_TURN });
+  }, { id, reply, docking, parent: row(PARENT, 'Source comparison'), child: row(CHILD, 'Side comparison'), sourceTurn: PARENT_TURN, path: SOURCE_PATH, line: SOURCE_LINE, patch: PATCH });
 }
 
 async function verifyCrop(page: Page): Promise<void> {
@@ -139,9 +156,30 @@ async function cropBefore(page: Page): Promise<void> {
 }
 
 async function addChart(page: Page): Promise<void> {
-  const chart = page.getByRole('figure', { name: 'Editor timings' });
+  const open = page.getByRole('button', { name: 'Open chart', exact: true });
+  await open.press('Enter');
+  const inspector = page.getByRole('region', { name: 'Chart inspector' });
+  await expect(inspector.getByRole('heading', { name: 'Chart' })).toBeFocused();
+  const chart = inspector.getByRole('figure', { name: 'Editor timings' });
   await chart.getByRole('button', { name: 'Select series Before' }).press('Enter');
   await chart.getByRole('button', { name: 'Add selected points to chat' }).press('Enter');
+  await inspector.getByRole('button', { name: 'Close chart' }).press('Enter');
+  await expect(open).toBeFocused();
+}
+
+async function checkDiagram(page: Page): Promise<void> {
+  const open = page.getByRole('button', { name: 'Open diagram', exact: true });
+  await open.press('Enter');
+  const inspector = page.getByRole('region', { name: 'Diagram inspector' });
+  await expect(inspector.getByRole('heading', { name: 'Diagram' })).toBeFocused();
+  await expect(inspector.getByRole('img', { name: 'Dependency diagram' })).toHaveAccessibleDescription(/Syntax cache leads to Parser/);
+  const zoom = inspector.getByRole('button', { name: 'Zoom in' });
+  await zoom.press('Enter');
+  await expect(inspector.getByRole('button', { name: 'Reset zoom' })).toHaveText('125%');
+  await page.screenshot({ path: test.info().outputPath('zoomed-diagram.png') });
+  await zoom.press('Escape');
+  await expect(open).toBeFocused();
+  await expect(page.getByLabel('Mermaid diagram source', { exact: true })).toHaveText('flowchart LR\nA --> B\nB --> A');
 }
 
 for (const { width, id, chosen, other } of [
@@ -184,6 +222,11 @@ for (const { width, id, chosen, other } of [
     expect(sent?.text).toContain('"value": 215');
     expect(sent?.text).not.toContain('data:image/png');
     await select(page, /Stored comparison/);
+    await checkDiagram(page);
+    await page.getByRole('button', { name: 'Open chart', exact: true }).press('Enter');
+    const chart = page.getByRole('region', { name: 'Chart inspector' });
+    await expect(chart.getByRole('button', { name: 'Add selected points to chat' })).toHaveCount(0);
+    await chart.getByRole('button', { name: 'Close chart' }).press('Enter');
     await page.getByRole('button', { name: 'Enlarge before image' }).press('Enter');
     await expect(inspector).toBeVisible();
     await expect(inspector.getByRole('button', { name: 'Add image to draft' })).toHaveCount(0);
@@ -216,6 +259,7 @@ for (const width of [720, 1280]) {
     await route.press('Space');
     await expect(route).toBeChecked();
 
+    await checkDiagram(page);
     await cropBefore(page);
     const inspector = page.getByRole('region', { name: 'Image comparison inspector' });
     const tile = child.getByRole('button', { name: 'Preview Reply region.png' });
@@ -231,6 +275,7 @@ for (const width of [720, 1280]) {
     await expect(cards.locator('pre')).toContainText('"value": 215');
     await page.screenshot({ path: test.info().outputPath('inspected-chart.png') });
     await excerpt.press('Enter');
+    await addWorkspaceEvidence(page, child, cards);
     await childDraft.focus();
     await expect(main.getByRole('list', { name: 'Draft context' })).toHaveCount(0);
     await expect(parentDraft).toHaveText('Unsent parent draft');
@@ -239,19 +284,10 @@ for (const width of [720, 1280]) {
     await expect(childDraft).toBeInViewport();
     await page.screenshot({ path: test.info().outputPath('both-drafts.png') });
 
-    const calls = () => page.evaluate(() => Reflect.get(window, '__replyAttachmentCalls') as {
-      call: string; thread: string; parent?: string; attachments?: string[]; text?: string;
-    }[]);
-    expect((await calls()).map((call) => [call.call, call.parent ?? call.thread])).toEqual([['side_chat', PARENT], ['attach', CHILD]]);
-    await childDraft.press('Enter');
-    await expect.poll(async () => (await calls()).map((call) => [call.call, call.parent ?? call.thread]))
-      .toEqual([['side_chat', PARENT], ['attach', CHILD], ['send', CHILD]]);
-    const sent = (await calls()).at(-1);
-    expect(sent?.attachments).toEqual(['fixture-crop']);
-    expect(sent?.text).toMatch(/^Unsent child draft/);
-    expect(sent?.text).toContain('"value": 215');
-    expect(sent?.text).not.toMatch(/Unsent parent draft|data:image\/png/);
+    const calls = await sendChildEvidence(page, childDraft);
     await expect(parentDraft).toHaveText('Unsent parent draft');
     await expect(main.getByText('Parent is still streaming.')).toBeVisible();
+    await quoteChildReply(page, main, child, parentDraft);
+    expect(await calls()).toHaveLength(3);
   });
 }

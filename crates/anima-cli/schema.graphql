@@ -1680,7 +1680,7 @@ enum CatalogueMarkKind {
   DEVICE
 }
 
-"Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the install needs task H6 of the hosted applications plan, which is not built."
+"Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the entry is a database server or needs a database on the machine, which task H6 of the hosted applications plan adds and which is not built."
 enum CatalogueInstallRefusal {
   NOT_LISTED
   ENGINE_SOCKET
@@ -1741,14 +1741,16 @@ type CatalogueNetworkPort {
   protocols: [String!]!
 }
 
-"What the hub answers to the install of an entry. No machine is reached and nothing is kept."
+"What the hub answers to the install of an entry: a refusal, or the managed apply that it queued on the device (task H60, operator 2026-12-02)."
 type CatalogueInstall {
-  "Why the hub does not install the entry; null when it would. Never null today."
+  "Why the hub does not install the entry; null when it queued the install."
   refusal: CatalogueInstallRefusal
   "The fixed text of the refusal, for a person."
   reason: String
   "The entry publishes a port on the network: the machine needs the setting Open to the network (R-229)."
   needsOpenToNetwork: Boolean!
+  "The managed apply of the entry's Compose file as a new application of the device; follow it with applicationApply. Null with a refusal."
+  apply: ApplicationApplyRequest
 }
 
 "An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
@@ -5264,7 +5266,7 @@ type Mutation {
   revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
-  "Asks for the install of an entry of the catalogue on a device. The answer is a refusal with a fixed reason until task H6 exists (INSTALL_NOT_BUILT); an entry with the mark ENGINE_SOCKET is never installed (R-247). Before that reason: a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50). No machine is reached, nothing is kept and no audit entry is written. VALIDATION for a deviceId that is not an ID of a device. Open to a write API key and an AI agent (R-234)."
+  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply."
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   # The model library (compute plan L1-4; R-343)

@@ -5,9 +5,9 @@
   import ReplyThumbnails from './ReplyThumbnails.svelte';
   import RegionCrop from './crop/RegionCrop.svelte';
   import type { CroppedRegion } from './crop/region';
-  import type { ReplyInspection } from './selection';
+  import type { ImageInspection } from './selection';
 
-  const { opened, onClose }: { opened: ReplyInspection; onClose: () => void } = $props();
+  const { opened, onClose }: { opened: ImageInspection; onClose: () => void } = $props();
   let index = $state(untrack(() => opened.imageIndex));
   let large = $state(false);
   let preview = $state<'loading' | 'ready' | 'broken'>('loading');
