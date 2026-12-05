@@ -14,7 +14,8 @@ export type DraftContext =
   | (WorkspaceExcerpt & { readonly kind: 'file-lines'; readonly path: string; readonly first: number; readonly last: number })
   | (WorkspaceExcerpt & ChangesScope & { readonly kind: 'diff-hunk'; readonly path: string; readonly hunk: string })
   | (WorkspaceExcerpt & { readonly kind: 'terminal-excerpt'; readonly terminal: string })
-  | (Excerpt & { readonly kind: 'reply'; readonly replyId: string });
+  | (Excerpt & { readonly kind: 'reply'; readonly replyId: string })
+  | (Excerpt & { readonly kind: 'quoted-turn'; readonly replyId: string; readonly sourceTitle: string });
 
 export interface ContextCard {
   readonly id: number;
@@ -38,6 +39,8 @@ export function contextLabel(source: DraftContext): string {
       return 'Terminal excerpt';
     case 'reply':
       return 'Reply excerpt';
+    case 'quoted-turn':
+      return `Quoted reply · ${source.sourceTitle}`;
   }
 }
 

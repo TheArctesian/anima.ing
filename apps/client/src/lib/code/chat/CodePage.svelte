@@ -114,8 +114,13 @@
   const positions = new Map<string, ReadingPosition>();
   $effect(() => find.changed(lineageId));
 
-  function addWorkspaceContext(thread: string, text: string | DraftContext): boolean {
-    return lineageId === thread && (typeof text === 'string' || text.sourceThread === thread) && foot?.addContext(thread, text) === true;
+  function addWorkspaceContext(thread: string, context: DraftContext): boolean {
+    return lineageId === thread && context.sourceThread === thread && foot?.addContext(thread, context) === true;
+  }
+
+  function addSideReplyToParent(thread: string, context: DraftContext): boolean {
+    return lineageId === thread && context.kind === 'quoted-turn' && context.sourceThread === sideOpen?.child
+      && foot?.addContext(thread, context) === true;
   }
 
   function addSideWorkspaceContext(child: string, thread: string, context: DraftContext): boolean {
@@ -313,7 +318,7 @@
   {#snippet previewPane()}<LocalPreview />{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
-      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addWorkspaceContext} onClose={() => closeBeside(true)} />{/key}
+      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
     {/if}
   {/snippet}
 </div>

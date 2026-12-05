@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { updateFrom, type Action } from '$lib/agent-threads/live/run';
 import { installAnimations } from '$lib/forms/animations.fixture';
+import type { AddDraftContext } from '../../composer/context/context';
 import SideChatPane from './SideChatPane.svelte';
 
 const PARENT = '0190a100-0000-7000-8000-000000000001';
@@ -106,7 +107,7 @@ function completion(live: LiveThreads, start: number, text: string, outcome = 'c
 
 function quoteFixture() {
   const { live, calls } = runner();
-  const onParentContext = vi.fn<(parentId: string, text: string) => boolean>(() => true);
+  const onParentContext = vi.fn<AddDraftContext>(() => true);
   state(live, PARENT, 1);
   state(live, CHILD, 1, PARENT);
   app = mount(SideChatPane, {
@@ -135,8 +136,9 @@ it('previews and confirms one exact bounded completed reply without sending or c
 
   button('Add to parent draft').click();
   flushSync();
-  const quotedDraft = ['Reply from Side Chat "Patch question"', '````', text, '````'].join('\n');
-  expect(onParentContext).toHaveBeenCalledExactlyOnceWith(PARENT, quotedDraft);
+  expect(onParentContext).toHaveBeenCalledExactlyOnceWith(PARENT, {
+    kind: 'quoted-turn', sourceThread: CHILD, sourceTitle: 'Patch question', replyId: 'completed-2', text,
+  });
   expect(document.querySelector('[aria-label="Reply preview"]')).toBeNull();
   expect(live.threads.get(PARENT)?.row.state).toBe('working');
   expect(calls).toEqual([]);

@@ -296,5 +296,22 @@ for (const width of [720, 1280]) {
     expect(sent?.text).not.toMatch(/Unsent parent draft|data:image\/png/);
     await expect(parentDraft).toHaveText('Unsent parent draft');
     await expect(main.getByText('Parent is still streaming.')).toBeVisible();
+    const sideReply = 'The fast path merits a focused regression test.';
+    await page.evaluate(({ thread, text }) => {
+      const receive = (seq: number, update: Record<string, unknown>): void => {
+        window.dispatchEvent(new CustomEvent('gallery-runner-update', { detail: { thread, seq, ...update } }));
+      };
+      receive(201, { change: 'prompt', source: 'person', text: 'Check the fast path.' });
+      receive(202, { change: 'said', event: { kind: 'message', text, parent: null } });
+      receive(203, { change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'fixture-child-turn' } });
+    }, { thread: CHILD, text: sideReply });
+    await child.getByRole('button', { name: 'Add reply to parent draft', exact: true }).press('Enter');
+    await expect(child.getByRole('region', { name: 'Reply preview' })).toContainText(sideReply);
+    await child.getByRole('button', { name: 'Add to parent draft', exact: true }).press('Enter');
+    const parentCards = main.getByRole('list', { name: 'Draft context' });
+    await parentCards.getByText('Quoted reply · Side comparison', { exact: true }).press('Enter');
+    await expect(parentCards.locator('pre')).toHaveText(sideReply);
+    await expect(parentDraft).toHaveText('Unsent parent draft');
+    expect(await calls()).toHaveLength(3);
   });
 }
