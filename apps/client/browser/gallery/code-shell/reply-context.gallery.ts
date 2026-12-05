@@ -10,6 +10,9 @@ const BEFORE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtO
 const AFTER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==';
 const FENCE = '```';
 const PARENT_TURN = 'parent-turn';
+const SOURCE_PATH = 'timings.ts';
+const SOURCE_LINE = '  const fastPath = true;';
+const PATCH = '@@ -1 +1 @@ timing\n-const limit = 215;\n+const limit = 144;\n';
 
 const reply = [
   FENCE + 'anima-compare-v1',
@@ -22,7 +25,9 @@ const reply = [
 function row(id: string, title: string) {
   return {
     id, title, program: 'codex', mode: 'ask', folder: '/projects/fixture/worktree', state: 'idle', started: '@-1', side_chat_capable: id === PARENT,
-    ended: null, open: [], ...(id === CHILD ? { lineage: { parent: PARENT, source_turn: 'parent-turn' } } : {}),
+    ended: null, open: [], ...(id === CHILD ? { lineage: { parent: PARENT, source_turn: 'parent-turn' } } : {
+      preview_files: true, local_terminal_capable: true, workspace: { kind: 'worktree', top: '/projects/fixture/worktree', branch: 'code/timings' },
+    }),
   };
 }
 
@@ -37,7 +42,7 @@ function scenario(docking = false) {
       { kind: 'prompt', at: '@-5', text: 'Compare the changes.', images: 0 },
       { kind: 'reply', at: '@-4', text: reply },
       { kind: 'turn_end', at: '@-4', stopped: false },
-    ] } }, running, updates: [],
+    ] } }, running, updates: [], files: [{ path: SOURCE_PATH, folder: false }],
     listings: [...running, stored].map(({ id }) => ({
       thread: id, started_by_anima: true, pinned: true, archived: false, title: null, removed: false,
     })),
@@ -62,7 +67,7 @@ async function select(page: Page, name: RegExp): Promise<void> {
 }
 
 async function connectFixture(page: Page, id: string, docking = false): Promise<void> {
-  await page.evaluate(({ id, reply, docking, parent, child, sourceTurn }) => {
+  await page.evaluate(({ id, reply, docking, parent, child, sourceTurn, path, line, patch }) => {
     interface Action { call: string; thread: string; size: number; bytes?: string; text?: string; attachments?: string[]; parent?: string; source_turn?: string }
     const calls: Action[] = [];
     Reflect.set(window, '__replyAttachmentCalls', calls);
@@ -84,6 +89,15 @@ async function connectFixture(page: Page, id: string, docking = false): Promise<
         const started = new Date().toISOString();
         return Promise.resolve({ outcome: 'threads', threads: [{ ...parent, state: 'working', started }, { ...child, started }] });
       }
+      if (action.call === 'workspace_file' || action.call === 'workspace_changes') {
+        if (action.thread !== parent.id) throw new Error('Workspace reads must use the parent thread');
+        if (action.call === 'workspace_file') return Promise.resolve({
+          outcome: 'workspace_file', result: { result: 'text', text: ['before', line, 'after'].join('\n'), truncated: false },
+        });
+        return Promise.resolve({ outcome: 'workspace_changes', result: {
+          result: 'ready', turns: [1], changes: { files: [{ path, kind: 'modified', additions: 1, deletions: 1, patch, binary: false }], additions: 1, deletions: 1, truncated: false },
+        } });
+      }
       if (action.call === 'attach') return Promise.resolve({ outcome: 'attached', id: 'fixture-crop', received: action.size });
       return invoke(command, args);
     };
@@ -98,7 +112,7 @@ async function connectFixture(page: Page, id: string, docking = false): Promise<
       publish(154, { change: 'prompt', source: 'person', text: 'Keep the parent working.' });
       publish(155, { change: 'said', event: { kind: 'text_delta', text: 'Parent is still streaming.' } });
     }
-  }, { id, reply, docking, parent: row(PARENT, 'Source comparison'), child: row(CHILD, 'Side comparison'), sourceTurn: PARENT_TURN });
+  }, { id, reply, docking, parent: row(PARENT, 'Source comparison'), child: row(CHILD, 'Side comparison'), sourceTurn: PARENT_TURN, path: SOURCE_PATH, line: SOURCE_LINE, patch: PATCH });
 }
 
 async function verifyCrop(page: Page): Promise<void> {
@@ -231,6 +245,33 @@ for (const width of [720, 1280]) {
     await expect(cards.locator('pre')).toContainText('"value": 215');
     await page.screenshot({ path: test.info().outputPath('inspected-chart.png') });
     await excerpt.press('Enter');
+    const plus = child.getByRole('button', { name: 'Add to message', exact: true });
+    const picker = page.getByRole('region', { name: 'Workspace context for Side Chat' });
+    await plus.press('Enter');
+    await child.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'File lines', exact: true }).press('Enter');
+    await expect(picker).toBeFocused();
+    await picker.getByRole('button', { name: SOURCE_PATH, exact: true }).press('Enter');
+    await picker.getByText('Add file lines to draft', { exact: true }).click();
+    await picker.getByRole('spinbutton', { name: 'First line' }).fill('2');
+    await picker.getByRole('spinbutton', { name: 'Last line' }).fill('2');
+    await picker.getByRole('button', { name: 'Add lines' }).press('Enter');
+    await expect(cards.getByText('timings.ts:2', { exact: true })).toBeAttached();
+    await page.screenshot({ path: test.info().outputPath('side-workspace-context.png') });
+    await picker.getByRole('button', { name: 'Done' }).press('Enter');
+    await expect(plus).toBeFocused();
+    await plus.press('Enter');
+    await child.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'Diff hunk', exact: true }).press('Enter');
+    await picker.getByRole('combobox', { name: 'Show changes of' }).selectOption('uncommitted');
+    await picker.locator('button[aria-expanded]').filter({ hasText: SOURCE_PATH }).first().press('Enter');
+    await picker.getByRole('button', { name: 'Add hunk to draft', exact: true }).press('Enter');
+    await expect(cards.getByText('Diff hunk · timings.ts', { exact: true })).toBeAttached();
+    await picker.getByRole('button', { name: 'Done' }).press('Enter');
+    await plus.press('Enter');
+    await child.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'Terminal excerpt', exact: true }).press('Enter');
+    await expect(page.getByRole('group', { name: 'Terminal context' })).toBeFocused();
+    const terminal = page.getByRole('region', { name: 'Worktree terminal' });
+    await expect(terminal.getByRole('button', { name: 'Open terminal', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Toggle terminal drawer' }).press('Enter');
     await childDraft.focus();
     await expect(main.getByRole('list', { name: 'Draft context' })).toHaveCount(0);
     await expect(parentDraft).toHaveText('Unsent parent draft');
@@ -250,6 +291,8 @@ for (const width of [720, 1280]) {
     expect(sent?.attachments).toEqual(['fixture-crop']);
     expect(sent?.text).toMatch(/^Unsent child draft/);
     expect(sent?.text).toContain('"value": 215');
+    expect(sent?.text).toContain(SOURCE_LINE);
+    expect(sent?.text).toContain('+const limit = 144;');
     expect(sent?.text).not.toMatch(/Unsent parent draft|data:image\/png/);
     await expect(parentDraft).toHaveText('Unsent parent draft');
     await expect(main.getByText('Parent is still streaming.')).toBeVisible();

@@ -5,6 +5,8 @@
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { shownTitle } from '$lib/agent-threads/thread';
   import IconButton from '../../kit/IconButton.svelte';
+  import type { DraftContext } from '../../composer/context/context';
+  import type { ContextSources } from '../../composer/context/sources';
   import { positionFor, type ReadingPosition } from '../../timeline/history/anchor';
   import ChatFoot from '../ChatFoot.svelte';
   import { decided } from '../decide';
@@ -19,11 +21,12 @@
     childId: string;
     positions?: Map<string, ReadingPosition>;
     onClose: () => void;
+    sources?: ContextSources | undefined;
     useForParentSelections?: boolean;
     onParentContext?: (parentId: string, text: string) => boolean;
   }
 
-  let { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext, useForParentSelections = $bindable(false) }: Props = $props();
+  let { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext, sources, useForParentSelections = $bindable(false) }: Props = $props();
 
   function childOf(link: LiveThreads, parent: string, id: string): LiveThread | undefined {
     if (parent === id || link.threads.get(parent)?.row.id !== parent) return undefined;
@@ -37,6 +40,11 @@
   export function addParentReply(selection: VisualDraftSelection): boolean {
     return useForParentSelections && selection.source.thread === parentId && childOf(live, parentId, childId) !== undefined
       && foot?.addReply(selection, parentId) === true;
+  }
+
+  export function addWorkspaceContext(source: DraftContext): boolean {
+    return source.sourceThread === parentId && live.linked === true && childOf(live, parentId, childId) !== undefined
+      && foot?.addContext(childId, source) === true;
   }
 
   const title = $derived(child === undefined ? 'Side Chat' : shownTitle(child.row));
@@ -139,7 +147,7 @@
           {#key pending}<ReplyToParent title={pending.title} text={pending.quote.text} {current} {problem} onCancel={cancelPreview} onConfirm={confirm} />{/key}
         {/if}
       </div>
-      <div class="foot"><ChatFoot bind:this={foot} thread={child} {live} id={child.row.id} /></div>
+      <div class="foot"><ChatFoot bind:this={foot} thread={child} {live} id={child.row.id} {sources} /></div>
     {/key}
   {:else}
     <p role="status">{waiting ? 'Waiting for Side Chat…' : 'This Side Chat is unavailable.'}</p>
