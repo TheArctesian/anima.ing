@@ -3,9 +3,9 @@
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { menuKey, movedActive } from './keys';
   import { mentionEntries } from './lists/entries';
-  import { providerCommands, readCommands, type CommandReading } from './lists/provider-commands';
+  import { providerMenu } from './lists/provider-commands.svelte';
   import { emptyWords, FILE_SEARCH_DELAY_MS, FILE_SEARCH_LIMIT, keptInPlace, listLabel, optionId, type ListState } from './menu';
-  import type { CommandSearch, FoundPath, MentionEntry, MentionSources } from './sources';
+  import type { FoundPath, MentionEntry, MentionSources } from './sources';
   import type { Trigger } from './trigger';
 
   interface Props {
@@ -29,21 +29,17 @@
 
   let found = $state<{ readonly query: string; readonly paths: readonly FoundPath[] }>();
   let search = $state<'idle' | 'running' | 'failed'>('idle');
-  let provider = $state<{ owner: CommandSearch; reading: CommandReading }>();
   let chosenThisFrame = false;
   /** The lit row was moved by a key: only then is it said, not at each move of the pointer. */
   let keyed = $state(false);
 
   const pathQuery = $derived(trigger.kind === 'path' ? trigger.query.trim() : undefined);
-  const lookup = $derived(trigger.kind === 'slash-command' && trigger.start === 0 ? sources.onCommands : undefined);
-  const reading = $derived(provider?.owner === lookup ? provider?.reading : undefined);
-  const offered = $derived(reading?.state === 'ready' ? { ...sources, commands: providerCommands(sources.commands, reading.commands) } : sources);
-  const entries = $derived(mentionEntries(trigger, offered, trigger.kind === 'path' ? (found?.paths ?? []) : []));
+  const provider = providerMenu(() => trigger, () => sources);
+  const entries = $derived(mentionEntries(trigger, provider.sources, trigger.kind === 'path' ? (found?.paths ?? []) : []));
   const current = $derived(Math.min(Math.max(active, 0), entries.length - 1));
   const listState = $derived.by((): ListState => {
     if (trigger.kind === 'path') return search === 'idle' ? 'empty' : search === 'running' ? 'loading' : 'failed';
-    if (lookup !== undefined) return reading?.state === 'ready' ? 'empty' : reading?.state ?? 'loading';
-    return trigger.kind !== 'pull-request' && sources.scanning === true ? 'loading' : 'empty';
+    return provider.status ?? (trigger.kind !== 'pull-request' && sources.scanning === true ? 'loading' : 'empty');
   });
   // A runner with no search of the workspace: the list says so and asks nothing.
   const noSearch = $derived(trigger.kind === 'path' && sources.search?.can === false ? sources.search.reason : null);
@@ -54,12 +50,6 @@
     if (entry === undefined) return '';
     const why = entry.available.can ? '' : `, cannot be chosen: ${entry.available.reason}`;
     return `${entry.label}${entry.description === '' ? '' : `, ${entry.description}`}${why}, ${String(current + 1)} of ${String(entries.length)}`;
-  });
-
-  $effect(() => {
-    const owner = lookup;
-    if (owner === undefined) return;
-    return readCommands(owner, (reading) => (provider = { owner, reading }));
   });
 
   // The workspace search of the `@` list: asked 120 ms after the last key; the rows of the query before stay meanwhile.

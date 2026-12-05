@@ -1,10 +1,8 @@
-import type { Refusal } from './run';
-
 /** The soft-limit sentence (THR-114), word for word the same as `anima agents start` and the runner. */
 export const OVER_LIMIT = 'You are over the recommended guidance and at risk of cyberpsychosis from running this many sessions. Do you want to raise the limit?';
 
 /** A refusal of the runner in words for the person; the same words as `anima agents`. */
-export const REFUSAL_WORDS: Readonly<Record<Refusal, string>> = {
+export const REFUSAL_WORDS = {
   unknown_thread: 'No thread of this computer has that ID.',
   folder_not_permitted: 'That folder is not an absolute folder of this computer.',
   program_not_found: 'That program is not on the PATH of your login, or that path is not a copy the runner finds.',
@@ -22,4 +20,30 @@ export const REFUSAL_WORDS: Readonly<Record<Refusal, string>> = {
   too_large: 'That file is too large to send with the prompt.',
   cannot_create_project: 'The project could not be created. Check the location and try again.',
   cannot_attach: 'That file cannot go with the prompt.',
-};
+} as const;
+
+type Refusal = keyof typeof REFUSAL_WORDS;
+
+export interface RefusedOutcome {
+  readonly outcome: 'refused';
+  readonly why: Refusal;
+  readonly said?: string;
+  readonly answered?: readonly string[];
+}
+
+function isRefusal(why: unknown): why is Refusal {
+  return typeof why === 'string' && Object.hasOwn(REFUSAL_WORDS, why);
+}
+
+export function refusedFrom(value: unknown): RefusedOutcome | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const { refusal, said, answered } = value as Record<string, unknown>;
+  if (!isRefusal(refusal)) return null;
+  const copies = Array.isArray(answered) && answered.every((copy): copy is string => typeof copy === 'string') ? answered : [];
+  return {
+    outcome: 'refused',
+    why: refusal,
+    ...(typeof said === 'string' ? { said } : {}),
+    ...(copies.length > 0 ? { answered: copies } : {}),
+  };
+}

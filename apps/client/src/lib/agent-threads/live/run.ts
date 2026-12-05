@@ -12,6 +12,7 @@ import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type Wor
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
+import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
@@ -96,8 +97,6 @@ export interface Update {
   readonly change: Change;
 }
 
-export type Refusal = (typeof REFUSALS)[number];
-
 export interface Limits {
   readonly depth: number;
   readonly children: number;
@@ -129,7 +128,7 @@ export type Outcome =
    * `said`: the words of the runner for a refusal that names a program and its path; `answered`: the other copies of a
    * program that did not answer, which did (TH97).
    */
-  | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
+  | RefusedOutcome;
 
 export type Action =
   | WorkspaceFileAction
@@ -182,7 +181,6 @@ const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const STATES: readonly string[] = ['starting', 'working', 'needs_you', 'idle', 'stopped', 'unknown'];
 const MODES: readonly string[] = ['full_access', 'accept_edits', 'ask', 'plan'];
 const KINDS: readonly string[] = ['command', 'file_change', 'tool', 'question'];
-const REFUSALS = ['unknown_thread', 'folder_not_permitted', 'program_not_found', 'program_does_not_answer', 'bad_value', 'request_gone', 'answer_does_not_fit', 'not_running', 'holder', 'from_an_agent', 'running', 'over_limit', 'queue_full', 'cannot_change', 'too_large', 'cannot_attach', 'cannot_create_project'] as const;
 const EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 
 type Fields = Record<string, unknown>;
@@ -295,15 +293,6 @@ function threadsFrom(value: unknown, holder: unknown): Outcome | null {
 function limitsFrom(limits: unknown): Outcome | null {
   if (!isRecord(limits) || typeof limits.depth !== 'number' || typeof limits.children !== 'number' || typeof limits.running !== 'number') return null;
   return { outcome: 'limits', limits: { depth: limits.depth, children: limits.children, running: limits.running } };
-}
-
-function refusedFrom(value: unknown): Outcome | null {
-  if (!isRecord(value)) return null;
-  const why = oneOf<Refusal>(value.refusal, REFUSALS);
-  const said = str(value.said);
-  const answered = strings(value.answered) ?? [];
-  if (why === null) return null;
-  return { outcome: 'refused', why, ...(said === null ? {} : { said }), ...(answered.length === 0 ? {} : { answered }) };
 }
 
 function collectionOutcomeFrom(value: Fields): Outcome | null {
