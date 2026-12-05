@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use agent_threads::control::terminal::{Action as Term, Outcome as Terminal};
+use agent_threads::control::terminal::{Action as Term, Outcome as Terminal, SessionAction};
 use agent_threads::control::{Action, Outcome};
 use uuid::Uuid;
 
@@ -24,18 +24,13 @@ async fn watch(client: &mut Client) {
 
 #[tokio::test]
 async fn th49_the_terminal_runs_in_the_registered_folder_and_reattaches() {
-    let mut kit = Kit::unstarted(CLAUDE_TURNS);
-    let shell = kit.path("bin/login-shell");
-    let source = std::fs::read_to_string(&shell).expect("the synthetic login");
-    let source = source.replace("export LOGIN_ONLY=", "export SHELL=/bin/sh LOGIN_ONLY=");
-    std::fs::write(shell, source).expect("choose a disposable interactive shell");
-    one_commit(&kit.path("work"));
-    kit.start();
+    let kit = interactive_kit();
     let mut client = kit.client().await;
     watch(&mut client).await;
 
     refuses_plain_folder(&mut client, &kit.path("work")).await;
     let (thread, folder) = start(&mut client, &kit.path("work"), true).await;
+    let read = |after| Term::Read { thread, after };
     let open = Term::Open {
         thread,
         rows: 20,
@@ -61,20 +56,131 @@ async fn th49_the_terminal_runs_in_the_registered_folder_and_reattaches() {
     )
     .await;
     let expected = format!("WORKSPACE={} X=unset", folder.display());
-    read_until(&mut client, thread, &expected).await;
+    read_until(&mut client, read, &expected).await;
     write(&mut client, thread, b"stty size\n").await;
-    read_until(&mut client, thread, "26 86").await;
+    read_until(&mut client, read, "26 86").await;
 
     assert_eq!(terminal(&mut client, open).await, Terminal::Ready);
-    read_until(&mut client, thread, &expected).await;
+    read_until(&mut client, read, &expected).await;
     assert_eq!(
         terminal(&mut client, Term::Close { thread }).await,
         Terminal::Ready
     );
     assert!(matches!(
-        terminal(&mut client, Term::Read { thread, after: 0 }).await,
+        terminal(&mut client, read(0)).await,
         Terminal::Refused { .. }
     ));
+}
+
+fn interactive_kit() -> Kit {
+    let mut kit = Kit::unstarted(CLAUDE_TURNS);
+    let shell = kit.path("bin/login-shell");
+    let source = std::fs::read_to_string(&shell).expect("the synthetic login");
+    let source = source.replace("export LOGIN_ONLY=", "export SHELL=/bin/sh LOGIN_ONLY=");
+    std::fs::write(shell, source).expect("choose a disposable interactive shell");
+    one_commit(&kit.path("work"));
+    kit.start();
+    kit
+}
+
+fn named(thread: Uuid, session: Uuid, command: SessionAction) -> Term {
+    Term::Session {
+        thread,
+        session,
+        command,
+    }
+}
+
+#[tokio::test]
+async fn th68_named_sessions_keep_input_and_close_scoped_to_the_exact_terminal() {
+    let kit = interactive_kit();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    let (thread, root) = start(&mut client, &kit.path("work"), true).await;
+    let (other, _) = start(&mut client, &kit.path("work"), true).await;
+    let (one, two) = (Uuid::from_u128(1), Uuid::from_u128(2));
+    let default = Term::Open {
+        thread,
+        rows: 20,
+        cols: 70,
+    };
+    assert_eq!(terminal(&mut client, default).await, Terminal::Ready);
+    let open = SessionAction::Open { rows: 20, cols: 70 };
+    for session in [one, two] {
+        assert_eq!(
+            terminal(&mut client, named(thread, session, open.clone())).await,
+            Terminal::Ready
+        );
+    }
+    assert_eq!(
+        terminal(&mut client, Term::ListSessions { thread }).await,
+        Terminal::Sessions {
+            sessions: vec![one, two]
+        }
+    );
+    assert_eq!(
+        terminal(&mut client, Term::ListSessions { thread: other }).await,
+        Terminal::Sessions { sessions: vec![] }
+    );
+    let cross_thread = named(other, one, SessionAction::Close);
+    assert!(matches!(
+        terminal(&mut client, cross_thread).await,
+        Terminal::Refused { .. }
+    ));
+
+    let read = |after| named(thread, one, SessionAction::Read { after });
+    let first = SessionAction::Write {
+        bytes: b"printf 'WORK%s=%s\n' SPACE \"$PWD\"\n".to_vec(),
+    };
+    assert_eq!(
+        terminal(&mut client, named(thread, one, first)).await,
+        Terminal::Ready
+    );
+    let expected = format!("WORKSPACE={}", root.display());
+    read_until(&mut client, read, &expected).await;
+    assert_eq!(
+        terminal(&mut client, named(thread, one, open)).await,
+        Terminal::Ready
+    );
+    read_until(&mut client, read, &expected).await;
+    assert_no_output(
+        &mut client,
+        named(thread, two, SessionAction::Read { after: 0 }),
+        &expected,
+    )
+    .await;
+
+    assert_eq!(
+        terminal(&mut client, named(thread, one, SessionAction::Close)).await,
+        Terminal::Ready
+    );
+    assert!(matches!(
+        terminal(&mut client, read(0)).await,
+        Terminal::Refused { .. }
+    ));
+    assert_eq!(
+        terminal(&mut client, Term::ListSessions { thread }).await,
+        Terminal::Sessions {
+            sessions: vec![two]
+        }
+    );
+    assert_eq!(
+        terminal(&mut client, named(thread, two, SessionAction::Close)).await,
+        Terminal::Ready
+    );
+    let invalid = named(thread, Uuid::nil(), SessionAction::Close);
+    assert!(matches!(
+        terminal(&mut client, invalid).await,
+        Terminal::Refused { .. }
+    ));
+    assert_no_output(&mut client, Term::Read { thread, after: 0 }, &expected).await;
+}
+
+async fn assert_no_output(client: &mut Client, read: Term, unexpected: &str) {
+    let Terminal::Chunk { bytes, .. } = terminal(client, read).await else {
+        panic!("the other terminal stays open");
+    };
+    assert!(!String::from_utf8_lossy(&bytes).contains(unexpected));
 }
 
 async fn refuses_plain_folder(client: &mut Client, work: &Path) {
@@ -101,14 +207,14 @@ async fn write(client: &mut Client, thread: Uuid, bytes: &[u8]) {
     assert_eq!(terminal(client, action).await, Terminal::Ready);
 }
 
-async fn read_until(client: &mut Client, thread: Uuid, expected: &str) {
+async fn read_until(client: &mut Client, read: impl Fn(u64) -> Term, expected: &str) {
     let result = tokio::time::timeout(Duration::from_secs(6), async {
         let mut output = Vec::new();
         let mut after = 0;
         loop {
             let Terminal::Chunk {
                 bytes, next, ended, ..
-            } = terminal(client, Term::Read { thread, after }).await
+            } = terminal(client, read(after)).await
             else {
                 panic!("terminal remains open");
             };

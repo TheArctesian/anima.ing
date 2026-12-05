@@ -241,7 +241,7 @@ impl Runner {
         let over = stopped.len().saturating_sub(super::STOPPED_KEPT);
         for (_, id) in stopped.into_iter().take(over) {
             self.threads.remove(&id);
-            self.terminals.close(id);
+            self.terminals.close_thread(id);
             self.read_up_to.remove(&id);
             // No prompt can go to it again: its files go with it (TH111).
             self.attached.forget(id);

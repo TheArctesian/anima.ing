@@ -18,13 +18,25 @@ mod worker;
 pub use launch::helper;
 
 const MOST_TERMINALS: usize = 8;
+const MOST_PER_THREAD: usize = 4;
+const RECENTLY_ENDED: usize = 64;
 const KEPT: usize = 256 * 1024;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct TerminalKey {
+    pub thread: Uuid,
+    pub session: Option<Uuid>,
+}
+
 #[derive(Debug, Default)]
-pub(super) struct Terminals(BTreeMap<Uuid, Session>);
+pub(super) struct Terminals {
+    sessions: BTreeMap<TerminalKey, Session>,
+    retired: VecDeque<TerminalKey>,
+}
 
 #[derive(Debug)]
 struct Session {
+    folder: FolderId,
     output: Arc<Mutex<Output>>,
     input: mpsc::Sender<Control>,
     close: Arc<AtomicBool>,
@@ -32,7 +44,7 @@ struct Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        self.close.store(true, Ordering::Relaxed);
+        self.request_close();
     }
 }
 
@@ -49,25 +61,53 @@ enum Control {
 }
 
 impl Terminals {
+    pub fn list(&self, thread: Uuid, folder: FolderId) -> Outcome {
+        let sessions = self
+            .sessions
+            .iter()
+            .filter(|(key, saved)| {
+                key.thread == thread && saved.folder == folder && saved.running()
+            })
+            .filter_map(|(key, _)| key.session)
+            .collect();
+        Outcome::Sessions { sessions }
+    }
+
+    pub fn owns(&self, key: TerminalKey, folder: FolderId) -> bool {
+        self.sessions
+            .get(&key)
+            .is_some_and(|saved| saved.folder == folder)
+    }
+
     pub fn open(
         &mut self,
-        (thread, folder, identity): (Uuid, &Path, FolderId),
+        (key, folder, identity): (TerminalKey, &Path, FolderId),
         size: (u16, u16),
         env: &[(String, String)],
     ) -> Outcome {
-        if let Some(saved) = self.0.get(&thread).filter(|saved| !saved.input.is_closed()) {
-            if saved.close.load(Ordering::Relaxed) {
+        if let Some(saved) = self
+            .sessions
+            .get(&key)
+            .filter(|saved| !saved.input.is_closed())
+        {
+            if key.session.is_some() && saved.folder != identity {
+                return missing();
+            }
+            if !saved.running() {
                 return refused("The previous terminal is closing. Try again in a moment.");
             }
-            return self.resize(thread, size.0, size.1);
+            return self.resize(key, size.0, size.1);
         }
-        self.0.retain(|_, saved| !saved.input.is_closed());
-        if self.0.len() >= MOST_TERMINALS {
+        self.forget_stopped();
+        if self.retired.contains(&key) {
+            return missing();
+        }
+        if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
         match Session::open((folder, identity), size, env) {
             Ok(session) => {
-                self.0.insert(thread, session);
+                self.sessions.insert(key, session);
                 Outcome::Ready
             }
             Err(error) => {
@@ -77,8 +117,31 @@ impl Terminals {
         }
     }
 
-    pub fn read(&self, thread: Uuid, after: u64) -> Outcome {
-        self.active(thread).map_or_else(missing, |session| {
+    fn forget_stopped(&mut self) {
+        self.sessions.retain(|key, saved| {
+            if !saved.input.is_closed() {
+                return true;
+            }
+            if key.session.is_some() {
+                self.retired.push_back(*key);
+                if self.retired.len() > RECENTLY_ENDED {
+                    self.retired.pop_front();
+                }
+            }
+            false
+        });
+    }
+
+    fn at_thread_limit(&self, thread: Uuid) -> bool {
+        self.sessions
+            .keys()
+            .filter(|key| key.thread == thread)
+            .count()
+            >= MOST_PER_THREAD
+    }
+
+    pub fn read(&self, key: TerminalKey, after: u64) -> Outcome {
+        self.active(key).map_or_else(missing, |session| {
             session
                 .output
                 .lock()
@@ -87,44 +150,53 @@ impl Terminals {
         })
     }
 
-    pub fn write(&self, thread: Uuid, bytes: Vec<u8>) -> Outcome {
+    pub fn write(&self, key: TerminalKey, bytes: Vec<u8>) -> Outcome {
         if bytes.len() > MAX_INPUT {
             return refused("This terminal input exceeds the write limit.");
         }
-        self.tell(thread, Control::Write(bytes))
+        self.tell(key, Control::Write(bytes))
     }
 
-    pub fn resize(&self, thread: Uuid, rows: u16, cols: u16) -> Outcome {
-        self.tell(thread, Control::Resize(rows, cols))
+    pub fn resize(&self, key: TerminalKey, rows: u16, cols: u16) -> Outcome {
+        self.tell(key, Control::Resize(rows, cols))
     }
 
-    pub fn close(&mut self, thread: Uuid) {
-        if let Some(session) = self.0.get(&thread) {
-            session.close.store(true, Ordering::Relaxed);
+    pub fn close(&mut self, key: TerminalKey) {
+        if let Some(session) = self.sessions.get(&key) {
+            session.request_close();
+        }
+    }
+
+    pub fn close_thread(&mut self, thread: Uuid) {
+        for (key, session) in &self.sessions {
+            if key.thread == thread {
+                session.request_close();
+            }
         }
     }
 
     pub async fn shutdown(&mut self) {
-        for session in self.0.values() {
-            session.close.store(true, Ordering::Relaxed);
+        for session in self.sessions.values() {
+            session.request_close();
         }
         let _ = tokio::time::timeout(Duration::from_secs(4), async {
-            for session in self.0.values() {
+            for session in self.sessions.values() {
                 session.input.closed().await;
             }
         })
         .await;
-        self.0.clear();
+        self.sessions.clear();
+        self.retired.clear();
     }
 
-    fn active(&self, thread: Uuid) -> Option<&Session> {
-        self.0
-            .get(&thread)
+    fn active(&self, key: TerminalKey) -> Option<&Session> {
+        self.sessions
+            .get(&key)
             .filter(|session| !session.close.load(Ordering::Relaxed))
     }
 
-    fn tell(&self, thread: Uuid, command: Control) -> Outcome {
-        self.active(thread)
+    fn tell(&self, key: TerminalKey, command: Control) -> Outcome {
+        self.active(key)
             .map_or_else(missing, |session| match session.input.try_send(command) {
                 Ok(()) => Outcome::Ready,
                 Err(mpsc::error::TrySendError::Full(_)) => {
@@ -136,6 +208,14 @@ impl Terminals {
 }
 
 impl Session {
+    fn request_close(&self) {
+        self.close.store(true, Ordering::Relaxed);
+    }
+
+    fn running(&self) -> bool {
+        !self.close.load(Ordering::Relaxed) && !self.input.is_closed()
+    }
+
     fn open(
         folder: (&Path, FolderId),
         size: (u16, u16),
@@ -156,6 +236,7 @@ impl Session {
             .run(),
         );
         Ok(Self {
+            folder: folder.1,
             output,
             input,
             close,

@@ -1,45 +1,120 @@
-//! Person-side terminal use. Worktree selection is bound by the runner, not a client path.
+//! Person-side terminal use. The runner binds each terminal to the registered worktree.
 
-use agent_threads::control::{Outcome, terminal};
-use terminal::{Action, Outcome as TerminalOutcome};
+use std::path::PathBuf;
+
+use agent_threads::control::Outcome;
+use agent_threads::control::terminal::{Action, Outcome as TerminalOutcome, SessionAction};
+use uuid::Uuid;
+
+use crate::threads::{git::run::folder::FolderId, local_terminal::TerminalKey};
 
 use super::super::Runner;
 
 impl Runner {
     pub(super) fn local_terminal_call(&mut self, action: Action) -> Outcome {
+        let thread = action.thread();
+        let key = TerminalKey {
+            thread,
+            session: None,
+        };
         let terminal = match action {
-            Action::Open { thread, rows, cols } if fits(rows, cols) => {
-                let folder = self
-                    .threads
-                    .get(&thread)
-                    .filter(|stored| stored.row.lineage.is_none())
-                    .and_then(|stored| self.git.terminal_folder(thread, &stored.row.folder));
-                if let Some((folder, identity)) = folder {
-                    self.terminals
-                        .open((thread, &folder, identity), (rows, cols), &self.env)
-                } else {
-                    refused("Open a thread with a registered local worktree.")
-                }
+            Action::ListSessions { .. } => self
+                .registered_terminal_folder(thread)
+                .map_or_else(no_worktree, |(_, identity)| {
+                    self.terminals.list(thread, identity)
+                }),
+            Action::Session {
+                session, command, ..
+            } => self.named_terminal(thread, session, command),
+            Action::Open { rows, cols, .. } => self.open_terminal(key, (rows, cols)),
+            Action::Read { after, .. } => self.terminal_command(key, SessionAction::Read { after }),
+            Action::Write { bytes, .. } => {
+                self.terminal_command(key, SessionAction::Write { bytes })
             }
-            Action::Read { thread, after } => self.terminals.read(thread, after),
-            Action::Write { thread, bytes } => self.terminals.write(thread, bytes),
-            Action::Resize { thread, rows, cols } if fits(rows, cols) => {
-                self.terminals.resize(thread, rows, cols)
+            Action::Resize { rows, cols, .. } => {
+                self.terminal_command(key, SessionAction::Resize { rows, cols })
             }
-            Action::Close { thread } => {
-                self.terminals.close(thread);
-                TerminalOutcome::Ready
-            }
-            Action::Open { .. } | Action::Resize { .. } => {
-                refused("The terminal dimensions are out of range.")
-            }
+            Action::Close { .. } => self.terminal_command(key, SessionAction::Close),
         };
         Outcome::LocalTerminal { terminal }
+    }
+
+    fn terminal_folder(&self, thread: Uuid) -> Option<(PathBuf, FolderId)> {
+        let stored = self
+            .threads
+            .get(&thread)
+            .filter(|saved| saved.row.lineage.is_none())?;
+        self.git.terminal_folder(thread, &stored.row.folder)
+    }
+
+    fn registered_terminal_folder(&self, thread: Uuid) -> Option<(PathBuf, FolderId)> {
+        if !self.threads.get(&thread)?.row.local_terminal_capable {
+            return None;
+        }
+        let (folder, identity) = self.terminal_folder(thread)?;
+        (FolderId::of(&folder) == Some(identity)).then_some((folder, identity))
+    }
+
+    fn open_terminal(&mut self, key: TerminalKey, size: (u16, u16)) -> TerminalOutcome {
+        if !fits(size.0, size.1) {
+            return size_refused();
+        }
+        let Some((folder, identity)) = self.terminal_folder(key.thread) else {
+            return no_worktree();
+        };
+        self.terminals
+            .open((key, &folder, identity), size, &self.env)
+    }
+
+    fn named_terminal(
+        &mut self,
+        thread: Uuid,
+        session: Uuid,
+        command: SessionAction,
+    ) -> TerminalOutcome {
+        if session.is_nil() {
+            return refused("This terminal session ID is invalid.");
+        }
+        let Some((_, identity)) = self.registered_terminal_folder(thread) else {
+            return no_worktree();
+        };
+        let key = TerminalKey {
+            thread,
+            session: Some(session),
+        };
+        if !matches!(command, SessionAction::Open { .. }) && !self.terminals.owns(key, identity) {
+            return refused("This workspace terminal is closed.");
+        }
+        self.terminal_command(key, command)
+    }
+
+    fn terminal_command(&mut self, key: TerminalKey, command: SessionAction) -> TerminalOutcome {
+        match command {
+            SessionAction::Open { rows, cols } => self.open_terminal(key, (rows, cols)),
+            SessionAction::Read { after } => self.terminals.read(key, after),
+            SessionAction::Write { bytes } => self.terminals.write(key, bytes),
+            SessionAction::Resize { rows, cols } if fits(rows, cols) => {
+                self.terminals.resize(key, rows, cols)
+            }
+            SessionAction::Resize { .. } => size_refused(),
+            SessionAction::Close => {
+                self.terminals.close(key);
+                TerminalOutcome::Ready
+            }
+        }
     }
 }
 
 fn fits(rows: u16, cols: u16) -> bool {
     (1..=500).contains(&rows) && (1..=500).contains(&cols)
+}
+
+fn no_worktree() -> TerminalOutcome {
+    refused("Open a thread with a registered local worktree.")
+}
+
+fn size_refused() -> TerminalOutcome {
+    refused("The terminal dimensions are out of range.")
 }
 
 fn refused(words: &str) -> TerminalOutcome {
