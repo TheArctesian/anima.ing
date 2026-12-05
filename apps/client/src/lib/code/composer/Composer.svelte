@@ -57,8 +57,8 @@
   // A run whose state is not known says nothing of its turn: the queue is told only of states that are.
   let card = $state<Card>();
 
-  export function addContext(target: string, text: string | DraftContext): boolean {
-    return target === thread && card?.addContext(target, text) === true;
+  export function addContext(target: string, context: DraftContext): boolean {
+    return target === thread && card?.addContext(target, context) === true;
   }
 
   export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
