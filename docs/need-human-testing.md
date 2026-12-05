@@ -6722,6 +6722,12 @@ branch is in the build.
     a different queued message.
     Expected: the second file is gone. Cancel the change: the first file is back with the unsent text.
 
+15. In a signed desktop build, open Side Chat from a completed local Codex turn. Drop a PNG and a plain text file
+    onto the child composer, then drop a spare file outside either composer.
+    Expected: the child displays the PNG thumbnail and the text file. The spare drop leaves the page in place.
+    The parent keeps its existing draft and files. When the person sends the child prompt, both chosen files go
+    with that child prompt under its read-only access.
+
 Result: Open.
 
 ### HT-150: the `/` list of the composer of Code (TC4S)

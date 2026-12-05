@@ -30,6 +30,7 @@ vi.mock('$lib/sessions/screen/screen', () => ({
       paste: () => undefined,
       find: () => false,
       clearFind: () => undefined,
+      selection: () => '',
       dispose: () => host.replaceChildren(),
     });
   }) satisfies ScreenOpener,
