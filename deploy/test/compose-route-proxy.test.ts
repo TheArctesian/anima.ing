@@ -65,8 +65,20 @@ describe("route proxy service (R-NEW-routeproxydeploy)", () => {
     expect(proxy.volumes).toEqual(["routes_socket:/run/anima-routes:ro"]);
   });
 
-  test("both images make the socket folder 10001:10001 0750, so the volume has that owner whichever comes first", () => {
-    for (const file of [dockerfile, hubDockerfile]) expect(file).toContain("install -d -o 10001 -g 10001 -m 0750 /run/anima-routes");
+  test("both images make the socket folder 10001:10001 0750 in their runtime stage, so the volume has that owner whichever comes first", () => {
+    for (const file of [dockerfile, hubDockerfile]) {
+      const runtime = file.slice(file.lastIndexOf("\nFROM debian"));
+      expect(runtime).toContain("install -d -o 10001 -g 10001 -m 0750 /run/anima-routes");
+    }
+  });
+
+  test("the README makes the host firewall rule of the network routes a condition of the profile", () => {
+    const readme = readFileSync(join(ROOT, "deploy", "README.md"), "utf8");
+    expect(readme).toContain("**Do not start the profile without a host firewall rule for the network `routes`.**");
+  });
+
+  test("VP-13 preflight keeps the subnet of the network routes inside 172.30.0.0/16", () => {
+    expect(readFileSync(join(ROOT, "deploy", "bin", "preflight"), "utf8")).toContain('"ANIMA_ROUTES_SUBNET=${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}"');
   });
 });
 

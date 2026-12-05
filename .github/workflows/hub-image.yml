@@ -47,6 +47,14 @@ jobs:
             --label "org.opencontainers.image.revision=$SHA" \
             -t "anima-hub:$short" --load .
           df -h / | tail -1
+      - name: Build the route proxy image for linux/amd64 (R-NEW-routeproxydeploy)
+        run: |
+          set -eu
+          docker buildx build --platform linux/amd64 -f deploy/route-proxy/Dockerfile \
+            --label "org.opencontainers.image.revision=$SHA" \
+            -t "anima-route-proxy:$SHORT" --load .
+          docker run --rm "anima-route-proxy:$SHORT" 2>&1 | grep -q "anima-route-proxy is off"
+          df -h / | tail -1
       - name: Run the image against PostgreSQL and check HTTPS
         run: deploy/bin/smoke-hub-image "anima-hub:$SHORT"
       - name: Save the image and record its hashes

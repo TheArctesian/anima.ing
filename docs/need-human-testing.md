@@ -8487,6 +8487,9 @@ until the ACME account exists (OD-HOST-44); steps 3 and 4 need that account.
    "anima-route-proxy is off: ANIMA_ROUTE_PROXY_LISTEN is not set" and the service stops with no restart.
 2. Run `docker compose exec hub ls -ln /run/anima-routes`.
    Expected: `routes.sock` with mode `srw-rw----`, owner 10001, group 10001.
+2a. With the host firewall rule for 172.30.5.0/24 in place (deploy/README.md, "Route proxy"), run
+   `docker run --rm --network deploy_routes busybox sh -c 'nc -zw3 172.30.5.1 22; nc -zw3 <ANIMA_HUB_ADDRESS> 443; nc -zw3 172.30.0.20 4822'`.
+   Expected: each of the three connections fails.
 3. Add a private route for a web application of a machine of the link, put its TXT record in the DNS, and wait 10 minutes.
    Expected: the page of the route in Hosting > Routes says the name is proven; its certificate says "not configured".
 4. With an ACME account, set `ANIMA_ROUTE_PROXY_LISTEN` and the private address of the proxy, start the profile again, and

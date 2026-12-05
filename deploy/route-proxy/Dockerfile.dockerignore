@@ -2,7 +2,6 @@
 # (cargo loads each member's manifest even when it builds only anima-route-proxy).
 *
 !Cargo.toml
-!package.json
 !Cargo.lock
 !crates/
 !apps/desktop/src-tauri/

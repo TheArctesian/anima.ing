@@ -260,8 +260,21 @@ so it shares no network with guacd or PostgreSQL. It publishes no port yet: the 
 account (OD-HOST-44). To start it:
 
 ```sh
-ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock docker compose --profile routes up -d
+# In deploy/.env, so that a later plain `docker compose up -d` keeps the socket on:
+#   ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock
+docker compose --profile routes up -d
 ```
+
+**Do not start the profile without a host firewall rule for the network `routes`.** The network has a route
+out, so without a rule the proxy can reach the host through 172.30.5.1, the published port of the hub on its VPN
+address, the VPN and the other Docker networks. Separate networks do not stop that. The rule, in the `DOCKER-USER`
+chain of the host, drops new connections from 172.30.5.0/24 to the host, to 100.64.0.0/10, to 10.0.0.0/8,
+172.16.0.0/12 and 192.168.0.0/16, and keeps the return traffic of connections the proxy answers. No file in this
+repository installs it yet, and this change makes no change to the VPS: the operator adds it before the profile
+runs, as for Apprise.
+
+Build it only with BuildKit (`docker compose build` or `docker buildx build`): the classic builder ignores
+`deploy/route-proxy/Dockerfile.dockerignore` and would send the whole repository as the context.
 
 Without `ANIMA_ROUTE_PROXY_LISTEN` the proxy says that it is off and stops. If an older volume `routes_socket`
 exists with a different owner, the hub logs `fault="socket"`: remove the volume with the hub stopped
