@@ -6532,3 +6532,32 @@ the row.
 
 It does not decide: how the application finds that the link cannot connect, the form of the second path when it comes
 (a web view or the browser), or the result of HT-025.
+
+## R-NEW-applesignin — Guideline 4.8: Apple is a third method on the account page that the iPhone application shows
+
+Operator, 2026-12-04, 7:31 PM PT (2026-12-05T03:31Z), first-hand in the chat of the orchestrating session, which
+records it (part (a) of OD-M10 of [mobile-plan.md](plans/mobile-plan.md) Section 3; task M3-5; MOB-043; M5-2; HMD-032
+to HMD-035; row 4.14 of [priorities.md](plan/priorities.md)). The question: does Guideline 4.8 of the App Store review
+apply to the iPhone application, and how is it met? The facts given with it: the page of the guidelines (last updated
+2026-10-16, read on 2026-12-04 through a summary, so the words are not exact) says that an application that uses a
+third-party or social sign-in for the primary account must also offer an equivalent sign-in that collects only the
+name and the email address, lets the person keep the email address private, and does not collect for advertising
+without consent; it does not name Sign in with Apple, and any sign-in with these three features qualifies; the account
+page offers Google and GitHub, so the exception for an application that uses only its own account system does not
+apply; the application shows the account page of WorkOS in the web authentication session of iOS (M3-5), so a method
+that is on in WorkOS appears in the application with no new code; the application got the capability "Sign in with
+Apple" on 2026-11-18 (M5-2); not verified: if the Apple method is on in WorkOS for the production client, if App Review
+accepts Apple on a web page in place of a native button, and if WorkOS accepts the token of a native Apple sign-in. The
+options: A (recommended by the orchestrating session), the rule applies, Apple is a third method on the same account
+page of WorkOS beside Google and GitHub, the application shows it through M3-5 and no native code of Sign in with Apple
+is written, and the operator confirms in WorkOS that the Apple method is on for the production client; B, the rule
+applies and the application gets a native Sign in with Apple button beside the account page; C, the iPhone application
+offers only the sign-in with an email address, so that the exception applies. The operator wrote: "A for OD-M10 (a)"
+
+It decides: (a) Guideline 4.8 applies to the iPhone application. (b) It is met by Apple as a third method on the account
+page of WorkOS, beside Google and GitHub, which the application shows through M3-5. (c) The application gets no native
+code of Sign in with Apple. (d) The operator confirms in WorkOS that the Apple method is on for the production client;
+an agent does not change WorkOS.
+
+It does not decide: part (b) of OD-M10 (the deletion of the account in the application), or what to do if App Review
+asks for a native button.
