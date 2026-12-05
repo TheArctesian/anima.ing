@@ -7048,10 +7048,18 @@ Result: Open.
 
 ### HT-153: one sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382)
 
-The app-to-CLI handoff is implemented on `cli/account-signin`, including startup adoption, serialized issuance and logout, and reuse of the exact linked child across reloads. It needs a rebuilt app and CLI. The silent PATH setup (T15), runner session (U14) and thread-scoped tokens/modes (TH114) are still separate unfinished work; this repair does not claim those checks passed. Source security review accepted the authentication and standalone installer scope on 2026-11-24. Live checks below remain open.
+The app-to-CLI handoff is implemented on `cli/account-signin`, including startup adoption, serialized issuance and logout, and reuse of the exact linked child across reloads. It needs a rebuilt app and CLI. The silent PATH setup (T15) and thread-scoped tokens/modes (TH114) are still separate unfinished work; this repair does not claim those checks passed. Source security review accepted the authentication and standalone installer scope on 2026-11-24. Live checks below remain open.
+
+The daemon part (U14 of daemon-and-hub-update-plan.md, R-382) is built on the branch `feat/u14-enrol-every-hub`. At the sign-in and at each start, the app installs the daemon of this computer on each hub, not only on a hosted hub (`installDaemonOnThisComputer` in `apps/client/src/lib/desktop/daemon/here.ts`). On a hub of the person that does not list this computer, the app first adds it: at its VPN address when the app reaches the hub at its own address, else at its link address (`apps/client/src/lib/devices/enrollment/own-hub-computer.ts`). After an install, one line at the foot of the window says that the daemon is installed and what it reports. The tests use a fake hub and a fake shell. They did not run the real VPN client, the real enrolment of the daemon at a hub, the unit of the user, or the line in a window of the app. They did not check a person whose role may not add devices. On a Mac, the read of the VPN client can start a Tailscale application that the person quit (DEF-005): the app reads it one time for each install that finds this computer.
 
 1. On a fresh Mac (or a new user account), install the app and sign in, on a self-hosted hub and then on a hosted hub.
    Expected: with no click, the daemon is installed and enrolled, `anima` is in `~/.local/bin`, and one line names the shell profile that got the line of `PATH`.
+1a. (U14) Before step 1, on the self-hosted hub, delete this computer from Devices if it is there, and connect the VPN client of this computer to the VPN of the hub. Do step 1 on that hub, then wait one minute.
+   Expected: with no click, Devices lists this computer as a workstation in the site VPN at its VPN address. A line at the foot of the window says "The daemon is installed on this computer" and what it reports. After you click OK, the line goes. Some minutes later the page of this computer shows metrics from the daemon. `tail -20 ~/Library/Logs/ing.anima.desktop/*.log` has the lines "this computer is a device of the hub now" and "try 1 of 5: installed".
+1b. (U14) Quit the app and open it again.
+   Expected: no line at the foot of the window, no second device for this computer, and the log has "the daemon reports already".
+1c. (U14) On a computer that reaches a self-hosted hub through the link (the hub address in the app starts with `http://127.0.0.1:`), do step 1a there.
+   Expected: as in step 1a, but the device is in the site Link at the link address of the computer.
 2. Open a new terminal and run `anima auth status`.
    Expected: signed in, the token kind "adopted from the app"; no `anima auth login` was needed.
 2a. On the hosted hub, run `anima context list`, then `anima device list` with no `--hub`.
