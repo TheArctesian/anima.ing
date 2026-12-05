@@ -601,7 +601,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <span style="margin-left: auto; display: inline-flex; gap: var(--space-2)"><button class="btn sm quiet" type="button">Refresh builds</button><button class="btn sm" type="button" aria-expanded="true">Close build form</button></span>
     </div>
     <form class="toolbar" style="flex-wrap: wrap; align-items: end; padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised)">
-      <label class="cell2">Recipe <select><option>Desktop release</option><option>Source image</option></select></label>
+      <label class="cell2">Recipe <select><option>Desktop build</option><option>Source image</option></select></label>
       <label class="cell2">Repository <select><option>acme/anima</option></select></label>
       <label class="cell2">Git commit <input class="mono" placeholder="Full 40-character commit SHA"></label>
       <label class="cell2">Target <select><option>Linux x86-64</option><option>macOS universal</option></select></label>
@@ -610,16 +610,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </form>
     <ul class="table" aria-label="Builds of this project">
       <li class="tr th" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span>State</span><span>Recipe and target</span><span>Commit</span><span>Version</span><span>Where</span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st up">Running</span><span class="cell2"><b>Desktop release</b><span class="sec">Linux x86-64</span></span><span class="mono">4f1c2a9e0b7d</span><span class="mono">0.9.0</span><span class="sec why"><span>studio: has the build image and 38 GB free</span></span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st unk">Queued</span><span class="cell2"><b>Desktop release</b><span class="sec">macOS universal</span></span><span class="mono">4f1c2a9e0b7d</span><span class="mono">0.9.0</span><span class="sec why"><span>No Mac that takes native jobs asked for work</span></span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st warn">Failed</span><span class="cell2"><b>Desktop release</b><span class="sec">Linux x86-64</span></span><span class="mono">9a0e77c31d24</span><span class="mono">0.8.9</span><span class="sec why"><span>tools missing</span></span></li>
+      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st up">Running</span><span class="cell2"><b>Desktop build</b><span class="sec">Linux x86-64</span></span><span class="mono">4f1c2a9e0b7d</span><span class="mono">0.9.0</span><span class="sec why"><span>studio: has the build image and 38 GB free</span></span></li>
+      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st unk">Queued</span><span class="cell2"><b>Desktop build</b><span class="sec">macOS universal</span></span><span class="mono">4f1c2a9e0b7d</span><span class="mono">0.9.0</span><span class="sec why"><span>No Mac that takes native jobs asked for work</span></span></li>
+      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st warn">Failed</span><span class="cell2"><b>Desktop build</b><span class="sec">Linux x86-64</span></span><span class="mono">9a0e77c31d24</span><span class="mono">0.8.9</span><span class="sec why"><span>step failed: tools missing, see the log</span></span></li>
       <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st up">Done</span><span class="cell2"><b>Source image</b><span class="sec">Linux x86-64</span></span><span class="mono">2b6d0f4ac918</span><span class="sec">—</span><span class="sec why"><span>studio</span></span></li>
     </ul>
     <p class="sec">A project with no build: "Anima found no recipe for this repository. Its workflows can run on your machines." (PRO-038)</p>
   </div>
 </main>
 </div>
-<figcaption>Frame 5, dark, 1280 px: proposed for task A2 of projects-and-builds-plan.md, not built. One section "Builds" in place of "Source builds": the form adds the recipe (Desktop release or Source image) and, for a desktop release, the version; the target follows the recipe. The list comes from the hub (the work of the project, with the recipe, target, commit, version and placement line), not from this device, so it shows each build of the project. Selecting a row opens its log. A desktop release gives back no file in A2. The fields wait for the ruling of the A2 open decision in decisions.md.</figcaption>
+<figcaption>Frame 5, dark, 1280 px: proposed for task A2 of projects-and-builds-plan.md, not built. One section "Builds" in place of "Source builds": the form adds the recipe (Desktop build or Source image) and, for a desktop build, the version; the target follows the recipe. The list comes from the hub (the work of the project, with the recipe, target, commit, version and placement line), not from this device, so it shows each build of the project. Selecting a row opens its log. A desktop build gives back no file in A2 and is not a release (question c of the A2 open decision). The fields wait for the ruling of the A2 open decision in decisions.md.</figcaption>
 </figure>
 </body>
 </html>
