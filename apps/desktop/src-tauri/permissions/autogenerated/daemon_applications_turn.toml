@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-daemon-applications-turn"
+description = "Enables the daemon_applications_turn command without any pre-configured scope."
+commands.allow = ["daemon_applications_turn"]
+
+[[permission]]
+identifier = "deny-daemon-applications-turn"
+description = "Denies the daemon_applications_turn command without any pre-configured scope."
+commands.deny = ["daemon_applications_turn"]

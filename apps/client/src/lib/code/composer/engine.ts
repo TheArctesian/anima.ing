@@ -159,8 +159,10 @@ const NO_QUEUE: QueueParts = { queue: cannot(NO_QUEUE_WORDS), queued: [], enqueu
 /** Why the runner's queue sends nothing on its own, by how the last turn ended; null while it goes on. */
 function runnerWaits(row: RunRow & QueueOfRow): string | null {
   if (row.queued === undefined || row.queued.length === 0 || phaseOf(row) !== 'idle') return null;
+  if (row.queued[0]?.maybeSent) return 'Check the message that may have been sent before resuming.';
   if (row.lastTurn === 'interrupted') return STOPPED_TURN;
-  return row.lastTurn === 'failed' ? FAILED_TURN : null;
+  if (row.lastTurn === 'failed') return FAILED_TURN;
+  return row.queuePaused === true ? 'Queue paused. Send a message to resume.' : null;
 }
 
 /**
@@ -171,7 +173,9 @@ function runnerQueue(row: RunRow & QueueOfRow, call: QueueCall, send: (prompt: s
   const act = async (action: QueueAct): Promise<Outcome> => outcomeOf(await call(action));
   return {
     queue: CAN,
-    queued: (row.queued ?? []).map((prompt) => ({ id: prompt.id, prompt: prompt.text, saving: false })),
+    queued: (row.queued ?? []).map(({ id, text, maybeSent }) => ({
+      id, prompt: text, saving: false, ...(maybeSent === true ? { maybeSent } : {}),
+    })),
     queueWaits: runnerWaits(row),
     // The turn can end between the press and this call: what would wait for nothing goes now.
     enqueue: (message) => (phaseOf(row) === 'running' ? act({ call: 'queue', text: message.prompt }) : send(message.prompt)),
@@ -219,7 +223,8 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     return outcome;
   };
   const attach = calls.onAttach;
-  const set = calls.onSet;
+  const side = row.lineage != null;
+  const set = side ? undefined : calls.onSet;
   const lists = set === undefined ? SOURCES : SOURCES_SET;
   // The runner's own queue when the page gives its calls (TH109); else the one this window holds; else none.
   const queued = calls.onQueue !== undefined ? runnerQueue(row, calls.onQueue, send) : queue !== null ? queueOf(queue, phase === 'running', send) : NO_QUEUE;
@@ -241,7 +246,7 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     // The queue of the runner and the one of this window hold words only. With no turn on, a message that would wait goes now, with its files.
     enqueue: (message) => (message.attachments.length === 0 ? queued.enqueue(message) : phase === 'running' ? Promise.resolve(NO_FILES_QUEUED) : sendAll(message)),
     requeue: (id, message) => (message.attachments.length === 0 ? queued.requeue(id, message) : Promise.resolve(NO_FILES_QUEUED)),
-    pick: set === undefined ? cannot(NO_PICK) : CAN,
+    pick: set === undefined ? cannot(side ? 'Side Chats keep the source model and read-only permissions.' : NO_PICK) : CAN,
     ...catalogueOf(row, set !== undefined, calls.models),
     choose: async (next) => {
       const change = changeOf(row, next);

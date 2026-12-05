@@ -8,6 +8,7 @@ mod compose_file;
 mod disk;
 mod managed;
 mod objects;
+mod removal;
 mod sentences;
 
 use std::sync::Arc;
@@ -96,6 +97,16 @@ impl Query {
         id: ID,
     ) -> Result<Option<apply::ApplicationApplyRequest>> {
         apply::status(ctx, id).await
+    }
+
+    /// The status of one application removal. Null for an unknown removal ID.
+    #[graphql(guard = "Authenticated")]
+    async fn application_remove(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> Result<Option<removal::ApplicationRemoveRequest>> {
+        removal::status(ctx, id).await
     }
 
     /// Devices with a recent advertisement from a paired Compose service.

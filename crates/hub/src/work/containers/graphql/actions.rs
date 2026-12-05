@@ -86,6 +86,17 @@ impl Mutation {
         super::apply::queue(ctx, input).await
     }
 
+    /// Queue the removal of a managed application on the machine it is bound to. Requires an
+    /// operator login or browser session.
+    #[graphql(guard = "Authenticated")]
+    async fn queue_application_remove(
+        &self,
+        ctx: &Context<'_>,
+        input: super::removal::ApplicationRemoveInput,
+    ) -> Result<super::removal::ApplicationRemoveRequest> {
+        super::removal::queue(ctx, input).await
+    }
+
     /// Queue a start, stop or restart by full Docker ID on one named device.
     #[graphql(guard = "Authenticated")]
     async fn queue_container_action(

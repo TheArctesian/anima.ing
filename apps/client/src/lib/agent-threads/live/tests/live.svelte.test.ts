@@ -196,6 +196,15 @@ describe('the @ list of the composer', () => {
   });
 });
 
+it('TH80 keeps the exact provider turn from the local runner and treats invalid or old ancestry as absent', () => {
+  const parent = '0190a000-0000-7000-8000-000000000002';
+  const exact = 'provider:turn:0001';
+  expect(runRowFrom(rowFrame('idle', { lineage: { parent, source_turn: exact } }))?.lineage).toEqual({ parent, sourceTurn: exact });
+  for (const lineage of [undefined, { parent: THREAD, source_turn: exact }, { parent, source_turn: '' }, { parent: 'foreign', source_turn: exact }]) {
+    expect(runRowFrom(rowFrame('idle', { lineage }))?.lineage).toBeNull();
+  }
+});
+
 describe('the queue of a thread (TH109)', () => {
   it('reads the queued prompts and how the last turn ended; a row of an older runner has none', () => {
     const row = runRowFrom(rowFrame('working', { queued: [{ id: 'q1', text: 'Then the tests' }, { id: 2 }], last_turn: 'failed' }));

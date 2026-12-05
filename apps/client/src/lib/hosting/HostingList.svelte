@@ -10,6 +10,7 @@
   import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
   import ComposeApply from './compose/ComposeApply.svelte';
   import HostingRowActions from './HostingRowActions.svelte';
+  import RemoveApplication from './removal/RemoveApplication.svelte';
   import type { HostingStore } from './store.svelte';
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
@@ -88,7 +89,7 @@
             <th scope="row"><ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
             <td><span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span></td>
             <td class="sub">{update(row)}</td>
-            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{/if}</td>
+            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.what === 'Compose project'}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
           </tr>
           {#if opens && open}
             {#if row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}

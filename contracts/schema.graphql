@@ -1215,6 +1215,40 @@ type ApplicationApplyTarget {
   name: String!
 }
 
+input ApplicationRemoveInput {
+  applicationId: ID!
+  "Also delete the named volumes and the bind folders of the application. The machine refuses it unless its setting \"The hub may delete volumes\" is on."
+  volumes: Boolean! = false
+  "Also remove the images that were pulled for the application and that no container uses."
+  images: Boolean! = false
+}
+
+type ApplicationRemoveRequest {
+  id: ID!
+  applicationId: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  volumes: Boolean!
+  images: Boolean!
+  removed: RemovedParts
+}
+
+"The count and the bytes that the engine says it freed; 0 bytes when it does not say."
+type RemovedCount {
+  count: Int!
+  "A number of bytes, as each size in K1."
+  bytes: Float!
+}
+
+"What a removal that ended well took away; a member is null when the removal did not name it."
+type RemovedParts {
+  containers: RemovedCount!
+  networks: RemovedCount!
+  volumes: RemovedCount
+  images: RemovedCount
+}
+
 enum ContainerActionVerb {
   START
   STOP
@@ -2792,6 +2826,33 @@ enum LinkPath {
   RELAYED
   "No packet has crossed yet."
   NONE
+}
+
+"""Who runs a relay of the link (HMD-083, HMD-087)."""
+enum LinkRelayKind {
+  "A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub."
+  OWN
+  "A shared public relay of the default relay map, which Anima.ing does not run."
+  SHARED
+}
+
+"""One relay of the link."""
+type LinkRelayPlace {
+  "The name of the relay."
+  name: String!
+  "Each node as host or host:port, in the order that a device tries them (HMD-077)."
+  nodes: [String!]!
+  kind: LinkRelayKind!
+}
+
+"""The relay of the hub link, and the move to a different relay when one waits (HMD-083)."""
+type LinkRelay {
+  "The relay that the hub uses now."
+  relay: LinkRelayPlace!
+  "The relay that the hub tells its devices to expect; null when none is announced."
+  next: LinkRelayPlace
+  "When the hub began to move to next by itself (HMD-079); null for an announcement of the operator, which does not switch by itself."
+  moveStartedAt: DateTime
 }
 
 """A device the link permits (LNK-004)."""
@@ -4659,6 +4720,8 @@ type Query {
   containerAction(id: ID!): ContainerActionRequest
   applicationApply(id: ID!): ApplicationApplyRequest
   applicationApplyTargets: [ApplicationApplyTarget!]!
+  "The status of one application removal. Null for an unknown removal ID."
+  applicationRemove(id: ID!): ApplicationRemoveRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -4759,6 +4822,8 @@ type Query {
   # S6: the device link (FRN-009, OR-S6-3)
   "The devices the link permits, in the link's order (LNK-004)."
   linkDevices: [LinkDevice!]!
+  "The relay of the hub link. Open to a read key. A hosted hub takes its relay at its launch (HMD-076); its owner can choose the public relays (HMD-092). UNAVAILABLE as linkDevices is."
+  linkRelay: LinkRelay!
 
   # Operational keys (R-147; K-E5 Section 2.2). No field holds a value.
   "Each operational key that is not removed, by name. Open to a read key: no field holds a value."
@@ -4974,6 +5039,8 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
+  "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
+  queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."

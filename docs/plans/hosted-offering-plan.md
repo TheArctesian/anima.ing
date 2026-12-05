@@ -124,7 +124,7 @@ have (a reverse proxy, domains and certificates, deployment from git, databases)
 
 - **OFR-010.** The pool must offer two paid sizes: Solo and Solo Plus. A Solo Plus hub must get one dedicated core and 4 GB of memory. The core must be reserved for the hub, not a share under load.
 - **OFR-011.** A hub must change between Solo and Solo Plus in place. Its data, its keys and its address must not change. The application must show the restart.
-- **OFR-012.** A hub must change between the free and the paid plans in place, with no move of data (HMD-029). The usage log must record the effective time of each change. The plan changes in place and the account stays fixed (OD-OFR7).
+- **OFR-012.** A hub must change between the free and the paid plans with its data, its devices and its account (OD-OFR7). Free and paid hubs run on different servers (OD-OFR37), so the change must move the hub to the server of its new plan: the hub must be offline for some minutes, and it must keep its data and the devices that it knows (HMD-029; operator, 2026-12-04: "a"). The move must start at once; when it fails, the old hub must keep running (private AC-D59). Before the change, the site must tell the person that the hub restarts on another server, in which country, that it is offline for some minutes, and that its data and devices stay the same (private AC-D62). The usage log must record the effective time of each change.
 - **OFR-013.** The pool must measure the CPU, memory and disk of each hub against its slice. It must send the figures to the hub, for the card of HMD-017, and to the usage record of the account. The prompts of [shared-pool-hosting.md](../proposals/shared-pool-hosting.md) Section 3 use them.
 - **OFR-014.** A busy hub must get an offer of Solo Plus. The load of a hub must never be billed on top. A Solo hub is busy, and
   its load stays high (OD-OFR17), when on 7 days in a row its disk is above 80% of its slice, or its average processor or
@@ -336,7 +336,7 @@ before each new group of customers.
 
 A stage can be sold when each item of its list is done and checked.
 
-1. **Free hosted and Solo, monthly.** Plan change in place (OFR-012). Daily backups and a restore drill (OFR-016 to OFR-018). The relay with its count (OFR-015, HM-T43 to HM-T54). Storage (OFR-021 to OFR-030, OFR-088). Files on the person's own machines (STO-001 to STO-015 of [bulk-data-placement-plan.md](../plans/bulk-data-placement-plan.md), OD-OFR12), approved by R-675; tasks BDP1 to BDP8. The cap (OFR-042) and the usage lines of storage (OFR-043, OFR-044). Live Stripe with tax, wallets, Portal and webhook (OFR-050 to OFR-058). The pricing page, the legal pages and the account page (OFR-064 to OFR-070). Support and the status page (OFR-080, OFR-081). HM-D2, HM-D5, HM-D8 decided.
+1. **Free hosted and Solo, monthly.** Plan change with a move between the servers (OFR-012). Daily backups and a restore drill (OFR-016 to OFR-018). The relay with its count (OFR-015, HM-T43 to HM-T54). Storage (OFR-021 to OFR-030, OFR-088). Files on the person's own machines (STO-001 to STO-015 of [bulk-data-placement-plan.md](../plans/bulk-data-placement-plan.md), OD-OFR12), approved by R-675; tasks BDP1 to BDP8. The cap (OFR-042) and the usage lines of storage (OFR-043, OFR-044). Live Stripe with tax, wallets, Portal and webhook (OFR-050 to OFR-058). The pricing page, the legal pages and the account page (OFR-064 to OFR-070). Support and the status page (OFR-080, OFR-081). HM-D2, HM-D5, HM-D8 decided.
 2. **Solo yearly.** Private AC-D26.
 3. **Solo Plus.** The load test, then OFR-010, OFR-011 and OFR-014.
 4. **Hosted AI.** OD-OFR2, OD-OFR3, OD-OFR4 and OD-E33 decided; OFR-031 to OFR-041; OFR-076 and OFR-077.
@@ -461,7 +461,7 @@ On 2026-12-03 the pool plan got them as AC-OF1 to AC-OF14 and the site plan as H
 
 **The pool service (`anima-cloud`).**
 
-1. A second size, Solo Plus, with a reserved core; a change of size and of plan in place (OFR-010 to OFR-012; OD-OFR7).
+1. A second size, Solo Plus, with a reserved core; a change of size in place, and a change of plan with a move between the servers (OFR-010 to OFR-012; OD-OFR7).
 2. CPU and memory of each hub to the usage record (OFR-013).
 3. Daily backups to the storage of the account, the key store, and the restore drill (OFR-016 to OFR-018; OD-OFR10).
 4. The storage service: the gateway, buckets or prefixes, keys, quotas, read limits and daily measures (OFR-021 to OFR-030, OFR-088).

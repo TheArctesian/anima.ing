@@ -22,6 +22,7 @@ export interface Scenario {
   readonly modelsSaid?: string;
   /** The folders in each folder, as the call `folders` answers (TH113); a folder left out is refused. */
   readonly disk?: Readonly<Record<string, readonly string[]>>;
+  readonly files?: readonly { readonly path: string; readonly folder: boolean }[];
 }
 
 /** What the first init script leaves on the window for the second. */
@@ -47,6 +48,8 @@ function seedRunner(made: Scenario): void {
     folder: (action) => ({ outcome: 'folder', notice: world.notices?.[String(action['folder'])] ?? [] }),
     models: () =>
       world.modelsSaid === undefined ? { outcome: 'models', models: world.models ?? [] } : { outcome: 'refused', refusal: 'program_does_not_answer', said: world.modelsSaid },
+    projects: () => ({ outcome: 'projects', projects: [] }),
+    files: (action) => ({ outcome: 'files', paths: world.files?.filter((file) => file.path.includes(String(action['query']))) ?? [], more: false }),
     folders: (action) => {
       const folder = String(action['folder']);
       const names = world.disk?.[folder];
@@ -68,6 +71,9 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     const id = listeners.get(event);
     if (id !== undefined) handlers.get(id)?.({ event, id, payload });
   };
+  window.addEventListener('gallery-runner-update', (update) => {
+    if (update instanceof CustomEvent) emit('agent-runner:update', update.detail);
+  });
   const fail = (code: string): Promise<never> => Promise.reject(Object.assign(new Error(code), { code }));
   const watch = (): Promise<unknown> => {
     if (world.runnerDown === true) return fail('not_running');

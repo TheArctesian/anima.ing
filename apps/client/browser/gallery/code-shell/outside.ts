@@ -11,21 +11,20 @@ export function outsideMarked(base: Scenario, ours = OURS): Scenario {
   return { ...base, listings: [...marked, ...unlisted.map((thread) => ({ thread, pinned: false, archived: false, title: null, removed: false, started_by_anima: true }))] };
 }
 
-export async function outsideFilter(page: Page, inbox: Locator, show: boolean): Promise<readonly Locator[]> {
+export async function outsideFilter(page: Page, inbox: Locator, search: boolean): Promise<readonly Locator[]> {
   const started = inbox.getByText('Review the sign-in flow', { exact: true });
   const imported = inbox.getByText('Bump the Rust toolchain to 1.92', { exact: true });
   await expect(started).toBeVisible();
   await expect(imported).toHaveCount(0);
+  if (search) {
+    await inbox.getByRole('combobox', { name: 'Search threads' }).fill('Bump the Rust toolchain');
+    await expect(inbox.getByText('No threads found', { exact: true })).toBeVisible();
+    await expect(imported).toHaveCount(0);
+    return [];
+  }
   await inbox.getByRole('button', { name: /Filter threads by project/ }).click();
   const panel = page.getByRole('listbox', { name: 'Projects' }).locator('..');
-  const toggle = panel.getByRole('switch', { name: 'Browse imported history' });
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  if (show) {
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-checked', 'true');
-    await expect(inbox.getByText('Imported history', { exact: true })).toBeVisible();
-    await expect(started).toHaveCount(0);
-    await expect(imported).toBeVisible();
-  }
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('switch', { name: 'Browse imported history' })).toHaveCount(0);
   return [panel];
 }
