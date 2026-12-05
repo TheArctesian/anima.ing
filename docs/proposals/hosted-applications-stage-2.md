@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 13. Date: 2026-12-05. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 14. Date: 2026-12-05. Version 14 adds Section 18, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic). Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2439,3 +2439,112 @@ A reviewer separate from the writer read the first form against HOST-054, R-658 
 - A volume with no size: a new cause, `copy_not_possible`; OD-NEW-h61databack asks the operator to confirm.
 - How "agree" is measured, the screen text for the time, and what stays after a failed way back:
   Sections 17.1, 17.6 and 17.4.
+
+## 18. The consent at the machine before a route is public: the proposed text for contract K10 (OD-HOST-43, task H21)
+
+This section is a proposal for contract text. It adds no approved requirement and changes no
+contract: the operator rules on contract text (CON-001), and the question is OD-NEW-routepublic of
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built.
+
+R-390 decides OD-HOST-43 A for a public route: the administrator turns on "public" for the port at
+the machine, beside the consent of OD-HOST-29, before a public route serves. The hub already has
+the field (`routes.route.machine_consent`, K1 `machineConsent` and the wait `MACHINE_CONSENT`), and
+nothing sets it (SF-391). After R-384 and R-430 a login token, also one that an agent holds and on a
+hosted hub with no second factor, adds a public route; the consent at the machine is then the one
+guard. SF-391 asks that the consent is given at the machine, not at the hub, and that no API key,
+builder token or tool of `anima mcp` reaches its setter.
+
+### 18.1 Why this needs a change of contract
+
+- The settings at the machine are a fixed table in K10 Section 6.4.2, and the applications program
+  reads a file whose members are "each always there". A new setting is a new row and a new member.
+- The hub learns the state of the machine only through the work route (K10). A new member of the
+  claim is a change of K10 Section 4 ("Container types (version 0.4)", *Claim*).
+- K1 needs no change: `machineConsent` and `MACHINE_CONSENT` are in `contracts/schema.graphql`.
+- K8 needs no change: the claim travels on the authenticated daemon path that exists.
+
+### 18.2 The proposed text for K10 Section 6.4.2 (a new row of the table)
+
+| Setting | After the install | Meaning |
+| --- | --- | --- |
+| Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route |
+
+And these points below the table:
+
+- The member is `publicPorts`, a list of `{ "application": "<identifier>", "port": <1 to 65535> }`,
+  empty after the install. `application` is the identifier that the hub gave the application at its
+  install and that the hub and the applications program both record (K10 Section 6.4.6); an adopted
+  project has no such identifier and cannot have a public port until the hub records it as an
+  application. An application that is installed again gets a new identifier, so an old entry does
+  not count for it.
+- `port` is the port that the record of the application publishes on the machine, not the address
+  of the target of a route.
+- Refused, by the settings writer when it writes and by the applications program each time it reads
+  the file (an entry so refused is not reported, and the program logs the reason): the ports 22,
+  5900, 3389; the ports of Anima 4822, 8443, 41641 and 3478; the port of the daemon and each port of
+  the link that the program finds in their configuration; and an application that holds the socket
+  of the engine (Section 6.4.4), checked at each read, so an application that gains the socket
+  later loses its entry from what is reported. Two entries with the same pair are one entry.
+- The administrator sets and removes an entry with the settings writer (`anima-hosting-settings
+  --public <application> <port>`, `--not-public <application> <port>`), which runs as the
+  administrator, as for each setting of this table. The hub cannot set one, the daemon cannot, and
+  a request on the socket cannot. After a removal the writer asks the daemon to claim at once.
+- The applications program does not report an entry whose application is removed, or whose port the
+  record of the application no longer publishes; the file keeps it until the administrator removes
+  it, and it counts again only if the same application publishes the same port again.
+- "Manage applications" off reports no public port.
+
+### 18.3 The proposed text for K10 Section 4 (the claim)
+
+- `Claim` gains the member `publicPorts`, a list of `{ "application", "port" }`; the example of the
+  claim shows it. A claim with no such member is read as an empty list. The daemon sends what the
+  applications program answered on its socket in the same answer that makes `applications` `on`;
+  with `applications` `off` the list is empty. The daemon sends the member in each claim, also the
+  claim of each hour with `switch` and `applications` off, and the hub reads it also when it answers
+  204.
+- At each claim the hub sets `machine_consent` of each public route of the device of the token to
+  true when its application and port are in the list, and to false when they are not; it never
+  changes a route of a different device. When the consent of a route becomes false, the route waits
+  for `MACHINE_CONSENT` again, serves no new connection, and the proxy closes its open connections
+  and streams. The hub writes an audit entry each time the consent of a route changes, with the
+  route, the device and the new value (the action `route.machine_consent`; it is added to the list
+  of audit actions where that list is kept).
+- A device that has not claimed for 10 minutes loses the consent of each of its routes, with an
+  audit entry for each; the next claim sets it again (fail closed).
+- The list is never a reason to add a route, to change the target of a route or to make a private
+  route public. A consent with no route does nothing.
+
+### 18.4 What this does not protect
+
+- The daemon runs as the same user as any program of that user, and the hub cannot tell the list
+  of the applications program from a list that such a program writes into a claim. Until the key of
+  the device (task W7, SF-039) each program that runs as the user of the daemon can make each public
+  route of that machine serve. This is the limit that K10 Section 6.4.2 already records for
+  `applications` `on` (R-236). Against a holder of a hub token, an API key, a builder token or a
+  tool of `anima mcp` the consent is a guard; SF-391 stays open until W7.
+- A person who controls the hub can make a route serve by writing `machine_consent` in its
+  database; such a person reaches each open port already (Section 11.3).
+- With a consent for each port, a login token can later add a new public name for a port that has
+  the consent and the machine is not asked again; that is the threat of R-384 for each later name.
+
+### 18.5 Choices in this text that the operator decides
+
+- The consent is for an application and a port, not for each route. A: for each port (this text;
+  the administrator is asked once). B: for each route, with the name in the entry (the
+  administrator is asked for each name, and the last point of 18.4 is gone).
+- Until task W7, the first limit of 18.4 stands. A: accept it, as R-236 does for `applications`
+  `on`. B: no public route serves before W7.
+
+### 18.6 The separate read of 2026-12-05
+
+A reviewer separate from the writer read the first form against K10 Sections 4 and 6.4, Sections 11
+and 12.3, OD-HOST-29, OD-HOST-43, SF-391, SF-232, R-390, R-384, R-430, R-236 and the code of the
+routes and of the settings. It found no contradiction with the rulings. Its points and what this
+form does: a withdrawal could wait for the claim of each hour, and a device that stopped claiming
+kept its consent (18.3: the member in each claim, read also on 204, loss after 10 minutes, a claim at
+once after a removal); the identifier of an entry was not defined (18.2: the identifier of the hub,
+no adopted project until it is recorded); open connections outlived a withdrawal (18.3); the
+refused ports were vague and checked only by the writer, and the socket of the engine only when the
+entry was written (18.2); the audit action needed a name (18.3); consent for later names and the
+limit of the same user were understated (18.4, 18.5); a claim could touch routes of a different
+device (18.3).
