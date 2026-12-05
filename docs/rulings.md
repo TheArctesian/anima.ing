@@ -7119,3 +7119,34 @@ official.
 
 It does not decide: the start of XP-08, which waits for the engine and its launch brief (ENG-012); a change of
 GAR-001 to GAR-010; the version of the library (GAR-008).
+
+## R-NEW-cloudroute — The hub keeps a route for cloud models only (OD-E33)
+
+Operator, 2026-12-04, 9:49 PM PT (2026-12-05T05:49Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E33, MGW-001 to MGW-018 and RTR-002 of [extensions-plan.md](plans/extensions-plan.md), Sections 1.2,
+4.15 and 7; R-131; R-465; RTR-004; RTR-037; CMP-013, task L1-9 and CH14 of [compute-plan.md](plans/compute-plan.md);
+OFR-033 and OF2 of [hosted-offering-plan.md](plans/hosted-offering-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-E33, how does a request for a cloud model reach
+its provider, when the hub keeps the provider key? The facts given with it: the model gateway lets the programs of the
+operator, such as Claude Code, use cloud models (Anthropic, OpenAI, OpenRouter) and subscriptions in passthrough
+(MGW-008); R-131 says that the hub carries no model request and R-465 removed the routes of the gateway on the hub,
+while MGW-003 and MGW-005 keep the provider key on the hub; until a decision, no task builds the cloud part of the
+gateway, and CH14 waits; the model key of L1-9 is built on its branch: the hub keeps it in the key vault and gives it
+to each signed-in computer; the model address on a computer (L1-11) is not started; the hub of the operator is the one
+that Anima.ing hosts. The options: A (recommended by the orchestrating session), the model address on the computer
+sends the request to the provider with a provider key that the hub gives to each signed-in computer, and no prompt
+passes the hub; B, a narrow exception to R-131: the hub keeps one route that sends a request for a cloud model to its
+provider and never to a compute node, and the keys stay on the hub only. The operator wrote: "B for OD-E33"
+
+It decides, against the recommendation: (a) A narrow exception to R-131, for cloud models only: the hub keeps a route
+of the model gateway that sends a request for a cloud model, or a subscription in passthrough (MGW-008), to its
+provider. (b) The route never sends a request to a compute node. A request for a local model still goes from the
+computer of the caller to the node and does not pass the hub (R-131). (c) The provider keys stay on the hub: the hub
+adds the key (MGW-003) and does not give it to a caller or to a computer (MGW-005). (d) The hub keeps the list of
+models and the record of use (RTR-037). (e) The prompts and the answers of cloud models pass the hub, also a hub that
+Anima.ing hosts; LOG-007 and RTR-037 keep them out of each log and record. (f) RTR-002 and CMP-013 name this exception.
+
+It does not decide: the text of MGW-001 to MGW-018 for the route (one route, or one for each form of API) and the
+network that it listens on (SEC-008); how a program reaches the route (through the model address of its computer,
+R-131 and OD-E11, or directly); the approval and the start of the tasks of the model gateway (XP-15) and of CH14; a
+notice that a hosted hub carries the prompts of cloud models; the hosted AI of the hosted offering (OD-OFR4).
