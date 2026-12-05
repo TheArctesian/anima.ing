@@ -2,11 +2,14 @@
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{
-    Claim, ContainerAction, HostWork, Lease, Limits, Switch, WorkKind, WorkOs, WorkType,
+    ApplicationRemove, Claim, ContainerAction, HostWork, Lease, Limits, Switch, WorkKind, WorkOs,
+    WorkType,
 };
 use sqlx::PgConnection;
 
-use super::{Claimed, Error, Job, Machine, NewJob, State, Target, lifecycle, store};
+use super::{
+    Claimed, Error, Job, Machine, NewJob, State, Target, ended, lifecycle, queued, store, trail,
+};
 use crate::{
     fleet::{
         devices,
@@ -52,7 +55,67 @@ pub async fn enqueue_container_action(
     .await
 }
 
+/// The most seconds of an `application_remove` (K10 Section 4).
+const REMOVE_SECONDS: u64 = 600;
+
+/// Queue the removal of a managed application on the machine it is bound to, for an operator
+/// session: it can delete data, so no API key queues it (OD-HOST-16).
+///
+/// # Errors
+/// An unknown application, a wrong actor, a duplicate, or a storage failure.
+pub async fn enqueue_application_remove(
+    queue: super::Queue<'_>,
+    removal: &ApplicationRemove,
+    (asker, now): (super::Asker, DateTime<Utc>),
+) -> Result<Job, Error> {
+    use events::TokenKind;
+    if !matches!(
+        asker.0.actor.token(),
+        Some(TokenKind::Login | TokenKind::Browser)
+    ) {
+        return Err(Error::Invalid("a removal requires an operator session"));
+    }
+    let parameters = serde_json::to_value(removal).map_err(|_| Error::Unreadable)?;
+    let mut tx = queue.db.begin().await?;
+    let outcome = async {
+        let device = store::application_files::machine_of(&mut tx, removal.application)
+            .await?
+            .ok_or(Error::Invalid("Anima did not install this application"))?;
+        let job = queued(removal_job(device, parameters), now);
+        admit(&mut tx, &job, &asker.0, now).await?;
+        store::insert(&mut tx, &job, None).await?;
+        trail::queued(&mut tx, &job, asker, now).await?;
+        Ok(job)
+    }
+    .await;
+    ended(tx, outcome).await
+}
+
+fn removal_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
+    NewJob {
+        work_type: WorkType::ApplicationRemove,
+        kind: WorkKind::Host,
+        os: Some(WorkOs::Linux),
+        architecture: None,
+        project: None,
+        target: Target::Host,
+        limits: Limits {
+            seconds: REMOVE_SECONDS,
+            idle_seconds: 1,
+            memory_bytes: 1,
+            disk_bytes: 1,
+            orphan_seconds: 1,
+        },
+        secrets: Vec::new(),
+        parameters,
+        machine: Some(device),
+    }
+}
+
 pub(super) fn validate(job: &NewJob) -> Result<(), Error> {
+    if job.work_type == WorkType::ApplicationRemove {
+        return validate_removal(job);
+    }
     let action = serde_json::from_value::<ContainerAction>(job.parameters.clone())
         .ok()
         .filter(ContainerAction::full_id);
@@ -68,6 +131,26 @@ pub(super) fn validate(job: &NewJob) -> Result<(), Error> {
     {
         return Err(Error::Invalid(
             "the container action must name one machine and a full container ID",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_removal(job: &NewJob) -> Result<(), Error> {
+    let removal = serde_json::from_value::<ApplicationRemove>(job.parameters.clone())
+        .ok()
+        .filter(|removal| !removal.application.is_nil());
+    if job.machine.is_none()
+        || job.project.is_some()
+        || job.os.is_some_and(|os| os != WorkOs::Linux)
+        || job.architecture.is_some()
+        || job.target != Target::Host
+        || !job.secrets.is_empty()
+        || job.limits.seconds > REMOVE_SECONDS
+        || removal.is_none()
+    {
+        return Err(Error::Invalid(
+            "the removal must name one machine and one application",
         ));
     }
     Ok(())
@@ -123,10 +206,14 @@ pub(super) async fn admit<'a>(
 pub(super) fn can_take(claim: &Claim) -> bool {
     claim.os == WorkOs::Linux
         && claim.applications == Switch::On
-        && claim
-            .types
-            .iter()
-            .any(|kind| matches!(kind, WorkType::ContainerAction | WorkType::ApplicationApply))
+        && claim.types.iter().any(|kind| {
+            matches!(
+                kind,
+                WorkType::ContainerAction
+                    | WorkType::ApplicationApply
+                    | WorkType::ApplicationRemove
+            )
+        })
         && claim.kinds.contains(&WorkKind::Host)
 }
 

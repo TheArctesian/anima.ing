@@ -1,9 +1,9 @@
 ---
-task: HM-T62
+task: HM-T63
 plan: docs/proposals/hosted-mode.md
 machine: Stephens-MacBook-Pro.local
 agent: Claude Code
-branch: relay/hm-t62-controller
+branch: relay/hm-t63-nodes-and-tokens
 started: 2026-12-03
 ---
 

@@ -5,10 +5,12 @@
   interface Props {
     name: IconName;
     size?: 'sm' | 'md' | 'lg';
+    monochrome?: boolean;
   }
 
-  let { name, size = 'md' }: Props = $props();
-  const shape = $derived(iconShape(name));
+  const { name, size = 'md', monochrome = false }: Props = $props();
+  const mark = $derived(iconShape(name));
+  const shape = $derived(monochrome ? (mark.monochrome ?? mark) : mark);
 </script>
 
 <!-- A Carbon icon or a mark in the text colour inherits `fill`; a colour mark names its own fill on each part (UI-014). -->

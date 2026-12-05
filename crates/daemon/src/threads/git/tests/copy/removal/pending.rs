@@ -3,6 +3,7 @@ use std::os::unix::fs::{PermissionsExt as _, symlink};
 use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 
 use super::{Bench, PERSON};
+use crate::threads::git::tests::THREAD_BRANCH_REF;
 
 #[tokio::test]
 async fn pending_removal_releases_a_manually_moved_tree_with_its_saved_ref() {
@@ -65,10 +66,7 @@ async fn pending_removal_releases_a_manually_moved_tree_with_its_saved_ref() {
         "saved draft\n"
     );
     bench
-        .git_in(
-            &bench.project,
-            &["show-ref", "--verify", "refs/heads/anima/12345678"],
-        )
+        .git_in(&bench.project, &["show-ref", "--verify", THREAD_BRANCH_REF])
         .await;
 }
 

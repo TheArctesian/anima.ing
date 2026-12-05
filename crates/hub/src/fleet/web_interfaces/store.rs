@@ -97,6 +97,18 @@ pub(super) struct Born {
     pub at: DateTime<Utc>,
 }
 
+pub(super) async fn urls_of(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<Vec<String>, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT url FROM web_interfaces.interfaces WHERE device_id = $1")
+            .bind(device)
+            .fetch_all(conn)
+            .await?,
+    )
+}
+
 pub(super) async fn insert(
     conn: &mut PgConnection,
     born: Born,

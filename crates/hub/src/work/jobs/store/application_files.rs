@@ -71,3 +71,59 @@ pub(super) async fn clear(conn: &mut PgConnection, job: JobId) -> Result<(), Err
         .await?;
     Ok(())
 }
+
+/// The machine that a managed application is bound to.
+pub(in crate::work::jobs) async fn machine_of(
+    conn: &mut PgConnection,
+    application: Uuid,
+) -> Result<Option<DeviceId>, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT device_id FROM jobs.application_machines WHERE application_id = $1",
+    )
+    .bind(application)
+    .fetch_optional(conn)
+    .await?)
+}
+
+/// After a removal that ended well, the application can be installed on any machine again.
+pub(super) async fn unbind(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+) -> Result<(), Error> {
+    sqlx::query(
+        "DELETE FROM jobs.application_machines WHERE application_id = $1 AND device_id = $2",
+    )
+    .bind(application)
+    .bind(device)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// What a queued apply publishes (HOST-008): its services and its ports past the machine.
+pub(in crate::work::jobs) async fn insert_watch(
+    conn: &mut PgConnection,
+    job: JobId,
+    (services, ports): (&[String], serde_json::Value),
+) -> Result<(), Error> {
+    sqlx::query("INSERT INTO jobs.application_watch (job_id, services, ports) VALUES ($1, $2, $3)")
+        .bind(job)
+        .bind(services)
+        .bind(ports)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+pub(in crate::work::jobs) async fn watch(
+    conn: &mut PgConnection,
+    job: JobId,
+) -> Result<Option<(Vec<String>, serde_json::Value)>, Error> {
+    Ok(
+        sqlx::query_as("SELECT services, ports FROM jobs.application_watch WHERE job_id = $1")
+            .bind(job)
+            .fetch_optional(conn)
+            .await?,
+    )
+}

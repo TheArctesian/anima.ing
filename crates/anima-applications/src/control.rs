@@ -3,6 +3,7 @@ pub mod applications;
 mod apply;
 mod container;
 mod pairing;
+mod removal;
 mod socket;
 pub mod terminal;
 mod wire;
@@ -145,6 +146,12 @@ impl HostingControl<'_> {
                 let deadline = start + Duration::from_secs(item.seconds);
                 let reply = apply::run((self.ready, version), stream, deadline, authorized);
                 eprintln!("application_apply item={} result={reply:?}", item.id);
+                return reply;
+            }
+            if let Work::Remove(removal) = &item.work {
+                let deadline = start + Duration::from_secs(item.seconds);
+                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
+                eprintln!("application_remove item={} result={reply:?}", item.id);
                 return reply;
             }
             self.run(&item, start, |deadline| {

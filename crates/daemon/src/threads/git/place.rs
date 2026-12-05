@@ -326,12 +326,11 @@ pub fn folder_name(repository: &str) -> String {
     }
 }
 
-/// The branch the runner makes for a thread: the prefix and the first eight hex digits of the
-/// ID of the thread. Nothing of a prompt is in it (THR-050).
+/// The branch of a new worktree uses the full thread ID. UUID version 7 IDs issued together share
+/// their timestamp prefix, so truncating that prefix cannot distinguish their worktrees.
 #[must_use]
 pub fn thread_branch(thread: Uuid) -> String {
-    let hex = thread.as_simple().to_string();
-    format!("{BRANCH_PREFIX}{}", &hex[..8])
+    format!("{BRANCH_PREFIX}{}", thread.simple())
 }
 
 /// A branch name that is safe as an argument: the rules of `git check-ref-format` that matter

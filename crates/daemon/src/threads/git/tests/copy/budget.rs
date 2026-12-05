@@ -182,7 +182,9 @@ async fn a_worktree_whose_last_commit_cannot_be_brought_is_removed_with_its_file
     let folder = bench.worktree().await;
     std::fs::write(folder.join("work.txt"), "work\n").expect("a file");
     // The branch of the thread names a commit that the repository does not have.
-    let branch = bench.project.join(".git/refs/heads/anima/12345678");
+    let branch = bench
+        .project
+        .join(".git/refs/heads/anima/123456789abcdef0123456789abcdef0");
     std::fs::write(branch, format!("{}\n", "1".repeat(40))).expect("the ref");
     let status = bench.call(PERSON, GitAction::Status).await;
     assert!(super::super::refused(&status).is_some(), "{status:?}");

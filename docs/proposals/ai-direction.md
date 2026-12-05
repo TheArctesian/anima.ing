@@ -64,7 +64,7 @@ for an AI agent to each function. They are built.
   parked. This is direction, not a ruling.
 - The beachhead is the person who runs AI coding agents on more than one machine (operator,
   2026-11-16, business vault).
-- Hosted plans include model access through the Anima.ing gateway (R-NEW-offering, OD-OFR3 of
+- Hosted plans include model access through the Anima.ing gateway (R-676, OD-OFR3 of
   [hosted-offering.md](../plans/hosted-offering-plan.md), 2026-12-03). On a self-hosted hub, the person's own
   subscriptions and keys stay the default. Before this line, Anima did not sell tokens. Hosted AI
   waits for the provider's permission (OFR-076).

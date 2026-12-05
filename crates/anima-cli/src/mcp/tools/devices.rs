@@ -44,6 +44,7 @@ pub enum DeviceTool {
     ContainerActionStatus,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
+    ApplicationRemoveStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -60,7 +61,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 32] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -78,6 +79,7 @@ impl DeviceTool {
         Self::ContainerActionStatus,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
+        Self::ApplicationRemoveStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -113,9 +115,9 @@ impl DeviceTool {
             | Self::ContainerUpdates
             | Self::ContainerAction
             | Self::ContainerActionStatus => containers::definition_of(self),
-            Self::ApplicationApplyStatus | Self::ApplicationApplyTargets => {
-                application_apply::definition_of(self)
-            }
+            Self::ApplicationApplyStatus
+            | Self::ApplicationApplyTargets
+            | Self::ApplicationRemoveStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList | Self::CatalogueShow | Self::CatalogueInstall => {
                 catalogue_entries::definition_of(self)
@@ -159,9 +161,9 @@ impl DeviceTool {
             | Self::ContainerUpdates
             | Self::ContainerAction
             | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
-            Self::ApplicationApplyStatus | Self::ApplicationApplyTargets => {
-                application_apply::call(self, hub, arguments).await
-            }
+            Self::ApplicationApplyStatus
+            | Self::ApplicationApplyTargets
+            | Self::ApplicationRemoveStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }
