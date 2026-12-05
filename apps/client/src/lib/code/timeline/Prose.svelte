@@ -3,12 +3,12 @@
   import InlineText from '$lib/agent-threads/view/markdown/InlineText.svelte';
   import MarkdownTable from '$lib/agent-threads/view/markdown/MarkdownTable.svelte';
   import CodeBlock from './CodeBlock.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import ImageReply from './visual/ImageReply.svelte';
   import { visualReplies } from './visual/reply';
   import ReplyChart from './visual/chart/ReplyChart.svelte';
   import ReplyDiagram from './visual/diagram/ReplyDiagram.svelte';
-  import type { ChartSelection } from './visual/chart/chart';
-  import type { VisualReply } from './visual/selection';
+  import { addChartPoints, type VisualReply } from './visual/selection';
 
   interface Props {
     /** Text of a session. It is not trusted: each part is drawn as text, never as markup (THR-019). */
@@ -22,16 +22,6 @@
   const blocks = $derived(markdownBlocks(text));
   const visualBlocks = $derived(visual === undefined ? undefined : visualReplies(blocks, streaming));
 
-  function offerChart(selection: ChartSelection): boolean {
-    const host = visual?.selection;
-    if (host?.onChartSelection === undefined || visual === undefined) return false;
-    return host.onChartSelection({
-      kind: 'reply-chart',
-      label: selection.title,
-      selection,
-      source: { thread: host.thread, reply: visual.reply },
-    });
-  }
 </script>
 
 <!-- The prose of a reply or a prompt (03 sections A.3 to A.5): Markdown read by the page's own reader, as elements of
@@ -39,12 +29,24 @@
 <div class="prose" class:streaming data-streaming={streaming ? '' : undefined}>
   {#each blocks as block, index (index)}
     {@const entry = visualBlocks?.get(index)}
-    {#if entry?.kind === 'chart'}
-      <div class="fresh"><ReplyChart chart={entry.chart} onSelection={visual?.selection?.onChartSelection === undefined ? undefined : offerChart} /></div>
-    {:else if entry?.kind === 'diagram'}
-      <div class="fresh"><ReplyDiagram layout={entry.layout} source={entry.source} /></div>
-    {:else if entry !== undefined && visual !== undefined}
-      <div class="fresh"><ImageReply presentation={entry} {visual} /></div>
+    {#if entry !== undefined && visual !== undefined}
+      {@const reply = visual}
+      {#if entry.kind === 'chart'}
+        <div class="fresh dataset">
+          <ReplyChart chart={entry.chart} onSelection={reply.selection?.onChartSelection === undefined ? undefined : (points) => addChartPoints(reply.reply, reply.selection, points)} />
+          <FormButton size="sm" tone="ghost" onclick={(event) => reply.inspect({ kind: 'chart', chart: entry.chart, reply: reply.reply, selection: reply.selection, trigger: event.currentTarget })}>Open chart</FormButton>
+        </div>
+      {:else if entry.kind === 'diagram'}
+        {@const layout = entry.layout}
+        <div class="fresh dataset">
+          <ReplyDiagram {layout} source={entry.source} />
+          {#if layout !== null}
+            <FormButton size="sm" tone="ghost" onclick={(event) => reply.inspect({ kind: 'diagram', layout, source: entry.source, reply: reply.reply, trigger: event.currentTarget })}>Open diagram</FormButton>
+          {/if}
+        </div>
+      {:else}
+        <div class="fresh"><ImageReply presentation={entry} visual={reply} /></div>
+      {/if}
     {:else if block.kind === 'code'}
       <div class="fresh"><CodeBlock language={block.language} text={block.text} {streaming} /></div>
     {:else if block.kind === 'heading'}
@@ -62,6 +64,8 @@
 </div>
 
 <style>
+  .dataset > :global(button:last-child) { margin-block-start: var(--space-1); }
+
   .prose {
     --markdown-inline-code-padding: 0.1em 0.35em;
     --markdown-inline-code-size: max(0.85em, var(--code-text-meta));

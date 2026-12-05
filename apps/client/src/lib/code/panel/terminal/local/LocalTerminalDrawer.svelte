@@ -15,9 +15,10 @@
     calls: TerminalCalls;
     worktree?: string | undefined;
     onContext?: AddDraftContext | undefined;
+    sideDraft?: boolean;
   }
 
-  const { thread, calls, worktree, onContext }: Props = $props();
+  const { thread, calls, worktree, onContext, sideDraft = false }: Props = $props();
   const owner = untrack(() => ({ thread, worktree }));
   const terminal = new LocalTerminalConnection(owner.thread, (request) => calls.call(request));
   onDestroy(() => terminal.detach());
@@ -98,7 +99,7 @@
         <button type="button" onclick={() => void terminal.close()}>Close terminal</button>
       {/if}
       {#if onContext !== undefined && terminal.screen !== null}
-        <button type="button" disabled={!hasSelection || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>Add selection to draft</button>
+        <button type="button" disabled={!hasSelection || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>{sideDraft ? 'Add selection to Side Chat draft' : 'Add selection to draft'}</button>
       {/if}
     </div>
   </div>

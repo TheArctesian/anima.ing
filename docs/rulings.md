@@ -5011,6 +5011,26 @@ workflow can be run by hand for a selected revision. An enabled public Windows r
 requires Windows qualification for the exact release commit. Windows publication
 remains a separate operator decision.
 
+## R-692 — The install of a catalogue entry gives its queued apply (contract K1)
+
+Operator, 2026-12-02, first-hand in the session "Hosting: catalogue install" (task H60 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked whether contract K1 may change so
+that `CatalogueInstall` gives the managed apply that `installCatalogueEntry` queues, the operator chose "Yes, change K1
+(Recommended)". `CatalogueInstall` gets the field `apply` (an `ApplicationApplyRequest`, null with a refusal). An entry
+that no refusal stops is queued as a new managed application on the machine, with a new random value for each
+variable that the entry lists as generated. The queue needs an operator session: an API key or an agent gets the
+refusals of task H38 and FORBIDDEN for the queue (R-234 stands for the refusals). An entry that is a database waits for
+task H6.
+
+## R-693 — A machine of a hosted hub does container work (OD-HOST-34)
+
+Operator, 2026-12-02, first-hand in the same session (OD-HOST-34 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked how a machine of a hosted hub, which
+reaches its hub through the socket of `anima-link`, gets container work, the operator chose "A: allow unix: origin
+(Recommended)". The outcome of A, container work for such a machine, is already in contract K10 Section 6.4.2 by a
+different form: the pair names the hub by `link:sha256:` and the fingerprint of the transport key of the hub (commit
+`7ae201acb`, HT-190). That form names the hub; `unix:<path>` names only the local socket. So the contract does not
+get `unix:<path>`, and the operator dropped the task that would add it (2026-12-02, first-hand: "Yes, drop H61").
 ## R-677 — iPadOS is an operating system of a device
 
 Operator, 2026-12-02, first-hand in the session "Level 1 model service" (UI-014; the same words are quoted in the ruling

@@ -1,0 +1,24 @@
+import { Channel, invoke } from '@tauri-apps/api/core';
+
+interface ChatInput {
+  readonly origin: string;
+  readonly model: string;
+  readonly requestId: string;
+  readonly messages: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];
+}
+
+export function listChatModels(origin: string): Promise<unknown> {
+  return invoke('model_chat_models', { origin });
+}
+
+export function sendChat(input: ChatInput, onText: (text: string) => void): Promise<void> {
+  const onEvent = new Channel<unknown>();
+  onEvent.onmessage = (event) => {
+    if (typeof event === 'object' && event !== null && 'text' in event && typeof event.text === 'string') onText(event.text);
+  };
+  return invoke('model_chat_send', { input, onEvent });
+}
+
+export function cancelChat(requestId: string): Promise<void> {
+  return invoke('model_chat_cancel', { requestId });
+}
