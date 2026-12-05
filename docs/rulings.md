@@ -6672,3 +6672,35 @@ closed: when the tunnel is down, it shows an error and never reaches the `localh
 (c) On a platform where AX39 finds that a proxy for each web view does not work, the pane uses the listener of AXT-011.
 
 It does not decide: the approval of AXT-079 to AXT-088 (AX40), or the result of AX39 on each platform.
+
+## R-NEW-obsapprove — The requirements OBS-001 to OBS-066 of the observability suite are approved
+
+Operator, 2026-12-04, 7:45 PM PT (2026-12-05T03:45Z), first-hand in the chat of the orchestrating session, which
+records it (task OB1 of [extensions-plan.md](plans/extensions-plan.md) Section 4.17; R-241; R-242; R-248; R-249; R-250;
+R-NEW-dublocal; R-144 and OD-OBS13; row 4.23 of [priorities.md](plan/priorities.md); PLN-007). The question: does the
+operator approve OBS-001 to OBS-066? The facts given with it: 50 requirements between OBS-001 and OBS-066 for four
+extensions that are off by default and built together (status pages, error tracking, product analytics on a
+self-hosted PostHog, and short links with Dub, or Shlink if OB0 fails), served on a public path of the hub, with a
+security review (OB17) before other people use them; OD-OBS1 to OD-OBS24 are decided, and the rest of OD-OBS25 (the
+actor of an automatic update) waits for the general rule of R-249; 13 marks are open: four name decisions that are made
+(OD-OBS16, OD-OBS21, OD-OBS22, OD-OBS23); three wait for the measures of OB0 (error tracking on the free features of a
+self-hosted PostHog, OBS-020; a way back after a migration, OBS-052; the limits, OBS-062); three have a recommendation
+(OBS-024, a list in Anima.ing so that MCP can read it; OBS-050, a copy on the same machine kept until the next update
+passes; OBS-051, all containers Up and the HTTP check Up within 10 minutes); one is a check of OB2 (OBS-003), one waits
+for the draft of cloud machines (OBS-032, OB14 only), and one is the actor of OD-OBS25 (OBS-053); R-144 holds each task
+until the acceptance run WP-53 (OD-OBS13). The options: A (recommended by the orchestrating session), approve now, close
+the four marks by their rulings, take the three recommendations, leave the other marks with their tasks, a measure of
+OB0 that fails brings its question back, and R-144 still holds each task until WP-53; B, OB0 runs first as a record on a
+test machine that the operator chooses, and the approval follows with its results; C, keep OB1 open until WP-53 is done.
+The operator wrote: "A for the approval"
+
+It decides: (a) OBS-001 to OBS-066 are approved. (b) The marks that name OD-OBS16, OD-OBS21, OD-OBS22 and OD-OBS23 are
+closed by R-242, R-248, R-250 and R-249. (c) OBS-024: the Errors page shows a list in Anima.ing. OBS-050: until the copy
+of stage 3 (HOST-042) exists, the copy before an automatic update stays on the same machine and is kept until the next
+update passes. OBS-051: an update passes when all its containers are Up and its HTTP check is Up within 10 minutes. (d)
+The marks of OBS-003 (OB2), OBS-020, OBS-052 and OBS-062 (OB0), OBS-032 (OB14 and the draft of cloud machines) and
+OBS-053 (the rest of OD-OBS25) stay with their tasks; a measure of OB0 that fails brings its question back to the
+operator. (e) R-144 still holds each task of Section 4.17 until WP-53 (OD-OBS13); R-249 still holds automatic updates
+(OBS-034, OB19).
+
+It does not decide: the rest of OD-OBS25, the results of OB0, or the approval of the draft of cloud machines.
