@@ -209,6 +209,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-waitlistleave | Leaving the old waitlist, and the retention of the logs of the site (OFR-067) | The account site, its store, the Vercel dashboard | Open |
 | HT-NEW-accountdelete | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
 | HT-NEW-closedcustomer | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-NEW-accountdelete passed, the invoice run of the pool service against the Stripe sandbox | Open |
+| HT-NEW-paidpartial | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
 | HT-NEW-paidforothers | The delete of an account that pays for the hub of another person (OFR-030) | HT-NEW-accountdelete passed, a test pool service that lists the hubs that are paid for others | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -4245,6 +4246,28 @@ job looks from the 3rd of the month after the delete was asked. Wait for that da
    invoice was made.
 6. Use a Stripe key that may not delete customers and call the job for one more account. The job answers 500, and its
    log says that a customer was not deleted, with no customer id in it.
+
+## HT-NEW-paidpartial — The server for paid hubs does not answer
+
+Status: Open. Private site plan, HUB-D26.
+
+While the server for paid hubs of the pool service does not answer, the usage answer of the pool service says that it
+is partial. The site then treats the answer as a failure. It is built and switched off. The server for paid hubs of the
+pool service is built and switched off too, and it is not deployed. The tests make up the answers of the pool service;
+no request reached a pool service with such a server.
+
+1. In the settings of the project in Vercel, read how long a function of the site may run. Expected: more than 30
+   seconds.
+2. With the switch on and a test pool service whose paid server runs, take a test account with one paid hub. The
+   account page shows its usage.
+3. Stop the paid server. The account page says that the usage of the hub is not available now. The application shows
+   an error, and never that the account has no hub or that a hub can be made.
+4. With the same account in a failed payment, call the daily job. It sends no warning and deletes no hub.
+5. With the paid server still stopped, take an account whose hub is on the free server. Its hub opens and wakes. Write
+   down how long a wake takes.
+6. With the paid server stopped, cancel the paid plan of an account with a paid hub. The page says that the hub could
+   not be moved. Stripe shows no credit note and no refund, and the account is still on the paid plan.
+7. Start the paid server. The account page shows the usage again, and the next daily job sends the warning.
 
 ## HT-NEW-paidforothers — The delete of an account that pays for the hub of another person
 
