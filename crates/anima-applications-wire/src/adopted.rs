@@ -100,9 +100,7 @@ fn is_project_name(text: &str) -> bool {
 }
 
 fn is_path(text: &str) -> bool {
-    text.starts_with('/')
-        && text.len() <= MAX_ADOPTED_PATH_BYTES
-        && !text.chars().any(hidden)
+    text.starts_with('/') && text.len() <= MAX_ADOPTED_PATH_BYTES && !text.chars().any(hidden)
 }
 
 /// The Unicode classes Cc, Cf, Zl and Zp: text that a reader does not see as it is.
@@ -180,7 +178,10 @@ mod tests {
         assert_eq!(list.projects[0].name, "p000");
         let mut more = list.clone();
         more.projects.push(numbered(list.projects.len()));
-        assert!(more.size() > MAX_ADOPTED_BYTES, "it keeps each project that fits");
+        assert!(
+            more.size() > MAX_ADOPTED_BYTES,
+            "it keeps each project that fits"
+        );
     }
 
     #[test]
