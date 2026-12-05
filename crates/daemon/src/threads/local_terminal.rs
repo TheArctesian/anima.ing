@@ -30,6 +30,13 @@ pub(super) struct TerminalKey {
     pub session: Option<Uuid>,
 }
 
+pub(super) struct OpenTerminal<'a> {
+    pub key: TerminalKey,
+    pub root: &'a Path,
+    pub identity: FolderId,
+    pub registration: Option<Registration>,
+}
+
 #[derive(Debug, Default)]
 pub(super) struct Terminals {
     sessions: BTreeMap<TerminalKey, Session>,
@@ -82,17 +89,21 @@ impl Terminals {
 
     pub fn open(
         &mut self,
-        (key, folder, identity): (TerminalKey, &Path, FolderId),
+        OpenTerminal {
+            key,
+            root,
+            identity,
+            registration,
+        }: OpenTerminal<'_>,
         size: (u16, u16),
         env: &[(String, String)],
-        registration: Option<Registration>,
     ) -> Outcome {
         if let Some(saved) = self
             .sessions
             .get(&key)
             .filter(|saved| !saved.input.is_closed())
         {
-            if key.session.is_some() && (saved.root != folder || saved.identity != identity) {
+            if key.session.is_some() && (saved.root != root || saved.identity != identity) {
                 return missing();
             }
             if !saved.running() {
@@ -107,7 +118,7 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open((folder, identity), size, env, registration) {
+        match Session::open((root, identity), size, env, registration) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready

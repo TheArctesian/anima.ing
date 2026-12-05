@@ -6,7 +6,10 @@ use agent_threads::control::Outcome;
 use agent_threads::control::terminal::{Action, Outcome as TerminalOutcome, SessionAction};
 use uuid::Uuid;
 
-use crate::threads::{git::run::folder::FolderId, local_terminal::TerminalKey};
+use crate::threads::{
+    git::run::folder::FolderId,
+    local_terminal::{OpenTerminal, TerminalKey},
+};
 
 use super::super::Runner;
 
@@ -71,8 +74,16 @@ impl Runner {
         } else {
             None
         };
-        self.terminals
-            .open((key, &folder, identity), size, &self.env, registration)
+        self.terminals.open(
+            OpenTerminal {
+                key,
+                root: &folder,
+                identity,
+                registration,
+            },
+            size,
+            &self.env,
+        )
     }
 
     fn named_terminal(
