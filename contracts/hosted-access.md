@@ -1,6 +1,6 @@
 # The answer of the account that gives a device access to its hosted hub
 
-Status: **accepted** (R-667, operator, 2026-12-03: the text as written), version 0.1, 2026-12-03. Task HM-T43 of [hosted-mode.md](../docs/proposals/hosted-mode.md). It writes down the answer that the application reads today (HMD-043, R-130) and adds one member for HMD-082 (R-454, HM-D27). It changes only by a ruling (CON-001). The account site and the pool service, in the private repositories, make the answer; HM-T52 builds both halves against this text.
+Status: **accepted** (R-667, operator, 2026-12-03: the text as written), version 0.2, 2026-12-04; version 0.2 adds Section 4 (R-684, operator, 2026-12-04: the text as written). Task HM-T43 of [hosted-mode.md](../docs/proposals/hosted-mode.md). It writes down the answer that the application reads today (HMD-043, R-130) and adds one member for HMD-082 (R-454, HM-D27). It changes only by a ruling (CON-001). The account site and the pool service, in the private repositories, make the answer; HM-T52 builds both halves against this text.
 
 ## 1. Request
 
@@ -26,6 +26,6 @@ An application that does not know `address` ignores it.
 
 `invite`, `claim` and `address` are secrets. `address` holds the pre-shared key of the hub. None of them goes into a log, a URL, an event or an error (LNK-008, LOG-007). The account keeps `address` only as long as it needs it to answer, and gives it only to a signed-in device of the account that owns the hub.
 
-## 4. Not in this text
+## 4. How the account gets the address from the hub
 
-How the account learns the address from the hub (the hub half of HM-T52) needs its own operation in the contract of the hub. This text does not set it.
+The account calls `hostedLinkAddress` (`schema.graphql`) with the cloud key, on the path that it uses for `hostedDeviceInvite`. It calls only when the invite call gave `invite` of `null`, and passes the value on as `address`. It does not store it. A failed call (a hub with an older image, a link that does not run, no answer in time) leaves `address` out; it never fails the access.
