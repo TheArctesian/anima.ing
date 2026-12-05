@@ -151,16 +151,6 @@ it('SET-001, UPD-006, BLD-020: the desktop app adds the Updates section after Ap
   expect(updates?.querySelectorAll('[data-stub]')).toHaveLength(3);
 });
 
-it('TC6: a Settings shortcut link opens the live Code key reference', async () => {
-  history.replaceState(null, '', '/settings#settings-code-shortcuts');
-  const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  const section = target.querySelector('section[aria-labelledby="settings-code-shortcuts"]');
-  expect(section?.closest('[hidden]')).toBeNull();
-  expect(section?.textContent).toContain('Open or close the command palette');
-  expect(section?.textContent).not.toContain('Split the terminal');
-  expect(section?.textContent).not.toContain('Switch between Code and Chat');
-});
-
 it('AWK-004: the desktop app shows the Stay awake section first of the sections of this computer, and the web client shows none', async () => {
   const web = await open({ Me: ok({ me: { username: 'ann' } }) });
   expect(web.querySelector('section[aria-labelledby="settings-stay-awake"]')).toBeNull();

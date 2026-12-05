@@ -20,6 +20,11 @@ test('the desktop Code switch is opt-in and keeps each window in its own mode', 
   await expect(chat).toHaveCount(0);
   await expect(inbox).toBeVisible();
 
+  await page.goto(`${HUB_ORIGIN}/settings#settings-code-shortcuts`);
+  const keys = page.getByRole('region', { name: 'Code shortcuts' });
+  await expect(keys.getByRole('row', { name: /Switch between Code and Chat.*With Chat mode on/ })).toBeVisible();
+  await expect(keys.getByRole('row', { name: /Split the terminal/ })).toHaveCount(0);
+
   await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
   const setting = page.getByRole('radiogroup', { name: 'Chat mode' });
   await expect(setting.getByRole('radio', { name: 'Off' })).toBeChecked();
