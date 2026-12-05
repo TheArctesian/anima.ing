@@ -223,6 +223,7 @@ read key; change commands with a write key).
 | `key` | `list` L, `create` L (`--for user\|agent`, required, LOG-015), `revoke` L |
 | `api` | Send a GraphQL document from a file or standard input |
 | `mcp` | Start the MCP server (Section 7) |
+| `docs` | `search`, `show`: approved and not built; [user-documentation.md](../proposals/user-documentation.md) owns them (UDOC-034, UDOC-035, task UD12; R-NEW-udocapprove) |
 | `completion` | Shell completion |
 
 The `pr`, `issue`, `workflow`, `code` and `repo` commands (operator, 2026-11-14; ruling number to be
@@ -298,6 +299,8 @@ Pointer (2026-11-29): the managed Claude sign-in shows the caution and tooltip o
 Codex device-code flow has an information tip and no symbol. The flow itself is unchanged.
 
 ## 7. MCP server
+
+The tool set "docs" (`anima_docs_search`, `anima_docs_read`) is approved and not built; [user-documentation.md](../proposals/user-documentation.md) owns it (UDOC-036, UDOC-037, task UD13; R-NEW-udocapprove).
 
 For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602-the-git-stage-tc7-what-is-ruled-what-is-built-and-the-steps-that-connect-it) owns the three agent Git reads and their acceptance (R-473; no record of R-473 was found on 2026-11-28: it is in no document of the repository and not in [rulings.md](../rulings.md)). Apply MCP-004, MCP-008, MCP-009 and MCP-017 to the runner's typed projections and fixed errors. Keep the existing MCP tool policy on the stdio path. The runner must prove which live thread owns the socket peer before returning its repository summary.
 

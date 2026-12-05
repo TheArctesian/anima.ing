@@ -5863,3 +5863,28 @@ that text is on `dev`.
 
 It does not decide: the text of each requirement of the compute plan, or OD-C27 and the other open decisions of the
 compute plan. It starts no code.
+
+## R-NEW-udocapprove — The user documentation is approved: UDOC-001 to UDOC-050 and the tasks UD0 to UD19
+
+Operator, 2026-12-04, 5:51 PM PT (2026-12-05T01:51Z), first-hand in the chat of the orchestrating session, which
+records it (task UD20 of [user-documentation.md](proposals/user-documentation.md); row 4.22 of
+[priorities.md](plan/priorities.md); R-207; R-208; HM-D2 and R-676; HMD-018; PLN-007). The question: does the operator
+approve the requirements of the user documentation (UDOC-001 to UDOC-050, task UD20)? The facts given with it: no
+ruling approved them; UDOC-050 (R-208) says that the free hosted hub is good for about 5 machines, but HM-D2 (R-676,
+2026-12-03) set the usage line at 10 devices with 14 days of history, and above that line the hub asks the person to
+pay and slows down (HMD-018); task UD4 checks the cookie of UDOC-005; `www.anima.ing/pricing` gives HTTP 404, so the
+docs show no price (UDOC-020); the requirements alone start no task (PLN-007). The options: A (recommended by the
+orchestrating session), approve UDOC-001 to UDOC-050 and name the tasks UD0 to UD19, with UDOC-050 at the number of
+HM-D2; B, as A, with UDOC-050 at about 5 machines; C, approve the requirements only; D, keep UD20 open. The operator
+wrote: "A for UD20"
+
+It decides: (a) UDOC-001 to UDOC-050 are approved. (b) UDOC-050 takes the usage line of HM-D2 in place of the number
+of R-208: the pages say that the free hosted hub is good for about 10 devices, and that above that line the hub asks
+the person to pay and slows down, and does not delete data (HMD-018). The pages take each number from the hosted-mode
+rules, and change when those rules change. (c) This ruling names the tasks UD0 to UD19 of Section 10. They start in
+their order and waves. UD16 is work in `anima-site`. UD18 needs the operator to connect the Vercel project and the
+`docs` record (DNS-008, VPS-005). UD19 is a human check. (d) The rule of UDOC-043 for `AGENTS.md` is approved; task
+UD17 writes it.
+
+It does not decide: the text of each page, or a price. The other [NEEDS CLARIFICATION] markers are checks inside the
+tasks (UD0, UD1, UD4). If the script of Vercel Web Analytics writes a cookie (UDOC-005), the operator decides again.
