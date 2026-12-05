@@ -489,6 +489,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .side-fork .fork-composer { display: grid; gap: var(--space-2); margin-block-start: auto; }
 .side-fork .fork-composer textarea { min-inline-size: 0; padding: var(--space-2); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text); font: inherit; }
 .side-fork .fork-composer .btn { justify-self: end; }
+.side-fork .fork-composer details { min-inline-size: 0; }
+.side-fork .fork-composer summary { inline-size: fit-content; cursor: pointer; }
+.side-fork .fork-composer blockquote { margin: var(--space-2) 0 0; border-inline-start: var(--border-thin) solid var(--border-subtle); padding-inline-start: var(--space-2); overflow-wrap: anywhere; }
 @media (max-width: 56rem) {
   .v2.side-fork { grid-template-columns: minmax(0, 1fr); }
   .side-fork .fork-frame + .fork-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
@@ -1021,6 +1024,10 @@ await continueButton.click();</code></pre>
         <p class="fork-empty">Send a message to start the conversation.</p>
         <div class="fork-composer">
           <span class="sec">Read-only Side Chat</span>
+          <details class="sec" open>
+            <summary>Source turn</summary>
+            <blockquote aria-label="Source prompt">Review the first completed turn.</blockquote>
+          </details>
           <textarea rows="2" aria-label="Message" placeholder="Ask anything"></textarea>
           <button class="btn sm" type="button" aria-disabled="true">5.6 Sol</button>
         </div>
@@ -1028,7 +1035,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
+<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. Source turn shows an excerpt from the selected parent prompt while it is loaded. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
 </figure>
 
 <figure id="find-in-thread">
