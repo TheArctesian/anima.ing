@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 13. Date: 2026-12-05. Version 13 adds Section 17, the draft of the change of K8 for HOST-018 and the sizes of the following log (task H10), with the open decision OD-NEW-h10k8. Version 12 (2026-12-02) Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 13. Date: 2026-12-05. Version 13 adds Section 18, the text of the changes of K8, of K10 Section 6.4.13 and of K1 for task H10 (HOST-016, HOST-018), and records R-NEW-h10k8, which decides OD-NEW-h10k8. Version 12 (2026-12-02) Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2282,25 +2282,28 @@ Task H40 builds steps 1, 2 and the first part of 4 of Section 16.5 with the deci
   different ports of it (a web page and an IMAPS stream), so the proxy dials a route by the identifier of
   its application and the name of the route, never a device or a port.
 
-## 17. Task H10: the following log and the use of each container (draft for a ruling, OD-NEW-h10k8)
+## 18. Task H10: the following log and the use of each container (R-NEW-h10k8)
 
-This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take
-into contract K8 ([daemon-push.md](../../contracts/daemon-push.md)), contract K10
-([work-route.md](../../contracts/work-route.md)) and contract K1. The operator asked for the draft
-first-hand on 2026-12-05. Task H10 of the plan builds HOST-016 and HOST-018; task H57 (HSE-024)
-waits for HOST-018 only. A separate reviewer read the first form; this form has its corrections.
+This section has the text of the changes of contracts for task H10. The operator asked for the
+draft first-hand on 2026-12-05, and decided OD-NEW-h10k8 the same day (R-NEW-h10k8): a = B, the
+daemon reads the control groups itself; b = A; c = A; d = A. Sections 18.4 and 18.5 are the text
+for contract K8 ([daemon-push.md](../../contracts/daemon-push.md)) and for Section 6.4.13 of
+contract K10 ([work-route.md](../../contracts/work-route.md)); Section 18.7 is the text for K1.
+They are not in the contracts yet. Task H10 builds HOST-016 and HOST-018; of task H10, task H57
+(HSE-024) waits for HOST-018 only. A separate reviewer read the first form, and a second reviewer read the text of option B; this form
+has the corrections of both.
 
-### 17.1 What needs a change of a contract
+### 18.1 What changes in a contract
 
 | Requirement | Path | Change of a contract |
 | --- | --- | --- |
-| HOST-016, the log that follows | The work type `container_follow` of K10 version 0.4 (Section 6.4.11) | None. K10 has the type, its limits and its log rules. Section 17.2 gives the sizes that the machine uses within K10 |
-| HOST-018, the processor and memory use of each container | A new optional member of the push of K8 (Section 4.14 of this proposal). K10 Section 6.4.13 already says: "The daemon gets these values from the applications program, not from the engine." | K8 Section 4; K10 Section 6.4 gets the form of one read request on the socket between the two programs (Section 17.3), or, with option B of question a, a change of the sentence of 6.4.13; K1 gets one field and its type (Section 17.6) |
+| HOST-016, the log that follows | The work type `container_follow` of K10 version 0.4 (Section 6.4.11) | None. K10 has the type, its limits and its log rules. Section 18.2 gives the sizes that the machine uses within K10 |
+| HOST-018, the processor and memory use of each container | A new optional member `containers` of the push of K8, which the daemon reads from the control groups | K8 Section 4 (Section 18.4); the first item of K10 Section 6.4.13 (Section 18.5); one field and one type of K1 (Section 18.7) |
 
 The plan row of H10 names "the change to the daemon contract K8" for both. Only HOST-018 needs a
 change.
 
-### 17.2 HOST-016 through the path of task H5
+### 18.2 HOST-016 through the path of task H5
 
 `container_follow` uses the path that task H5 built for `container_action`: the queue of the hub,
 the claim and the lease of the daemon, the stop order in `Reported`, the report loop, and the local
@@ -2315,7 +2318,7 @@ socket of the applications program. What is new for H10:
 - Only a login or a browser session can ask for it. No API key and no MCP tool (K10 Section 6.4.12,
   MCP-004).
 
-The sizes within K10, with no change of K10:
+The sizes within K10, with no change of K10 (R-NEW-h10k8, d = A):
 
 | Value | Limit | Source |
 | --- | --- | --- |
@@ -2329,7 +2332,7 @@ The sizes within K10, with no change of K10:
 - When a container writes more than one part can hold in 2 seconds, the daemon sends the newest
   lines that fit and drops the older ones. It puts one line in place of them:
   `[anima] <count> lines not sent`. The line has only the fixed words and a count. A container can
-  write the same words, so the screen shows the line as a hint, not as a proof (question d).
+  write the same words, so the screen shows the line as a hint, not as a proof.
 - LOG-007: the daemon removes the daemon token and each value that the patterns of the redaction
   crate find, and the hub applies its redaction again (K10 Section 7). This removal is a best effort:
   a container can write a secret in a form that no pattern finds. The control is that only a person
@@ -2337,88 +2340,117 @@ The sizes within K10, with no change of K10:
 - No log of Anima holds a line of the container. The log of the machine holds the container and the
   time only (K10 Section 9). The daemon and the hub log the item ID, the container ID, the count of
   bytes and the fixed codes, never a line.
-- The hub does not enforce the 2 seconds: K10 gives only the upper bound of 15 seconds (question d).
+- The hub does not enforce the 2 seconds: K10 gives only the upper bound of 15 seconds.
 
-### 17.3 HOST-018: where the use comes from
+### 18.3 HOST-018: the daemon reads the control groups (R-NEW-h10k8, a = B)
 
-K10 Section 6.4.13 says that the daemon gets the use from the applications program. This draft
-follows it (option A of question a). Neither program starts a command for it, and the hub starts
-none, as HOST-018 says.
+The daemon reads the files of the control groups (cgroup v2) of the engine itself. It opens no
+socket of the engine, starts no command, and needs no applications program. The hub starts no
+command. This is the method of HOST-018: "The daemon measures them and pushes them with its
+readings; the hub starts no command for them." Section 18.4 has the exact rules; this section
+gives the reasons.
 
-- The applications program reads the files of the control groups (cgroup v2) of the containers that
-  Section 6.4.3 lets it reach. It reads three files only: `cpu.stat` (`usage_usec`),
-  `memory.current` with `memory.stat` (`inactive_file`), and `memory.max`. Each file is at most
-  64 KiB, or it skips that container. It finds the folder of a container only in fixed places below
-  `/sys/fs/cgroup`: `system.slice/docker-<id>.scope` (the systemd driver), `docker/<id>` (the
-  cgroupfs driver), and, for an engine of a user, `docker-<id>.scope` at most 6 levels below
-  `user.slice/user-<uid>.slice/user@<uid>.service`. It takes a folder only when `<id>` is the full
-  ID of a container that it reaches. It follows no link.
-- The readers are adapted from `daemon_core::readings::container` (the daemon in the container of a
-  hosted hub, K8 Section 4), with two changes. The processor base is the count of the online
-  processors of the machine, not the limit of `cpu.max` and not the processors that the program
-  itself may use. A container with no memory limit still has its `memoryBytes`, with
-  `memoryLimitBytes` null.
-- The rate of the processor uses the counter of the sample before of the same container and the
-  time between the two samples on a clock that does not go back. A container that started again has
-  a new folder (a different inode); then, and when the counter goes back, the first sample of the
-  new folder has no processor value. The value is clamped to 0 to 100, so a small error of timing
-  never makes a batch `MALFORMED`.
-- The read request on the socket: `{ "type": "container_use" }`. It has no other member. The answer
-  is the member `containers` of Section 17.4, made by the applications program. The daemon checks
-  each rule of Section 17.4 before it puts the answer in a batch. A request on the socket changes
-  nothing, so a program of the user of the daemon that sends it gets only these numbers (R-236).
-- Linux only in this version. On macOS, with Docker Desktop, with Podman, with no applications
-  program, or when the applications program does not answer in 5 seconds, the daemon sends no
-  member. When the engine has no container folder of its own (neither `system.slice/docker.service`
-  nor `docker/` exists), the applications program answers that it has no figure, and the daemon
-  sends no member.
+- What it sees. Each container of the engine that has a control group folder in the fixed places of
+  Section 18.4: also a container that K10 Section 6.4.3 protects, a container that Anima did not
+  install, and a container on a machine with "Manage applications" off. It sends only numbers and the
+  full container ID. The hub stores them all, shows a figure only on a row of its own container list
+  (Section 18.6), and deletes them with the device.
+- No new right. The files of cgroup v2 can be read by each local user. Reading them is not the right
+  to use Docker, and gives no access to the engine: the daemon cannot list, start, stop or inspect a
+  container through them.
+- The readers. The daemon has readers of these files for the container of a hosted hub
+  (`daemon_core::readings::container`). The new reader uses them with two changes. The processor base
+  is the count of the online processors of the machine (`/sys/devices/system/cpu/online`), not the
+  limit of `cpu.max` and not `available_parallelism`, which follows the daemon's own limit. A
+  container with no memory limit still has its `memoryBytes`, with `memoryLimitBytes` null.
+- A container that started again has a new folder, with a different inode, so its counter starts
+  again; the daemon keys the counter of the sample before by the folder and its inode. The value is
+  clamped to 0 to 100, so a small error of timing never makes a batch `MALFORMED`.
+- The daemon in the container of a hosted hub sends no `containers`. With the cgroup namespace of the
+  server it could see the containers of other people (HMD-074).
+- Cost. The daemon reads four small files for each container folder that it finds, once each 30
+  seconds, and sends at most 256 entries.
 
-### 17.4 The proposed text for K8 Section 4
+### 18.4 The text for K8 Section 4
 
-An optional member `containers` of `Batch`:
+A new item of the list of members of `Batch`, after `hardware`:
 
-```json
-"containers": {
-  "at": "2026-11-08T10:00:30Z",
-  "items": [
-    { "id": "4f5c1d2e3a4b…64 hexadecimal characters", "cpuPercent": 3.5, "memoryBytes": 73400320, "memoryLimitBytes": null }
-  ]
-}
-```
+- `containers`: optional (HOST-018, R-NEW-h10k8). The processor and memory use of each container of
+  the Docker engine of the machine. Example:
+  `"containers": { "at": "2026-11-08T10:00:30Z", "items": [ { "id": "4f5c…", "cpuPercent": 3.5,
+  "memoryBytes": 73400320, "memoryLimitBytes": null } ] }`.
+  - *Source.* The daemon reads only files of the control groups. It opens no socket of the engine,
+    starts no command and asks no other program. It reads below `/sys/fs/cgroup` only, follows no
+    link, and reads no slice of a different user. The machine must have cgroup v2:
+    `/sys/fs/cgroup/cgroup.controllers` exists. The folder of the engine must exist: for a system
+    engine `system.slice/docker.service` (systemd driver) or `docker/` (cgroupfs driver); for a
+    rootless engine of the user of the daemon, `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/docker.service`
+    or `user.slice/user-<uid>.slice/user@<uid>.service/docker.service`, where `<uid>` is the
+    identifier of the user of the daemon. With no such folder the daemon sends no member: so macOS,
+    Docker Desktop, Podman, cgroup v1, and a rootless engine with the cgroupfs driver or started by
+    hand send none.
+  - *Container folders.* `system.slice/docker-<id>.scope`, `docker/<id>`, and
+    `user.slice/user-<uid>.slice/user@<uid>.service/user.slice/docker-<id>.scope`, where `<id>` is
+    exactly 64 lower-case hexadecimal characters. From each folder the daemon reads `cpu.stat`
+    (`usage_usec`), `memory.current`, `memory.stat` (`inactive_file`) and `memory.max`, and nothing
+    else. A file larger than 64 KiB, or one it cannot read, makes it skip that container for that
+    sample.
+  - *Sample.* The daemon samples each 30 seconds. `at` is the time of the sample, a multiple of 10
+    seconds. The daemon sends a sample with the next batch until a batch is accepted, except after
+    `MALFORMED`: then it waits for the next sample, so a member that the hub refuses cannot sink each
+    later batch. A newer sample replaces one that is not sent yet. Absent means "no new sample".
+  - `items`: the containers read in this sample; a container that the daemon skipped is absent. At
+    most 256 entries, no two with the same `id`; with more containers, the 256 with the highest
+    `memoryBytes`. `[]` means that the daemon read no container. The member is at most 64 KiB as
+    JSON; `cpuPercent` has at most two decimal places.
+  - `id`: the `<id>` of the folder, the full container ID.
+  - `cpuPercent`: the growth of `usage_usec` since the sample before of the same folder (the same
+    path and inode), over the time between the two samples on a clock that does not go back, against
+    the count of the online processors of the machine (`/sys/devices/system/cpu/online`), as
+    `cpu_percent`; clamped to 0 to 100. `null` when there is no sample before: the first sample after
+    the daemon starts, the first of a new folder, and a counter that went back.
+  - `memoryBytes`: `memory.current` less `inactive_file`, a whole number of at most 2^53 − 1.
+  - `memoryLimitBytes`: `memory.max` as a whole number, or `null` when it is `max` or larger than
+    2^53 − 1.
+  - The member holds no name, label, image, command, path, environment value or other text from the
+    device. The daemon sends only values that pass these rules; a batch whose member breaks one is
+    `MALFORMED` (Section 6).
+  - The daemon in the container of a hosted hub (`--hosted-hub`) sends no `containers`.
+  - The hub keeps only the last sample of each device. It replaces it only with a sample whose `at`
+    is later, writes no series, no history and no audit entry, and deletes it with the device. A
+    sample that it received more than 90 seconds before, by its own clock, is not current.
+  - A hub older than this member ignores it, so the change needs no `/daemon/v2/`.
 
-- The daemon asks for a sample each 30 seconds. `at` is the time of the sample, a multiple of 10
-  seconds. The rule of `OUT_OF_RANGE` (Section 6) applies to it as to the `at` of a point. The
-  daemon sends a sample with the next batch until a batch is accepted, except after `MALFORMED`:
-  then it waits for the next sample, so a member that the hub refuses cannot sink each later batch.
-  A newer sample replaces one that is not sent yet. Absent means "no new sample". `items: []` means
-  that the engine has no container that the applications program reaches.
-- `items`: at most 256 entries, no two with the same `id`. A machine with more containers sends the
-  256 with the highest memory use. An entry is at most about 190 bytes, so the member is at most
-  about 48 KiB. When the member would make a batch larger than 512 KiB (MET-017), the daemon sends
-  the batch without it and sends the member with the next batch that has room.
-- `id`: exactly 64 lower-case hexadecimal characters, the full container ID.
-- `cpuPercent`: the processor time of the container between this sample and the one before, against
-  all the online processors of the machine, as `cpu_percent`. A finite number from 0 to 100, or
-  `null` for the first sample of a container folder (Section 17.3). Thus the sums of H57 are shares
-  of the same machine.
-- `memoryBytes`: `memory.current` less `inactive_file`, a whole number of at most 2^53.
-- `memoryLimitBytes`: `memory.max` as a whole number of at most 2^53, or `null` when the file says
-  `max`.
-- The member holds no name, label, image, command, path, environment value or text from the
-  device. A batch whose member breaks one of these rules is `MALFORMED` (Section 6).
-- A hub older than this change ignores the member, as for the other optional members of Section 4.
-  The change needs no `/daemon/v2/`.
+The row of `OUT_OF_RANGE` in Section 6 becomes: "A point's `at`, or `containers.at`, is more than 1
+hour before or more than 60 seconds after the hub's clock".
 
-### 17.5 What the hub does with it
+A new line of the status lines at the top of K8: "The `containers` member of Section 4 was added by
+R-NEW-h10k8 (operator, 2026-12-05; HOST-018, task H10)."
 
-- The hub keeps only the last sample of each device. An accepted sample replaces the one before it
-  only when its `at` is later. It writes no series, no history and no audit entry. It deletes the
-  sample with the device.
-- A sample that the hub received more than 90 seconds before, by the clock of the hub, is not
-  current: the client shows no figure, with the time of the last sample.
-- The hub gives a figure only on a container row that its container list has (task H1, task H8).
+### 18.5 The text for K10 Section 6.4.13
 
-### 17.6 The read field of K1
+The first item of the list becomes:
+
+- **The processor and memory use of each container (HOST-018).** A change of K8 (Section 4,
+  `containers`), not a work type (R-NEW-h10k8). The daemon reads these values itself from the files
+  of the control groups of the engine, which each local user can read. That is not the right to use
+  Docker (Section 6.4.1): the daemon opens no socket of the engine, starts no command, asks the
+  applications program for nothing, and cannot change or inspect a container. The reading does not
+  depend on a setting of Section 6.4.2. It covers each container of the engine, also one that
+  Section 6.4.3 protects and one that Anima did not install; the daemon sends only numbers and the
+  full container ID, and no other text. The hub stores them, shows only the containers of its own
+  list, and deletes them with the device.
+
+It replaces the sentence "The daemon gets these values from the applications program, not from
+the engine." Version 0.5 of K10 and its owner read the change; its status line names R-NEW-h10k8.
+
+### 18.6 What the hub shows
+
+- A figure only on a container row that its container list has (task H1, task H8), so a container
+  that the list does not show has no figure on a screen, in the `anima` command or in an MCP tool.
+- A sample that is not current (Section 18.4): no figure, with the time of the last sample.
+
+### 18.7 The text for K1
 
 The type `Container` of [schema.graphql](../../contracts/schema.graphql) gets one field with no
 argument, and one new type:
@@ -2431,30 +2463,17 @@ type ContainerUse { cpuPercent: Float, memoryBytes: Float!, memoryLimitBytes: Fl
 The field needs the read scope of the device, as the other fields of a container. The numbers are
 not a log, so MCP-004 does not apply; an MCP tool of the container list may give them.
 
-### 17.7 OD-NEW-h10k8: the questions for the operator
+### 18.8 OD-NEW-h10k8: decided
 
-OD-NEW-h10k8: approve the change for HOST-018 (Sections 17.3 to 17.6), and the sizes of the
-following log (Section 17.2)?
+OD-NEW-h10k8 asked: approve the change for HOST-018, and the sizes of the following log? The
+operator decided it on 2026-12-05 (R-NEW-h10k8):
 
-- a. The source of the use. A: the applications program reads the control groups of the containers
-  that it reaches, and the daemon asks it on the socket (K10 Section 6.4.13 as it is, with the form
-  of the request added). B: the daemon reads the control groups itself, with no applications
-  program; it then sees each container of the engine, also one that Section 6.4.3 protects, and
-  the sentence of 6.4.13 changes. C: do not approve. Recommendation: A. It keeps the rule that the
-  daemon has no access to the engine, and H57 shows the use of applications, which need the
-  applications program in each case. B also gives figures on a machine with no applications program.
-- b. A history. A: the hub keeps the last sample only. B: also a history, as series of K8
-  (`container_cpu_percent` and `container_memory_bytes` with the container ID as `label`) with a
-  retention; each new container ID makes new series. Recommendation: A. H57 shows the current use
-  and sums; a history can be a later change.
-- c. The interval of a sample. A: 30 seconds. B: 10 seconds, the interval of the points of K8, with
-  three times the writes of the hub. Recommendation: A.
-- d. The following log. A: the rules of the daemon in Section 17.2, with no change of K10. B: also a
-  change of K10 Section 7: the hub refuses a report of a `container_follow` item sooner than 2
-  seconds after the last, and the report gets a member with the count of the lines that were not
-  sent, in place of the line in the text, which a container can forge. Recommendation: A for now.
+- a. B: the daemon reads the control groups itself; the sentence of K10 Section 6.4.13 changes
+  (Section 18.5). Option A, the applications program as the source, is not taken.
+- b. A: the hub keeps the last sample only; no history.
+- c. A: a sample each 30 seconds.
+- d. A: the 2 seconds between two reports of `container_follow` are a rule of the daemon; K10
+  Section 7 does not change.
 
-The operator queue does not read a placeholder of the series OD, and the merge does not number it.
-The owner of the plan gives this decision its number in the series OD-HOST when the branch is
-merged. Until a ruling, task H10 builds nothing of HOST-018. HOST-016 needs no ruling: its text is
-K10 version 0.4, and it can be built on the path of task H5.
+Task H10 may build HOST-016 now. It builds HOST-018 when Sections 18.4, 18.5 and 18.7 are in the
+contracts.

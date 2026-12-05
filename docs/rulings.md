@@ -5849,3 +5849,27 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-h10k8 — The daemon reads the use of each container from the control groups (task H10)
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which relayed the
+answers to the session that records them; they were not given first-hand in that session's chat (OD-NEW-h10k8;
+CON-001; PLN-021; task H10 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-016; HOST-018;
+Section 18 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)). The question had four
+parts. a: the source of the use of each container: A (recommended), the applications program, as K10 Section 6.4.13
+says; B, the daemon reads the control groups itself, which changes 6.4.13. b: the last sample only (A) or also a
+history (B). c: a sample each 30 seconds (A) or 10 seconds (B). d: the 2 seconds between two reports of
+`container_follow` as a rule of the daemon (A), or also enforced by the hub (B). The operator chose: a = "B: daemon
+reads cgroups"; b = "A: last sample (Recommended)"; c = "A: every 30 s (Recommended)"; d = "A: daemon rule
+(Recommended)".
+
+Option B of part a, as the draft put it to the operator (Section 17.7 of the first form), said that the daemon "then sees each container of the engine, also one that Section 6.4.3 protects"; the scope in (a) below is that text, as the recording session reads the choice.
+
+It decides: (a) the daemon reads the processor and memory use of each container from the files of the control groups
+of the engine itself, with no socket of the engine, no command and no applications program; it reads each container
+of the engine, also one that K10 Section 6.4.3 protects, and sends only numbers and the full container ID. (b) The
+hub keeps the last sample of each device only. (c) The daemon samples each 30 seconds. (d) The rate of a following
+log is a rule of the daemon; K10 Section 7 does not change.
+
+It does not decide: the exact text of K8, of K10 Section 6.4.13 and of K1 in Section 18 of the proposal, which goes
+into the contracts after its review; the screens of H10 and H57. It starts no code.
