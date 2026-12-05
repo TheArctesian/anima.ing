@@ -19,6 +19,10 @@ const reply = [
   JSON.stringify({ before: { src: BEFORE, alt: 'Warm header' }, after: { src: AFTER, alt: 'Blue header' }, fallback: 'The header changed.' }),
   FENCE, '', FENCE + 'anima-chart-v1',
   JSON.stringify({ title: 'Editor timings', unit: 'ms', categories: ['Open', 'Search'], series: [{ label: 'Before', values: [215, 82] }, { label: 'After', values: [144, 76] }], fallback: 'The editor got faster.' }),
+  FENCE, '', FENCE + 'mermaid',
+  'flowchart LR\nEditor[Editor] --> Cache[Syntax cache]\nCache --> Parser[Parser]',
+  FENCE, '', FENCE + 'mermaid',
+  'flowchart LR\nA --> B\nB --> A',
   FENCE,
 ].join('\n');
 
@@ -156,9 +160,30 @@ async function cropBefore(page: Page): Promise<void> {
 }
 
 async function addChart(page: Page): Promise<void> {
-  const chart = page.getByRole('figure', { name: 'Editor timings' });
+  const open = page.getByRole('button', { name: 'Open chart', exact: true });
+  await open.press('Enter');
+  const inspector = page.getByRole('region', { name: 'Chart inspector' });
+  await expect(inspector.getByRole('heading', { name: 'Chart' })).toBeFocused();
+  const chart = inspector.getByRole('figure', { name: 'Editor timings' });
   await chart.getByRole('button', { name: 'Select series Before' }).press('Enter');
   await chart.getByRole('button', { name: 'Add selected points to chat' }).press('Enter');
+  await inspector.getByRole('button', { name: 'Close chart' }).press('Enter');
+  await expect(open).toBeFocused();
+}
+
+async function checkDiagram(page: Page): Promise<void> {
+  const open = page.getByRole('button', { name: 'Open diagram', exact: true });
+  await open.press('Enter');
+  const inspector = page.getByRole('region', { name: 'Diagram inspector' });
+  await expect(inspector.getByRole('heading', { name: 'Diagram' })).toBeFocused();
+  await expect(inspector.getByRole('img', { name: 'Dependency diagram' })).toHaveAccessibleDescription(/Syntax cache leads to Parser/);
+  const zoom = inspector.getByRole('button', { name: 'Zoom in' });
+  await zoom.press('Enter');
+  await expect(inspector.getByRole('button', { name: 'Reset zoom' })).toHaveText('125%');
+  await page.screenshot({ path: test.info().outputPath('zoomed-diagram.png') });
+  await zoom.press('Escape');
+  await expect(open).toBeFocused();
+  await expect(page.getByLabel('Mermaid diagram source', { exact: true })).toHaveText('flowchart LR\nA --> B\nB --> A');
 }
 
 for (const { width, id, chosen, other } of [
@@ -201,6 +226,11 @@ for (const { width, id, chosen, other } of [
     expect(sent?.text).toContain('"value": 215');
     expect(sent?.text).not.toContain('data:image/png');
     await select(page, /Stored comparison/);
+    await checkDiagram(page);
+    await page.getByRole('button', { name: 'Open chart', exact: true }).press('Enter');
+    const chart = page.getByRole('region', { name: 'Chart inspector' });
+    await expect(chart.getByRole('button', { name: 'Add selected points to chat' })).toHaveCount(0);
+    await chart.getByRole('button', { name: 'Close chart' }).press('Enter');
     await page.getByRole('button', { name: 'Enlarge before image' }).press('Enter');
     await expect(inspector).toBeVisible();
     await expect(inspector.getByRole('button', { name: 'Add image to draft' })).toHaveCount(0);
@@ -300,6 +330,7 @@ for (const width of [720, 1280]) {
     await route.press('Space');
     await expect(route).toBeChecked();
 
+    await checkDiagram(page);
     await cropBefore(page);
     const inspector = page.getByRole('region', { name: 'Image comparison inspector' });
     const tile = child.getByRole('button', { name: 'Preview Reply region.png' });
