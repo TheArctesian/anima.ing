@@ -100,6 +100,10 @@ impl Mutation {
     /// organisation that is not trusted needs `confirm_untrusted`, from a person only
     /// (R-NEW-modelopen). A variant of the same tag is replaced.
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 fixes the argument list of Mutation.addLibraryModel"
+    )]
     async fn add_library_model(
         &self,
         ctx: &Context<'_>,

@@ -10,7 +10,11 @@ fn now() -> DateTime<Utc> {
     "2026-11-20T09:00:00Z".parse().unwrap()
 }
 
-fn wanted(repository: &str, name: Option<&'static str>, confirmed: bool) -> library::Wanted<'_> {
+fn wanted<'a>(
+    repository: &'a str,
+    name: Option<&'static str>,
+    confirmed: bool,
+) -> library::Wanted<'a> {
     library::Wanted {
         repository,
         name,
