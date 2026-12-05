@@ -20,10 +20,12 @@ fn listed_one(recipe: Recipe) -> Option<Listed> {
         return None;
     }
     let entry: Entry = serde_json::from_str(recipe.entry.as_deref()?).ok()?;
+    let environment = recipe.environment?;
     Some(Listed {
         entry,
         compose: recipe.compose?,
-        variables: variable_names(&recipe.environment?),
+        variables: variable_names(&environment),
+        environment,
     })
 }
 

@@ -31,7 +31,7 @@ pub(super) struct ApplicationApplyInput {
 }
 
 #[derive(SimpleObject)]
-pub(super) struct ApplicationApplyRequest {
+pub(crate) struct ApplicationApplyRequest {
     id: ID,
     application_id: ID,
     device_id: ID,
@@ -73,11 +73,6 @@ pub(super) async fn queue(
         compose: Secret::from(input.compose_file),
         environment: input.environment_file.map(Secret::from),
     };
-    let identity = operator_only(ctx, "queueApplicationApply")?;
-    let operator = identity
-        .operator()
-        .filter(|operator| operator.actor.kind() == ActorKind::User)
-        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))?;
     let device = input
         .device_id
         .parse::<DeviceId>()
@@ -95,6 +90,37 @@ pub(super) async fn queue(
                 .map_err(|_| bad("applicationId", "Enter a valid application ID."))
         },
     )?;
+    let target = (application, device, input.pull, input.keep_previous);
+    queued(ctx, "queueApplicationApply", target, files).await
+}
+
+/// Queues a Compose file and its environment file as a new managed application on `device` for
+/// the root field `root`: the images are pulled and the previous version is kept (task H60).
+pub(crate) async fn queue_new(
+    ctx: &Context<'_>,
+    root: &str,
+    device: DeviceId,
+    (compose, environment): (String, String),
+) -> Result<ApplicationApplyRequest> {
+    let files = ApplicationFiles {
+        compose: Secret::from(compose),
+        environment: Some(Secret::from(environment)),
+    };
+    queued(ctx, root, (Uuid::now_v7(), device, true, true), files).await
+}
+
+/// Queues the apply of `files` for an operator session: (application, device, pull, keep).
+async fn queued(
+    ctx: &Context<'_>,
+    root: &str,
+    (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
+    files: ApplicationFiles,
+) -> Result<ApplicationApplyRequest> {
+    let identity = operator_only(ctx, root)?;
+    let operator = identity
+        .operator()
+        .filter(|operator| operator.actor.kind() == ActorKind::User)
+        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))?;
     let queue = Queue {
         db: pool(ctx)?,
         bus: schema_dependency::<Bus>(ctx)?,
@@ -104,7 +130,7 @@ pub(super) async fn queue(
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
     jobs::enqueue_application_apply(
         (queue, vault),
-        (application, device, input.pull, input.keep_previous),
+        (application, device, pull, keep),
         files,
         ((operator.clone(), client), now),
     )

@@ -120,4 +120,11 @@ it('preserves the latest file and pauses on returning to the file list', async (
   await tick();
   expect(document.body.textContent).toContain('Content of manual.ts');
   expect(files).toEqual(['older.ts', 'newer.ts', 'paused.ts', 'manual.ts']);
+
+  button('Jump to live').click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('Content of after-pause.ts'); });
+  expect(follow.ariaPressed).toBe('true');
+  tool('Edit', ROOT + '/next.ts');
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('Content of next.ts'); });
+  expect(files.slice(-2)).toEqual(['after-pause.ts', 'next.ts']);
 });

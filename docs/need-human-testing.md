@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
@@ -8325,6 +8326,32 @@ configuration. Only an operator can verify the installed clients and publishing 
    staging tree. The workflow shows the exact parents, tree, version, and staging run.
    The manual rehearsal changes no refs or public feeds. Confirm the configured
    promotion identity can trigger the public push workflows during the approved pilot.
+
+
+## HT-306 — The install of a catalogue entry on a real machine (H60)
+
+State: Open.
+
+Task H60 of the [hosted applications plan](plans/hosted-applications-plan.md), ruling R-692. Built on
+the branch `hosted/h60-catalogue-install`: `installCatalogueEntry` queues the Compose file of the entry and its
+environment file as a managed apply; the Catalogue picker of Hosting has Install, and the line under the head of the
+entry follows the apply. The gates prove the queue, the files that the machine receives and the screen with a fake
+hub. They do not prove that the entry starts on a real machine, or the screen with a real hub.
+
+1. Use a hub (a machine of a hosted hub pairs through the link, HT-190) and a Linux machine with Docker
+   whose applications program is on. In Hosting, on the group of that machine, select Install from the catalogue.
+   Expected: the picker opens with that machine chosen.
+2. Select Uptime Kuma, then Install on the machine. Expected: the line under the head says "Queued for the device.",
+   then "Preparing the deployment." and "Applying Compose on the device.", and at the end a line that starts with
+   "Applied.". Install is off while the apply runs.
+3. On the machine, run `docker ps`. Expected: the container of Uptime Kuma runs. In Hosting, the application is in
+   the list as managed.
+4. Select Dawarich, then Install. When it is applied, open its environment file on the machine. Expected:
+   `DATABASE_PASSWORD` and `SECRET_KEY_BASE` each have a value of 64 hexadecimal characters, not the value of the example.
+5. Select PostgreSQL. Expected: Install is off, and the line says that the entry needs a database and task H6.
+6. Run `anima catalogue install uptime-kuma --device <machine>` from a terminal signed in with a login token. Expected:
+   the command prints the apply and `anima containers apply-status <id>`; that command shows the state.
+
 ## HT-226 — Brand marks in their real colours
 
 State: Open.
@@ -8454,9 +8481,33 @@ The conductor reads the jobs of an active train run. The tests cover the verdict
 They do not exercise cancellation with the GitHub Actions token.
 
 1. After B8q lands, open the next train run of two or more branches where a required job
-   fails while another job is still running. Note the failed job and its time.
+   fails while another job is still running. Use a failure other than a confirmed
+   hosted runner disconnect. Note the failed job and its time.
 2. Open the running `merge-to-dev` workflow. Expected: the conductor names the failed
    job, retires the train ref and requests cancellation of the failed run. The next
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+Result: Open.
+
+## HT-307 — Retry a disconnected runner on the same train
+
+Status: Open. Requirement: R-252 (task B8s of projects-and-builds-plan.md).
+
+The tests exercise the retry decision from synthetic job results and annotations.
+This check observes a real GitHub rerun by the conductor.
+
+1. After B8s lands, wait for GitHub to report a hosted runner disconnect on a train
+   whose other required jobs can still pass. Record the run URL, train SHA,
+   failed job and the failure time.
+2. Read the conductor summary and the next attempt of the gates run.
+   Expected: the train ref stays in place while the other jobs finish. The
+   conductor retries the interrupted job on the same run and SHA, GitHub
+   reruns its dependents, and the other completed jobs keep their results.
+3. Check the aggregate gate and `dev`. Expected: a passing aggregate lets the
+   conductor land the tested tree under the normal train rules. A failed
+   retry follows the split rule without a third attempt. Record the time
+   from the disconnect to the final outcome.
+
+Result: Open.
