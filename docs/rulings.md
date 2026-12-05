@@ -6411,3 +6411,33 @@ AX31. (e) This ruling names the tasks AX22 to AX31. AX22 (documents only) may st
 (AX3) and row 4.7.
 
 It does not decide: the approval of wave 2, or the answer of any mark that it gives to a task.
+
+## R-NEW-dropapprove — The remote file drop (AXT-090 to AXT-102) is approved for the operator, without the agent exception
+
+Operator, 2026-12-04, 6:42 PM PT (2026-12-05T02:42Z), first-hand in the chat of the orchestrating session, which
+records it (task AX52 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; Section
+6.12; the records [ax51-remote-files.md](research/agent-tools/ax51-remote-files.md) and
+[ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); K4 Section 9; RA-038; MCP-006 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-435;
+R-NEW-agentupload; R-NEW-agentuploadsize; CON-001; PLN-007). The question: does the operator approve AXT-090 to
+AXT-102? The facts given with it: R-435 decided the direction, and OD-AXT44 and OD-AXT45 are decided; the record AX51
+(a Mac and Linux) found that `anima files` put, get, the refusals and the audit entries work; that RA-038 is not built
+(a killed SSH session leaves a part file at the target name, and no free-space check exists); that `..` and a symbolic
+link land outside a folder, and that the files tunnel has no message that makes a folder, so the inbox needs a change of
+K4 Section 9; and that no dependable check of `SAME_MACHINE` exists, so the rule is to upload when it is not known; the
+review AX63 says that the exception for a named agent in AXT-096 cannot be built as it is written (F1, F2). The options:
+A (recommended by the orchestrating session), approve AXT-090 to AXT-102 for the path of the operator, keep the agent
+exception of AXT-096 not approved until F1 and the other conditions of AX63 are met, allow one change of K4 Section 9 (a
+message that makes the inbox folder; CON-001; AX53 writes it), follow the rule "upload when it is not known" for
+`SAME_MACHINE`, and name AX53 to AX62, which wait for row 4.7; B, approve all thirteen with the agent exception; C, keep
+AX52 open. The operator wrote: "A for AX52"
+
+It decides: (a) AXT-090 to AXT-102 are approved for the transfers of the operator. (b) The exception of AXT-096 for an
+agent with a grant (OD-AXT42, as R-NEW-agentupload and R-NEW-agentuploadsize scope it) is not approved. The operator
+approves it after F1 (the identity of a named agent), F2 (the bound of the inbox), F4 and F6 of AX63 are met. (c) K4
+Section 9 gets one more message: the files tunnel can make the inbox folder of AXT-092 (CON-001). AX53 writes the text,
+and nothing else of K4 changes. (d) When the client or the command line cannot tell if the device is this computer, it
+must upload (AXT-100). (e) This ruling names the tasks AX53 to AX62. They wait for row 4.7, as R-196 placed row 4.21.
+
+It does not decide: the marks of AXT-092 (a path for each device) and AXT-093 (a path when SSH is off), or the approval
+of the agent exception.
