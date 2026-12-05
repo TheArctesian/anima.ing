@@ -250,7 +250,7 @@ is built in the private repository (fact 5); this repository holds the client an
 - **HMD-026.** A free hub must start in less than 30 seconds. Measured for a hub with no device only (HM-D8). Approved (R-163).
 - **HMD-027.** The cloud, not the hub, must decide to stop a hub, from the heartbeat of the hub and the state of the link. A hub that sends no heartbeat must be stopped by the pool. Approved (R-163).
 - **HMD-028.** While a free hub sleeps, a daemon on a device must wait and try again without an error to the person. The application must say in plain words that checks, notifications and history need a hub that is always on. Approved (R-163).
-- **HMD-029.** A paid hub must never sleep. When a person pays, the hub must stay on from that moment without a move of data. Approved (R-163).
+- **HMD-029.** A paid hub must never sleep. When a person pays, the hub must stay on from that moment. The one stop is the move to the server of the paid plan: the hub moves with its data and its devices and is offline for some minutes (OFR-012 of [hosted-offering-plan.md](../plans/hosted-offering-plan.md)). Approved (R-163); the move approved by R-681 (operator, 2026-12-04: "a").
 
 ### 6.6 Sign-in with WorkOS AuthKit (HM-R9)
 
@@ -304,7 +304,7 @@ in the commit that builds the requirement.
 | HMD-026 | Built | Measured on the first pool host on 2026-11-17: a wake in 0.2 seconds for a hub with no device (HM-D8). Not measured: a hub with devices, and many hubs on one host. |
 | HMD-027 | Not built | The private service stops a hub only on an instruction of the site, and no heartbeat exists (its plan, ACL-018, T7). |
 | HMD-028 | Not built | No text in the application says what needs a hub that is always on. The wait of a daemon while its hub sleeps is not tested, because no hub sleeps by use. |
-| HMD-029 | Not built | No hub sleeps by use, and no path changes a hub from free to paid yet (private site plan, HUB-C1). |
+| HMD-029 | Not built | No hub sleeps by use. The change of plan of the site is built and off (private site plan, HUB-OF1); the move between the servers is not built (private AC-D59). |
 | HMD-030 | Not built | Built in part: the card form is a page of Stripe, so card details do not reach the directory. Not built: a checkout on `cloud.anima.ing` that offers the wallets first. Not checked: Apple Pay and Google Pay. |
 | HMD-031 | Not built | No staff tool exists. No path lets staff open a hub. |
 | HMD-032 | Built | `apps/desktop/src-tauri/src/cloud/workos.rs`: the device authorization flow with the client ID only (HM-T6, 0518056e). HT-022 Passed. |
