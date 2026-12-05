@@ -80,6 +80,11 @@ impl Thread {
     /// [`Refusal::NotRunning`] when the program does not run, and [`Refusal::CannotChange`] for
     /// Claude Code (it takes `/compact` as a prompt) and for a Codex thread with no ID yet.
     pub fn compact(&mut self) -> Result<Vec<Step>, Refusal> {
+        if self.row.lineage.is_some() {
+            return Err(Refusal::CannotChange {
+                said: "This side chat keeps the context of its selected turn.".into(),
+            });
+        }
         self.can_take_a_prompt()?;
         let cannot = |said: &str| Refusal::CannotChange {
             said: said.to_owned(),

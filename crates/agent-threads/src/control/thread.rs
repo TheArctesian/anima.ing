@@ -1,9 +1,26 @@
 //! The non-secret state clients can read for one runner thread.
-use super::{LastTurn, Queued, RunState, Workspace};
+use super::{LastTurn, Queued, Workspace};
 use crate::drive::{Effort, Mode, Program, Usage};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
+
+/// What a thread does now, by the order of trust of THR-085: the end of the process first, then
+/// the stream of the program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunState {
+    Starting,
+    Working,
+    /// A request waits for the person; only an answer, a stop or the end of the process clears
+    /// it (THR-086, THR-087).
+    NeedsYou,
+    Idle,
+    /// The program ended; `Stopped` tells why in [`ThreadRow::ended`].
+    Stopped,
+    /// No source can tell the state (THR-086).
+    Unknown,
+}
 
 /// The provider route fixed at thread start (TH118). No address or credential is accepted.
 /// Local-model variants belong to the compute integration; they are not implemented here.
@@ -14,13 +31,33 @@ pub enum ProviderAddress {
     Relay,
 }
 
+/// The native parent and exact provider turn copied by a person-started side chat.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lineage {
+    pub parent: Uuid,
+    pub source_turn: String,
+}
+
 /// One thread of the runner.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent capability flags on the compatible runner wire"
+)]
 pub struct ThreadRow {
     /// The route, never its secret address; absent in records from before TH118.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_address: Option<ProviderAddress>,
+    /// The runner registered this local start for read-only workspace previews.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub preview_files: bool,
     pub id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lineage: Option<Lineage>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub side_chat_capable: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub local_terminal_capable: bool,
     pub program: Program,
     pub folder: PathBuf,
     pub mode: Mode,
@@ -34,10 +71,11 @@ pub struct ThreadRow {
     pub ended: Option<String>,
     /// The requests that wait for the person.
     pub open: Vec<Uuid>,
-    /// The prompts that wait for the turn to end, oldest first (TH109). In the memory of the
-    /// runner only: the record never holds them.
+    /// The prompts that wait for the turn to end, oldest first (TH109, THR-196).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub queued: Vec<Queued>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub queue_paused: bool,
     /// How the last turn ended, when one ended (TH109).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_turn: Option<LastTurn>,

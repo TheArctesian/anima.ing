@@ -1,3 +1,5 @@
+import { commentsFrom, type ReviewComment } from './comments';
+
 export type ChangeKind = 'added' | 'deleted' | 'modified' | 'renamed';
 
 export interface ChangedFile {
@@ -23,13 +25,25 @@ export interface Changes {
 /** Which changes the panel shows. */
 export type Scope = { scope: 'uncommitted' } | { scope: 'thread' } | { scope: 'turn'; turn: number };
 
+export type ViewScope = Exclude<Scope, { scope: 'uncommitted' }>;
+export type ViewState = 'unviewed' | 'viewed' | 'changed';
+export interface Viewable { readonly path: string; readonly state: ViewState; readonly proof: string }
+export interface WorkspaceViewedAction {
+  readonly call: 'workspace_viewed';
+  readonly thread: string;
+  readonly scope: ViewScope;
+  readonly path: string;
+  readonly proof: string;
+  readonly viewed: boolean;
+}
+
 export interface VersionAction { readonly call: 'version' }
 export interface WorkspaceChangesAction { readonly call: 'workspace_changes'; readonly thread: string; readonly scope: Scope }
 
 const REFUSALS = ['no_worktree', 'unknown_checkpoint', 'records_held', 'expired', 'unavailable'] as const;
 type Refusal = typeof REFUSALS[number];
 export type WorkspaceChanges =
-  | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes }
+  | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes; readonly viewed?: readonly Viewable[]; readonly comments?: readonly ReviewComment[]; readonly commentable?: true }
   | { readonly result: 'refused'; readonly why: Refusal };
 export interface VersionOutcome { readonly outcome: 'version'; readonly workspaceChanges: boolean }
 export interface WorkspaceChangesOutcome { readonly outcome: 'workspace_changes'; readonly result: WorkspaceChanges }
@@ -83,5 +97,25 @@ function readyFrom(value: Record<string, unknown>): WorkspaceChangesOutcome | nu
   if (!Array.isArray(files) || !count(additions) || !count(deletions) || typeof truncated !== 'boolean') return null;
   const parsed = files.map(fileFrom);
   if (!parsed.every((file): file is ChangedFile => file !== null)) return null;
-  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated } } };
+  const marks = truncated ? [] : viewsFrom(value.viewed, parsed);
+  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }), ...reviewFrom(value, truncated) } };
+}
+
+function reviewFrom(value: Record<string, unknown>, truncated: boolean): { readonly commentable?: true; readonly comments?: readonly ReviewComment[] } {
+  return !truncated && value.commentable === true ? { commentable: true, comments: commentsFrom(value.comments) } : {};
+}
+
+function viewsFrom(value: unknown, files: readonly ChangedFile[]): Viewable[] {
+  if (!Array.isArray(value)) return [];
+  const complete = new Set(files.filter((file) => file.binary !== true && file.patch !== undefined && file.patch !== '').map((file) => file.path));
+  const states = ['unviewed', 'viewed', 'changed'] as const;
+  const views: Viewable[] = [];
+  for (const entry of value as unknown[]) {
+    if (!record(entry)) continue;
+    const { path, state, proof } = entry;
+    const known = states.find((each) => each === state);
+    if (typeof path !== 'string' || known === undefined || typeof proof !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(proof) || !complete.delete(path)) continue;
+    views.push({ path, state: known, proof });
+  }
+  return views;
 }

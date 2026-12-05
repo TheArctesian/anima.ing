@@ -108,20 +108,26 @@ function messages(): string[] {
 }
 
 test('returning online resumes the open thread at its latest cursor and renders replayed messages once', async () => {
-  const socket = await open([snapshot('thread-a', '64', 'Before the drop')]);
-  const first = currentSubscription(socket, 'thread-a', '64');
-  deliver(socket, first, prompt('65', 'Last seen before reconnect'));
+  const initial = snapshot('thread-a', '127', 'Before the drop');
+  const previouslyShared = Array.from({ length: 63 }, (_, index) => ({
+    sequence: String(64 + index), content: { change: 'state', state: 'idle' },
+  }));
+  const socket = await open([{ ...initial, entries: [...previouslyShared, ...initial.entries] }]);
+  expect(document.querySelector('.transcript')?.textContent).toContain('63 earlier entries are not shown.');
+  const first = currentSubscription(socket, 'thread-a', '127');
+  deliver(socket, first, prompt('128', 'Last seen before reconnect'));
 
   window.dispatchEvent(new Event('online'));
   await settle();
-  const resumed = currentSubscription(socket, 'thread-a', '65');
+  const resumed = currentSubscription(socket, 'thread-a', '128');
   expect(socket.sent).toContainEqual({ id: first, type: 'complete' });
-  deliver(socket, first, prompt('66', 'From the replaced subscription'));
-  deliver(socket, resumed, prompt('65', 'Last seen before reconnect'));
-  deliver(socket, resumed, prompt('66', 'Caught up after reconnect'));
+  deliver(socket, first, prompt('129', 'From the replaced subscription'));
+  deliver(socket, resumed, prompt('128', 'Last seen before reconnect'));
+  deliver(socket, resumed, prompt('129', 'Caught up after reconnect'));
   await settle();
 
   expect(messages()).toEqual(['Before the drop', 'Last seen before reconnect', 'Caught up after reconnect']);
+  expect(document.querySelector('.transcript')?.textContent).toContain('63 earlier entries are not shown.');
 });
 
 async function retry(socket: FakeSocket): Promise<FakeSocket> {
@@ -162,6 +168,7 @@ test('an open thread refreshes its state and attention when it has no shared ent
   expect(header?.textContent).toContain('Needs you');
   expect(document.querySelector('[aria-labelledby="mobile-pending-title"]')).not.toBeNull();
   expect(messages()).toEqual([]);
+  expect(document.querySelector('.transcript')?.textContent).not.toContain('earlier entries are not shown.');
 });
 
 test('a summary behind the stream preserves the newer state until the summary catches up', async () => {

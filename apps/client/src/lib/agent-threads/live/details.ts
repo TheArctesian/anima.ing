@@ -20,6 +20,7 @@ export interface RunUsage {
   readonly input: number;
   readonly output: number;
   readonly costUsd: number | null;
+  readonly sessionTotal?: true;
 }
 
 const KINDS: readonly string[] = ['checkout', 'worktree', 'folder'];
@@ -44,5 +45,22 @@ export function usageFrom(value: unknown): RunUsage | null {
   const output = count(value.output);
   if (input === null || output === null) return null;
   const cost = typeof value.cost_usd === 'number' && Number.isFinite(value.cost_usd) ? value.cost_usd : null;
-  return { context: count(value.context), window: count(value.window), input, output, costUsd: cost };
+  return { context: count(value.context), window: count(value.window), input, output, costUsd: cost, ...(value.session_total === true ? { sessionTotal: true as const } : {}) };
+}
+
+/** The native runner’s durable link to the precise source of a child thread. */
+export interface RunLineage {
+  readonly parent: string;
+  readonly sourceTurn: string;
+}
+
+export function isRunnerId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(value) && value !== '00000000-0000-0000-0000-000000000000';
+}
+
+export function lineageFrom(value: unknown, id: string): RunLineage | null {
+  if (typeof value !== 'object' || value === null || !('parent' in value) || !('source_turn' in value)) return null;
+  const { parent, source_turn: sourceTurn } = value;
+  if (!isRunnerId(parent) || parent === id) return null;
+  return typeof sourceTurn === 'string' && sourceTurn.trim() !== '' ? { parent, sourceTurn } : null;
 }

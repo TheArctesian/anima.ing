@@ -61,6 +61,11 @@ impl Thread {
     /// [`Refusal::NotRunning`] when the program ended or the holder did not start it, and
     /// [`Refusal::CannotChange`] when the program cannot change a part after its start.
     pub fn set(&mut self, changes: Changes) -> Result<Vec<Step>, Refusal> {
+        if self.row.lineage.is_some() {
+            return Err(cannot(
+                "Side chats keep their original model and read-only permissions.",
+            ));
+        }
         if self.row.state == RunState::Stopped || !self.held {
             return Err(Refusal::NotRunning);
         }

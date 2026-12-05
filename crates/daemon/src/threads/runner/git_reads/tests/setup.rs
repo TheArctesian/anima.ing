@@ -35,6 +35,8 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         daemon_env,
         asked_again: None,
         threads: [(THREAD, thread::Thread::new(row, None, None))].into(),
+        opening_side_chats: BTreeMap::new(),
+        terminals: crate::threads::local_terminal::Terminals::default(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),
@@ -57,13 +59,18 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         git,
         git_reads: git_reads::Reads::default(),
         remote: crate::threads::runner::remote_code::Remote::default(),
+        tree_mcp: None,
     }
 }
 
 fn make_row(folder: PathBuf) -> ThreadRow {
     ThreadRow {
+        preview_files: false,
         id: THREAD,
         provider_address: None,
+        lineage: None,
+        side_chat_capable: false,
+        local_terminal_capable: false,
         program: Program::ClaudeCode,
         folder,
         mode: Mode::FullAccess,
@@ -75,6 +82,7 @@ fn make_row(folder: PathBuf) -> ThreadRow {
         ended: None,
         open: Vec::new(),
         queued: Vec::new(),
+        queue_paused: false,
         last_turn: None,
         effort: None,
         speed: None,

@@ -41,3 +41,19 @@ export function folderOutcomeFrom(value: Readonly<Record<string, unknown>>): Fol
   const notice = names(value.notice);
   return notice === null ? null : { outcome: 'folder', notice };
 }
+
+export type FilePreview =
+  | { readonly result: 'text'; readonly text: string; readonly truncated: boolean }
+  | { readonly result: 'unavailable' | 'not_text' };
+
+export interface WorkspaceFileAction { readonly call: 'workspace_file'; readonly thread: string; readonly path: string }
+export interface WorkspaceFileOutcome { readonly outcome: 'workspace_file'; readonly result: FilePreview }
+
+export function workspaceFileFrom(value: unknown): WorkspaceFileOutcome | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { result, text, truncated } = value as { result?: unknown; text?: unknown; truncated?: unknown };
+  if (result === 'unavailable' || result === 'not_text') return { outcome: 'workspace_file', result: { result } };
+  return result === 'text' && typeof text === 'string' && text.length <= 65_536 && typeof truncated === 'boolean'
+    ? { outcome: 'workspace_file', result: { result, text, truncated } }
+    : null;
+}

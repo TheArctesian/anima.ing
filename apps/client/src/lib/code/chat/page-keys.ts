@@ -39,6 +39,7 @@ function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
  */
 export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): PageKey | null {
   if (event.defaultPrevented || doc.querySelector(MODAL) !== null) return null;
+  if (event.target instanceof Element && event.target.closest('[data-code-terminal-keys]') !== null) return null;
   const mod = mac ? event.metaKey : event.ctrlKey;
   const own = ownKey(event, mod);
   if (own !== undefined) return own;
@@ -47,4 +48,12 @@ export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): Page
   // The other control key (Ctrl on a Mac, the Windows key elsewhere) reads as a different chord: no page key.
   const other = mac ? event.ctrlKey : event.metaKey;
   return keyAction({ key: event.key, mod, shift: event.shiftKey, alt: event.altKey || other, typing: typing(event.target) });
+}
+
+/** Keep a keyboard selection in the inbox only when it started on a thread there. */
+export function focusThreadRow(page: HTMLElement | undefined, id: string, from: EventTarget | null): boolean {
+  if (!(from instanceof Element) || from.closest('.inbox [data-thread]') === null) return false;
+  const row = page?.querySelector<HTMLElement>(`.inbox [data-thread="${CSS.escape(id)}"] > .main`);
+  row?.focus();
+  return row != null;
 }

@@ -166,7 +166,7 @@ async fn th61_a_settle_and_a_snooze_are_kept_after_a_restart_and_a_bad_snooze_is
 }
 
 /// Stops `thread` and waits until the runner shows it stopped.
-async fn stopped(client: &mut Client, thread: Uuid) {
+pub(super) async fn stopped(client: &mut Client, thread: Uuid) {
     let stop = client.call(Action::Stop { thread }).await;
     client.done(stop).await;
     for _ in 0..40 {

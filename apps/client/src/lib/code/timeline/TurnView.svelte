@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { OpenAsk } from '$lib/agent-threads/live/timeline';
   import ApprovalRow from '../approval/ApprovalRow.svelte';
   import { approvalContext, type ApprovalKind, type ApprovalThread } from '../approval/approval';
@@ -6,6 +7,7 @@
   import CopyButton from './meta/CopyButton.svelte';
   import Stamp from './meta/Stamp.svelte';
   import Prose from './Prose.svelte';
+  import StreamingReply from './stream/StreamingReply.svelte';
   import { folded, type Turn, type TurnPart } from './turns';
   import UserBubble from './UserBubble.svelte';
   import { turnLine } from './words';
@@ -18,10 +20,11 @@
     /** The newest turn of the thread: only its stop reads "You stopped…" (fidelity 7). */
     latest?: boolean;
     /** The person's answer to a request of the agent: "decline", "accept" or a choice of the "More" menu. */
+    turnActions?: Snippet<[Turn]> | undefined;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { turn, now, approvalThread, latest = false, onDecide }: Props = $props();
+  const { turn, now, approvalThread, latest = false, turnActions, onDecide }: Props = $props();
   let open = $state(false);
   const fold = $derived(folded(turn));
   const shown = $derived(turn.running ? turn.parts : open ? fold.hidden : []);
@@ -36,7 +39,11 @@
 
 {#snippet part(each: TurnPart)}
   {#if each.kind === 'reply'}
-    <div class="reply"><h3 class="hidden">Agent</h3><Prose text={each.text === '' && !each.streaming ? '(empty response)' : each.text} streaming={each.streaming} /></div>
+    <div class="reply" data-reply-key={each.key}>
+      <h3 class="hidden">Agent</h3>
+      {#if each.streaming}<StreamingReply text={each.text} />
+      {:else}<Prose text={each.text === '' ? '(empty response)' : each.text} />{/if}
+    </div>
   {:else if each.kind === 'work'}
     <div class="work"><WorkLog entries={each.entries} {now} live={turn.running && each.key === newestWork} /></div>
   {:else if each.kind === 'ask' && each.open.ask.kind === 'question'}
@@ -56,7 +63,7 @@
   {#if each.kind === 'reply'}
     <!-- Fidelity 1: the meta row of the final answer, shown on hover: Copy and the time. Fork and reply need the engine. -->
     <div class="final">
-      <div class="reply last"><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} /></div>
+      <div class="reply last" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} /></div>
       <div class="meta">
         <CopyButton text={each.text} />
         {#if turn.ended !== null}<Stamp at={turn.ended} {now} />{/if}
@@ -88,6 +95,7 @@
       {#each shown as each (each.key)}{@render part(each)}{/each}
     {/if}
     {#if fold.answer !== null}{@render answer(fold.answer)}{/if}
+    {@render turnActions?.(turn)}
   {/if}
 </section>
 

@@ -1,4 +1,5 @@
 import type { CodeIconName } from '../icons/icons';
+import type { CountedUsage, ThreadUsage } from './meters/thread-usage';
 
 /**
  * What the details card of a thread shows (07-details-card.md). Each part is absent when the engine does not give it;
@@ -158,6 +159,7 @@ export interface Related {
   /** The machine of a subagent that runs elsewhere. */
   readonly machine?: string | undefined;
   readonly canStop?: boolean | undefined;
+  readonly branchUsage?: CountedUsage;
 }
 
 /** One window of a limit of the account of the thread (07 section 6). */
@@ -199,6 +201,7 @@ export interface Details {
   readonly related?: readonly Related[] | undefined;
   readonly usage?: Usage | undefined;
   readonly context?: ContextWindow | undefined;
+  readonly threadUsage?: ThreadUsage | undefined;
 }
 
 export const SCRIPT_ICONS: Readonly<Record<ScriptIcon, CodeIconName>> = {

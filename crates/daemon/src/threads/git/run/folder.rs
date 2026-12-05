@@ -41,6 +41,11 @@ impl FolderId {
         })
     }
 
+    #[cfg(unix)]
+    pub(in crate::threads) const fn coordinates(self) -> (u64, u64) {
+        (self.device, self.number)
+    }
+
     /// Windows gives no such number to safe code; the check of each call stays.
     #[cfg(not(unix))]
     #[must_use]

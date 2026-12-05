@@ -135,6 +135,17 @@ const SHOTS: readonly ComposerShot[] = [
     await expect(list.getByRole('option')).toHaveCount(1);
     return list;
   } },
+  { name: 'queue-recovered', part: 'queue-recovered', act: async (_page, part) => {
+    await expect(part.getByText('May have been sent', { exact: true })).toBeVisible();
+    return undefined;
+  } },
+  { name: 'queue-retained', part: 'queue-retained', act: async (_page, part) => {
+    await part.getByText('Retained queue (2)', { exact: true }).focus();
+    await part.getByText('Retained queue (2)', { exact: true }).press('Enter');
+    await expect(part.getByText('May have been sent', { exact: true })).toBeVisible();
+    await expect(part.getByRole('button', { name: 'Send now' })).toHaveCount(0);
+    return undefined;
+  } },
 ];
 
 async function frame(page: Page, part: Locator, layer: Locator | undefined): Promise<{ x: number; y: number; width: number; height: number }> {
