@@ -4,7 +4,7 @@ import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type P
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
 import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
-import { modelListsFrom, type ModelLists } from './models';
+import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
@@ -121,7 +121,7 @@ export type Outcome =
   /** A folder's notice (THR-046), the files of a thread's folder (TH108), or the folders in a folder (TH113). */
   | FolderOutcome
   /** The models that each program named at the start of its newest thread (TH104). */
-  | { readonly outcome: 'models'; readonly models: ModelLists }
+  | { readonly outcome: 'models'; readonly models: ModelLists; readonly statuses?: ModelStatuses }
   | Attached
   /**
    * `said`: the words of the runner for a refusal that names a program and its path; `answered`: the other copies of a
@@ -307,7 +307,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
   switch (value.outcome) {
     case 'models': {
       const models = modelListsFrom(value.models);
-      return models === null ? null : { outcome: 'models', models };
+      const statuses = modelStatusesFrom(value.programs);
+      return models === null ? null : { outcome: 'models', models, ...(statuses === undefined ? {} : { statuses }) };
     }
     case 'listings': {
       const listings = listingsFrom(value.listings);
