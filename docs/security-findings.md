@@ -329,11 +329,11 @@ that owns the area.
 | SF-NEW-h23escape | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
 | SF-NEW-h23removed | An application that the operator removed came back at the next commit of its branch. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
 | SF-NEW-h23snapshot | The check of a branch applied a commit from a source that the operator changed during the check. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
-| SF-NEW-h23review | Under REVIEW, `applyPendingSource` applies the commit that waits at the call, which may be newer than the commit that the operator read. Medium | A Compose file from a repository (task H23, HOST-039) | Open |
+| SF-NEW-h23review | Under REVIEW, `applyPendingSource` applies the commit that waits at the call, which may be newer than the commit that the operator read. Medium | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-NEW-h23accept: "Single operator"). The weakness stays |
 | SF-NEW-h23order | The apply was queued before the source was recorded. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
 | SF-NEW-h23symlink | A symbolic link in the repository leads the read of the Compose file to a different file. Low | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
 | SF-NEW-h23budget | The check of each branch reads 100 commits, and many sources can use the GitHub allowance of one account. Low | A Compose file from a repository (task H23, HOST-039) | Open (the read of the head is corrected on the branch `hosted/h23-repo-source`) |
-| SF-NEW-h23agent | An AI agent with the `anima` command and a login token can switch AUTO on. Low | A Compose file from a repository (task H23, HOST-039) | Open |
+| SF-NEW-h23agent | An AI agent with the `anima` command and a login token can switch AUTO on. Low | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-NEW-h23accept: "Single operator"). The weakness stays |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5256,9 +5256,8 @@ rules and the holds still apply to it.
 
 Mitigation now: None. The correction is an argument with the expected commit, which changes K1.
 
-Needs: a ruling on the change of K1 (CON-001).
-
-State: Open.
+State: Accepted by the operator on 2026-12-05 (R-NEW-h23accept, "No, accept risk"; reason: "Single operator"). K1
+does not change.
 
 ### SF-NEW-h23order: The apply was queued before the source was recorded. Medium
 
@@ -5320,9 +5319,7 @@ Effect, and who can cause it: An AI agent with a shell on the operator's compute
 
 Mitigation now: The ruling allows a login token. The command shows the warning.
 
-Needs: a ruling, if AUTO must need the browser of a person.
-
-State: Open.
+State: Accepted by the operator on 2026-12-05 (R-NEW-h23accept, "Keep as ruled"; reason: "Single operator").
 
 ## Closed
 

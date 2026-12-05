@@ -5837,3 +5837,14 @@ open to a read key and returns names and commits only. (f) No MCP tool changes a
 
 It does not decide: a build from source (HOST-040 stays later, R-214); the human check of task H23, which stays open.
 It starts no code that the branch does not hold.
+
+## R-NEW-h23accept — The two open findings of the review of task H23 are accepted
+
+Operator, 2026-12-05, first-hand in the session of the Level 1 model service; relayed to the session that records it
+with the quoted words (task H23 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-039;
+R-NEW-h23source; [security-findings.md](security-findings.md)).
+
+It decides: (a) SF-NEW-h23review: "No, accept risk". `applyPendingSource` takes no expected commit and K1 stays as
+R-NEW-h23source wrote it. (b) SF-NEW-h23agent: "Keep as ruled". A login token of the `anima` command can switch AUTO
+on, as R-NEW-h23source (e) allows. (c) The reason for both: "Single operator". One operator uses the hub on a private
+tailnet. Both findings are Accepted; the weakness stays.
