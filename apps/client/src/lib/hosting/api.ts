@@ -1,4 +1,5 @@
 import { composeApplyApi, type ApplyCalls } from './compose/api';
+import { historyApi, type HistoryCalls } from './history/api';
 import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import { graphql } from '$lib/hub/generated';
@@ -49,6 +50,8 @@ export interface HostingCalls {
   readonly apply: ApplyCalls;
   /** Task H59 (HSE-026): the removal of an application that Anima installed (task H6). */
   readonly removal: RemovalCalls;
+  /** Task H20 (HOST-036): the result of each item of work of an application. */
+  readonly history: HistoryCalls;
   /** The machines with SSH on, by name. A device with SSH off has no containers that the hub can read. */
   machines(): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string): Promise<HubResult<readonly Container[]>>;
@@ -66,6 +69,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     actions: containerActionApi(hub),
     apply: composeApplyApi(hub),
     removal: removalApi(hub),
+    history: historyApi(hub),
     machines: async () => {
       const machines: Machine[] = [];
       let after: string | null = null;

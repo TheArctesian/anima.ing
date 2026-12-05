@@ -72,4 +72,9 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "client work: a client adds a client by QR code; no command takes part in a key offer \
          (K-E5 Section 3, a trust decision)",
     ),
+    (
+        "Query.applicationWork",
+        "client work: the history of an application names the person who queued each item, so \
+         only a login or browser token reads it, and task H20 names no command (R-NEW-h20work)",
+    ),
 ];
