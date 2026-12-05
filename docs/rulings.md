@@ -7022,3 +7022,32 @@ and the same audit entry (THR-233 to THR-235). (c) Later thread starts show no p
 terms row of that agent changes.
 
 It does not decide: OD-THR117, the approval of BOT-024 or BOT-038, or the start of a task.
+
+## R-NEW-codexhandoff — The tokens of a Codex sign-in from another device may pass the hub in transit
+
+Operator, 2026-12-04, 8:29 PM PT (2026-12-05T04:29Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR117 of [agent-threads.md](proposals/agent-threads.md), Sections 4.19.2 and 4.19.6; R-NEW-codexsignin;
+OD-THR62; THR-149; THR-231; TH161; BOT-020 of [bots.md](proposals/bots.md); LOG-007; row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR117, may ChatGPT tokens pass the hub when
+Codex is signed in from another device? The facts given with it: R-NEW-codexsignin keeps the in-app ChatGPT sign-in,
+with the tokens in a file at the machine; when a person signs Codex in on a machine from a client on a different
+device, T3 Code moves the whole sign-in, with its tokens, through its client, and in Anima that client reaches the
+machine through the hub, so the tokens would cross the hub, also a hub that Anima.ing hosts; what is built is a
+device-code flow: a short-lived code passes the hub in memory and is not stored, the person finishes on the page of
+OpenAI, and Codex keeps the tokens on the machine; BOT-020 says that the hub must not carry a login. The options: A
+(recommended by the orchestrating session), no: tokens stay on the target machine, and only a short-lived device code
+passes the hub; B, yes: tokens may pass the hub in transit, not stored, as T3 Code moves them through its client. The
+operator wrote: "B for OD-THR117"
+
+A fact of the question is corrected here. The question said that with B a public line that sign-in tokens are never
+stored on the servers of Anima.ing cannot be used. With B the hub does not store the tokens, so that line can stay true
+if the hub keeps them in memory only; a line that sign-in tokens never pass the servers of Anima.ing cannot be used.
+
+It decides, against the recommendation: (a) When a person signs Codex in on a machine from a client on a different
+device, the tokens may pass the hub in transit, as T3 Code moves them through its client. (b) The hub keeps them in
+memory only, for the transfer: it does not store them, write them to a log, an event, a backup or a copy, or give them
+to an MCP tool or an API key (LOG-007, MCP-004). (c) The tokens are kept only on the target machine, in a file that only
+the user can read (R-NEW-codexsignin). (d) BOT-020 of bots.md names this exception.
+
+It does not decide: the text of a public line about tokens, the design of the transfer (its route of the daemon
+interface and its security review), or a hosted hub's notice about it.
