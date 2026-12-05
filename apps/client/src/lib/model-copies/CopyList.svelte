@@ -1,9 +1,10 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Select from '$lib/forms/input/Select.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
+  import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
-  import { machineGroups, type CopyRow } from './rows';
+  import PullCopy from './PullCopy.svelte';
+  import { copyPills, machineGroups, shownCopies, type CopyRow } from './rows';
   import type { CopiesStore } from './store.svelte';
 
   /**
@@ -14,7 +15,7 @@
    */
   const { store }: { store: CopiesStore } = $props();
 
-  const groups = $derived(machineGroups(store.copies, store.machine, store.asked));
+  const groups = $derived(machineGroups(shownCopies(store.copies, store.search, store.show), store.machine, store.asked, store.sort.value));
   const places = $derived(machineGroups(store.copies, ''));
   let removing = $state.raw<{ readonly id: string; readonly address: string; readonly machine: string } | null>(null);
 </script>
@@ -22,19 +23,15 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <header class="bar">
-    <label class="machine">Machine
-      <Select bind:value={store.machine}>
-        <option value="">All machines</option>
-        {#each places as place (place.id)}<option value={place.id}>{place.name}</option>{/each}
-      </Select>
-    </label>
-    <span class="grow"></span>
-    <FormButton size="sm" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh</FormButton>
-  </header>
+  <HostingToolbar find="Find a model" bind:search={store.search} pills={copyPills(store.copies)} bind:pill={store.show} machines={places} bind:machine={store.machine}
+    sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
+    {#snippet action()}<PullCopy {store} />{/snippet}
+  </HostingToolbar>
   {#if store.keepRefusal !== ''}<p class="failure" role="alert">{store.keepRefusal}</p>{/if}
-  {#if store.status === 'ready' && groups.length === 0}
+  {#if store.status === 'ready' && store.copies.length === 0}
     <p class="empty">No machine has a model. Pull one: the machine downloads it from its source and checks each file.</p>
+  {:else if store.status === 'ready' && groups.length === 0}
+    <p class="empty">No model matches the search and the choice.</p>
   {:else}
     <table>
       <caption>The models on each machine</caption>
@@ -90,25 +87,6 @@
 />
 
 <style>
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .grow {
-    flex: 1;
-  }
-
-  .machine {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
   .empty {
     margin: var(--space-4) 0;
     color: var(--text-secondary);

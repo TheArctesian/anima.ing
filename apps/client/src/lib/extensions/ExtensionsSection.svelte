@@ -172,15 +172,10 @@
     font-size: var(--text-sm);
   }
 
+  /* Plain words, as "On" beside it: no tinted pill. */
   .tag {
-    display: inline-flex;
-    align-items: center;
-    block-size: var(--space-5);
-    padding-inline: var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--status-maintenance-tint);
-    color: var(--planned);
-    font-size: var(--text-xs);
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
     white-space: nowrap;
   }
 

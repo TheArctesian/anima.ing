@@ -1,7 +1,7 @@
 ---
 kind: Task breakdown: native VNC gateway
 state: In progress
-evidence: Its Section 6: T1 to T8, T10 and T11 have commits on `main`. T9 waits for the operator. D-1 to D-4 are decided as built (R-NEW-s2gateway, 2026-12-04). Its parent plan is [one-click-plan.md](one-click-plan.md).
+evidence: Its Section 6: T1 to T8, T10 and T11 have commits on `main`. T9 waits for the operator. D-1 to D-4 are decided as built (R-686, 2026-12-04). Its parent plan is [one-click-plan.md](one-click-plan.md).
 ---
 
 # S2 task breakdown: native VNC
@@ -62,12 +62,12 @@ byte for byte. This keeps one `ANIMA_GUACD` value and needs no hub change.
 
 ### 1.4 Decisions for the operator
 
-| ID | Question | Recommendation | State |
-| --- | --- | --- | --- |
-| D-1 | The seam: a gateway program with the `guacd` protocol (1.1), or VNC code inside the hub with a worker that the hub starts? | The gateway program. No change to the hub's session code, to K3, K4 or K7. The other way changes the `tunnel` router signature (K3), adds a setting (K7) and touches `lib.rs`. | Decided (R-NEW-s2gateway, 2026-12-04): as recommended, as built. |
-| D-2 | The gateway listens on loopback TCP with no authentication, as `guacd` does (GW-003). On a Mac any local program can connect to it. Such a program gets no credential and no session; it can ask the gateway to connect to a VNC host, which it can also do itself. Accept this for the first version? | Yes. A Unix socket with owner-only access is better, but `ANIMA_GUACD` is `host:port` in K7. Ask for that K7 change with the security review of T6. | Decided (R-NEW-s2gateway, 2026-12-04): accepted for the first version, as built. The socket with owner-only access stays open in Section 9. |
-| D-3 | A Mac with several displays sends all of them as one screen of about 14 megapixels (spike 4.2). First version: scale the screen down in the gateway to a largest size, or show one display? | Scale down to at most the client's window size (the `size` instruction gives it). It needs no Apple-specific message and also cuts bytes. One display at a time is a later task. | Decided (R-NEW-s2gateway, 2026-12-04): as recommended, as built (T7). |
-| D-4 | Name: crate `crates/anima-gateway`, program `anima-gateway`. "Gateway" is the spec's word for this role (Section 4.3). | Yes. | Decided (R-NEW-s2gateway, 2026-12-04): as recommended, as built. |
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| D-1 | The seam: a gateway program with the `guacd` protocol (1.1), or VNC code inside the hub with a worker that the hub starts? | **Decided (R-686, operator, 2026-12-04):** The gateway program. No change to the hub's session code, to K3, K4 or K7. The other way changes the `tunnel` router signature (K3), adds a setting (K7) and touches `lib.rs`. |
+| D-2 | The gateway listens on loopback TCP with no authentication, as `guacd` does (GW-003). On a Mac any local program can connect to it. Such a program gets no credential and no session; it can ask the gateway to connect to a VNC host, which it can also do itself. Accept this for the first version? | **Decided (R-686, operator, 2026-12-04):** Yes. A Unix socket with owner-only access is better, but `ANIMA_GUACD` is `host:port` in K7. Ask for that K7 change with the security review of T6. |
+| D-3 | A Mac with several displays sends all of them as one screen of about 14 megapixels (spike 4.2). First version: scale the screen down in the gateway to a largest size, or show one display? | **Decided (R-686, operator, 2026-12-04):** Scale down to at most the client's window size (the `size` instruction gives it). It needs no Apple-specific message and also cuts bytes. One display at a time is a later task. |
+| D-4 | Name: crate `crates/anima-gateway`, program `anima-gateway`. "Gateway" is the spec's word for this role (Section 4.3). | **Decided (R-686, operator, 2026-12-04):** Yes. |
 
 ## 2. Tasks
 
@@ -301,7 +301,7 @@ Results: [need-human-testing.md](../../need-human-testing.md), section "Checks t
 
 | Item | Why it is open |
 | --- | --- |
-| A Unix socket with owner-only access for the gateway (decision D-2; R-NEW-s2gateway keeps it open) | The security review of T6 proved that any local user of the Mac can take all 64 session places and keep them: loopback TCP is open to every user. A full gateway now answers `error` 0x0201 (busy), so the hub can tell it from a gateway that is down, but the places stay taken. The fix is the socket, and `ANIMA_GUACD` is `host:port` in K7: a contract change, which needs a ruling. |
+| A Unix socket with owner-only access for the gateway (decision D-2; R-686 keeps it open) | The security review of T6 proved that any local user of the Mac can take all 64 session places and keep them: loopback TCP is open to every user. A full gateway now answers `error` 0x0201 (busy), so the hub can tell it from a gateway that is down, but the places stay taken. The fix is the socket, and `ANIMA_GUACD` is `host:port` in K7: a contract change, which needs a ruling. |
 | T9 live checks | The operator types the password. |
 | The RDP icon: a screen with a lock in it | The pinned Carbon set (`@iconify-json/carbon` 1.2.29, 2802 icons) has no such icon. It has `screen`, `screen-map`, `screen-off`, `virtual-desktop`, `remote-connection` and `locked`. RDP keeps `carbon:remote-connection`. Choices: (1) a `carbon:locked` badge over `carbon:screen`, made by a component from the two table icons; UI-014 and UI-016 do not say that an icon may be made of two, so this needs a line in the spec; (2) another Carbon icon for RDP, for example `carbon:virtual-desktop`. |
 | The gateway in the deployment (`deploy/compose.yaml`, the hub image) | Not changed. The Docker hub keeps `guacd` for both protocols, and a change of the compose file changes what the next deployment to the VPS does (VPS-005). `docs/procedures/setup/native-gateway.md` says how to run the program. The Mac application bundle is plan items S4 and S6. |

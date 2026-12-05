@@ -141,6 +141,82 @@ async fn cmp_006_a_validation_measures_the_loaded_copy_and_records_its_runtime(p
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
+async fn rtr_030_the_listener_routes_only_a_fresh_validated_copy_on_its_own_device(
+    pool: sqlx::PgPool,
+) {
+    use crate::daemon::harness::{DOCKER_HOST, Daemons};
+    use crate::hub::start;
+    use chrono::TimeDelta;
+
+    let copy = validated_loaded_copy(&pool).await;
+    let hub = Daemons::served(&pool, start()).await;
+    let issued = hub
+        .operate(
+            "mutation($device: ID!) { issueModelAddressCredential(device: $device) { value } }",
+            json!({"device": PVE_01}),
+        )
+        .await;
+    let credential = issued["data"]["issueModelAddressCredential"]["value"]
+        .as_str()
+        .expect("model address credential");
+    let catalog = hub.graphql(Some(credential), "{ modelAddressModels { id anima { variants { tag sizeBytes copies { node { id } runtime copyState load } } } } }", json!({})).await;
+    assert_eq!(catalog["data"]["modelAddressModels"][0]["id"], "qwen3");
+    let variant = &catalog["data"]["modelAddressModels"][0]["anima"]["variants"][0];
+    assert_eq!(variant["sizeBytes"], 100);
+    assert_eq!(
+        variant["copies"][0],
+        json!({"node":{"id":PVE_01},"runtime":"llama_server",
+        "copyState":"validated","load":"ready"})
+    );
+
+    let request = "mutation($node: String) { routeModelRequest(model: \"qwen3:8b-q4_k_m\", node: $node, wait: 120) {
+        copy node { id } server load choice code retryAfter resolved { model tag copy }
+    } }";
+    let route = hub.graphql(Some(credential), request, json!({})).await;
+    assert_eq!(
+        route["data"]["routeModelRequest"],
+        json!({"copy":copy,"node":{"id":PVE_01},
+        "server":SERVER,"load":"ready","choice":"loaded","code":null,"retryAfter":null,
+            "resolved":{"model":"qwen3","tag":"8b-q4_k_m","copy":copy}})
+    );
+    let foreign = hub
+        .graphql(Some(credential), request, json!({"node":DOCKER_HOST}))
+        .await;
+    assert_eq!(foreign["data"]["routeModelRequest"]["code"], "node_remote");
+    hub.clock.advance(TimeDelta::seconds(61));
+    let stale = hub.graphql(Some(credential), request, json!({})).await;
+    assert_eq!(stale["data"]["routeModelRequest"]["code"], "node_off");
+}
+
+async fn validated_loaded_copy(pool: &sqlx::PgPool) -> Value {
+    super::copies::seed_library(pool).await;
+    let work = Work::new(pool).await;
+    let token = work.daemons.token_for(PVE_01).await;
+    work.claim(&token, &model_claim(&json!([]))).await;
+    super::model::hardware(&work).await;
+    let pulled = super::copies::pull(&work, "qwen3:8b-q4_k_m").await;
+    let copy = pulled["data"]["pullModel"]["id"].clone();
+    finish(
+        &work,
+        &token,
+        "model_pull",
+        &super::copies::done(&copy, "downloaded"),
+    )
+    .await;
+    model_report(&work, &token, &loaded(&copy, "ready", "b8100")).await;
+    validate(&work, &copy).await;
+    let item = measure(&work, &token, &copy).await;
+    let correct = json!({ "outcome": "succeeded", "cause": null, "seconds": 3, "cleanup": cleanup(),
+        "model": { "copy": copy, "copyState": "validated", "bytes": 100, "files": 1 } });
+    end(&work, &token, (&item, "done", correct)).await;
+
+    copy
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
 async fn pull_011_a_wrong_answer_leaves_the_copy_downloaded(pool: sqlx::PgPool) {
     let work = Work::new(&pool).await;
     let token = work.daemons.token_for(PVE_01).await;

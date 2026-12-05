@@ -2,10 +2,15 @@
   import ProblemLine from './ProblemLine.svelte';
   import { onDestroy, tick, untrack } from 'svelte';
   import { isMac } from '$lib/platform/mac';
-  import AttachButton from './attachments/AttachButton.svelte';
+  import AttachMenu from './attachments/AttachMenu.svelte';
+  import ContextCards from './context/ContextCards.svelte';
+  import type { DraftContext } from './context/context';
+  import { attachReplyImage } from './context/reply-context';
+  import type { ReplyImageSelection } from '../timeline/visual/selection';
+  import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
   import Preview from './attachments/Preview.svelte';
-  import { LIMITS, pasteDecision } from './attachments/attach';
+  import { pasteLongText } from './attachments/clipboard';
   import { dropZone } from './attachments/drop';
   import { CardState } from './card-state.svelte';
   import { Favourites } from './favourites/favourites.svelte';
@@ -16,6 +21,7 @@
   import { chipReader } from './mentions/chips';
   import { insertionOf } from './mentions/insertion';
   import type { MentionEntry } from './mentions/sources';
+  import { insertTool, insertWorkspaceTrigger, toolEntries, type ToolEntry } from './mentions/tools/menu';
   import { afterCaretMove, afterEdit, afterEscape, NO_TRIGGER, triggerAt } from './mentions/trigger';
   import ModelPicker from './picker/ModelPicker.svelte';
   import PermissionsChip from './picker/popup/PermissionsChip.svelte';
@@ -30,6 +36,7 @@
 
   interface Props {
     engine: ComposerEngine;
+    sources?: ContextSources | undefined;
     /** The key under which the unsent text of this chat is kept. */
     draft?: string | undefined;
     /** The chat's title, for the editor's name: "Message Fix the gate". */
@@ -45,7 +52,7 @@
    * footer with the paperclip, the model, the microphone and the round send. The card is opaque and shows a focus
    * ring while the editor has focus: T3's is glass with no ring (R-354, D7 and D9).
    */
-  const { engine, draft, title, start, contextStrip = false }: Props = $props();
+  const { engine, sources, draft, title, start, contextStrip = false }: Props = $props();
   const menuId = $props.id();
   // The chat column mounts one composer for each chat (`{#key}` in Composer.svelte), so the key is read once.
   // svelte-ignore state_referenced_locally
@@ -65,7 +72,8 @@
   let watch = $state(NO_TRIGGER);
   let caret = $state<DOMRect | null>(null);
   let seen = '';
-  let caretAt = 0;
+  let caretAt = $state(0);
+  const tools = $derived(toolEntries(engine.sources, caretAt));
   let allQueued = $state(false);
   let picking = $state(false);
   let previewed = $state<string | null>(null);
@@ -73,12 +81,8 @@
   const trigger = $derived(watch.open !== null && watch.open.kind !== 'pull-request' ? watch.open : null);
   const images = $derived(card.attachments.filter((attachment) => attachment.kind === 'image' && attachment.state.state === 'ready'));
 
-  $effect(() => {
-    card.turned(engine.phase === 'running');
-  });
-  $effect(() => {
-    card.keep();
-  });
+  $effect(() => card.turned(engine.phase === 'running'));
+  $effect(() => card.keep());
   $effect(() => {
     const open = card.editing;
     if (open !== null && !engine.queued.some((queued) => queued.id === open)) untrack(() => card.orphaned());
@@ -107,6 +111,22 @@
     if (insertion === null) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
     if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+  }
+
+  function chooseTool(asked: ToolEntry): void {
+    const choice = tools.find((option) => option.id === asked.id);
+    if (choice === undefined) return;
+    const insertion = insertTool(choice, card.prompt, caretAt);
+    if (insertion === null) return;
+    editor?.focus();
+    editor?.replace(insertion.start, insertion.end, insertion.text);
+    if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+  }
+
+  function referenceWorkspace(): void {
+    const { start, end, text } = insertWorkspaceTrigger(card.prompt, caretAt);
+    editor?.focus();
+    editor?.replace(start, end, text);
   }
 
   /** The two keys of the queue (03 3.5): the first message goes now; the last opens in the composer. */
@@ -139,15 +159,12 @@
     return true;
   }
 
-  /** A long paste (03 "Paste decision"): a text file where the engine takes files, else in the text while it fits. */
-  function longPaste(text: string): void {
-    const end = card.prompt.length;
-    const room = engine.attach.can && card.attachments.length < LIMITS.count;
-    const names = card.attachments.map((attachment) => attachment.name);
-    const decision = pasteDecision({ files: [], folders: 0, plainText: text, asText: false, chips: false }, { promptLength: end, selection: { start: end, end }, names, room });
-    if (decision.act === 'fold') card.add([new File([text], decision.name, { type: decision.mime })]);
-    else if (decision.act === 'refuse') card.problem = `${decision.title}. ${decision.description}`;
-    else editor?.insert(text);
+  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
+    return attachReplyImage(card, engine, target, selection);
+  }
+
+  export function addContext(thread: string, context: DraftContext): boolean {
+    return card.addContext(thread, context);
   }
 
   /**
@@ -203,19 +220,18 @@
     {@attach dropZone({
       onOver: (now) => (over = now && engine.attach.can),
       onFiles: (files, folders) => {
-        if (engine.attach.can) card.add(files, folders.length);
+        if (engine.attach.can) card.add(files, folders.length, 'drop');
         else card.problem = engine.attach.reason;
       },
     })}
-    onsubmit={(event) => {
-      event.preventDefault();
-    }}
+    onsubmit={(event) => event.preventDefault()}
   >
     <div class="body">
       <Attachments
         attachments={card.attachments}
         onRemove={(id) => pressed(() => card.remove(id))}
         onOpen={(id) => (previewed = id)} />
+      <ContextCards cards={card.context} draftThread={draft} draftTitle={title} onRemove={(id) => pressed(() => card.removeContext(id))} />
       <Editor
         bind:this={editor}
         bind:value={card.prompt}
@@ -229,16 +245,17 @@
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.
           if (how === 'drop') return true;
-          if (engine.attach.can) card.add(files, folders);
+          if (engine.attach.can) card.add(files, folders, 'clipboard');
           else card.problem = engine.attach.reason;
           return engine.attach.can;
         }}
-        onLongPaste={longPaste}
+        onLongPaste={(text) => pasteLongText(card, editor, engine.attach.can, text)}
       />
     </div>
     {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
     <div class="footer">
-      <AttachButton can={engine.attach} onFiles={(files) => card.add(files)} />
+      <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool} {sources}
+        workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
@@ -280,7 +297,6 @@
     outline-offset: calc(var(--border-thin) * -1);
   }
 
-  /* T3's context strip (03 A.8): 8 px over it and at its sides, 4 px between its parts, 12 px text; bare, under the card. */
   .context-strip {
     display: flex;
     gap: var(--space-1);

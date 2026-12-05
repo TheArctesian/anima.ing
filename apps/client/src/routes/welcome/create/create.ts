@@ -43,7 +43,8 @@ const TITLES: Readonly<Record<CreateStep, string>> = {
 
 const ORDER: readonly CreateStep[] = ['install', 'account', 'authenticator', 'connect', 'key', 'invite'];
 
-export function stepHeading(step: CreateStep): { readonly title: string; readonly place: string } {
+export function stepHeading(step: CreateStep): { readonly title: string; readonly place: string; readonly share: number } {
   const index = step === 'existing' ? ORDER.indexOf('connect') : ORDER.indexOf(step);
-  return { title: TITLES[step], place: `Step ${String(index + 1)} of ${String(ORDER.length)}` };
+  // How far along the steps are, for the progress line: the first step shows a first share, the last a full line.
+  return { title: TITLES[step], place: `Step ${String(index + 1)} of ${String(ORDER.length)}`, share: (index + 1) / ORDER.length };
 }

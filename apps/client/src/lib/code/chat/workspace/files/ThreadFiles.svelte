@@ -1,27 +1,83 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import type { FoundFile } from '$lib/agent-threads/live/files';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import Button from '../../../kit/IconButton.svelte';
+  import type { AddDraftContext } from '../../../composer/context/context';
+  import FileContextRange from './FileContextRange.svelte';
   import { parentPath } from '../../../panel/files/crumbs';
   import FileSurface from '../../../panel/files/FileSurface.svelte';
   import FilesSurface from '../../../panel/files/FilesSurface.svelte';
   import { baseName, type FileRead } from '../../../panel/files/kinds';
+  import { followRoot, latestFile } from './follow';
 
-  const { live, row }: { live: LiveThreads; row: RunRow } = $props();
+  const { live, row, onContext }: { live: LiveThreads; row: RunRow; onContext?: AddDraftContext } = $props();
+  const worktree = $derived(row.workspace?.top ?? row.folder);
   const project = $derived(baseName(row.folder) || 'Workspace');
   let folder = $state('');
   let query = $state('');
   let selected = $state<string>();
   let file = $state<FileRead>({ state: 'loading' });
+  let fileWorktree = $state<string>();
   let list = $state<{ paths: readonly FoundFile[]; more: boolean }>();
   let error = $state<string>();
   let refresh = $state(0);
-  let reread = $state(0);
+  const run = $derived(live.threads.get(row.id));
+  const root = $derived(followRoot(run?.row));
+  const canFollow = $derived(root !== undefined && root === row.folder);
+  let following = $state<string>();
+  let followed = 0;
+  let followRequest = 0;
+  let fileRequest = 0;
+
+  onDestroy(() => {
+    followRequest += 1;
+    fileRequest += 1;
+  });
+
+  function pauseFollow(): void {
+    following = undefined;
+    followRequest += 1;
+  }
+
+  function toggleFollow(): void {
+    if (following !== undefined) {
+      pauseFollow();
+    } else if (canFollow && live.linked === true && run !== undefined) {
+      followed = run.seq;
+      following = row.folder;
+    }
+  }
+
+  async function read(path: string): Promise<FileRead> {
+    const answer = await live.call({ call: 'workspace_file', thread: row.id, path });
+    const result = answer.ok && answer.outcome.outcome === 'workspace_file' ? answer.outcome.result : undefined;
+    if (result?.result === 'text') return { state: 'ready', text: result.text, truncated: result.truncated };
+    return { state: 'failed', failure: result?.result === 'not_text' ? 'binary_file' : 'operation_failed' };
+  }
+
+  async function open(path: string): Promise<void> {
+    pauseFollow();
+    const request = ++fileRequest;
+    selected = path;
+    file = { state: 'loading' };
+    const requestedWorktree = worktree;
+    const result = await read(path);
+    if (request !== fileRequest || requestedWorktree !== worktree) return;
+    fileWorktree = requestedWorktree;
+    file = result;
+  }
+
+  function closeFile(): void {
+    pauseFollow();
+    fileRequest += 1;
+    selected = undefined;
+  }
 
   function navigate(path: string): void {
+    closeFile();
     folder = path;
-    selected = undefined;
     query = '';
   }
 
@@ -43,35 +99,49 @@
   });
 
   $effect(() => {
-    const path = selected;
-    const revision = reread;
-    if (path === undefined) return;
-    let current = true;
-    file = { state: 'loading' };
-    void live.call({ call: 'workspace_file', thread: row.id, path }).then((answer) => {
-      if (!current || selected !== path || revision !== reread) return;
-      const result = answer.ok && answer.outcome.outcome === 'workspace_file' ? answer.outcome.result : undefined;
-      if (result?.result === 'text') file = { state: 'ready', text: result.text, truncated: result.truncated };
-      else file = { state: 'failed', failure: result?.result === 'not_text' ? 'binary_file' : 'operation_failed' };
+    const active = following;
+    if (active === undefined) return;
+    if (!canFollow || root !== active || live.linked !== true || run === undefined) return pauseFollow();
+    const latest = latestFile(run.entries, active, followed);
+    if (latest === undefined) return;
+    followed = latest.seq;
+    const request = ++followRequest;
+    const requestedWorktree = worktree;
+    void read(latest.path).then((result) => {
+      if (request !== followRequest || following !== active || !canFollow || root !== active || live.linked !== true || requestedWorktree !== worktree || result.state !== 'ready') return;
+      fileRequest += 1;
+      selected = latest.path;
+      fileWorktree = requestedWorktree;
+      file = result;
     });
-    return () => { current = false; };
   });
 </script>
 
 <section class="workspace-files" aria-label="Workspace files">
+  {#if selected !== undefined || canFollow}
+    <div class="file-actions">
+      {#if selected !== undefined}<Button label="Back to files" icon="arrow-left" onclick={closeFile} />{/if}
+      {#if canFollow}
+        <button class="follow" type="button" aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow Claude Code</button>
+      {/if}
+    </div>
+  {/if}
   {#if selected !== undefined}
-    <div class="back"><Button label="Back to files" icon="arrow-left" onclick={() => { selected = undefined; }} /></div>
     {#key selected}
-      <FileSurface {project} path={selected} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(path) => { selected = path; }} onnavigate={navigate} onretry={() => { reread += 1; }} />
+      {@const path = selected}
+      {#if onContext !== undefined && fileWorktree === worktree && file.state === 'ready' && file.truncated !== true && file.text !== undefined}
+        <FileContextRange text={file.text} {path} thread={row.id} {worktree} {onContext} />
+      {/if}
+      <FileSurface {project} {path} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path); }} />
     {/key}
   {:else}
-    <FilesSurface {project} {query} onquery={(value) => { query = value; }} onrefresh={() => { refresh += 1; }}
+    <FilesSurface {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
       loading={list === undefined && error === undefined} listed={list !== undefined} {error} onretry={() => { refresh += 1; }}
       more={list?.more ?? false} noMatch={list !== undefined && list.paths.length === 0 && query.trim() !== ''}>
       {#snippet tree()}
         {#if folder !== ''}<button type="button" class="entry" onclick={() => navigate(parentPath(folder))}>Parent folder</button>{/if}
         {#each list?.paths ?? [] as path (path.path)}
-          <button type="button" class="entry" onclick={() => { if (path.folder) navigate(path.path); else selected = path.path; }}>
+          <button type="button" class="entry" onclick={() => { if (path.folder) navigate(path.path); else void open(path.path); }}>
             {query.trim() === '' ? baseName(path.path) : path.path}{path.folder ? '/' : ''}
           </button>
         {/each}
@@ -112,12 +182,44 @@
     outline-offset: calc(var(--border-focus) * -1);
   }
 
-  .back,
+  .file-actions,
   .empty {
     padding-inline: var(--space-3);
   }
 
   .empty {
     color: var(--code-quiet-text);
+  }
+
+  .file-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .follow {
+    min-block-size: var(--code-control-dense);
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--code-quiet-text);
+    font: inherit;
+  }
+
+  .follow:hover:not(:disabled),
+  .follow[aria-pressed='true'] {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .follow:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-focus) * -1);
+  }
+
+  .follow:disabled {
+    opacity: var(--opacity-disabled);
   }
 </style>

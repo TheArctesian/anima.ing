@@ -2,6 +2,9 @@
   import type { CallResult } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import Card from './Card.svelte';
+  import type { DraftContext } from './context/context';
+  import type { ReplyImageSelection } from '../timeline/visual/selection';
+  import type { ContextSources } from './context/sources';
   import ReadOnlyBar from './ReadOnlyBar.svelte';
   import { untrack } from 'svelte';
   import { phaseOf, runEngine, type FileSearch, type QueueCall } from './engine';
@@ -30,13 +33,14 @@
     onFiles?: FileSearch;
     /** The chat's id, as the page names it in its calls: the key of the unsent text and the thread of each file. */
     draft?: string;
+    sources?: ContextSources | undefined;
   }
 
   /*
    * The composer of a chat of the Code section (TC4; 03 Part B). It sets no width and no place: the chat column
    * gives it the lane and pins it to the foot.
    */
-  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, draft }: Props = $props();
+  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, draft, sources }: Props = $props();
   const chat = $derived(row?.id);
   // Looked up apart from the engine: the engine must follow the queue's messages, and state is not followed by the
   // computation that made it.
@@ -51,6 +55,16 @@
   });
   const engine = $derived(row === null ? null : runEngine(row, { onSend, onInterrupt, onQueue, onAttach: attachHere, onSet, models, onFiles }, queue));
   // A run whose state is not known says nothing of its turn: the queue is told only of states that are.
+  let card = $state<Card>();
+
+  export function addContext(target: string, context: DraftContext): boolean {
+    return target === thread && card?.addContext(target, context) === true;
+  }
+
+  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
+    return target === thread && card?.addReplyImage(target, selection) === true;
+  }
+
   const phase = $derived(row === null || row.state === 'unknown' ? null : phaseOf(row));
 
   // The queue of the chat is told of each turn's end while this composer shows the chat, and sends through it.
@@ -92,7 +106,7 @@
   {/if}
   <ReadOnlyBar status={engine.ended} />
 {:else}
-  {#key draft ?? row?.id}<Card {engine} {draft} title={row?.title} />{/key}
+  {#key draft ?? row?.id}<Card bind:this={card} {engine} {sources} draft={thread} title={row?.title} />{/key}
 {/if}
 
 <style>

@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import '../kit/code.css';
+  import './workspace/page-layout.css';
   import { moved, type KeyAction } from '$lib/agent-threads/keys';
   import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
@@ -18,21 +19,23 @@
   import { relatedOf } from '../inbox/lineage/related';
   import { projectsOf } from '../inbox/inbox';
   import InboxColumn from '../inbox/InboxColumn.svelte';
+  import InboxHeader from '../inbox/header/InboxHeader.svelte';
   import { InboxView } from '../inbox/view.svelte';
   import CommandPalette from '../palette/CommandPalette.svelte';
   import DraftThread from '../draft/DraftThread.svelte';
   import { draftProjectFolder } from '../draft/project';
   import { ThreadDraft } from '../draft/thread-draft.svelte';
   import ChatHeader from '../shell/ChatHeader.svelte';
-  import HistoryButtons from '../shell/HistoryButtons.svelte';
   import InboxRail from '../shell/InboxRail.svelte';
   import InboxToggle from '../shell/InboxToggle.svelte';
-  import TopBand from '../shell/TopBand.svelte';
-  import IconButton from '../kit/IconButton.svelte';
-  import Tooltip from '../kit/Tooltip.svelte';
   import { applyReader, storedReader } from '../settings/reader';
+  import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
+  import type { DraftContext } from '../composer/context/context';
+  import type { ContextSources } from '../composer/context/sources';
+  import SideChatPane from './side/SideChatPane.svelte';
+  import { bindVisualDestination } from './side/visual-destination';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
@@ -45,11 +48,13 @@
   interface Props {
     store: ThreadsStore;
     onnodes?: () => void;
+    active?: boolean;
+    onModeSwitch?: () => void;
     /** Open the project filter, a menu or a shelf from the start: the gallery's pictures. */
     view?: InboxView;
   }
 
-  const { store, onnodes, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
+  const { store, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
   const live = $derived(store.live);
   // The chat width, contrast and font size of Settings, Code (TC6), read each time the page opens.
   applyReader(document.documentElement, storedReader(globalThis.localStorage));
@@ -67,6 +72,9 @@
   let draft = $state<ThreadDraft | null>(null);
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
+  let foot = $state<ChatFoot>();
+  let sideFoot = $state<SideChatPane>();
+  let sideVisualTarget = $state(false);
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
@@ -75,6 +83,8 @@
   const palette = $derived(
     paletteHost({
       rows: store.listedRows === null ? null : view.shown,
+      modeSwitch: onModeSwitch,
+      codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
       newThread: newOff === null ? newThread : undefined,
@@ -88,13 +98,77 @@
   const details = new DetailsShown();
   const dock = $state({ changes: false, files: false });
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
+  let beside = $state<{ parent: string; child: string } | null>(null);
+  let sideReturn: HTMLElement | null = null;
+  let previewThread = $state<string | null>(null);
+  const previewOpen = $derived(previewThread !== null && previewThread === lineageId);
+  const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
+  const onVisualReply = $derived(bindVisualDestination(() => ({
+    lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
+    receiveHere: foot, receiveBeside: sideFoot,
+  })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
   const find = new ThreadSearch();
   const positions = new Map<string, ReadingPosition>();
-  const finding = $derived(find.shown(lineageId));
   $effect(() => find.changed(lineageId));
+
+  function addWorkspaceContext(thread: string, context: DraftContext): boolean {
+    return lineageId === thread && context.sourceThread === thread && foot?.addContext(thread, context) === true;
+  }
+
+  function addSideReplyToParent(thread: string, context: DraftContext): boolean {
+    return lineageId === thread && context.kind === 'quoted-turn' && context.sourceThread === sideOpen?.child
+      && foot?.addContext(thread, context) === true;
+  }
+
+  function addSideWorkspaceContext(child: string, thread: string, context: DraftContext): boolean {
+    return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
+  }
+
+  function toggleLocalPreview(thread: string): void {
+    if (thread !== lineageId) return;
+    const next = previewOpen ? null : thread;
+    closeWorkspace();
+    dock.files = false;
+    dock.changes = false;
+    previewThread = next;
+  }
+
+  function closeWorkspace(): void {
+    closeBeside();
+    previewThread = null;
+  }
+
+  function openBeside(child: string): void {
+    if (lineageId === null || live === null || child === lineageId) return;
+    if (beside?.child !== child) sideVisualTarget = false;
+    previewThread = null;
+    beside = { parent: lineageId, child };
+    sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dock.files = false;
+    dock.changes = false;
+    said = 'Side Chat opened in the workspace pane.';
+    if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
+  }
+
+  function closeBeside(returnFocus = false): void {
+    if (sideOpen === null) return;
+    beside = null;
+    sideVisualTarget = false;
+    const target = sideReturn;
+    sideReturn = null;
+    if (returnFocus) void tick().then(() => {
+      if (target?.isConnected) target.focus();
+      else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
+    });
+  }
+
+  function openRelated(row: (typeof related)[number], other: boolean): void {
+    if (row.kind === 'side_chat' && !other) openBeside(row.id);
+    else if (!other || row.kind === 'side_chat') void choose(row.id);
+  }
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
@@ -165,6 +239,7 @@
 
   /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */
   function onkeydown(event: KeyboardEvent): void {
+    if (!active) return;
     const action = pageKey(event, mac, document);
     if (action === null) return;
     if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
@@ -183,9 +258,10 @@
 
   function toggleDetails(): void {
     if (detailed === undefined) return;
-    const searching = finding;
+    const searching = find.shown(lineageId);
     if (searching) find.close(false);
-    if ((!searching && !dock.changes && !dock.files) || !details.open(detailed.id)) details.toggle(detailed.id);
+    if ((!searching && !dock.changes && !dock.files && sideOpen === null && !previewOpen) || !details.open(detailed.id)) details.toggle(detailed.id);
+    closeWorkspace();
     dock.changes = false;
     dock.files = false;
   }
@@ -204,11 +280,7 @@
   <span class="corner"><InboxToggle open={shown} key={mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
-    <TopBand>
-      <span class="name">Code</span>
-      {#if onnodes}<Tooltip text="Code on a node" side="below"><IconButton label="Code on a node" icon="server" onclick={onnodes} /></Tooltip>{/if}
-      {#if !narrow}<HistoryButtons canGoBack={visits.canGoBack} canGoForward={visits.canGoForward} onback={() => step(-1)} onforward={() => step(1)} keys={mac ? { back: '⌘[', forward: '⌘]' } : { back: 'Ctrl+[', forward: 'Ctrl+]' }} />{/if}
-    </TopBand>
+    <InboxHeader {narrow} {mac} {visits} {step} {onnodes}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
     <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={() => (narrow ? (sheetOpen = true) : (inboxOpen = true))} bind:field />
     {#if !narrow && inboxOpen}
       <InboxRail
@@ -222,7 +294,9 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails}>
+  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
+    sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
+    onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
@@ -238,110 +312,18 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
-    {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
+  {#snippet previewPane()}<LocalPreview />{/snippet}
+  {#snippet sidePane(sources: ContextSources)}
+    {#if live !== null && sideOpen !== null}
+      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
+    {/if}
+  {/snippet}
 </div>
-<p class="said" role="status">{said}</p>
+<p class="said" data-code-page-status role="status">{said}</p>
 <CommandPalette host={palette} />
 {#if live !== null}
   <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
 {/if}
-
-<style>
-  .code {
-    display: grid;
-    position: relative;
-    grid-template-columns: var(--inbox-width, var(--code-inbox)) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    block-size: var(--room, auto);
-    min-block-size: calc(var(--space-16) * 6);
-    overflow: hidden;
-    background: var(--surface-base);
-    transition: grid-template-columns var(--spring-default);
-  }
-
-  /* The list slides shut, as T3's offcanvas sidebar; it goes from sight when the slide ends. */
-  .folded {
-    grid-template-columns: 0 minmax(0, 1fr);
-  }
-
-  .inbox {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-    min-block-size: 0;
-    border-inline-end: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-base);
-  }
-
-  .folded .inbox {
-    overflow: hidden;
-    visibility: hidden;
-    /* Visibility stays "visible" until the spring ends, then hides: the list leaves sight when the slide ends. */
-    transition: visibility var(--spring-default);
-  }
-
-  /* 12 + 28 + 12 px: the band's words start after the toggle in the corner; T3's brand is 14 px, weight 500. */
-  .inbox :global([data-code-band]) {
-    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm));
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-  }
-
-  .corner {
-    position: absolute;
-    inset-block-start: calc((var(--code-band) - var(--control-sm)) / 2);
-    inset-inline-start: calc(var(--space-3) + var(--border-thin));
-    z-index: var(--layer-popover);
-  }
-
-  .said {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .name {
-    color: var(--code-quiet-text);
-  }
-
-  /* Below 768 px the list is a sheet over the page, all but 12 px of its width, over a scrim (T3 Code's mobile sidebar). */
-  .narrow,
-  .narrow.folded {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .narrow .inbox {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    z-index: var(--layer-nav);
-    inline-size: calc(100% - var(--space-3));
-    overflow: hidden;
-    visibility: hidden;
-    transform: translateX(-100%);
-    transition:
-      transform var(--spring-default),
-      visibility var(--spring-default);
-  }
-
-  .sheet .inbox {
-    visibility: visible;
-    transform: none;
-  }
-
-  .scrim {
-    position: absolute;
-    inset: 0;
-    z-index: var(--layer-sticky);
-    padding: 0;
-    border: 0;
-    background: var(--scrim);
-  }
-</style>

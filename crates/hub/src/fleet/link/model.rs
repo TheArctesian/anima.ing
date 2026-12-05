@@ -89,6 +89,29 @@ impl<'de> Deserialize<'de> for Invite {
     }
 }
 
+/// The `address.show` reply: where the hub is now. It holds the pre-shared key of the link, so it is
+/// a secret as an invite is (LNK-008).
+pub(super) struct HubAddress(Zeroizing<String>);
+
+impl HubAddress {
+    /// The address, for the one reply that hands it to the Anima.ing cloud.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for HubAddress {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[hub address]")
+    }
+}
+
+impl<'de> Deserialize<'de> for HubAddress {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(|address| Self(Zeroizing::new(address)))
+    }
+}
+
 /// The `invites.make` reply.
 #[derive(Debug, Deserialize)]
 pub(super) struct MadeInvite {

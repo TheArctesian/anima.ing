@@ -4,7 +4,7 @@
   import type { HubResult } from '$lib/hub/hub';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import type { RetentionPeriod } from './api';
-  import { checkDays, daysText } from './periods';
+  import { checkDays } from './periods';
 
   interface Props {
     label: string;
@@ -49,9 +49,9 @@
 <form role="group" novalidate onsubmit={submit} aria-label={label}>
   <SettingRow {label} for="{id}-days">
     {#snippet hint()}
-      <!-- Two lines in every state, so the answer changes no height; the placeholder has the same two lines, hidden. -->
+      <!-- One line in every state, so the answer changes no height; the placeholder has the same line, hidden. The kept
+           days are the field itself. -->
       <p class="hint" id="{id}-hint" class:waiting={period === null}>
-        <span>{period === null ? 'Keeps 00 days.' : `Keeps ${daysText(period.days)}.`}</span>
         <span>{period === null ? '00 to 000 days, default 00' : `${String(period.minDays)} to ${String(period.maxDays)} days, default ${String(period.defaultDays)}`}</span>
       </p>
     {/snippet}
@@ -72,7 +72,8 @@
       }}
     />
     <span class="unit">days</span>
-    <FormButton tabindex={0} type="submit" aria-label="Save {label}" aria-disabled={period === null || busy || !dirty} feedback={saved.state}>Save changes</FormButton>
+    <!-- Quiet until the days change, so four idle rows do not show four buttons. -->
+    <FormButton tabindex={0} type="submit" tone={dirty || busy ? 'primary' : 'ghost'} aria-label="Save {label}" aria-disabled={period === null || busy || !dirty} feedback={saved.state}>Save</FormButton>
     {#snippet message()}
       <!-- One line is kept whether or not it has text, so no row below moves (MOT-007, MV-005). -->
       <div class="problem" id="{id}-problem" role="alert">{problem}</div>

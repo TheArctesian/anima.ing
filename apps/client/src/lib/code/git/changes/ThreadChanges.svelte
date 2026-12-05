@@ -2,20 +2,26 @@
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ReviewAction } from '$lib/agent-threads/workspace/comments';
   import type { Scope, Viewable, WorkspaceChanges } from '$lib/agent-threads/workspace/changes';
+  import type { AddDraftContext } from '../../composer/context/context';
   import ChangesPanel, { type PanelState } from './ChangesPanel.svelte';
 
   interface Props {
     live: LiveThreads;
     thread: string;
+    worktree?: string | undefined;
+    onContext?: AddDraftContext | undefined;
   }
 
-  const { live, thread }: Props = $props();
+  const { live, thread, worktree, onContext }: Props = $props();
+  let observedScope = $state.raw<Scope>();
+  let observedWorktree = $state<string>();
   let scope = $state<Scope>({ scope: 'uncommitted' });
   let refresh = $state(0);
   let turns = $state<readonly number[]>([]);
   let saving = $state<string>();
   let reviewing = $state(false);
   let markProblem = $state<string>();
+  let contextMessage = $state('');
   let answer = $state<WorkspaceChanges | { result: 'unsupported' }>();
   const phase = $derived<PanelState>(
     answer === undefined ? 'loading' :
@@ -66,15 +72,26 @@
     return true;
   }
 
+  function addHunk(path: string, hunk: string, text: string): void {
+    if (scope !== observedScope || worktree !== observedWorktree || answer?.result !== 'ready' || answer.changes.truncated) return;
+    contextMessage = onContext?.(thread, { kind: 'diff-hunk', sourceThread: thread, worktree, path, hunk, text, ...scope }) === true
+      ? 'Added hunk to the message draft.'
+      : 'This hunk could not be added to the message draft.';
+  }
+
   $effect(() => {
     const choice = scope;
     const requested = refresh;
+    const root = worktree;
     let current = true;
     answer = undefined;
     markProblem = undefined;
+    contextMessage = '';
     void live.workspaceChanges(thread, choice).then((read) => {
-      if (!current || scope !== choice || refresh !== requested) return;
+      if (!current || scope !== choice || refresh !== requested || root !== worktree) return;
       if (read.result === 'ready') turns = read.turns;
+      observedScope = choice;
+      observedWorktree = root;
       answer = read;
     });
     return () => { current = false; };
@@ -84,7 +101,8 @@
 <ChangesPanel {scope} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
   viewed={scope.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
   comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
-  {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
+  onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
+  {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
   onScope={(next) => { scope = next; }}
   onRefresh={() => { refresh += 1; }}
 />

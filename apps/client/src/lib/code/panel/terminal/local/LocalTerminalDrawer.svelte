@@ -7,13 +7,25 @@
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import type { TerminalCalls } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
+  import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
+  import type { AddDraftContext } from '../../../composer/context/context';
 
-  const { thread, calls }: { thread: string; calls: TerminalCalls } = $props();
-  const terminal = new LocalTerminalConnection(untrack(() => thread), (request) => calls.call(request));
+  interface Props {
+    thread: string;
+    calls: TerminalCalls;
+    worktree?: string | undefined;
+    onContext?: AddDraftContext | undefined;
+    sideDraft?: boolean;
+  }
+
+  const { thread, calls, worktree, onContext, sideDraft = false }: Props = $props();
+  const owner = untrack(() => ({ thread, worktree }));
+  const terminal = new LocalTerminalConnection(owner.thread, (request) => calls.call(request));
   onDestroy(() => terminal.detach());
   let host = $state<HTMLElement>();
   let finding = $state(false);
   let confirming = $state<string>();
+  let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
 
   const hooks: ScreenHooks = {
@@ -22,6 +34,7 @@
     ontitle: () => undefined,
     onoverflow: () => terminal.overflow(),
     onfind: () => (finding = true),
+    onselectionchange: (selected) => (hasSelection = selected),
     allows: () => ({ copy: true, paste: terminal.phase === 'ready' }),
     oncopy: (text) => {
       void navigator.clipboard.writeText(text).catch(() => (actionWords = 'Could not copy to your clipboard.'));
@@ -38,7 +51,22 @@
     if (surface === undefined) return;
     actionWords = null;
     finding = false;
+    hasSelection = false;
     void terminal.open(async () => (await import('$lib/sessions/screen/screen')).openScreen(surface, hooks));
+  }
+
+  function addSelection(): void {
+    if (onContext === undefined || thread !== owner.thread || worktree !== owner.worktree) return;
+    const selection = terminal.screen?.selection() ?? '';
+    if (selection.length > MAX_SELECTION_CHARS) {
+      actionWords = `Select at most ${String(MAX_SELECTION_CHARS)} characters of terminal output.`;
+      return;
+    }
+    const text = terminalExcerpt(selection);
+    if (text === null) return;
+    actionWords = onContext(owner.thread, {
+      kind: 'terminal-excerpt', sourceThread: owner.thread, worktree: owner.worktree, terminal: owner.thread, text,
+    }) ? 'Terminal selection added to draft.' : 'Could not add the terminal selection to this draft.';
   }
 
   function measure(node: HTMLElement): () => void {
@@ -69,6 +97,9 @@
       {#if terminal.canOpen}<button type="button" onclick={open}>Open terminal</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}
         <button type="button" onclick={() => void terminal.close()}>Close terminal</button>
+      {/if}
+      {#if onContext !== undefined && terminal.screen !== null}
+        <button type="button" disabled={!hasSelection || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>{sideDraft ? 'Add selection to Side Chat draft' : 'Add selection to draft'}</button>
       {/if}
     </div>
   </div>
@@ -101,8 +132,11 @@
 
   .tools {
     justify-content: space-between;
+    flex-wrap: wrap;
     padding: var(--space-1) var(--space-3);
   }
+
+  .actions { flex-wrap: wrap; }
 
   h2 {
     margin: 0;
@@ -119,6 +153,11 @@
     color: var(--text);
     font: inherit;
     cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
   }
 
   button:focus-visible {

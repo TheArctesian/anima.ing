@@ -42,7 +42,7 @@
         </div>
       {:else if entry.state === 'NO_ROUTER'}
         <span class="action">
-          <FormButton tabindex={0} aria-disabled={reason !== null} aria-describedby={reason === null ? undefined : reasonId} onclick={() => { if (reason === null) onEnrol(entry.site.id); }}>Add router</FormButton>
+          <FormButton tabindex={0} aria-disabled={reason !== null} aria-describedby={reason === null ? undefined : reasonId} tone="ghost" onclick={() => { if (reason === null) onEnrol(entry.site.id); }}>Add router</FormButton>
         </span>
       {/if}
     </li>
@@ -59,40 +59,27 @@
     list-style: none;
   }
 
+  /* One line a site: name and subnet, then state, path and action at the end. A hint or a waiting route adds a line. */
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: 'name subnet state path action';
     gap: var(--space-1) var(--space-4);
     align-items: center;
-    min-block-size: var(--target-min-desktop);
-    padding: var(--space-3) var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-strong);
+    padding: var(--space-2) var(--space-1);
   }
 
-  /* The subnet and the path each take a full line, so a wide state cannot squeeze them. */
-  @container (max-inline-size: 28rem) {
+  .name { grid-area: name; }
+  .subnet { grid-area: subnet; }
+  .state { grid-area: state; }
+  .path { grid-area: path; min-inline-size: calc(var(--space-16) * 1.25); text-align: end; }
+
+  @container (max-inline-size: 32rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .name {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    .state {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    .subnet {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-
-    .path {
-      grid-column: 1 / -1;
-      grid-row: 3;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'name state action'
+        'subnet path action';
     }
   }
 
@@ -103,7 +90,7 @@
 
   .subnet,
   .path {
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
 
@@ -134,19 +121,19 @@
     --tone: var(--status-unknown);
   }
 
-  .action {
-    grid-column: 1 / -1;
-    justify-self: start;
+  span.action {
+    grid-area: action;
   }
 
-  /* Its own container has no width, so it takes the width of the row. */
+  /* A waiting route has its sentence and its status line, so it takes a line of its own under the site. */
   div.action {
+    grid-column: 1 / -1;
     justify-self: stretch;
   }
 
   .hint {
     grid-column: 1 / -1;
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
 
