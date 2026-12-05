@@ -115,10 +115,10 @@ export class ThreadDraft {
       this.notice = { folder, lines };
       if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
     }
-    const { program, model, effort, mode } = this.choice;
+    const { program, model, effort, mode, speed } = this.choice;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
-    const result = await call({ call: 'start', program, folder, mode, model, effort, prompt });
+    const result = await call({ call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) });
     if (!result.ok || result.outcome.outcome !== 'started') this.sent = null;
     if (!result.ok) {
       // The files can change before the next send: it reads them again.

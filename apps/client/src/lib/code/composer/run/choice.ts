@@ -1,9 +1,10 @@
+import type { ModelSpeed } from '$lib/agent-threads/live/models';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Effort, Mode, RunRow } from '$lib/agent-threads/live/run';
-import { programName } from '$lib/agent-threads/thread';
+import { programName, type Program } from '$lib/agent-threads/thread';
 import { PROGRAM_ICONS } from '../../icons/program';
 import { CAN, cannot } from '../draft';
-import { PERMISSION_MODES, type Catalogue, type Choice, type EffortLevel, type PermissionMode } from '../picker/catalogue';
+import { PERMISSION_MODES, type Catalogue, type Choice, type EffortLevel, type PermissionMode, type Speed } from '../picker/catalogue';
 
 /**
  * What the runner's `set` call changes of a chat after its start (TH110): each part takes effect from the next turn.
@@ -13,6 +14,7 @@ export interface SetChange {
   readonly model?: string;
   readonly effort?: Effort;
   readonly mode?: Mode;
+  readonly speed?: string;
 }
 
 /** The `set` call of the runner without the thread: the page adds it. */
@@ -35,6 +37,7 @@ export interface ProgramModel {
   readonly efforts: readonly string[];
   readonly defaultEffort?: string | null;
   readonly legacy?: true;
+  readonly speeds?: readonly ModelSpeed[];
 }
 
 /** The id of each mode of a run in the picker's list of permissions. */
@@ -75,6 +78,22 @@ function effortsOf(row: Row, changes: boolean, named?: ProgramModel): readonly E
   return named === undefined ? EFFORTS.filter((effort) => effort !== 'ultra').map((effort) => level(effort)) : EFFORTS.filter((effort) => named.efforts.includes(effort)).map((effort) => level(effort, named.defaultEffort));
 }
 
+// The runner names the standard Codex tier `default` when leaving a faster tier.
+export const STANDARD_SPEED = 'default';
+
+export function modelSpeeds(program: Program, named?: ProgramModel): readonly Speed[] {
+  if (program !== 'codex' || named?.speeds === undefined) return [];
+  const alternatives = named.speeds.filter(({ id }) => id !== STANDARD_SPEED).map((speed): Speed =>
+    speed.id === 'fast' ? { ...speed, bolt: 'fast' } : speed,
+  );
+  return alternatives.length === 0 ? [] : [{ id: STANDARD_SPEED, label: 'Standard' }, ...alternatives];
+}
+
+export function selectedSpeed(speeds: readonly Speed[], selected: string | null | undefined): string | null {
+  const current = selected ?? STANDARD_SPEED;
+  return speeds.some(({ id }) => id === current) ? current : null;
+}
+
 /** A name's words as an id: "Opus 5.5" is "opus-5-5". */
 const slug = (words: string): string => words.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -100,7 +119,7 @@ function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): 
   if (!changes || listed.length === 0) return [own];
   const rows = listed.map((model) => ({
     ...blank, id: model.id, label: model.label, efforts: effortsOf(row, changes, model),
-    legacy: model.legacy ?? false,
+    legacy: model.legacy ?? false, speeds: modelSpeeds(row.program, model),
   }));
   return rows.some((model) => model.id === current) ? rows : [own, ...rows];
 }
@@ -110,14 +129,23 @@ function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): 
  * start; `listed` are the models of the chat's program, when the runner knows them: without them the model stays.
  */
 export function catalogueOf(row: Row, changes: boolean, listed: readonly ProgramModel[] = []): { catalogue: Catalogue; choice: Choice } {
+  const models = modelsOf(row, changes, listed);
+  const speed = selectedSpeed(models.find(({ id }) => id === (row.model ?? 'default'))?.speeds ?? [], row.speed);
   return {
     catalogue: {
       providers: [{ id: row.program, name: programName(row.program), icon: PROGRAM_ICONS[row.program], can: CAN }],
-      models: modelsOf(row, changes, listed),
+      models,
       modes: modesOf(row, changes),
     },
-    choice: { provider: row.program, model: row.model ?? 'default', effort: row.effort ?? null, speed: null, toggles: [], mode: MODE_IDS[row.mode] },
+    choice: { provider: row.program, model: row.model ?? 'default', effort: row.effort ?? null, speed, toggles: [], mode: MODE_IDS[row.mode] },
   };
+}
+
+function changedSpeed(row: Row, chosen: string | null, newModel: boolean): string | undefined {
+  if (row.program !== 'codex') return undefined;
+  const current = row.speed ?? STANDARD_SPEED;
+  const speed = chosen ?? (newModel ? STANDARD_SPEED : current);
+  return speed === current ? undefined : speed;
 }
 
 /** What a new choice changes of the chat, for the `set` call; null when it changes nothing the runner can set. */
@@ -126,7 +154,9 @@ export function changeOf(row: Row, next: Choice): SetChange | null {
   const effort = EFFORTS.find((each) => each === next.effort);
   // "default" is the composer's own word for a chat that named no model: it is never sent.
   const model = next.model !== (row.model ?? 'default') && next.model !== 'default' ? next.model : undefined;
+  const speed = changedSpeed(row, next.speed, model !== undefined);
   const change: SetChange = {
+    ...(speed === undefined ? {} : { speed }),
     ...(model !== undefined ? { model } : {}),
     ...(mode !== undefined && mode !== row.mode ? { mode } : {}),
     ...(effort !== undefined && effort !== (row.effort ?? null) ? { effort } : {}),
