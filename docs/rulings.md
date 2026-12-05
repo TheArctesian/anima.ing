@@ -5888,3 +5888,29 @@ UD17 writes it.
 
 It does not decide: the text of each page, or a price. The other [NEEDS CLARIFICATION] markers are checks inside the
 tasks (UD0, UD1, UD4). If the script of Vercel Web Analytics writes a cookie (UDOC-005), the operator decides again.
+
+## R-NEW-clockskew — Anima measures the clock offset of each machine and warns; it never sets a clock (OD-E16)
+
+Operator, 2026-12-04, 5:54 PM PT (2026-12-05T01:54Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E16 and TML-011 of [extensions-plan.md](plans/extensions-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md); MET-002; CQ-021; contract K8; CON-001). The question: how does Anima handle the
+skew between the clocks of different machines? The facts given with it: TML-011 already says that the timeline must not
+claim an exact order between the clocks of different machines and must not change old entries; the hub has one source of
+time (CQ-021); nothing measures or shows the skew of a machine; contract K8 refuses a batch of metrics with a point more
+than 60 seconds after the clock of the hub (`OUT_OF_RANGE`) and drops it, with only a line in the event log. The options:
+A (recommended by the orchestrating session), measure and warn and never set: the daemon sends the time of each push,
+the hub keeps the offset of each machine, above 60 seconds the device shows "Clock is N seconds off" and the timeline
+marks the entries of that machine as not sure, and Anima changes no clock and no old entry; B, rely on the time service
+of the operating system, with no measure and no warning; C, the daemon sets the clock of its machine from the hub. The
+operator wrote: "A for OD-E16"
+
+It decides: (a) The daemon sends the time of each push in the batch (a change of K8, which this ruling permits under
+CON-001). The hub compares it with its own clock and keeps the last offset of each device. (b) When the offset of a
+device is more than 60 seconds, the device shows "Clock is N seconds off", and the refusal `OUT_OF_RANGE` names the clock
+of the device as the cause. (c) While the offset is more than 60 seconds, the timeline adapters write the uncertainty note
+of TML-009 on the entries from the clock of that machine. (d) Anima never changes the clock of a machine and never changes
+an old entry (MET-002, TML-011). TML-013 of the extensions plan holds the rule; task T10 of E0-4 builds it, in the order of
+CMD-030.
+
+It does not decide: the time service of a machine, which stays the task of its operating system, or a limit that the
+operator can change.
