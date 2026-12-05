@@ -28,6 +28,11 @@ The first wait after a failure in Section 7 was changed from 10 to 2 seconds by 
 made overnight, not yet confirmed; CON-001). It changes no message, so it needs no new version of this contract.
 The clear of the need of a daemon in Section 4 was added by R-364 (made overnight, not yet confirmed; CON-001).
 It changes no message, so it needs no new version of this contract.
+Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
+renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
+on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-NEW-w7key (operator, 2026-12-05;
+CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
+has a key, so it needs no new version of this contract. Nothing of it is built yet.
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -112,6 +117,9 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
 | `POST /daemon/v1/update/record` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `ReleaseRecord` (Section 8) |
 | `POST /daemon/v1/update/file` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, the bytes of the file (Section 8) |
 | `POST /daemon/v1/keys/fetch` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `FetchedKey` (Section 9) |
+| `POST /daemon/v1/device-key` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `DeviceKeyState` (Section 12) |
+
+After the enrolment, each request also carries the header `Anima-Signature` (Section 12).
 
 The hub reads at most the limit and answers 413 without reading further. A body that has not arrived within
 5 seconds is answered 503 `UNAVAILABLE` and written to the event log like a refusal (Section 6).
@@ -170,6 +178,8 @@ Request:
 - A successful enrolment replaces any daemon token the device had, sets the device's metrics source to `daemon`
   (MET-011, which stops SSH collection), and writes one event (source `metrics`, severity info) naming the
   device.
+- The request also carries the member `key`, and `Enrolled` the member `hub` (Section 12). A wrong proof of the key
+  is the same `401 ENROLMENT_REFUSED` as a wrong code.
 - Every refusal (unknown, expired or used code, or a malformed body) is the same `401 ENROLMENT_REFUSED`, so
   the answer says nothing about which codes exist. Each is written to the event log like a push refusal
   (Section 6), never with the code, at most once a minute per client address (CR-15).
@@ -574,6 +584,7 @@ The daemon calls renew with its current token when fewer than 30 days remain, at
 - A renewal with the current token while an unused new token exists replaces that new token, so a lost response
   costs nothing.
 - The daemon stores the new token (Section 2) before it uses it. If it cannot store it, it keeps the current one.
+- The body of a renewal also carries a new key of the device, and the new key waits beside the new token (Section 12).
 
 ## 6. Refusals
 
@@ -583,6 +594,7 @@ The body of every refusal is `{ "error": "<CODE>" }` and nothing else. It never 
 | --- | --- | --- | --- |
 | 400 | `MALFORMED` | The body is not a valid `Batch` or `{}` by Section 4 or 5 | Drops that batch; logs the code |
 | 401 | `TOKEN_REFUSED` | The token is missing, malformed, unknown, expired or revoked, or the device's metrics source is no longer `daemon` (CR-18) | Stops pushing; keeps sampling and buffering; logs once; tries again every 10 minutes and after the token store changes |
+| 401 | `SIGNATURE_REFUSED` | The header `Anima-Signature` is missing or not valid, or the device has no `confirmed` key (Section 12; K10 Section 15.6) | As K10 Section 15.6 |
 | 401 | `ENROLMENT_REFUSED` | Section 3 | `anima-daemon enrol` exits 1 with a fixed sentence |
 | 403 | `WRONG_DEVICE` | `device` is not the token's device | As `TOKEN_REFUSED` |
 | 409 | `STALE` | A screen-sharing report (Section 11) names a request that is not the device's open one, or has `request: null` without `set` | Drops that report |
@@ -1089,3 +1101,56 @@ Accepted by R-475 (operator, 2026-11-28; CON-001). The text of this section is S
 "K8 Section 11", of [linux-screen-sharing-plan.md](../docs/plans/linux-screen-sharing-plan.md), which owns
 LVS-001 to LVS-010. In short: the `screenSharing` member of `Accepted` asks the daemon to set up krfb, and
 `POST /daemon/v1/screen-sharing/vnc` gives the hub the outcome and, with `set`, the VNC password.
+
+## 12. The key of a device (task W7)
+
+Accepted by R-NEW-w7key (operator, 2026-12-05; CON-001; OD-W55). K10 Section 15
+([work-route.md](work-route.md#15-the-key-of-a-device-version-07-task-w7)) owns the rules: where the key is kept, the
+states of a key, the signed text, the replay window, the rotation, the loss and what a device with no `confirmed` key
+gets. This section holds the messages of K8 only.
+
+| Value | Format | Hub keeps | Lifetime |
+| --- | --- | --- | --- |
+| Device key | ES256 (ECDSA P-256, SHA-256). The private part never leaves the machine (K10 Section 15.3) | The public part, as base64url of the DER SubjectPublicKeyInfo, and its key identifier (the base64url of its SHA-256) | Until the next renewal of the token, a loss or a removal |
+| Identity of the hub | A UUID that the hub makes one time | In its database | The life of the hub |
+
+**The member `key`.** The enrolment and the renewal carry it, and the route `POST /daemon/v1/device-key` carries it
+with the member `device`:
+
+```json
+{ "algorithm": "ES256", "public": "<base64url of the SubjectPublicKeyInfo, DER>", "kind": "hardware", "proof": "<base64url of r and s, 64 bytes>" }
+```
+
+- `kind` is `hardware` or `file` (K10 Section 15.3).
+- `proof` is the signature of the text `anima-device-key-v1 enrol` and the code, for the enrolment; of the text
+  `anima-device-key-v1 add`, the device and the identity of the hub, for the route `POST /daemon/v1/device-key`; and of
+  the text `anima-device-key-v1 renew`, the device and the identity of the hub, for the renewal. The parts are joined
+  with a line feed.
+
+**`Enrolled`** gains the member `hub`, the identity of the hub:
+
+```json
+{ "device": "0192f5c4-…", "deviceName": "pop-os", "token": "anima_daemon_…", "expiresAt": "2027-11-08T10:00:00Z", "hub": "0192f5c4-…" }
+```
+
+The daemon keeps it with its token.
+
+**`POST /daemon/v1/device-key`.** The body is `{ "device": "<device>", "key": { … } }`. The answer `DeviceKeyState` is
+`{ "hub": "<UUID>", "state": "waiting" }`, or `"confirmed"` for the first key in the first 7 days (K10 Section 15.4).
+This route and the two routes of the update take the token alone from a device with no `confirmed` key; from a device
+with a `confirmed` key they also need the signature. The answer gives a device that enrolled before Section 12 its
+value of `hub`.
+
+**The renewal.** The body is `{ "key": { … } }` in place of `{}`, and the request is signed by the current key. The
+hub keeps the new key beside the new token (K10 Section 15.7).
+
+**`Accepted`** gains the optional member `rotateKey` (`true`) when the operator asked for a rotation at once. The daemon
+then renews at once, with a new key. The hub repeats it until a renewal with a new key arrives.
+
+**The header `Anima-Signature`** is on each request after the enrolment, of each route of this contract other than
+`POST /daemon/v1/enrol`. Its form, the signed text and the replay window are in K10 Sections 15.5 and 15.6. The hub
+checks the bearer, then the signature, then the body. A refusal is `401 SIGNATURE_REFUSED` (Section 6).
+
+**What a device with no `confirmed` key gets** from K8 (K10 Section 15.8): the push stores metrics, but the hub keeps
+no `agentThreads` summary, no entry of `POST /daemon/v1/threads/entries` and no result of
+`POST /daemon/v1/screen-sharing/vnc`; the renewal and `POST /daemon/v1/keys/fetch` get `401 SIGNATURE_REFUSED`.

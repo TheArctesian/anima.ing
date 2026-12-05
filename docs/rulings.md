@@ -5954,3 +5954,28 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-NEW-w7key — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
+
+Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
+session that wrote the draft to record (CON-001; PLN-021; task W7 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); R-186; SF-006). The question was OD-W55 of
+[decisions.md](plan/decisions.md): approve the change of K10, K8 and K1 for task W7 as the section "The key of a
+device" of that plan (version 2.17) writes it, with five questions. The operator selected, for each question:
+a "A: hardware, else file (Recommended)"; b "A: nothing (Recommended)"; c "C: 7-day grace (Recommended)"; d "A: hub
++ your key (Recommended)"; e "A: every route (Recommended)".
+
+It decides: (a) The draft is the text of version 0.7 of [work-route.md](../contracts/work-route.md) (its Section 15)
+and of Section 12 of [daemon-push.md](../contracts/daemon-push.md). (b) The key of a device is in the hardware (TPM,
+Secure Enclave) when the machine has it, else in a file; the hub shows which, as said by the machine. (c) A daemon with
+no confirmed key gets no item of any type, no secret and no thread data. (d) For a device that enrolled before the hub
+had W7, the hub takes its first key with no person in the first 7 days; after that, and after each loss, the operator
+confirms each key with a login after a comparison of the key identifier at the machine. (e) The key of the hub signs
+each container item (R-236), and the key of the operator signs `application_remove` with `volumes` true and
+`application_back` with `data` true (R-230). This changes R-292 item (8) ("no keys of clients are planned") for these
+two items only. (f) Each route of K8 and K10 after the enrolment is signed. (g) The fields and mutations for a person
+(K10 Section 15.10) are ruled in what they do; K1 takes their exact text, with no `@pending` mark, in the commit of the
+hub code that serves them.
+
+It does not decide: the container terminal, which stays out of W7 by decision D2 of the review of task H12; the exact
+names of the K1 fields; the human checks of the build (K10 Section 15.3). Task W7 is built in the order of K10 Section
+15.11; this ruling writes no code.
