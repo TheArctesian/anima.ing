@@ -6258,3 +6258,28 @@ placed them.
 
 It does not decide: the form of the install recipe, the approval of AXT-046 to AXT-053, AXT-054 to AXT-078, AXT-079 to
 AXT-089 or AXT-090 to AXT-102, or OD-AXT32 to OD-AXT36, OD-AXT44 and OD-AXT45.
+
+## R-NEW-hermeshandover — Hermes Agent proposes a hand-over to Code, and the operator starts the thread with one click
+
+Operator, 2026-12-04, 6:31 PM PT (2026-12-05T02:31Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT35 and AXT-089 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.11; [agent-threads.md](proposals/agent-threads.md); row 4.21 of [priorities.md](plan/priorities.md); R-389; AXT-012;
+AXT-021; CHAT-041; MCP-006; LOG-007; PLN-021). The question: how does Hermes Agent hand a coding task over to Code? The
+facts given with it: R-389 makes Hermes Agent the assistant for tasks that are not coding, which "can pass it through",
+and Code owns each coding thread and each tool that starts one; only the operator opens a pane, and an AI agent does not
+start a tool (AXT-012, MCP-006); a tool that acts on a machine needs the click of the operator for each call (CHAT-041,
+AXT-021); no log holds the text of a task (LOG-007); the proposal recommended to decide after the record AX49, which
+has not started, and to use the click until then; no fact about how Hermes Agent passes a task is verified. The
+options: A (recommended by the orchestrating session), Hermes Agent proposes the hand-over and the operator starts the
+thread of Code with one click, after the client shows the task, the machine and the text, and AX49 and AX50 then find
+and write the way; B, Hermes Agent starts the thread of Code itself through a tool of Anima, which needs exceptions to
+MCP-006, AXT-012 and the click rule; C, no hand-over in the first version of the Hermes Agent entry. The operator
+wrote: "A for OD-AXT35"
+
+It decides: (a) OD-AXT35 is decided as A. (b) Hermes Agent can propose a hand-over of a coding task to Code. The
+thread of Code starts only with one click of the operator, after the client shows the task, the machine and the text
+that goes with it (AXT-089). No tool lets Hermes Agent or another AI agent start a thread of Code. (c) AX49 records what
+Hermes Agent and Code give for a hand-over, and AX50 writes the requirements on this basis; agent-threads.md stays the
+owner of the thread.
+
+It does not decide: the approval of AXT-089, the machine of the thread, or OD-AXT36.
