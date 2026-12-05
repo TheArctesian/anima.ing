@@ -4,6 +4,16 @@ import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
+test('Settings shows the desktop Code shortcut reference', async ({ context, page }) => {
+  await installDesktopShell(context, EVERY_STATE);
+  const hub = await installSyntheticHub(context);
+  await hub.signIn();
+  await page.goto(`${HUB_ORIGIN}/settings#settings-code-shortcuts`);
+  const keys = page.getByRole('region', { name: 'Code shortcuts' });
+  await expect(keys.getByRole('row', { name: /Switch between Code and Chat.*With Chat mode on/ })).toBeVisible();
+  await expect(keys.getByRole('row', { name: /Split the terminal/ })).toHaveCount(0);
+});
+
 test('the desktop Code switch is opt-in and keeps each window in its own mode', async ({ context, page }) => {
   const fixture = { model: 'local-model', prompt: 'Reply from local Chat', reply: 'The local model answered.' };
   await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
@@ -19,11 +29,6 @@ test('the desktop Code switch is opt-in and keeps each window in its own mode', 
   await page.keyboard.press(shortcut);
   await expect(chat).toHaveCount(0);
   await expect(inbox).toBeVisible();
-
-  await page.goto(`${HUB_ORIGIN}/settings#settings-code-shortcuts`);
-  const keys = page.getByRole('region', { name: 'Code shortcuts' });
-  await expect(keys.getByRole('row', { name: /Switch between Code and Chat.*With Chat mode on/ })).toBeVisible();
-  await expect(keys.getByRole('row', { name: /Split the terminal/ })).toHaveCount(0);
 
   await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
   const setting = page.getByRole('radiogroup', { name: 'Chat mode' });

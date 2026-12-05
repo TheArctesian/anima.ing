@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { indexOf } from './index';
 
-const DESKTOP = { keyStore: true, stayAwake: true, desktopRows: true, mcpPermissions: true };
+const DESKTOP = { keyStore: true, agentThreads: true, stayAwake: true, desktopRows: true, mcpPermissions: true };
 
 it('R-222: the index has VPN for a hub with a VPN, and leaves it out for a hub that Anima.ing hosts', () => {
   expect(indexOf({ ...DESKTOP, vpn: true }).map((entry) => entry.title)).toContain('VPN');
@@ -17,6 +17,7 @@ it('R-224, OD-THR61: the index is in four groups, and each entry names its group
 
 it('HSE-010: the index still finds Routes, after Hub, and opens it in Hosting', () => {
   const browser = indexOf({ keyStore: false, stayAwake: false, desktopRows: false, mcpPermissions: false, vpn: false });
+  expect(browser.map((entry) => entry.id)).not.toContain('settings-code-shortcuts');
   expect(browser.slice(0, 2).map((entry) => entry.title)).toEqual(['Account', 'Routes in Hosting']);
   expect(indexOf({ ...DESKTOP, vpn: true }).find((entry) => entry.title === 'Routes in Hosting')?.href).toBe('/hosting/routes');
 });

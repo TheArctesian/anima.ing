@@ -7,6 +7,7 @@ export interface IndexShown {
   readonly localHub?: boolean;
   readonly linkDevices?: boolean;
   readonly extensions?: boolean;
+  readonly agentThreads?: boolean;
   readonly leave?: boolean;
   readonly stayAwake: boolean;
   readonly runnerReport?: boolean;
@@ -54,7 +55,7 @@ export function indexOf(shown: IndexShown): readonly IndexEntry[] {
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
     [GROUPS.hub, [account, shown.keyStore && hub, shown.linkDevices === true && linkDevices, routes, notifications, checkDefaults, retention]],
     [GROUPS.computer, [shown.remoteAccess === true && remoteAccess, shown.localHub === true && localHub, shown.stayAwake && stayAwake, appearance, (shown.runnerReport ?? false) && runner, shown.desktopRows && updates, shown.mcpPermissions && mcp]],
-    [GROUPS.code, [codeAppearance, codeShortcuts]],
+    [GROUPS.code, [codeAppearance, shown.agentThreads === true && codeShortcuts]],
     [GROUPS.connections, [integrations, apiKeys, shown.extensions === true && extensions, shown.vpn && vpn, shown.leave === true && leave]],
   ];
   return groups.flatMap(([group, entries]) => entries.filter((entry) => entry !== false).map((entry) => ({ ...entry, group })));
