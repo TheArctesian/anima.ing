@@ -296,10 +296,6 @@ export type CatalogueEntryKind =
 
 /** Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the install needs task H6 of the hosted applications plan, which is not built. */
 export type CatalogueInstallRefusal =
-  /** An ADDED entry, and the request is not a person in the Anima app in a web browser (R-234, SF-252, R-NEW-host025). */
-  | 'ADDED_NEEDS_PERSON'
-  /** An ADDED entry: the request names no composeSha256, or not the one of the kept Compose file (R-NEW-host025). */
-  | 'COMPOSE_NOT_SHOWN'
   | 'ENGINE_SOCKET'
   | 'GENERATED_NEEDS_DIGEST'
   | 'GENERATED_NOT_TESTED'
@@ -318,9 +314,8 @@ export type CatalogueMarkKind =
 export type CatalogueOptionalPartKind =
   | 'DEVICE';
 
-/** The tier of an entry of the catalogue (OD-HOST-50). TESTED: tier 1, written and checked by the Anima project. GENERATED: tier 2, generated from the data of a publisher and not tested by Anima. ADDED: from a list that the operator added (HOST-025, R-NEW-host025), not written and not tested by Anima. An application that the operator installs with a Compose file of their own is not an entry. */
+/** The tier of an entry of the catalogue (OD-HOST-50). TESTED: tier 1, written and checked by the Anima project. GENERATED: tier 2, generated from the data of a publisher and not tested by Anima. Tier 3 is installed at the machine and is not an entry. */
 export type CatalogueTier =
-  | 'ADDED'
   | 'GENERATED'
   | 'TESTED';
 

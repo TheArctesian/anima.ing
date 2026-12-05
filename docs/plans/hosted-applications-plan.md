@@ -8,7 +8,7 @@ evidence: Approved by R-149 (operator, 2026-11-18): stage 1 (the containers of a
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 7.17. Date: 2026-12-05. Version 7.17 adds the K1 text for HOST-025 (the lists of recipes at an address); R-NEW-host025 decides OD-HOST-NEW-host025 (option B) and makes the text contract, `@pending` until task H7. Date of version 7.16: 2026-12-03. Version 7.16 records that R-676 decides OD-HOST-40: public traffic counts in the relay allowance. Version 7.15 records that R-676 confirms OD-HOST-39: a public name only on a paid plan. Version 7.14 records version 2 of the record of task H30 (measurements of file sharing on a Mac, a system engine and a rootless engine) and adds OD-HOST-66 and OD-HOST-67. Version 7.13. Version 7.13 adds task H61 for HOST-054 of hosted-applications-stage-2.md (R-658, OD-HOST-65). Version 7.12 adds tasks H50 to H59 for HSE-017 to HSE-026 of hosting-section.md (R-453, from the comparison with ServerOS). Version 7.11 records OD-HOST-13 and the built H15 client and H18 list; their human checks stay Open. Version 7.10 adds task H47, the frame of the section Hosting, as the orchestrating session reads R-426 to R-428. Version 7.9 records R-433 (OD-HOST-59 to OD-HOST-64, direction of HOST-053) and names task H43. Version 7.8 proposes a first-party catalogue recipe for ARTEX (HOST-053, OD-HOST-59 to OD-HOST-64, tasks H43 to H46). Version 7.7 records the defaults of the restart on a cluster (R-421, R-422, R-424). Version 7.6 records the consent of a cluster member and the rule for callers on a cluster (R-420, R-419). Version 7.5 records that Anima builds clustering itself (R-418). Version 7.4 records the restart on a different member of a cluster and the direction of HOST-005 for it (R-425). Version 7.3 records that a machine can be in several clusters (R-423). Version 7.2 points HOST-052 to the cluster proposal (R-428). Version 7.1 adds HOST-051 and HOST-052 and the task H42 from R-426 (one list of applications and containers; the place where a thing runs). Version 7 records the direction of stage 3 (R-302, R-300, R-301, R-298, R-299, R-319). Version 5 records the build of task H8 and moves HOST-021 from H8 to the new task H13. Version 1 (2026-11-12) was the proposal. Version 2 is the plan: R-149
+Version: 7.17. Date: 2026-12-05. Version 7.17 adds the K1 text for HOST-025 (the lists of recipes at an address); R-NEW-host025 decides OD-HOST-NEW-host025 (option B) and makes the text contract, kept in `contracts/catalogue-registries.graphql` until task H7. Date of version 7.16: 2026-12-03. Version 7.16 records that R-676 decides OD-HOST-40: public traffic counts in the relay allowance. Version 7.15 records that R-676 confirms OD-HOST-39: a public name only on a paid plan. Version 7.14 records version 2 of the record of task H30 (measurements of file sharing on a Mac, a system engine and a rootless engine) and adds OD-HOST-66 and OD-HOST-67. Version 7.13. Version 7.13 adds task H61 for HOST-054 of hosted-applications-stage-2.md (R-658, OD-HOST-65). Version 7.12 adds tasks H50 to H59 for HSE-017 to HSE-026 of hosting-section.md (R-453, from the comparison with ServerOS). Version 7.11 records OD-HOST-13 and the built H15 client and H18 list; their human checks stay Open. Version 7.10 adds task H47, the frame of the section Hosting, as the orchestrating session reads R-426 to R-428. Version 7.9 records R-433 (OD-HOST-59 to OD-HOST-64, direction of HOST-053) and names task H43. Version 7.8 proposes a first-party catalogue recipe for ARTEX (HOST-053, OD-HOST-59 to OD-HOST-64, tasks H43 to H46). Version 7.7 records the defaults of the restart on a cluster (R-421, R-422, R-424). Version 7.6 records the consent of a cluster member and the rule for callers on a cluster (R-420, R-419). Version 7.5 records that Anima builds clustering itself (R-418). Version 7.4 records the restart on a different member of a cluster and the direction of HOST-005 for it (R-425). Version 7.3 records that a machine can be in several clusters (R-423). Version 7.2 points HOST-052 to the cluster proposal (R-428). Version 7.1 adds HOST-051 and HOST-052 and the task H42 from R-426 (one list of applications and containers; the place where a thing runs). Version 7 records the direction of stage 3 (R-302, R-300, R-301, R-298, R-299, R-319). Version 5 records the build of task H8 and moves HOST-021 from H8 to the new task H13. Version 1 (2026-11-12) was the proposal. Version 2 is the plan: R-149
 approves it in two stages and decides the open decisions of version 1. Version 3 adds the comparison
 with Arcane and the proposed requirements HOST-015 to HOST-025 (operator, 2026-11-18: "find more of
 their features and styling components that we could use, and expand our plan"). Version 4 records
@@ -355,7 +355,7 @@ Paths are from `frontend/src/lib/components/` of Arcane. "Anima has" names the p
 | OD-HOST-62 | How does the ARTEX recipe meet Section 4.5? A: rewrite the official Compose in our recipe (long-form ports, named volumes, no `build` once an image exists, no short bind mounts) and add no exception to the validator. B: allow exceptions in the validator (`build`, short-form ports, short bind mounts) for this entry or for all files. C: rewrite the file, and add a narrow, time-boxed `build` mark for this entry only if OD-HOST-60 is Yes. | Decided (R-433): A, even though OD-HOST-60 is Yes. The source build is a separate step (task H44). The listed Compose has no `build` key and names the recorded digest. The validator does not change. |
 | OD-HOST-63 | The relayed choice was "Ship with no notice." HOST-011 (own machines only) still applies and is not a notice. A: no authorised-testing notice; HOST-011 stands; ports on `127.0.0.1` and no `network-port` mark; the catalogue description may say that it is a penetration-testing platform. B: show a short authorised-testing-only notice on the catalogue card and at install. C: same as A, and also refuse a public route for this entry, as a product rule. | Decided (R-433): B, against the recommendation and against the earlier relayed "Ship with no notice." HOST-011 still applies. |
 | OD-HOST-64 | Which PostgreSQL does the ARTEX recipe use? A: a digest-pinned official PostgreSQL 16 image bundled in the same Compose file. B: the catalogue PostgreSQL entry (HOST-041, task H24; the image today is 18.7). | Decided (R-433): A. |
-| OD-HOST-NEW-host025 | Do you approve the K1 text of the section "Draft of K1 for HOST-025" as contract (CON-001), and which rules does an entry of a list that you add pass before the catalogue shows it? A list made for Arcane has no fields of Anima, most of its files keep the default rights of Docker, and most name images by a tag. In each option the author of the list is not trusted, only a person in the Anima app in a web browser installs such an entry after a confirm step that shows the whole file, and no MCP tool adds a list. A: the rules of a recipe of the list that ships (Section 13 of the stage 2 proposal: digests by R-233, the rules of rights of Section 13.3, the fields of Anima): almost no entry of a list made for Arcane is shown; a list written for Anima is. B: the rules of a Compose file that you paste (Section 4.5, task H6): a tag is permitted, as R-233 permits it in a file of the operator, and the confirm step shows it; how many entries of the public lists pass is not measured. C: B, and the hub also reads the digest of each tag from the image registry when it reads the list and installs the file with digests: closer to R-233, but the hub then reads image registries that the author of the list names. D: do not approve now. | B: an entry of an added list passes the rules of a pasted Compose file (Section 4.5), a tag is permitted and shown at the confirm step, and the K1 text is contract, `@pending` until task H7 (R-NEW-host025). |
+| OD-HOST-NEW-host025 | Do you approve the K1 text of the section "Draft of K1 for HOST-025" as contract (CON-001), and which rules does an entry of a list that you add pass before the catalogue shows it? A list made for Arcane has no fields of Anima, most of its files keep the default rights of Docker, and most name images by a tag. In each option the author of the list is not trusted, only a person in the Anima app in a web browser installs such an entry after a confirm step that shows the whole file, and no MCP tool adds a list. A: the rules of a recipe of the list that ships (Section 13 of the stage 2 proposal: digests by R-233, the rules of rights of Section 13.3, the fields of Anima): almost no entry of a list made for Arcane is shown; a list written for Anima is. B: the rules of a Compose file that you paste (Section 4.5, task H6): a tag is permitted, as R-233 permits it in a file of the operator, and the confirm step shows it; how many entries of the public lists pass is not measured. C: B, and the hub also reads the digest of each tag from the image registry when it reads the list and installs the file with digests: closer to R-233, but the hub then reads image registries that the author of the list names. D: do not approve now. | B: an entry of an added list passes the rules of a pasted Compose file (Section 4.5), a tag is permitted and shown at the confirm step, and the K1 text is contract, kept in `contracts/catalogue-registries.graphql` until task H7 (R-NEW-host025). |
 
 ## Open decisions
 
@@ -415,7 +415,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H4 | The check of stage 1 on a real machine that runs Docker. An entry in [need-human-testing.md](../need-human-testing.md) (PLN-014). It changes no server of the operator: it only reads (VPS-005, R-050). | H1 to H3 | The entry is written: [HT-032](../need-human-testing.md), Open. The task is done when the operator sets the entry to Passed (PLN-014). | The commit that adds this text |
 | H5 | Stage 2: start, stop and restart a container (HOST-002), with the controls in the screen of H3. | Task H14 (the container work types in the contract) and task H31 (the applications program); task W3 of [projects-and-builds-plan.md](projects-and-builds-plan.md) (the queue of the hub) and its task W4 (the daemon takes an item); H3 | Built (2026-11-26), with the AnimaOS work: the hub queues a start, stop or restart for the named machine, the daemon takes it and the applications program runs it on the exact container ID; `anima containers start`, `stop`, `restart` and `action-status`, and the MCP tools on the same two hub operations; in the client, the actions of a row of the Hosting list, which the tab "Containers" of the device page shows narrowed to the machine (H42). The notes of 2026-11-25 below have the details. Hosted Unix enrolment waits for OD-HOST-34. The check is [HT-258](../need-human-testing.md), Open. | `4bee5fa3d` |
 | H6 | Stage 2: install from a Compose file, update and remove (HOST-002, HOST-003, HOST-014). The machine applies the rules of its profile to the file (HOST-028, R-210). | H5 | In progress (2026-12-02): install and update are built in `4bee5fa3d` and wait for the human check [HT-191](../need-human-testing.md). Remove is built on the branch `hosted/h6-remove`, with the change of K1 that R-679 rules in: the work type `application_remove` (K10 Section 6.4.8) through the queue of the hub (`queueApplicationRemove`, `applicationRemove`, an operator login only), the daemon and the applications program, which reports what it removed (K10 Section 7); the hub forgets the machine of the application when the removal is done. The command `anima containers remove` and `remove-status`, and the read tool `anima_application_remove_status`. Not built: Remove in Hosting (task H59). The human check is [HT-262](../need-human-testing.md). | |
-| H7 | The catalogue, with OwnTracks Recorder and then Dawarich (HOST-012). The catalogue reads a list of recipes in the form of HOST-025 (R-150). The K1 text for the lists at an address is contract by R-NEW-host025, `@pending` in `contracts/schema.graphql` until this task builds it; its rules are in the section "Draft of K1 for HOST-025". The list that ships with the product is small and tested (R-215), and each recipe names each image by a digest (R-233). Task T6 of E0-5 in [extensions-plan.md](extensions-plan.md) (R-145) is a quick way to deploy an OwnTracks server; the session that builds H7 and the engine session agree which recipe is the one recipe, so that there are not two. | H6; K-E4 of the engine | Not started | |
+| H7 | The catalogue, with OwnTracks Recorder and then Dawarich (HOST-012). The catalogue reads a list of recipes in the form of HOST-025 (R-150). The K1 text for the lists at an address is contract by R-NEW-host025, in `contracts/catalogue-registries.graphql` until this task moves it into `contracts/schema.graphql` with the hub, the command and the MCP tool; its rules are in the section "Draft of K1 for HOST-025". The list that ships with the product is small and tested (R-215), and each recipe names each image by a digest (R-233). Task T6 of E0-5 in [extensions-plan.md](extensions-plan.md) (R-145) is a quick way to deploy an OwnTracks server; the session that builds H7 and the engine session agree which recipe is the one recipe, so that there are not two. | H6; K-E4 of the engine | Not started | |
 | H8 | Stage 1, more to read, in the hub, the `anima` command and the MCP tool (CMD-030), with the additions to K1 and K3 (CON-001): the details of one container, with the names of the environment variables and no values (HOST-017); the one state of a Compose project (HOST-019); the images, the volumes and the networks of a machine (HOST-020). Fixed read-only commands through the SSH link, as H1. No MCP tool returns the details of a container. The newer image (HOST-021) is task H13: it needs a new outbound path of the hub. | H1, H2 | Built (2026-11-18). `Query.containerDetail` (closed to every API key, as `containerLog` is: a command, a label or a health-check command can hold a secret; D-23), `Query.containerStorage`, `Query.containerNetworks`, and the field `Container.composeProjectState` with the enum `ComposeProjectState`, whose description in K1 is the one rule. `anima containers inspect`, `images`, `volumes` and `networks`; `anima containers list` shows the state of the project. MCP tools `anima_container_storage` and `anima_container_networks` (tool set `devices`). A size is the text of Docker: Docker gives no exact number in these lists. The names of the containers of an image come from the name that each container gives; the number is the count of Docker. Limits that are known: a container that ended counts as one that does not run, with any exit status, so a project with a set-up container that finished is "Partly running" (the list of Docker cannot tell it from a stopped service); a Docker older than about 20.10 can refuse the command of `containerStorage`; an independent review by reading found no security defect, and its corrections are in the third commit. The command lines ran on Docker 29.9.3 of the build machine, not through the hub on a device: the check is [HT-038](../need-human-testing.md). | `285e4062`, `58f4f3ed`, and the commit that adds this text (corrections of the review) |
 | H9 | Stage 1, the client for H8: the detail of a container, the state of a project in the table, the lists of images, volumes and networks, and the mark for a newer image; and the log functions of HOST-015, which need no hub function. The mockup in the same commit (PLN-019). An entry in [need-human-testing.md](../need-human-testing.md) for a real machine (PLN-014). | H3, H8; H13 for the mark of a newer image | Built (2026-11-19). In the tab "Containers" of the device page (`apps/client/src/lib/containers/`): a first row selects containers, images, volumes or networks; a group header has the state of its project; "Details" of a row shows the details in the place of the log; "Look for newer images" asks the hub, and each row then has its mark; the log has a search, a filter by the level word of a line, a switch for line wrap, a switch for timestamps and a download of the lines that are shown. Each new read starts only when the operator asks. The level of a line is a field that names it (`level=warn`), or else its first level word in capitals, in brackets or before a colon, in its first 120 characters; a line with no level has the level of the line before it, so a stack trace stays with its error. Programs write levels in many forms: the filter reads the common ones, and HT-042 asks which it misses. An arrow key in the two choices of the screen only moves the focus, so it starts no read. An independent review by reading found no path from the text of a device to markup or to a URL; its corrections are in the second commit. The mockup has two new frames; it is not compared by a person. The phone layout has no special form. The check is [HT-042](../need-human-testing.md). | `e1893ba9`, and the commit that adds this text (corrections of the review) |
 | H10 | Stage 2, through the daemon: the log that follows new lines (HOST-016) and the processor and memory use of each container (HOST-018), with the change to the daemon contract that they need (K8, CON-001). | H5 | Not started | |
@@ -469,11 +469,12 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H61 | The copy of the data before an update, and the way back with data (HOST-054 of [hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md), R-658). Install code: the K10 text first, by its own ruling of CON-001 after a read by a separate reviewer; then a security review of the final diff by a separate reviewer. | H19; the K10 ruling of HOST-054 | Not started | |
 
 
-## Draft of K1 for HOST-025: lists of recipes at an address (task H7, not contract)
+## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
 
 State: accepted as contract K1 by R-NEW-host025 (2026-12-05, option B of OD-HOST-NEW-host025). The
-SDL below is in `contracts/schema.graphql`, marked `@pending` until task H7 builds it; the schema is
-the source of the SDL, and this section keeps the rules that the schema does not hold (the form,
+SDL below is in `contracts/catalogue-registries.graphql`, a K1 amendment that composes with
+`contracts/schema.graphql`, until task H7 moves it there with the hub (P3-002 forbids `@pending` in K1);
+that file is the source of the SDL, and this section keeps the rules that the schema does not hold (the form,
 the rules and the rules of the fetch). The operator asked for the draft on 2026-12-05 ("draft it"). A
 separate reviewer read the first text on 2026-12-05; this text corrects its findings.
 
@@ -595,102 +596,13 @@ so the rules are the same for each.
 | Answer | Only status 200 is read |
 | Errors | A fixed code for each list (`readError`) and for each entry (`refused`). No log line and no error holds a body, a header, a path or a query string |
 
-### The SDL (as accepted; `contracts/schema.graphql` holds it)
+### The SDL (as accepted; `contracts/catalogue-registries.graphql` holds it)
 
-```graphql
-"Why the last read of an added list failed (HOST-025). ADDRESS_NOT_PERMITTED: an address breaks the rules of the fetch. NOT_REACHED: no connection, or TLS failed. TIMED_OUT: a limit of time. TOO_LARGE: a limit of size. TOO_MANY_REDIRECTS: more than 3. HTTP_STATUS: an answer other than 200. NOT_THE_FORM: not JSON, not UTF-8, a refused encoding, or not the form of the template registry of Arcane. TOO_MANY_ENTRIES: more than 500."
-enum CatalogueRegistryReadError {
-  ADDRESS_NOT_PERMITTED
-  NOT_REACHED
-  TIMED_OUT
-  TOO_LARGE
-  TOO_MANY_REDIRECTS
-  HTTP_STATUS
-  NOT_THE_FORM
-  TOO_MANY_ENTRIES
-}
-
-"An entry of an added list that the catalogue does not show. Never text of its files."
-type CatalogueRefusedEntry {
-  "The place of the entry in the list, from 0."
-  index: Int!
-  "The codes of Section 13.7 of the stage 2 proposal that apply to an added list, or of the fetch."
-  codes: [String!]!
-}
-
-"A list of recipes in the form of the template registry of Arcane, at an address that the operator added (HOST-025, R-150)."
-type CatalogueRegistry {
-  id: ID!
-  "The name that the operator gave: a name of Section 4.5 of the stage 2 proposal. The first part of the identifier of each of its entries."
-  name: String!
-  "The https:// address of the list. It has no user, password, query or fragment."
-  url: String!
-  "The name, the description and the author that the list gives; null when it gives none."
-  title: String
-  description: String
-  author: String
-  "When the last read ended; null before the first read ends."
-  readAt: DateTime
-  "Why the last read failed; null when it passed. A failed read keeps the entries and the kept files of the read before."
-  readError: CatalogueRegistryReadError
-  "How many entries of the list the catalogue shows."
-  listed: Int!
-  "Each entry of the list that the catalogue does not show."
-  refused: [CatalogueRefusedEntry!]!
-  "The operator who added the list."
-  createdBy: String!
-  createdAt: DateTime!
-}
-
-# Changed types
-"The tier of an entry of the catalogue (OD-HOST-50). TESTED: tier 1, written and checked by the Anima project. GENERATED: tier 2, generated from the data of a publisher and not tested by Anima. ADDED: from a list that the operator added (HOST-025), not written and not tested by Anima. An application that the operator installs with a Compose file of their own is not an entry."
-enum CatalogueTier {
-  TESTED
-  GENERATED
-  ADDED
-}
-
-enum CatalogueInstallRefusal {
-  # ... the values of task H38 ...
-  "An ADDED entry, and the request is not a person in the Anima app in a web browser (R-234, SF-252)."
-  ADDED_NEEDS_PERSON
-  "An ADDED entry: the request names no composeSha256, or not the one of the kept Compose file."
-  COMPOSE_NOT_SHOWN
-}
-
-"An entry of the catalogue: one that ships with Anima (HOST-047, R-300), which the hub lists only when it passes the static test of task H36, or one of a list that the operator added (HOST-025), which the hub lists when it passes the rules of an added list."
-type CatalogueEntry {
-  # ... the fields of task H38 and task H60, with the values of rule 4 for an ADDED entry ...
-  "The identifier. For an ADDED entry: the name of its list, '/', and the id in the list."
-  id: String!
-  "Null for an ADDED entry in the first version."
-  iconUrl: String
-  "Empty for an ADDED entry that gives no address."
-  documentationUrl: String!
-  "The list of an ADDED entry; null for each other tier."
-  registry: CatalogueRegistry
-  "The SHA-256 of the Compose file that composeFile gives, 64 hexadecimal digits."
-  composeSha256: String!
-}
-
-# Query
-"Each list that the operator added, in the order of the names. Open to a read key."
-catalogueRegistries: [CatalogueRegistry!]!
-# catalogueEntries and catalogueEntry also give the ADDED entries, after the entries that ship.
-
-# Mutation
-"Adds the list at url under name, and reads it before it answers (HOST-025, R-150). An operator session only: FORBIDDEN for an API key or an agent. VALIDATION for a name that is not a name of Section 4.5, or an address that is not https:// or has a user, a password, a query or a fragment. CONFLICT for a name or an address that is already added, or a 21st list. A failed read keeps the list, with readError. Writes an audit entry with the name, the scheme and the host only."
-addCatalogueRegistry(name: String!, url: String!): CatalogueRegistry!
-"Reads the list again before it answers. The kept files and their hashes change only when the read passes. An operator session only. NOT_FOUND for an id that is not a list; CONFLICT while a read of the list runs. Writes an audit entry."
-readCatalogueRegistry(id: ID!): CatalogueRegistry!
-"Removes the list, its kept files and its entries. An application installed from it stays. An operator session only. NOT_FOUND for an id that is not a list. Writes an audit entry."
-removeCatalogueRegistry(id: ID!): ID!
-"Changed: for an ADDED entry, the request is a person in the Anima app in a web browser (ADDED_NEEDS_PERSON) and names composeSha256 (COMPOSE_NOT_SHOWN), whatever task H60 opens to other requests."
-installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String, composeSha256: String): CatalogueInstall!
-```
+The SDL is in [contracts/catalogue-registries.graphql](../../contracts/catalogue-registries.graphql), with the
+texts of `schema.graphql` that task H7 changes. This plan does not copy it (PLN-016).
 
 The descriptions of `CatalogueInstall` and `installCatalogueEntry` are the ones of task H60 when
-it lands in `dev`, with the sentence above added.
+it lands in `dev`, with the sentence of the argument `composeSha256` added.
 
 
 ## A catalogue recipe for ARTEX (direction decided, R-433)

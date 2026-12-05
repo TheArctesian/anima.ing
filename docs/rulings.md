@@ -5858,7 +5858,8 @@ session that records it (HOST-025, R-150, R-233, R-234; CON-001; PLN-021). The q
 option that the operator selected: "B: pasted-file rules (Recommended)".
 
 It decides: (1) The K1 text of the section "Draft of K1 for HOST-025" of the plan is contract. It goes into
-`contracts/schema.graphql` marked `@pending` until task H7 builds it: `CatalogueRegistry`,
+`contracts/catalogue-registries.graphql`, a K1 amendment that composes with `contracts/schema.graphql` (as
+R-460 did for the agent threads), until task H7 moves it there with the hub; P3-002 forbids `@pending` in K1. It holds: `CatalogueRegistry`,
 `CatalogueRegistryReadError`, `CatalogueRefusedEntry`, the tier `ADDED`, the refusals `ADDED_NEEDS_PERSON` and
 `COMPOSE_NOT_SHOWN`, `CatalogueEntry.registry` and `composeSha256`, `catalogueRegistries`, `addCatalogueRegistry`,
 `readCatalogueRegistry`, `removeCatalogueRegistry` and the argument `composeSha256` of `installCatalogueEntry`.

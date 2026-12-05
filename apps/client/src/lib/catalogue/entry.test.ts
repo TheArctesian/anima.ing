@@ -40,7 +40,7 @@ it('OD-HOST-50: the list keeps one tier on demand, in groups by category, each i
   expect(names(grouped(entries, '', 'ALL'))).toEqual([['Database', ['PostgreSQL']], ['Git', ['Gitea']], ['Media management', ['radarr', 'sonarr']]]);
   expect(names(grouped(entries, '', 'GENERATED'))).toEqual([['Media management', ['radarr', 'sonarr']]]);
   expect(names(grouped(entries, 'son', 'ALL'))).toEqual([['Media management', ['sonarr']]]);
-  expect(tierCounts(entries)).toEqual({ ALL: 4, TESTED: 2, GENERATED: 2, ADDED: 0 });
+  expect(tierCounts(entries)).toEqual({ ALL: 4, TESTED: 2, GENERATED: 2 });
 });
 
 it('H39: a row names its streams and optional parts, and the tier says where a generated entry comes from', () => {
