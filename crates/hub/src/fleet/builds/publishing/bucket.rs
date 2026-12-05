@@ -34,6 +34,8 @@ pub enum BucketError {
     AccessKeyId(std::io::ErrorKind),
     #[error("the R2 secret access key file cannot be read ({0})")]
     SecretAccessKey(std::io::ErrorKind),
+    #[error("the R2 session token file cannot be read ({0})")]
+    SessionToken(std::io::ErrorKind),
 }
 
 /// The `PUT` sends `headers` as given. No `Debug`: the URL is a credential for its object (LOG-007).
@@ -63,6 +65,7 @@ pub struct Bucket {
     public_base: String,
     access_key_id: Zeroizing<String>,
     secret: Zeroizing<String>,
+    session: Option<Zeroizing<String>>,
     /// `None` for a bucket that only publishes what a workflow job signed (R-179).
     updater_key: Option<UpdaterKey>,
 }
@@ -105,8 +108,15 @@ impl Bucket {
             public_base: releases.public_base.clone(),
             access_key_id,
             secret,
+            session: None,
             updater_key: None,
         })
+    }
+
+    /// Opens the optional temporary credential used by the release command.
+    pub(super) fn with_session(mut self, path: &Path) -> Result<Self, BucketError> {
+        self.session = Some(token(path).map_err(|error| BucketError::SessionToken(error.kind()))?);
+        Ok(self)
     }
 
     pub(super) fn public_base(&self) -> &str {
@@ -153,11 +163,16 @@ impl Bucket {
             ("content-type".to_owned(), content_type.to_owned()),
         ];
         let path = self.path(&format!("{folder}/{}", file.name));
+        let query = self
+            .session
+            .iter()
+            .map(|token| ("X-Amz-Security-Token".to_owned(), token.as_str().to_owned()))
+            .collect();
         let request = Request {
             method: "PUT",
             host: self.host(),
             path: &path,
-            query: Vec::new(),
+            query,
             headers: headers.clone(),
         };
         let life = u32::try_from(UPLOAD_URL_LIFE.num_seconds()).unwrap_or(u32::MAX);
@@ -170,8 +185,13 @@ impl Bucket {
         }
     }
 
-    fn signed(&self, method: &'static str, write: Write<'_>, now: DateTime<Utc>) -> Signed {
+    fn signed(&self, method: &'static str, mut write: Write<'_>, now: DateTime<Utc>) -> Signed {
         let path = self.path(write.object);
+        if let Some(token) = &self.session {
+            write
+                .headers
+                .push(("x-amz-security-token".to_owned(), token.as_str().to_owned()));
+        }
         let request = Request {
             method,
             host: self.host(),

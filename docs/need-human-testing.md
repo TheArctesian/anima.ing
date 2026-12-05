@@ -8201,8 +8201,9 @@ configuration. Only an operator can verify the installed clients and publishing 
    no nightly. A stable verifier refuses the nightly signature.
 3. Use the configured nightly identity for the boundary check. In a disposable storage
    fixture with the production policy, the nightly identity writes to the nightly bucket
-   and is refused access to the stable bucket. Confirm the production permission grant
-   has the same scope before enabling publication.
+   and is refused access to the stable bucket. Use `ANIMA_NIGHTLY_PUBLISH=check` on
+   `main` to check the production session before enabling publication. The job must
+   list the nightly bucket and receive a denial from the stable bucket. It writes no files.
 4. Rehearse promotion of the qualified tree, including a held run and an unchanged
    staging tree. The workflow shows the exact parents, tree, version, and staging run.
    The manual rehearsal changes no refs or public feeds. Confirm the configured
