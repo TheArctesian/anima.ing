@@ -89,7 +89,10 @@ function modelsOf(models: DraftModels): Catalogue['models'] {
     const efforts = theirs === undefined || theirs.efforts.length === 0 ? PROGRAM_EFFORTS[program].map((effort) => level(effort)) : levels(theirs);
     const own = { ...blank, id: DEFAULT, label: `${programName(program)} default`, efforts };
     const named = [...new Map(listed.filter((model) => model.id !== DEFAULT).map((model) => [model.id, model])).values()];
-    return [own, ...named.map((model) => ({ ...blank, id: model.id, label: model.label, efforts: levels(model) }))];
+    return [own, ...named.map((model) => ({
+      ...blank, id: model.id, label: model.label, efforts: levels(model),
+      legacy: model.legacy ?? false,
+    }))];
   });
 }
 
