@@ -7,9 +7,10 @@
     address: string | undefined;
     onopen: (address: string) => void;
     oncancel: () => void;
+    alternative?: { label: string; choose: () => void } | undefined;
   }
 
-  const { address, onopen, oncancel }: Props = $props();
+  const { address, onopen, oncancel, alternative }: Props = $props();
   // The address is kept while the dialog fades out, so it never shows a blank or a changed address.
   let shown = $state('');
   /** The host on its own line, above the whole address: the part an address can disguise (K4 §8.7). */
@@ -25,6 +26,7 @@
   <p class="address" data-address>{shown}</p>
   <div class="actions">
     <button type="button" data-autofocus onclick={oncancel} {@attach press()}>Cancel</button>
+    {#if alternative !== undefined}<button type="button" onclick={alternative.choose} {@attach press()}>{alternative.label}</button>{/if}
     <button type="button" onclick={() => onopen(shown)} {@attach press()}>Open link</button>
   </div>
 </Modal>
