@@ -11,6 +11,7 @@
   import { Favourites } from './favourites/favourites.svelte';
   import type { CaretAt } from './draft';
   import Editor from './editor/Editor.svelte';
+  import { lines } from './editor/markdown/blocks';
   import type { ComposerEngine } from './engine';
   import MentionMenu from './mentions/MentionMenu.svelte';
   import { chipReader } from './mentions/chips';
@@ -144,6 +145,11 @@
     const end = card.prompt.length;
     const addition = `${end === 0 ? '' : '\n\n'}${text}`;
     if (end + addition.length > LIMITS.promptChars) return false;
+    const last = lines(card.prompt, 'rich').at(-1)?.kind;
+    if (last === 'fence' || last === 'code') {
+      card.problem = 'Finish the open code block before adding workspace context.';
+      return false;
+    }
     editor.replace(end, end, addition);
     editor.focus();
     return true;
