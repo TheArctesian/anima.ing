@@ -6765,3 +6765,28 @@ It decides: (a) OD-AOS4 is not a decision now: it waits for OS7. (b) The operato
 qualification of hardware is authorized. (c) AOS-047 still waits for that list.
 
 It does not decide: when OS7 is authorized, an install on a physical disk, or the hardware that is supported.
+
+## R-NEW-aoscustom — The supported host configuration of the spare-computer OS
+
+Operator, 2026-12-04, 7:58 PM PT (2026-12-05T03:58Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS6 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; Decision 16 of its Appendix A;
+its Section 12.2). The question: which option for OD-AOS6, what custom host configuration is a supported input of the
+OS? The facts given with it: Decision 16 (A + B + C) keeps custom host packages and services in scope through a
+controlled configuration path, with a read-only root; a supported input is one that is kept through updates, tested and
+recoverable; Section 12.2 says that NixOS configuration text gives no limit on permissions, because a module can change
+boot, trust or update settings; the proposal says that the decision must not narrow Decision 16 silently; OS4 waits
+for it and is not started or authorized; no customization code is built. The options: A (recommended by the
+orchestrating session), the first supported input is a declared list of host packages from the pinned NixOS release and
+of host services (for each: the name, the package, the command, the ports, the data folders, and if it is critical to
+the host), and modules that Anima reviews; another NixOS module is not a supported input until Anima defines its
+allowed options, its permission limits and its update tests; B, any NixOS module of the owner is a supported input
+from the first version, with the update, validation and recovery checks; C, only the curated profiles of Anima, which
+narrows Decision 16. The operator wrote: "A for OD-AOS6"
+
+It decides: (a) The first supported input of custom host configuration is a declared list of host packages from the
+pinned NixOS release and of host services, with the fields of option A for each service. (b) Modules that Anima reviews
+are also supported. (c) Another NixOS module is not a supported input until its allowed options, its permission limits
+and its update tests are defined. (d) Decision 16 stays as decided: custom packages and services stay in scope.
+
+It does not decide: the schema of the declared lists, the review of a module, who may approve a host change, OD-AOS7, or
+the authorization of OS4.
