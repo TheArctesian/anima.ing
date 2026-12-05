@@ -19,6 +19,12 @@
   }
 
   const { header, notice, children, composer, aside, changes, terminal, room = 0 }: Props = $props();
+  let changesPanel = $state<HTMLDivElement>();
+  let terminalDrawer = $state<HTMLDivElement>();
+
+  export function focusContext(panel: 'terminal' | 'workspace'): void {
+    (panel === 'terminal' ? terminalDrawer : changesPanel)?.focus();
+  }
 </script>
 
 <!--
@@ -33,9 +39,9 @@
       <div class="body">{@render children()}</div>
       {#if composer}<div class="composer">{@render composer()}</div>{/if}
       {@render aside?.()}
-      {#if terminal}<div class="terminal">{@render terminal()}</div>{/if}
+      {#if terminal}<div class="terminal" role="group" aria-label="Terminal context" tabindex="-1" bind:this={terminalDrawer}>{@render terminal()}</div>{/if}
     </div>
-    {#if changes}<div class="changes">{@render changes()}</div>{/if}
+    {#if changes}<div class="changes" role="group" aria-label="Workspace context" tabindex="-1" bind:this={changesPanel}>{@render changes()}</div>{/if}
   </div>
 </section>
 
