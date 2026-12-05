@@ -207,7 +207,8 @@
     "routes": [
       "devices",
       "events",
-      "credentials"
+      "credentials",
+      "notifications"
     ],
     "os_updates": [
       "access",
