@@ -28,6 +28,8 @@
     files: boolean;
     fileRow: RunRow | undefined;
     onDetails: () => void;
+    sidePane?: Snippet | undefined;
+    onSwitchWorkspace?: (() => void) | undefined;
     onContext: (thread: string, text: string) => boolean;
     find: ThreadSearch;
     header: Snippet<[Snippet | undefined]>;
@@ -36,13 +38,13 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, onContext, find, header: band, notice, composer, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, onSwitchWorkspace, onContext, find, header: band, notice, composer, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
   const showFiles = $derived(canReadFiles && files);
   const showChanges = $derived(available && changes);
-  const open = $derived(showChanges || showFiles);
+  const open = $derived(sidePane !== undefined || showChanges || showFiles);
   const row = $derived(thread === null ? undefined : live?.threads.get(thread)?.row);
   const terminalThread = $derived(row?.localTerminalCapable === true && row.lineage == null && row.workspace?.kind === 'worktree' ? row.id : null);
   let drawerFor = $state<string | null>(null);
@@ -66,13 +68,15 @@
         <IconButton label="Find in thread" icon="text-search" pressed={finding} onclick={() => { if (thread !== null) void find.open(thread, document.activeElement); }} />
       </Tooltip>
     {/if}
-    {#if canReadFiles}<IconButton label="Toggle files" icon="folder" pressed={showFiles} onclick={() => { files = !files; changes = false; }} />{/if}
+    {#if canReadFiles}<IconButton label="Toggle files" icon="folder" pressed={showFiles} onclick={() => { onSwitchWorkspace?.(); files = !files; changes = false; }} />{/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { changes = !changes; files = false; } else if (part === 'terminal') drawerFor = terminalOn ? null : terminalThread; else onDetails(); }} /></span>
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') drawerFor = terminalOn ? null : terminalThread; else onDetails(); }} /></span>
 {/snippet}
 
 {#snippet diff()}
-  {#if live !== null && thread !== null}
+  {#if sidePane !== undefined}
+    {@render sidePane()}
+  {:else if live !== null && thread !== null}
     {#key thread}
       {#if showFiles && fileRow !== undefined}<ThreadFiles {live} row={fileRow} />
       {:else}<ThreadChanges {live} {thread} {onContext} />{/if}
