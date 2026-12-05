@@ -22,6 +22,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "the Anima.ing cloud only: takes the cloud key, a secret (R-129)",
     ),
     (
+        "Mutation.hostedLinkAddress",
+        "the Anima.ing cloud only: takes the cloud key, a secret (HMD-082)",
+    ),
+    (
         "Mutation.hostedBrowserTicket",
         "the Anima.ing cloud only: takes the cloud key, a secret (HMD-061)",
     ),
