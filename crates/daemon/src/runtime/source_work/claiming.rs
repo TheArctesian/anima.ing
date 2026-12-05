@@ -51,7 +51,9 @@ pub(super) async fn poll(
         host_public(hosting.as_deref())
     );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
-        (!supported.is_empty())
+        // While paired, the claim goes at each poll with `publicPorts`, so a withdrawal reaches
+        // the hub at the next poll (K10 Section 4, R-NEW-routeabsent).
+        (!supported.is_empty() || public.is_some())
             .then(|| empty_claim(target))
             .flatten()
     }) else {

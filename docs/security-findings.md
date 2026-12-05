@@ -260,7 +260,7 @@ that owns the area.
 | SF-330 | A change of a route asks for no new second factor. Low | The routing of the domains of applications on the hub (task H21, code) | Accepted by the operator (2026-11-22, relayed; R-384: a Full access agent adds a route with no approval, one rule for each caller). The rule of `bb0bce295` that only a browser token adds a public route goes; the consent at the machine (OD-HOST-43) stays |
 | SF-391 | The consent at the machine is the one guard left for a public route, and nothing sets it yet. Low | The routing of the domains of applications on the hub (task H21, code) | Open |
 | SF-392 | On a hosted hub a route is added with no second factor. Medium | The routing of the domains of applications on the hub (task H21, code) | Accepted by the operator (R-430; option B, 2026-11-23) |
-| SF-NEW-consentabsent | A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium | The consent at the machine of a public route (task H21, SF-391, code) | Open |
+| SF-NEW-consentabsent | A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium | The consent at the machine of a public route (task H21, SF-391, code) | Corrected (R-NEW-routeabsent) |
 | SF-NEW-consentlapseactor | The audit entry of a lapse named the address of the device whose claim ran it. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
 | SF-NEW-consentengine | The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
 | SF-NEW-consentwriter | Two runs of the settings writer at one time can lose one change. Low | The consent at the machine of a public route (task H21, SF-391, code) | Open |
@@ -5193,7 +5193,7 @@ Effect, and who can cause it: The administrator runs `--not-public` or turns "Ma
 
 The fix to make: The operator chooses: write "no member, no change; lost after 10 minutes" in K10, or the daemon sends a hosting claim at each poll when it is paired. The question is OD-NEW-routeabsent in [hosted-applications-plan.md](plans/hosted-applications-plan.md).
 
-State: Open. Found by a separate reviewer on 2026-12-05.
+State: Corrected on the branch `hosted/routes-machine-consent`. R-NEW-routeabsent (operator, 2026-12-05: A and B) writes "no member, no change" in K10 Section 4, and the daemon sends a claim with the member at each poll while the applications program is there (`claiming.rs`), so a withdrawal reaches the hub at the next poll. Found by a separate reviewer on 2026-12-05.
 
 ### SF-NEW-consentlapseactor: The audit entry of a lapse named the address of the device whose claim ran it. Low
 
