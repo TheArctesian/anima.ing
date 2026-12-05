@@ -6202,3 +6202,24 @@ writes its configuration. (c) The five points of the record of AX20 go to the ta
 AX24) as design input; this ruling does not decide how each is fixed.
 
 It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT30, or the open marks of AXT-058.
+
+## R-NEW-folderrecord — The copy of record of a shared project folder is on the hub
+
+Operator, 2026-12-04, 6:27 PM PT (2026-12-05T02:27Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT30 and AXT-055 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.1; row 4.21 of [priorities.md](plan/priorities.md); R-280; R-NEW-folderread; R-NEW-syncengine; PLN-021). The
+question: where is the copy of record of a shared project folder? The facts given with it: the search of the hub reads
+its copy (AXT-067), and the read tools of R-NEW-folderread read it, also through the MCP server over HTTP of a hosted
+hub (AXT-071); with the copy on the hub, the search, the MCP reads and a cloud job work when each device is off; the
+copy uses the disk of the hub, and the number and size of the folders on a hosted hub is an open mark of AXT-054 for
+task AX21; with the copy on one device that the operator names, the hub only routes, and the search and the MCP reads
+work only while that device is on. The options: A (recommended by the orchestrating session and by the proposal), on
+the hub, with a Syncthing peer beside the hub; B, on one enrolled device that the operator names, with the hub only
+routing. The operator wrote: "A for OD-AXT30"
+
+It decides: (a) OD-AXT30 is decided as A. (b) The copy of record of each shared project folder is on the hub, with a
+Syncthing peer beside the hub (AXT-055, AXT-057). (c) With this ruling, each open decision of Section 6.9 (OD-AXT22 to
+OD-AXT30) is decided.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or the limits of a folder on a hosted hub
+(AXT-054).
