@@ -9,10 +9,10 @@ evidence: `AGENTS.md` names it the source of truth.
 | Item | Value |
 | --- | --- |
 | Document | Anima design specification |
-| Version | 0.3 |
-| Date | 2026-12-03 |
+| Version | 0.4 |
+| Date | 2026-12-04 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: For review. Version 0.2 (2026-11-28) adds items from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"): CHK-015 to CHK-018, CHK-020 to CHK-024, MW-005, MET-033 to MET-044, DEV-029 to DEV-032, NOT-009 to NOT-020 and INT-005 to INT-007. None of them is approved; OD-28 to OD-42 of Section 11 hold the decisions. Version 0.2 (2026-11-28) also adds proposed requirements from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`): CLI-005, API-011, SEC-012, UI-033 to UI-035, DEV-033 to DEV-039, RA-051 to RA-055, WEB-012, CHK-025, CHK-026, NOT-021, MET-045 to MET-047, INT-008, INT-009, SET-007, and the open decisions OD-43 to OD-60. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds proposed requirements from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault; checked against `origin/dev` at `3ff9f95ba`): RA-060 to RA-087 (Section 6.3.6), INT-010, and the open decisions OD-69 to OD-82. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds the follow-ups of the all-in-one sweep (the vault note "Ideas from All-in-One"; checked against `plan/sweeps` at `fdd28337c`): NET-007 and the open decision OD-83, which are not approved, and notes on DEV-032 and NOT-009, which do not change them. On 2026-12-02 the operator decides OD-83 (R-599): NET-007 is approved as changed. On 2026-12-02 the operator decides OD-51 (R-653): RA-053 is approved as changed. On 2026-12-02 the operator decides OD-52 (R-555): RA-054 is approved as changed, and RA-055 is not approved. On 2026-12-02 the operator decides OD-66 (R-656): RA-056 to RA-059 are approved as changed. On 2026-12-02 the operator decides OD-69 (R-635): RA-060 and RA-061 are approved as changed. On 2026-12-02 the operator decides OD-73 (R-644): RA-067 to RA-069 are approved as changed. On 2026-12-02 the operator decides OD-74 (R-646): RA-070, RA-071 and RA-073 are approved as changed, and RA-072 is not approved. On 2026-12-02 the operator decides OD-75 (R-615): RA-074 is approved as changed. On 2026-12-02 the operator decides OD-76 (R-665): RA-075 and RA-076 are approved as changed. On 2026-12-02 the operator decides OD-77 (R-651): RA-077 is approved as changed. On 2026-12-02 the operator decides OD-78 (R-570): RA-078 is not approved, and it is asked again with its text corrected. On 2026-12-02 the operator decides OD-79 (R-634): RA-080 and RA-081 are approved as changed, and RA-079 and RA-082 are not approved. On 2026-12-02 the operator decides OD-80 (R-662): RA-083 is approved as changed, and RA-084 is not approved. On 2026-12-02 the operator decides OD-81 (R-643): RA-085 to RA-087 are approved as changed. On 2026-12-02 the operator decides OD-50 (R-639): RA-051 and RA-052 are approved as changed. On 2026-12-02 the operator decides OD-70 (R-562): RA-062 to RA-064 are approved as changed. On 2026-12-03 adds HUB-006 to HUB-009, a relay in the self-host stack and the choice for a server that cannot be one, proposed and not approved (R-670). |
+| Status | The header of this document holds the state (PLN-020). History: For review. Version 0.4 (2026-12-04) writes the changes of the extensions that R-NEW-specext approves (SPEC): Sections 1.1, 5.3, 5.4, 6.9, 7 and 13, as the code is built. Version 0.2 (2026-11-28) adds items from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"): CHK-015 to CHK-018, CHK-020 to CHK-024, MW-005, MET-033 to MET-044, DEV-029 to DEV-032, NOT-009 to NOT-020 and INT-005 to INT-007. None of them is approved; OD-28 to OD-42 of Section 11 hold the decisions. Version 0.2 (2026-11-28) also adds proposed requirements from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`): CLI-005, API-011, SEC-012, UI-033 to UI-035, DEV-033 to DEV-039, RA-051 to RA-055, WEB-012, CHK-025, CHK-026, NOT-021, MET-045 to MET-047, INT-008, INT-009, SET-007, and the open decisions OD-43 to OD-60. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds proposed requirements from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault; checked against `origin/dev` at `3ff9f95ba`): RA-060 to RA-087 (Section 6.3.6), INT-010, and the open decisions OD-69 to OD-82. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds the follow-ups of the all-in-one sweep (the vault note "Ideas from All-in-One"; checked against `plan/sweeps` at `fdd28337c`): NET-007 and the open decision OD-83, which are not approved, and notes on DEV-032 and NOT-009, which do not change them. On 2026-12-02 the operator decides OD-83 (R-599): NET-007 is approved as changed. On 2026-12-02 the operator decides OD-51 (R-653): RA-053 is approved as changed. On 2026-12-02 the operator decides OD-52 (R-555): RA-054 is approved as changed, and RA-055 is not approved. On 2026-12-02 the operator decides OD-66 (R-656): RA-056 to RA-059 are approved as changed. On 2026-12-02 the operator decides OD-69 (R-635): RA-060 and RA-061 are approved as changed. On 2026-12-02 the operator decides OD-73 (R-644): RA-067 to RA-069 are approved as changed. On 2026-12-02 the operator decides OD-74 (R-646): RA-070, RA-071 and RA-073 are approved as changed, and RA-072 is not approved. On 2026-12-02 the operator decides OD-75 (R-615): RA-074 is approved as changed. On 2026-12-02 the operator decides OD-76 (R-665): RA-075 and RA-076 are approved as changed. On 2026-12-02 the operator decides OD-77 (R-651): RA-077 is approved as changed. On 2026-12-02 the operator decides OD-78 (R-570): RA-078 is not approved, and it is asked again with its text corrected. On 2026-12-02 the operator decides OD-79 (R-634): RA-080 and RA-081 are approved as changed, and RA-079 and RA-082 are not approved. On 2026-12-02 the operator decides OD-80 (R-662): RA-083 is approved as changed, and RA-084 is not approved. On 2026-12-02 the operator decides OD-81 (R-643): RA-085 to RA-087 are approved as changed. On 2026-12-02 the operator decides OD-50 (R-639): RA-051 and RA-052 are approved as changed. On 2026-12-02 the operator decides OD-70 (R-562): RA-062 to RA-064 are approved as changed. On 2026-12-03 adds HUB-006 to HUB-009, a relay in the self-host stack and the choice for a server that cannot be one, proposed and not approved (R-670). |
 
 ## 0. Writing rules for this document
 
@@ -32,11 +32,12 @@ Each requirement has an identifier, for example `DEV-001`. Do not change an iden
 
 ### 1.1 Purpose
 
-Anima is an application that manages the devices on a home network or a small private network. Anima has three primary functions:
+Anima is an application that manages the devices on a home network or a small private network. Anima has four primary functions:
 
 - Remote access. The operator connects to a device with SSH or RDP.
 - Monitoring. Anima checks the uptime of each device. Anima also records the resource usage of each device.
 - Device management. Anima manages all of the operator's own compute resources from one place. A later version may also run virtual machines and containers (R-109).
+- A private record. With the extensions, Anima keeps a record of the life and work of the operator. The device manager stays the foundation, and each extension is off until the operator sets it on (EXT-001). Section 1.1 of [extensions-plan.md](../plans/extensions-plan.md) owns the extensions (SPEC, R-NEW-specext).
 
 ### 1.2 Reference products
 
@@ -847,8 +848,16 @@ The navigation bar is on the left side of the window on desktop and web. It is a
 | Position | Item | Icon | Page |
 | --- | --- | --- | --- |
 | Top | Devices | Server | Devices page (Section 6) |
-| Top | Live sessions | Monitor with play | Live sessions page (NAV-008) |
+| Top | Code | Terminal | Code page (NAV-001, THR-017) |
+| Top | Hosting | Database | Hosting page (NAV-001, HSE-001) |
+| Top | Agent usage | Chart line | Agent usage page (NAV-001) |
+| Top | Extension pages | The icon of each extension | Each extension page that is on, in its group (see below) |
+| Top | Builds | Tool kit | Builds page, in the desktop application only (BLD-080) |
+| Foot | Live sessions | Monitor with play | Live sessions page (NAV-008) |
+| Bottom | Extensions | Grid | Extensions page (NAV-001, EXT-001) |
 | Bottom | Settings | Gear | Settings page (Section 7) |
+
+Extension pages (SPEC, R-NEW-specext). Section 3.3 of [extensions-plan.md](../plans/extensions-plan.md) gives the groups of the extension pages: Infrastructure, Life, Belongings, Vault, Work, and Reminders above Settings. Each page shows only while its extension is on (EXT-002), and a group with no item that is on does not show (NAV-014). In the built client the one extension page is Projects, directly above Builds, and the bar has no group headings yet. Integrations is not an item: it is a section of the Settings page (Section 7).
 
 The logo block at the top of the navigation bar is 24 px high (UR-6).
 
@@ -870,7 +879,7 @@ Anima uses the eight design principles from Apple (*Principles of Great Design*)
 
 | Principle | Meaning for Anima |
 | --- | --- |
-| Purpose | Each screen helps the operator find a problem or get into a device. Do not add a function that does neither. |
+| Purpose | Each screen helps the operator find a problem, get into a device, or find a fact about their own life. Do not add a function that does none of these (SPEC, R-NEW-specext). |
 | Agency | The operator stays in control. Give undo for small actions. Ask for confirmation only for actions that are destructive and cannot be undone, for example delete or stop. |
 | Responsibility | Never show a credential. Show the TLS and host key status before the operator trusts a device. |
 | Familiarity | Things that look the same must operate the same. A session tab always operates the same, for SSH, RDP, VNC or Web. |
@@ -1576,6 +1585,8 @@ NOT-009 to NOT-020 come from the monitoring sweep of 2026-11-28, as CHK-015 says
 - **INT-009.** Approved as changed (R-512, OD-59). An API key can have a list of networks, for example the VPN address of the machine of the agent. The list is set when the key is made and is fixed after, as the scope is. The hub compares the TCP peer that NET-002 reads (`ClientAddr`, never a header) with the list, refuses a request with that key from a different address with 403, and audits the refusal at most once a minute for each key and address. A key with no list works from each address that NET-002 permits. The form that makes a key offers the VPN nodes (`VpnNode.address`) and fills in their address; the hub keeps the address. The list changes K1 and K2 under CON-001. How a hosted hub behind a load balancer sees the address is not verified, as for NET-002. Source: webmin/webmin@b728b360f `acl/edit_user.cgi:339-351` and `miniserv-lib.pl:3164-3176` (BSD-3-Clause, idea); the form of the rule from azukaar/Cosmos-Server@fa0a652 `src/httpServer.go:596-627` (source-available: idea only). All-in-one sweep, idea 16. Today a key has an expiry and a time of last use, and no address. A key that is copied off its machine is then of no use.
 - **INT-010.** Approved as changed (R-509, OD-82). The operator must be able to lock one API key or one sign-in of the command line, with a message and an end time. While the lock is on, the hub refuses each call of that identity and returns the message. The lock also ends the calls in progress, the open streams and the live remote sessions of that identity, as a revoke does (INT-006). The lock ends at its end time, or when the operator removes it. Only the login of a person sets or removes a lock (D-23). The audit log records each lock, and each refusal at most once a minute for each identity (as INT-009). `anima` and `anima mcp` show the message after a fixed sentence that says not to retry. The lock changes K1 and K2 under CON-001. From the remote access sweep of 2026-11-28 (vault note "Ideas from Remote Access"). Source: gravitational/teleport@1283425 `docs/pages/identity-governance/locking.mdx:12-32` (AGPL-3.0, idea; in Teleport it is for Enterprise only).
 
+The Integrations section of the Settings page (Section 7) shows the sources of the extensions. Extension 5, Section 4.5 of [extensions-plan.md](../plans/extensions-plan.md), joins the outputs of this section to it on a tab Outputs: the Prometheus endpoint, the API keys and the notification channels. That tab is not built. While the model gateway is on, the Prometheus endpoint also gives the model use counts (MGW-013 of the same plan). (SPEC, R-NEW-specext.)
+
 ### 6.10 Command line and MCP server
 
 `anima` is the command line. It is one program for the operator and for scripts. It gives each function of the hub as a command, with a table for a person and JSON for a script.
@@ -1607,6 +1618,8 @@ Built state: the command line and the MCP server are built and are on `main`, in
 - **SET-007.** Approved as changed (R-647, OD-60). Settings history. The settings of the hub are the check defaults, the notification settings, the retention periods, the extension switches, the approval of publishers of the model library and, when they are built, the switches of MCP-049 and MCP-051 of [cli-mcp-plan.md](../plans/cli-mcp-plan.md). The settings of a client (the appearance, stay awake, the states of the MCP tools) and the records (API keys, routes) are not in it, and the sign-in stays on the computer of the hub (`anima-hub operator`). For each group of settings, the hub keeps the last 10 versions in the schema of the domain that owns the group (CQ-032), each with the actor, the time, the values and the names of the changed keys, never a secret value; these tables hold no secret. The operator can restore a version of one group. A restore writes through the mutation of that group, with its checks, its tier of UI-033, its audit entry and its event, and the hub first keeps the state that it replaces as a version, so that the restore can be undone. A restore that makes a retention period shorter says that the data older than the new period will be deleted at the next run and cannot be brought back. A change or a restore that widens access or deletes data asks for a second step: an extension turned on, a retention period made shorter, the pause of MCP-049 turned off and the review of MCP-051 turned off. Turning the pause on never asks. The second step is the TOTP code again (`recheck_totp`, `crates/hub/src/fleet/access/recheck.rs`, valid for 5 minutes, as for VLT-005); on a hosted hub the approval by a device of K-E5 Section 3a (`contracts/extensions/vault.md`) replaces it. An operator of a self-hosted hub with no TOTP is refused with the advice to enrol (`anima-hub operator totp`). An API key and an agent never pass it, so `anima_extension_set` and `anima_retention_set` can only turn an extension off and make a period longer. The client shows a version beside the one before it. The history is a query of K1, the restore is a mutation of K1 that takes the code, the setters that widen take the code too, and each owning domain gets a table of versions in K2; R-647 is the ruling of CON-001 for them. The restore is in `API_KEY_REFUSED_ROOTS` (`crates/hub/src/fleet/access/guard/refused.rs`). `anima settings history` and `anima settings restore <id>` read the code from standard input; MCP has the read tool `anima_settings_history` only, and no restore tool, because a tool cannot take a code (MCP-004). Source: tyxak/remotepower@f08333b `server/cgi-bin/config_revisions_handlers.py:52-121`, `server/cgi-bin/api.py:7638-7662` and `docs/config-history.md` (MIT, port; not its pass for an account with neither a password nor TOTP, `api.py:7658-7660`); the view before and after from amidaware/tacticalrmm-web@6f1351a `src/components/logs/AuditLogDetailModal.vue:10-19` (Tactical RMM License: idea only). All-in-one sweep, idea 38. Today the audit log records the new values of each setting (`crates/hub/src/fleet/checks/graphql/defaults.rs:92-99`) and the previous value only for retention (`crates/hub/src/fleet/retention/graphql/trail.rs:22`), not the names of the changed keys, and no restore exists.
 
 - **SET-008.** The desktop application must offer an editable `settings.json` in the user configuration folder. It keeps local appearance and Code preferences and a separate `hubs` section keyed by hub origin for notification defaults and retention periods. It must validate edits, preserve an invalid file and show the error. Local edits reload on application focus or with Reload. Shared hub edits apply only with the explicit Apply hub settings action to the signed-in matching hub, through its existing API and permissions; the page says that they affect all devices. Export reads current hub settings into the file. Credentials, API keys, notification channel secrets and trust decisions are not stored in this file. The existing command and MCP operations remain the interface to shared settings; local appearance is exempt under Section 6 of the CLI plan. (Operator, 2026-12-02; task SET-FILE of the UI plan.)
+
+- **Integrations.** The Settings page has an Integrations section in the group Connections (anchor `settings-integrations`). It lists the sources from which Anima reads records; their keys stay on the hub. Section 4.5 of [extensions-plan.md](../plans/extensions-plan.md) owns its requirements (ITG-001 to ITG-008; SPEC, R-NEW-specext). That section also asks for two tabs, Sources and Outputs, at the route `settings/integrations`. The built client has the sources only, and the outputs of Section 6.9 have sections of their own (API keys, Notifications).
 
 A later version adds these items to the Settings page:
 
@@ -1877,25 +1890,29 @@ anima/
 │   │   ├── src/
 │   │   │   ├── main.rs        Start-up and wiring only
 │   │   │   ├── schema.rs      GraphQL schema root: joins the domain parts (CQ-033)
-│   │   │   └── fleet/         The device manager domains, grouped (REPO-E-001, OD-E5)
-│   │   │       ├── access/        Login, tokens, API keys, permitted networks (NET-001)
-│   │   │       ├── devices/       Device inventory, sites, tags
-│   │   │       ├── checks/        Check types, scheduler, heartbeats, watchdog
-│   │   │       ├── maintenance/   Maintenance windows (pure rules + store)
-│   │   │       ├── metrics/       Collection (daemon ingest, SSH, GPU), aggregates, retention
-│   │   │       ├── sessions/      Session start, tunnel, history
-│   │   │       ├── credentials/   Encryption and storage of credentials
-│   │   │       ├── web_interfaces/ Web interface records and suggestions
-│   │   │       ├── events/        Event log and audit log
-│   │   │       ├── builds/        Release queue, builders, leases, publishing (Section 3.10)
-│   │   │       ├── notifications/ Channels and rules (device manager)
-│   │   │       └── traffic/       DNS and flow data (site operations)
+│   │   │   ├── fleet/         The device manager domains, grouped (REPO-E-001, OD-E5)
+│   │   │   │   ├── access/        Login, tokens, API keys, permitted networks (NET-001)
+│   │   │   │   ├── devices/       Device inventory, sites, tags
+│   │   │   │   ├── checks/        Check types, scheduler, heartbeats, watchdog
+│   │   │   │   ├── maintenance/   Maintenance windows (pure rules + store)
+│   │   │   │   ├── metrics/       Collection (daemon ingest, SSH, GPU), aggregates, retention
+│   │   │   │   ├── sessions/      Session start, tunnel, history
+│   │   │   │   ├── credentials/   Encryption and storage of credentials
+│   │   │   │   ├── web_interfaces/ Web interface records and suggestions
+│   │   │   │   ├── events/        Event log and audit log
+│   │   │   │   ├── builds/        Release queue, builders, leases, publishing (Section 3.10)
+│   │   │   │   ├── notifications/ Channels and rules (device manager)
+│   │   │   │   └── traffic/       DNS and flow data (site operations)
+│   │   │   ├── engine/        The engine of the extensions (extensions plan Sections 2 and 6): sources, timeline, links, places, locations, files, reminders, extensions, sealing keys, sealed records
+│   │   │   └── work/          Projects, jobs, the catalogue, containers, artifacts, checkout and routes (REPO-E-001)
 │   │   ├── migrations/        sqlx migrations
 │   │   └── tests/it/          Integration tests (CQ-042)
 │   ├── anima-cli/             The command line binary (anima) with the MCP server (anima mcp): one folder for each operator noun (Section 6.10)
 │   ├── daemon/                 The metrics daemon binary (anima-daemon): enrolment, sampling, push, OS readers
 │   ├── daemon-core/            Daemon logic with no I/O: parsers (MET-016), points, batching, buffer, wire types
 │   ├── guac-protocol/         Guacamole protocol: parse and encode, no I/O
+│   ├── providers/             Pure normalisers of the providers, one module for each source (extensions plan Section 6, REPO-E-002)
+│   ├── redaction/             The redaction function (extensions plan Section 2.5)
 │   └── theme/                 Generated Rust tokens (terminal colour scheme)
 ├── link/                      The link program (anima-link, Go): one package for each operator noun (Section 4.1 delta, LNK)
 ├── apps/
@@ -1925,6 +1942,8 @@ anima/
     ├── gateway/               guacd image with fonts (GW-001; RDP and VNC)
     └── headscale/             Headscale configuration and ACLs (VPN-004)
 ```
+
+The groups `engine/` and `work/` and the crates `providers/` and `redaction/` come from Section 6 of [extensions-plan.md](../plans/extensions-plan.md) (SPEC, R-NEW-specext). That section also names the groups `vault/` and `life/` and the crate `collector/`, which `anima-daemon` runs (COL-001). They come with their extensions and are not built yet.
 
 Each hub domain folder has the same shape. Add only the files that the domain needs:
 

@@ -28,7 +28,7 @@ The extensions change parts of `docs/spec/design-spec.md`. Approve each change b
 - [ ] 7 Settings page: add the Integrations section
 - [ ] 13 Repository structure: new domains, collector, folder groups
 
-**Approved (R-NEW-specext, operator, 2026-12-04: "A for SPEC").** The six changes above are approved. The text is not in the design specification yet. The plan, Section 1.2, holds the state of each row.
+**Approved (R-NEW-specext, operator, 2026-12-04: "A for SPEC").** The six changes above are approved. The text is in the design specification, Sections 1.1, 5.3, 5.4, 6.9, 7 and 13, as the code is built. The plan, Section 1.2, holds the state of each row.
 
 **Plan:** [Section 1.2](../../plans/extensions-plan.md)
 **Requirements:** —

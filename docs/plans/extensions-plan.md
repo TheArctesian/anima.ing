@@ -96,7 +96,7 @@ The extensions change these parts of the design specification. Operator checkpoi
 | 7 Settings page | Add an Integrations section (Section 4.5). |
 | 13 Repository structure | Add the new domains and the collector (Section 6). |
 
-Approved (R-NEW-specext, operator, 2026-12-04: "A for SPEC"): the changes of 1.1, 5.3, 5.4, 6.9, 7 and 13. The row of SITE-006 is made. R-465 replaces the row of SEC-008, which is not approved; OD-E33 is open. The row of 1.4 changes nothing. The text of the approved changes is not in the design specification yet ([SPEC](../work-items/extensions/SPEC.md)).
+Approved (R-NEW-specext, operator, 2026-12-04: "A for SPEC"): the changes of 1.1, 5.3, 5.4, 6.9, 7 and 13. The row of SITE-006 is made. R-465 replaces the row of SEC-008, which is not approved; OD-E33 is open. The row of 1.4 changes nothing. The text of the approved changes is in the design specification, as the code is built ([SPEC](../work-items/extensions/SPEC.md)).
 
 ### 1.3 Terms
 
