@@ -1,18 +1,14 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
+import { addWorkspaceEvidence, CHILD, PARENT, PATCH, quoteChildReply, sendChildEvidence, SOURCE_LINE, SOURCE_PATH } from './reply-workspace';
 
-const PARENT = '0190a000-0000-7000-8000-000000000071';
-const CHILD = '0190a000-0000-7000-8000-000000000072';
 const STORED = '0190a000-0000-7000-8000-000000000073';
 const BEFORE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==';
 const AFTER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==';
 const FENCE = '```';
 const PARENT_TURN = 'parent-turn';
-const SOURCE_PATH = 'timings.ts';
-const SOURCE_LINE = '  const fastPath = true;';
-const PATCH = '@@ -1 +1 @@ timing\n-const limit = 215;\n+const limit = 144;\n';
 
 const reply = [
   FENCE + 'anima-compare-v1',
@@ -236,73 +232,6 @@ for (const { width, id, chosen, other } of [
     await expect(inspector.getByRole('button', { name: 'Add image to draft' })).toHaveCount(0);
     await expect(inspector.getByRole('button', { name: 'Select region' })).toHaveCount(0);
   });
-}
-
-async function addWorkspaceEvidence(page: Page, child: Locator, cards: Locator): Promise<void> {
-  const plus = child.getByRole('button', { name: 'Add to message', exact: true });
-  const picker = page.getByRole('region', { name: 'Workspace context for Side Chat' });
-  await plus.press('Enter');
-  await child.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'File lines', exact: true }).press('Enter');
-  await expect(picker).toBeFocused();
-  await picker.getByRole('button', { name: SOURCE_PATH, exact: true }).press('Enter');
-  await picker.getByText('Add file lines to draft', { exact: true }).click();
-  await picker.getByRole('spinbutton', { name: 'First line' }).fill('2');
-  await picker.getByRole('spinbutton', { name: 'Last line' }).fill('2');
-  await picker.getByRole('button', { name: 'Add lines' }).press('Enter');
-  await expect(cards.getByText('timings.ts:2', { exact: true })).toBeAttached();
-  await page.screenshot({ path: test.info().outputPath('side-workspace-context.png') });
-  await picker.getByRole('button', { name: 'Done' }).press('Enter');
-  await expect(plus).toBeFocused();
-  await plus.press('Enter');
-  await child.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'Diff hunk', exact: true }).press('Enter');
-  await picker.getByRole('combobox', { name: 'Show changes of' }).selectOption('uncommitted');
-  await picker.locator('button[aria-expanded]').filter({ hasText: SOURCE_PATH }).first().press('Enter');
-  await picker.getByRole('button', { name: 'Add hunk to draft', exact: true }).press('Enter');
-  await expect(cards.getByText('Diff hunk · timings.ts', { exact: true })).toBeAttached();
-  await picker.getByRole('button', { name: 'Done' }).press('Enter');
-  await plus.press('Enter');
-  await child.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'Terminal excerpt', exact: true }).press('Enter');
-  await expect(page.getByRole('group', { name: 'Terminal context' })).toBeFocused();
-  const terminal = page.getByRole('region', { name: 'Worktree terminal' });
-  await expect(terminal.getByRole('button', { name: 'Open terminal', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Toggle terminal drawer' }).press('Enter');
-}
-
-async function quoteChildReply(page: Page, main: Locator, child: Locator, parentDraft: Locator): Promise<void> {
-  const sideReply = 'The fast path merits a focused regression test.';
-  await page.evaluate(({ thread, text }) => {
-    const receive = (seq: number, update: Record<string, unknown>): void => {
-      window.dispatchEvent(new CustomEvent('gallery-runner-update', { detail: { thread, seq, ...update } }));
-    };
-    receive(201, { change: 'prompt', source: 'person', text: 'Check the fast path.' });
-    receive(202, { change: 'said', event: { kind: 'message', text, parent: null } });
-    receive(203, { change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'fixture-child-turn' } });
-  }, { thread: CHILD, text: sideReply });
-  await child.getByRole('button', { name: 'Add reply to parent draft', exact: true }).press('Enter');
-  await expect(child.getByRole('region', { name: 'Reply preview' })).toContainText(sideReply);
-  await child.getByRole('button', { name: 'Add to parent draft', exact: true }).press('Enter');
-  const parentCards = main.getByRole('list', { name: 'Draft context' });
-  await parentCards.getByText('Quoted reply · Side comparison', { exact: true }).press('Enter');
-  await expect(parentCards.locator('pre')).toHaveText(sideReply);
-  await expect(parentDraft).toHaveText('Unsent parent draft');
-}
-
-async function sendChildEvidence(page: Page, childDraft: Locator) {
-  const calls = () => page.evaluate(() => Reflect.get(window, '__replyAttachmentCalls') as {
-    call: string; thread: string; parent?: string; attachments?: string[]; text?: string;
-  }[]);
-  expect((await calls()).map((call) => [call.call, call.parent ?? call.thread])).toEqual([['side_chat', PARENT], ['attach', CHILD]]);
-  await childDraft.press('Enter');
-  await expect.poll(async () => (await calls()).map((call) => [call.call, call.parent ?? call.thread]))
-    .toEqual([['side_chat', PARENT], ['attach', CHILD], ['send', CHILD]]);
-  const sent = (await calls()).at(-1);
-  expect(sent?.attachments).toEqual(['fixture-crop']);
-  expect(sent?.text).toMatch(/^Unsent child draft/);
-  expect(sent?.text).toContain('"value": 215');
-  expect(sent?.text).toContain(SOURCE_LINE);
-  expect(sent?.text).toContain('+const limit = 144;');
-  expect(sent?.text).not.toMatch(/Unsent parent draft|data:image\/png/);
-  return calls;
 }
 
 for (const width of [720, 1280]) {
