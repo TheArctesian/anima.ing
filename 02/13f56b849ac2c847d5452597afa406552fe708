@@ -1,2 +1,2 @@
-2026-12-05T16:06:29.343Z
+2026-12-05T17:02:02.308Z
 a conflict in apps/client/src/lib/hosting/HostingList.svelte, apps/client/src/lib/hosting/api.ts, apps/client/src/lib/hosting/hosting.fixture.ts, apps/client/src/lib/hosting/store.svelte.ts, contracts/schema.graphql, contracts/work-route.md, crates/anima-cli/schema.graphql, crates/hub/src/fleet/access/guard/refused.rs, deploy/acceptance/refusals.ts, docs/mockup/hosting/index.html
