@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keepFileDropInApp } from '$lib/platform/file-drop';
   import { page } from '$app/state';
   import { tick, untrack, type Snippet } from 'svelte';
   import '../styles/global.css';
@@ -187,6 +188,8 @@
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
+
+<svelte:window ondragover={keepFileDropInApp} ondrop={keepFileDropInApp} />
 
 {#if shell !== null && showsSignedOutPage(page.url)}
   <!-- Before sign-in the window shows the page alone: no bar, no sessions, no hub status (NAV-009). -->
