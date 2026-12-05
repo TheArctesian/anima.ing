@@ -28,23 +28,31 @@ async fn host_036_each_item_has_its_result_and_actor_and_a_failed_update_notifie
         assert!(created["errors"].is_null(), "{created}");
     }
     let supported = hosting(PVE_01, &json!([]));
-    assert_eq!(work.claim(&daemon, &supported).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        work.claim(&daemon, &supported).await.0,
+        StatusCode::NO_CONTENT
+    );
 
-    let input = |application: &Value| {
-        json!({"input":{"deviceId":PVE_01,"applicationId":application,"composeFile":COMPOSE,"environmentFile":ENVIRONMENT}})
-    };
+    let input = |application: &Value| json!({"input":{"deviceId":PVE_01,"applicationId":application,"composeFile":COMPOSE,"environmentFile":ENVIRONMENT}});
     let install = work.daemons.operate(QUEUE, input(&Value::Null)).await;
     let install = &install["data"]["queueApplicationApply"];
     let application = install["applicationId"].clone();
     let (_, item) = work.claim(&daemon, &supported).await;
     preparing(&work, &daemon, &item).await;
     for state in ["running", "finishing"] {
-        assert_eq!(work.report(&daemon, &report_of(&item, state)).await.0, StatusCode::OK);
+        assert_eq!(
+            work.report(&daemon, &report_of(&item, state)).await.0,
+            StatusCode::OK
+        );
     }
     let mut done = final_report(&item, "done");
     done["result"]["health"] = json!("healthy");
     assert_eq!(work.report(&daemon, &done).await.0, StatusCode::OK);
-    assert_eq!(outbox(&pool).await, Vec::<(String, Value)>::new(), "a done install sends nothing");
+    assert_eq!(
+        outbox(&pool).await,
+        Vec::<(String, Value)>::new(),
+        "a done install sends nothing"
+    );
 
     let update = work.daemons.operate(QUEUE, input(&application)).await;
     let update = &update["data"]["queueApplicationApply"];
@@ -62,39 +70,76 @@ async fn host_036_each_item_has_its_result_and_actor_and_a_failed_update_notifie
     let user = crate::hub::USERNAME;
     assert_eq!(nodes[0]["id"], update["id"], "{page}");
     assert_eq!(
-        (&nodes[0]["kind"], &nodes[0]["state"], &nodes[0]["reason"], &nodes[0]["actorName"]),
-        (&json!("UPDATE"), &json!("FAILED"), &json!("limit_disk"), &json!(user))
+        (
+            &nodes[0]["kind"],
+            &nodes[0]["state"],
+            &nodes[0]["reason"],
+            &nodes[0]["actorName"]
+        ),
+        (
+            &json!("UPDATE"),
+            &json!("FAILED"),
+            &json!("limit_disk"),
+            &json!(user)
+        )
     );
     assert_eq!(nodes[1]["id"], install["id"]);
     assert_eq!(
-        (&nodes[1]["kind"], &nodes[1]["state"], &nodes[1]["reason"], &nodes[1]["actorName"]),
-        (&json!("INSTALL"), &json!("DONE"), &Value::Null, &json!(user))
+        (
+            &nodes[1]["kind"],
+            &nodes[1]["state"],
+            &nodes[1]["reason"],
+            &nodes[1]["actorName"]
+        ),
+        (
+            &json!("INSTALL"),
+            &json!("DONE"),
+            &Value::Null,
+            &json!(user)
+        )
     );
     assert!(nodes[1]["endedAt"].is_string() && nodes[1]["queuedAt"].is_string());
     assert!(!page.to_string().contains("synthetic-apply-credential"));
 
-    let first = work.daemons.operate(WORK, json!({"id":application,"first":1})).await;
+    let first = work
+        .daemons
+        .operate(WORK, json!({"id":application,"first":1}))
+        .await;
     let first = &first["data"]["applicationWork"];
     assert_eq!(first["pageInfo"]["hasNextPage"], true);
     let next = work
         .daemons
-        .operate(WORK, json!({"id":application,"first":1,"after":first["pageInfo"]["endCursor"]}))
+        .operate(
+            WORK,
+            json!({"id":application,"first":1,"after":first["pageInfo"]["endCursor"]}),
+        )
         .await;
-    assert_eq!(next["data"]["applicationWork"]["nodes"][0]["id"], install["id"]);
+    assert_eq!(
+        next["data"]["applicationWork"]["nodes"][0]["id"],
+        install["id"]
+    );
 
     let notices = outbox(&pool).await;
-    assert_eq!(notices.len(), 1, "only the channel that is on by default: {notices:?}");
+    assert_eq!(
+        notices.len(),
+        1,
+        "only the channel that is on by default: {notices:?}"
+    );
     let (channel, payload) = &notices[0];
     assert_eq!(channel, "Phone");
     let project = format!("anima-{}", application.as_str().unwrap().replace('-', ""));
-    let machine: String = sqlx::query_scalar("SELECT name FROM devices.devices WHERE id = $1::uuid")
-        .bind(PVE_01)
-        .fetch_one(&pool)
-        .await
-        .unwrap();
+    let machine: String =
+        sqlx::query_scalar("SELECT name FROM devices.devices WHERE id = $1::uuid")
+            .bind(PVE_01)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
     assert_eq!(payload["title"], format!("The update of {project} failed"));
     let body = payload["body"].as_str().unwrap();
-    assert!(body.contains(&machine) && body.contains("limit_disk"), "{body}");
+    assert!(
+        body.contains(&machine) && body.contains("limit_disk"),
+        "{body}"
+    );
     assert!(!body.contains("synthetic-apply-credential") && !body.contains("example/web"));
 
     let key = work
@@ -110,7 +155,10 @@ async fn host_036_each_item_has_its_result_and_actor_and_a_failed_update_notifie
         .daemons
         .graphql(Some(bearer), WORK, json!({"id":application}))
         .await;
-    assert_eq!(refused["errors"][0]["extensions"]["code"], "FORBIDDEN", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{refused}"
+    );
     assert!(!refused.to_string().contains(user));
 }
 

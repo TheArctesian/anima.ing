@@ -3,6 +3,7 @@
 //!
 //! A channel's secrets are sealed by `sealing` and never leave the hub (SEC-003, SEC-005).
 
+mod application;
 mod channels;
 mod decision;
 mod dispatch;
@@ -12,7 +13,6 @@ pub mod graphql;
 mod model;
 mod observe;
 mod reminder;
-mod application;
 mod sealing;
 mod store;
 mod template;
@@ -24,6 +24,7 @@ use sqlx::PgPool;
 
 use crate::fleet::credentials;
 
+pub use application::{ApplicationFailed, queue_application_failed};
 pub use dispatch::{Sending, spawn_dispatcher};
 pub use model::{
     Channel, ChannelFields, ChannelKind, CheckNotifications, CheckSettings, CheckState, Delivery,
@@ -31,7 +32,6 @@ pub use model::{
     NotificationKind, Observation, Outbox, OutboxId,
 };
 pub use observe::{adopt_defaults, for_checks, observe};
-pub use application::{ApplicationFailed, queue_application_failed};
 pub use reminder::{Queued, RANDOM_TOPIC_MIN, Reminder, channels_exist, queue_reminder};
 
 /// How many days of delivery partitions exist ahead of today (DB-004).

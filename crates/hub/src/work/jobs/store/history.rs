@@ -96,10 +96,9 @@ pub(in crate::work::jobs) async fn machine_name(
     conn: &mut PgConnection,
     device: DeviceId,
 ) -> Result<String, Error> {
-    let name: Option<String> =
-        sqlx::query_scalar("SELECT name FROM devices.devices WHERE id = $1")
-            .bind(device)
-            .fetch_optional(conn)
-            .await?;
+    let name: Option<String> = sqlx::query_scalar("SELECT name FROM devices.devices WHERE id = $1")
+        .bind(device)
+        .fetch_optional(conn)
+        .await?;
     Ok(name.unwrap_or_else(|| device.to_string()))
 }
