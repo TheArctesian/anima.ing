@@ -6178,3 +6178,27 @@ characters for `content` and 500 characters for `line`. The mark [NEEDS CLARIFIC
 
 It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT29 and OD-AXT30. The change is built only
 when a ruling approves AXT-069.
+
+## R-NEW-syncengine — The shared project folder syncs with Syncthing, hosted as it is
+
+Operator, 2026-12-04, 6:26 PM PT (2026-12-05T02:26Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT29 and AXT-056 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.1; the record [ax20-folder-sync.md](research/agent-tools/ax20-folder-sync.md); row 4.21 of
+[priorities.md](plan/priorities.md); R-243; R-249; R-280; PLN-021). The question: which sync engine does the shared
+project folder use? The facts given with it: the record of AX20 (2026-12-03, Syncthing 2.1.7, macOS and Linux
+containers on one Mac; Windows, a real VPN and the real link not tested) found that the star works on macOS and Linux,
+with a device that has no sync listener, and that a file of one device reaches the other through the peer of the hub;
+it also found five points for the configuration: an empty list of listen addresses listens on all addresses and starts
+a relay; the lines of AXT-058 have gaps (a `.git` file, upper-case names on Linux, the width of `id_*`); a delete on the
+disk of the hub peer does not go to the trash; with no password, the loopback interface gives the configuration and
+the API key to a local process, and on Linux to another user; on macOS a person with GUI access can ask for an upgrade.
+The options: A (recommended by the orchestrating session and by the proposal), Syncthing (MPL-2.0), the official
+release, hosted as it is through the host of this document, with its configuration written by Anima.ing; B, a sync
+that Anima.ing writes in the daemon. The operator wrote: "A for OD-AXT29"
+
+It decides: (a) OD-AXT29 is decided as A. (b) The sync engine of the shared project folder is Syncthing, the official
+release, hosted as it is (AXT-056). It runs as a separate process beside the hub and on each device, and Anima.ing
+writes its configuration. (c) The five points of the record of AX20 go to the tasks that the record names (AX21, AX22,
+AX24) as design input; this ruling does not decide how each is fixed.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT30, or the open marks of AXT-058.
