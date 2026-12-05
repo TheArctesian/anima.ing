@@ -6630,9 +6630,9 @@ Windows or on Linux, so each step below is the first run.
 10. Make the window less than 1100 wide and stop the hub, so that the banner "Not on the network" shows.
     Expected: the banner is the top of the window, and the strip with the three buttons is below it.
 11. Press and move the pointer on the top of the navigation bar, beside "Anima.ing".
-    Expected, a known limit: with the bar at its full width this does not move the window; only the strip over the
-    page does. The correction is one attribute in `apps/client/src/lib/nav/Nav.svelte` (`data-tauri-drag-region="deep"`
-    on the brand row). It is not in this branch, because that file belongs to two mockup records.
+    Expected: on Windows and Linux, the brand area moves the window and a double click toggles maximisation. The
+    collapse and expand buttons still act as buttons. WebKit with a synthetic desktop shell checks that dragging and
+    double-clicking the expanded brand request the native commands. Repeat on both installed systems.
 12. On a Mac, start the application.
     Expected: nothing changed: the three window buttons of macOS are over the bar, and no drawn buttons show.
 
