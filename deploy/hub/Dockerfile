@@ -28,15 +28,19 @@ COPY apps/desktop/account-session ./apps/desktop/account-session
 COPY apps/desktop/runner ./apps/desktop/runner
 COPY apps/desktop/haptics ./apps/desktop/haptics
 COPY apps/desktop/workspace-preview ./apps/desktop/workspace-preview
-RUN cargo build --release --locked --bin anima-hub
+RUN cargo build --release --locked --bin anima-hub --bin anima-route-proxy
 
 FROM debian:bookworm-20261027-slim
 RUN apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 anima \
-    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima
+    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima \
+    && useradd --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima-routes \
+    && install -d -o 10001 -g 10001 -m 0750 /run/anima-routes
 COPY --from=build /src/target/release/anima-hub /usr/local/bin/anima-hub
+# The route proxy of task H21: a process apart, as user 10002 (compose profile `routes`).
+COPY --from=build /src/target/release/anima-route-proxy /usr/local/bin/anima-route-proxy
 COPY --from=web /src/apps/client/build /usr/share/anima/web
 USER 10001:10001
 ENTRYPOINT ["anima-hub"]

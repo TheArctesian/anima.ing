@@ -38,7 +38,7 @@ use uuid::Uuid;
 
 pub use self::dns::SystemDns;
 pub use self::model::{Added, CertificateState, NewRoute, Route, Traffic, Waits};
-pub use self::renewal::{Renewed, order_due, warn_expiring};
+pub use self::renewal::{Renewed, Round, order_due, round, warn_expiring};
 pub use self::serving::{Served, served, served_streams, target_of};
 use self::{
     certificates::Issuer,

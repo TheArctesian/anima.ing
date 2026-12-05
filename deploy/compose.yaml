@@ -205,6 +205,10 @@ services:
       ANIMA_UPDATER_PUBLIC_KEY: ${ANIMA_UPDATER_PUBLIC_KEY:-}
       ANIMA_UPDATER_KEY_FILE: /run/secrets/updater/updater_key
       ANIMA_UPDATER_KEY_PASSWORD_FILE: /run/secrets/updater/updater_key_password
+      # The socket of the route proxy (task H21, SF-329): empty, the default, serves no socket and
+      # no route. With the profile `routes`, set it to /run/anima-routes/routes.sock.
+      ANIMA_ROUTES_SOCKET: ${ANIMA_ROUTES_SOCKET:-}
+      ANIMA_ROUTES_PROXY_UID: "10002"
     secrets:
       - source: hub_database_url
         target: database_url
@@ -229,6 +233,8 @@ services:
         source: /run/anima-broker
         target: /run/anima-broker
         read_only: true
+      # The folder of the socket of the route proxy: 10001:10001 0750, from the image.
+      - routes_socket:/run/anima-routes
     tmpfs: ["/tmp"]
     # `anima-hub health` asks GET /health over TLS on the listen address, pinned to tls.pem.
     # After a renewal it fails until the hub's hourly reload; unhealthy restarts nothing.
@@ -309,6 +315,27 @@ services:
       start_interval: 2s
     restart: unless-stopped
 
+  # The reverse proxy of the routes of applications (task H21, HOST-046), off by default:
+  # `docker compose --profile routes up -d`, with ANIMA_ROUTES_SOCKET set for the hub. It is also
+  # off until ANIMA_ROUTE_PROXY_LISTEN is set: then it says so and stops. User 10002 in the group of
+  # the hub reaches only the socket (mode 0660); the hub answers only this user ID (SF-329). It
+  # publishes no port yet: the public listener waits for the ACME account (OD-HOST-44).
+  route-proxy:
+    <<: [*hardened, *hub-image]
+    profiles: [routes]
+    user: "10002:10001"
+    entrypoint: ["anima-route-proxy"]
+    environment:
+      ANIMA_ROUTE_PROXY_HUB_SOCKET: /run/anima-routes/routes.sock
+      ANIMA_ROUTE_PROXY_LISTEN: ${ANIMA_ROUTE_PROXY_LISTEN:-}
+    volumes:
+      - routes_socket:/run/anima-routes:ro
+    networks: [gateway]
+    depends_on:
+      hub:
+        condition: service_started
+    restart: on-failure
+
 networks:
   # No route out: PostgreSQL has no reason to reach the internet (DB-001).
   database:
@@ -351,6 +378,7 @@ volumes:
   certs: {}
   lego_state: {}
   gateway_drives: {}
+  routes_socket: {}
 
 secrets:
   postgres_password:
