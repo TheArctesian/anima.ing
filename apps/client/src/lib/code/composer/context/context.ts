@@ -11,6 +11,7 @@ interface WorkspaceExcerpt extends Excerpt {
 }
 
 export type DraftContext =
+  | (Excerpt & { readonly kind: 'codex-skill'; readonly name: string; readonly path: string; readonly scope: string })
   | (WorkspaceExcerpt & { readonly kind: 'file-lines'; readonly path: string; readonly first: number; readonly last: number })
   | (WorkspaceExcerpt & ChangesScope & { readonly kind: 'diff-hunk'; readonly path: string; readonly hunk: string })
   | (WorkspaceExcerpt & { readonly kind: 'terminal-excerpt'; readonly terminal: string })
@@ -29,6 +30,8 @@ export const MAX_CONTEXT_CARDS = 8;
 
 export function contextLabel(source: DraftContext): string {
   switch (source.kind) {
+    case 'codex-skill':
+      return `Skill · ${source.name}`;
     case 'file-lines': {
       const range = source.first === source.last ? String(source.first) : `${String(source.first)}–${String(source.last)}`;
       return `${source.path}:${range}`;
@@ -62,7 +65,7 @@ function formatCard({ source }: ContextCard): string {
 }
 
 export function promptWithContext(prompt: string, cards: readonly ContextCard[]): string {
-  return cards.length === 0 ? prompt : [prompt, ...cards.map(formatCard)].filter((part) => part !== '').join('\n\n');
+  return cards.length === 0 ? prompt : [prompt, ...cards.filter(({ source }) => source.kind !== 'codex-skill').map(formatCard)].filter((part) => part !== '').join('\n\n');
 }
 
 export function contextFits(prompt: string, cards: readonly ContextCard[]): boolean {

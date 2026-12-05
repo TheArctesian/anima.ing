@@ -1,12 +1,12 @@
 import { CAN } from '../../draft';
 import type { ListState } from '../menu';
-import type { Command, CommandSearch, MentionSources } from '../sources';
+import type { Command, CommandSearch, MentionSources, Skill } from '../sources';
 import type { Trigger } from '../trigger';
 import { withProviderCommands } from './commands';
 
 type CommandReading =
   | { readonly state: 'loading' | 'failed' }
-  | { readonly state: 'ready'; readonly commands: readonly Command[] };
+  | { readonly state: 'ready'; readonly commands: readonly Command[]; readonly skills: readonly Skill[] };
 
 const RETRY_DELAYS = [250, 500, 1_000];
 
@@ -21,6 +21,7 @@ function readCommands(ask: CommandSearch, show: (value: CommandReading) => void)
       if (!answer.pending) {
         show({
           state: 'ready',
+          skills: (answer.skills ?? []).map(({ name, path, description, scope }) => ({ name, path, description, scope, origin: scope })),
           commands: answer.commands.map(({ name, description }) => ({ name, description, builtIn: false, anywhere: false, effect: 'text', available: CAN })),
         });
         return;
@@ -43,6 +44,7 @@ export function providerMenu(trigger: () => Trigger, sources: () => MentionSourc
   let provider = $state<{ owner: CommandSearch; reading: CommandReading }>();
   const lookup = $derived.by(() => {
     const at = trigger();
+    if (at.kind === 'skill') return sources().onSkills;
     return at.kind === 'slash-command' && at.start === 0 ? sources().onCommands : undefined;
   });
   const reading = $derived(provider?.owner === lookup ? provider?.reading : undefined);
@@ -54,7 +56,8 @@ export function providerMenu(trigger: () => Trigger, sources: () => MentionSourc
   return {
     get sources(): MentionSources {
       const base = sources();
-      return reading?.state === 'ready' ? { ...base, commands: withProviderCommands(base.commands, reading.commands) } : base;
+      if (reading?.state !== 'ready') return base;
+      return trigger().kind === 'skill' ? { ...base, skills: reading.skills } : { ...base, commands: withProviderCommands(base.commands, reading.commands) };
     },
     get status(): ListState | undefined {
       if (lookup === undefined) return undefined;

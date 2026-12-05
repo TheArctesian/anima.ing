@@ -13,7 +13,7 @@ import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
-import { commandsFrom, type CommandsOutcome } from './wire/commands';
+import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 
@@ -154,7 +154,7 @@ export type Action =
       readonly program_path?: string;
     }
   /** `attachments`: the IDs of files that the person attached for this prompt (TH111). */
-  | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[] }
+  | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[]; readonly skills?: readonly ChosenSkill[] }
   | AttachAction
   | { readonly call: 'answer'; readonly thread: string; readonly request: string; readonly answer: Answer }
   | { readonly call: 'interrupt'; readonly thread: string }

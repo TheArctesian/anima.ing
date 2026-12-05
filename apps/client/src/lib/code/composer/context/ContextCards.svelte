@@ -27,7 +27,10 @@
             {#if 'worktree' in card.source && card.source.worktree !== undefined}
               <dt>Worktree</dt><dd><code>{card.source.worktree}</code></dd>
             {/if}
-            {#if card.source.kind === 'diff-hunk'}
+            {#if card.source.kind === 'codex-skill'}
+              <dt>Scope</dt><dd>{card.source.scope}</dd>
+              <dt>Skill file</dt><dd><code>{card.source.path}</code></dd>
+            {:else if card.source.kind === 'diff-hunk'}
               <dt>Changes scope</dt><dd>{diffScopeLabel(card.source)}</dd>
               <dt>Hunk</dt><dd><code>{card.source.hunk}</code></dd>
             {:else if card.source.kind === 'reply' || card.source.kind === 'quoted-turn'}

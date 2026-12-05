@@ -16,6 +16,7 @@ export interface Skill {
   /** The agent's own word for where the skill lives: "user", "project". */
   readonly scope?: string;
   readonly origin: SkillOrigin;
+  readonly path?: string;
 }
 
 /** A slash command (03 "What / lists"). */
@@ -51,6 +52,7 @@ export interface MentionSources {
   /** For `/`, in the order to list them with an empty query: built-in first, then the agent's. */
   readonly commands: readonly Command[];
   readonly onCommands?: CommandSearch;
+  readonly onSkills?: CommandSearch;
   /** For `$`, and for `/` when `skillsInCommands` is not false. */
   readonly skills: readonly Skill[];
   readonly skillsInCommands?: boolean;

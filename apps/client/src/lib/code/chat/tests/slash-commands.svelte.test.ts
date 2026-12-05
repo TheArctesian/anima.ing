@@ -90,3 +90,45 @@ it('shows runnable Claude commands only on request and leaves selection in the d
   await tick();
   expect(calls.filter((call) => call.call === 'send')).toEqual([{ call: 'send', thread: THREAD, text: '/review:changes today' }]);
 });
+
+it('sends only an explicitly selected Codex skill as a typed catalog entry', async () => {
+  const calls: Action[] = [];
+  const path = '/work/sample/.agents/skills/review/SKILL.md';
+  const live = new LiveThreads({
+    call: (action: Action) => {
+      calls.push(action);
+      const payload = action.call === 'commands' ? { outcome: 'commands', pending: false, commands: [], skills: [
+        { name: 'review', path, scope: 'repo', description: 'Review the changes' },
+        { name: 'outsider', path: '/work/sample-else/outsider/SKILL.md', scope: 'repo' },
+      ] } : { outcome: 'ok' };
+      return Promise.resolve(outcomeFrom(payload) ?? expect.fail('Unexpected runner reply'));
+    },
+    watch: async () => () => undefined,
+    notify: async () => undefined,
+  }, () => ({ front: true, chosen: THREAD }));
+  live.linked = true;
+  const thread = begun({ id: THREAD, program: 'codex', state: 'idle', folder: '/work/sample', mode: 'ask', model: null,
+    workspace: { kind: 'worktree', top: '/work/sample', branch: 'topic' }, localTerminalCapable: true,
+    session: null, title: 'Check the changes', started: AT, ended: null, open: [] }, AT);
+  view = mount(ChatFoot, { target: document.body, props: { thread, live, id: THREAD } });
+  flushSync();
+  const box = document.querySelector<HTMLElement>('[role="textbox"]') ?? expect.fail('Composer missing');
+  box.focus();
+  say(box, '$');
+  await vi.waitFor(() => expect(document.querySelector('[role="listbox"][aria-label="Skills"]')?.textContent).toContain('review'));
+  expect(document.querySelector('[role="listbox"]')?.textContent).not.toContain('outsider');
+  press(box, 'Enter');
+  expect(document.querySelector('[aria-label="Draft context"]')?.textContent).toContain('Skill · review');
+  expect(calls.filter(({ call }) => call === 'send')).toEqual([]);
+  say(box, 'Check this change');
+  press(box, 'Enter');
+  await vi.waitFor(() => expect(calls.filter(({ call }) => call === 'send')).toEqual([
+    { call: 'send', thread: THREAD, text: 'Check this change', skills: [{ name: 'review', path }] },
+  ]));
+  say(box, 'Explain $review');
+  press(box, 'Escape');
+  press(box, 'Enter');
+  await vi.waitFor(() => expect(calls.filter(({ call }) => call === 'send').at(-1)).toEqual(
+    { call: 'send', thread: THREAD, text: 'Explain $review' },
+  ));
+});

@@ -87,7 +87,8 @@ export class CardState {
     // With neither follow-up, nothing can go into a running turn: the button says why and does nothing.
     const noFollowUp = this.running && this.editing === null && !engine.steer.can && !engine.queue.can ? engine.steer.reason : null;
     const tooLong = this.context.length > 0 && !contextFits(this.prompt, this.context) ? 'Remove some context or shorten your message.' : null;
-    const blocked = engine.ended ?? noFollowUp ?? tooLong ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
+    const skillFollowUp = (this.running || this.editing !== null) && this.context.some(({ source }) => source.kind === 'codex-skill');
+    const blocked = engine.ended ?? (skillFollowUp ? 'Send skills directly when the thread is idle.' : null) ?? noFollowUp ?? tooLong ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
     return {
       running: this.running,
       filled: this.prompt.trim() !== '' || this.attachments.length > 0 || this.context.length > 0,
@@ -122,7 +123,8 @@ export class CardState {
     if (face.disabled || this.busy || this.stop === 'landed') return;
     const engine = this.#engine();
     const message: Message = { prompt: this.prompt, attachments: this.attachments, context: this.context };
-    const submitted = { prompt: promptWithContext(message.prompt, this.context), attachments: message.attachments };
+    const context = this.context.filter(({ source }) => source.kind === 'codex-skill');
+    const submitted = { prompt: promptWithContext(message.prompt, this.context), attachments: message.attachments, ...(context.length === 0 ? {} : { context }) };
     const editing = this.editing;
     const aside = this.#aside;
     if (editing === null) this.#deliveryProblem = null;
