@@ -17,6 +17,8 @@ pub struct Round {
     pub checked: u32,
     /// The routes whose name is proven after the read.
     pub proven: u32,
+    /// The routes whose row could not be read or kept; the round goes on without them.
+    pub unread: u32,
     pub renewed: Renewed,
     /// The certificates whose warning was queued.
     pub warned: u32,
@@ -25,30 +27,37 @@ pub struct Round {
 /// One round of the routes at `now`: reads the proof of each route (DNS, SF-234), then orders
 /// what is due through the issuer of `ordering` after its CAA check, then queues the warnings.
 ///
+/// One route that cannot be read stops nothing: it is counted in [`Round::unread`]. The warnings
+/// run even when the orders fail.
+///
 /// # Errors
-/// `Database`, `Unreadable`, `Seal` or `Notifications`; a refused name stops nothing.
+/// `Database` when the list cannot be read; the first error of the orders or the warnings.
 pub async fn round(
     ordering: Ordering<'_>,
     settings: &Settings,
     now: DateTime<Utc>,
 ) -> Result<Round, Error> {
     let mut done = Round::default();
-    let mut conn = ordering.db.acquire().await?;
     for route in store::list(ordering.db, None).await? {
-        let checked = match check(&mut conn, (ordering.resolver, settings), route.id, now).await {
-            Ok(checked) => checked,
-            // Removed while the round ran.
-            Err(Error::NotFound) => continue,
-            Err(error) => return Err(error),
+        // A connection for each read, so a slow resolver holds none of the pool.
+        let checked = async {
+            let mut conn = ordering.db.acquire().await?;
+            check(&mut conn, (ordering.resolver, settings), route.id, now).await
         };
-        done.checked += 1;
-        if checked.proof == Proof::Proven {
-            done.proven += 1;
+        match checked.await {
+            Ok(checked) => {
+                done.checked += 1;
+                done.proven += u32::from(checked.proof == Proof::Proven);
+            }
+            // Removed while the round ran.
+            Err(Error::NotFound) => {}
+            Err(_) => done.unread += 1,
         }
     }
-    drop(conn);
-    done.renewed = order_due(ordering, now).await?;
-    done.warned = warn_expiring(ordering.db, now).await?;
+    let renewed = order_due(ordering, now).await;
+    let warned = warn_expiring(ordering.db, now).await;
+    done.renewed = renewed?;
+    done.warned = warned?;
     Ok(done)
 }
 

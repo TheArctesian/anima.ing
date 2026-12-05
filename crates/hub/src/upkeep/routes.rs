@@ -61,6 +61,7 @@ impl Rounds {
                     job = "routes",
                     checked = done.checked,
                     proven = done.proven,
+                    unread = done.unread,
                     stored = done.renewed.stored,
                     failed = done.renewed.failed,
                     warned = done.warned,
@@ -94,10 +95,12 @@ fn socket(dependencies: &Dependencies) -> Option<JoinHandle<()>> {
 
     let config: &Config = &dependencies.config;
     let (path, proxy_uid) = (config.routes.socket.as_ref()?, config.routes.proxy_uid?);
-    let Ok(listener) = door::bind(path) else {
-        job_failed("socket");
-        return None;
-    };
+    let listener = door::bind(path)
+        .inspect_err(|error| {
+            let kind = error.kind();
+            tracing::warn!(job = "routes", fault = "socket", ?kind, "no route serves");
+        })
+        .ok()?;
     let door = door_of(dependencies, proxy_uid);
     Some(tokio::spawn(door::serve(listener, Arc::new(door))))
 }
