@@ -105,8 +105,8 @@ export class HostingStore {
   async #readInstalls(machineId: string, generation: number): Promise<void> {
     const answer = await this.calls.apply.applies(machineId);
     if (!answer.ok || generation !== this.#generation) return;
-    const known = new Set(this.installs.map((each) => each.apply.id));
-    const found = answer.value.filter((apply) => apply.state !== 'done' && !known.has(apply.id));
+    const known = this.installs.map((each) => each.apply.id);
+    const found = answer.value.filter((apply) => apply.state !== 'done' && !known.includes(apply.id));
     if (found.length === 0) return;
     this.installs = [...this.installs, ...found.map((apply) => ({ apply, name: `Install ${apply.applicationId.slice(0, 8)}` }))];
     for (const apply of found) this.#followLater(apply);
