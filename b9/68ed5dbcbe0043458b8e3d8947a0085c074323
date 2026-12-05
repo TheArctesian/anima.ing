@@ -1,2 +1,2 @@
-2026-12-05T17:02:02.308Z
-a conflict in apps/client/src/lib/code/timeline/Prose.svelte, apps/client/src/lib/code/timeline/visual/ReplyInspector.svelte, apps/client/src/lib/code/timeline/visual/crop/RegionCrop.svelte, apps/client/src/lib/code/timeline/visual/reply.test.ts, apps/client/src/lib/code/timeline/visual/reply.ts, apps/client/src/lib/code/timeline/visual/selection.ts, docs/proposals/agent-threads.md
+2026-12-05T18:43:00.689Z
+a conflict in apps/client/src/lib/code/timeline/Prose.svelte, apps/client/src/lib/code/timeline/Timeline.svelte, apps/client/src/lib/code/timeline/visual/ReplyInspector.svelte, apps/client/src/lib/code/timeline/visual/crop/RegionCrop.svelte, apps/client/src/lib/code/timeline/visual/diagram/ReplyDiagram.svelte, apps/client/src/lib/code/timeline/visual/reply.test.ts, apps/client/src/lib/code/timeline/visual/reply.ts, apps/client/src/lib/code/timeline/visual/selection.ts, docs/proposals/agent-threads.md
