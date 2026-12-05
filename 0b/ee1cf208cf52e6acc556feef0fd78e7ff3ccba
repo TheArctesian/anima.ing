@@ -1,2 +1,2 @@
-2026-12-05T17:02:02.308Z
-`bun run quality:documents` failed on the merge commit: docs/mockup/records/agent-threads.md: screen-changed-after-mockup apps/client/src/routes/code has 1 layout file(s) that changed after 5ee6f054e573ada77c4ca7961329d3c67da27396; compare [agent-threads/index.html](agent-threads/index.html) again
+2026-12-05T18:43:00.689Z
+a conflict in apps/client/src/lib/code/timeline/Prose.svelte, apps/client/src/lib/code/timeline/Timeline.svelte, apps/client/src/lib/code/timeline/visual/ImageReply.svelte, apps/client/src/lib/code/timeline/visual/ReplyInspector.svelte, apps/client/src/lib/code/timeline/visual/diagram/ReplyDiagram.svelte, apps/client/src/lib/code/timeline/visual/selection.ts
