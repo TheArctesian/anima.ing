@@ -1,3 +1,7 @@
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the Enum derive of async-graphql writes an async resolve with no await"
+)]
 //! The clean-up of a machine (task H11; HOST-023; K10 Section 6.4.10; OD-HOST-69). Only an operator
 //! session queues it, never an API key or an MCP tool (K10 Section 6.4.12). There is no volume
 //! member: a volume goes only with its application.
