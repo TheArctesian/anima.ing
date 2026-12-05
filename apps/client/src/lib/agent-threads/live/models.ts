@@ -10,7 +10,18 @@ export interface ProgramModel {
 
 export type ModelLists = Partial<Readonly<Record<Program, readonly ProgramModel[]>>>;
 
+type ModelListState = 'listed' | 'asking' | 'failed' | 'missing' | 'not_asked';
+
+interface ProgramModelStatus {
+  readonly state: ModelListState;
+  readonly since?: number;
+  readonly reason?: string;
+}
+
+export type ModelStatuses = Partial<Readonly<Record<Program, ProgramModelStatus>>>;
+
 const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
+const LIST_STATES: readonly string[] = ['listed', 'asking', 'failed', 'missing', 'not_asked'];
 
 function modelFrom(value: unknown): ProgramModel | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -30,4 +41,22 @@ export function modelListsFrom(value: unknown): ModelLists | null {
     lists[program as Program] = models.map(modelFrom).filter((model): model is ProgramModel => model !== null);
   }
   return lists;
+}
+
+export function modelStatusesFrom(value: unknown): ModelStatuses | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const statuses: Partial<Record<Program, ProgramModelStatus>> = {};
+  for (const row of value as unknown[]) {
+    if (typeof row !== 'object' || row === null) continue;
+    const { program, state, since, reason } = row as Record<string, unknown>;
+    if (typeof program !== 'string' || !PROGRAMS.includes(program)) continue;
+    if (typeof state !== 'string' || !LIST_STATES.includes(state)) continue;
+    const time = typeof since === 'string' ? Date.parse(since) : NaN;
+    statuses[program as Program] = {
+      state: state as ModelListState,
+      ...(Number.isFinite(time) ? { since: time } : {}),
+      ...(typeof reason === 'string' && reason.trim() !== '' ? { reason } : {}),
+    };
+  }
+  return statuses;
 }
