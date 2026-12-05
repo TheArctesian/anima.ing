@@ -5815,3 +5815,12 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-modeladdressaccess — Local model-address access for the first release
+
+The operator, 2026-12-04, first-hand in this chat, was asked whether the first release should use
+the same-user listener and device-bound hub credential in the draft
+[model-address contract](../contracts/compute/model-request.md). The listener runs on macOS and Linux.
+The operator answered "Yes, use the proposed rules".
+
+This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.

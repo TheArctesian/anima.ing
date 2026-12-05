@@ -27,6 +27,10 @@ pub enum ModelCommand {
     /// The model key of the model address (show, rotate, revoke).
     #[command(subcommand)]
     Key(key::KeyCommand),
+    /// Register, run or revoke the local model address.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[command(subcommand)]
+    Address(crate::model_address::AddressCommand),
     /// The approved organisations of the sources (list, add, mode).
     #[command(subcommand)]
     Source(source::SourceCommand),
@@ -67,6 +71,8 @@ impl ModelCommand {
             Self::Add(args) => args.run(invocation).await,
             Self::Alias(args) => args.run(invocation).await,
             Self::Key(command) => command.run(invocation).await,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            Self::Address(command) => command.run(invocation).await,
             Self::Source(command) => command.run(invocation).await,
             Self::Fit(args) => args.run(invocation).await,
             copies => copies.run_on_copies(invocation).await,
@@ -86,6 +92,8 @@ impl ModelCommand {
             Self::Unpin(args) => args.run(invocation, false).await,
             Self::Validate(args) => args.run(invocation).await,
             Self::Combinations(args) => args.run(invocation).await,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            Self::Address(_) => unreachable!("run gives the model address commands"),
             Self::List(_)
             | Self::Show(_)
             | Self::Add(_)

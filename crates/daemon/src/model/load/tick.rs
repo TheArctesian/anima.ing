@@ -53,10 +53,10 @@ impl Loads {
             if !matches!(copy.held.state, OnServer::Ready | OnServer::Active) {
                 continue;
             }
-            let Some(used) = (match at.routers.get(&copy.server) {
-                Some(router) => router.usage(copy.held.copy).await,
-                None => None,
-            }) else {
+            let Some(router) = at.routers.get(&copy.server) else {
+                continue;
+            };
+            let Some(used) = router.usage(copy.held.copy).await else {
                 continue;
             };
             let busy = used.in_progress > 0;
@@ -67,11 +67,15 @@ impl Loads {
                 copy.held.returned_unused = false;
             }
             copy.decodes = used.decodes;
-            copy.held.state = if busy {
+            let load = if busy {
                 OnServer::Active
             } else {
                 OnServer::Ready
             };
+            copy.held.state = load;
+            if let Some(publication) = &self.publication {
+                publication.load((copy.server, &router.key), copy.held.copy, load);
+            }
         }
     }
 
