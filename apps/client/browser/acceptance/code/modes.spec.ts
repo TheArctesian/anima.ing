@@ -53,7 +53,8 @@ test('the desktop Code switch is opt-in and keeps each window in its own mode', 
   await expect(other.getByRole('button', { name: 'Code mode', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
   await expect(setting.getByRole('radio', { name: 'On' })).toBeChecked();
-  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Code(?:\s|$)/ }).click();
+  await expect(page).toHaveURL(`${HUB_ORIGIN}/code`);
   await expect(chat).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 660, height: 700 });
   await code.click();
