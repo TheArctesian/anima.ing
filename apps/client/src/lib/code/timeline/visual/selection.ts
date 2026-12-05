@@ -36,11 +36,11 @@ interface Inspection {
 }
 
 export type ImageInspection = Inspection & { readonly kind: 'image'; readonly presentation: ReplyImages; readonly imageIndex: number };
-export type DataInspection = Inspection & (
+export type ChartOrDiagramInspection = Inspection & (
   | { readonly kind: 'chart'; readonly chart: ReplyChart }
   | { readonly kind: 'diagram'; readonly layout: DiagramLayout; readonly source: string }
 );
-export type ReplyInspection = ImageInspection | DataInspection;
+export type ReplyInspection = ImageInspection | ChartOrDiagramInspection;
 
 export interface VisualReply {
   readonly reply: string;

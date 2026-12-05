@@ -3,9 +3,9 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import ReplyChart from './chart/ReplyChart.svelte';
   import ReplyDiagram from './diagram/ReplyDiagram.svelte';
-  import { addChartPoints, type DataInspection } from './selection';
+  import { addChartPoints, type ChartOrDiagramInspection } from './selection';
 
-  const { opened, onClose }: { opened: DataInspection; onClose: () => void } = $props();
+  const { opened, onClose }: { opened: ChartOrDiagramInspection; onClose: () => void } = $props();
   const title = $derived(opened.kind === 'chart' ? 'Chart' : 'Diagram');
   let heading: HTMLHeadingElement;
   onMount(() => heading.focus());

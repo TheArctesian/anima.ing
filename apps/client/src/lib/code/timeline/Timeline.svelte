@@ -12,7 +12,7 @@
   import { turnsOf, type Turn } from './turns';
   import TurnView from './TurnView.svelte';
   import ReplyInspector from './visual/ReplyInspector.svelte';
-  import DataReplyInspector from './visual/DataReplyInspector.svelte';
+  import ChartDiagramInspector from './visual/ChartDiagramInspector.svelte';
   import type { ReplyInspection, ReplySelectionHost } from './visual/selection';
 
   interface Props {
@@ -251,7 +251,7 @@
     {#if inspecting !== null}
       {#key inspecting}
         {#if inspecting.kind === 'image'}<ReplyInspector opened={inspecting} onClose={closeInspection} />
-        {:else}<DataReplyInspector opened={inspecting} onClose={closeInspection} />{/if}
+        {:else}<ChartDiagramInspector opened={inspecting} onClose={closeInspection} />{/if}
       {/key}
     {/if}
   </div>
