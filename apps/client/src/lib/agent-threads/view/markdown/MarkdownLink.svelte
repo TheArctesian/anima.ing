@@ -2,7 +2,7 @@
   import { capabilities } from '$lib/platform/platform';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
 
-  const { text, href }: { text: string; href: string } = $props();
+  const { text, href, title }: { text: string; href: string; title?: string | undefined } = $props();
   let failedLink = $state<string | null>(null);
 
   async function openLink(event: MouseEvent): Promise<void> {
@@ -19,7 +19,7 @@
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- parsed, absolute HTTP(S) destination -->
-<a {href} target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" onclick={openLink} onauxclick={openLink}>{text}</a>{#if failedLink === href}<span role="status"> The system browser could not open the link.</span>{/if}
+<a {href} {title} target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" onclick={openLink} onauxclick={openLink}>{text}</a>{#if failedLink === href}<span role="status"> The system browser could not open the link.</span>{/if}
 
 <style>
   a {

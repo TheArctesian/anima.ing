@@ -9,6 +9,7 @@
   import { untrack } from 'svelte';
   import { phaseOf, runEngine, type FileSearch, type QueueCall } from './engine';
   import type { ProgramModel, SetCall } from './run/choice';
+  import type { CommandSearch } from './mentions/sources';
   import type { AttachCall, AttachTo } from './run/upload';
   import { heldQueue, NOT_WATCHED, type Went } from './queue/held.svelte';
   import './composer.css';
@@ -31,6 +32,7 @@
     models?: readonly ProgramModel[];
     /** The runner's file list for this chat (`live.files`), for the `@` list; without it the list says there is no search. */
     onFiles?: FileSearch;
+    onCommands?: CommandSearch | undefined;
     /** The chat's id, as the page names it in its calls: the key of the unsent text and the thread of each file. */
     draft?: string;
     sources?: ContextSources | undefined;
@@ -40,7 +42,7 @@
    * The composer of a chat of the Code section (TC4; 03 Part B). It sets no width and no place: the chat column
    * gives it the lane and pins it to the foot.
    */
-  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, draft, sources }: Props = $props();
+  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, onCommands, draft, sources }: Props = $props();
   const chat = $derived(row?.id);
   // Looked up apart from the engine: the engine must follow the queue's messages, and state is not followed by the
   // computation that made it.
@@ -53,7 +55,7 @@
     const call = onAttach;
     return call === undefined || mine === undefined ? undefined : (act) => call(act, mine);
   });
-  const engine = $derived(row === null ? null : runEngine(row, { onSend, onInterrupt, onQueue, onAttach: attachHere, onSet, models, onFiles }, queue));
+  const engine = $derived(row === null ? null : runEngine(row, { onSend, onInterrupt, onQueue, onAttach: attachHere, onSet, models, onFiles, onCommands }, queue));
   // A run whose state is not known says nothing of its turn: the queue is told only of states that are.
   let card = $state<Card>();
 

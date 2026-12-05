@@ -4,7 +4,7 @@ import type { Attachment } from './attachments/attach';
 import type { ContextCard } from './context/context';
 import { CAN, cannot, type Can } from './draft';
 import { builtInCommands } from './mentions/lists/commands';
-import type { FoundPath, MentionSources } from './mentions/sources';
+import type { CommandSearch, FoundPath, MentionSources } from './mentions/sources';
 import type { Catalogue, Choice } from './picker/catalogue';
 import type { HeldQueue, QueuePhase } from './queue/held.svelte';
 import type { Queued } from './queue/queue';
@@ -84,6 +84,7 @@ export interface RunCalls {
   readonly models?: readonly ProgramModel[] | undefined;
   /** The runner's list of the files of the chat's folder (`live.files`); left out by a page whose runner has none. */
   readonly onFiles?: FileSearch | undefined;
+  readonly onCommands?: CommandSearch | undefined;
 }
 
 /**
@@ -227,7 +228,8 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
   const attach = calls.onAttach;
   const side = row.lineage != null;
   const set = side ? undefined : calls.onSet;
-  const lists = set === undefined ? SOURCES : SOURCES_SET;
+  const builtIn = set === undefined ? SOURCES : SOURCES_SET;
+  const lists = calls.onCommands === undefined ? builtIn : { ...builtIn, onCommands: calls.onCommands };
   // The runner's own queue when the page gives its calls (TH109); else the one this window holds; else none.
   const queued = calls.onQueue !== undefined ? runnerQueue(row, calls.onQueue, send) : queue !== null ? queueOf(queue, phase === 'running', send) : NO_QUEUE;
   return {
