@@ -12,7 +12,7 @@
 
   /**
    * HSE-016 and HSE-017: the machines that can host, read only, each with the status that the Devices page shows and a
-   * link to its device page, the meters of the Devices list, its numbers of applications, models and volumes, and the age
+   * link to its Hosting page (HSE-018), the meters of the Devices list, its numbers of applications, models and volumes, and the age
    * of its last reading. Its room for a new thing belongs to the OS stream (spare-computer-os.md), and the clusters to
    * clusters.md; this list shows them when those exist, with no empty column before.
    */
@@ -47,7 +47,7 @@
       <tbody>
         {#each shown as machine (machine.id)}
           <tr>
-            <th scope="row"><a href={resolve('/devices/[id]', { id: machine.id })}>{machine.name}</a></th>
+            <th scope="row"><a href={resolve('/hosting/machines/[machine]', { machine: machine.id })}>{machine.name}</a></th>
             <td><span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span></td>
             <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
             {#each COUNTS as [key, word] (key)}
