@@ -5934,3 +5934,16 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+
+## R-NEW-routeproxydeploy — The route proxy runs as a second image
+
+Operator, 2026-12-05, first-hand in the orchestrating session. The question was OD-NEW-routeproxydeploy of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): how the deploy starts the route proxy of task H21.
+A: a second image `anima-route-proxy` with its own user, a compose service under a profile `routes` with a fixed
+address on the gateway network, and a named volume for the socket folder mounted in the hub. B: a systemd unit on the
+host. C: wait until the ACME account (OD-HOST-44). The operator chose "A: second image (Recommended)".
+
+It decides: A. It changes R-031 (the image builds only `anima-hub`) to allow the second image, and the mount list of
+SEC-001 to add the named volume of the socket folder. The socket stays off by default until the operator turns on the
+profile `routes`. It does not decide: OD-HOST-44 or any change on the VPS.
+
