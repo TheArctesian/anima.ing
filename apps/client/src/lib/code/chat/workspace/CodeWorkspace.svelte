@@ -3,6 +3,7 @@
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import type { DetailsShown } from '../../aside/shown.svelte';
+  import type { AddDraftContext } from '../../composer/context/context';
   import ThreadAside from '../../aside/ThreadAside.svelte';
   import type { Related } from '../../details/model';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
@@ -29,13 +30,14 @@
     fileRow: RunRow | undefined;
     onDetails: () => void;
     find: ThreadSearch;
+    onContext?: AddDraftContext | undefined;
     header: Snippet<[Snippet | undefined]>;
     notice: Snippet;
     composer: Snippet;
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, find, header: band, notice, composer, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, find, onContext, header: band, notice, composer, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -73,15 +75,15 @@
 {#snippet diff()}
   {#if live !== null && thread !== null}
     {#key thread}
-      {#if showFiles && fileRow !== undefined}<ThreadFiles {live} row={fileRow} />
-      {:else}<ThreadChanges {live} {thread} />{/if}
+      {#if showFiles && fileRow !== undefined}<ThreadFiles {live} row={fileRow} {...(onContext === undefined ? {} : { onContext })} />
+      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} {onContext} />{/if}
     {/key}
   {/if}
 {/snippet}
 
 {#snippet drawer()}
   {#if terminalThread !== null}
-    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} />{/key}
+    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} {onContext} />{/key}
   {/if}
 {/snippet}
 

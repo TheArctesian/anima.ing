@@ -5,15 +5,18 @@
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
+  import { boundedExcerpt, type AddDraftContext } from '../../../composer/context/context';
   import type { TerminalCalls } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
 
-  const { thread, calls }: { thread: string; calls: TerminalCalls } = $props();
-  const terminal = new LocalTerminalConnection(untrack(() => thread), (request) => calls.call(request));
+  const { thread, calls, worktree, onContext }: { thread: string; calls: TerminalCalls; worktree?: string | undefined; onContext?: AddDraftContext | undefined } = $props();
+  const owner = untrack(() => ({ thread, worktree }));
+  const terminal = new LocalTerminalConnection(owner.thread, (request) => calls.call(request));
   onDestroy(() => terminal.detach());
   let host = $state<HTMLElement>();
   let finding = $state(false);
   let confirming = $state<string>();
+  let selected = $state(false);
   let actionWords = $state<string | null>(null);
 
   const hooks: ScreenHooks = {
@@ -22,6 +25,7 @@
     ontitle: () => undefined,
     onoverflow: () => terminal.overflow(),
     onfind: () => (finding = true),
+    onselectionchange: (hasSelection) => { selected = hasSelection; },
     allows: () => ({ copy: true, paste: terminal.phase === 'ready' }),
     oncopy: (text) => {
       void navigator.clipboard.writeText(text).catch(() => (actionWords = 'Could not copy to your clipboard.'));
@@ -38,7 +42,19 @@
     if (surface === undefined) return;
     actionWords = null;
     finding = false;
+    selected = false;
     void terminal.open(async () => (await import('$lib/sessions/screen/screen')).openScreen(surface, hooks));
+  }
+
+  function addSelection(): void {
+    if (thread !== owner.thread || worktree !== owner.worktree || onContext === undefined) return;
+    const text = terminal.screen?.selection?.() ?? '';
+    if (!boundedExcerpt(text)) {
+      actionWords = 'Select a shorter excerpt of terminal output.';
+      return;
+    }
+    actionWords = onContext(owner.thread, { kind: 'terminal-excerpt', sourceThread: owner.thread, worktree: owner.worktree, terminal: owner.thread, text })
+      ? 'Terminal excerpt added to draft.' : 'Could not add this excerpt to the draft.';
   }
 
   function measure(node: HTMLElement): () => void {
@@ -66,6 +82,9 @@
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
     {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
     <div class="actions">
+      {#if onContext !== undefined && terminal.screen !== null}
+        <button type="button" disabled={!selected || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>Add selection to draft</button>
+      {/if}
       {#if terminal.canOpen}<button type="button" onclick={open}>Open terminal</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}
         <button type="button" onclick={() => void terminal.close()}>Close terminal</button>
@@ -100,6 +119,7 @@
   }
 
   .tools {
+    flex-wrap: wrap;
     justify-content: space-between;
     padding: var(--space-1) var(--space-3);
   }

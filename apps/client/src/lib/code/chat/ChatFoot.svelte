@@ -7,6 +7,7 @@
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
   import Composer from '../composer/Composer.svelte';
+  import type { DraftContext } from '../composer/context/context';
 
   interface Props {
     /** The thread the runner drives; `null` for a thread that is only read from its file. */
@@ -17,6 +18,12 @@
   }
 
   const { thread, live, id }: Props = $props();
+  let composer = $state<Composer>();
+
+  export function addContext(target: string, source: DraftContext): boolean {
+    return target === id && thread?.row.id === target && composer?.addContext(target, source) === true;
+  }
+
   const questions = $derived(thread?.asks.filter((open) => open.ask.kind === 'question') ?? []);
   const NO_RUNNER = { ok: false, words: 'The thread runner is not running.' } as const;
   let lists = $state<ModelLists>({});
@@ -50,6 +57,7 @@
   {/if}
   {#if side}<p class="side">Read-only Side Chat</p>{/if}
   <Composer
+    bind:this={composer}
     row={thread?.row ?? null}
     draft={id}
     onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}

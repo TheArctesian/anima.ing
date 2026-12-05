@@ -2,7 +2,9 @@
   import ProblemLine from './ProblemLine.svelte';
   import { onDestroy, tick, untrack } from 'svelte';
   import { isMac } from '$lib/platform/mac';
-  import AttachButton from './attachments/AttachButton.svelte';
+  import AttachMenu from './attachments/AttachMenu.svelte';
+  import ContextCards from './context/ContextCards.svelte';
+  import type { DraftContext } from './context/context';
   import Attachments from './attachments/Attachments.svelte';
   import Preview from './attachments/Preview.svelte';
   import { LIMITS, pasteDecision } from './attachments/attach';
@@ -56,6 +58,10 @@
   // One reader while the skills are the same list: a new one makes the editor draw the whole prompt again.
   const skills = $derived(engine.sources.skills);
   const chips = $derived(chipReader({ skills }));
+  export function addContext(thread: string, source: DraftContext): boolean {
+    return card.addContext(thread, source);
+  }
+
   let editor = $state<Editor>();
   let menu = $state<MentionMenu>();
   let activeOption = $state<string>();
@@ -216,6 +222,7 @@
         attachments={card.attachments}
         onRemove={(id) => pressed(() => card.remove(id))}
         onOpen={(id) => (previewed = id)} />
+      <ContextCards cards={card.context} onRemove={(id) => pressed(() => card.removeContext(id))} />
       <Editor
         bind:this={editor}
         bind:value={card.prompt}
@@ -238,7 +245,7 @@
     </div>
     {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
     <div class="footer">
-      <AttachButton can={engine.attach} onFiles={(files) => card.add(files)} />
+      <AttachMenu can={engine.attach} onFiles={(files) => card.add(files)} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->

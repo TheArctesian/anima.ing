@@ -32,11 +32,12 @@
     saving?: string | undefined;
     markProblem?: string | undefined;
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
+    onHunk?: ((path: string, hunk: string, text: string) => void) | undefined;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
   const changedWords = 'This file changed since you marked it Viewed.';
   let anchor = $state<CommentAnchor | null>(null);
@@ -179,6 +180,7 @@
               <p class="center">Binary file</p>
             {:else}
               <PatchView path={file.path} patch={file.patch} {wrap} match={current}
+                onHunk={onHunk === undefined ? undefined : (hunk, text) => onHunk(file.path, hunk, text)}
                 onComment={mark !== undefined && file.patch !== undefined && onReview !== undefined ? (side, line) => {
                   if (file.patch !== undefined) {
                     anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch: file.patch, side, line };

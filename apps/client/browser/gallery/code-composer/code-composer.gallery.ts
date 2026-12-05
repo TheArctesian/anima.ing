@@ -22,7 +22,7 @@ interface ComposerShot {
 const editorOf = (part: Locator): Locator => part.getByRole('textbox');
 
 const hover = (name: string) => async (page: Page, part: Locator) => {
-  await part.getByRole('button', { name }).hover();
+  await part.getByRole('button', { name: new RegExp(name, 'u') }).hover();
   const tip = page.getByRole('tooltip');
   await expect(tip).toBeVisible();
   return tip;
@@ -57,7 +57,7 @@ const SHOTS: readonly ComposerShot[] = [
   } },
   { name: 'card-send-tip', part: 'rich', act: hover('Submit message') },
   { name: 'card-send-failed', part: 'failed', act: press('Submit message') },
-  { name: 'card-attach-tip', part: 'rest', act: hover('Attach files') },
+  { name: 'card-attach-tip', part: 'rest', act: hover('^Add to message') },
   { name: 'running-stop', part: 'running-empty' },
   { name: 'running-stop-pending', part: 'running-empty', act: press('Stop generation') },
   { name: 'running-steer', part: 'running-steer' },
@@ -82,7 +82,7 @@ const SHOTS: readonly ComposerShot[] = [
   } },
   { name: 'voice-pills', part: 'voice' },
   { name: 'runner-idle', part: 'real-idle' },
-  { name: 'runner-no-attachments-tip', part: 'real-idle', act: hover('Attach files') },
+  { name: 'runner-no-attachments-tip', part: 'real-idle', act: hover('^Add to message') },
   { name: 'runner-fixed-model-tip', part: 'real-idle', act: async (page, part) => {
     await part.getByRole('button').nth(1).hover();
     const tip = page.getByRole('tooltip');

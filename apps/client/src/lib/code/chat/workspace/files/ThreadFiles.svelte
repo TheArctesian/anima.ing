@@ -2,18 +2,22 @@
   import type { FoundFile } from '$lib/agent-threads/live/files';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
+  import type { AddDraftContext } from '../../../composer/context/context';
   import Button from '../../../kit/IconButton.svelte';
+  import FileContextRange from './FileContextRange.svelte';
   import { parentPath } from '../../../panel/files/crumbs';
   import FileSurface from '../../../panel/files/FileSurface.svelte';
   import FilesSurface from '../../../panel/files/FilesSurface.svelte';
   import { baseName, type FileRead } from '../../../panel/files/kinds';
 
-  const { live, row }: { live: LiveThreads; row: RunRow } = $props();
+  const { live, row, onContext }: { live: LiveThreads; row: RunRow; onContext?: AddDraftContext } = $props();
+  const worktree = $derived(row.workspace?.top ?? row.folder);
   const project = $derived(baseName(row.folder) || 'Workspace');
   let folder = $state('');
   let query = $state('');
   let selected = $state<string>();
   let file = $state<FileRead>({ state: 'loading' });
+  let fileRoot = $state<string>();
   let list = $state<{ paths: readonly FoundFile[]; more: boolean }>();
   let error = $state<string>();
   let refresh = $state(0);
@@ -45,12 +49,14 @@
   $effect(() => {
     const path = selected;
     const revision = reread;
+    const root = worktree;
     if (path === undefined) return;
     let current = true;
     file = { state: 'loading' };
     void live.call({ call: 'workspace_file', thread: row.id, path }).then((answer) => {
-      if (!current || selected !== path || revision !== reread) return;
+      if (!current || selected !== path || revision !== reread || root !== worktree) return;
       const result = answer.ok && answer.outcome.outcome === 'workspace_file' ? answer.outcome.result : undefined;
+      fileRoot = root;
       if (result?.result === 'text') file = { state: 'ready', text: result.text, truncated: result.truncated };
       else file = { state: 'failed', failure: result?.result === 'not_text' ? 'binary_file' : 'operation_failed' };
     });
@@ -62,6 +68,9 @@
   {#if selected !== undefined}
     <div class="back"><Button label="Back to files" icon="arrow-left" onclick={() => { selected = undefined; }} /></div>
     {#key selected}
+      {#if onContext !== undefined && fileRoot === worktree && file.state === 'ready' && file.truncated !== true && file.text !== undefined}
+        <FileContextRange text={file.text} path={selected} thread={row.id} {worktree} {onContext} />
+      {/if}
       <FileSurface {project} path={selected} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(path) => { selected = path; }} onnavigate={navigate} onretry={() => { reread += 1; }} />
     {/key}
   {:else}

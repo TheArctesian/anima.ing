@@ -87,13 +87,13 @@
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
   const dock = $state({ changes: false, files: false });
+  let foot = $state<ChatFoot>();
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
   const find = new ThreadSearch();
   const positions = new Map<string, ReadingPosition>();
-  const finding = $derived(find.shown(lineageId));
   $effect(() => find.changed(lineageId));
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
@@ -183,7 +183,7 @@
 
   function toggleDetails(): void {
     if (detailed === undefined) return;
-    const searching = finding;
+    const searching = find.shown(lineageId);
     if (searching) find.close(false);
     if ((!searching && !dock.changes && !dock.files) || !details.open(detailed.id)) details.toggle(detailed.id);
     dock.changes = false;
@@ -222,7 +222,7 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails}>
+  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={(row, other) => (other ? undefined : void choose(row.id))} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} onContext={(thread, source) => lineageId === thread && source.sourceThread === thread && foot?.addContext(thread, source) === true}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
@@ -239,7 +239,7 @@
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
     {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onSideStarted={(id) => void choose(id, true)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
-    {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
+    {#snippet composer()}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
 </div>
 <p class="said" role="status">{said}</p>

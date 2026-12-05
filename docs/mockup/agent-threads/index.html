@@ -1129,5 +1129,29 @@ await continueButton.click();</code></pre>
 </div>
 <figcaption>The bounded, read-only session excerpt for Claude Code or Codex appears after local runner history ends (THR-218). The live conversation and its omitted count stay separate.</figcaption>
 </figure>
+<figure id="composer-context">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Composer context">
+    <div class="thead"><div class="row1"><h2>Why does the gates run stop at limits?</h2></div></div>
+    <div class="timeline">
+      <div style="max-inline-size:42rem; margin-inline:auto; padding:var(--space-3); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+        <div style="display:flex; align-items:flex-start; gap:var(--space-2); padding:var(--space-1) var(--space-2); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); background:var(--surface-sunken)">
+          <details open style="flex:1"><summary>gates.ts:2–3</summary><pre>exact line two
+  exact line three</pre></details><button class="btn sm" type="button" aria-label="Remove gates.ts lines 2 and 3">×</button>
+        </div>
+        <p style="padding-inline:var(--space-2)">Check the error handling around these lines.</p>
+        <div style="display:flex; align-items:end; gap:var(--space-2)">
+          <button class="btn sm" type="button" aria-expanded="true" aria-label="Add to message">＋</button>
+          <div aria-label="Add to message" style="display:grid; gap:var(--space-1); padding:var(--space-1); background:var(--surface-raised); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+            <button class="btn sm" type="button">Files</button>
+            <button class="btn sm" type="button">Photos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<figcaption>Code composer (TC4). The add control opens the two system pickers. Exact workspace excerpts appear above the editor, where they can be opened or removed before the message is sent. This specimen draws one file excerpt.</figcaption>
+</figure>
 </body>
 </html>

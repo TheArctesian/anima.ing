@@ -1,13 +1,14 @@
 import { admit, attachmentOf, REFUSAL, type Attachment, type AttachmentState } from './attachments/attach';
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
+import { boundedExcerpt, contextFits, promptWithContext, type ContextCard, type DraftContext } from './context/context';
 import type { Choice } from './picker/catalogue';
 import { shownName } from './run/shown-name';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
 
 /** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
-const kept = new Map<string, { readonly prompt: string; readonly attachments: readonly Attachment[]; readonly deliveryProblem: string | null }>();
+const kept = new Map<string, Message & { readonly deliveryProblem: string | null }>();
 
 /** One count for every composer: a draft that is opened again keeps its files, and a new file must not take the id of one of them. */
 let serial = 0;
@@ -33,6 +34,7 @@ function same(a: Choice, b: Choice | null): boolean {
 export class CardState {
   prompt = $state('');
   attachments = $state<readonly Attachment[]>([]);
+  context = $state<readonly ContextCard[]>([]);
   busy = $state(false);
   /** The words of the last failure, shown under the editor until the next try. */
   problem = $state<string | null>(null);
@@ -69,6 +71,7 @@ export class CardState {
     const draft = key === undefined ? undefined : kept.get(key);
     if (draft !== undefined) {
       this.prompt = draft.prompt;
+      this.context = draft.context ?? [];
       this.#deliveryProblem = draft.deliveryProblem;
       this.problem = draft.deliveryProblem;
       // A file that was on its way when the composer went stopped there.
@@ -88,10 +91,11 @@ export class CardState {
     const states = this.attachments.map((attachment) => attachment.state.state);
     // With neither follow-up, nothing can go into a running turn: the button says why and does nothing.
     const noFollowUp = this.running && this.editing === null && !engine.steer.can && !engine.queue.can ? engine.steer.reason : null;
-    const blocked = engine.ended ?? noFollowUp ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
+    const tooLong = this.context.length > 0 && !contextFits(this.prompt, this.context) ? 'Remove some context or shorten your message.' : null;
+    const blocked = engine.ended ?? noFollowUp ?? tooLong ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
     return {
       running: this.running,
-      filled: this.prompt.trim() !== '' || this.attachments.length > 0,
+      filled: this.prompt.trim() !== '' || this.attachments.length > 0 || this.context.length > 0,
       busy: this.busy,
       editing: this.editing !== null,
       followUp: this.followUp,
@@ -109,8 +113,8 @@ export class CardState {
   /** Keeps the unsent text for the next time this chat is opened; the text of a queued message is not the chat's. */
   keep(): void {
     if (this.#key === undefined || this.editing !== null) return;
-    if (this.prompt === '' && this.attachments.length === 0) kept.delete(this.#key);
-    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments, deliveryProblem: this.#deliveryProblem });
+    if (this.prompt === '' && this.attachments.length === 0 && this.context.length === 0) kept.delete(this.#key);
+    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments, context: this.context, deliveryProblem: this.#deliveryProblem });
   }
 
   /**
@@ -122,14 +126,15 @@ export class CardState {
     const face = sendFace({ ...this.turn, alternate }, this.modifier);
     if (face.disabled || this.busy || this.stop === 'landed') return;
     const engine = this.#engine();
-    const message: Message = { prompt: this.prompt, attachments: this.attachments };
+    const message: Message = { prompt: this.prompt, attachments: this.attachments, context: this.context };
+    const submitted = { prompt: promptWithContext(message.prompt, this.context), attachments: message.attachments };
     const editing = this.editing;
     const aside = this.#aside;
     if (editing === null) this.#deliveryProblem = null;
     this.#endEdit();
     this.#fill(editing === null ? null : aside);
     const went = await this.#run(
-      () => (face.action === 'update' && editing !== null ? engine.requeue(editing, message) : face.action === 'queue' ? engine.enqueue(message) : engine.send(message)),
+      () => (face.action === 'update' && editing !== null ? engine.requeue(editing, submitted) : face.action === 'queue' ? engine.enqueue(submitted) : engine.send(submitted)),
       editing === null && face.action === 'send',
     );
     if (went) {
@@ -145,7 +150,7 @@ export class CardState {
   #putBack(message: Message, editing: string | null, aside: Message | null): void {
     const typed = this.prompt === (editing === null ? '' : (aside?.prompt ?? '')) ? '' : this.prompt;
     // What was attached while the message was on its way stays, after the files of the message.
-    this.#fill({ prompt: typed === '' ? message.prompt : `${message.prompt}\n${typed}`, attachments: [...message.attachments, ...this.attachments] });
+    this.#fill({ prompt: typed === '' ? message.prompt : `${message.prompt}\n${typed}`, attachments: [...message.attachments, ...this.attachments], context: [...(message.context ?? []), ...this.context] });
     if (editing === null) return;
     this.editing = editing;
     this.#aside = aside;
@@ -176,7 +181,7 @@ export class CardState {
    */
   orphaned(): void {
     if (this.editing === null) return;
-    if (this.#aside !== null && (this.#aside.prompt !== '' || this.#aside.attachments.length > 0)) {
+    if (this.#aside !== null && (this.#aside.prompt !== '' || this.#aside.attachments.length > 0 || (this.#aside.context?.length ?? 0) > 0)) {
       this.#giveUp(this.attachments);
       this.#fill(this.#aside);
     }
@@ -239,6 +244,23 @@ export class CardState {
     return [...others.filter(held), ...mine.filter((attachment) => held(attachment) || attachment.state.state === 'reading')];
   }
 
+  addContext(target: string, source: DraftContext): boolean {
+    if (this.#gone || target !== this.#key || this.editing !== null || this.#engine().ended !== null) return false;
+    const next = [...this.context, { id: ++serial, source }];
+    if (!boundedExcerpt(source.text) || !contextFits(this.prompt, next)) {
+      this.problem = 'This excerpt does not fit in the draft.';
+      return false;
+    }
+    this.context = next;
+    this.keep();
+    return true;
+  }
+
+  removeContext(id: number): void {
+    this.context = this.context.filter((card) => card.id !== id);
+    this.keep();
+  }
+
   remove(id: string): void {
     const removed = this.attachments.filter((attachment) => attachment.id === id);
     // The reason of a file that did not go leaves with the file.
@@ -281,13 +303,14 @@ export class CardState {
   edit(id: string): void {
     const message = this.#engine().queued.find((queued) => queued.id === id);
     if (message === undefined) return;
-    if (this.editing === null) this.#aside = { prompt: this.prompt, attachments: this.attachments };
+    if (this.editing === null) this.#aside = { prompt: this.prompt, attachments: this.attachments, context: this.context };
     // The files of the queued message that was open are of no message now: nothing draws them, and the runner must not hold them.
     else this.#giveUp(this.attachments);
     this.editing = id;
     this.#engine().opened?.(id);
     this.prompt = message.prompt;
     this.attachments = [];
+    this.context = [];
   }
 
   cancelEdit(): void {
@@ -333,6 +356,7 @@ export class CardState {
 
   #fill(message: Message | null): void {
     this.prompt = message?.prompt ?? '';
+    this.context = message?.context ?? [];
     // A file that was on its way when it was set aside stopped there: it does not come back as one that is read for ever.
     const stopped = (message?.attachments ?? []).filter((attachment) => attachment.state.state === 'reading');
     release(stopped);

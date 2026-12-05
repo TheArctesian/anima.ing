@@ -2,6 +2,7 @@
   import type { CallResult } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import Card from './Card.svelte';
+  import type { DraftContext } from './context/context';
   import ReadOnlyBar from './ReadOnlyBar.svelte';
   import { untrack } from 'svelte';
   import { phaseOf, runEngine, type FileSearch, type QueueCall } from './engine';
@@ -37,6 +38,12 @@
    * gives it the lane and pins it to the foot.
    */
   const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, draft }: Props = $props();
+  let card = $state<Card>();
+
+  export function addContext(target: string, source: DraftContext): boolean {
+    return target === thread && card?.addContext(target, source) === true;
+  }
+
   const chat = $derived(row?.id);
   // Looked up apart from the engine: the engine must follow the queue's messages, and state is not followed by the
   // computation that made it.
@@ -92,7 +99,7 @@
   {/if}
   <ReadOnlyBar status={engine.ended} />
 {:else}
-  {#key draft ?? row?.id}<Card {engine} {draft} title={row?.title} />{/key}
+  {#key draft ?? row?.id}<Card bind:this={card} {engine} draft={thread} title={row?.title} />{/key}
 {/if}
 
 <style>
