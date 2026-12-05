@@ -1,0 +1,24 @@
+.reply-layout {
+  display: grid;
+  flex: 1 1 0px;
+  min-block-size: 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.reply-layout.inspecting {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 48%);
+}
+
+@container (min-width: 46rem) {
+  .reply-layout.inspecting {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(16rem, 45%);
+  }
+}
+
+.reply-transcript {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
