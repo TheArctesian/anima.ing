@@ -1,11 +1,12 @@
-//! Read Compose apply metadata. File submission belongs to the signed-in operator.
+//! Read Compose apply and removal metadata. Submitting files and removing an application belong to
+//! the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply,
+    containers::apply::{self, removal},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -28,8 +29,22 @@ struct Status {
 #[serde(deny_unknown_fields)]
 struct Targets {}
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Removal {
+    /// The removal ID returned to the operator.
+    id: String,
+}
+
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
-    if tool == DeviceTool::ApplicationApplyStatus {
+    if tool == DeviceTool::ApplicationRemoveStatus {
+        Definition::new::<Removal>(
+            "anima_application_remove_status",
+            Access::Read,
+            Effect::Reads,
+            "Read the state of a removal of a managed application by its ID, and the count of containers, networks, volumes and images that it took away.",
+        ).returns(&[("removal", "object", "The removal ID, application ID, device ID, state, reason, what was asked and what was removed.")])
+    } else if tool == DeviceTool::ApplicationApplyStatus {
         Definition::new::<Status>(
             "anima_application_apply_status",
             Access::Read,
@@ -52,7 +67,10 @@ pub(super) async fn call(
     hub: &Hub,
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
-    if tool == DeviceTool::ApplicationApplyStatus {
+    if tool == DeviceTool::ApplicationRemoveStatus {
+        let requested: Removal = parse(arguments)?;
+        Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
+    } else if tool == DeviceTool::ApplicationApplyStatus {
         let requested: Status = parse(arguments)?;
         Ok(json!({ "apply": apply::status(hub, requested.id).await? }))
     } else {

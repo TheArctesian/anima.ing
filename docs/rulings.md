@@ -5778,3 +5778,19 @@ settings. (d) HM-D35 and what R-672 decides for free hosted hubs do not change.
 It does not decide: the words of the requirements, which are proposed and open (HM-D41); what an application that
 already uses a public relay does, or a person who picked the public relays before (c) starts; the screen of the
 question, which has no mockup yet. It starts no code.
+
+## R-679 — The removal of a managed application changes K1 as task H6 built it
+
+Operator, 2026-12-04, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the
+session of lane A to record (CON-001; PLN-021; task H6 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+HOST-002; HOST-014). The question: does the operator rule in the change of task H6 to contract K1, that is the mutation
+`queueApplicationRemove`, the query `applicationRemove`, the input `ApplicationRemoveInput {applicationId, volumes,
+images}` and the types `ApplicationRemoveRequest`, `RemovedCount` and `RemovedParts`, as the branch `hosted/h6-remove`
+writes them in [contracts/schema.graphql](../contracts/schema.graphql)? The operator wrote: "Yes, rule it in"
+
+It decides: (a) K1 takes these fields and types as written on the branch `hosted/h6-remove`. (b) Only a login or a
+browser token can queue a removal; an API key cannot. (c) The removal of volumes and bind folders stays off unless the
+machine allows the hub to delete volumes.
+
+It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
+code that the branch does not hold.
