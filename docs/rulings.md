@@ -6704,3 +6704,25 @@ operator. (e) R-144 still holds each task of Section 4.17 until WP-53 (OD-OBS13)
 (OBS-034, OB19).
 
 It does not decide: the rest of OD-OBS25, the results of OB0, or the approval of the draft of cloud machines.
+
+## R-NEW-s2gateway — The decisions D-1 to D-4 of the native VNC gateway are recorded as built
+
+Operator, 2026-12-04, 7:52 PM PT (2026-12-05T03:52Z), first-hand in the chat of the orchestrating session, which
+records it (Section 1.4 of [s2-vnc-tasks.md](plans/one-click/s2-vnc-tasks.md); row 4.16 of
+[priorities.md](plan/priorities.md)). The question: which option for S2 D-1 to D-4? The facts given with it: tasks T1
+to T8 were built on 2026-11-14, each with the recommendation, and are on `main`; the document holds no record of an
+approval of D-1 to D-4, only that the operator asked for no stops between tasks; D-1 is a gateway program with the
+`guacd` protocol and no change to the hub; D-2 is loopback TCP with no authentication for the first version; D-3 scales
+a screen of several displays down to the window size of the client; D-4 is the name `anima-gateway`; the security
+review of T6 proved that any local user of the Mac can take all 64 session places and keep them, and the fix is a Unix
+socket with owner-only access, which needs a K7 change because `ANIMA_GUACD` is `host:port`; that fix is open in
+Section 9 and not built. The options: A (recommended by the orchestrating session), record D-1 to D-4 as decided, as
+built, and keep the socket open in Section 9, with no code change; B, record D-1, D-3 and D-4 as built, and change D-2 so
+that the socket becomes a task now, with a ruling for the K7 change, before the first version. The operator wrote: "A
+for S2"
+
+It decides: (a) D-1, D-3 and D-4 are decided as recommended, as built. (b) D-2 is decided for the first version, as
+built: the gateway listens on loopback TCP with no authentication. (c) The Unix socket with owner-only access stays an
+open item in Section 9 of the S2 task breakdown.
+
+It does not decide: the K7 change for the socket, when the socket is built, or the other items of Section 9.
