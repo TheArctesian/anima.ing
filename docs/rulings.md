@@ -6947,3 +6947,30 @@ own lease. (b) It applies only after the agent exception of AXT-096 is approved.
 token stays the holder (R-439, THR-167). (d) Nothing changes for the first version.
 
 It does not decide: the approval of the agent exception of AXT-096, the findings of AX63, or a task for it.
+
+## R-NEW-resetkeep — The token-file read for the reset credits of Claude stays as an accepted risk
+
+Operator, 2026-12-04, 8:14 PM PT (2026-12-05T04:14Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR114 and OD-THR64 of [agent-threads.md](proposals/agent-threads.md), Section 4.19; R-353; THR-149;
+THR-230; TH160; BOT-020, BOT-021 and BOT-023 of [bots.md](proposals/bots.md); row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR114, does OD-THR64 stay? The facts given
+with it: in R-353 the operator chose "Copy it" against the recommendation: where the system is not macOS, Code reads the
+sign-in token of Claude Code from its file and calls Anthropic with it, under the name of the Claude program, to show
+and use reset credits, as T3 Code does, and the operator was told that Anthropic may not permit it and that the risk is
+the operator's; the public terms of Anthropic, as read on 2026-11-29 and not read again, say that developers "may not
+collect, store, or intermediate Claude.ai credentials or session tokens", and that Anthropic may act without prior
+notice; the account at risk is the Claude account of each person who uses the function; the Marketing Bot relayed a
+keep on 2026-11-29, which is not a ruling, and the row recommended yes; nothing of it is built; on macOS the function
+does not exist in either option; the session said that it is not legal advice. The options: A (recommended by the
+orchestrating session), no: Code does not read the token file, and reset credits are not shown or used on any system;
+B, yes: OD-THR64 stays as an accepted risk, with the reset-credits tooltip and the confirmation text of Section 4.19, the
+token stays on the device and goes to no log and no hub, and a separate security read comes before the merge. The
+operator wrote: "B for OD-THR114"
+
+It decides, against the recommendation of the orchestrating session: (a) OD-THR64 (R-353) stays as an accepted risk.
+(b) The reset credits ship with the tooltip of THR-230 and the confirmation text of Section 4.19 (TH160). (c) The token
+is used at the machine only and goes to no log, no hub and no other machine; the code has a separate security read
+before it merges. (d) BOT-020, BOT-021 and BOT-023 of bots.md name this one exception.
+
+It does not decide: OD-THR115 to OD-THR117, the start of the task that builds reset credits, or any other use of a token
+of a vendor.
