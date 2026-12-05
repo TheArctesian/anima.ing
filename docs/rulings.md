@@ -5794,3 +5794,21 @@ machine allows the hub to delete volumes.
 
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
+
+## R-680 — The Game-Style Usage Meter is deferred
+
+Operator, 2026-12-04, 5:49 PM PT (America/Los_Angeles), first-hand in the planning session, on the question
+card for the Game-Style Usage Meter (OD-THR118, OD-THR119 and HM-D32 of
+[agent-threads.md](proposals/agent-threads.md) Section 4.20 and [hosted-mode.md](proposals/hosted-mode.md)
+Section 6.14; PLN-007; PLN-021). The card was dismissed without answers to those questions. His words: "Lets
+scratch the idea but leave it documented in case we want to come back."
+
+It decides: the Game-Style Usage Meter is deferred, not built. The documents stay: Sections 4.20 and 6.13 of
+agent-threads.md (THR-238 to THR-246, tasks TH164 to TH168, OD-THR118 and OD-THR119), Sections 6.14 and 8.4
+of hosted-mode.md (HMD-088 to HMD-091, tasks HM-T55 to HM-T57, HM-D32), and the mockup
+[game-style-usage-meter/index.html](mockup/game-style-usage-meter/index.html). The work is parked (PLN-007:
+build nothing). The tasks may not start until a later ruling reopens it. OD-THR118, OD-THR119 and HM-D32 are
+closed as moot; they are not decided on their content. Reopen when the operator asks to come back.
+
+It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
+or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
