@@ -348,8 +348,8 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   (path and size, no content, LOG-007). A size limit applies: 100 MiB for each file and 500 MiB for each grant in 24 hours (R-NEW-agentuploadsize, OD-AXT45). The grant scope is
   decided (R-NEW-agentupload, OD-AXT44): upload into the inbox of one named device only, no
   download and no `anima cp`, one grant for one agent and one device, and `ask` by default. An API key must not call `openFiles` (INT-003 is not lifted). Against
-  the recommendation. Not approved; no effect before the security review AX63 and the
-  approval of AXT-090 to AXT-102.
+  the recommendation. Not approved: R-NEW-dropapprove approved AXT-090 to AXT-102
+  without this exception, which waits for F1, F2, F4 and F6 of the review AX63.
   Exception (R-439, OD-THR77, THR-177 and THR-180 of
   [agent-threads.md](../proposals/agent-threads.md) Section 4.16): the holder of a device lease
   (the caller's hub token, OD-THR78) may use `anima_device_open` on the one device of that
