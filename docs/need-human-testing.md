@@ -4357,7 +4357,7 @@ These checks were open before this document. The document in the column "Steps",
 | Group | Checks | Passed | Deferred | Blocks |
 | --- | --- | --- | --- | --- |
 | Phase 2 (O-1 to O-9) | 9 | 1 | 3 | The Phase 2 live criteria, and the Phase 3 acceptance run (work plan Section 4, tier 0) |
-| Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). What that run is on a hosted hub is open (OD-W25) |
+| Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). On a hosted hub the run is the nine checks that stay (R-745) |
 | One-click (S1 to S8) | 26 | 0 | 0 | The task of each row |
 | Command line and MCP | 6 | 0 | 0 | The register row of [cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | A real release | 1 | 0 | 0 | OD-16 to OD-18 of the design specification |

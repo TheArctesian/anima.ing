@@ -217,7 +217,7 @@ Facts read on 2026-12-02 (DeepInfra documentation and terms; not legal advice):
 
 - **OFR-031.** Not approved (OD-OFR4). Hosted AI must use one provider, DeepInfra, through its OpenAI-compatible API. A second provider needs a new decision.
 - **OFR-032.** Not approved (OD-OFR4). An Anima.ing inference gateway must hold the provider key. No hub, no computer and no person may get the provider key or a provider token. OD-OFR2 asks where the gateway runs.
-- **OFR-033.** Not approved (OD-OFR4). Each account must get one gateway token. The model gateway of the hub (MGW-001 to MGW-018 of [extensions-plan.md](../plans/extensions-plan.md)) must treat the Anima.ing gateway as one OpenAI-compatible provider. OD-E33 must be decided first.
+- **OFR-033.** Not approved (OD-OFR4). Each account must get one gateway token. The model gateway of the hub (MGW-001 to MGW-018 of [extensions-plan.md](../plans/extensions-plan.md)) must treat the Anima.ing gateway as one OpenAI-compatible provider. OD-E33 is decided (R-705: the hub keeps a route for cloud models).
 - **OFR-034.** Not approved (OD-OFR4). The gateway must offer an allow-list of pinned model identifiers, each with its context size, tool support and output limit. Models whose data goes to a third party under its own policy must not be on the list.
 - **OFR-035.** Not approved (OD-OFR4). The gateway must record each request: account, model, input tokens, cached input tokens, output tokens and time. It must take the counts from the `usage` field of the answer. It must price them from a dated price table that the private repositories hold.
 - **OFR-036.** Not approved (OD-OFR4). Each month the pool must compare its totals with the usage report of the provider. A difference above a set limit must alert the operator.
@@ -352,7 +352,7 @@ relay steps (OFR-075). Cloud machines follow [cloud-machines.md](../proposals/cl
 | --- | --- | --- | --- |
 | [ai-direction.md](../proposals/ai-direction.md) Section 3 | "Anima does not sell tokens." | Solo includes an AI allowance and sells more AI on top. | Resolved: OD-OFR3 decided (R-676); the line is changed |
 | [agent-threads.md](../proposals/agent-threads.md) THR-244; [hosted-mode.md](../proposals/hosted-mode.md) HMD-088 | No bundled-model bar until Anima.ing sells model access; bundled model access "if or when" | Hosted AI is that product. | Show the bar when OFR-035 measures real use. No change of text until OD-OFR3. |
-| [extensions-plan.md](../plans/extensions-plan.md) MGW-014; R-131; R-465 | The provider returns a cost; the hub carries no model request; OD-E33 open | DeepInfra returns token counts only. The gateway of OFR-032 is outside the hub. | The gateway prices the counts (OFR-035). OD-E33 decides the path. |
+| [extensions-plan.md](../plans/extensions-plan.md) MGW-014; R-131; R-465 | The provider returns a cost; the hub carries no model request; OD-E33 decided (R-705: the hub keeps a route for cloud models only) | DeepInfra returns token counts only. The gateway of OFR-032 is outside the hub. | The gateway prices the counts (OFR-035). OD-E33 decides the path. |
 | [hosted-mode.md](../proposals/hosted-mode.md) HMD-051; R-159 (e) | The hub of a past-due paid account is deleted after 30 days | A member hub that fell back to the free rules must not be deleted under this rule (decision 5). | HMD-051 applies only to hubs that sleep for a failed payment (OFR-047). |
 | Private: the pool plan ACL-011, ACL-045, AC-D25 | A hub never changes account or plan; no free hub beside a paid hub | Blocks OFR-011, OFR-012 and OFR-047. | Resolved: OD-OFR7 decided (R-676); the private pool plan changes these rules |
 | Private: the pool plan AC-D18 | No allowance for the beta | Each paid plan includes allowances. | The allowances begin at the paid launch. AC-D18 stays for the beta. |
@@ -436,7 +436,7 @@ The tasks of the private repositories are in their own plans (Section 10). The r
 | Task | Work | Requirements | Waits for | State |
 | --- | --- | --- | --- | --- |
 | OF1 | Change Section 3 of ai-direction.md as OD-OFR3 decides | OFR-031 | OD-OFR3 (decided). OFR-031 is not approved: the task waits for OD-OFR4 | Not started |
-| OF2 | Add the Anima.ing gateway as one provider of the model gateway, with a token for each account; hub API, `anima` command, MCP tool, client (CMD-030) | OFR-033 | OD-OFR2 (decided), OD-E33. OFR-033 is not approved: the task waits for OD-OFR4 | Not started |
+| OF2 | Add the Anima.ing gateway as one provider of the model gateway, with a token for each account; hub API, `anima` command, MCP tool, client (CMD-030) | OFR-033 | OD-OFR2 (decided), OD-E33 (decided, R-705). OFR-033 is not approved: the task waits for OD-OFR4 | Not started |
 | OF3 | The card "Your hub" shows each allowance against its use: relay, storage, AI; and the use on top against the cap | OFR-013, OFR-015, OFR-042; HMD-017, HMD-088 to HMD-090 | R-676 approves OFR-013, OFR-015 and OFR-042; the measures of Section 5.4. The AI allowance on the card waits for OD-OFR4 | Not started |
 | OF4 | Hosting > Storage shows the bucket of the account, its use against the included size, and its access keys | OFR-021, OFR-025 | R-676 approves OFR-021 and OFR-025 | Not started |
 | OF5 | Settings for the person's own S3-compatible bucket, for backups and files | OFR-028, OFR-073 | R-676 approves OFR-028 and OFR-073 | Not started |
