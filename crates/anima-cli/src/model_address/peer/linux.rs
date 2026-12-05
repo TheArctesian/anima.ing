@@ -127,10 +127,10 @@ fn address(field: &str, v6: bool) -> Option<SocketAddr> {
             return None;
         }
         let mut bytes = [0; 16];
-        for (index, part) in bytes.chunks_exact_mut(4).enumerate() {
+        for (index, part) in bytes.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             let at = index * 8;
             let word = u32::from_str_radix(host.get(at..at + 8)?, 16).ok()?;
-            part.copy_from_slice(&word.to_ne_bytes());
+            *part = word.to_ne_bytes();
         }
         Ipv6Addr::from(bytes).into()
     } else {
