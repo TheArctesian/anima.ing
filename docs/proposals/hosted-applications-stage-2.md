@@ -809,14 +809,14 @@ each case. The text below the table is the question as it was put to him, with i
 
 | Decision | Question | Result |
 | --- | --- | --- |
-| OD-HOST-5 | Do you accept the work route contract, and how do the container work types join it? | B (R-209): contract K10 version 0.3 is accepted; Section 4 is the text for a security review and becomes version 0.4 when the review has no finding that he has not decided. |
-| OD-HOST-6 | What may a Compose file from the hub do on a machine? | B (R-210): a switch at the machine that is off after the install; the profile `contained`; `full` only when the owner sets it at the machine. |
-| OD-HOST-7 | May Anima manage a stack that it did not install? | B (R-211): yes, after the owner adopts it at the machine; start, stop, restart and update in place; Anima never changes its file in the first version. |
-| OD-HOST-8 | Do you approve HOST-008: each installed application gets a check and a web interface entry? | Yes (R-212). |
-| OD-HOST-9 | The reverse proxy: does Anima run one, manage one that exists, or stay out? | A (R-213), in stage 3: Anima installs its own, only where he asks, and refuses when ports 80 or 443 are in use. HOST-009 is replaced. |
-| OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | A (R-214): the Compose file first; a build from source later. |
-| OD-HOST-11 | Does a catalogue ship with the product? | A (R-215): a small list that is tested, and the lists by address. |
-| OD-HOST-12 | Are databases a kind of their own? | A (R-216): yes, in stage 3, PostgreSQL first. |
+| OD-HOST-5 | Do you accept the work route contract, and how do the container work types join it? | **Decided (R-209, operator, 2026-11-19):** B (R-209): contract K10 version 0.3 is accepted; Section 4 is the text for a security review and becomes version 0.4 when the review has no finding that he has not decided. |
+| OD-HOST-6 | What may a Compose file from the hub do on a machine? | **Decided (R-210, operator, 2026-11-19):** B (R-210): a switch at the machine that is off after the install; the profile `contained`; `full` only when the owner sets it at the machine. |
+| OD-HOST-7 | May Anima manage a stack that it did not install? | **Decided (R-211, operator, 2026-11-19):** B (R-211): yes, after the owner adopts it at the machine; start, stop, restart and update in place; Anima never changes its file in the first version. |
+| OD-HOST-8 | Do you approve HOST-008: each installed application gets a check and a web interface entry? | **Decided (R-212, operator, 2026-11-19):** Yes (R-212). |
+| OD-HOST-9 | The reverse proxy: does Anima run one, manage one that exists, or stay out? | **Decided (R-213, operator, 2026-11-19):** A (R-213), in stage 3: Anima installs its own, only where he asks, and refuses when ports 80 or 443 are in use. HOST-009 is replaced. |
+| OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | **Decided (R-214, operator, 2026-11-19):** A (R-214): the Compose file first; a build from source later. |
+| OD-HOST-11 | Does a catalogue ship with the product? | **Decided (R-215, operator, 2026-11-19):** A (R-215): a small list that is tested, and the lists by address. |
+| OD-HOST-12 | Are databases a kind of their own? | **Decided (R-216, operator, 2026-11-19):** A (R-216): yes, in stage 3, PostgreSQL first. |
 | OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Decided (R-658, operator, 2026-12-02: "D"):** as changed. One copy tied to the kept version, after a stop; a restore only by a login, with the setting at the machine and the typed name; a stopped application stays stopped by a recorded intent; skip by digest or version (HOST-056); notes from the recipe (HOST-057). Task H61 after H19; the K10 change by its own ruling and a separate read. An earlier image does not undo a migration of the data. The row said, 2026-11-28: Open. Recommendation: yes, with task H19. |
 
 ### OD-HOST-5: the work route contract and the container work types

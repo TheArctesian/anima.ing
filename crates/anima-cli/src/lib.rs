@@ -31,6 +31,8 @@ pub mod link;
 pub mod locations;
 pub mod maintenance;
 pub mod mcp;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod model_address;
 pub mod model_copies;
 pub mod model_fits;
 pub mod model_library;

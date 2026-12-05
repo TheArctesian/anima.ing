@@ -13,6 +13,7 @@ let copies: FakeCopies;
 
 beforeEach(() => {
   installAnimations();
+  localStorage.clear();
   calls = fakeHosting();
   copies = fakeCopies();
 });
@@ -77,4 +78,23 @@ it('HSE-016: a failed read gives the words of the hub and a retry', async () => 
   await open();
   expect(document.body.textContent).toContain('The hub did not answer.');
   expect([...document.querySelectorAll('button')].some((button) => button.textContent.includes('Retry'))).toBe(true);
+});
+
+it('HSE-021: the toolbar counts the machines that need you, finds a machine by name and sorts by processor, and the sort stays', async () => {
+  const store = await open();
+  expect([...document.querySelectorAll('[role="radio"]')].map((pill) => pill.textContent.replace(/\s+/g, ' ').trim())).toEqual(['All3', 'Needs you1']);
+  store.sort.value = 'processor';
+  flushSync();
+  expect([0, 1, 2].map((row) => words(row)[0])).toEqual(['pop-os', 'nas', 'mini']);
+  await store.load();
+  flushSync();
+  expect(store.sort.value).toBe('processor');
+  expect(new MachineStore(calls, copies).sort.value).toBe('processor');
+  store.search = 'NA';
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+  store.search = '';
+  store.show = 'needs-you';
+  flushSync();
+  expect(words(0)[0]).toBe('mini');
 });

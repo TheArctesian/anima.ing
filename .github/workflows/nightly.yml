@@ -30,9 +30,10 @@ on:
         required: true
       NIGHTLY_UPDATER_PASSWORD:
         required: false
-      NIGHTLY_R2_ACCESS_KEY_ID:
+      # The caller binds the names. The publish job reads the values from its environment.
+      R2_ACCESS_KEY_ID:
         required: false
-      NIGHTLY_R2_SECRET_ACCESS_KEY:
+      R2_SECRET_ACCESS_KEY:
         required: false
     outputs:
       signed:
@@ -194,36 +195,75 @@ jobs:
 
   publish:
     needs: sign
-    if: vars.ANIMA_NIGHTLY_PUBLISH == 'on'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (vars.ANIMA_NIGHTLY_PUBLISH == 'check' || vars.ANIMA_NIGHTLY_PUBLISH == 'on')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment: nightly-publish
-    permissions: {}
+    environment: release-publish
+    permissions:
+      contents: read
+    env:
+      ANIMA_RELEASES_BUCKET: anima-nightlies
+      ANIMA_UPDATER_PUBLIC_KEY: ${{ vars.NIGHTLY_UPDATER_PUBLIC_KEY }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: nightly-signed
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: nightly-tool
-          path: tool
-      - name: Publish to the nightly bucket and verify the feeds
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Mint a session restricted to the nightly bucket
         env:
-          NIGHTLY_KEY_ID: ${{ secrets.NIGHTLY_R2_ACCESS_KEY_ID }}
-          NIGHTLY_SECRET: ${{ secrets.NIGHTLY_R2_SECRET_ACCESS_KEY }}
-          ANIMA_RELEASES_ENDPOINT: ${{ vars.NIGHTLY_RELEASES_ENDPOINT }}
-          ANIMA_RELEASES_BUCKET: anima-nightlies
-          ANIMA_UPDATER_PUBLIC_KEY: ${{ env.NIGHTLY_UPDATER_PUBLIC_KEY }}
+          ANIMA_RELEASES_ENDPOINT: ${{ vars.RELEASES_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           set -eu
           umask 077
-          test -n "$NIGHTLY_KEY_ID" && test -n "$NIGHTLY_SECRET" && test -n "$ANIMA_RELEASES_ENDPOINT" || exit 1
-          keys=$(mktemp -d "$RUNNER_TEMP/nightly-keys.XXXXXX")
-          trap 'rm -rf "$keys"' EXIT
-          printf '%s' "$NIGHTLY_KEY_ID" > "$keys/id"
-          printf '%s' "$NIGHTLY_SECRET" > "$keys/secret"
-          unset NIGHTLY_KEY_ID NIGHTLY_SECRET
-          export ANIMA_RELEASES_ACCESS_KEY_ID_FILE="$keys/id" ANIMA_RELEASES_SECRET_ACCESS_KEY_FILE="$keys/secret"
+          folder="$RUNNER_TEMP/nightly-r2-session"
+          mkdir "$folder"
+          python3 deploy/bin/nightly-r2-session.py "$folder"
+          printf 'ANIMA_RELEASES_ENDPOINT=%s\n' "$ANIMA_RELEASES_ENDPOINT" >> "$GITHUB_ENV"
+      - name: Check the session against the nightly and stable buckets
+        env:
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -eu
+          folder="$RUNNER_TEMP/nightly-r2-session"
+          AWS_ACCESS_KEY_ID=$(cat "$folder/id")
+          AWS_SECRET_ACCESS_KEY=$(cat "$folder/secret")
+          AWS_SESSION_TOKEN=$(cat "$folder/session")
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          aws s3api list-objects-v2 --endpoint-url "$ANIMA_RELEASES_ENDPOINT" \
+            --bucket "$ANIMA_RELEASES_BUCKET" --max-keys 1 --no-paginate --no-cli-pager >/dev/null
+          if aws s3api list-objects-v2 --endpoint-url "$ANIMA_RELEASES_ENDPOINT" \
+            --bucket anima-releases --max-keys 1 --no-paginate --no-cli-pager >/dev/null 2>"$folder/denial"; then
+            echo "::error::The nightly session can read the stable bucket."
+            exit 1
+          fi
+          if ! grep -qE '\((AccessDenied|Forbidden|403)\)' "$folder/denial"; then
+            echo "::error::The stable bucket did not explicitly deny the nightly session."
+            exit 1
+          fi
+          echo "The nightly session can read its bucket and the stable bucket denies it."
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: vars.ANIMA_NIGHTLY_PUBLISH == 'on'
+        with:
+          name: nightly-signed
+          path: artifacts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: vars.ANIMA_NIGHTLY_PUBLISH == 'on'
+        with:
+          name: nightly-tool
+          path: artifacts/tool
+      - name: Publish to the nightly bucket and verify the feeds
+        if: vars.ANIMA_NIGHTLY_PUBLISH == 'on'
+        working-directory: artifacts
+        run: |
+          set -eu
+          folder="$RUNNER_TEMP/nightly-r2-session"
+          export ANIMA_RELEASES_ACCESS_KEY_ID_FILE="$folder/id"
+          export ANIMA_RELEASES_SECRET_ACCESS_KEY_FILE="$folder/secret"
+          export ANIMA_RELEASES_SESSION_TOKEN_FILE="$folder/session"
           (cd tool && sha256sum --check --strict SHA256SUMS)
           chmod +x tool/anima-hub
           for target in darwin-universal linux-x86_64; do
@@ -236,3 +276,9 @@ jobs:
           for feed in darwin-aarch64 darwin-x86_64 linux-x86_64; do
             curl -fsS --max-time 20 "$ANIMA_RELEASES_PUBLIC_BASE/$feed/latest.json" | jq -e --arg version "$VERSION" '.version == $version' >/dev/null
           done
+          for installer in Anima.dmg Anima-x86_64.AppImage; do
+            curl -fsSI --max-time 20 "$ANIMA_RELEASES_PUBLIC_BASE/$installer" >/dev/null
+          done
+      - name: Remove the temporary files
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP:?}/nightly-r2-session"

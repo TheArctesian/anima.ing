@@ -89,6 +89,10 @@ impl Node {
     /// # Errors
     /// An I/O error of the state folder.
     pub fn sweep(&self) -> std::io::Result<usize> {
+        self.servers
+            .try_lock()
+            .map_err(std::io::Error::other)?
+            .clear_publication();
         super::tree::sweep(&self.folders.state.join("servers"))
     }
 

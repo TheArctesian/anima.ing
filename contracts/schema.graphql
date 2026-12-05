@@ -4834,6 +4834,8 @@ type Query {
   operationalKey(name: String!): OperationalKey
   "The active version of the model key (model-request Section 3.1). Null when the hub has not made it yet. No value."
   modelKey: ModelKey
+  "Available models and aliases from validated copies on nodes that permit model work."
+  modelAddressModels: [ModelAddressModel!]!
 }
 
 type Mutation {
@@ -5195,6 +5197,10 @@ type Mutation {
   rotateModelKey: ModelKey!
   "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
   revokeModelKey: ModelKey!
+  "Replaces the separate model-address credential for a device. Signed-in operator, never an API key."
+  issueModelAddressCredential(device: ID!): IssuedModelAddressCredential!
+  "Revokes this device's model-address credential. False when there is no credential. Signed-in operator, never an API key."
+  revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
   "Asks for the install of an entry of the catalogue on a device. The answer is a refusal with a fixed reason until task H6 exists (INSTALL_NOT_BUILT); an entry with the mark ENGINE_SOCKET is never installed (R-247). Before that reason: a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50). No machine is reached, nothing is kept and no audit entry is written. VALIDATION for a deviceId that is not an ID of a device. Open to a write API key and an AI agent (R-234)."
@@ -5540,5 +5546,46 @@ type ModelKey {
 "The one answer that holds the value of the model key: `anima-mk-` and 43 characters of base64url."
 type ModelKeyValue {
   version: Int!
+  value: String!
+}
+
+# The model address (model-request Sections 5 and 11). The listener also reads the
+# catalog through its dedicated credential. That credential cannot use the operator schema.
+
+type ModelAddressNode {
+  id: ID!
+  name: String!
+}
+
+type ModelAddressCopy {
+  node: ModelAddressNode!
+  runtime: String
+  copyState: String!
+  load: String
+}
+
+type ModelAddressVariant {
+  tag: String!
+  quantisation: String!
+  sizeBytes: Int!
+  copies: [ModelAddressCopy!]!
+}
+
+type ModelAddressFacts {
+  alias: String
+  capabilities: [String!]!
+  contextLength: Int
+  variants: [ModelAddressVariant!]!
+}
+
+type ModelAddressModel {
+  id: String!
+  created: Int!
+  anima: ModelAddressFacts!
+}
+
+"One reply holds the fresh device-specific credential. Store it only for this listener."
+type IssuedModelAddressCredential {
+  device: ID!
   value: String!
 }

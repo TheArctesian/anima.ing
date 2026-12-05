@@ -2,8 +2,6 @@
   import { resolve } from '$app/paths';
   import ContainerPane from '$lib/containers/ContainerPane.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
-  import Select from '$lib/forms/input/Select.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
@@ -13,13 +11,14 @@
   import InstallRows from './installs/InstallRows.svelte';
   import HostingRowActions from './HostingRowActions.svelte';
   import RemoveApplication from './removal/RemoveApplication.svelte';
+  import HostingToolbar from './toolbar/HostingToolbar.svelte';
   import type { HostingStore } from './store.svelte';
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
   const { store, oninstall }: { store: HostingStore; oninstall?: (machineId: string) => void } = $props();
 
-  const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view }));
+  const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
   const all = $derived(placeGroups(store.places, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
   /** HOST-034: the same list, with each container of each machine as its own row. */
   const VIEWS = [
@@ -45,26 +44,19 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <header class="bar">
-    <label class="hidden" for="hosting-search">Find an application or a container</label>
-    <Input id="hosting-search" type="search" icon="carbon:search" placeholder={store.only === null ? 'Find on all machines' : 'Find a container'} bind:value={store.search} />
-    {#if store.only === null}
-      <label class="machine">Machine
-        <Select bind:value={store.machine}>
-          <option value="">All machines</option>
-          {#each store.places as place (place.id)}<option value={place.id}>{place.name}</option>{/each}
-        </Select>
-      </label>
-    {/if}
-    <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
-    <Segmented label="Show" size="sm" {options} bind:value={store.show} />
-    <span class="grow"></span>
-    {#if store.view === 'applications'}
-      <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
-    {/if}
-    <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
-    <FormButton size="sm" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh</FormButton>
-  </header>
+  <HostingToolbar find={store.only === null ? 'Find on all machines' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
+    machines={store.only === null ? store.places : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
+    readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
+    {#snippet extra()}
+      <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
+      <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
+    {/snippet}
+    {#snippet action()}
+      {#if store.view === 'applications'}
+        <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
+      {/if}
+    {/snippet}
+  </HostingToolbar>
   {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
   <table>
     <caption>The applications and the containers of each machine</caption>
@@ -124,25 +116,6 @@
 {/if}
 
 <style>
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .grow {
-    flex: 1;
-  }
-
-  .machine {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);

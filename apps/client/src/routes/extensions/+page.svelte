@@ -16,7 +16,7 @@
 <!-- EXT-001: the extensions have a page of their own, beside Settings in the bar, as a list or as a grid; the choice
      stays on this device (operator, 2026-11-19). -->
 <div class="head" {@attach entrance()}>
-  <PageHeader title="Extensions" eyebrow={{ text: 'Features beyond devices. Off by default; changes save at once.', icon: 'carbon:grid' }}>
+  <PageHeader title="Extensions">
     {#snippet actions()}
       <Segmented label="View" size="sm" options={VIEWS} bind:value={view} onchange={(next) => { storeView(storage, next); }} />
     {/snippet}

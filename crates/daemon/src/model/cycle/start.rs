@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::command;
 use daemon_core::model_work::names::{Runtime, Word as _};
@@ -17,9 +18,7 @@ use crate::model::supervise::{Server, ServerState, Servers};
 fn api_key() -> Option<zeroize::Zeroizing<String>> {
     let mut bytes = zeroize::Zeroizing::new([0u8; 32]);
     getrandom::fill(bytes.as_mut()).ok()?;
-    Some(zeroize::Zeroizing::new(crate::model::fetch::hex(
-        bytes.as_ref(),
-    )))
+    Some(zeroize::Zeroizing::new(STANDARD.encode(bytes.as_ref())))
 }
 
 impl Node {
@@ -99,7 +98,7 @@ impl Node {
         crate::model::folders::write_private(&place, "", PRESET, b"version = 1\n")
             .map_err(|_| Cause::LimitDisk)?;
         let ready = Servers::ready(started, move || clock.elapsed().as_secs()).await?;
-        self.servers.lock().await.map.insert(server, ready);
+        self.servers.lock().await.ready_server(server, ready);
         Ok(())
     }
 }

@@ -41,13 +41,34 @@ struct Claim {
     query: Vec<(String, String)>,
 }
 
-pub fn verify(parts: &Parts, body: &[u8], now: Option<DateTime<Utc>>) -> Result<(), String> {
+fn carries_session(parts: &Parts, claim: &Claim, expected: &str) -> bool {
+    let query = parts.uri.query().unwrap_or_default();
+    if query.contains("X-Amz-Signature=") {
+        return reqwest::Url::parse(&format!("http://s3.invalid/?{query}")).is_ok_and(|url| {
+            url.query_pairs()
+                .any(|(name, value)| name == "X-Amz-Security-Token" && value == expected)
+        });
+    }
+    let name = "x-amz-security-token";
+    claim.signed_headers.split(';').any(|header| header == name)
+        && text(&parts.headers, name) == Some(expected)
+}
+
+pub fn verify(
+    parts: &Parts,
+    body: &[u8],
+    now: Option<DateTime<Utc>>,
+    session: Option<&str>,
+) -> Result<(), String> {
     let (method, uri, headers) = (&parts.method, &parts.uri, &parts.headers);
     let claim = if uri.query().is_some_and(|q| q.contains("X-Amz-Signature=")) {
         presigned(uri, now)?
     } else {
         authorized(headers, body, now)?
     };
+    if session.is_some_and(|expected| !carries_session(parts, &claim, expected)) {
+        return Err("session token".into());
+    }
     let day = claim.date.get(..8).ok_or("no date")?;
     if claim.credential != format!("{KEY_ID}/{day}/auto/s3/aws4_request") {
         return Err("credential".into());

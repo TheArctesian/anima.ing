@@ -51,6 +51,12 @@
   });
   const engine = $derived(row === null ? null : runEngine(row, { onSend, onInterrupt, onQueue, onAttach: attachHere, onSet, models, onFiles }, queue));
   // A run whose state is not known says nothing of its turn: the queue is told only of states that are.
+  let card = $state<Card>();
+
+  export function addContext(thread: string, text: string): boolean {
+    return card?.addContext(thread, text) ?? false;
+  }
+
   const phase = $derived(row === null || row.state === 'unknown' ? null : phaseOf(row));
 
   // The queue of the chat is told of each turn's end while this composer shows the chat, and sends through it.
@@ -92,7 +98,7 @@
   {/if}
   <ReadOnlyBar status={engine.ended} />
 {:else}
-  {#key draft ?? row?.id}<Card {engine} {draft} title={row?.title} />{/key}
+  {#key draft ?? row?.id}<Card bind:this={card} {engine} {draft} title={row?.title} />{/key}
 {/if}
 
 <style>

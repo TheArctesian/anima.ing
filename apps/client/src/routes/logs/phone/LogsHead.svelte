@@ -38,9 +38,8 @@
   }
 </script>
 
-<!-- The head of the Logs page in the phone layout (mockup 6): the title and a button that opens a search (LOG-011). -->
+<!-- The search of the Logs page in the phone layout (mockup 6): a button that opens a search field (LOG-011). -->
 <div class="pagehead">
-  <h1>Logs</h1>
   <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
   <button type="button" class="phone-head-button" tabindex="0" aria-label="Search logs" aria-expanded={open} onclick={() => void toggle()} {@attach press()}><Icon name={open ? 'carbon:close' : 'carbon:search'} size="lg" /></button>
 </div>

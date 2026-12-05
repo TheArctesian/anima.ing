@@ -11,6 +11,7 @@ let calls: FakeHosting;
 
 beforeEach(() => {
   installAnimations();
+  localStorage.clear();
   calls = fakeHosting();
 });
 
@@ -38,8 +39,8 @@ it('HSE-015: reads the volumes of each machine and shows one group for each, wit
   expect(cells()).toEqual([
     'samba-shares | Not used | 0B',
     'immich_pgdata | immich | 1.2GB',
-    'watchtower-cache Driver nfs | watchtower | 12kB',
     'old-photos | Not used | 38.4GB',
+    'watchtower-cache Driver nfs | watchtower | 12kB',
   ]);
 });
 
@@ -47,7 +48,7 @@ it('HSE-015: a machine that does not answer shows why in its group, and the othe
   calls.failing['m-nas'] = 'The device has no SSH credential.';
   await open();
   expect(text('tr.group th')).toContain('nas Up The device has no SSH credential.');
-  expect(text('tbody tr:not(.group) th')).toEqual(['immich_pgdata', 'watchtower-cache Driver nfs', 'old-photos']);
+  expect(text('tbody tr:not(.group) th')).toEqual(['immich_pgdata', 'old-photos', 'watchtower-cache Driver nfs']);
 });
 
 it('HSE-015: the field finds a volume by its name or by what uses it, on all machines', async () => {
@@ -59,4 +60,19 @@ it('HSE-015: the field finds a volume by its name or by what uses it, on all mac
   store.search = 'shares';
   flushSync();
   expect(text('tbody tr:not(.group) th')).toEqual(['samba-shares']);
+});
+
+it('HSE-021: the pill Not used, Machine and the sort by size narrow and order the volumes, and the sort stays for the next list', async () => {
+  const store = await open();
+  expect(text('[role="radio"]')).toEqual(['All4', 'Not used2']);
+  store.show = 'not-used';
+  flushSync();
+  expect(text('tbody tr:not(.group) th')).toEqual(['samba-shares', 'old-photos']);
+  store.show = 'all';
+  store.machine = 'm-pop';
+  store.sort.value = 'size';
+  flushSync();
+  expect(text('tr.group th .name')).toEqual(['pop-os']);
+  expect(text('tbody tr:not(.group) th')).toEqual(['old-photos', 'immich_pgdata', 'watchtower-cache Driver nfs']);
+  expect(new VolumeStore(calls).sort.value).toBe('size');
 });
