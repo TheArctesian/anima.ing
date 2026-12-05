@@ -7002,3 +7002,23 @@ is not named T3 Code; if it does not, the person runs `codex login`. (d) BOT-020
 
 It does not decide: OD-THR116 or OD-THR117 (a sign-in from a client on a different device), a public line about tokens,
 or the start of the task that builds the sign-in.
+
+## R-NEW-termsplace — The terms confirmation of an agent is in the device's agent list
+
+Operator, 2026-12-04, 8:19 PM PT (2026-12-05T04:19Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR116 of [agent-threads.md](proposals/agent-threads.md) Section 4.19; THR-233 to THR-235; BOT-024 and
+BOT-038 of [bots.md](proposals/bots.md); row 4.24 of [priorities.md](plan/priorities.md)). The question: which option
+for OD-THR116, where does the one-time terms confirmation of an agent appear? The facts given with it: BOT-038 requires
+that a person confirms, one time for each agent on each device, the terms of the vendor, and the audit log records it;
+the draft text of BOT-024 puts it in the device's agent list, and BOT-024 is not approved; the Marketing Bot relayed
+"the device's agent list only" on 2026-11-29, which is not a ruling, and the row recommended yes. The options: A
+(recommended by the orchestrating session), the device's agent list only; the first thread of an agent on a device
+with no confirmation opens the same dialog, with the same text and the same audit entry; no prompt at later thread
+starts; B, a prompt at each thread start in addition to the list. The operator wrote: "A for OD-THR116"
+
+It decides: (a) The one-time terms confirmation of BOT-038 appears in the device's agent list (BOT-024) only. (b) When a
+person starts the first thread of an agent on a device with no confirmation, the same dialog opens, with the same text
+and the same audit entry (THR-233 to THR-235). (c) Later thread starts show no prompt. (d) The dialog returns when the
+terms row of that agent changes.
+
+It does not decide: OD-THR117, the approval of BOT-024 or BOT-038, or the start of a task.
