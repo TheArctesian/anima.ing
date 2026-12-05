@@ -2,6 +2,8 @@ import type { CopyCalls } from '$lib/model-copies/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from '../api';
 import type { ReadStatus } from '../store.svelte';
+import { KeptSort } from '../toolbar/sort.svelte';
+import { MACHINE_SORTS, type MachineShow } from './shown';
 import { OFFLINE, READING, applicationCount, modelCounts, type Tallies, type Tally } from './tallies';
 
 /**
@@ -17,6 +19,10 @@ export class MachineStore {
   tallies = $state.raw<Readonly<Record<string, Tallies>>>({});
   /** When the machines last loaded, in milliseconds since the epoch: the time against which the age of each reading is said. */
   readAt = $state<number | null>(null);
+  search = $state('');
+  show = $state<MachineShow>('all');
+  /** HSE-021: kept on this computer; a read leaves it as it is. */
+  readonly sort = new KeptSort('anima.hosting.machines.sort', MACHINE_SORTS);
 
   #generation = 0;
 

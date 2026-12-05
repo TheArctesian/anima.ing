@@ -1,4 +1,5 @@
 import type { Tone } from '$lib/containers/rows';
+import { byGreatest, matches, type Choice, type Pill } from '$lib/hosting/toolbar/toolbar';
 import { formatBytes, formatBytesPerSecond } from '$lib/metrics/units';
 import type { CopyLoad, CopyState, ModelCopy, PullMachine } from './api';
 import { keptBy } from './found';
@@ -155,7 +156,7 @@ function row(copy: ModelCopy, asked: Readonly<Record<string, boolean>>): CopyRow
  * HSE-013: the copies in one group for each machine, the machines by name, the copies by address; `machine` narrows to
  * one. `asked` holds the pins and unpins that the machines have not reported yet, by copy.
  */
-export function machineGroups(copies: readonly ModelCopy[], machine: string, asked: Readonly<Record<string, boolean>> = {}): readonly MachineGroup[] {
+export function machineGroups(copies: readonly ModelCopy[], machine: string, asked: Readonly<Record<string, boolean>> = {}, sort: CopySort = 'name'): readonly MachineGroup[] {
   const byPlace = new Map<string, { name: string; copies: ModelCopy[] }>();
   for (const copy of copies) {
     if (machine !== '' && copy.place.id !== machine) continue;
@@ -165,7 +166,7 @@ export function machineGroups(copies: readonly ModelCopy[], machine: string, ask
   }
   return [...byPlace]
     .map(([id, group]) => {
-      const sorted = group.copies.toSorted((a, b) => a.address.localeCompare(b.address));
+      const sorted = sort === 'size' ? byGreatest(group.copies, (copy) => copy.sizeBytes, (copy) => copy.address) : group.copies.toSorted((a, b) => a.address.localeCompare(b.address));
       const bytes = sorted.reduce((sum, copy) => sum + copy.sizeBytes, 0);
       return { id, name: group.name, summary: `${plural(sorted.length, 'model')} · ${formatBytes(bytes)}`, rows: sorted.map((copy) => row(copy, asked)) };
     })
@@ -180,6 +181,28 @@ const STOPS: Readonly<Record<NonNullable<PullMachine['stop']>, string>> = {
   ON_BATTERY: 'on battery',
   OPERATOR_ACTIVE: 'in use',
 };
+
+/** HSE-021: all copies, or the copies that failed. */
+export type CopyShow = 'all' | 'needs-you';
+
+export type CopySort = 'name' | 'size';
+
+export const COPY_SORTS: readonly Choice<CopySort>[] = [
+  { value: 'name', label: 'Name' },
+  { value: 'size', label: 'Size' },
+];
+
+export function copyPills(copies: readonly ModelCopy[]): readonly Pill<CopyShow>[] {
+  return [
+    { value: 'all', label: 'All', count: copies.length },
+    { value: 'needs-you', label: 'Needs you', count: copies.filter((copy) => copy.state === 'FAILED').length },
+  ];
+}
+
+/** The copies that the search of their name and the pill keep. */
+export function shownCopies(copies: readonly ModelCopy[], search: string, show: CopyShow): readonly ModelCopy[] {
+  return copies.filter((copy) => (show === 'all' || copy.state === 'FAILED') && matches(search, copy.address));
+}
 
 /** The name of a machine in the choice of a pull, with why it takes no model work now. */
 export function machineChoice(machine: PullMachine): string {
