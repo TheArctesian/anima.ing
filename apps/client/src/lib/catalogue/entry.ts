@@ -31,7 +31,7 @@ export const SHELL_REASON = 'Needs a password that the machine makes. It has no 
 /** The tier filter above the list (OD-HOST-50). */
 export type TierChoice = 'ALL' | CatalogueEntry['tier'];
 
-export const TIER_LABELS: Readonly<Record<TierChoice, string>> = { ALL: 'All', TESTED: 'Tested by Anima', GENERATED: 'Generated' };
+export const TIER_LABELS: Readonly<Record<TierChoice, string>> = { ALL: 'All', TESTED: 'Tested by Anima', GENERATED: 'Generated', ADDED: 'From a list you added' };
 
 export function category(entry: Pick<CatalogueEntry, 'tags'>): string {
   const tag = entry.tags.find((each) => !PUBLISHER_TAGS.includes(each.toLowerCase()));
@@ -63,8 +63,8 @@ export function grouped<Entry extends Pick<CatalogueEntry, 'name' | 'tags' | 'ti
 }
 
 export function tierCounts(entries: readonly Pick<CatalogueEntry, 'tier'>[]): Record<TierChoice, number> {
-  const tested = entries.filter((entry) => entry.tier === 'TESTED').length;
-  return { ALL: entries.length, TESTED: tested, GENERATED: entries.length - tested };
+  const of = (tier: CatalogueEntry['tier']) => entries.filter((entry) => entry.tier === tier).length;
+  return { ALL: entries.length, TESTED: of('TESTED'), GENERATED: of('GENERATED'), ADDED: of('ADDED') };
 }
 
 function counted(count: number, one: string, many: string): string {
