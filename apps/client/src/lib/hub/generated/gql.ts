@@ -132,6 +132,8 @@ type Documents = {
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.HostingMachinesDocument,
     "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingQueueApplyDocument,
     "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingApplyStatusDocument,
+    "\n  query HostingApplies($deviceId: ID!) {\n    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingAppliesDocument,
+    "\n  query HostingApplyLog($id: ID!) {\n    applicationApply(id: $id) { id log }\n  }\n": typeof types.HostingApplyLogDocument,
     "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": typeof types.HostingApplyTargetsDocument,
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingQueueRemovalDocument,
@@ -383,6 +385,8 @@ const documents: Documents = {
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.HostingMachinesDocument,
     "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": types.HostingQueueApplyDocument,
     "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": types.HostingApplyStatusDocument,
+    "\n  query HostingApplies($deviceId: ID!) {\n    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }\n  }\n": types.HostingAppliesDocument,
+    "\n  query HostingApplyLog($id: ID!) {\n    applicationApply(id: $id) { id log }\n  }\n": types.HostingApplyLogDocument,
     "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": types.HostingApplyTargetsDocument,
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": types.HostingCheckComposeDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingQueueRemovalDocument,
@@ -1002,6 +1006,14 @@ export function graphql(source: "\n  mutation HostingQueueApply($input: Applicat
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n"): (typeof documents)["\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingApplies($deviceId: ID!) {\n    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }\n  }\n"): (typeof documents)["\n  query HostingApplies($deviceId: ID!) {\n    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingApplyLog($id: ID!) {\n    applicationApply(id: $id) { id log }\n  }\n"): (typeof documents)["\n  query HostingApplyLog($id: ID!) {\n    applicationApply(id: $id) { id log }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

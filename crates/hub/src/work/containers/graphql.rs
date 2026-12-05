@@ -98,6 +98,17 @@ impl Query {
         apply::status(ctx, id).await
     }
 
+    /// The managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first
+    /// (HSE-025, R-NEW-h58k1). At most 50.
+    #[graphql(guard = "Authenticated")]
+    async fn application_applies(
+        &self,
+        ctx: &Context<'_>,
+        device_id: ID,
+    ) -> Result<Vec<apply::ApplicationApplyRequest>> {
+        apply::of_device(ctx, device_id).await
+    }
+
     /// The status of one application removal. Null for an unknown removal ID.
     #[graphql(guard = "Authenticated")]
     async fn application_remove(

@@ -113,6 +113,25 @@ pub(in crate::work::jobs) async fn request(
     row.map(Job::try_from).transpose()
 }
 
+/// The applies of one device that run, or that ended after `since` (HSE-025), the newest first.
+pub(in crate::work::jobs) async fn applies_of(
+    db: &PgPool,
+    device: DeviceId,
+    since: DateTime<Utc>,
+) -> Result<Vec<Job>, Error> {
+    let sql = format!(
+        "{SELECT_JOB}WHERE kind = 'host' AND work_type = 'application_apply' AND machine_id = $1
+           AND (ended_at IS NULL OR ended_at >= $2)
+         ORDER BY created_at DESC, id DESC LIMIT 50"
+    );
+    let rows: Vec<JobRow> = sqlx::query_as(&sql)
+        .bind(device)
+        .bind(since)
+        .fetch_all(db)
+        .await?;
+    rows.into_iter().map(Job::try_from).collect()
+}
+
 pub(in crate::work::jobs) async fn installed_applications(
     db: &PgPool,
     device: DeviceId,

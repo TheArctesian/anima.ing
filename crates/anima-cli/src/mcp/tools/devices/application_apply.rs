@@ -31,6 +31,13 @@ struct Targets {}
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+struct Applies {
+    /// An enrolled device's ID or exact name.
+    device: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 struct Removal {
     /// The removal ID returned to the operator.
     id: String,
@@ -44,6 +51,13 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Effect::Reads,
             "Read the state of a removal of a managed application by its ID, and the count of containers, networks, volumes and images that it took away.",
         ).returns(&[("removal", "object", "The removal ID, application ID, device ID, state, reason, what was asked and what was removed.")])
+    } else if tool == DeviceTool::ApplicationApplies {
+        Definition::new::<Applies>(
+            "anima_application_applies",
+            Access::Read,
+            Effect::Reads,
+            "List the managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first. It gives no log.",
+        ).returns(&[("applies", "array", "The apply ID, application ID, device ID, state, health and reason of each.")])
     } else if tool == DeviceTool::ApplicationApplyStatus {
         Definition::new::<Status>(
             "anima_application_apply_status",
@@ -70,6 +84,9 @@ pub(super) async fn call(
     if tool == DeviceTool::ApplicationRemoveStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
+    } else if tool == DeviceTool::ApplicationApplies {
+        let requested: Applies = parse(arguments)?;
+        Ok(json!({ "applies": apply::progress::list(hub, &requested.device).await? }))
     } else if tool == DeviceTool::ApplicationApplyStatus {
         let requested: Status = parse(arguments)?;
         Ok(json!({ "apply": apply::status(hub, requested.id).await? }))

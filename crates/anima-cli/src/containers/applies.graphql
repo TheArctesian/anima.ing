@@ -1,0 +1,3 @@
+query ApplicationApplies($deviceId: ID!) {
+  applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }
+}

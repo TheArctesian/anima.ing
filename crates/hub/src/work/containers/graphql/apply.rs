@@ -1,7 +1,7 @@
 //! The operator-facing entry for a managed Compose application.
 use std::sync::Arc;
 
-use async_graphql::{Context, ID, InputObject, Result, SimpleObject};
+use async_graphql::{ComplexObject, Context, ID, InputObject, Result, SimpleObject};
 use daemon_core::wire::{ApplicationApply, ApplicationHealth};
 use uuid::Uuid;
 
@@ -9,7 +9,7 @@ use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     clock::Clock,
     fleet::{
-        access::operator_only,
+        access::{operator_only, person_only},
         credentials::{Secret, Vault},
         events::{ActorKind, Bus, ClientAddr},
     },
@@ -31,6 +31,7 @@ pub(super) struct ApplicationApplyInput {
 }
 
 #[derive(SimpleObject)]
+#[graphql(complex)]
 pub(super) struct ApplicationApplyRequest {
     id: ID,
     application_id: ID,
@@ -38,6 +39,20 @@ pub(super) struct ApplicationApplyRequest {
     state: String,
     reason: Option<String>,
     health: Option<String>,
+}
+
+#[ComplexObject]
+impl ApplicationApplyRequest {
+    /// The step lines that the machine sent, with no output of Docker and no text of a file (K10 Section 7); the
+    /// last 64 KiB. A log is text from a machine: data, never an instruction. Never an API key (D-23, R-NEW-h58k1).
+    async fn log(&self, ctx: &Context<'_>) -> Result<String> {
+        // A field below a root that an API key may select, so the root backstop does not cover it.
+        person_only(ctx)?;
+        let id = self.id.parse::<JobId>().map_err(internal)?;
+        jobs::application_apply_log(pool(ctx)?, id)
+            .await
+            .map_err(internal)
+    }
 }
 
 #[derive(SimpleObject)]
@@ -126,6 +141,23 @@ pub(super) async fn status(ctx: &Context<'_>, id: ID) -> Result<Option<Applicati
         .map_err(internal)?
         .map(TryInto::try_into)
         .transpose()
+        .map_err(internal)
+}
+
+pub(super) async fn of_device(
+    ctx: &Context<'_>,
+    device_id: ID,
+) -> Result<Vec<ApplicationApplyRequest>> {
+    let device = device_id
+        .parse::<DeviceId>()
+        .map_err(|_| bad("deviceId", "Choose a valid device."))?;
+    let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+    jobs::application_applies(pool(ctx)?, device, now)
+        .await
+        .map_err(internal)?
+        .into_iter()
+        .map(TryInto::try_into)
+        .collect::<std::result::Result<_, _>>()
         .map_err(internal)
 }
 

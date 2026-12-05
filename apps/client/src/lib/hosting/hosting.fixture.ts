@@ -46,6 +46,8 @@ const apply: HostingCalls['apply'] = {
   queue: (input) => Promise.resolve(ok({ id: 'apply-1', deviceId: input.deviceId, applicationId: 'app-1', state: 'queued', reason: null, health: null })),
   status: () => Promise.resolve(ok({ id: 'apply-1', deviceId: 'm-pop', applicationId: 'app-1', state: 'done', reason: null, health: 'healthy' })),
   check: () => Promise.resolve(ok({ syntaxValid: true, problems: [] })),
+  applies: () => Promise.resolve(ok([])),
+  log: () => Promise.resolve(ok('application_apply step=fetch_files\napplication_apply step=stage\n')),
 };
 
 const removal: HostingCalls['removal'] = {

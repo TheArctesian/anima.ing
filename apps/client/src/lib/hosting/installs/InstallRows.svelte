@@ -3,7 +3,15 @@
   import type { InstallRow } from './installs';
 
   /** HSE-025: each install that runs on a machine, at the top of its group, in the form of a pull of a model. */
-  const { rows, ondismiss }: { rows: readonly InstallRow[]; ondismiss: (applyId: string) => void } = $props();
+  interface Props {
+    rows: readonly InstallRow[];
+    /** The step lines of each install whose log is open, by apply ID. */
+    logs: Readonly<Record<string, string>>;
+    onlog: (applyId: string) => void;
+    ondismiss: (applyId: string) => void;
+  }
+
+  const { rows, logs, onlog, ondismiss }: Props = $props();
 </script>
 
 {#each rows as row (row.key)}
@@ -11,8 +19,15 @@
     <th scope="row">{row.name} <span class="sub">Install from Anima</span></th>
     <td><span class="state {row.tone}" role="status"><span class="dot" aria-hidden="true"></span>{row.step === 'Failed' ? 'Failed' : `${row.step}…`}</span></td>
     <td class="sub">{row.reason}</td>
-    <td class="action">{#if row.step === 'Failed'}<FormButton size="sm" tone="ghost" onclick={() => { ondismiss(row.applyId); }}>Dismiss</FormButton>{/if}</td>
+    <td class="action">
+      <FormButton size="sm" tone="ghost" aria-expanded={row.applyId in logs} onclick={() => { onlog(row.applyId); }}>Log</FormButton>
+      {#if row.step === 'Failed'}<FormButton size="sm" tone="ghost" onclick={() => { ondismiss(row.applyId); }}>Dismiss</FormButton>{/if}
+    </td>
   </tr>
+  {#if row.applyId in logs}
+    <!-- A log is text from a machine: shown as text, never as markup (K10 Section 7). -->
+    <tr class="install-log"><td colspan="4"><pre aria-label="Log of the install of {row.name}">{logs[row.applyId] || 'The machine has sent no step yet.'}</pre></td></tr>
+  {/if}
 {/each}
 
 <style>
@@ -50,5 +65,19 @@
 
   .action {
     text-align: end;
+    white-space: nowrap;
+  }
+
+  pre {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    max-block-size: calc(var(--space-6) * 8);
+    overflow: auto;
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 </style>

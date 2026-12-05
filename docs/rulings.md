@@ -5815,3 +5815,20 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-h58k1 — The progress of an install changes K1, not K10
+
+Operator, 2026-12-04, first-hand in the orchestrator session (local_ebd4ebe8), which relayed the words to the session
+of task H58 to record (CON-001; PLN-021; task H58 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+HSE-025; OD-NEW-apply-progress). The question offered A, a step of pulling and starting in K10, and B: K10 does not
+change; the existing states map to Waiting, Pulling, Starting and Failed; K1 gains only `ApplicationApplyRequest.log`
+(an operator token only) and a query of the installs of each device that run; the daemon sends the step lines that K10
+already permits. The operator chose "B (Recommended)".
+
+It decides: (a) K10 does not change. (b) K1 takes `ApplicationApplyRequest.log: String!` and
+`Query.applicationApplies(deviceId: ID!): [ApplicationApplyRequest!]!`, as the branch `hosted/h58-progress` writes them in
+[contracts/schema.graphql](../contracts/schema.graphql). (c) An API key and a builder token never read `log`, as for
+`containerLog` (D-23). (d) The daemon sends only lines of fixed steps for an `application_apply` (K10 Section 7, container
+types), and the hub keeps no other line of a host item.
+
+It does not decide: a step of pulling apart from starting, which K10 does not have; the human check of task H58.

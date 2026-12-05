@@ -21,7 +21,7 @@ mod store;
 mod tests;
 mod trail;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{HostWork, Reported, StopReason, WorkJob, WorkType};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
@@ -75,6 +75,30 @@ pub async fn container_action(db: &PgPool, id: JobId) -> Result<Option<Job>, Err
 /// Database or stored-record failure.
 pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationApply).await
+}
+
+/// The managed Compose applies of one device that run, or that ended in the last 15 minutes (HSE-025).
+///
+/// # Errors
+/// Database or stored-record failure.
+pub async fn application_applies(
+    db: &PgPool,
+    device: crate::ids::DeviceId,
+    now: DateTime<Utc>,
+) -> Result<Vec<Job>, Error> {
+    store::hosting::applies_of(db, device, now - TimeDelta::minutes(15)).await
+}
+
+/// The step lines of one apply, cleaned again and cut to the last 64 KiB (K10 Section 7).
+///
+/// # Errors
+/// Database failure.
+pub async fn application_apply_log(db: &PgPool, id: JobId) -> Result<String, Error> {
+    let mut conn = db.acquire().await?;
+    let mut log = trail::clean_log(&store::log_of(&mut conn, id).await?);
+    let start = log.ceil_char_boundary(log.len().saturating_sub(64 * 1024));
+    log.drain(..start);
+    Ok(log)
 }
 
 /// One application removal by its ID.

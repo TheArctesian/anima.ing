@@ -85,7 +85,7 @@
             {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
           </th>
         </tr>
-        {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} ondismiss={(id) => { store.dismiss(id); }} />{/if}
+        {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
         {#each group.rows as row (row.key)}
           {@const opens = row.containers.length > 1 || row.what === 'Compose project'}
           {@const open = store.open.includes(row.key)}

@@ -189,20 +189,32 @@ it('marks a project only while each observed member has the same managed applica
 
 it('HSE-025: a queued install is a row at the top of its machine group until the machine reports the application', async () => {
   vi.useFakeTimers();
-  const states = ['preparing', 'done'];
+  const states = ['running', 'done'];
   const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, status: () => Promise.resolve({ ok: true, value: { id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: states.shift() ?? 'done', reason: null, health: 'healthy' } }) } };
   const store = await open(hosting);
   store.follow({ id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: 'queued', reason: null, health: null }, 'tracks');
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…', 'Log']);
   await vi.advanceTimersByTimeAsync(2500);
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Pulling…']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Pulling…', 'Log']);
   await vi.advanceTimersByTimeAsync(2500);
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Starting…']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Starting…', 'Log']);
   expect(hosting.containersAsked.filter((id) => id === 'm-nas')).toHaveLength(2);
   store.dismiss('apply-1');
   flushSync();
   expect(text('tr.install > *').filter(Boolean)).toEqual([]);
+});
+
+it('R-NEW-h58k1: an install that the hub holds is a row after a reload, and Log shows its step lines', async () => {
+  vi.useFakeTimers();
+  const running = { id: 'apply-9', deviceId: 'm-pop', applicationId: 'abcdef12-0000', state: 'running', reason: null, health: null };
+  const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, applies: (id) => Promise.resolve({ ok: true, value: id === 'm-pop' ? [running] : [] }), status: () => Promise.resolve({ ok: true, value: running }) } };
+  const store = await open(hosting);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['Install abcdef12 Install from Anima', 'Pulling…', 'Log']);
+  await store.toggleLog('apply-9');
+  flushSync();
+  expect(document.querySelector('tr.install-log pre')?.textContent).toBe('application_apply step=fetch_files\napplication_apply step=stage\n');
+  store.stopFollowing();
 });

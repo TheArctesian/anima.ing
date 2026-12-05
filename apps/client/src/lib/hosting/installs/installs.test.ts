@@ -7,7 +7,7 @@ const apply = (state: string, reason: string | null = null): ApplyStatus => ({ i
 
 describe('HSE-025: the row of an install that runs', () => {
   it('words each state of the apply as Waiting, Pulling, Starting or Failed', () => {
-    expect(['queued', 'claimed', 'preparing', 'running', 'finishing', 'done', 'failed', 'stopped'].map((state) => installStep(apply(state)))).toEqual(['Waiting', 'Waiting', 'Pulling', 'Starting', 'Starting', 'Starting', 'Failed', 'Failed']);
+    expect(['queued', 'claimed', 'preparing', 'running', 'finishing', 'done', 'failed', 'stopped'].map((state) => installStep(apply(state)))).toEqual(['Waiting', 'Waiting', 'Waiting', 'Pulling', 'Starting', 'Starting', 'Failed', 'Failed']);
   });
 
   it('keeps the row on its machine until a container of the machine carries the application, and gives the reason of a failure', () => {

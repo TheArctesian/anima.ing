@@ -8357,9 +8357,13 @@ machine reports the application. The tests use fixed applies; they did not reach
 2. Close the dialog. At the top of the group of that machine, a row "h58check, Install from Anima" says Waiting…, then
    Pulling…, then Starting….
 3. When the machine reports the application, the row goes, and the Compose project h58check is a row of the group.
-4. Queue the same file again on a different machine where the folder of h58check belongs to a different project, or
+4. While the row runs, reload the client and open Hosting in a second client: both show the row, named Install and the
+   start of its application ID in the second. Log shows only lines `application_apply step=...`, never output of Docker.
+5. Queue the same file again on a different machine where the folder of h58check belongs to a different project, or
    turn the engine off first. The row says Failed with the reason in words, with a red wash, and Dismiss removes it.
-5. Remove h58check after the check.
+6. Run `anima containers applies <machine>` and `anima containers apply-log <apply ID>` with a login: they give the apply
+   and its step lines. With an API key, `apply-log` is refused (FORBIDDEN).
+7. Remove h58check after the check.
 
 ## HT-255 — The load and the numbers of each machine in Hosting > Machines
 

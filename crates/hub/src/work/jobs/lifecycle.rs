@@ -77,7 +77,11 @@ pub(super) fn reported(
     }
     if report.state.is_final() != report.result.is_some()
         || !progress_fits(job, report)
-        || (host && report.log.is_some())
+        || (host
+            && report
+                .log
+                .as_ref()
+                .is_some_and(|part| !step_lines(job.asked.work_type, &part.text)))
     {
         return Err(Refusal::Malformed);
     }
@@ -255,4 +259,17 @@ pub(super) fn stop_asked(job: &Job, reason: StopReason, now: DateTime<Utc>) -> O
 
 pub(super) fn log_fits(job: &Job, from: u64, bytes: usize) -> bool {
     from == job.log_end && bytes <= MAX_LOG_PART_BYTES
+}
+
+/// The steps that an `application_apply` may name in its log (K10 Section 7, container types; R-NEW-h58k1).
+const APPLY_STEPS: [&str; 4] = ["fetch_files", "stage", "pull_and_start", "check_health"];
+
+/// Whether a log part of a host item holds only lines of fixed steps: no text of the machine reaches the hub.
+pub(super) fn step_lines(work_type: WorkType, text: &str) -> bool {
+    work_type == WorkType::ApplicationApply
+        && text.ends_with('\n')
+        && text.lines().all(|line| {
+            line.strip_prefix("application_apply step=")
+                .is_some_and(|step| APPLY_STEPS.contains(&step))
+        })
 }

@@ -23,14 +23,16 @@ export interface InstallRow {
 }
 
 /**
- * HSE-025: the step from the state of the apply. The machine pulls the images while it prepares and starts the project
- * while Compose runs; a done apply stays Starting until the machine reports the application.
+ * HSE-025, R-NEW-h58k1: the step from the state of the apply. While it prepares, the machine fetches the files; while it
+ * runs, the applications program pulls the images and then starts the project; while it finishes, it waits for health. A
+ * done apply stays Starting until the machine reports the application.
  */
 export function installStep(apply: ApplyStatus): InstallStep {
   switch (apply.state) {
     case 'queued':
-    case 'claimed': return 'Waiting';
-    case 'preparing': return 'Pulling';
+    case 'claimed':
+    case 'preparing': return 'Waiting';
+    case 'running': return 'Pulling';
     case 'failed':
     case 'stopped': return 'Failed';
     default: return 'Starting';

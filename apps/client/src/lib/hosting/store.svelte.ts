@@ -32,6 +32,8 @@ export class HostingStore {
 
   /** HSE-025: the installs started from this client, each a row of its machine until the machine reports it. */
   installs = $state.raw<readonly Install[]>([]);
+  /** HSE-025: the step lines of each install whose log the operator opened, by apply ID. */
+  logs = $state.raw<Readonly<Record<string, string>>>({});
 
   #generation = 0;
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the timers of the installs are not shown, so they need no reactivity
@@ -66,6 +68,16 @@ export class HostingStore {
     this.#followLater(apply);
   }
 
+  /** Opens or closes the step lines of an install; each opening reads them again. */
+  async toggleLog(applyId: string): Promise<void> {
+    if (applyId in this.logs) {
+      this.logs = Object.fromEntries(Object.entries(this.logs).filter(([id]) => id !== applyId));
+      return;
+    }
+    const answer = await this.calls.apply.log(applyId);
+    this.logs = { ...this.logs, [applyId]: answer.ok ? answer.value : answer.error.message };
+  }
+
   /** Removes the row of a failed install. */
   dismiss(applyId: string): void {
     clearTimeout(this.#followers.get(applyId));
@@ -87,6 +99,17 @@ export class HostingStore {
       return;
     }
     this.#followers.set(apply.id, setTimeout(() => void this.#readInstall(apply.id), 2500));
+  }
+
+  /** HSE-025: the installs of the machine that the hub holds, so that a reload or a second client shows them too. */
+  async #readInstalls(machineId: string, generation: number): Promise<void> {
+    const answer = await this.calls.apply.applies(machineId);
+    if (!answer.ok || generation !== this.#generation) return;
+    const known = new Set(this.installs.map((each) => each.apply.id));
+    const found = answer.value.filter((apply) => apply.state !== 'done' && !known.has(apply.id));
+    if (found.length === 0) return;
+    this.installs = [...this.installs, ...found.map((apply) => ({ apply, name: `Install ${apply.applicationId.slice(0, 8)}` }))];
+    for (const apply of found) this.#followLater(apply);
   }
 
   async #readInstall(applyId: string): Promise<void> {
@@ -159,6 +182,7 @@ export class HostingStore {
     const result = await this.calls.containers(id);
     if (generation !== this.#generation) return;
     this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
+    if (result.ok) await this.#readInstalls(id, generation);
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {
       pane.store.close();

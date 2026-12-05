@@ -249,3 +249,24 @@ fn k10_7_a_result_keeps_only_codes_of_the_fixed_lists() {
     let cleanup = with(|result| result.cleanup.keychain = "see https://example".to_owned());
     assert_eq!(cleanup, Err(Refusal::Malformed));
 }
+
+#[test]
+fn r_new_h58k1_a_host_log_holds_only_the_fixed_steps_of_an_apply() {
+    use super::super::lifecycle::step_lines;
+    use daemon_core::wire::WorkType;
+    let steps = "application_apply step=fetch_files\napplication_apply step=pull_and_start\n";
+    assert!(step_lines(WorkType::ApplicationApply, steps));
+    assert!(!step_lines(WorkType::ContainerAction, steps));
+    assert!(!step_lines(
+        WorkType::ApplicationApply,
+        "application_apply step=stage\nError: password=hunter2\n"
+    ));
+    assert!(!step_lines(
+        WorkType::ApplicationApply,
+        "application_apply step=other\n"
+    ));
+    assert!(!step_lines(
+        WorkType::ApplicationApply,
+        "application_apply step=stage"
+    ));
+}
