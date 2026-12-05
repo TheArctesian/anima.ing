@@ -60,8 +60,15 @@ impl Query {
     async fn job(&self, ctx: &Context<'_>, id: ID) -> Result<Option<WorkJobDetail>> {
         let id = id.parse::<JobId>().map_err(|_| bad("id"))?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-        let detail = view::detail(&mut tx, id).await?;
+        let mut detail = view::detail(&mut tx, id).await?;
         tx.commit().await.map_err(internal)?;
+        // R-NEW-h58k1 (c): the log of an install is for a person token only, as `ApplicationApplyRequest.log`.
+        if let Some(found) = detail.as_mut()
+            && found.job.work_type == "application_apply"
+            && person_only(ctx).is_err()
+        {
+            found.log.clear();
+        }
         Ok(detail)
     }
 }

@@ -72,4 +72,13 @@ async fn the_installs_of_a_device_list_with_their_step_lines_for_an_operator_onl
         .await;
     assert_eq!(log["errors"][0]["extensions"]["code"], "FORBIDDEN", "{log}");
     assert!(!log.to_string().contains("fetch_files"));
+    let job = work
+        .daemons
+        .graphql(
+            Some(bearer),
+            "query($id:ID!) { job(id:$id) { log } }",
+            json!({"id":id}),
+        )
+        .await;
+    assert_eq!(job["data"]["job"]["log"], "", "{job}");
 }
