@@ -59,14 +59,22 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: var(--target-min-desktop);
-    padding: 0 var(--space-4);
-    border: var(--border-thin) solid var(--accent);
+    /* A quiet action, as the ways to connect beside it (operator, 2026-12-04). */
+    min-block-size: var(--control-md);
+    padding: 0 var(--space-3);
+    border: var(--border-thin) solid transparent;
     border-radius: var(--radius-md);
-    background: var(--accent);
-    color: var(--surface-base);
+    background: transparent;
+    color: var(--text-secondary);
     font: inherit;
-    transition: background-color var(--duration-press) var(--ease-enter);
+    transition:
+      background-color var(--duration-fast) var(--ease-enter),
+      color var(--duration-fast) var(--ease-enter);
+  }
+
+  button:hover:enabled {
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .small {
@@ -84,8 +92,9 @@
     white-space: nowrap;
   }
 
-  button:active {
-    background: var(--accent-pressed);
+  button:active:enabled {
+    transition-duration: var(--duration-press);
+    background: var(--accent-tint);
   }
 
   button:disabled {

@@ -120,29 +120,30 @@
 <div class="stack" data-join>
 {#if device === null}
   <form onsubmit={join} novalidate transition:crossFade>
-    <a class="back" href={resolve(fromDevices ? '/devices' : '/welcome/hub')}><Icon name="carbon:chevron-left" size="lg" />Back</a>
     <h1 tabindex="-1" bind:this={title}>Join with an invite</h1>
-    <QrReader onread={readInvite} label="Scan enrollment QR" />
-    <div class="invite-label">
-      <label for="invite">Invite</label>
-      {#if canPaste}<FormButton icon="carbon:paste" onclick={() => void pasteInvite()}>Paste</FormButton>{/if}
-    </div>
-    <p class="fine" id="invite-help">Scan the enrollment QR or paste the full invite. Then sign in to the hub.</p>
+    <p class="fine" id="invite-help">Paste the invite from your hub, then sign in to it. Each invite works once and is not kept.</p>
     {#if fromDevices}<p class="fine">Joining replaces this device’s existing link, if it has one.</p>{/if}
-    <textarea
-      id="invite"
-      rows="4"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      aria-describedby="invite-help invite-problem"
-      aria-invalid={problem === null ? undefined : 'true'}
-      bind:value={invite}
-      bind:this={field}
-    ></textarea>
+    <label class="unseen" for="invite">Invite</label>
+    <!-- Paste sits inside the field, at its end, as the one helper the field needs. -->
+    <div class="field" class:pastes={canPaste}>
+      <textarea
+        id="invite"
+        rows="2"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="anima-invite…"
+        aria-describedby="invite-help invite-problem"
+        aria-invalid={problem === null ? undefined : 'true'}
+        bind:value={invite}
+        bind:this={field}
+      ></textarea>
+      {#if canPaste}<span class="paste"><FormButton tone="ghost" icon="carbon:paste" onclick={() => void pasteInvite()}>Paste</FormButton></span>{/if}
+    </div>
     <p id="invite-problem" class="problem" role="alert">{problem ?? ''}</p>
-    <FormButton type="submit" tone="primary" size="lg" {busy}>Join hub</FormButton>
-    <p class="fine">Works once. Not kept.</p>
+    <FormButton type="submit" tone="primary" size="lg" fill {busy}>Join hub</FormButton>
+    <div class="scan"><QrReader onread={readInvite} label="Scan QR code" /></div>
+    <a class="back" href={resolve(fromDevices ? '/devices' : '/welcome')}><Icon name="carbon:chevron-left" size="sm" />Back</a>
   </form>
 {:else}
   <div class="joining" transition:crossFade>
@@ -155,7 +156,7 @@
       {:else if step === 'sign-in'}
         <FormButton tone="primary" size="lg" {busy} onclick={() => void signInToHub()}>Sign in</FormButton>
       {:else}
-        <FormButton tone="ghost" size="lg" onclick={() => void goto(resolve('/welcome/hub'))}>Cancel</FormButton>
+        <FormButton tone="ghost" size="lg" onclick={() => void goto(resolve('/welcome'))}>Cancel</FormButton>
       {/if}
     </div>
   </div>
@@ -177,39 +178,53 @@
 
   form h1,
   .joining h1 {
-    margin: var(--space-1) 0 var(--space-2);
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-regular);
+    margin: 0;
   }
 
   .back {
     display: inline-flex;
-    gap: var(--border-focus);
+    gap: var(--space-1);
     align-items: center;
-    justify-self: start;
+    justify-self: center;
     min-block-size: var(--target-min-touch);
-    margin-inline-start: calc(var(--space-2) * -1);
-    padding-inline: var(--space-1) var(--space-2);
     color: var(--text-secondary);
-    font-size: var(--text-lg);
+    font-size: var(--text-sm);
     text-decoration: none;
   }
 
-  .invite-label {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
+  .back:hover {
+    color: var(--text);
   }
 
-  .invite-label :global(button) {
-    min-block-size: var(--target-min-touch);
+  .unseen {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  label {
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+  .field {
+    position: relative;
+  }
+
+  .paste {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+  }
+
+  /* The scan button takes the column's width, as Join does above it. */
+  .scan {
+    display: grid;
+  }
+
+  .scan > :global(button) {
+    inline-size: 100%;
+    min-block-size: var(--control-lg);
+    border-color: var(--border-strong);
+    background: transparent;
   }
 
   p {
@@ -219,21 +234,31 @@
 
   .fine {
     color: var(--text-secondary);
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
   }
 
   /* 16 px machine text: iOS does not zoom a field at that size (MOB-012). */
   textarea {
     box-sizing: border-box;
+    inline-size: 100%;
     padding: var(--space-2) var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
-    background: var(--surface-base);
+    background: transparent;
     color: var(--text);
     font-family: var(--font-mono);
     font-size: var(--text-lg);
     word-break: break-all;
-    resize: vertical;
+    resize: none;
+  }
+
+  .pastes textarea {
+    padding-inline-end: calc(var(--space-16) * 1.5);
+  }
+
+  textarea:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
   }
 
   textarea[aria-invalid='true'] {

@@ -1,9 +1,8 @@
 <script lang="ts">
-  import FormButton from '$lib/forms/FormButton.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
+  import HostingToolbar from '../toolbar/HostingToolbar.svelte';
   import type { VolumeStore } from './store.svelte';
-  import { volumeGroups } from './volumes';
+  import { volumeGroups, volumePills } from './volumes';
 
   /**
    * HSE-015, stage 1: the volumes of all machines in one list, one group for each machine as in Applications (HSE-002),
@@ -11,18 +10,14 @@
    */
   const { store }: { store: VolumeStore } = $props();
 
-  const groups = $derived(volumeGroups(store.places, store.search));
+  const groups = $derived(volumeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, sort: store.sort.value }));
 </script>
 
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <header class="bar">
-    <label class="hidden" for="volume-search">Find a volume</label>
-    <Input id="volume-search" type="search" icon="carbon:search" placeholder="Find a volume" bind:value={store.search} />
-    <span class="grow"></span>
-    <FormButton size="sm" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh</FormButton>
-  </header>
+  <HostingToolbar find="Find a volume" bind:search={store.search} pills={volumePills(store.places)} bind:pill={store.show} machines={store.places} bind:machine={store.machine}
+    sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
   <p class="note">The volumes that Docker keeps on each machine. Anima changes none of them yet, so each row is read only.</p>
   <table>
     <caption>The volumes of each machine</caption>
@@ -54,17 +49,6 @@
 {/if}
 
 <style>
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .grow {
-    flex: 1;
-  }
-
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);

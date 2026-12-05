@@ -69,7 +69,7 @@ it('HUB-005, D-25: each subject has a row showing its days, bounds and default f
   expect(field?.value).toBe('90');
   expect(field?.min).toBe('30');
   expect(field?.max).toBe('365');
-  expect(events.querySelector('.hint')?.textContent.replace(/\s+/g, ' ').trim()).toBe('Keeps 90 days. 30 to 365 days, default 90');
+  expect(events.querySelector('.hint')?.textContent.replace(/\s+/g, ' ').trim()).toBe('30 to 365 days, default 90');
   expect(field?.getAttribute('aria-describedby')).toContain(events.querySelector('.hint')?.id);
 });
 
@@ -102,7 +102,6 @@ it('HUB-005, D-25: Save sends setRetention with the subject and days and the row
   await save(target, 'Events');
   expect(sentSets()).toEqual([{ operation: 'SetRetention', variables: { subject: 'EVENTS', days: 120 } }]);
   expect(input(target, 'Events').value).toBe('120');
-  expect(row(target, 'Events').querySelector('.hint')?.textContent).toContain('Keeps 120 days.');
   expect(problemOf(target, 'Events')).toBe('');
   expect(row(target, 'Events').querySelector('button')?.getAttribute('aria-disabled')).toBe('true');
 });
@@ -115,7 +114,6 @@ it('HUB-005: a failed save shows a fixed message, not the hub text, and keeps wh
   expect(problemOf(target, 'Events')).toBe('Could not save the events period.');
   expect(target.textContent).not.toContain('secret hub text');
   expect(field.value).toBe('120');
-  expect(row(target, 'Events').querySelector('.hint')?.textContent).toContain('Keeps 90 days.');
 });
 
 it('HUB-005: the note that changes apply at the next daily run is shown', async () => {
@@ -162,7 +160,7 @@ it('MOT-007: Save keeps its label and place while the hub answers, and keeps foc
   type(input(target, 'Events'), '120');
   button?.click();
   flushSync();
-  expect(button?.querySelector('[aria-hidden="false"]')?.textContent).toBe('Save changes');
+  expect(button?.querySelector('[aria-hidden="false"]')?.textContent).toBe('Save');
   expect(button?.getAttribute('aria-disabled')).toBe('true');
   button?.click();
   expect(sentSets()).toHaveLength(1);
@@ -233,14 +231,13 @@ it('MOT-007, MV-005: the loading and loaded hints have the same two-line structu
   });
   const target = await open({ Retention: pending }, false);
   const lines = () => [...target.querySelectorAll('form')].map((form) => form.querySelectorAll('.hint > span').length);
-  expect(lines()).toEqual([2, 2, 2, 2]);
+  expect(lines()).toEqual([1, 1, 1, 1]);
   expect(target.querySelectorAll('.problem')).toHaveLength(4);
   release(ok({ retention: FIXTURE_PERIODS }));
   await settled();
-  expect(lines()).toEqual([2, 2, 2, 2]);
+  expect(lines()).toEqual([1, 1, 1, 1]);
   expect(target.querySelectorAll('.problem')).toHaveLength(4);
-  expect(row(target, 'Events').querySelectorAll('.hint > span')[0]?.textContent).toBe('Keeps 90 days.');
-  expect(row(target, 'Events').querySelectorAll('.hint > span')[1]?.textContent).toBe('30 to 365 days, default 90');
+  expect(row(target, 'Events').querySelectorAll('.hint > span')[0]?.textContent).toBe('30 to 365 days, default 90');
 });
 
 it('MOT-007: the note block is present in the loaded and the failed state', async () => {

@@ -10,10 +10,11 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: the business planning session of 2026-11-16, after the operator tried release 0.2.0 on a
 second Mac (report of the S12 packaging session).
-Version: 25. Date: 2026-12-03. Version 2 added HM-R6 (a free hub sleeps) and the cloud design of the
+Version: 26. Date: 2026-12-04. Version 2 added HM-R6 (a free hub sleeps) and the cloud design of the
 business vault (Section 3, fact 5). Version 3 added HM-R7 (Apple Pay and Google Pay), HM-R8 (no
 staff access to hubs), HMD-030 and HMD-031. Version 4 adds HM-R9 (WorkOS AuthKit, which decides
 HM-D3), the device-code sign-in of Section 4.1 and HMD-032 to HMD-036. HM-D4 is not ruled.
+Version 26 (2026-12-04) records R-685: HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written, with nothing preselected (HM-D41). It adds no requirement and no task. It also records R-684: the contract text of the hub half of HM-T52 is approved as written, a call of its own, `hostedLinkAddress` (HM-D42, the words under HMD-082). The words on both were given in the chat of the orchestrating session and relayed, not first-hand in the session that records it.
 Version 25 (2026-12-03) records R-674, which changes the answer to HM-D36: the hub in the application uses no public relay before the person picks it, and once the relay of Anima.ing works for free hubs, a signed-in person gets it with no question. HMD-099 and changed sentences of HMD-075 and HMD-087 are proposed; HM-D41 is open. The words were given first-hand in the chat of the session that records them.
 Version 24 (2026-12-03) records that the link moves a hub to the relay that it is given (HM-T46), and adds task HM-T58 (the move events in the event list of the hub) and the open decision HM-D33. It adds no requirement and approves nothing.
 Version 23 (2026-12-03) records R-672, the answers to HM-D34 to HM-D38: the default-relay texts are approved; free hosted hubs keep the public relays until the relay counts and slows each hub (new tasks HM-T66 and HM-T67, in the private pool service); no choice of HUB-009 is preselected; the setting of HUB-007 is `ANIMA_LINK_RELAY`; a self-hosted hub is registered by a free account, with one allowance for each account. The contract text of HMD-092 is written, and the operator approved it as written (HM-D40). The words were given in the chat of the orchestrating session and relayed, not first-hand in the session that records them.
@@ -240,7 +241,7 @@ is built in the private repository (fact 5); this repository holds the client an
 
 ### 6.4 First run
 
-- **HMD-022.** "Sign in" must be the primary choice of the first run. The other choices must stay available. The first screen follows frame 1 of the mobile mockup: the doors, the title, "Sign in", then "Sign up" and "Join a hub" side by side under it. The other ways (an invite, a hub address, a hub on this computer) are on the page behind "Join a hub" (operator, 2026-11-17: "1st option is sign in ... the paste invite ... should be split into two buttons, sign up or join a hub"; the line under the title is removed). With no saved hub address, the application must open this screen. The startup decision must not depend on a token for the default hub: a token from an older installation must not skip this screen (operator, 2026-11-19: the Linux app must open to the sign-in screen, as on macOS). Approved (R-163).
+- **HMD-022.** "Sign in" with the Anima.ing account must be the primary choice of the first run. The other choices must stay available. The first screen is one column centred in the window: the logo, the title "Sign in to Anima.ing", one line, "Continue with Anima.ing account" as the filled button, "Continue with an invite" and "Continue with a hub address" as outlined buttons, "Create a hub on this computer" as a quiet link, and "No account? Sign up" (FRN-001). Every step of the first run, the hosted sign-in and its errors included, uses this column, with one filled button a screen and Back as a quiet link under it (R-687; before it, operator, 2026-11-17). With no saved hub address, the application must open this screen. The startup decision must not depend on a token for the default hub: a token from an older installation must not skip this screen (operator, 2026-11-19: the Linux app must open to the sign-in screen, as on macOS). Approved (R-163).
 - **HMD-023.** The application must show one state for each step of Section 4.1, and a clear error with a retry for each failure. Approved (R-163).
 
 ### 6.5 Sleep and wake of a free hub (HM-R6)
@@ -455,7 +456,7 @@ runs, not through the shared public relays of the default relay map (R-670, whic
 reverses HM-D21). A free hosted hub has a monthly allowance there and is slower after it. The
 free hub in the application stays on the shared relays until the relay counts each hub, and the
 client says so (HMD-087). HM-D36 was changed after that (R-674): the application is to ask the person
-first (HMD-099, proposed). The link already lets an operator set a relay of their own (LNK-007). This
+first (HMD-099, approved, R-685). The link already lets an operator set a relay of their own (LNK-007). This
 section applies that capability to each hosted hub: the pool service gives the relay,
 the hub moves to it with no device that drops off, and the person can see which relay their
 hub uses.
@@ -557,7 +558,7 @@ contract, [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), approved
   relay counts the relayed bytes of each hub and slows a hub above its allowance (HM-T66, HM-T67). Paid hosted
   hubs move first. The free hub in the application keeps the shared relays and discloses it (HMD-087). From the
   same time, the application hub of a signed-in person uses the relay of Anima.ing with the free allowance.
-  *Proposed (R-674; HM-D41):* HMD-099 takes the place of the last two sentences, about the free hub in the
+  *New text, approved (R-674; HM-D41, R-685):* HMD-099 takes the place of the last two sentences, about the free hub in the
   application.
 - **HMD-076.** `anima-local-hub run` must take the option `--link-relay RELAY` and pass it to
   `anima-link hub` as `-relay`. RELAY is one or more `HOST[:PORT]`, with a comma between them.
@@ -600,6 +601,19 @@ contract, [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), approved
   that address only when it is the same hub (the same key, `SameHub`), as it takes an announced
   address. A device that missed a move then needs no new invite. The address must not be in a
   log (LNK-008). Approved (R-454, HM-D27).
+  *The contract text of the hub half, approved as written (HM-D42, R-684):* `contracts/schema.graphql` gets the mutation
+  `hostedLinkAddress(cloudKey: String!): String!`, beside `hostedDeviceInvite`, with this description: "The address
+  that this hub has now, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. The cloud
+  gives it to a device that is on the link already, so that a device that missed a move of the relay finds the hub
+  again (HMD-082; hosted-access.md). The address is a secret: it holds the pre-shared key of the link. Needs no
+  token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE as linkDevices is.
+  Writes nothing to a log, an event or an entry (LNK-008, LOG-007). The response is no-store." Section 4 of
+  [hosted-access.md](../../contracts/hosted-access.md) then reads, and the file becomes version 0.2: "The account
+  calls `hostedLinkAddress` (`schema.graphql`) with the cloud key, on the path that it uses for `hostedDeviceInvite`.
+  It calls only when the invite call gave `invite` of `null`, and passes the value on as `address`. It does not store
+  it. A failed call (a hub with an older image, a link that does not run, no answer in time) leaves `address` out; it
+  never fails the access." The mutation has no `anima` command and no MCP tool, as `hostedDeviceInvite` has none: it
+  takes the cloud key.
 - **HMD-083.** The hub must report its own relay: its name, the names of its nodes, whether it
   is the operator's relay or a shared relay, the next relay during a move and when the move
   started. The order is CMD-030: the GraphQL read `linkRelay` in the hub API, then the command
@@ -627,7 +641,7 @@ contract, [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), approved
   Approved (R-454, HM-D21).
   *New text, approved (R-670; HM-D34, R-672):* In place of "(a free hosted hub, or the free hub in the
   application)": (the free hub in the application, or a hub whose owner selected the public relays).
-  *Proposed (R-674; HM-D41):* in place of that parenthesis: (a hub whose owner selected the public relays,
+  *New text, approved (R-674; HM-D41, R-685):* in place of that parenthesis: (a hub whose owner selected the public relays,
   the hub in the application included).
 - **HMD-092.** (HM-D34, R-672: approved together with its contract text,
   [hosted-relay-choice.md](../../contracts/hosted-relay-choice.md), which is approved as written (HM-D40,
@@ -635,7 +649,7 @@ contract, [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), approved
   of the default relay map only when its owner selects them. The choice must be in an advanced part of
   the settings. A change moves the hub as HMD-079 to HMD-081 give. This needs a write in the hub API,
   which the contract text of HM-T43 does not have (CON-001).
-- **HMD-099.** (Proposed: R-674; HM-D41.) The hub in the application must use no relay of the default relay
+- **HMD-099.** (R-674; approved as written, HM-D41, R-685.) The hub in the application must use no relay of the default relay
   map until the person picks it. Before that hub first uses a relay, the application must ask, with nothing
   preselected: the public relays, shown with the warning of HUB-009, or a free hosted plan. An application that
   already uses a public relay when this is built must ask the same once, and may keep that relay until the person
@@ -784,7 +798,8 @@ Closed (R-680): moot, not decided on content. The Game-Style Usage Meter is park
 | HM-D38 | How does a self-hosted hub get an allowance on the relay of Anima.ing, and how is its traffic counted, when it can have no Anima.ing account? | R-670 offers that relay to a self-hosted server that cannot be a relay, and sets no account for it. A key is free to make, so an allowance for each hub key starts again with a new key. A count needs the map of keys to hubs, which no program holds today. The figure of the allowance is not in this repository (R-434). | Decided (R-672, 2026-12-03): A. The person signs in with a free Anima.ing account to register the hub; one allowance for each account; the count uses the registered keys. The texts of the registration are not written. |
 | HM-D39 | Do you approve the texts that R-671 needs: HMD-093 to HMD-098 (Section 6.13.6), the contract [hosted-relay-keys.md](../../contracts/hosted-relay-keys.md), and the tasks HM-T59 to HM-T65 in their waves (Section 8.5)? | No code starts before (CON-001, R-155). The texts send public keys of devices to the pool service, which is a new flow of data. Values that they set: a key goes 30 days after the last report of its hub; a report at least one time each 24 hours; 5 seconds for an answer; at least 1024 keys for each hub. When the controller does not answer, no invite is given and no key is renewed. Until HM-T64 passes, no hub gets the relay: the move of the paid hubs (HM-D25) and the launch option of the pool wait for it. | Decided (R-671, 2026-12-03): A, approve as written. |
 | HM-D40 | Do you approve the contract text of HMD-092, [hosted-relay-choice.md](../../contracts/hosted-relay-choice.md), as written? | HM-D34 approves HMD-092 together with this text, which did not exist then, and a contract changes only by a ruling (CON-001). The text adds the write `chooseLinkRelay` (a login or browser token only, no MCP tool), the link verb `relay.choose`, and the rule that a hub which switched to the public relays sends no more key reports. No code starts before. | Decided (R-672, 2026-12-03): A, approve as written. The operator wrote "approved". |
-| HM-D41 | Do you approve HMD-099 and the changed sentences of HMD-075 and HMD-087, which R-674 needs? | The ruling decides the direction, not the words (CON-001). Until the relay of Anima.ing works, both choices of the first question end on public relays, because a free hosted hub uses them too (HMD-075). HMD-099 adds two things that the ruling does not decide: an application that uses a public relay today keeps it until its person answers, and later a signed-in person moves to the relay of Anima.ing also after picking the public relays. | Open. A (recommended): approve as written, with nothing preselected. B: as A, but once the relay of Anima.ing works, it is preselected for a person who is not signed in. C: hold, or change the words. |
+| HM-D41 | Do you approve HMD-099 and the changed sentences of HMD-075 and HMD-087, which R-674 needs? | The ruling decides the direction, not the words (CON-001). Until the relay of Anima.ing works, both choices of the first question end on public relays, because a free hosted hub uses them too (HMD-075). HMD-099 adds two things that the ruling does not decide: an application that uses a public relay today keeps it until its person answers, and later a signed-in person moves to the relay of Anima.ing also after picking the public relays. | Decided (R-685, 2026-12-04): A. HMD-099 and the changed sentences are approved as written, with nothing preselected. The operator wrote "A for HM-D41". |
+| HM-D42 | Do you approve the contract text by which the account gets the current address of a hosted hub (HMD-082, the hub half of HM-T52)? | Section 4 of [hosted-access.md](../../contracts/hosted-access.md) leaves it open, and a contract changes only by a ruling (CON-001). The address is a secret: it holds the pre-shared key of the link. Until this is built, a device that was off during a whole relay move needs the address by hand or a new invite. | Decided (R-684, 2026-12-04): B. A call of its own, `hostedLinkAddress`, with the text under HMD-082 as written. The operator wrote "B for HM-D42". |
 
 ### 7.1 HM-D16: the daemon of a computer at a hosted hub (decided, R-206)
 
@@ -942,7 +957,7 @@ Tasks that a ruling names:
 | HM-T49 | The command `anima link relay` (HMD-083, CMD-030). | R-454 | Built, not Done (2026-12-04, branch `hosted/hm-t51-relay-row`): `anima link relay`, and `--json` (`crates/anima-cli/tests/it/fleet/link.rs`). The human check HT-285 is Open. |
 | HM-T50 | The MCP read `link_relay` (HMD-083, CMD-030). | R-454 | Built, not Done (2026-12-04, branch `hosted/hm-t51-relay-row`): the tool is `anima_link_relay` (MCP-011), read-only (`crates/anima-cli/tests/it/mcp/reads/link.rs`). The human check HT-285 is Open. |
 | HM-T51 | The relay row in the client (HMD-083, HMD-087) and the compare of the mockup [hosted-relay/index.html](../mockup/hosted-relay/index.html) (PLN-019). | R-454 | Built, not Done (2026-12-04, `fe56a6034`, branch `hosted/hm-t51-relay-row`): the rows are in the Settings section of the devices on the link and change nothing (`apps/client/src/lib/link/section.svelte.test.ts`). The mockup is compared; its [record](../mockup/records/hosted-relay.md) names the parts that are not built. The human check HT-285 is Open. |
-| HM-T52 | A device that missed a move (HMD-082): the hub gives its current address to the pool service, and the device link takes the address from the account answer. The half of the account site and of the pool service is in the private repositories. | R-454 | In progress. The device half is built (2026-12-04, branch `hosted/hm-t52-link-address`): `anima-link hub-address` and the desktop and Anima OS applications give the link the `address` of the account answer ([hosted-access.md](../../contracts/hosted-access.md)); the link keeps it only for the hub that it joined (`link/devicelink/relaychange_test.go`, `link/cmd/anima-link/relay_test.go`). Not built: the hub half, which needs a contract text that the operator did not approve; the phone applications. The human check HT-256 is Open. |
+| HM-T52 | A device that missed a move (HMD-082): the hub gives its current address to the pool service, and the device link takes the address from the account answer. The half of the account site and of the pool service is in the private repositories. | R-454 | In progress. The device half is built (2026-12-04, branch `hosted/hm-t52-link-address`): `anima-link hub-address` and the desktop and Anima OS applications give the link the `address` of the account answer ([hosted-access.md](../../contracts/hosted-access.md)); the link keeps it only for the hub that it joined (`link/devicelink/relaychange_test.go`, `link/cmd/anima-link/relay_test.go`). Not built: the hub half, whose contract text is approved (HM-D42, R-684); the phone applications. The human check HT-256 is Open. |
 | HM-T53 | The steps for a self-hosted relay in `docs/procedures/setup/link.md` (HMD-086). | R-454 | Done (2026-12-03, branches `hosted/hm-t53-relay-steps-docs` and, for the step with `--link-relay`, `hosted/hm-t47-link-relay`): [link.md](../procedures/setup/link.md), Section 9: the name, `derper` with its certificate and STUN port, `-relay` of the link and `--link-relay` of `anima-local-hub`, each with its expected output. The `derper` log lines are from a start on loopback with a test certificate; no relay with a public name was run. |
 | HM-T54 | The live check of a move on a hub of the pool with two real devices, one of them off during the move. It adds an entry `HT-nnn` to need-human-testing.md when HM-T46 and HM-T47 are built (PLN-014). | R-454 | Not started. Approved (Section 8.3, R-454). |
 | HM-T58 | The hub writes each step of a relay move into its event list (HMD-079). The link cannot write an event of the hub: the hub reads `relay.show` of the link. Source HUB, so no contract changes. | Not named by a ruling | Not started. HMD-079 is approved (R-454). |

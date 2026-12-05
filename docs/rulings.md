@@ -5798,6 +5798,64 @@ machine allows the hub to delete volumes.
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
 
+## R-685 — The texts of HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written
+
+Operator, 2026-12-04, 5:14 PM PT (2026-12-05T01:14Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D41, HMD-075,
+HMD-087 and HMD-099 of [hosted-mode.md](proposals/hosted-mode.md); R-674; CON-001; PLN-007; PLN-021). The question
+gave three options: A (recommended), approve HMD-099 and the changed sentences of HMD-075 and HMD-087 as written, with
+nothing preselected; B, as A, but once the relay of Anima.ing works, it is preselected for a person who is not signed
+in; C, hold, or change the words. It named the two points that R-674 does not decide: an application that uses a
+public relay keeps it until its person answers once; and later, a signed-in person moves to the relay of Anima.ing
+also after picking the public relays. The operator wrote: "A for HM-D41"
+
+It decides: HM-D41 is A. (a) HMD-099 is approved as written, with the two points above. (b) The changed sentences of
+HMD-075 and HMD-087 are approved as written. (c) Nothing is preselected.
+
+It does not decide: the screen of the question, which has no mockup yet; the tasks that build HMD-099; the texts of
+the registration of a self-hosted hub (HM-D38). It adds no task.
+
+## R-684 — The account gets a hosted hub's address by a call of its own
+
+Operator, 2026-12-04, 5:21 PM PT (2026-12-05T01:21Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D42, HMD-082 of
+[hosted-mode.md](proposals/hosted-mode.md); [hosted-access.md](../contracts/hosted-access.md); HM-T52; CON-001;
+LNK-008; LOG-007; PLN-021). The question gave three options: B (recommended), a call of its own, the mutation
+`hostedLinkAddress(cloudKey)`, with the proposed text under HMD-082, so that a hub with an older image fails only that
+call; A, a member `address` on the invite answer; C, the hub sends its address to the account, which then stores the
+pre-shared key. The operator wrote: "B for HM-D42"
+
+It decides: HM-D42 is B. (a) The contract text under HMD-082 is approved as written. (b)
+[hosted-access.md](../contracts/hosted-access.md) becomes version 0.2 with the new Section 4. (c)
+`contracts/schema.graphql` takes the mutation `hostedLinkAddress` with the description of that text, in the commit
+that builds it.
+
+It does not decide: the changes in the private repositories that call the mutation; a deploy; the phone applications
+of HM-T52.
+
+## R-687 — One look for the first run and quieter pages
+
+Operator, 2026-12-04, first-hand in the chat of the session that redesigned the hosted sign-in (branch
+`fix/hosted-signin-design`; HMD-022; FRN-001; FRN-002; UI-014; UI-019; SET-004; Section 5.7.3). The operator reviewed the
+screens in a browser and wrote, among others: "I had this em dash thing it is terribel"; "The user already know this is
+the settings page this top bar does not need to take up so much screen releastate"; "randomely coloured logos all of a
+sudden get rid of it"; "the win-desktop and button still animate they should not it's cheap motion engineering"; "For
+the start a hub on this computer there is also no way to cancel it it just starts automaticly"; "these login pages also
+need a major redesign"; to the question whether the page "Join a hub" goes and its choices move to the first screen:
+"yes remove it and do the redesign"; "Center is vertically and horizontally"; "yes redo the hosted sign-in and no
+network screens too"; "update the mockups and spec too".
+
+It decides: (a) No label of a page or a section has the short rule between its icon and its words. (b) The title of a
+page is one compact line; the sign-in page keeps its display title. (c) The first run is one screen with every way to a
+hub, after the sign-in of Linear: a centred column, one filled button a screen (HMD-022, FRN-001); the page "Join a hub"
+goes, and its address opens the first screen. (d) "Create a hub on this computer" installs nothing until the operator
+asks, and can be cancelled while the hub starts (FRN-002). (e) A page replaces the last one at once, and the name of a
+device does not fly from the list to its page (Section 5.7.3). (f) The mark of the operating system in the header of a
+device page is the one-colour mark (UI-014). (g) The Settings section list is denser, its search is in the title row, and
+Routes shows there only for a search (SET-004).
+
+It does not decide: the words of the spec beyond these rows, which the same branch changes; the human check of the
+first run on a Mac and on a phone. It starts no code that the branch does not hold.
 ## R-680 — The Game-Style Usage Meter is deferred
 
 Operator, 2026-12-04, 5:49 PM PT (America/Los_Angeles), first-hand in the planning session, on the question
@@ -5848,3 +5906,25 @@ It decides: (a) SF-NEW-h23review: "No, accept risk". `applyPendingSource` takes 
 R-NEW-h23source wrote it. (b) SF-NEW-h23agent: "Keep as ruled". A login token of the `anima` command can switch AUTO
 on, as R-NEW-h23source (e) allows. (c) The reason for both: "Single operator". One operator uses the hub on a private
 tailnet. Both findings are Accepted; the weakness stays.
+## R-686 — The one-click D-n recommendations are approved
+
+Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
+by that chat, not first-hand in the session that records it (PLN-021). The words: "Approve the one-click D-n rows".
+The session that records it then asked the operator whether to record this ruling and mark the 23 rows; the operator
+answered first-hand in that session: "Yes, record it".
+
+It decides: the recommendation as written in each of the 23 `D-n` rows of the three one-click task files is approved:
+D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 of
+[s2-vnc-tasks.md](plans/one-click/s2-vnc-tasks.md) and D-1 to D-10 of
+[s3-database-tasks.md](plans/one-click/s3-database-tasks.md). These numbers are local to each file.
+
+It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
+check. It starts no code.
+## R-688 — Local model-address access for the first release
+
+The operator, 2026-12-04, first-hand in this chat, was asked whether the first release should use
+the same-user listener and device-bound hub credential in the draft
+[model-address contract](../contracts/compute/model-request.md). The listener runs on macOS and Linux.
+The operator answered "Yes, use the proposed rules".
+
+This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.

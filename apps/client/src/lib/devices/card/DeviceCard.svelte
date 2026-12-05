@@ -43,11 +43,13 @@
   const { device, beats, onConnect, onOpenWeb, wake, screenSharing, charges, memory }: Props = $props();
   const battery = $derived(batteryBar(device.batteries, charges?.of(device.id)));
   const line = $derived(hostLine(device));
+  /* A device whose metrics can never show here keeps one line for them, not the block of the meters. */
+  const bare = $derived(device.readings == null && (device.metricsSource == null || device.metricsSource === 'NONE') && !isHubDevice(device));
 </script>
 
 <!-- A hairline tile (UR-7, D18): the name and its status, the host, then the reason a device needs a look and its
      meters, its last checks and uptime, and the ways to connect. -->
-<article class="card">
+<article class="card" class:bare>
   <StatusEdge status={device.status} />
   <header>
     <span class="identity">
@@ -65,9 +67,10 @@
         </a>
       </h2>
     </span>
+    <!-- The status, then the warning's mark right beside it; its words are the tip and the spoken name (RA-020). -->
     <span class="marks">
-      <WarningBadge warnings={device.accessWarnings} />
       <StatusBadge status={device.status} deviceId={device.id} plain />
+      <WarningBadge warnings={device.accessWarnings} />
     </span>
   </header>
   <p class="host"><span title={line.host}>{line.host}</span>{#if line.ip !== null}<span class="ip">{line.ip}</span>{/if}</p>
@@ -83,7 +86,8 @@
 </article>
 
 <style>
-  /* A fixed block size from tokens, the same as the loading skeleton's (MOT-007). */
+  /* A block size from tokens, the same as the loading skeleton's (MOT-007); a card with no meters is one line shorter
+     than the block of the meters, and a card in a row with a taller one stretches to it. */
   .card {
     position: relative;
     box-sizing: border-box;
@@ -91,13 +95,18 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto 1fr auto auto;
     gap: var(--space-2);
-    block-size: var(--device-card-block-size);
+    block-size: 100%;
+    min-block-size: var(--device-card-block-size);
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
     color: var(--text);
     overflow: hidden;
     transition: border-color var(--duration-fast) var(--ease-enter);
+  }
+
+  .card.bare {
+    min-block-size: var(--device-card-bare-block-size);
   }
 
   .card:hover {
@@ -122,10 +131,19 @@
   }
 
   .marks {
+    --status-slot-width: auto;
     flex: none;
     display: flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  .marks :global(.badge .label) {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   h2 {
@@ -187,10 +205,11 @@
     color: var(--text-quiet);
   }
 
+  /* The reason or the meters sit under the host; the card's spare room collects in one place above its foot. */
   .middle {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: start;
     gap: var(--space-2);
     min-block-size: 0;
     overflow: hidden;

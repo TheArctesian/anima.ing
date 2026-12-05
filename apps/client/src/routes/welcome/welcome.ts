@@ -52,3 +52,47 @@ export function hubChoices(place: ChoicePlace): readonly Choice[] {
     },
   ];
 }
+
+/** One way on the first screen: a button that opens its page. */
+export interface Way {
+  readonly id: Choice['id'];
+  readonly title: string;
+  readonly href: Choice['href'];
+}
+
+export interface FirstRunChoices {
+  /** The ways this device can use, in order; the first is the filled button. */
+  readonly ways: readonly Way[];
+  /** Making a hub on this computer, when this build can. */
+  readonly create: Way | null;
+  /** Why ways are missing, when some need the app. */
+  readonly note: string | null;
+  readonly signUp: Choice['href'] | null;
+}
+
+const WAY_TITLES: Record<Choice['id'], string> = {
+  'sign-in': 'Continue with Anima.ing account',
+  join: 'Continue with an invite',
+  address: 'Continue with a hub address',
+  create: 'Create a hub on this computer',
+};
+
+/** The first screen in one list (FRN-001, HMD-022): the account, an invite, a hub address, then making a hub here. */
+export function firstRunChoices(place: ChoicePlace): FirstRunChoices {
+  const account = signInChoice(place);
+  const [join, address, create] = hubChoices(place);
+  const usable = [account, join, address].filter((choice): choice is Choice => choice !== undefined && choice.off === null);
+  const ways = usable.map((choice) => ({
+    id: choice.id,
+    // In a browser the address way signs in to the hub that served the page (CLI-001).
+    title: choice.href === '/sign-in' ? choice.title : WAY_TITLES[choice.id],
+    href: choice.href,
+  }));
+  const missing = [account, join].some((choice) => choice !== undefined && choice.off !== null);
+  return {
+    ways,
+    create: create !== undefined && create.off === null ? { id: 'create', title: WAY_TITLES.create, href: create.href } : null,
+    note: missing ? 'The Anima.ing account and invites need the Anima.ing app.' : null,
+    signUp: account.off === null ? account.href : null,
+  };
+}

@@ -186,6 +186,7 @@
     flex-direction: column;
     border-block-start: var(--border-thin) solid var(--border-strong);
     background: var(--surface-raised);
+    --log-ground: var(--surface-raised);
     box-shadow: var(--elevation-2);
   }
 

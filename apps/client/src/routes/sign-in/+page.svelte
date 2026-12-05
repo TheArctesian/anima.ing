@@ -180,12 +180,12 @@
   }
 </script>
 
-<!-- Sign-in in the website's language (UR-7, D13): the form stands in the doorway of the particle doors, on the bare
-     ground; only its fields and button are filled. -->
+<!-- Sign-in in the first run's look (operator, 2026-12-04): the mark and a compact heading over the form, centred both ways;
+     the particle doors stay faint behind it (UR-7, D13), and only the fields and the button are filled. -->
 <div class="screen" data-sign-in>
   <Doors {doorway} />
   <div class="panel" bind:this={doorway} {@attach entrance()}>
-    <p class="label"><img src={asset('/logo.png')} alt="" width="22" height="22" /><span class="rule" aria-hidden="true"></span>Anima.ing</p>
+    <img class="mark" src={asset('/logo.png')} alt="" width="32" height="32" />
     <h1>{phone && step === 'code' ? 'Enter code' : 'Sign in'}</h1>
 
     <form onsubmit={formSubmitted} novalidate>
@@ -250,7 +250,7 @@
   }
 
   .alternative a {
-    justify-self: start;
+    justify-self: center;
     display: inline-flex;
     align-items: center;
     min-block-size: var(--target-min-touch);
@@ -277,28 +277,23 @@
     inline-size: min(100%, calc(var(--space-16) * 5));
   }
 
-  .label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--text-tertiary);
-    font-size: var(--text-sm);
-    line-height: var(--leading-tight);
+  /* The doors recede, so the form is the one thing to read. */
+  .screen > :global(:not(.panel)) {
+    opacity: var(--opacity-disabled);
   }
 
-  .rule {
+  .mark {
+    justify-self: center;
     inline-size: var(--space-8);
-    block-size: var(--border-thin);
-    background: var(--border-strong);
+    block-size: var(--space-8);
   }
 
   h1 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-display);
-    font-weight: var(--weight-light);
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
+    text-align: center;
   }
 
   form {
