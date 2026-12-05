@@ -132,7 +132,8 @@
     z-index: var(--layer-sticky);
     padding: var(--space-3) var(--space-2) var(--space-2);
     border-block-end: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-raised);
+    /* The ground it sits on, not a band of its own: opaque only so the rows scroll under it. */
+    background: var(--log-ground, var(--surface-sunken));
     color: var(--text-secondary);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);

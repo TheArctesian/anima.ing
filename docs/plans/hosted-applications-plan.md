@@ -764,3 +764,24 @@ Hosting and the CLI submit operator-authored Compose files through the login-pro
 ### Compose version recovery, 2026-11-25
 
 The applications owner records the start and confirmation of a Compose version in the private application store. When it next receives an apply for that application, it restores the previous recorded configuration if Compose was unconfirmed, or finishes the confirmed version's current and kept records if recording stopped partway through. The owner reports an indeterminate outcome when it cannot finish the records after Compose succeeds. The [AnimaOS implementation record](../research/spare-computer-os/redesign-implementation.md#interrupted-compose-version-recording-2026-11-25) records the Linux failure and restart checks.
+
+## Notes from the review of the screens, 2026-12-04
+
+A session read every screen of the client in a browser with the synthetic hub, at 1280 and 430 px wide, after the
+operator asked for a critical pass (R-NEW-signinlook). The operator said to leave Hosting as it is while it is built,
+and to keep the notes here. These are notes for the tasks that own the screens (H15, H18, H42, H47, H50 to H59), not
+requirements.
+
+- The title row has a label above the title ("What runs on your machines") and an underlined link ("Install from the
+  catalogue"). The other pages now have one compact title line and quiet actions.
+- Applications: the three counts are tall filled boxes; on a phone they fill the first screen. One line of figures
+  would do.
+- A machine that Docker could not read is said twice: in the box of things that need the person, and again in full in
+  its row of the table.
+- The toolbar takes three rows on a desktop and five on a phone; Refresh stands alone on the last row. Search, the
+  machine, Applications or Containers, the filter and the actions could share one row, with Refresh as an icon.
+- An unhealthy row has a red wash behind it; the red dot and its words already say it.
+- "Not managed" and "Not used" are tinted pills; elsewhere such words are now plain text.
+- Machines and Storage open with a long paragraph; "Last read" wraps to three lines ("29 / days / ago").
+- The Containers tab of a device repeats these points: three rows of controls, underlined links ("Volumes in Hosting",
+  "View in Hosting"), and Refresh as a text button.

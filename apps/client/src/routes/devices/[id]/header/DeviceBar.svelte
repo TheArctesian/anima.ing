@@ -116,7 +116,6 @@
   back={{ to: '/devices', label: 'Devices' }}
   icon={line?.osIcon ?? 'carbon:bare-metal-server'}
   title={device?.name ?? null}
-  shared={device === null ? undefined : `device-name:${device.id}`}
   meta={device === null ? undefined : meta}
   actions={device === null ? undefined : actions}
   reason={reason === null ? undefined : why}

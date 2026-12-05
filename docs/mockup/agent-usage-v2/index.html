@@ -352,6 +352,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .bat .ic { color: var(--text-secondary); }
 .v2 .bat.low, .v2 .bat.low .ic { color: var(--status-warning-text); }
 
+/* Review round (operator, 2026-12-04): the summary, the tables and the account cards have no fill; a line or an outline
+   groups them. On a phone the repositories are one row of chips that scrolls, over the figures. */
+.v2 .page .card { background: transparent; border: var(--border-thin) solid var(--border-subtle); }
+.v2 .page .table { background: transparent; border-radius: 0; border-bottom: var(--border-thin) solid var(--border-subtle); }
+.v2 .rchips { display: flex; gap: var(--space-2); overflow: hidden; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.v2 .rchips span { flex: none; display: inline-flex; gap: var(--space-2); align-items: baseline; height: var(--control-md); padding: 0 var(--space-3); line-height: var(--control-md); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-pill); font-size: var(--t-sm); }
+.v2 .rchips span.on { border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -446,6 +453,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 
 <figcaption>Frame 2, light, 1280 px.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 390px; padding: var(--space-5); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-3);">
+  <h1 style="margin: 0; font-size: var(--t-xl); font-weight: 500">Agent usage</h1>
+  <div style="display: flex; gap: var(--space-2); overflow: hidden"><div class="seg" role="group" aria-label="Count"><button class="on" type="button">Cost</button><button type="button">Tokens</button><button type="button">Sessions</button></div><div class="seg" role="group" aria-label="Days"><button type="button">7 days</button><button class="on" type="button">30 days</button></div></div>
+  <div style="display: flex; gap: var(--space-4); color: var(--text-secondary); font-size: var(--t-sm)"><span>All devices ⌄</span><span>All programs ⌄</span></div>
+  <div class="rchips"><span class="on">All repositories <span class="num">15</span> <span class="sec num">$52.03</span></span><span>example/anima <span class="num">10</span> <span class="sec num">$49.83</span></span></div>
+  <section style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: var(--border-thin) solid var(--border-subtle)"><div><span class="sec">Sessions</span><br><b class="num">15</b></div><div><span class="sec">Prompts</span><br><b class="num">150</b></div><div><span class="sec">Tool calls</span><br><b class="num">1289</b></div><div><span class="sec">Cost, estimate</span><br><b class="num">$52.03</b></div></section>
+</div>
+<figcaption>Frame 3, dark, a phone (390 px; review round, operator, 2026-12-04; R-NEW-signinlook). The controls take two rows: the two segmented choices share one row that scrolls sideways, the Device and Program menus the row under it. The repositories are one row of chips that scrolls, still before the figures in the order of the page, so the figures start on the first screen. No panel has a fill.</figcaption>
 </figure>
 </body>
 </html>

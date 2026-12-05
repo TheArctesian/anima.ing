@@ -1,17 +1,29 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import Sessions from '$lib/access/device/Sessions.svelte';
   import Approval from '$lib/access/device/Approval.svelte';
+  import BackLink from '$lib/page/BackLink.svelte';
+  import PageHeader from '$lib/page/PageHeader.svelte';
 </script>
 
-<svelte:head><title>Approve command line · Anima</title></svelte:head>
+<!-- One column, as a section of Settings: approve a sign-in, then the command lines that are signed in. -->
 <div class="command-line">
-<a class="back" href={resolve('/settings#settings-account')}>← Back to Settings</a>
-<Approval />
-<Sessions />
-
+  <BackLink to="/settings" label="Settings" />
+  <PageHeader title="Command line" />
+  <Approval />
+  <Sessions />
 </div>
+
 <style>
-  .command-line { max-inline-size: var(--content-form); margin-inline: auto; padding: var(--space-6); }
-  .back { display: inline-flex; align-items: center; min-block-size: var(--target-min-touch); color: var(--accent); }
+  .command-line {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    max-inline-size: var(--content-form);
+  }
+
+  .command-line > :global(a) {
+    align-self: start;
+    margin-block-end: calc(var(--space-4) * -1);
+    margin-inline-start: calc(var(--space-2) * -1);
+  }
 </style>

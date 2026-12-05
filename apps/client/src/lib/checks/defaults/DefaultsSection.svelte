@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { checkDefaultsApi, type CheckDefaults } from '$lib/checks/api';
-  import { defaultsInput, SETTING_FIELDS } from './settings';
+  import { defaultsInput, rangeText, SETTING_FIELDS } from './settings';
   import { messageFor } from '$lib/checks/form/model/errors';
   import { settingsErrors } from '$lib/checks/form/model/validate';
   import { defaultsText } from '$lib/checks/form/model/values';
@@ -81,10 +81,10 @@
 
 <!-- A group, not a form landmark; Enter still submits. -->
 <form bind:this={form} role="group" aria-label="Default check settings" novalidate onsubmit={submit}>
-  {#each SETTING_FIELDS as { key, label, bounds } (key)}
+  {#each SETTING_FIELDS as { key, label, unit, about, bounds } (key)}
     <SettingRow {label} for="{id}-{key}">
       {#snippet hint()}
-        <p class="hint" id="{id}-{key}-hint">Allowed {bounds[0]} to {bounds[1]}.</p>
+        <p class="hint" id="{id}-{key}-hint">{about} {rangeText(unit, bounds)}.</p>
       {/snippet}
       <input
         id="{id}-{key}"
@@ -101,6 +101,7 @@
           edited();
         }}
       />
+      <span class="unit" aria-hidden="true">{unit}</span>
       {#snippet message()}
         <!-- The message keeps its line whether or not it has text, so nothing below moves (MOT-007, MV-005). -->
         <div class="problem" id="{id}-{key}-problem" role="alert">{messageFor(errors, key) ?? ''}</div>
@@ -161,5 +162,12 @@
 
   .hidden {
     visibility: hidden;
+  }
+
+  /* The unit sits after the field, as "days" does in Data retention; the label carries no unit in brackets. */
+  .unit {
+    min-inline-size: calc(var(--space-16) * 0.75);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
   }
 </style>

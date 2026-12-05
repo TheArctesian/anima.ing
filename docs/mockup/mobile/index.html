@@ -164,22 +164,14 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .tab .pip { position: absolute; top: 6px; left: calc(50% + 6px); min-inline-size: 16px; block-size: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 500; line-height: 16px; text-align: center; }
 .scroll { flex: 1; min-block-size: 0; overflow: hidden; margin-inline: -20px; padding-inline: 20px; }
 
-/* 1 first run */
-.first { padding-inline: 24px; }
-.first .brand { margin-top: 14px; position: relative; z-index: 1; }
-.first .say { display: grid; gap: 12px; margin-top: auto; position: relative; z-index: 1; }
-.first .wordmark { display: inline-block; }
-.first .wordmark span { background: linear-gradient(90deg, #5e81ac, #88c0d0, #8fbcbb); background-clip: text; color: transparent; }
-.gl .first .wordmark span { background-image: linear-gradient(90deg, #5e81ac, #2e6e80 50%); }
-.first .acts { display: grid; gap: 8px; inline-size: min(100%, 288px); margin-top: 16px; padding-bottom: 10px; position: relative; z-index: 1; }
-.first .acts .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.first .acts .btn { min-block-size: 48px; border-radius: 12px; }
-.first .acts .pri { background: var(--accent); color: var(--on-accent); }
-.first .acts .secondary { border: 1px solid var(--border-strong); background: none; }
-.first .acts .join { justify-content: space-between; padding-inline: 0 4px; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; color: var(--text-secondary); font-weight: 400; }
-.first .how { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0 6px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 14px; }
-.first .how .i { margin-top: 2px; color: var(--text-tertiary); }
-.first .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* 1 first run: one column centred both ways, the mark, a compact heading, one filled button (R-NEW-signinlook). */
+.first { padding-inline: 24px; justify-content: center; }
+.first .col { display: grid; gap: 12px; text-align: center; }
+.first .mark { justify-self: center; inline-size: 32px; block-size: 32px; margin-bottom: 4px; }
+.first h3 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.2; }
+.first .lead { margin: 0 0 8px; color: var(--text-secondary); font-size: 16px; }
+.first .foot { margin: 4px 0 0; color: var(--text-tertiary); font-size: 14px; }
+.first .foot a { color: var(--accent); }
 /* The doors mark in points, as on the sign-in page and the website (UR-7 D13): same geometry, shades, strength and drift. */
 .doorfield { position: absolute; inset: calc(var(--sat) + 40px) 0 auto; inline-size: 100%; block-size: 470px; pointer-events: none; }
 
@@ -209,6 +201,10 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .area { display: flex; flex-direction: column; block-size: 148px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 2px; font: 400 16px/1.45 var(--font-mono); color: var(--text); word-break: break-all; }
 .area .fade { color: var(--text-tertiary); }
 .stack { display: grid; gap: 16px; }
+.invite-field { position: relative; }
+.invite-field .area { block-size: 96px; padding-inline-end: 84px; }
+.paste-in { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 14px; }
+.paste .stack .back { justify-self: center; display: flex; align-items: center; gap: 4px; min-block-size: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
 .grow { flex: 1; }
 .fine { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
 .steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; }
@@ -292,7 +288,9 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .connect .btn { flex: 1; padding: 0 8px; }
 .connect .btn.pri { flex: 1.5; }
 
-/* 6 logs */
+/* 6 logs: no visible title (the h1 stays for screen readers); the chips scroll on the left of one row, the search button ends it. */
+.logs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.logs-top .chips { margin-inline-end: 0; padding-inline-end: 0; }
 .chips { display: flex; gap: 8px; margin: 6px -20px 6px; padding-inline: 20px; overflow: hidden; }
 .chips span { display: inline-flex; align-items: center; gap: 8px; flex: none; block-size: 44px; padding: 0 14px; border-radius: 4px; background: var(--surface-raised); color: var(--text-secondary); font-size: 15px; }
 .chips span.on { background: var(--accent-tint); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -382,6 +380,17 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 .settings-menu label { display: grid; gap: 8px; }
 .settings-menu input { padding: 8px; background: var(--surface-base); color: inherit; border: 1px solid var(--border-subtle); }
 .settings-menu summary { padding: 8px 0; }
+/* Review round (operator, 2026-12-04): the add button is a quiet icon, the search field has an edge and no fill, the
+   row's connect button and the dock's second button are outlined; the device page title is one compact line. */
+.pagehead .iconbtn.fill { background: none; color: var(--text-secondary); }
+.search { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.go { background: none; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.devname { font-size: 20px; }
+.connect .btn:not(.pri) { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+/* Sign-in after the review round (operator, 2026-12-04): the logo centred over a compact centred heading, no label. */
+.signin .head.centred { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.signin .head.centred .logo { inline-size: 32px; block-size: 32px; background-size: contain; }
+.signin .head.centred .display { font-size: 24px; font-weight: 500; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -427,16 +436,15 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 </svg>
 
 <template id="t-first">
-  <canvas class="doorfield" aria-hidden="true"></canvas>
   <div class="body first">
-    <div class="say">
-      <h3 class="display">Welcome to <span class="wordmark"><span>Anima</span>.ing</span></h3>
-    </div>
-    <div class="acts">
-      <div class="pair"><button class="btn pri">Sign in</button><button class="btn secondary">Sign up</button></div>
-      <button class="btn join">Join a hub <svg class="i sm" aria-hidden="true"><use href="#i-right"/></svg></button>
-      <p class="fine">Connect to a hub your team already runs.</p>
-      <button class="btn join">Scan enrollment QR</button>
+    <div class="col">
+      <img class="mark" src="../../../apps/client/static/logo.png" width="32" height="32" alt="">
+      <h3>Sign in to Anima.ing</h3>
+      <p class="lead">Choose how this device reaches your hub.</p>
+      <button class="btn pri">Continue with Anima.ing account</button>
+      <button class="btn line">Continue with an invite</button>
+      <button class="btn line">Continue with a hub address</button>
+      <p class="foot">No account? <a>Sign up</a></p>
     </div>
   </div>
 </template>
@@ -472,7 +480,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <header><span class="n">1</span><h2>First run</h2><p>MOB-017, MOB-033, MOB-038</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tpl="t-first"></div></div>
-        <figcaption><b>Welcome</b><span class="tag">dark, iOS</span><p>Sign in and Sign up share a row. Join a hub describes how to connect to an existing team.</p></figcaption></figure>
+        <figcaption><b>Welcome</b><span class="tag">dark, iOS</span><p>Every way to a hub in one centred column: the account is the one filled button, an invite and a hub address are outlined. A phone runs no hub, so "Create a hub on this computer" is not offered. There is no "Join a hub" page.</p></figcaption></figure>
       <figure class="shot"><div class="phone gl ios"><div class="screen" data-tpl="t-first"></div></div>
         <figcaption><b>Welcome</b><span class="tag">light, iOS</span><p>Light appearance.</p></figcaption></figure>
     </div>
@@ -496,18 +504,18 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body paste flush">
         <div style="padding-inline:20px;display:flex;flex-direction:column;flex:1;min-height:0">
-          <div class="navrow"><button class="back"><svg class="i"><use href="#i-left"/></svg>Back</button></div>
           <h2>Join with an invite</h2>
-          <button class="btn line">Scan enrollment QR</button>
           <div class="stack">
-            <div class="field"><div class="invite-label"><label>Invite</label><button class="btn line"><svg class="i"><use href="#i-paste"/></svg>Paste</button></div><p class="fine">Scan the enrollment QR or paste the full invite. Then sign in to the hub.</p><div class="area mono"><span>anima-invite:hub.okita.example:<span class="fade">kQ7x2mVd9TzR4LwEj8HnB3sYcF6uA1pG</span><span class="caret"></span></span></div></div>
+            <p class="fine">Paste the invite from your hub, then sign in to it. Each invite works once and is not kept.</p>
+            <div class="field invite-field"><div class="area mono"><span>anima-invite:hub.okita.example:<span class="fade">kQ7x2mVd9TzR4LwEj8HnB3sYcF6uA1pG</span><span class="caret"></span></span></div><span class="paste-in"><svg class="i sm"><use href="#i-paste"/></svg>Paste</span></div>
             <button class="btn pri">Join hub</button>
-            <p class="fine">Works once. Not kept.</p>
+            <button class="btn line">Scan QR code</button>
+            <button class="back"><svg class="i sm"><use href="#i-left"/></svg>Back</button>
           </div>
         </div>
         <div class="kb flush" data-kb="qwerty"></div>
       </div></div></div>
-        <figcaption><b>Paste invite</b><span class="tag">dark, iOS</span><p>16 px machine text, so no zoom. "Join hub" stays above the keyboard.</p></figcaption></figure>
+        <figcaption><b>Paste invite</b><span class="tag">dark, iOS</span><p>16 px machine text, so no zoom. Paste sits inside the field; "Join hub" is the one filled button and "Scan QR code" the outlined one; Back is last.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join">
         <div class="navrow"><span></span></div>
@@ -529,16 +537,16 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <header><span class="n">3</span><h2>Sign in</h2><p>NAV-009, MOB-012, MOB-014, MOB-018, MOB-037</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body signin">
-        <div class="head"><p class="brand"><span class="logo"></span><i></i>Anima.ing</p><h3 class="display">Sign in</h3></div>
+        <div class="head centred"><span class="logo"></span><h3 class="display">Sign in</h3></div>
         <div class="field"><label>User name</label><div class="box"><svg class="i"><use href="#i-user"/></svg><span class="val">okita</span></div></div>
         <div class="field"><label>Password</label><div class="box"><svg class="i"><use href="#i-lock"/></svg><span class="val">••••••••••••</span></div></div>
         <button class="btn pri">Continue<svg class="i"><use href="#i-arrow"/></svg></button>
         <div class="hubslot bad"><svg class="i"><use href="#i-unlink"/></svg><div class="t"><b>Can't reach home-hub</b>Check this device's network.</div><div><button class="act">Change hub address</button><button class="act">Retry</button></div></div>
       </div></div></div>
-        <figcaption><b>User name and password</b><span class="tag">dark, iOS</span><p>The row under the button is the hub slot. Change hub address remains available if the hub does not answer.</p></figcaption></figure>
+        <figcaption><b>User name and password</b><span class="tag">dark, iOS</span><p>The row under the button is the hub slot. Change hub address remains available if the hub does not answer. The logo stands centred over a compact centred heading, with no "Anima.ing" label (operator, 2026-12-04).</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body signin flush" style="padding-bottom:0">
-        <div class="head"><p class="brand"><span class="logo"></span><i></i>Anima.ing</p><h3 class="display">Enter code</h3></div>
+        <div class="head centred"><span class="logo"></span><h3 class="display">Enter code</h3></div>
         <p class="fine">From your authenticator app.</p>
         <div class="codes mono"><span>4</span><span>0</span><span>7</span><span class="cur"><i class="caret"></i></span><span></span><span></span></div>
         <div class="links"><button>Back</button><button>No code</button></div>
@@ -554,7 +562,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <header><span class="n">4</span><h2>Devices</h2><p>MOB-013, MOB-015, MOB-019</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tpl="t-devices" data-tabs="devices"></div></div>
-        <figcaption><b>Device list</b><span class="tag">dark, iOS</span><p>Problems first. The button opens the most used protocol; the row opens the device. OS, uptime and available resource readings appear in each row. Long names end with an ellipsis.</p></figcaption></figure>
+        <figcaption><b>Device list</b><span class="tag">dark, iOS</span><p>Problems first. The button opens the most used protocol; the row opens the device. OS, uptime and available resource readings appear in each row. Long names end with an ellipsis. Since the review round (operator, 2026-12-04; R-NEW-signinlook) the add button is a quiet icon, the search has an edge and no fill, and the connect buttons are outlined.</p></figcaption></figure>
       <figure class="shot"><div class="phone gl android"><div class="screen" data-tpl="t-devices" data-tabs="devices"></div></div>
         <figcaption><b>Device list</b><span class="tag">light, Android</span><p>Same client on Android. Only the system bars differ.</p></figcaption></figure>
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join enrollment">
@@ -591,11 +599,10 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         </div>
         <div class="connect"><button class="btn pri"><svg class="i"><use href="#i-term"/></svg>SSH</button><button class="btn"><svg class="i"><use href="#i-screen"/></svg>VNC</button></div>
       </div></div>
-        <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines. Tabs scroll and Metrics leads the Overview.</p></figcaption></figure>
+        <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines, at 20 px. Tabs scroll and Metrics leads the Overview. The first way in is filled; the others in the dock are outlined (operator, 2026-12-04).</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="logs"><div class="body tabsroom">
-        <div class="pagehead"><h3 class="display">Logs</h3><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>
-        <div class="chips"><span class="on">All</span><span><i class="dot down"></i>Errors</span><span><i class="dot degraded"></i>Warnings</span><span>Info</span><span>Audit</span></div>
+        <div class="logs-top"><div class="chips"><span class="on">All</span><span><i class="dot down"></i>Errors</span><span><i class="dot degraded"></i>Warnings</span><span>Info</span><span>Audit</span></div><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>
         <div class="scroll">
           <div class="log"><time>08:52:14</time><span class="sev e"><svg class="i sm"><use href="#i-warn"/></svg><b>Error</b><em>nas-synology-ds920</em></span><p>check icmp failed 3 of 3: no reply from 10.0.20.14</p></div>
           <div class="log"><time>08:51:40</time><span class="sev w"><svg class="i sm"><use href="#i-warn"/></svg><b>Warning</b><em>proxmox-ve-cluster-node-03.lab.okita.internal</em></span><p>metric cpu 93% over threshold 90% for 12 min</p></div>
@@ -607,7 +614,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
           <div class="log"><time>03:12:48</time><span class="sev"><svg class="i sm"><use href="#i-info"/></svg><b>Info</b><em>win11-workstation</em></span><p>check rdp up again after 2 failures</p></div>
         </div>
       </div></div></div>
-        <figcaption><b>6 · Navigation bar, with Logs as a page</b><span class="tag">dark, iOS</span><p>Four places. Logs is a page, not a panel. Toggle "Show safe areas" to see the insets.</p></figcaption></figure>
+        <figcaption><b>6 · Navigation bar, with Logs as a page</b><span class="tag">dark, iOS</span><p>Four places. Logs is a page, not a panel, with no visible title: the bar already names it, and the h1 stays for screen readers. The filter chips scroll on the left and the 44 px search button ends their row; open, the search field takes the line under them. Toggle "Show safe areas" to see the insets.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings"><div class="body tabsroom">
         <div class="pagehead"><h3 class="display">Settings</h3></div>
@@ -619,7 +626,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>
             <div class="kv"><span>User name</span><span class="v"><span>okita</span></span></div>
             <div class="kv"><span>Two-factor</span><span class="v"><i class="dot up"></i><span>On</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
-            <div class="kv"><a href="/device">Command-line approval and sessions</a></div>
+            <div class="kv"><span>Command-line sign-in</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
             <div class="kv"><span>Sign out</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
           <div class="set" hidden><span class="cap">Hub</span>
