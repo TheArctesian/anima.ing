@@ -76,6 +76,7 @@ const APP_COMMANDS: &[&str] = &[
     "system_browser_open",
     "runner_capabilities_read",
     "haptic_play",
+    "phone_name_read",
     "mobile_preview_open",
     "mobile_preview_close",
     "stay_awake_read",

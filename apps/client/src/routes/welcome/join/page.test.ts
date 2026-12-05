@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ join: vi.fn(), read: vi.fn(), clear: vi.fn(), 
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path, asset: (path: string) => path }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('$lib/desktop/link/shell', () => ({ joinLink: mocks.join, readLink: mocks.read }));
+vi.mock('$lib/desktop/link/shell', () => ({ joinLink: mocks.join, readLink: mocks.read, readPhoneName: async () => null }));
 vi.mock('$lib/desktop/token', () => ({ clearAccessToken: mocks.clear }));
 vi.mock('$lib/access/navigation', () => ({ loadClientAt: mocks.loadClientAt }));
 

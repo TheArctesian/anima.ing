@@ -108,3 +108,14 @@ export function openPortsOf(value: unknown): OpenPorts | undefined {
 export function linkPorts(change?: { readonly port: number; readonly on: boolean }): Promise<LinkResult<OpenPorts>> {
   return call('link_ports', openPortsOf, change === undefined ? {} : { port: change.port, on: change.on });
 }
+
+/** The name the owner gave this phone, which the hub lists it by after a join; `null` outside the phone app. */
+export async function readPhoneName(): Promise<string | null> {
+  if (!isTauri()) return null;
+  try {
+    const name: unknown = await invoke('phone_name_read');
+    return typeof name === 'string' && name.trim() !== '' ? name.trim() : null;
+  } catch {
+    return null;
+  }
+}

@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths';
   import { loadClientAt } from '$lib/access/navigation';
   import { storeHubAddress } from '$lib/desktop/address';
-  import { joinLink, readLink, type Joined } from '$lib/desktop/link/shell';
+  import { joinLink, readLink, readPhoneName, type Joined } from '$lib/desktop/link/shell';
   import { clearAccessToken } from '$lib/desktop/token';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { markPendingEnrolment } from '$lib/devices/enrollment/pending-enrolment';
@@ -25,6 +25,8 @@
   /** The joined device: its key and link port, which are not secrets. */
   let device = $state<Joined | null>(null);
   let step = $state<StepId>('invite');
+  /** The name the hub will list this phone by; shown before the join so the owner knows it. */
+  let phoneName = $state<string | null>(null);
   let title: HTMLElement | undefined = $state();
   let joining: HTMLElement | undefined = $state();
   let field: HTMLTextAreaElement | undefined = $state();
@@ -41,6 +43,9 @@
 
   onMount(() => {
     title?.focus();
+    void readPhoneName().then((name) => {
+      if (!left) phoneName = name;
+    });
   });
 
   onDestroy(() => {
@@ -128,6 +133,7 @@
       {#if canPaste}<FormButton icon="carbon:paste" onclick={() => void pasteInvite()}>Paste</FormButton>{/if}
     </div>
     <p class="fine" id="invite-help">Scan the enrollment QR or paste the full invite. Then sign in to the hub.</p>
+    {#if phoneName !== null}<p class="fine" data-phone-name>The hub will list this phone as <b>{phoneName}</b>.</p>{/if}
     {#if fromDevices}<p class="fine">Joining replaces this device’s existing link, if it has one.</p>{/if}
     <textarea
       id="invite"

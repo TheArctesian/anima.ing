@@ -14,11 +14,11 @@ import (
 
 func main() {}
 
-// AnimaLinkJoin uses an invite and keeps the device's identity in the directory state; the invite is not logged (MOB-035, LOG-007).
+// AnimaLinkJoin uses an invite, names the device name for the hub (empty: the host name), and keeps the device's identity in the directory state; the invite is not logged (MOB-035, LOG-007).
 //
 //export AnimaLinkJoin
-func AnimaLinkJoin(state, invite *C.char) *C.char {
-	value, err := join(C.GoString(state), C.GoString(invite))
+func AnimaLinkJoin(state, invite, name *C.char) *C.char {
+	value, err := join(C.GoString(state), C.GoString(invite), C.GoString(name))
 	return answer(value, err)
 }
 
