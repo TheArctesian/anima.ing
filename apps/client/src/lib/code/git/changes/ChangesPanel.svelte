@@ -32,11 +32,13 @@
     saving?: string | undefined;
     markProblem?: string | undefined;
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
+    onHunk?: ((path: string, hunk: string) => void) | undefined;
+    contextMessage?: string;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, contextMessage = '', onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
   const changedWords = 'This file changed since you marked it Viewed.';
   let anchor = $state<CommentAnchor | null>(null);
@@ -124,6 +126,7 @@
     onRefresh={() => { expanded = null; anchor = null; onRefresh(); }}
     onFind={() => { finding = true; }} onCloseFind={closeFind} onQuery={setQuery} onStep={step} />
 
+  {#if contextMessage !== ''}<p class="banner" role="status">{contextMessage}</p>{/if}
   {#if markProblem !== undefined}
     <p class="banner" role="alert">{markProblem}</p>
   {:else if changes?.truncated === true}
@@ -179,6 +182,7 @@
               <p class="center">Binary file</p>
             {:else}
               <PatchView path={file.path} patch={file.patch} {wrap} match={current}
+                onHunk={onHunk === undefined ? undefined : (hunk) => onHunk(file.path, hunk)}
                 onComment={mark !== undefined && file.patch !== undefined && onReview !== undefined ? (side, line) => {
                   if (file.patch !== undefined) {
                     anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch: file.patch, side, line };

@@ -5798,6 +5798,40 @@ machine allows the hub to delete volumes.
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
 
+## R-685 — The texts of HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written
+
+Operator, 2026-12-04, 5:14 PM PT (2026-12-05T01:14Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D41, HMD-075,
+HMD-087 and HMD-099 of [hosted-mode.md](proposals/hosted-mode.md); R-674; CON-001; PLN-007; PLN-021). The question
+gave three options: A (recommended), approve HMD-099 and the changed sentences of HMD-075 and HMD-087 as written, with
+nothing preselected; B, as A, but once the relay of Anima.ing works, it is preselected for a person who is not signed
+in; C, hold, or change the words. It named the two points that R-674 does not decide: an application that uses a
+public relay keeps it until its person answers once; and later, a signed-in person moves to the relay of Anima.ing
+also after picking the public relays. The operator wrote: "A for HM-D41"
+
+It decides: HM-D41 is A. (a) HMD-099 is approved as written, with the two points above. (b) The changed sentences of
+HMD-075 and HMD-087 are approved as written. (c) Nothing is preselected.
+
+It does not decide: the screen of the question, which has no mockup yet; the tasks that build HMD-099; the texts of
+the registration of a self-hosted hub (HM-D38). It adds no task.
+
+## R-684 — The account gets a hosted hub's address by a call of its own
+
+Operator, 2026-12-04, 5:21 PM PT (2026-12-05T01:21Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D42, HMD-082 of
+[hosted-mode.md](proposals/hosted-mode.md); [hosted-access.md](../contracts/hosted-access.md); HM-T52; CON-001;
+LNK-008; LOG-007; PLN-021). The question gave three options: B (recommended), a call of its own, the mutation
+`hostedLinkAddress(cloudKey)`, with the proposed text under HMD-082, so that a hub with an older image fails only that
+call; A, a member `address` on the invite answer; C, the hub sends its address to the account, which then stores the
+pre-shared key. The operator wrote: "B for HM-D42"
+
+It decides: HM-D42 is B. (a) The contract text under HMD-082 is approved as written. (b)
+[hosted-access.md](../contracts/hosted-access.md) becomes version 0.2 with the new Section 4. (c)
+`contracts/schema.graphql` takes the mutation `hostedLinkAddress` with the description of that text, in the commit
+that builds it.
+
+It does not decide: the changes in the private repositories that call the mutation; a deploy; the phone applications
+of HM-T52.
 ## R-680 — The Game-Style Usage Meter is deferred
 
 Operator, 2026-12-04, 5:49 PM PT (America/Los_Angeles), first-hand in the planning session, on the question
@@ -5815,3 +5849,18 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-686 — The one-click D-n recommendations are approved
+
+Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
+by that chat, not first-hand in the session that records it (PLN-021). The words: "Approve the one-click D-n rows".
+The session that records it then asked the operator whether to record this ruling and mark the 23 rows; the operator
+answered first-hand in that session: "Yes, record it".
+
+It decides: the recommendation as written in each of the 23 `D-n` rows of the three one-click task files is approved:
+D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 of
+[s2-vnc-tasks.md](plans/one-click/s2-vnc-tasks.md) and D-1 to D-10 of
+[s3-database-tasks.md](plans/one-click/s3-database-tasks.md). These numbers are local to each file.
+
+It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
+check. It starts no code.
