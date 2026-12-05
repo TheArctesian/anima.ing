@@ -88,6 +88,10 @@ pub async fn model_chat_send<R: Runtime>(
 }
 
 #[tauri::command]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "Tauri supplies the invoking web view as an owned command argument"
+)]
 pub fn model_chat_cancel<R: Runtime>(webview: Webview<R>, request_id: Uuid) -> Result<(), String> {
     main_view(&webview)?;
     let mut requests = REQUESTS

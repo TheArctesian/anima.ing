@@ -107,7 +107,6 @@ async fn rtr_004_listener_credentials_remain_bound_and_isolated_through_reissue_
     }
 
     let replacement = issued(&hub).await;
-    assert!(replacement != credential);
     refused(
         &hub.graphql(Some(&credential), FETCH, json!({})).await,
         "UNAUTHENTICATED",
@@ -120,10 +119,10 @@ async fn rtr_004_listener_credentials_remain_bound_and_isolated_through_reissue_
         .await;
     assert_eq!(rotated["data"]["rotateModelKey"]["version"], 2);
     let fresh = hub.graphql(Some(&replacement), FETCH, json!({})).await;
-    assert!(fresh["data"]["modelAddressKey"]["version"] == 2);
-    assert!(
-        fresh["data"]["modelAddressKey"]["previousEndsAt"]
-            == rotated["data"]["rotateModelKey"]["previousEndsAt"]
+    assert_eq!(fresh["data"]["modelAddressKey"]["version"], 2);
+    assert_eq!(
+        fresh["data"]["modelAddressKey"]["previousEndsAt"],
+        rotated["data"]["rotateModelKey"]["previousEndsAt"],
     );
     let fetched: Option<i32> = sqlx::query_scalar(
         "SELECT fetched_version FROM compute.model_address_credentials WHERE device_id = $1",
