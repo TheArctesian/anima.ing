@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::hub::Hub;
-use crate::link::documents::{LinkDevices, link_devices};
+use crate::link::documents::{LinkDevices, LinkRelay, link_devices, link_relay};
 use crate::mcp::arguments::{json, object, parse};
 use crate::mcp::catalogue::Access;
 use crate::mcp::definition::{Definition, Effect};
@@ -16,14 +16,19 @@ use crate::mcp::untrusted::{cleaned, fitted};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkTool {
     Devices,
+    Relay,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DevicesInput {}
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RelayInput {}
+
 impl LinkTool {
-    pub const ALL: [Self; 1] = [Self::Devices];
+    pub const ALL: [Self; 2] = [Self::Devices, Self::Relay];
 
     #[must_use]
     pub fn definition(self) -> Definition {
@@ -41,6 +46,28 @@ impl LinkTool {
                 "array",
                 "key, fingerprint, name, address, path, relay, expiresAt, streams.",
             )]),
+            Self::Relay => Definition::new::<RelayInput>(
+                "anima_link_relay",
+                Access::Read,
+                Effect::Reads,
+                "The relay of the hub's link (anima-link): its name, its nodes and whether it is \
+                 the hub's own relay (OWN) or a shared public one (SHARED), the next relay when \
+                 one is announced, and when the hub began to move to it by itself. Fails with \
+                 UNAVAILABLE when the hub has no link.",
+            )
+            .returns(&[
+                ("relay", "object", "name, nodes, kind."),
+                (
+                    "next",
+                    "object",
+                    "As relay, or null when none is announced.",
+                ),
+                (
+                    "moveStartedAt",
+                    "string",
+                    "When the hub began to move by itself; null for no such move.",
+                ),
+            ]),
         }
     }
 
@@ -58,6 +85,14 @@ impl LinkTool {
                     .link_devices;
                 let devices = cleaned(json(&devices));
                 Ok(Value::Object(fitted(object([("devices", devices)]))))
+            }
+            Self::Relay => {
+                let _: RelayInput = parse(arguments)?;
+                let relay = hub
+                    .run::<LinkRelay>(link_relay::Variables)
+                    .await?
+                    .link_relay;
+                Ok(cleaned(json(&relay)))
             }
         }
     }

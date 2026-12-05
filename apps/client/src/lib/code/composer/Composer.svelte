@@ -77,7 +77,37 @@
 {#if engine === null}
   <ReadOnlyBar status="This chat is read from its file; no program of this computer runs it." />
 {:else if engine.ended !== null}
+  {#if row?.queued?.length}
+    <details class="retained-queue">
+      <summary>Retained queue ({row.queued.length})</summary>
+      <ol>
+        {#each row.queued as message (message.id)}
+          <li>
+            {#if message.maybeSent}<strong>May have been sent</strong>{/if}
+            <p>{message.text}</p>
+          </li>
+        {/each}
+      </ol>
+    </details>
+  {/if}
   <ReadOnlyBar status={engine.ended} />
 {:else}
   {#key draft ?? row?.id}<Card {engine} {draft} title={row?.title} />{/key}
 {/if}
+
+<style>
+  .retained-queue {
+    padding: var(--space-3);
+    border: var(--border-thin) solid var(--code-composer-line);
+    border-radius: var(--code-composer-radius);
+    background: var(--code-composer-surface);
+    max-block-size: var(--code-composer-editor-max);
+    overflow: auto;
+  }
+
+  .retained-queue p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

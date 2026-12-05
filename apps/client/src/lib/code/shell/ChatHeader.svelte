@@ -10,6 +10,8 @@
     thread?: ThreadRow | undefined;
     /** What stands at the end of the band, for example the buttons of the panels. */
     end?: Snippet;
+    ancestors?: readonly { readonly id: string; readonly title: string }[];
+    onancestor?: (id: string) => void;
     /** The thread list is hidden: the path starts after the list's toggle, 52 px in, as in T3 Code. */
     inset?: boolean;
     /** Starts a new thread in the folder of this thread. */
@@ -21,7 +23,7 @@
     onrenaming?: (on: boolean) => void;
   }
 
-  const { thread, end, inset = false, onproject, onactions, onrename, renaming = false, onrenaming }: Props = $props();
+  const { thread, end, ancestors = [], onancestor, inset = false, onproject, onactions, onrename, renaming = false, onrenaming }: Props = $props();
   const project = $derived(thread?.folder === null || thread === undefined ? undefined : folderName(thread.folder));
 
   /** A right-click anywhere on the head opens the thread's menu at the pointer (T3 Code). */
@@ -43,6 +45,8 @@
     {#if thread !== undefined}
       <Breadcrumb
         {project}
+        {ancestors}
+        {onancestor}
         title={shownTitle(thread)}
         {onproject}
         onactions={onactions === undefined

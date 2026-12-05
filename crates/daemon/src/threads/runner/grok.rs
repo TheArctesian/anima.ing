@@ -125,6 +125,7 @@ impl Grok {
             let mut events: Vec<_> = self.message().into_iter().collect();
             events.push(DriveEvent::TurnEnded {
                 outcome,
+                source_turn: None,
                 detail: None,
                 refused: 0,
             });

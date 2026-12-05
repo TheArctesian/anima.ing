@@ -2,7 +2,15 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 7] = [
+const NOT_ON_WINDOWS: [(&str, &str); 9] = [
+    (
+        "daemon::manage_applications::daemon_applications_state",
+        "reads Manage applications of this computer; the applications program runs on Linux only (H32)",
+    ),
+    (
+        "daemon::manage_applications::daemon_applications_turn",
+        "sets Manage applications of this computer; the applications program runs on Linux only (H32)",
+    ),
     (
         "agent_threads::watch::agent_threads_watch",
         "native session watching uses Unix file identity; Windows retains interval refresh (THR-058)",

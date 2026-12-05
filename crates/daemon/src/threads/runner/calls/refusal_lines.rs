@@ -57,6 +57,19 @@ impl RefusalLines {
     }
 }
 
+/// The daemon's own log (MET-019) takes the refusals too, so that a person who reads only that
+/// file sees them; the word is fixed, never text of the person or of the program (LOG-007).
+/// At most [`refusal_lines::PER_THREAD`] lines of a thread in a minute; the last says so.
+pub(super) fn refusal_to_daemon_log(thread: Option<Uuid>, why: &str, say: Say) {
+    let thread = thread.map_or_else(|| "none".to_owned(), |id| id.to_string());
+    let more = match say {
+        Say::Nothing => return,
+        Say::Line => "",
+        Say::LastLine => "; more refusals of this minute are only in runner.log",
+    };
+    tracing::info!(%thread, why, "the runner refused a call{more}");
+}
+
 /// The fixed word of a refusal for the logs (LOG-007): never text of the person or of the program.
 pub(in crate::threads::runner) const fn refusal_word(why: &Refusal) -> &'static str {
     match why {

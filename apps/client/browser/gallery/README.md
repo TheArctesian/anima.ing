@@ -88,3 +88,33 @@ for f in apps/client/gallery-shots/pictures/*.png; do cwebp -q 80 -resize 560 0 
 ```
 
 `cwebp` comes from `brew install webp`. Make the pictures again when the page of a built extension changes.
+
+## Seeded Code streaming check
+
+Build the client, then run the opt-in WebKit check in `apps/client`.
+
+```sh
+MEASURE_CODE_STREAM=1 bunx playwright test --config browser/gallery/gallery.config.ts stream.gallery.ts --repeat-each 3 --workers 1
+```
+
+The fixture injects runner text deltas through the desktop shell on the real Code page. Seed 593 sends 24 bursts. The check samples rendered text on each animation frame, reports the p95 interval between frames whose text changed, and reports the standard deviation of added characters across all sampled frames, including frames with no new text.
+
+On 2026-12-04, the unpaced baseline at 1280 × 900 with default motion measured 84–86 ms p95, 38.86–40.09 characters of standard deviation, and a maximum jump of 130 characters. There were 50–51 visible updates over 119–120 frames in each run. The initial unpaced ceilings were 120 ms and 55 characters.
+
+The paced comparison used the same seed, viewport and on-screen geometry sampler. The ranges summarize three unpaced and four paced WebKit runs.
+
+| Measurement | Unpaced at 6d2a530f7 | Paced |
+| --- | ---: | ---: |
+| p95 gap between visible updates | 87–90 ms | 21–35 ms |
+| Standard deviation of characters added per frame | 38.32–39.17 | 10.59–21.53 |
+| Largest on-screen addition | 130–170 characters across 1–2 wrapped lines | 60–81 characters across 1 wrapped line |
+| First incremental paint after delivery | 11–12 ms | 17–27 ms |
+| Complete burst paint after last delivery | 3–16 ms | 160–171 ms |
+
+The reveal keeps each arrival on a 150 ms schedule. The delay measurement includes waiting for the next browser sample. Completed replies, current text when a reply is reopened, and reduced-motion updates paint immediately. The opt-in gate also checks selection, copying the complete reply, and that switching on reduced motion flushes text already waiting to be drawn. The timing ceilings are 50 ms p95, 25 characters of standard deviation, 120 characters in one on-screen frame, 75 ms to first growth, and 190 ms after the last delivery.
+
+The local history check uses the same built Code page. It loads a runner page above the retained turns, checks that the same prompt stays in place, and switches threads before a delayed response resolves. The Codex session-file case checks that exhausted runner history opens the exact local provider session as a separate excerpt and leaves the live omission count alone.
+
+```sh
+GALLERY_CODE_HISTORY=1 bunx playwright test --config browser/gallery/gallery.config.ts earlier-turns.gallery.ts
+```

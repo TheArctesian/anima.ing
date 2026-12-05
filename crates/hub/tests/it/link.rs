@@ -12,4 +12,5 @@ mod hub_device;
 mod invites;
 mod presence;
 mod refusals;
+mod relay;
 mod unaudited;

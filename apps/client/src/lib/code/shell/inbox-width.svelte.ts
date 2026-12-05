@@ -38,10 +38,24 @@ export class InboxWidth {
   room = $state(0);
   width = $state<number>(INBOX_WIDTH.default);
   readonly held = $derived(heldWidth(this.width, this.room));
+  readonly maximum = $derived(heldWidth(Number.POSITIVE_INFINITY, this.room));
 
   constructor(storage: Pick<Storage, 'getItem'> | null) {
     this.width = storedWidth(storage);
   }
+
+  readonly resize = (width: number): void => {
+    this.width = heldWidth(width, this.room);
+  };
+
+  readonly save = (): void => {
+    storeWidth(globalThis.localStorage ?? null, this.held);
+  };
+
+  readonly reset = (): void => {
+    this.width = INBOX_WIDTH.default;
+    this.save();
+  };
 
   /** Follows the width of the page `node` and whether the window is narrow. */
   readonly measure = (node: HTMLElement): (() => void) => {

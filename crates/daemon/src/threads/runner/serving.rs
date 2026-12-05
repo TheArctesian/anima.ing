@@ -3,13 +3,14 @@
 use std::time::Duration;
 
 use agent_threads::{
-    control::{Action, Call},
+    control::{Action, Call, Change, Reply, RunState},
     drive::Program,
 };
 use tokio::sync::mpsc;
 use tokio::time::Interval;
+use uuid::Uuid;
 
-use super::{Runner, RunnerError, completed, models, silence, socket, start};
+use super::{Runner, RunnerError, completed, models, silence, socket, start, thread_mcp};
 use crate::threads::wire;
 
 enum Ready {
@@ -18,6 +19,7 @@ enum Ready {
     Answers(u64, silence::Answers),
     Completed(completed::Completed),
     Worktree(Box<start::WorktreeMade>),
+    TreeMcp(thread_mcp::Request),
     Look,
     Remote(Box<super::remote_code::Event>),
 }
@@ -43,6 +45,7 @@ impl Sources {
                     None => runner.reconnect().await,
                 },
                 Some(call) = self.incoming.recv() => return Ready::Call(call),
+                Some(request) = next_tree_request(runner.tree_mcp.as_mut()) => return Ready::TreeMcp(request),
                 Some((id, answers)) = self.asked.recv() => return Ready::Answers(id, answers),
                 result = completed::next(&mut self.listed, &mut runner.project_creations, &mut self.git_reads) => return Ready::Completed(result),
                 Some(worktree) = self.made.recv() => return Ready::Worktree(Box::new(worktree)),
@@ -54,13 +57,47 @@ impl Sources {
 }
 
 impl Runner {
+    /// Gives a change of a thread its number and sends it to each watcher; a watcher that does
+    /// not read is let go (THR-045).
+    pub(super) fn publish(&mut self, id: Uuid, change: Change) {
+        if matches!(
+            change,
+            Change::State {
+                state: RunState::Stopped,
+                ..
+            }
+        ) {
+            self.revoke_tree_mcp(id);
+        }
+        let Some(thread) = self.threads.get_mut(&id) else {
+            return;
+        };
+        // A row that changed can change the rights of the launcher: a mode, a stop.
+        let row = matches!(change, agent_threads::control::Change::State { .. });
+        let reply = Reply::Update(Box::new(thread.note(change)));
+        self.rights_if(row);
+        self.watchers
+            .retain(|watcher| socket::tell(watcher, &reply));
+    }
+
+    /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
+    /// an older holder, and the records of the Git engine.
+    async fn look_around(&mut self) {
+        self.end_the_silent().await;
+        self.attached.expire(std::time::Instant::now());
+        self.replace_older_holder().await;
+        self.git_touch();
+    }
+
     pub(super) async fn listen(
         &mut self,
         stop: impl Future<Output = ()>,
     ) -> Result<(), RunnerError> {
         let listener = socket::bind(&self.dir)?;
         let owner = socket::bind_owner()?;
+        self.tree_mcp = self.open_tree_mcp(owner.is_none());
         self.serve(listener, owner, stop).await;
+        self.tree_mcp = None;
         self.project_creations.shutdown().await;
         if let Err(error) = std::fs::remove_file(self.dir.join(agent_threads::control::SOCKET)) {
             tracing::warn!(%error, "the socket of the runner was not removed");
@@ -106,6 +143,7 @@ impl Runner {
                 Ready::Answers(id, answers) => self.asked(id, answers).await,
                 Ready::Completed(result) => self.completed(result),
                 Ready::Worktree(worktree) => self.worktree_made(*worktree).await,
+                Ready::TreeMcp(request) => self.answer_tree_mcp(request),
                 Ready::Look => self.look_around().await,
                 Ready::Remote(event) => self.remote_event(*event).await,
             }
@@ -128,6 +166,13 @@ impl Runner {
             }
             other => self.call(other).await,
         }
+    }
+}
+
+async fn next_tree_request(broker: Option<&mut thread_mcp::Broker>) -> Option<thread_mcp::Request> {
+    match broker {
+        Some(broker) => broker.next().await,
+        None => std::future::pending().await,
     }
 }
 
