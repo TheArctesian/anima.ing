@@ -8,7 +8,7 @@
 # The remote Code operations implement the accepted TH30 amendment (R-460).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
-# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
+# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
 
 scalar DateTime # RFC 3339, UTC
 scalar IpAddr # "10.10.0.12" or an IPv6 address
@@ -5093,6 +5093,8 @@ type Mutation {
   # The hosted mode: the Anima.ing account is the only way in (hosted-mode.md HMD-037, R-129)
   "An invite and a one-time claim for the device named name, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key. The response is no-store."
   hostedDeviceInvite(cloudKey: String!, name: String!): HostedDeviceInvite!
+  "The address that this hub has now, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. The cloud gives it to a device that is on the link already, so that a device that missed a move of the relay finds the hub again (HMD-082; hosted-access.md). The address is a secret: it holds the pre-shared key of the link. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE as linkDevices is. Writes nothing to a log, an event or an entry (LNK-008, LOG-007). The response is no-store."
+  hostedLinkAddress(cloudKey: String!): String!
   "A login token for the device that sends this through the link, when it joined with the invite of claim. The claim works once, until its invite expires. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for any other refusal. The response is no-store."
   claimDeviceToken(claim: String!): AuthPayload!
   "A one-time ticket for a browser of the account, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE when too many tickets are open. Writes nothing to a log or an entry (LOG-007; HMD-061)."

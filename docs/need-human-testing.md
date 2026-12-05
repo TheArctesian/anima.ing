@@ -4930,8 +4930,9 @@ a test hub. No test showed the relay of the public map as a real link reports it
 Status: Open. Requirement: HMD-082.
 
 The tests move a hub between two test relays on one computer and give the address to the link in the
-same process or on one computer. No test did it on a device on another network, and the account does
-not send an address yet (the hub half of HM-T52 is not built).
+same process or on one computer. No test did it on a device on another network. The hub gives its
+address to the account (`hostedLinkAddress`, tested with a fake link), but the pool service and the
+account site do not call it yet. Steps 1 to 4 give the address by hand.
 
 Use the setup of HT-234. Turn one device off before the move and leave it off until the hub moved.
 
@@ -4941,6 +4942,9 @@ Use the setup of HT-234. Turn one device off before the move and leave it off un
 3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
    quotes and press Enter. The command ends with no output.
 4. Within 2 minutes the device reaches the hub, with no new invite.
+5. After the account site and the pool service call `hostedLinkAddress`, and the hub has an image
+   with it: set up the same case again and do not do steps 2 and 3. On the device, sign in to the
+   desktop application and open the hosted hub. The device reaches the hub with no step by hand.
 
 ## HT-265 — The relay of Anima.ing admits only known keys
 
