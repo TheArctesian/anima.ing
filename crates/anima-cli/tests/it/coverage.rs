@@ -30,7 +30,12 @@ fn the_packaged_schema_is_k1() {
 fn served(fields: Vec<schema::Field<'_, String>>) -> Vec<String> {
     fields
         .into_iter()
-        .filter(|field| !field.directives.iter().any(|directive| directive.name == "pending"))
+        .filter(|field| {
+            !field
+                .directives
+                .iter()
+                .any(|directive| directive.name == "pending")
+        })
         .map(|field| field.name)
         .collect()
 }
@@ -40,14 +45,12 @@ fn root_fields() -> BTreeSet<String> {
     let mut fields = BTreeSet::new();
     for definition in document.definitions {
         let (name, names): (String, Vec<String>) = match definition {
-            schema::Definition::TypeDefinition(TypeDefinition::Object(object)) => (
-                object.name,
-                served(object.fields),
-            ),
-            schema::Definition::TypeExtension(TypeExtension::Object(object)) => (
-                object.name,
-                served(object.fields),
-            ),
+            schema::Definition::TypeDefinition(TypeDefinition::Object(object)) => {
+                (object.name, served(object.fields))
+            }
+            schema::Definition::TypeExtension(TypeExtension::Object(object)) => {
+                (object.name, served(object.fields))
+            }
             _ => continue,
         };
         if ROOTS.contains(&name.as_str()) {
