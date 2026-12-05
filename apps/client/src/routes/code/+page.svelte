@@ -5,6 +5,8 @@
   import MobileCode from '$lib/code/mobile/MobileCode.svelte';
   import { isMobile } from '$lib/platform/mobile';
   import CodePage from '$lib/code/chat/CodePage.svelte';
+  import DesktopModes from '$lib/code/mode/DesktopModes.svelte';
+  import { chatModeEnabled } from '$lib/code/mode/preference';
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
   import { capabilities } from '$lib/platform/platform';
   import NodeCode from '$lib/code/nodes/NodeCode.svelte';
@@ -15,13 +17,20 @@
   const phone = client.deviceLink && mobile;
   const store = threadsStore();
   let remote = $state(!here && !mobile);
+  let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
+
+<svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
   <NodeCode onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
 {:else if here}
-  <CodePage {store} onnodes={() => (remote = true)} />
+  {#if chatEnabled}
+    <DesktopModes {store} onnodes={() => (remote = true)} />
+  {:else}
+    <CodePage {store} onnodes={() => (remote = true)} />
+  {/if}
 {:else if phone}
   <MobileCode onnodes={() => (remote = true)} />
 {:else}

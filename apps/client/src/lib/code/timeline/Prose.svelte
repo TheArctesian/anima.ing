@@ -3,23 +3,49 @@
   import InlineText from '$lib/agent-threads/view/markdown/InlineText.svelte';
   import MarkdownTable from '$lib/agent-threads/view/markdown/MarkdownTable.svelte';
   import CodeBlock from './CodeBlock.svelte';
+  import ImageReply from './visual/ImageReply.svelte';
+  import { visualReplies } from './visual/reply';
+  import ReplyChart from './visual/chart/ReplyChart.svelte';
+  import ReplyDiagram from './visual/diagram/ReplyDiagram.svelte';
+  import type { ChartSelection } from './visual/chart/chart';
+  import type { VisualReply } from './visual/selection';
 
   interface Props {
     /** Text of a session. It is not trusted: each part is drawn as text, never as markup (THR-019). */
     text: string;
     /** The reply still comes: each new block fades in once (A.5). */
     streaming?: boolean;
+    visual?: VisualReply | undefined;
   }
 
-  const { text, streaming = false }: Props = $props();
+  const { text, streaming = false, visual }: Props = $props();
   const blocks = $derived(markdownBlocks(text));
+  const visualBlocks = $derived(visual === undefined ? undefined : visualReplies(blocks, streaming));
+
+  function offerChart(selection: ChartSelection): boolean {
+    const host = visual?.selection;
+    if (host?.onChartSelection === undefined || visual === undefined) return false;
+    return host.onChartSelection({
+      kind: 'reply-chart',
+      label: selection.title,
+      selection,
+      source: { thread: host.thread, reply: visual.reply },
+    });
+  }
 </script>
 
 <!-- The prose of a reply or a prompt (03 sections A.3 to A.5): Markdown read by the page's own reader, as elements of
      this page with the session's text inside them as text. -->
 <div class="prose" class:streaming data-streaming={streaming ? '' : undefined}>
   {#each blocks as block, index (index)}
-    {#if block.kind === 'code'}
+    {@const entry = visualBlocks?.get(index)}
+    {#if entry?.kind === 'chart'}
+      <div class="fresh"><ReplyChart chart={entry.chart} onSelection={visual?.selection?.onChartSelection === undefined ? undefined : offerChart} /></div>
+    {:else if entry?.kind === 'diagram'}
+      <div class="fresh"><ReplyDiagram layout={entry.layout} source={entry.source} /></div>
+    {:else if entry !== undefined && visual !== undefined}
+      <div class="fresh"><ImageReply presentation={entry} {visual} /></div>
+    {:else if block.kind === 'code'}
       <div class="fresh"><CodeBlock language={block.language} text={block.text} {streaming} /></div>
     {:else if block.kind === 'heading'}
       <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}><InlineText parts={block.inline} /></p>

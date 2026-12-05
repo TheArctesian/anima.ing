@@ -26,7 +26,7 @@ async fn lnk_003_create_link_invite_shows_the_invite_once_and_writes_no_copy(poo
     let (hub, token) = hub_over(&pool, &link).await;
 
     let (headers, response) = hub
-        .post_with_headers(&token, CREATE, json!({ "n": "phone" }))
+        .post_with_headers(Some(&token), CREATE, json!({ "n": "phone" }))
         .await;
 
     assert!(response["errors"].is_null(), "{response}");
