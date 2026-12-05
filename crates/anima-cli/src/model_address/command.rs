@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use serde_json::{Value, json};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -8,10 +7,13 @@ use crate::failure::{Failure, exit};
 use crate::hub::{Hub, Origin, Token};
 use crate::invocation::Invocation;
 
-use super::{hub, listener};
+use super::documents::{
+    IssueModelAddressCredential, RevokeModelAddressCredential, issue_model_address_credential,
+    revoke_model_address_credential,
+};
+use super::listener;
 
 const KEYCHAIN_SERVICE: &str = "ing.anima.cli.model-address";
-const CREDENTIAL: &str = include_str!("credential.graphql");
 
 #[derive(Debug, clap::Subcommand)]
 pub enum AddressCommand {
@@ -50,25 +52,16 @@ impl AddressCommand {
 }
 
 async fn register(invocation: &Invocation, device: Uuid) -> Result<(), Failure> {
-    let mut receipt = hub::query(
-        &invocation.hub()?,
-        (
-            "IssueModelAddressCredential",
-            CREDENTIAL,
-            "issueModelAddressCredential",
-        ),
-        json!({ "device": device }),
-    )
-    .await
-    .map_err(|_| {
-        unavailable("The hub did not issue a model-address credential for that device.")
-    })?;
-    let Value::String(secret) = receipt["value"].take() else {
-        return Err(unavailable(
-            "The hub did not return a model-address credential.",
-        ));
-    };
-    let secret = Zeroizing::new(secret);
+    let receipt = invocation
+        .hub()?
+        .run::<IssueModelAddressCredential>(issue_model_address_credential::Variables {
+            device: device.to_string(),
+        })
+        .await
+        .map_err(|_| {
+            unavailable("The hub did not issue a model-address credential for that device.")
+        })?;
+    let secret = Zeroizing::new(receipt.issue_model_address_credential.value);
     if !secret.starts_with("anima-ma-") {
         return Err(unavailable(
             "The hub returned an unexpected credential type.",
@@ -124,18 +117,14 @@ async fn revoke(invocation: &Invocation, device: Uuid) -> Result<(), Failure> {
 }
 
 async fn revoke_remote(invocation: &Invocation, device: Uuid) -> Result<(), Failure> {
-    let value = hub::query(
-        &invocation.hub()?,
-        (
-            "RevokeModelAddressCredential",
-            CREDENTIAL,
-            "revokeModelAddressCredential",
-        ),
-        json!({ "device": device }),
-    )
-    .await
-    .map_err(|_| unavailable("The hub could not revoke the model-address credential."))?;
-    if value.as_bool() != Some(true) {
+    let receipt = invocation
+        .hub()?
+        .run::<RevokeModelAddressCredential>(revoke_model_address_credential::Variables {
+            device: device.to_string(),
+        })
+        .await
+        .map_err(|_| unavailable("The hub could not revoke the model-address credential."))?;
+    if !receipt.revoke_model_address_credential {
         return Err(unavailable("The hub did not confirm revocation."));
     }
     Ok(())

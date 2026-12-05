@@ -37,7 +37,16 @@ async fn fake_hub(
         "ModelAddressKey" => {
             json!({ "modelAddressKey": { "version": 1, "value": ROUTER_KEY, "previousEndsAt": null } })
         }
-        "ModelAddressModels" => json!({ "modelAddressModels": [{ "id": MODEL }] }),
+        "ModelAddressModels" => json!({ "modelAddressModels": [{
+            "id": MODEL, "created": 17, "anima": {
+                "alias": null, "capabilities": ["chat"], "contextLength": 4096,
+                "variants": [{
+                    "tag": "test", "quantisation": "Q4", "sizeBytes": 128,
+                    "copies": [{ "node": { "id": fixture.device, "name": "fixture-device" },
+                        "runtime": "llama_server", "copyState": "validated", "load": "ready" }]
+                }]
+            }
+        }] }),
         "RouteModelRequest" => {
             assert_eq!(
                 body["variables"],
@@ -224,9 +233,16 @@ async fn authenticated_local_request_streams_before_the_runtime_finishes() {
         .send()
         .await
         .unwrap();
+    let catalog = serde_json::from_str::<Value>(&catalog.text().await.unwrap()).unwrap();
+    let model = &catalog["data"][0];
+    assert_eq!(model["id"], MODEL);
+    assert_eq!(model["object"], "model");
+    assert_eq!(model["owned_by"], "anima");
+    assert_eq!(model["created"], 17);
+    assert_eq!(model["anima"]["contextLength"], 4096);
     assert_eq!(
-        serde_json::from_str::<Value>(&catalog.text().await.unwrap()).unwrap()["data"][0]["id"],
-        MODEL
+        model["anima"]["variants"][0]["copies"][0]["copyState"],
+        "validated"
     );
     let mut reply = chat_request(&client, &base).send().await.unwrap();
     assert_eq!(reply.status(), StatusCode::OK);

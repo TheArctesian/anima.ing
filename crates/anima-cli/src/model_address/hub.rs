@@ -6,10 +6,10 @@ use zeroize::Zeroizing;
 use crate::hub::Hub;
 use crate::model_library::held_key::Fetched;
 
+use super::documents::{ModelAddressModels, model_address_models};
 use super::policy::Refusal;
 
 const KEY: &str = "query ModelAddressKey { modelAddressKey { version value previousEndsAt } }";
-const LIST: &str = include_str!("catalog.graphql");
 const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!) { routeModelRequest(model:$model,node:$node,wait:$wait) { copy node { id name } server load choice code retryAfter resolved { model tag copy } } }";
 
 #[derive(Deserialize)]
@@ -52,11 +52,7 @@ pub(super) async fn report(
     Ok(())
 }
 
-pub(super) async fn query(
-    hub: &Hub,
-    call: (&str, &str, &str),
-    variables: Value,
-) -> Result<Value, Refusal> {
+async fn query(hub: &Hub, call: (&str, &str, &str), variables: Value) -> Result<Value, Refusal> {
     let (operation, query, field) = call;
     let request = json!({ "operationName": operation, "query": query, "variables": variables });
     let (mut data, error) = hub.send_raw(&request).await.map_err(|_| Refusal::HUB)?;
@@ -94,21 +90,21 @@ pub(super) async fn key(hub: &Hub) -> Result<Fetched, Refusal> {
 }
 
 pub(super) async fn models(hub: &Hub) -> Result<Vec<Value>, Refusal> {
-    let Value::Array(mut entries) = query(
-        hub,
-        ("ModelAddressModels", LIST, "modelAddressModels"),
-        json!({}),
-    )
-    .await?
-    else {
-        return Err(Refusal::HUB);
-    };
-    for model in &mut entries {
-        let entry = model.as_object_mut().ok_or(Refusal::HUB)?;
-        entry.insert("object".to_owned(), json!("model"));
-        entry.insert("owned_by".to_owned(), json!("anima"));
-    }
-    Ok(entries)
+    let catalog = hub
+        .run::<ModelAddressModels>(model_address_models::Variables)
+        .await
+        .map_err(|_| Refusal::HUB)?;
+    catalog
+        .model_address_models
+        .into_iter()
+        .map(|model| {
+            let mut entry = serde_json::to_value(model).map_err(|_| Refusal::HUB)?;
+            let fields = entry.as_object_mut().ok_or(Refusal::HUB)?;
+            fields.insert("object".to_owned(), json!("model"));
+            fields.insert("owned_by".to_owned(), json!("anima"));
+            Ok(entry)
+        })
+        .collect()
 }
 
 pub(super) async fn route(hub: &Hub, model: &str, node: Option<&str>) -> Result<Route, Refusal> {

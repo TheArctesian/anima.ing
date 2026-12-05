@@ -2,6 +2,7 @@
 
 pub mod chat;
 mod command;
+mod documents;
 mod hub;
 mod inventory;
 mod listener;
