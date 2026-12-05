@@ -84,7 +84,11 @@ fn checked_text(text: &str) -> Result<String, Error> {
 pub fn searched(approved: &[String]) -> (Vec<String>, usize) {
     let mut ordered: Vec<String> = FIRST
         .iter()
-        .filter_map(|first| approved.iter().find(|each| each.eq_ignore_ascii_case(first)))
+        .filter_map(|first| {
+            approved
+                .iter()
+                .find(|each| each.eq_ignore_ascii_case(first))
+        })
         .cloned()
         .collect();
     let mut rest: Vec<&String> = approved
@@ -183,7 +187,9 @@ async fn read_or_keep(
     now: DateTime<Utc>,
 ) -> Result<(Vec<Found>, DateTime<Utc>), Error> {
     {
-        let mut kept = memory.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut kept = memory
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(answer) = kept.kept(key, now) {
             return Ok(answer);
         }
@@ -204,7 +210,10 @@ async fn read_all(source: &impl Source, key: &memory::Key) -> Result<Vec<Found>,
     let authors: Vec<Option<&str>> = if key.organisations().is_empty() {
         vec![None]
     } else {
-        key.organisations().iter().map(|each| Some(each.as_str())).collect()
+        key.organisations()
+            .iter()
+            .map(|each| Some(each.as_str()))
+            .collect()
     };
     let mut lists = Vec::new();
     for pair in authors.chunks(2) {

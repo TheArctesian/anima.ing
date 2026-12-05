@@ -122,10 +122,17 @@ impl Query {
             sort,
             first: usize::try_from(first).unwrap_or(0),
         };
-        super::search(pool(ctx)?, &source, &MEMORY, request, &caller(ctx)?, Utc::now())
-            .await
-            .map(Into::into)
-            .map_err(to_graphql)
+        super::search(
+            pool(ctx)?,
+            &source,
+            &MEMORY,
+            request,
+            &caller(ctx)?,
+            Utc::now(),
+        )
+        .await
+        .map(Into::into)
+        .map_err(to_graphql)
     }
 
     /// The featured list of Anima; no network.

@@ -100,9 +100,16 @@ async fn a_kept_answer_reads_nothing_and_keeps_its_read_time() {
         .await
         .unwrap();
     let later = now() + Duration::minutes(5);
-    let again = answered(&recorded, &memory, request("qwen3", Scope::Approved, 3), &settings(false), "b", later)
-        .await
-        .unwrap();
+    let again = answered(
+        &recorded,
+        &memory,
+        request("qwen3", Scope::Approved, 3),
+        &settings(false),
+        "b",
+        later,
+    )
+    .await
+    .unwrap();
     assert_eq!(recorded.reads.load(Ordering::SeqCst), 2);
     assert_eq!(again.read_at, now());
     let stale = now() + Duration::minutes(11);
@@ -116,19 +123,51 @@ async fn a_kept_answer_reads_nothing_and_keeps_its_read_time() {
 async fn the_community_search_is_refused_while_the_setting_is_off() {
     let memory = Mutex::new(Memory::default());
     let recorded = Recorded::default();
-    let refused = answered(&recorded, &memory, request("", Scope::Community, 5), &settings(false), "a", now()).await;
+    let refused = answered(
+        &recorded,
+        &memory,
+        request("", Scope::Community, 5),
+        &settings(false),
+        "a",
+        now(),
+    )
+    .await;
     assert!(matches!(refused, Err(Error::Validation(field)) if field.field == "scope"));
     assert_eq!(recorded.reads.load(Ordering::SeqCst), 0);
-    let failed = answered(&recorded, &memory, request("", Scope::Community, 5), &settings(true), "a", now()).await;
-    assert!(matches!(failed, Err(Error::Source(SourceError::Unavailable))));
+    let failed = answered(
+        &recorded,
+        &memory,
+        request("", Scope::Community, 5),
+        &settings(true),
+        "a",
+        now(),
+    )
+    .await;
+    assert!(matches!(
+        failed,
+        Err(Error::Source(SourceError::Unavailable))
+    ));
 }
 
 #[tokio::test]
 async fn a_bad_text_or_count_is_refused_before_any_read() {
     let memory = Mutex::new(Memory::default());
     let recorded = Recorded::default();
-    for (text, first, field) in [("a\u{7}b", 5, "text"), (&"x".repeat(81)[..], 5, "text"), ("q", 0, "first"), ("q", 51, "first")] {
-        let refused = answered(&recorded, &memory, request(text, Scope::Approved, first), &settings(false), "a", now()).await;
+    for (text, first, field) in [
+        ("a\u{7}b", 5, "text"),
+        (&"x".repeat(81)[..], 5, "text"),
+        ("q", 0, "first"),
+        ("q", 51, "first"),
+    ] {
+        let refused = answered(
+            &recorded,
+            &memory,
+            request(text, Scope::Approved, first),
+            &settings(false),
+            "a",
+            now(),
+        )
+        .await;
         assert!(matches!(refused, Err(Error::Validation(each)) if each.field == field));
     }
     assert_eq!(recorded.reads.load(Ordering::SeqCst), 0);
@@ -162,16 +201,33 @@ fn private_empty_and_badly_named_entries_are_dropped() {
     assert_eq!(names, ["unsloth/Good-GGUF", "unsloth/Odd"]);
     assert_eq!(found[0].base_model, None);
     assert_eq!(found[0].task.as_deref(), Some("text-generation"));
-    assert_eq!((found[1].licence.as_deref(), found[1].task.as_deref()), (None, None));
+    assert_eq!(
+        (found[1].licence.as_deref(), found[1].task.as_deref()),
+        (None, None)
+    );
     let too_many = format!("[{}]", vec!["{}"; answer::MOST_ENTRIES + 1].join(","));
-    assert!(matches!(answer::parse(too_many.as_bytes()), Err(SourceError::Unreadable)));
+    assert!(matches!(
+        answer::parse(too_many.as_bytes()),
+        Err(SourceError::Unreadable)
+    ));
 }
 
 #[test]
 fn unsloth_and_mlx_community_come_first_and_at_most_eight_are_searched() {
-    let approved: Vec<String> = ["zeta", "Unsloth", "alpha", "mlx-community", "b", "c", "d", "e", "f", "g"]
-        .map(str::to_owned)
-        .to_vec();
+    let approved: Vec<String> = [
+        "zeta",
+        "Unsloth",
+        "alpha",
+        "mlx-community",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+    ]
+    .map(str::to_owned)
+    .to_vec();
     let (organisations, left_out) = searched(&approved);
     assert_eq!(organisations[..3], ["Unsloth", "mlx-community", "alpha"]);
     assert_eq!((organisations.len(), left_out), (8, 2));
@@ -182,9 +238,18 @@ fn the_address_is_the_fixed_origin_with_encoded_values() {
     let url = source::address(Some("unsloth"), "a&author=x #y", Sort::Trending).unwrap();
     assert_eq!(url.host_str(), Some("huggingface.co"));
     assert_eq!(url.scheme(), "https");
-    let authors: Vec<_> = url.query_pairs().filter(|(key, _)| key == "author").collect();
+    let authors: Vec<_> = url
+        .query_pairs()
+        .filter(|(key, _)| key == "author")
+        .collect();
     assert_eq!(authors.len(), 1);
-    assert!(url.query_pairs().any(|(key, value)| key == "search" && value == "a&author=x #y"));
-    assert!(url.query_pairs().any(|(key, value)| key == "sort" && value == "trendingScore"));
+    assert!(
+        url.query_pairs()
+            .any(|(key, value)| key == "search" && value == "a&author=x #y")
+    );
+    assert!(
+        url.query_pairs()
+            .any(|(key, value)| key == "sort" && value == "trendingScore")
+    );
     assert!(url.fragment().is_none());
 }

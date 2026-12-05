@@ -88,7 +88,14 @@ impl SearchArgs {
         let hub = invocation.hub()?;
         let search = fetch(&hub, self.text, self.sort, self.community, self.first).await?;
         invocation.output.data(&search, |search| {
-            let mut table = Table::new(vec!["REPOSITORY", "FORMATS", "DOWNLOADS", "LIKES", "TASK", "APPROVED"]);
+            let mut table = Table::new(vec![
+                "REPOSITORY",
+                "FORMATS",
+                "DOWNLOADS",
+                "LIKES",
+                "TASK",
+                "APPROVED",
+            ]);
             for each in &search.repositories {
                 let formats: Vec<String> = each.formats.iter().map(enum_name).collect();
                 table.row(vec![

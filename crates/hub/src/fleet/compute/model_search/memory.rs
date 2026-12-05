@@ -69,7 +69,11 @@ impl Memory {
         {
             self.searches.pop_front();
         }
-        let of_caller = self.searches.iter().filter(|(_, who)| who == caller).count();
+        let of_caller = self
+            .searches
+            .iter()
+            .filter(|(_, who)| who == caller)
+            .count();
         if self.searches.len() >= SEARCHES_A_MINUTE || of_caller >= SEARCHES_A_MINUTE_FOR_ONE {
             return false;
         }

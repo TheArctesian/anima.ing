@@ -119,7 +119,11 @@ fn kept(entry: Entry) -> Option<Found> {
         formats,
         downloads: clamp(entry.downloads),
         likes: clamp(entry.likes),
-        trending: if entry.trending_score.is_finite() { entry.trending_score } else { 0.0 },
+        trending: if entry.trending_score.is_finite() {
+            entry.trending_score
+        } else {
+            0.0
+        },
         task: entry.pipeline_tag.filter(|tag| is_tag(tag)),
         base_model: tagged("base_model:")
             .filter(|base| !base.contains(':') && library::is_repository(base)),
@@ -143,9 +147,9 @@ fn formats(tags: &[String]) -> Vec<Format> {
 
 fn is_tag(text: &str) -> bool {
     (1..=LONGEST_TAG).contains(&text.len())
-        && text
-            .bytes()
-            .all(|each| each.is_ascii_lowercase() || each.is_ascii_digit() || b"._-".contains(&each))
+        && text.bytes().all(|each| {
+            each.is_ascii_lowercase() || each.is_ascii_digit() || b"._-".contains(&each)
+        })
 }
 
 fn clamp(count: u64) -> i32 {
