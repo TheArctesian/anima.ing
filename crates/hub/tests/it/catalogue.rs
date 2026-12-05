@@ -1,4 +1,4 @@
-//! The catalogue through the hub's router (task H38, R-234): no request reaches a machine.
+//! The catalogue through the hub's router (tasks H38 and H60, R-234): a refusal reaches no machine.
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -58,11 +58,13 @@ async fn h38_the_hub_lists_and_describes_the_entries_that_pass_the_static_test(p
         assert_eq!(entry["lastMachineTest"], Value::Null, "{entry}");
         // A login token is not the Anima app in a browser (SF-252).
         let refusal = if entry["class"] == "SHELL" {
-            "SHELL_NEEDS_PERSON"
+            json!("SHELL_NEEDS_PERSON")
         } else if entry["tier"] == "GENERATED" {
-            "GENERATED_NOT_TESTED"
+            json!("GENERATED_NOT_TESTED")
+        } else if entry["kind"] == "DATABASE" {
+            json!("INSTALL_NOT_BUILT")
         } else {
-            "INSTALL_NOT_BUILT"
+            Value::Null
         };
         assert_eq!(entry["install"]["refusal"], refusal, "{entry}");
     }
@@ -100,6 +102,14 @@ async fn r_234_a_write_key_asks_for_an_install_and_gets_the_fixed_refusal(pool: 
     assert_eq!(
         answer["data"]["installCatalogueEntry"]["refusal"],
         "NOT_LISTED"
+    );
+    // An entry that no refusal stops is queued only for an operator session (task H60).
+    let answer = hub
+        .post(Some(&write), INSTALL, install("vaultwarden", DEVICE))
+        .await;
+    assert_eq!(
+        answer["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{answer}"
     );
     let answer = hub
         .post(Some(&token), INSTALL, install("postgresql", "not-an-id"))

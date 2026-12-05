@@ -1,4 +1,4 @@
-import type { ModelLists, ProgramModel } from '$lib/agent-threads/live/models';
+import type { ModelLists, ModelStatuses, ProgramModel } from '$lib/agent-threads/live/models';
 import type { Effort, Mode } from '$lib/agent-threads/live/run';
 import { programName, type Program } from '$lib/agent-threads/thread';
 import { CAN, cannot } from '../composer/draft';
@@ -39,7 +39,7 @@ export type DraftModels =
   /** `since`: when the first unanswered ask went out, in milliseconds since the epoch. */
   | { readonly state: 'waiting'; readonly since?: number }
   | { readonly state: 'failed'; readonly words: string }
-  | { readonly state: 'listed'; readonly lists: ModelLists };
+  | { readonly state: 'listed'; readonly lists: ModelLists; readonly statuses?: ModelStatuses | undefined };
 
 export const MODELS_WAITING: DraftModels = { state: 'waiting' };
 
@@ -63,15 +63,32 @@ function noticeOf(models: DraftModels): ModelsNotice | undefined {
   return undefined;
 }
 
-function providerOf(program: Program, models: DraftModels): Provider {
+function providerNotice(program: Program, models: DraftModels): ModelsNotice | undefined {
+  if (models.state !== 'listed' || (models.lists[program]?.length ?? 0) > 0) return undefined;
   const name = programName(program);
-  const empty = models.state === 'listed' && (models.lists[program] ?? []).length === 0;
+  const status = models.statuses?.[program];
+  switch (status?.state) {
+    case 'missing':
+      return { words: `The runner could not find ${name} on this device.`, failed: true };
+    case 'failed':
+      return { words: `${name} models could not load. ${status.reason ?? 'Try again.'}`, failed: true };
+    case 'asking':
+      return { words: `Waiting for ${name} models.`, failed: false, ...(status.since === undefined ? {} : { since: status.since }) };
+    case 'not_asked':
+      return { words: `The runner has yet to request models from ${name}.`, failed: true };
+    default:
+      return { words: `${name} listed no models.`, failed: false };
+  }
+}
+
+function providerOf(program: Program, models: DraftModels): Provider {
+  const notice = providerNotice(program, models);
   return {
     id: program,
-    name,
+    name: programName(program),
     icon: PROGRAM_ICONS[program],
     can: CAN,
-    ...(empty ? { notice: { words: `${name} listed no models.`, failed: false } } : {}),
+    ...(notice === undefined ? {} : { notice }),
   };
 }
 

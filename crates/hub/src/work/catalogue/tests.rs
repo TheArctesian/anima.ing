@@ -2,10 +2,13 @@
 
 use catalogue::{
     Recipe,
-    entry::{MachineTest, Mark, Protocol},
+    entry::{Kind, MachineTest, Mark, Protocol},
 };
 
-use super::{Ask, EntryKind, Refusal, entries, entry, install, listing::listed, model::Tier};
+use super::{
+    Ask, EntryKind, Refusal, entries, entry, environment::environment_file, install,
+    listing::listed, model::Tier,
+};
 
 fn person_with_digest(listed: &super::Listed) -> Ask<'_> {
     Ask {
@@ -89,17 +92,24 @@ fn h38_the_description_gives_the_names_of_the_variables_and_never_a_value() {
 }
 
 #[test]
-fn h38_the_install_is_refused_because_task_h6_is_not_built() {
+fn h60_an_entry_with_no_refusal_is_installed_and_a_database_waits_for_task_h6() {
     for listed in entries() {
+        let anima = &listed.entry.anima;
+        let database = anima.kind == Kind::Database || anima.database.is_some();
         let answer = install(Some(listed), person_with_digest(listed));
         assert_eq!(
             answer.refusal,
-            Some(Refusal::InstallNotBuilt),
+            database.then_some(Refusal::InstallNotBuilt),
             "{}",
             listed.entry.id
         );
         assert!(!answer.needs_open_to_network);
     }
+    assert!(
+        entries()
+            .iter()
+            .any(|listed| listed.entry.anima.kind == Kind::Database)
+    );
     assert_eq!(
         install(None, Ask::default()).refusal,
         Some(Refusal::NotListed)
@@ -126,7 +136,7 @@ fn r_229_an_entry_with_a_port_on_the_network_needs_open_to_the_network() {
     }];
     let answer = install(Some(&listed), person_with_digest(&listed));
     assert!(answer.needs_open_to_network);
-    assert_eq!(answer.refusal, Some(Refusal::InstallNotBuilt));
+    assert_eq!(answer.refusal, None);
 }
 
 #[test]
@@ -142,17 +152,14 @@ fn od_host_54_a_shell_is_installed_only_by_a_person_in_the_app_in_a_browser() {
     );
     assert_eq!(
         install(Some(shell), person_with_digest(shell)).refusal,
-        Some(Refusal::InstallNotBuilt)
+        None
     );
     let application = entry("vaultwarden").expect("listed");
     let by_key = Ask {
         in_browser: false,
         digest: None,
     };
-    assert_eq!(
-        install(Some(application), by_key).refusal,
-        Some(Refusal::InstallNotBuilt)
-    );
+    assert_eq!(install(Some(application), by_key).refusal, None);
 }
 
 #[test]
@@ -207,10 +214,7 @@ fn sf_revlsform_a_generated_entry_from_outside_the_browser_needs_a_test_with_its
         date: "2026-11-21".to_owned(),
         digests: vec![digest.clone()],
     };
-    assert_eq!(
-        install(Some(&generated), by_key).refusal,
-        Some(Refusal::InstallNotBuilt)
-    );
+    assert_eq!(install(Some(&generated), by_key).refusal, None);
     let no_digest = Ask {
         in_browser: false,
         digest: None,
@@ -218,5 +222,51 @@ fn sf_revlsform_a_generated_entry_from_outside_the_browser_needs_a_test_with_its
     assert_eq!(
         install(Some(&generated), no_digest).refusal,
         Some(Refusal::GeneratedNeedsDigest)
+    );
+}
+
+fn counter() -> impl FnMut() -> String {
+    let mut next = 0;
+    move || {
+        next += 1;
+        format!("value{next}")
+    }
+}
+
+#[test]
+fn h60_each_generated_variable_gets_a_new_value_and_the_rest_stays() {
+    let example = "# The address.\nDOMAIN=http://localhost:8222\nSECRET=\n";
+    let generated = vec!["SECRET".to_owned(), "PASSWORD".to_owned()];
+    assert_eq!(
+        environment_file(example, &generated, counter()),
+        "# The address.\nDOMAIN=http://localhost:8222\nSECRET=value1\nPASSWORD=value2\n"
+    );
+}
+
+#[test]
+fn h60_each_installable_entry_passes_the_compose_rules_of_a_managed_apply() {
+    for listed in entries() {
+        if install(Some(listed), person_with_digest(listed))
+            .refusal
+            .is_some()
+        {
+            continue;
+        }
+        let generated = &listed.entry.anima.generated;
+        let environment = environment_file(&listed.environment, generated, counter());
+        assert!(
+            compose_rules::check_portable(&listed.compose, &environment).is_ok(),
+            "{}",
+            listed.entry.id
+        );
+    }
+}
+
+#[test]
+fn h60_a_comment_that_names_a_generated_variable_is_kept() {
+    let generated = vec!["SECRET".to_owned()];
+    assert_eq!(
+        environment_file("# SECRET=example\n", &generated, counter()),
+        "# SECRET=example\nSECRET=value1\n"
     );
 }

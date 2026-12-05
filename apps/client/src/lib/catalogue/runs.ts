@@ -107,6 +107,11 @@ export function fits(entry: Pick<CatalogueEntry, 'composeFile'>, machines: reado
 }
 
 /** The machine that Install names: the chosen one, else the first where the entry can run. */
-export function installTarget(machineFits: readonly Fit[], chosen: string | null): string | null {
-  return chosen ?? machineFits.find((fit) => fit.word === 'Can run')?.machine ?? null;
+export function installTarget(
+  machineFits: readonly Fit[],
+  chosen: { readonly id: string; readonly name: string } | null,
+): { readonly id: string; readonly name: string } | null {
+  if (chosen !== null) return chosen;
+  const first = machineFits.find((fit) => fit.word === 'Can run');
+  return first === undefined ? null : { id: first.id, name: first.machine };
 }
