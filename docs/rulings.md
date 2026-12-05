@@ -6974,3 +6974,31 @@ before it merges. (d) BOT-020, BOT-021 and BOT-023 of bots.md name this one exce
 
 It does not decide: OD-THR115 to OD-THR117, the start of the task that builds reset credits, or any other use of a token
 of a vendor.
+
+## R-NEW-codexsignin — The in-app ChatGPT sign-in for Codex stays as an accepted risk
+
+Operator, 2026-12-04, 8:16 PM to 8:17 PM PT (2026-12-05T04:16Z to 04:17Z), first-hand in the chat of the orchestrating
+session, which records it (OD-THR115 and OD-THR62 of [agent-threads.md](proposals/agent-threads.md), Section 4.19;
+R-353; R-351; THR-149; THR-231; TH161; OD-THR117; BOT-020 of [bots.md](proposals/bots.md); row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR115, does OD-THR62 stay? The facts given
+with it: in R-353 the operator chose "T3 Code's way only": Code runs its own ChatGPT sign-in for Codex, and the tokens
+stay in a file at the machine, not on the hub; it is not built, and the sign-in call is listed in the code with no
+caller; the page of OpenAI on `codex app-server` says that its authentication "has never been permitted for commercial
+or hosted services" and names the "Sign in with ChatGPT" partner programme for those uses, which was not read;
+Anima.ing is a commercial product with a hosted offering; the Marketing Bot relayed a keep, which is not a ruling, and
+the row recommended yes; a supported route exists: the person runs `codex login` on the machine, and the client can
+show that command (BOT-020); the session said that it is not legal advice. The options: A (recommended by the
+orchestrating session), no in-app sign-in: Code shows the `codex login` command for the person to run on the machine;
+B, yes: OD-THR62 stays as an accepted risk, with the in-app sign-in tooltip and the confirmation text of Section 4.19,
+and it is still to measure whether OpenAI accepts the sign-in from an application that is not named T3 Code. The
+operator wrote first "A for OD-THR115", then, before the session recorded it: "Not B", "Meaning I want B", "not NA",
+"not A". The answer is B.
+
+It decides, against the recommendation of the orchestrating session: (a) OD-THR62 (R-353) stays as an accepted risk:
+Code may run the in-app ChatGPT sign-in for Codex, as T3 Code has it, with the tokens in a file at the machine that
+only the user can read, and no store on the hub. (b) It ships with the tooltip of THR-231 and the confirmation text of
+Section 4.19 (TH161). (c) Before it ships, a measure records whether OpenAI accepts the sign-in from an application that
+is not named T3 Code; if it does not, the person runs `codex login`. (d) BOT-020 of bots.md names this exception.
+
+It does not decide: OD-THR116 or OD-THR117 (a sign-in from a client on a different device), a public line about tokens,
+or the start of the task that builds the sign-in.
