@@ -6561,3 +6561,34 @@ an agent does not change WorkOS.
 
 It does not decide: part (b) of OD-M10 (the deletion of the account in the application), or what to do if App Review
 asks for a native button.
+
+## R-NEW-appdelete — "Delete account" in the iPhone application opens the delete page of the account site
+
+Operator, 2026-12-04, 7:35 PM PT (2026-12-05T03:35Z), first-hand in the chat of the orchestrating session, which
+records it (part (b) of OD-M10 of [mobile-plan.md](plans/mobile-plan.md) Section 3; task M3-5; R-NEW-applesignin; AC-OF21
+of the private hosted plan; row 4.14 of [priorities.md](plan/priorities.md)). The question: how does the iPhone
+application meet Guideline 5.1.1(v) of the App Store review? The facts given with it: the page of Apple on the deletion
+of an account says that an application that lets a person make an account must let the person start the deletion in the
+application; that the application may send the person to a website to end it, with a link straight to the page that
+deletes; that a deletion that takes time is accepted when the person is told how long it takes and gets a confirmation
+when it is done; that deactivation alone is not enough, and the record of the account and its personal data must go;
+and that an application with Sign in with Apple should revoke the Apple tokens of the person; the rule applies, because
+the account page that the application shows (M3-5) has "Sign up"; the account site has a deletion at `/account/delete`
+that stops the hubs at once, gives 7 days to undo and names the day on the page and in an email, and then deletes the
+hubs with their data and then the user at WorkOS; three gaps: no email when the deletion is done, the storage of the
+account is not deleted yet (AC-OF21), and it is not verified if WorkOS revokes the Apple tokens when it deletes a user.
+The options: A (recommended by the orchestrating session), "Delete account" in Settings opens `/account/delete` in the
+web authentication session of iOS, and before a build for testers outside the team of the operator goes to App Review
+the site sends an email when the deletion is done, AC-OF21 deletes the storage of the account, and the task reads in the
+documents of WorkOS if the Apple tokens are revoked; B, the application deletes the account itself through a new route
+of the cloud that starts the same deletion of 7 days; C, the application offers no sign-up, so that the rule does not
+apply. The operator wrote: "A for OD-M10 (b)"
+
+It decides: (a) Guideline 5.1.1(v) applies to the iPhone application. (b) Settings of the application gets "Delete
+account", which opens `/account/delete` of the account site in the web authentication session of iOS, as M3-5 does
+(task M3-11). (c) Before a build for testers outside the team of the operator goes to App Review: the account site sends
+an email when the deletion is done; AC-OF21 deletes the storage of the account; and the task reads in the documents of
+WorkOS if the deletion of a user revokes the Apple tokens, and says so in its record. (d) The application gets no
+deletion of its own and no new route of the cloud.
+
+It does not decide: the words of the row and of the email, or what to do if WorkOS does not revoke the Apple tokens.
