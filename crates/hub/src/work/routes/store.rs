@@ -247,7 +247,7 @@ pub(super) async fn store_certificate(
         "INSERT INTO routes.certificate (route_id, chain_pem, sealed_key, not_after, stored_at) \
          VALUES ($1, $2, $3, $4, $5) \
          ON CONFLICT (route_id) DO UPDATE SET chain_pem = $2, sealed_key = $3, not_after = $4, \
-                                              stored_at = $5",
+                                              stored_at = $5, warned_days = NULL",
     )
     .bind(id)
     .bind(&certificate.chain_pem)
@@ -281,6 +281,51 @@ pub(super) async fn certificate(
             not_after,
         }),
     )
+}
+
+/// The routes that have a certificate.
+pub(super) async fn with_certificate(db: impl PgExecutor<'_>) -> Result<Vec<RouteId>, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT route_id FROM routes.certificate ORDER BY route_id")
+            .fetch_all(db)
+            .await?,
+    )
+}
+
+/// The name of a route, the end of its certificate and the threshold already announced, with
+/// the row locked until the caller's transaction ends.
+pub(super) async fn lock_warning(
+    conn: &mut PgConnection,
+    id: RouteId,
+) -> Result<Option<(String, DateTime<Utc>, Option<u16>)>, Error> {
+    let row: Option<(String, DateTime<Utc>, Option<i16>)> = sqlx::query_as(
+        "SELECT r.name, c.not_after, c.warned_days FROM routes.certificate c \
+         JOIN routes.route r ON r.id = c.route_id WHERE c.route_id = $1 FOR UPDATE OF c",
+    )
+    .bind(id)
+    .fetch_optional(conn)
+    .await?;
+    row.map(|(name, not_after, warned)| {
+        let warned = warned.map(u16::try_from).transpose();
+        warned
+            .map(|warned| (name, not_after, warned))
+            .map_err(|_| Error::Unreadable)
+    })
+    .transpose()
+}
+
+/// Keeps `days` as the threshold announced for the certificate of a route.
+pub(super) async fn set_warned(
+    conn: &mut PgConnection,
+    id: RouteId,
+    days: u16,
+) -> Result<(), Error> {
+    sqlx::query("UPDATE routes.certificate SET warned_days = $2 WHERE route_id = $1")
+        .bind(id)
+        .bind(i16::try_from(days).unwrap_or(i16::MAX))
+        .execute(conn)
+        .await?;
+    Ok(())
 }
 
 /// Adds what the proxy counted to the counts of a route.
