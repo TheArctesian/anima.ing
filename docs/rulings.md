@@ -5914,3 +5914,27 @@ CMD-030.
 
 It does not decide: the time service of a machine, which stays the task of its operating system, or a limit that the
 operator can change.
+
+## R-NEW-recordrefs — A record reference is valid inside one hub, and a link to a deleted record stays and shows "Not found" (OD-E17)
+
+Operator, 2026-12-04, 5:56 PM PT (2026-12-05T01:56Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E17, RLK-002, RLK-005 and RLK-006 of [extensions-plan.md](plans/extensions-plan.md); contract K-E4; row
+4.4 of [priorities.md](plan/priorities.md); CON-001). The question: how do record references work across machines, and
+what does a link do when its target is deleted? The facts given with it: each record is in one hub today; a hub that
+moves between servers, is restored from a backup or has a standby is a copy of the same database, so each `id` stays
+the same; no built function links records across two hubs; a link whose target is deleted stays with its label, and no
+domain deletes links; when the link is read, a deleted target looks the same as a target that is not made yet (RLK-002).
+The options: A (recommended by the orchestrating session), a reference is valid inside one hub, a move, a restore or a
+standby keeps each `id`, there are no references between different hubs in this version, and a link to a deleted target
+stays with its label and shows "Not found", and the operator can remove it; B, as A, but the links of a deleted record are
+deleted too; C, global references `hub:kind:id`. The operator wrote: "A for OD-E17"
+
+It decides: (a) A record reference `kind:id` is valid inside one hub. A move, a restore or a standby of a hub keeps each
+`id`, so a reference does not change. This version has no reference between two different hubs. (b) When a target is
+deleted, its links stay with their target references and labels. No domain deletes links. The shared component of RLK-003
+(task T7 of E0-4) shows the label of a target that does not resolve with "Not found", and the operator can remove the
+link. "Not found" does not tell a deleted target from one that is not made yet. (c) Contract K-E4 takes (a) and (b) in its
+Sections 2 and 7 (CON-001).
+
+It does not decide: a reference between two hubs, which needs a ruling of its own when a function needs it, or the data
+class of a label (K-E5).

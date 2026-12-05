@@ -12,7 +12,7 @@ A record reference names one record of one domain. It is the text `kind:id`.
 - `id` is the text after the first colon: 1 to 200 characters, no control character, no space at its start or end. It is opaque. Only the owner reads a meaning into it.
 - The reference is not the address of a database row: `kind` is not a table name, and no code other than the owner uses `id` to read a table (RLK-005, operator, 2026-11-16).
 - A reference does not prove that the record exists.
-- Identity (RLK-005): the owner gives each record one reference, and it does not change when the record is imported again, so a second import resolves to the same record and makes no second one. A link to the same source, target and kind is one row, also when it is made again. How a second machine or a replica names the same record is not decided (OD-E17).
+- Identity (RLK-005): the owner gives each record one reference, and it does not change when the record is imported again, so a second import resolves to the same record and makes no second one. A link to the same source, target and kind is one row, also when it is made again. A reference is valid inside one hub: a move, a restore or a standby of the hub keeps each `id`, and this version has no reference between two different hubs (OD-E17, R-NEW-recordrefs).
 
 ```rust
 pub struct Reference(/* String */);
@@ -39,7 +39,7 @@ One table holds every link (schema `links`, migration 2030):
 - A link has a direction. The same source, target and kind is one link. To make it again writes nothing; with a different label it replaces the label. With no label it keeps the stored label.
 - A record cannot link to itself.
 - To remove a link does not change the two records.
-- Missing target (RLK-006): a link to a record that does not exist keeps its target reference and its label. It does not block the extension that made it, and no code copies the target's record into the link. To delete a record does not delete its links; what a link does then is not decided (OD-E17).
+- Missing target (RLK-006): a link to a record that does not exist keeps its target reference and its label. It does not block the extension that made it, and no code copies the target's record into the link. To delete a record does not delete its links: each link stays with its target reference and its label, and the shared component (RLK-003) shows the label with "Not found" (OD-E17, R-NEW-recordrefs).
 
 ```rust
 // engine::links
@@ -111,8 +111,8 @@ pub trait Titles: Send + Sync {
 
 | Question | State in this contract |
 | --- | --- |
-| The portable form of a reference across machines and replicas (OD-E17) | `kind:id` with an opaque `id`. How a second hub or a replica names the same record is not decided. |
-| A target that is deleted (OD-E17) | Not decided. Now the link stays, with its label, and its target reference names a record that does not exist. No domain deletes links. |
+| The portable form of a reference across machines and replicas (OD-E17) | Decided (R-NEW-recordrefs): `kind:id` with an opaque `id`, valid inside one hub. A move, a restore or a standby of the hub keeps each `id`. This version has no reference between two different hubs. |
+| A target that is deleted (OD-E17) | Decided (R-NEW-recordrefs): the link stays, with its label, and its target reference names a record that does not exist. No domain deletes links. The shared component shows the label with "Not found". |
 | The data class of a label (it can be the name of a person) | Not decided; it waits for K-E5. Now the label is in `links.record_link` and in the audit entry, and not in the event log. |
 | A closed list of link kinds | None. An extension names its kinds. |
 | RLK-003, the shared client component | Not built. Issue #7: later work for the pages that use links (#18, #13, #22, #24, #16). |
