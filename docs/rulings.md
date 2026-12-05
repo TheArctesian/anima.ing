@@ -6223,3 +6223,38 @@ OD-AXT30) is decided.
 
 It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or the limits of a folder on a hosted hub
 (AXT-054).
+
+## R-NEW-axtapprove — The requirements AXT-001 to AXT-045 of the agent tools host are approved
+
+Operator, 2026-12-04, 6:29 PM PT (2026-12-05T02:29Z), first-hand in the chat of the orchestrating session, which
+records it (task AX1 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; row 4.21 of
+[priorities.md](plan/priorities.md); R-196; R-389; R-514; R-NEW-hermesrun; BOT-061; PLN-007). The question: does the
+operator approve AXT-001 to AXT-045, now that AX0 has run Hermes Agent? The facts given with it: the requirements are
+the extension host (manifests that Anima.ing writes and ships, a grant for each device, a tool on loopback of its
+device, a pane through the SSH channel of the hub in a Tauri child web view on the desktop, the terminal kind through
+the SSH terminal, and the rules of support for the projects), with Hermes Agent as the first entry; AXT-024 and AXT-045
+are withdrawn records (R-389). The run of AX0 (Hermes Agent v0.23.6, MIT, a throwaway container, no key and no account;
+`6eb3c822e` on `research/ax0-hermes-run`) found: the install works with the script of the vendor (69,661 bytes, with
+`--non-interactive`), which clones the repository of the vendor and downloads uv, Python, Node.js and ripgrep; the
+dashboard starts with no key on `127.0.0.1:9119` only; `hermes dashboard --stop` exists and stops each Hermes web server
+of the machine; the dashboard sends no `X-Frame-Options` and no CSP; `hermes --tui` works and asks once about metrics;
+a WebSocket through a relay works when the relay writes `Host` and `Origin` as `127.0.0.1:9119`; the guard refuses a
+different host but not a different port, and accepts each `Origin` that is not http or https (`tauri://localhost`,
+`null`); the session token is in the HTML of `/`, so a local process that reads the page can use the API (AXT-013); the
+page loads fonts from `fonts.googleapis.com`. The form of the install against BOT-061 stays open, and four marks
+(AXT-011, AXT-026, AXT-042, AXT-044) belong to later tasks. The options: A (recommended by the orchestrating session),
+approve AXT-001 to AXT-045 with the results of the run written in, the form of the install asked before AX11, the four
+marks left to their tasks, and the tasks AX2 to AX16 named; B, approve the host only and keep AXT-020 to AXT-023 until
+the form of the install is decided; C, keep AX1 open. The operator wrote: "A for AX1"
+
+It decides: (a) AXT-001 to AXT-045 are approved; AXT-024 and AXT-045 stay withdrawn records (R-389). (b) The results of
+AX0 are written into the proposal: the mark of AXT-023 is answered; the stop command of Hermes Agent is
+`hermes dashboard --stop`, which works for each machine and not for each instance (AXT-007); the marks of AXT-020 and
+AXT-045 about T3 Code are closed, because R-389 withdrew T3 Code. (c) The form of the install of Hermes Agent against
+BOT-061 (a downloaded script that downloads more) comes back to the operator before task AX11. (d) The marks of
+AXT-011 (the design of the listener, chosen in AX8), AXT-026, AXT-042 and AXT-044 stay with their tasks. (e) This
+ruling names the tasks AX2 to AX16. AX2 (documents only) may start now (OD-AXT11); AX3 to AX16 wait for row 4.7, as R-196
+placed them.
+
+It does not decide: the form of the install recipe, the approval of AXT-046 to AXT-053, AXT-054 to AXT-078, AXT-079 to
+AXT-089 or AXT-090 to AXT-102, or OD-AXT32 to OD-AXT36, OD-AXT44 and OD-AXT45.
