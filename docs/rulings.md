@@ -6926,3 +6926,24 @@ change the age. (c) The end by the longest age goes to `device_reclaim` (THR-170
 (d) The TTL of 15 minutes and the renew of each 2 minutes of R-439 stay.
 
 It does not decide: OD-THR86, where the operator changes the age, or a limit for each agent.
+
+## R-NEW-leasegrant — Later, a grant for one agent can hold a device lease
+
+Operator, 2026-12-04, 8:11 PM PT (2026-12-05T04:11Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR86 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR78; THR-167;
+AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); R-NEW-agentupload;
+R-NEW-dropapprove; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR86, may a
+grant for one named agent later hold a lease, in place of the whole hub token? The facts given with it: the holder is
+the caller's hub token (R-439), so two agents that use one token share one lease and see the same device, and the
+panel says so; an AXT-096 grant names one agent; the row says it is not needed for the first version; OD-AXT44 is
+decided (R-NEW-agentupload); the agent exception of AXT-096 is not approved: R-NEW-dropapprove approved AXT-090 to
+AXT-102 without it, and it waits for F1, F2, F4 and F6 of the review AX63; nothing of it is built. The options: A
+(recommended by the orchestrating session), yes, later and optional: once the agent exception of AXT-096 is approved, a
+grant that names one agent can make that agent the holder of its own lease, and without such a grant the token stays
+the holder; B, no, the token stays the only holder. The operator wrote: "A for OD-THR86"
+
+It decides: (a) Later, and as an option, a grant of AXT-096 that names one agent can make that agent the holder of its
+own lease. (b) It applies only after the agent exception of AXT-096 is approved. (c) Without such a grant the hub
+token stays the holder (R-439, THR-167). (d) Nothing changes for the first version.
+
+It does not decide: the approval of the agent exception of AXT-096, the findings of AX63, or a task for it.
