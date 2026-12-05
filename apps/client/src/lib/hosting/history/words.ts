@@ -1,7 +1,7 @@
-import type { WorkItem } from './api';
+import type { WorkEntry } from './api';
 
-const KINDS: Record<WorkItem['kind'], string> = { INSTALL: 'Install', UPDATE: 'Update', REMOVE: 'Remove' };
-const STATES: Record<WorkItem['state'], string> = {
+const KINDS: Record<WorkEntry['kind'], string> = { INSTALL: 'Install', UPDATE: 'Update', REMOVE: 'Remove' };
+const STATES: Record<WorkEntry['state'], string> = {
   QUEUED: 'Queued',
   CLAIMED: 'Started',
   PREPARING: 'Started',
@@ -26,7 +26,7 @@ export interface WorkLine {
 }
 
 /** HOST-036: one line of the history: what, the result, the time it ended (or was queued) and the person who queued it. */
-export function workLine(item: WorkItem, format: (iso: string) => string): WorkLine {
+export function workLine(item: WorkEntry, format: (iso: string) => string): WorkLine {
   const tone: Tone = item.state === 'DONE' ? 'good' : item.state === 'FAILED' ? 'bad' : 'neutral';
   return {
     id: item.id,

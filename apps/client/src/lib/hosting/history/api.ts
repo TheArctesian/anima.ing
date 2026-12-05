@@ -11,11 +11,11 @@ const WORK = graphql(`
   }
 `);
 
-export type WorkItem = HostingApplicationWorkQuery['applicationWork']['nodes'][number];
+export type WorkEntry = HostingApplicationWorkQuery['applicationWork']['nodes'][number];
 
 /** HOST-036: the applies and the removals of one application, newest first, with the person who queued each. */
 export interface HistoryCalls {
-  work(applicationId: string): Promise<HubResult<readonly WorkItem[]>>;
+  work(applicationId: string): Promise<HubResult<readonly WorkEntry[]>>;
 }
 
 export function historyApi(hub: Pick<Hub, 'request'>): HistoryCalls {

@@ -2,7 +2,7 @@ import { container, fakeCalls, type FakeCalls } from '$lib/containers/containers
 import type { Container, ContainerStorage, ContainerVolume, ImageUpdate } from '$lib/containers/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from './api';
-import type { WorkItem } from './history/api';
+import type { WorkEntry } from './history/api';
 
 // Test support: three machines in the hub's shape, and calls that answer with them and record what the list asked.
 
@@ -55,7 +55,7 @@ const removal: HostingCalls['removal'] = {
 };
 
 /** Task H20 (HOST-036): an update that failed on a full disk after an install that ended well. The names are examples. */
-export const WORK: readonly WorkItem[] = [
+export const WORK: readonly WorkEntry[] = [
   { id: 'job-2', kind: 'UPDATE', state: 'FAILED', reason: 'limit_disk', queuedAt: '2026-12-04T10:00:00Z', endedAt: '2026-12-04T10:03:00Z', actorName: 'Sam' },
   { id: 'job-1', kind: 'INSTALL', state: 'DONE', reason: null, queuedAt: '2026-12-01T09:00:00Z', endedAt: '2026-12-01T09:05:00Z', actorName: 'Sam' },
 ];

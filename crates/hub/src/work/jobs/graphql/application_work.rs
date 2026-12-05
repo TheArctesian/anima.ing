@@ -26,7 +26,8 @@ pub(super) enum ApplicationWorkKind {
 }
 
 #[derive(SimpleObject)]
-pub(super) struct ApplicationWorkItem {
+#[graphql(name = "ApplicationWorkItem")]
+pub(super) struct ApplicationWorkEntry {
     /// The job ID.
     id: ID,
     kind: ApplicationWorkKind,
@@ -41,11 +42,11 @@ pub(super) struct ApplicationWorkItem {
 
 #[derive(SimpleObject)]
 pub(super) struct ApplicationWorkConnection {
-    nodes: Vec<ApplicationWorkItem>,
+    nodes: Vec<ApplicationWorkEntry>,
     page_info: PageEnd,
 }
 
-fn item(row: WorkRow) -> async_graphql::Result<ApplicationWorkItem> {
+fn entry(row: WorkRow) -> async_graphql::Result<ApplicationWorkEntry> {
     let kind = match (row.work_type.as_str(), row.update) {
         ("application_remove", _) => ApplicationWorkKind::Remove,
         ("application_apply", true) => ApplicationWorkKind::Update,
@@ -53,7 +54,7 @@ fn item(row: WorkRow) -> async_graphql::Result<ApplicationWorkItem> {
         _ => return Err(internal(Error::Unreadable)),
     };
     let state = State::from_stored(&row.state).ok_or_else(|| internal(Error::Unreadable))?;
-    Ok(ApplicationWorkItem {
+    Ok(ApplicationWorkEntry {
         id: ID::from(row.id),
         kind,
         state: state.into(),
@@ -76,7 +77,7 @@ pub(super) fn page(
         .last()
         .map(|row| format!("{}/{}", row.created_at.to_rfc3339(), row.id));
     Ok(ApplicationWorkConnection {
-        nodes: rows.into_iter().map(item).collect::<Result<_, _>>()?,
+        nodes: rows.into_iter().map(entry).collect::<Result<_, _>>()?,
         page_info: PageEnd {
             has_next_page,
             end_cursor,

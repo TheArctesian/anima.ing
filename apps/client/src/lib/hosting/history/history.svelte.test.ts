@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
 import { WORK } from '../hosting.fixture';
-import type { HistoryCalls, WorkItem } from './api';
+import type { HistoryCalls, WorkEntry } from './api';
 import ApplicationHistory from './ApplicationHistory.svelte';
 
 let mounted: ReturnType<typeof mount> | undefined;
@@ -19,7 +19,7 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-function show(answers: HubResult<readonly WorkItem[]>[]): string[] {
+function show(answers: HubResult<readonly WorkEntry[]>[]): string[] {
   const asked: string[] = [];
   const calls: HistoryCalls = {
     work: (applicationId) => {

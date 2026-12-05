@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { HistoryCalls, WorkItem } from './api';
+  import type { HistoryCalls, WorkEntry } from './api';
   import { shortTime, workLine } from './words';
 
   /**
@@ -9,7 +9,7 @@
   const { calls, applicationId }: { calls: HistoryCalls; applicationId: string } = $props();
 
   let status = $state<'loading' | 'ready' | 'failed'>('loading');
-  let items = $state.raw<readonly WorkItem[]>([]);
+  let items = $state.raw<readonly WorkEntry[]>([]);
   let problem = $state('');
 
   async function load(): Promise<void> {
