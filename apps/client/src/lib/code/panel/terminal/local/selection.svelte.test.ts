@@ -54,7 +54,7 @@ it('adds only an explicit, bounded terminal selection to the owning draft', asyn
   const runner = vi.fn((request: TerminalRequest) => Promise.resolve({
     ok: true as const,
     outcome: { outcome: 'local_terminal' as const, terminal: request.kind === 'read'
-      ? { kind: 'chunk' as const, bytes: [], next: 0, skipped: false, ended: false }
+      ? { kind: 'chunk' as const, bytes: new Uint8Array(), next: 0, skipped: false, ended: false }
       : { kind: 'ready' as const } },
   }));
   const onContext = vi.fn(() => true);
