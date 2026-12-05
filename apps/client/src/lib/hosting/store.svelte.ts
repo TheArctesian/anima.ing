@@ -40,6 +40,15 @@ export class HostingStore {
     return this.calls.apply;
   }
 
+  get removal(): HostingCalls['removal'] {
+    return this.calls.removal;
+  }
+
+  /** HSE-026: the volumes of one machine, read again for each removal, so the dialog names the volumes of now. */
+  storage(machineId: string): ReturnType<HostingCalls['storage']> {
+    return this.calls.storage(machineId);
+  }
+
   applied(id: string): void {
     if (this.places.some((place) => place.id === id)) void this.refreshMachine(id);
   }
