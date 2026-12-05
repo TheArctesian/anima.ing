@@ -6006,3 +6006,26 @@ and events of the selected device. The mark [NEEDS CLARIFICATION] of TUI-021 is 
 
 It does not decide: OD-TUI7 (the limit on the growth of the standalone file), the approval of the requirements
 TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which stay as R-168 put them.
+
+## R-NEW-tuisize — The terminal screen may make the standalone file grow by at most 2,000,000 bytes
+
+Operator, 2026-12-04, 6:08 PM PT (2026-12-05T02:08Z), first-hand in the chat of the orchestrating session, which
+records it (OD-TUI7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11.7; TUI-070; row 4.20 of
+[priorities.md](plan/priorities.md); R-168; R-151; PLN-007). The question: how much growth of the standalone `anima`
+file does the operator accept for the terminal screen? The facts given with it: TU1 (`5dbacd3be`,
+[spike](research/terminal-ui/spike.md)) measured the stripped file before and after `ratatui` 0.30 at 29,625,904 and
+30,531,128 bytes, a growth of 905,224 bytes (3.1%), with 39 more packages in the tree; this is a lower bound, because
+the spike drew one block, one paragraph and one table, and the tasks TU2 to TU9 add the code of the screens; TUI-070
+says that the work stops if the growth is more than the limit; the mark in TUI-070 named "OD-TUI9", which does not
+exist. The options: A (recommended by the orchestrating session), a limit of 2,000,000 bytes (about 6.8%) of the
+stripped file, measured again by TU10, with a stop and a question if it is more; B, a limit of 1,000,000 bytes (about
+3.4%), which leaves about 95 KB for the code of the screens; C, no limit, and TU10 only writes the size. The operator
+wrote: "A for OD-TUI7"
+
+It decides: (a) OD-TUI7 is decided as A. (b) The growth that the screen adds to the stripped standalone `anima` file
+must be at most 2,000,000 bytes (TUI-070). The mark [NEEDS CLARIFICATION] of TUI-070 is removed, and its wrong number
+"OD-TUI9" goes with it. (c) TU10 measures the growth again, the way TU1 did (a release build with the screen and one
+without it, on the same base). If the growth is more than the limit, the builder stops and asks the operator.
+
+It does not decide: the approval of the requirements TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which
+stay as R-168 put them.
