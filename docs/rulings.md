@@ -6887,3 +6887,23 @@ lists its permissions (L1-5b). (e) The K1 text of the permission is written with
 
 It does not decide: OD-THR84 to OD-THR86, the expiry of a key with the permission, or the start of any task of the
 leasing.
+
+## R-NEW-phonewipe — A returned test phone loses what the lease added, with no factory reset
+
+Operator, 2026-12-04, 8:07 PM PT (2026-12-05T04:07Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR84 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR80; THR-170;
+THR-185; THR-187; TH149; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR84,
+what does the wipe of a returned test phone remove? The facts given with it: under R-439 a person enrols a phone of
+their own as a test phone; a phone goes back to the pool only after its reclaim reports it clean and the person
+confirms the wipe in the panel; the notice of the enrolment says that the apps and data that a lease adds are removed
+on return; nothing of it is built. The options: A (recommended by the orchestrating session), each app that the lease
+installed is removed with its data, and the files that the lease pushed; the report lists each one, and the person
+confirms; no factory reset; B, a full factory reset of the phone, which needs device management on an iPhone and erases
+the data and the accounts of the person. The operator wrote: "A for OD-THR84"
+
+It decides: (a) The wipe of a returned test phone removes each app that the lease installed, with its data, and the
+files that the lease pushed. (b) The report of the reclaim lists each item, and the person confirms it before the phone
+goes back to the pool (THR-187). (c) No factory reset. A setting that the lease changed can stay on the phone. (d) A
+removal that fails leaves the phone "Needs attention" (THR-170).
+
+It does not decide: OD-THR85 or OD-THR86, the list of settings that a lease may change, or the start of TH149.
