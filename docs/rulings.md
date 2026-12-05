@@ -6475,3 +6475,30 @@ stop. (d) AX11 waits for no answer of the operator; it waits for BI0 to BI4 of b
 
 It does not decide: how the check finds that the script would call `sudo` (AX11), the argument that selects the stable
 channel (AX11 reads it from the script of the vendor), or a checksum of the script that the catalogue pins.
+
+## R-NEW-dublocal — Dub runs with local parts only; if OB0 fails, short links run Shlink
+
+Operator, 2026-12-04, 7:24 PM PT (2026-12-05T03:24Z), first-hand in the chat of the orchestrating session, which
+records it (OD-OBS24, OBS-045 and task OB0 of [extensions-plan.md](plans/extensions-plan.md) Section 4.17; row 4.23 of
+[priorities.md](plan/priorities.md); R-242, OD-OBS17; OD-OBS20). The question: does Anima.ing run Dub only with local
+replacements for the hosted services that Dub names? The facts given with it, read on 2026-12-04: the self-hosting
+guide of Dub needs accounts at Vercel (hosting), PlanetScale (MySQL), Upstash (Redis and QStash), Tinybird (analytics),
+GitHub (sign-in) and R2 or S3 (uploaded files), and says that Docker is not supported; the local-development guide of
+Dub gives a MySQL container with a PlanetScale simulator and a Tinybird container, for development only, and no local
+replacement for Redis or QStash; so a Dub with only local parts is a setup that the vendor does not support, and each
+release of Dub can break it while OD-OBS20 updates the stack automatically; the hosted services need accounts at third
+parties and run on AWS or Google Cloud; Shlink (MIT, active) is a self-hosted short-link server with an official Docker
+image, on SQLite, PostgreSQL, MySQL, MariaDB or SQL Server, that counts visits, and the location of a visit needs a
+MaxMind key, which is an account. The options: A (recommended by the orchestrating session), Dub with local parts only
+and no account at a third party, OB0 tests it, and if OB0 fails short links run Shlink in place of Dub, managed by the
+hub in the same way (OBS-045), with no new question and with the location of visits off; B, Dub with local parts only,
+and if OB0 fails the question comes back to the operator; C, Shlink now in place of Dub (a change of OD-OBS17). The
+operator wrote: "A for OD-OBS24"
+
+It decides: (a) Anima.ing runs Dub only with local parts on the operator's machines, with no account at a third party.
+(b) OB0 tests Dub in that form. (c) If OB0 fails, short links run Shlink in place of Dub, as a stack that the hub
+manages as it manages PostHog (OBS-045), with no new question to the operator. OD-OBS17 then holds for Shlink: Anima.ing
+writes no engine of its own. (d) With Shlink, the location of visits stays off, because it needs a MaxMind key.
+
+It does not decide: the approval of OBS-001 to OBS-066 (OB1), the rest of OD-OBS25, or what counts as a failure of OB0
+beyond a part that has no local replacement or a Dub that does not start without Vercel (OB0 writes it in its record).
