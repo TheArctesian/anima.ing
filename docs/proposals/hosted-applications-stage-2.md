@@ -2286,13 +2286,13 @@ Task H40 builds steps 1, 2 and the first part of 4 of Section 16.5 with the deci
 
 R-658 (OD-HOST-65) approves HOST-054 as changed and says that its contract text needs its own ruling of
 CON-001, after a read by a reviewer separate from the writer. This section is that text. The operator
-approved it as written (R-NEW-h61databack, 2026-12-05, "A"), the decision OD-NEW-h61databack of
+approved it as written (R-NEW-h61k10, 2026-12-05, "A"), the decision OD-NEW-h61databack of
 [hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built. It changes
 no rule of `build`, `runner`, `container_action`, `adopted_apply` or `docker_prune`. HOST-055 (the run
 state) needs its own text and is not in this section.
 
-When the operator approves it, the text below goes into
-[work-route.md](../../contracts/work-route.md) as version 0.6, with the ruling in its status line. A
+The text below is in [work-route.md](../../contracts/work-route.md) as version 0.6, with the ruling in its status
+line. A
 separate reviewer read the first form of this text on 2026-12-05 (Section 17.8); this form has the
 changes of that read.
 

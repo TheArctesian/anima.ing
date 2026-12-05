@@ -5850,7 +5850,7 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
-## R-NEW-h61databack — The K10 text of the copy of the data before an update is approved as written
+## R-NEW-h61k10 — The K10 text of the copy of the data before an update is approved as written
 
 Operator, 2026-12-05 (CON-001), first-hand in the session that wrote the text. The question was OD-NEW-h61databack
 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 17 of
