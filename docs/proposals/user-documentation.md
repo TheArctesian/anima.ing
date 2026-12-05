@@ -1,7 +1,7 @@
 ---
 kind: Proposal, with a task table
-state: Approved
-evidence: Version 5 (2026-12-04). R-742 (operator, first-hand, 5:51 PM PT: "A for UD20") approves UDOC-001 to UDOC-050 and names the tasks UD0 to UD19; UDOC-050 takes the usage line of HM-D2 (10 devices). Version 3 (2026-11-19). R-208 (operator, first-hand, 14:17 and 14:18 PT) adds UDOC-050: the docs say that the free hosted hub is good for about 5 machines, a guide and not a limit. Version 2: R-207 (operator, first-hand, Grok Bot chat, 2026-11-19, 14:03 to 14:11 PT) decides OD-UD1 to OD-UD13, so the direction is decided (PLN-007). The requirements UDOC-001 to UDOC-050 are not approved: that is task UD20. No task is named by a ruling, so no task may start. Version 1 was made from the idea `user-documentation` (`3e5910d0`) and pushed to `dev` (`0400d45a`). Code state checked on `origin/dev` at `3353f648` (version 1) and `0400d45a` (version 2); `anima-site` checked at `3d71012`. Serves row 4.22 of the priorities (tier 1, after row 4.3; R-207, OD-UD4).
+state: In progress
+evidence: 2026-12-05: the tasks UD0 to UD2 are built on the branch `docs/ud0-ud2` (Section 10). Version 5 (2026-12-04). R-742 (operator, first-hand, 5:51 PM PT: "A for UD20") approves UDOC-001 to UDOC-050 and names the tasks UD0 to UD19; UDOC-050 takes the usage line of HM-D2 (10 devices). Version 3 (2026-11-19). R-208 (operator, first-hand, 14:17 and 14:18 PT) adds UDOC-050: the docs say that the free hosted hub is good for about 5 machines, a guide and not a limit. Version 2: R-207 (operator, first-hand, Grok Bot chat, 2026-11-19, 14:03 to 14:11 PT) decides OD-UD1 to OD-UD13, so the direction is decided (PLN-007). The requirements UDOC-001 to UDOC-050 are not approved: that is task UD20. No task is named by a ruling, so no task may start. Version 1 was made from the idea `user-documentation` (`3e5910d0`) and pushed to `dev` (`0400d45a`). Code state checked on `origin/dev` at `3353f648` (version 1) and `0400d45a` (version 2); `anima-site` checked at `3d71012`. Serves row 4.22 of the priorities (tier 1, after row 4.3; R-207, OD-UD4).
 ---
 
 # Proposal: user documentation and the docs site docs.anima.ing
@@ -351,13 +351,13 @@ Each row asks one question with yes, no or one choice, and gives the recommendat
 
 ## 10. Tasks
 
-One pull request for each task. The size of each task is a few hours to three days (an estimate). All tasks are Not started. R-742 (operator, 2026-12-04) approves the requirements and names the tasks UD0 to UD19, so they may start in their order and waves (PLN-007). Task UD20 is done. The waves give the order.
+One pull request for each task. The size of each task is a few hours to three days (an estimate). The row of each task gives its state. R-742 (operator, 2026-12-04) approves the requirements and names the tasks UD0 to UD19, so they may start in their order and waves (PLN-007). Task UD20 is done. The waves give the order.
 
 | Task | Wave | Content | Needs | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | UD20 | 0 | The operator approves UDOC-001 to UDOC-050 with a ruling, and answers the [NEEDS CLARIFICATION] markers that are his (UDOC-005 if the analytics script writes a cookie; UDOC-020 for a price; UDOC-050 after the load test). OD-UD1 to OD-UD13 are decided (R-207) | The operator | Done (R-742, 2026-12-04) | — |
 | UD0 | 0 | A record only, in `docs/research/`: the inventory of each outbound connection of each program, with its code path (for UDOC-041); the count of commands with no help text; the size of all pages compressed (UDOC-033); if `quality:documents` reads `docs/user/` | A ruling that names UD0 (it can come before UD20, because it is a record) | Not started | — |
-| UD1 | 0 | `docs/user/README.md` (the folder rules), `docs/user/STYLE.md` (UDOC-017 to UDOC-020; plain style, R-207), the folder skeleton of Section 6.2.1, the row in work-plan.md | UD20 | Not started | — |
+| UD1 | 0 | `docs/user/README.md` (the folder rules), `docs/user/STYLE.md` (UDOC-017 to UDOC-020; plain style, R-207), the folder skeleton of Section 6.2.1, the row in work-plan.md | UD20 | Done: [README.md](../user/README.md), [STYLE.md](../user/STYLE.md), one folder for each group of Section 6.2.1 with a `README.md` that is not a page, and the row in [work-plan.md](../work-plan.md). `bun run quality:documents` reads `docs/user/` with no change (UDOC-045) | The commit "UD1" on `docs/ud0-ud2` |
 | UD2 | 1 | The CLI reference generator and its golden test (UDOC-021, UDOC-023 to UDOC-025); `docs/user/reference/cli.md`; `quality/generated.txt` | UD1 | Not started | — |
 | UD3 | 1 | The MCP tools reference generator and its golden test (UDOC-022, UDOC-023); `docs/user/reference/mcp-tools.md` | UD1 | Not started | — |
 | UD4 | 1 | `apps/docs`: the static SvelteKit site, the side menu, the page layout, the tokens, the CSP and headers, the build checks (UDOC-003 to UDOC-006, UDOC-008, UDOC-009, UDOC-011, UDOC-046); Vercel Web Analytics from the site origin, and the check that it writes no cookie (UDOC-005); the mockups compared (PLN-019) | UD1 | Not started | — |
