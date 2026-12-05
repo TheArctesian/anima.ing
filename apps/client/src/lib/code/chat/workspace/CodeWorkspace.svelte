@@ -82,7 +82,7 @@
 
 {#snippet drawer()}
   {#if terminalThread !== null}
-    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} />{/key}
+    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} {onContext} />{/key}
   {/if}
 {/snippet}
 
