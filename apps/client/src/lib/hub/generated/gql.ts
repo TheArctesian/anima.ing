@@ -29,6 +29,8 @@ type Documents = {
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": typeof types.ApiKeysDocument,
     "\n  mutation CreateApiKey($input: ApiKeyInput!) {\n    createApiKey(input: $input) {\n      key {\n        id\n        name\n        scope\n        madeFor\n        prefix\n        expiresAt\n        createdAt\n        lastUsedAt\n      }\n      secret\n    }\n  }\n": typeof types.CreateApiKeyDocument,
     "\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n": typeof types.RevokeApiKeyDocument,
+    "\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.RouteMachinesDocument,
+    "\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n": typeof types.AddApplicationRouteDocument,
     "\n  fragment RouteFields on ApplicationRoute {\n    id\n    name\n    kind\n    access\n    applicationId\n    deviceId\n    port\n    listenPort\n    protocol\n    redirectTo\n    proof\n    failedReads\n    proofRecordName\n    proofRecordValue\n    machineConsent\n    certificateNotAfter\n    waitsFor\n    checkedAt\n    requests\n    bytesIn\n    bytesOut\n    refused\n    createdAt\n  }\n": typeof types.RouteFieldsFragmentDoc,
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": typeof types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": typeof types.CheckApplicationRouteDocument,
@@ -281,6 +283,8 @@ const documents: Documents = {
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": types.ApiKeysDocument,
     "\n  mutation CreateApiKey($input: ApiKeyInput!) {\n    createApiKey(input: $input) {\n      key {\n        id\n        name\n        scope\n        madeFor\n        prefix\n        expiresAt\n        createdAt\n        lastUsedAt\n      }\n      secret\n    }\n  }\n": types.CreateApiKeyDocument,
     "\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n": types.RevokeApiKeyDocument,
+    "\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.RouteMachinesDocument,
+    "\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n": types.AddApplicationRouteDocument,
     "\n  fragment RouteFields on ApplicationRoute {\n    id\n    name\n    kind\n    access\n    applicationId\n    deviceId\n    port\n    listenPort\n    protocol\n    redirectTo\n    proof\n    failedReads\n    proofRecordName\n    proofRecordValue\n    machineConsent\n    certificateNotAfter\n    waitsFor\n    checkedAt\n    requests\n    bytesIn\n    bytesOut\n    refused\n    createdAt\n  }\n": types.RouteFieldsFragmentDoc,
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": types.CheckApplicationRouteDocument,
@@ -592,6 +596,14 @@ export function graphql(source: "\n  mutation CreateApiKey($input: ApiKeyInput!)
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n"): (typeof documents)["\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n"): (typeof documents)["\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

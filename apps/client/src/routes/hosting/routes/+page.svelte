@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { addApi } from '$lib/application-routes/adding/api';
   import { routesApi } from '$lib/application-routes/api';
   import RoutesSection from '$lib/application-routes/RoutesSection.svelte';
   import { RoutesStore } from '$lib/application-routes/store.svelte';
@@ -16,4 +17,4 @@
   });
 </script>
 
-<RoutesSection store={routes} />
+<RoutesSection store={routes} adder={addApi(hub)} />

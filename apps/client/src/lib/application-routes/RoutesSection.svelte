@@ -4,6 +4,9 @@
   import LoadingState from '$lib/states/LoadingState.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import AddRoute from './AddRoute.svelte';
+  import type { AddCalls } from './adding/api';
+  import AddRouteForm from './adding/AddRouteForm.svelte';
+  import { RouteAdding } from './adding/store.svelte';
   import RouteDetails from './RouteDetails.svelte';
   import RouteList from './RouteList.svelte';
   import { NOT_LINUX } from './route';
@@ -13,8 +16,10 @@
    * Task H21: the body of the section Routes of Hosting (mockup routes, Frames 1, 1b and 3). The hub is the proxy; each
    * route sends a name to one application on one machine. Add a route is the main action of the toolbar of the list (HSE-021), and of the empty list.
    */
-  const { store, now }: { store: RoutesStore; now?: () => Date } = $props();
+  const { store, adder, now }: { store: RoutesStore; adder: AddCalls; now?: () => Date } = $props();
   const shown = $derived(store.shown);
+  // A new draft each time Add a route opens.
+  const adding = $derived(store.adding ? new RouteAdding(adder, store.hosted, (added) => { store.added(added); }) : null);
   $effect(() => {
     void store.open();
   });
@@ -27,6 +32,8 @@
     <ErrorState message={store.problem} onRetry={() => void store.load()} />
   {:else if store.status !== 'ready'}
     <LoadingState label="Loading the routes" />
+  {:else if adding !== null}
+    <AddRouteForm {adding} oncancel={() => { store.adding = false; }} />
   {:else if shown !== null}
     <RouteDetails {store} route={shown} {now} />
   {:else if store.routes.length === 0}
@@ -34,7 +41,7 @@
       title="No routes yet"
       line="A route sends a name of yours, for example photos.example.com, to one application on one of your machines. The hub is the proxy and gets the certificate. A new route is private: only your devices on the network of Anima reach it, until you make it public."
     >
-      {#snippet action()}<AddRoute />{/snippet}
+      {#snippet action()}<AddRoute onadd={() => { store.adding = true; }} />{/snippet}
     </EmptyState>
     <p class="note">Adding the first route turns on the proxy of the hub. Until then nothing listens for the internet.</p>
   {:else}

@@ -1,5 +1,6 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
+import type { Added } from './adding/api';
 import { matches } from '$lib/hosting/toolbar/toolbar';
 import { filterCounts, filtered, isNotLinux, type RouteFilter } from './route';
 
@@ -23,6 +24,10 @@ export class RoutesStore {
   checking = $state.raw<ReadonlySet<string>>(new Set());
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each check, never changed in place
   checkProblems = $state.raw<ReadonlyMap<string, string>>(new Map());
+  /** Add a route is open in place of the list (mockup routes, Frames 2 and 4). */
+  adding = $state(false);
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each add, never changed in place
+  sameSiteAsHub = $state.raw<ReadonlySet<string>>(new Set());
   #generation = 0;
 
   /** `hosted`: the hub is hosted by Anima.ing, so it has no streams (OD-HOST-47). */
@@ -68,6 +73,14 @@ export class RoutesStore {
 
   select(id: string | null): void {
     this.selected = id;
+  }
+
+  /** The hub kept a new route: it opens, with the warning of SF-227 when the name shares a domain with the hub. */
+  added({ route, sameSiteAsHub }: Added): void {
+    this.routes = [...this.routes.filter((each) => each.id !== route.id), route];
+    if (sameSiteAsHub) this.sameSiteAsHub = new Set([...this.sameSiteAsHub, route.id]); // eslint-disable-line svelte/prefer-svelte-reactivity -- replaced whole, never changed in place
+    this.adding = false;
+    this.selected = route.id;
   }
 
   async check(id: string): Promise<void> {
