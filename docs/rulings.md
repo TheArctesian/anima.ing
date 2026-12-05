@@ -5934,3 +5934,22 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+
+## R-NEW-routepublic — The consent at the machine before a route is public is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the orchestrating session. The question was OD-NEW-routepublic of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 19 of
+hosted-applications-stage-2.md as a change of contract K10?" A: approve as written. B: approve, but no public route
+serves before task W7. C: approve with a consent for each route in place of each port. D: not yet. The operator
+chose: "A: approve (Recommended)".
+
+It decides: Section 19 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.7 of [work-route.md](../contracts/work-route.md): the setting "Public ports" at the machine
+(Section 6.4.2) and the claim member `publicPorts` (Section 4), from which the hub sets the consent at the machine of
+each public route, with an audit entry for each change, the loss of the consent after 10 minutes with no claim, and
+the close of open connections at a withdrawal. The consent is for an application and a port, not for each route.
+Until the key of the device (task W7) a program of the user of the daemon can send a false list, as R-236 accepts for
+`applications` `on`; SF-391 stays open until W7. B, C and D are not taken.
+
+It does not decide: the security read of the final diff of the code (SF-391); task W7.
+

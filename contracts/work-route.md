@@ -2,6 +2,8 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
+Version 0.7: **accepted**, R-NEW-routepublic (operator, 2026-12-05, CON-001): the setting "Public ports" at the machine and the claim member `publicPorts`, from which the hub sets the consent at the machine of each public route (OD-HOST-43, R-390, SF-391, task H21), in Sections 4 and 6.4.2. The text is Section 19 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 19.6). Nothing of it is built yet.
+
 Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
 
 Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
@@ -168,6 +170,26 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - `types` names the container types when `applications` is `on`; `kinds` then has `host`.
 - `free.slots` counts jobs only. For container items the hub counts its own leases: it gives one
   machine at most one item that changes Docker and at most two `container_follow` items at a time.
+
+**Public ports (version 0.7, R-NEW-routepublic).** *Claim.*
+
+- `Claim` gains the member `publicPorts`, a list of `{ "application", "port" }`; the example of the
+  claim shows it. A claim with no such member is read as an empty list. The daemon sends what the
+  applications program answered on its socket in the same answer that makes `applications` `on`;
+  with `applications` `off` the list is empty. The daemon sends the member in each claim, also the
+  claim of each hour with `switch` and `applications` off, and the hub reads it also when it answers
+  204.
+- At each claim the hub sets `machine_consent` of each public route of the device of the token to
+  true when its application and port are in the list, and to false when they are not; it never
+  changes a route of a different device. When the consent of a route becomes false, the route waits
+  for `MACHINE_CONSENT` again, serves no new connection, and the proxy closes its open connections
+  and streams. The hub writes an audit entry each time the consent of a route changes, with the
+  route, the device and the new value (the action `route.machine_consent`; it is added to the list
+  of audit actions where that list is kept).
+- A device that has not claimed for 10 minutes loses the consent of each of its routes, with an
+  audit entry for each; the next claim sets it again (fail closed).
+- The list is never a reason to add a route, to change the target of a route or to make a private
+  route public. A consent with no route does nothing.
   One claim gets at most one item. The hub gives, in this order: `container_action` with `stop`;
   each other container item, the oldest first; a job. The state `finishing` of a container item is
   its wait for health; the hub counts an item that changes Docker only in the states `claimed`,
@@ -370,6 +392,7 @@ authority and requires the settings file and pairing record to be absent.
 | Registries with a login | None | The registries for which a pull may use a login, which the owner puts in the configuration folder of the applications program. A person who controls the hub can then get and read each image that this login can read |
 | Limits of a service | A quarter of the memory of the machine, 512 processes, the processors of the machine, 30 seconds to stop; 10 GiB of free disk before a pull | The limits that Section 6.4.4 calls "its own limit". The owner can set each |
 | Label prefixes | None | The prefixes of the labels that a file from the hub may set (SF-043) |
+| Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.7, R-NEW-routepublic)
 
 - There is one profile for a file from the hub, `contained` (Section 6.4.4). There is no profile
   `full` (R-228). A file that needs more is started by the owner at the machine and adopted.
@@ -395,6 +418,44 @@ authority and requires the settings file and pairing record to be absent.
   machine to a different hub and forgets the settings. It does not limit a program of the user of
   the daemon, which can send the old pair (R-236). The key of the device (task W7) is the
   correction (SF-039).
+
+**Public ports (version 0.7, R-NEW-routepublic).**
+
+- The member is `publicPorts`, a list of `{ "application": "<identifier>", "port": <1 to 65535> }`,
+  empty after the install. `application` is the identifier that the hub gave the application at its
+  install and that the hub and the applications program both record (K10 Section 6.4.6); an adopted
+  project has no such identifier and cannot have a public port until the hub records it as an
+  application. An application that is installed again gets a new identifier, so an old entry does
+  not count for it.
+- `port` is the port that the record of the application publishes on the machine, not the address
+  of the target of a route.
+- Refused, by the settings writer when it writes and by the applications program each time it reads
+  the file (an entry so refused is not reported, and the program logs the reason): the ports 22,
+  5900, 3389; the ports of Anima 4822, 8443, 41641 and 3478; the port of the daemon and each port of
+  the link that the program finds in their configuration; and an application that holds the socket
+  of the engine (Section 6.4.4), checked at each read, so an application that gains the socket
+  later loses its entry from what is reported. Two entries with the same pair are one entry.
+- The administrator sets and removes an entry with the settings writer (`anima-hosting-settings
+  --public <application> <port>`, `--not-public <application> <port>`), which runs as the
+  administrator, as for each setting of this table. The hub cannot set one, the daemon cannot, and
+  a request on the socket cannot. After a removal the writer asks the daemon to claim at once.
+- The applications program does not report an entry whose application is removed, or whose port the
+  record of the application no longer publishes; the file keeps it until the administrator removes
+  it, and it counts again only if the same application publishes the same port again.
+- "Manage applications" off reports no public port.
+
+*What this does not protect.*
+
+- The daemon runs as the same user as any program of that user, and the hub cannot tell the list
+  of the applications program from a list that such a program writes into a claim. Until the key of
+  the device (task W7, SF-039) each program that runs as the user of the daemon can make each public
+  route of that machine serve. This is the limit that K10 Section 6.4.2 already records for
+  `applications` `on` (R-236). Against a holder of a hub token, an API key, a builder token or a
+  tool of `anima mcp` the consent is a guard; SF-391 stays open until W7.
+- A person who controls the hub can make a route serve by writing `machine_consent` in its
+  database; such a person reaches each open port already (Section 11.3).
+- With a consent for each port, a login token can later add a new public name for a port that has
+  the consent and the machine is not asked again; that is the threat of R-384 for each later name.
 
 #### 6.4.3 Which containers and projects a type reaches
 

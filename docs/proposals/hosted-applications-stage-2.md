@@ -2444,7 +2444,7 @@ A reviewer separate from the writer read the first form against HOST-054, R-658 
 
 This section is a proposal for contract text. It adds no approved requirement and changes no
 contract: the operator rules on contract text (CON-001), and the question is OD-NEW-routepublic of
-[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built.
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Decided by R-NEW-routepublic (2026-12-05): A, approved as written; it is version 0.7 of K10. Nothing of it is built.
 
 R-390 decides OD-HOST-43 A for a public route: the administrator turns on "public" for the port at
 the machine, beside the consent of OD-HOST-29, before a public route serves. The hub already has
