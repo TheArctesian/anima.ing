@@ -31,6 +31,7 @@ use uuid::Uuid;
 
 pub use router::Router;
 
+use super::address::Publication;
 use super::supervise::{self, ServerState};
 pub use steps::Ask;
 
@@ -54,6 +55,7 @@ pub struct Loads {
     kept: BTreeMap<Uuid, Kept>,
     busy_at: BTreeMap<Memory, u64>,
     folders: Folders,
+    publication: Option<Publication>,
 }
 
 /// The loads of the node, shared by the claims and the 15-second check.
@@ -121,6 +123,11 @@ impl Shared {
             waiting: AtomicBool::new(false),
             permitted: AtomicBool::new(false),
         }
+    }
+
+    pub(crate) fn publishing(mut self, publication: Option<Publication>) -> Self {
+        self.loads.get_mut().publication = publication;
+        self
     }
 
     /// The lock for a `model_load`: a return that runs gives way.
@@ -257,6 +264,16 @@ impl Loads {
             kept,
             busy_at: BTreeMap::new(),
             folders,
+            publication: None,
+        }
+    }
+
+    fn publish_load(&self, at: &At<'_>, copy: Uuid) {
+        if let Some(publication) = &self.publication
+            && let Some(on_node) = self.copies.get(&copy)
+            && let Some(router) = at.routers.get(&on_node.server)
+        {
+            publication.load((on_node.server, &router.key), copy, on_node.held.state);
         }
     }
 

@@ -171,7 +171,7 @@
   }
 
   .skeleton {
-    background: var(--surface-overlay);
+    background: none;
   }
 
   p {

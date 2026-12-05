@@ -59,7 +59,7 @@
     position: absolute;
     inset-inline-start: 0;
     inline-size: calc(var(--space-16) * 2);
-    block-size: var(--text-lg);
+    block-size: var(--text-md);
     border-radius: var(--radius-sm);
     background: var(--surface-raised);
   }
@@ -82,7 +82,7 @@
     background: none;
     color: var(--text-tertiary);
     font: inherit;
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     cursor: pointer;
     transition: color var(--duration-fast) var(--ease-enter), border-color var(--duration-fast) var(--ease-enter);
   }

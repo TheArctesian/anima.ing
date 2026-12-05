@@ -109,8 +109,7 @@ fn all_routes_with_devices(
                 slots: Arc::new(tokio::sync::Semaphore::new(128)),
             });
     let beside = beside_graphql(&dependencies, &origin, devices);
-    let (pool, clock) = (dependencies.pool.clone(), dependencies.clock.clone());
-    let routes = router_at(schema::build_schema(dependencies), pool, clock, origin).merge(beside);
+    let routes = graphql::router_with_model_address(dependencies, origin).merge(beside);
     let routes = if link_mode {
         routes.layer(fleet::access::loopback_names_layer(
             &CLIENT_ORIGINS,

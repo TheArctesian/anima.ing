@@ -1,6 +1,6 @@
 /*
  * Sign-in in the phone layout (MOB-012, MOB-018), with the sizes of mockup 3 (docs/mockup/mobile/index.html): no doors,
- * the form at the top with 24 px at each side, fields and a button of 48 px, a title of 36 px, and code boxes of 48 px
+ * the form at the top with 24 px at each side, fields and a button of 48 px, a compact title, and code boxes of 48 px
  * by 58 px. The tokens have some of these values and not others.
  *
  * The rules start at `[data-sign-in]`, the page's root, so they stand above each component's own rules. The width is
@@ -22,16 +22,12 @@
     gap: var(--space-4);
   }
 
-  :root [data-sign-in] .label {
-    margin: calc(var(--space-6) + var(--border-focus)) 0 calc(var(--border-focus) * -1);
+  :root [data-sign-in] .mark {
+    margin-block-start: calc(var(--space-6) + var(--border-focus));
   }
 
   :root [data-sign-in] h1 {
     margin: 0 0 calc(var(--space-1) + var(--border-focus));
-    font-size: var(--text-display);
-    font-weight: var(--weight-light);
-    line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
   }
 
   :root [data-sign-in] .group {

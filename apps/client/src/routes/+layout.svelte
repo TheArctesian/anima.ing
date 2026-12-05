@@ -18,7 +18,6 @@
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import { watchMobileMetrics } from '$lib/metrics/mobile/report';
-  import { crossFade } from '$lib/motion/roles/transitions';
   import { shiftShell } from '$lib/nav/banner-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
   import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
@@ -226,7 +225,8 @@
         <div class="pages" class:covered={sessions.active !== null} inert={sessions.active !== null}>
           <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
           {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
-            <div class="page" transition:crossFade>
+            <!-- A new page replaces the old one at once: a fade of the whole page, header and buttons included, read as lag. -->
+            <div class="page">
               {@render children()}
             </div>
           {/key}

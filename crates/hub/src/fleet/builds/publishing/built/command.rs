@@ -25,6 +25,7 @@ const KEY_FILE: &str = "ANIMA_UPDATER_KEY_FILE";
 const KEY_PASSWORD_FILE: &str = "ANIMA_UPDATER_KEY_PASSWORD_FILE";
 const PUBLIC_BASE: &str = "ANIMA_RELEASES_PUBLIC_BASE";
 const ENDPOINT: &str = "ANIMA_RELEASES_ENDPOINT";
+const SESSION_TOKEN_FILE: &str = "ANIMA_RELEASES_SESSION_TOKEN_FILE";
 /// The commit time, so a second run signs the same text.
 const SIGNED_AT: &str = "SOURCE_DATE_EPOCH";
 
@@ -134,7 +135,11 @@ async fn publish(
         .updater_public_key
         .as_deref()
         .ok_or(ReleaseError::Setting(PUBLIC_KEY))?;
-    let bucket = Bucket::without_key(&releases)?;
+    let mut bucket = Bucket::without_key(&releases)?;
+    if env.contains_key(SESSION_TOKEN_FILE) {
+        let path = setting(env, SESSION_TOKEN_FILE)?;
+        bucket = bucket.with_session(Path::new(path))?;
+    }
     let publisher = BuiltPublisher {
         bucket: &bucket,
         http,
