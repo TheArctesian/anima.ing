@@ -44,6 +44,9 @@ use crate::config::Config;
 
 pub(super) const SOCKET: &str = "hold.tls";
 pub(super) const NAME: &str = "holder.anima.invalid";
+
+/// The protected holder exited because another holder owns the lock (`EX_TEMPFAIL`).
+pub const LOCK_BUSY_EXIT: u8 = 75;
 mod bootstrap;
 pub use bootstrap::write_public_root;
 pub(super) use bootstrap::{acceptor, public_root, start};
