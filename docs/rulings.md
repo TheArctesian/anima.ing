@@ -5811,3 +5811,29 @@ operator comes back. (c) When the nine checks pass, WP-53 is done, and R-144 end
 
 It does not decide: the steps of each check, which R-169 gave. P-13 needs a daemon on the hosted hub (HM-D16), which
 is not verified. It starts no code.
+
+## R-NEW-specext — The design specification takes the approved changes of the extensions (SPEC)
+
+Operator, 2026-12-04, 5:42 PM PT (2026-12-05T01:42Z), first-hand in the chat of the orchestrating session, which
+records it ([SPEC](work-items/extensions/SPEC.md); row 4.3 of [priorities.md](plan/priorities.md); Section 1.2 of
+[extensions-plan.md](plans/extensions-plan.md); operator checkpoint 3; R-465; PLN-016). The question: does the
+operator approve the changes of the design specification for the extensions (SPEC)? The facts given with it, from
+`dev` on 2026-12-04: SITE-006 already names the webhook receiver; NAV-001 and NAV-003 already have the Extensions
+item; Section 13 already has the group `fleet/`; R-465 removed the routes of the model gateway, so SEC-008 needs no
+change for them (OD-E33 is open). Six changes are not in the specification: 1.1, the 5.3 table, 5.4, 6.9, 7 and 13.
+Settings > Integrations (E0-2) and the groups of the hub folders (E0-1) are built. The options: A (recommended by
+the orchestrating session), approve the six changes, close SPEC for the rows that are made or replaced, and an agent
+writes the text into the specification on a branch for the train, as the code is built; B, approve the changes
+except 1.1 and 5.4; C, keep SPEC open until E0 is complete. The operator wrote: "A for SPEC"
+
+It decides: (a) These changes of Section 1.2 of the extensions plan are approved: 1.1, a fourth function, a private
+record of the life and work of the operator; 5.3, the extension pages in the table of the navigation bar (Section 3.3
+of the plan); 5.4, the Purpose line "find a problem, get into a device, or find a fact about their own life"; 6.9,
+the join with extension 5 (Section 4.5 of the plan) and the model use counts on the Prometheus endpoint (MGW-013); 7,
+an Integrations section of the Settings page (Section 4.5 of the plan); 13, the new domains and the collector
+(Section 6 of the plan). (b) The row of SITE-006 is made. The row of SEC-008 is replaced by R-465 and is not
+approved; OD-E33 owns what comes in its place. The row of 1.4 changes nothing. (c) An agent writes the text of (a)
+into [design-spec.md](spec/design-spec.md), as the code is built, on a branch that the train merges. SPEC is done
+when that text is on `dev`.
+
+It does not decide: OD-E33, or the text of each requirement, which the documents gate checks. It starts no code.

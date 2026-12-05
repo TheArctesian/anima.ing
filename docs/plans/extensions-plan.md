@@ -11,10 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Extensions plan |
-| Version | 0.6 |
-| Date | 2026-12-03 |
+| Version | 0.7 |
+| Date | 2026-12-04 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: In progress. Version 0.6 (2026-12-03) changes OBS-065: on a hosted hub the public path goes through the door of the pool to a second listener of the hub (the private pool plan AC-D41 to AC-D43). Version 0.4 (2026-11-19) adds Section 4.17, the observability suite (R-241), changes the count of the extensions from 15 to 19 (EXT-009, Section 1.1) and adds XP-17 to XP-20 after XP-02 in XP-005. The operator did not approve the plan as one document: version 0.1 of 2026-11-03 was "For review". The operator approved the engine items and Projects one at a time, and they are built (Section 0). Version 0.2 adds Section 0 and the tasks of E0-5 to E0-7, moves the Bots proposal to its own document, and records OD-E18. It changes no requirement, except the folder name in ENG-012. Version 0.3 records the decisions of 2026-11-18 (R-144 to R-148): it changes FIL-001 and REM-008, decides OD-E1 and OD-E18, and adds OD-E19 and task T6 of E0-5. |
+| Status | The header of this document holds the state (PLN-020). History: In progress. Version 0.7 (2026-12-04): R-NEW-specext approves the changes of Section 1.2 (SPEC). Version 0.6 (2026-12-03) changes OBS-065: on a hosted hub the public path goes through the door of the pool to a second listener of the hub (the private pool plan AC-D41 to AC-D43). Version 0.4 (2026-11-19) adds Section 4.17, the observability suite (R-241), changes the count of the extensions from 15 to 19 (EXT-009, Section 1.1) and adds XP-17 to XP-20 after XP-02 in XP-005. The operator did not approve the plan as one document: version 0.1 of 2026-11-03 was "For review". The operator approved the engine items and Projects one at a time, and they are built (Section 0). Version 0.2 adds Section 0 and the tasks of E0-5 to E0-7, moves the Bots proposal to its own document, and records OD-E18. It changes no requirement, except the folder name in ENG-012. Version 0.3 records the decisions of 2026-11-18 (R-144 to R-148): it changes FIL-001 and REM-008, decides OD-E1 and OD-E18, and adds OD-E19 and task T6 of E0-5. |
 | Related | [design-spec.md](../spec/design-spec.md), [implementation-plan.md](../archive/phase-1/implementation-plan.md) (Phase 1, done and in the archive; XP-002 uses its task loop) |
 
 This document obeys the writing rules in Section 0 of the design specification.
@@ -95,6 +95,8 @@ The extensions change these parts of the design specification. Operator checkpoi
 | 6.9 Integrations | Join with extension 5 (Section 4.5). Add the model use counts to the Prometheus endpoint (MGW-013). |
 | 7 Settings page | Add an Integrations section (Section 4.5). |
 | 13 Repository structure | Add the new domains and the collector (Section 6). |
+
+Approved (R-NEW-specext, operator, 2026-12-04: "A for SPEC"): the changes of 1.1, 5.3, 5.4, 6.9, 7 and 13. The row of SITE-006 is made. R-465 replaces the row of SEC-008, which is not approved; OD-E33 is open. The row of 1.4 changes nothing. The text of the approved changes is not in the design specification yet ([SPEC](../work-items/extensions/SPEC.md)).
 
 ### 1.3 Terms
 

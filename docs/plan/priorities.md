@@ -107,7 +107,7 @@ The [Orchard proposal](../proposals/anima-os-orchard.md) serves row 4.16 in the 
 - Tier: 1
 - Category: All
 - Work: Decisions and approvals that the foundation work needs
-- Work items: Extensions: [SPEC](../work-items/extensions/SPEC.md), [KEYS](../work-items/extensions/KEYS.md). Compute: [SPEC-C](../work-items/compute/SPEC-C.md), [KEYS-C](../work-items/compute/KEYS-C.md), [OD-C1](../work-items/decisions/OD-C1.md), [OD-C2](../work-items/decisions/OD-C2.md), [OD-C5](../work-items/decisions/OD-C5.md), [OD-C7](../work-items/decisions/OD-C7.md), [OD-C8](../work-items/decisions/OD-C8.md). This plan: Section 7, where OD-W22 is open
+- Work items: Extensions: [SPEC](../work-items/extensions/SPEC.md) (approved by R-NEW-specext; the text is not in the specification yet), [KEYS](../work-items/extensions/KEYS.md). Compute: [SPEC-C](../work-items/compute/SPEC-C.md), [KEYS-C](../work-items/compute/KEYS-C.md), [OD-C1](../work-items/decisions/OD-C1.md), [OD-C2](../work-items/decisions/OD-C2.md), [OD-C5](../work-items/decisions/OD-C5.md), [OD-C7](../work-items/decisions/OD-C7.md), [OD-C8](../work-items/decisions/OD-C8.md). This plan: Section 7, where OD-W22 is decided (R-162)
 - State: Open
 
 ### 4.22 User documentation
