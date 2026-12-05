@@ -36,7 +36,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-NEW-applesignin, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-NEW-phonepath: the link now, the gateway later as a second path; R-NEW-applesignin: Apple on the account page; R-NEW-appdelete: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (178)
+## 2. Open decisions (177)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -135,7 +135,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AGL18 | Which identifier does a row have at the hub? (SF-122) | A | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL19 | What does an alert give a channel of a different party? (SF-125) | A for ntfy and a webhook; B and C for a channel that the person runs | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL20 | Which gate is before the first code? (SF-130) | A. The rows and the alert go to a hub of a different party too | [proposals/agent-layer.md](proposals/agent-layer.md) |
-| OD-THR85 | Does a lease have a longest age, even while it is renewed? | Open. Recommendation: A, 4 hours, changeable. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR86 | Later, should an AXT-096 grant that names one agent narrow the holder below the hub token? | Open, not needed for the first version. Recommendation: A, later and optional. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR114 | OD-THR64 (R-353) copies the Claude Code token-file read for reset credits, where the system is not macOS. The 2026-11-29 public terms say developers may not col… | Open. Recommendation: yes. The Marketing Bot relayed a keep on 2026-11-29; that is not a ruling. The token stays on the device, goes to no log and to no hub, an… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR115 | OD-THR62 (R-353) keeps the in-app ChatGPT sign-in for Codex, with tokens in a file at the machine and no hub store. OpenAI says app-server authentication has ne… | Open. Recommendation: yes. The Marketing Bot relayed a keep on 2026-11-29; that is not a ruling. Still to measure: whether OpenAI accepts the sign-in from an ap… | [proposals/agent-threads.md](proposals/agent-threads.md) |

@@ -6907,3 +6907,22 @@ goes back to the pool (THR-187). (c) No factory reset. A setting that the lease 
 removal that fails leaves the phone "Needs attention" (THR-170).
 
 It does not decide: OD-THR85 or OD-THR86, the list of settings that a lease may change, or the start of TH149.
+
+## R-NEW-leaseage — A device lease ends at a longest age of 4 hours
+
+Operator, 2026-12-04, 8:09 PM PT (2026-12-05T04:09Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR85 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR79; THR-168;
+THR-170; THR-174; TH138; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR85,
+does a device lease have a longest age, also while it is renewed? The facts given with it: in R-439 the operator chose
+leases of 15 minutes, renewed each 2 minutes, against the recommendation of 5 minutes with a longest age of 4 hours;
+R-439 left the longest age open as OD-THR85; without a longest age an agent that keeps renewing (for example one in a
+loop) holds the device with no end; with one, the lease ends at that age and the device is reclaimed, also when the
+holder still renews; nothing of it is built. The options: A (recommended by the orchestrating session), yes, 4 hours
+by default, which the operator can change; at that age the lease ends, the device is reclaimed, and the audit has the
+end; B, no longest age. The operator wrote: "A for OD-THR85"
+
+It decides: (a) A device lease ends 4 hours after its grant, also while its holder renews it. (b) The operator can
+change the age. (c) The end by the longest age goes to `device_reclaim` (THR-170) and has an audit entry (THR-174).
+(d) The TTL of 15 minutes and the renew of each 2 minutes of R-439 stay.
+
+It does not decide: OD-THR86, where the operator changes the age, or a limit for each agent.
