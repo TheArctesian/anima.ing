@@ -22,6 +22,10 @@ fn the_machine_settings_have_the_defaults_of_the_operator() {
     .expect("reads");
     assert!(strict.sandbox);
     assert!(strict.organisation_permitted("unsloth") && !strict.organisation_permitted("someone"));
+    let named = |text: &str| MachineSettings::parse(text).expect("reads");
+    assert!(named(r#"{"organisations":null}"#).organisation_permitted("someone"));
+    assert!(!named(r#"{"organisations":[]}"#).organisation_permitted("unsloth"));
+    assert!(named(r#"{"organisations":["Unsloth"]}"#).organisation_permitted("unsloth"));
     assert_eq!(strict.agent_types, [WorkType::ModelReport]);
     assert_eq!(
         MachineSettings::parse(r#"{"agentTypes":["build"]}"#),

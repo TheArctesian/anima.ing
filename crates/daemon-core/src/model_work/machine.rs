@@ -114,7 +114,7 @@ impl MachineSettings {
             let days = days.as_u64().and_then(|days| u32::try_from(days).ok());
             settings.revision_age_days = days.ok_or(SettingsError::Value("revisionAgeDays"))?;
         }
-        if let Some(list) = object.get("organisations") {
+        if let Some(list) = object.get("organisations").filter(|list| !list.is_null()) {
             let read = |name: &str| is_source_name(name).then(|| name.to_owned());
             settings.organisations = Some(words(list, "organisations", read)?);
         }
@@ -140,12 +140,14 @@ impl MachineSettings {
         actor != Actor::Agent || self.agent_types.contains(&work_type)
     }
 
-    /// True with no list, else when the owner's list names the organisation (Section 7).
+    /// True with no list, else when the owner's list names the organisation, in any case; an
+    /// empty list refuses each organisation (Section 7).
     #[must_use]
     pub fn organisation_permitted(&self, organisation: &str) -> bool {
-        self.organisations
-            .as_ref()
-            .is_none_or(|list| list.iter().any(|name| name == organisation))
+        self.organisations.as_ref().is_none_or(|list| {
+            list.iter()
+                .any(|name| name.eq_ignore_ascii_case(organisation))
+        })
     }
 
     /// The values as `model_report` gives them (Section 10.1).

@@ -740,7 +740,7 @@ stricter value is permitted; the defaults are the answers of the operator.
 | `sandbox` | `false` (R-346) | `true`: Section 9, the isolation |
 | `secondHash` | `false` (R-339) | `true`: Section 7, the hash of Hugging Face |
 | `revisionAgeDays` | `0` (R-339) | Days, for example 7: Section 7 |
-| `organisations` | No list: each organisation (R-NEW-modelopen; `unsloth` and `mlx-community` under R-342) | A list of organisations; the report gives `null` for no list |
+| `organisations` | No list: each organisation (R-NEW-modelopen; `unsloth` and `mlx-community` under R-342) | A list of organisations, compared without case; `[]` refuses each organisation; `null` or no member is no list, and the report gives `null` for no list |
 | `agentTypes` | The twelve types (R-326) | A shorter list, for example `model_report`, `server_stop`, `model_unload`, `model_drain` |
 | `findModels` | `true` (R-443) | `false`: no folder of Section 10.2 is read, `found` is empty, and `copy_adopt` is refused (`found_unknown`) |
 | `modelFolders` | Empty | At most 16 absolute folders that the owner of the machine adds (R-444: "the operator can add other folders"); Section 10.2. This is the one setting whose change permits more, and only the owner of the machine makes it |
