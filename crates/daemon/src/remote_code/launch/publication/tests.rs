@@ -6,6 +6,32 @@ use crate::remote_code::launch::dispatch::tests::started_fixture;
 const OLD: CredentialStamp = [3; 32];
 const NEW: CredentialStamp = [4; 32];
 
+#[tokio::test]
+async fn publication_retries_contention_but_returns_a_scope_conflict() {
+    let mut attempts = 0;
+    let revision = retry_lock(|| {
+        attempts += 1;
+        if attempts < 3 {
+            Err(StoreError::Busy)
+        } else {
+            Ok(19)
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(revision, 19);
+    assert_eq!(attempts, 3);
+
+    let mut refused = 0;
+    let result = retry_lock::<()>(|| {
+        refused += 1;
+        Err(StoreError::Conflict)
+    })
+    .await;
+    assert!(matches!(result, Err(StoreError::Conflict)));
+    assert_eq!(refused, 1);
+}
+
 #[test]
 fn publication_requires_a_correlated_current_receipt_across_restart() {
     let (_dir, home, launch, _) = started_fixture();

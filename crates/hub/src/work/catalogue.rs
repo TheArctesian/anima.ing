@@ -1,6 +1,8 @@
-//! The catalogue that ships with Anima (HOST-047, R-299, R-300, task H38).
-//! No read and no install reaches a machine, keeps anything or writes a log line.
+//! The catalogue that ships with Anima (HOST-047, R-299, R-300, tasks H38 and H60).
+//! No read reaches a machine. An install that no refusal stops queues a managed apply on the
+//! machine (`graphql`).
 
+mod environment;
 pub mod graphql;
 mod install;
 mod listing;

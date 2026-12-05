@@ -8,18 +8,23 @@
   import Tooltip from '../kit/Tooltip.svelte';
   import { chordText, MODE_SHORTCUT, parseChord, pressedIs } from '../palette/keys/keymap';
   import TopBand from '../shell/TopBand.svelte';
+  import PlainChat from './plain/PlainChat.svelte';
   import { saveWindowMode, windowMode, type CodeMode } from './preference';
 
   const { store, onnodes }: { store: ThreadsStore; onnodes: () => void } = $props();
   const mac = isMac(navigator.userAgent);
+  const supported = mac || /\bLinux\b/.test(navigator.userAgent);
   const chord = parseChord(MODE_SHORTCUT);
   const shortcut = chord === null ? '' : chordText(chord, mac);
-  let mode = $state<CodeMode>(windowMode());
+  const initialMode = windowMode();
+  let mode = $state<CodeMode>(initialMode);
+  let chatOpened = $state(initialMode === 'chat');
   let control: HTMLDivElement;
 
   async function select(next: CodeMode): Promise<void> {
     if (mode === next) return;
     mode = next;
+    if (next === 'chat') chatOpened = true;
     saveWindowMode(next);
     await tick();
     control.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
@@ -52,12 +57,16 @@
   <div class:inactive={mode === 'chat'} inert={mode === 'chat'} aria-hidden={mode === 'chat'}>
     <CodePage {store} {onnodes} active={mode === 'code'} onModeSwitch={toggle} />
   </div>
-  {#if mode === 'chat'}
-    <section class="chat" aria-label="Chat">
+  {#if chatOpened}
+    <section class="chat" aria-label="Chat" hidden={mode !== 'chat'}>
       <TopBand clearsWindowControls>
         <h1>Chat</h1>
       </TopBand>
-      <EmptyState title="Plain Chat setup is pending" line="The model address will provide local models for Chat." />
+      {#if supported}
+        <PlainChat />
+      {:else}
+        <EmptyState title="Local model chat is unavailable" line="The model address runs on macOS and Linux." />
+      {/if}
     </section>
   {/if}
 </div>
@@ -91,6 +100,7 @@
   .chat {
     position: absolute;
     inset: 0;
+    inset-block-end: var(--phone-bar-block-size, 0px);
     display: flex;
     flex-direction: column;
     background: var(--surface-base);
@@ -99,6 +109,10 @@
   .chat :global([data-code-band]),
   .modes :global([data-code-page] .inbox [data-code-band]) {
     padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space));
+  }
+
+  .chat[hidden] {
+    display: none;
   }
 
   h1 {

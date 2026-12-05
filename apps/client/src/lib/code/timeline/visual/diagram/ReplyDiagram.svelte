@@ -23,7 +23,7 @@
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (The scroll region takes focus for keyboard panning.) -->
     <div class="viewport" role="region" aria-label="Scrollable dependency diagram" tabindex="0">
-      <svg role="img" aria-labelledby="{id}-title {id}-desc" viewBox="0 0 {layout.width} {layout.height}" width={layout.width * zoom} height={layout.height * zoom}>
+      <svg role="img" aria-labelledby="{id}-title" aria-describedby="{id}-desc" viewBox="0 0 {layout.width} {layout.height}" width={layout.width * zoom} height={layout.height * zoom}>
         <title id="{id}-title">Dependency diagram</title>
         <desc id="{id}-desc">{layout.description}</desc>
         <defs><marker id="{id}-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
