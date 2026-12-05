@@ -29,6 +29,8 @@
     fileRow: RunRow | undefined;
     onDetails: () => void;
     sidePane?: Snippet | undefined;
+    previewPane?: Snippet | undefined;
+    onPreview?: ((thread: string) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
     onContext: (thread: string, text: string) => boolean;
     find: ThreadSearch;
@@ -38,15 +40,16 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, onSwitchWorkspace, onContext, find, header: band, notice, composer, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, previewPane, onPreview, onSwitchWorkspace, onContext, find, header: band, notice, composer, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
   const showFiles = $derived(canReadFiles && files);
   const showChanges = $derived(available && changes);
-  const open = $derived(sidePane !== undefined || showChanges || showFiles);
   const row = $derived(thread === null ? undefined : live?.threads.get(thread)?.row);
   const terminalThread = $derived(row?.localTerminalCapable === true && row.lineage == null && row.workspace?.kind === 'worktree' ? row.id : null);
+  const showPreview = $derived(terminalThread !== null && previewPane !== undefined);
+  const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   const terminalOn = $derived(terminalThread !== null && drawerFor === terminalThread);
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
@@ -69,6 +72,9 @@
       </Tooltip>
     {/if}
     {#if canReadFiles}<IconButton label="Toggle files" icon="folder" pressed={showFiles} onclick={() => { onSwitchWorkspace?.(); files = !files; changes = false; }} />{/if}
+    {#if terminalThread !== null && onPreview !== undefined}
+      <IconButton label="Toggle local preview" icon="globe" pressed={showPreview} onclick={() => { if (terminalThread !== null) onPreview?.(terminalThread); }} />
+    {/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
     keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') drawerFor = terminalOn ? null : terminalThread; else onDetails(); }} /></span>
 {/snippet}
@@ -76,6 +82,8 @@
 {#snippet diff()}
   {#if sidePane !== undefined}
     {@render sidePane()}
+  {:else if showPreview && previewPane !== undefined}
+    {#key terminalThread}{@render previewPane()}{/key}
   {:else if live !== null && thread !== null}
     {#key thread}
       {#if showFiles && fileRow !== undefined}<ThreadFiles {live} row={fileRow} />

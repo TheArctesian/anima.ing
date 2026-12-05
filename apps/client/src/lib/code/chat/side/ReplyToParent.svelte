@@ -33,8 +33,8 @@
 
 <style>
   section {
-    flex: none;
-    max-block-size: 42%;
+    box-sizing: border-box;
+    block-size: 100%;
     overflow: auto;
     padding: var(--space-2) var(--space-3);
     border-block-start: var(--border-thin) solid var(--border-subtle);

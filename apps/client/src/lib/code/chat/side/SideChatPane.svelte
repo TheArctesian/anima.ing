@@ -44,6 +44,7 @@
   let pending = $state.raw<PendingReply>();
   let problem = $state<string | null>(null);
   let opener: HTMLButtonElement | undefined;
+  let pane = $state<HTMLElement>();
   const entries = $derived(onParentContext === undefined ? undefined : child?.entries);
   const replies = $derived(entries === undefined ? undefined : residentReplies(entries));
   const current = $derived(pending !== undefined && isCurrent(pending));
@@ -72,7 +73,10 @@
     pending = undefined;
     const button = opener;
     opener = undefined;
-    void tick().then(() => { if (button?.isConnected) button.focus(); });
+    void tick().then(() => {
+      const target = button?.isConnected ? button : pane?.querySelector<HTMLButtonElement>('header button');
+      target?.focus();
+    });
   }
 
   function confirm(): void {
@@ -99,7 +103,7 @@
   }
 </script>
 
-<section class="pane" aria-label="Side Chat pane">
+<section class="pane" aria-label="Side Chat pane" bind:this={pane}>
   <header>
     <h2 title={title}>{title}</h2>
     <IconButton label="Close Side Chat pane" icon="x" onclick={onClose} />
@@ -107,20 +111,18 @@
   {#if child !== undefined}
     {#key child.row.id}
       <div class="transcript">
-        <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide}>
-          {#snippet afterTurn(turn)}
-            {@const quote = completedReply(turn)}
-            {#if quote !== null && title.length <= MAX_QUOTE_TITLE_CHARS && sameReply(quote, replies?.get(quote.key))}
-              <div class="reply-action">
-                <FormButton size="sm" tone="ghost" onclick={(event) => preview(quote, event.currentTarget)}>Add reply to parent draft</FormButton>
-              </div>
-            {/if}
-          {/snippet}
-        </LocalTimeline>
+        <div class="messages" hidden={pending !== undefined}>
+          <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide}>
+            {#snippet afterTurn(turn)}
+              {@const quote = completedReply(turn)}
+              {#if quote !== null && title.length <= MAX_QUOTE_TITLE_CHARS && sameReply(quote, replies?.get(quote.key))}
+                <div class="reply-action">
+                  <FormButton size="sm" tone="ghost" onclick={(event) => preview(quote, event.currentTarget)}>Add reply to parent draft</FormButton>
+        </div>
+        {#if pending !== undefined}
+          {#key pending}<ReplyToParent title={pending.title} text={pending.quote.text} {current} {problem} onCancel={cancelPreview} onConfirm={confirm} />{/key}
+        {/if}
       </div>
-      {#if pending !== undefined}
-        {#key pending}<ReplyToParent title={pending.title} text={pending.quote.text} {current} {problem} onCancel={cancelPreview} onConfirm={confirm} />{/key}
-      {/if}
       <div class="foot"><ChatFoot thread={child} {live} id={child.row.id} /></div>
     {/key}
   {:else}
@@ -147,6 +149,10 @@
 
   .reply-action {
     padding-block-end: var(--code-timeline-row-gap);
+  }
+
+  .messages {
+    block-size: 100%;
   }
 
   .foot {
