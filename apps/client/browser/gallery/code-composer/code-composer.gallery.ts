@@ -146,6 +146,24 @@ const SHOTS: readonly ComposerShot[] = [
     await expect(part.getByRole('button', { name: 'Send now' })).toHaveCount(0);
     return undefined;
   } },
+  { name: 'context-tools', part: 'rest', act: async (page, part) => {
+    const add = part.getByRole('button', { name: 'Add to message' });
+    const menu = part.getByRole('dialog', { name: 'Add to message' });
+    await add.press('Enter');
+    await expect(menu.getByRole('button', { name: '/clear' })).toHaveCount(0);
+    await expect(menu.getByRole('button', { name: '/model' })).toBeVisible();
+    const skill = menu.getByRole('button', { name: 'Code review' });
+    await expect(skill).toBeVisible();
+    await skill.press('Enter');
+    await expect(editorOf(part)).toContainText(/Code review|\$code-review/u);
+    await add.press('Enter');
+    await menu.getByRole('button', { name: 'Reference workspace file or folder' }).press('Enter');
+    await expect(editorOf(part)).toContainText('@');
+    await expect(page.getByRole('listbox', { name: 'Files and folders' }).last()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await add.press('Enter');
+    return menu;
+  } },
 ];
 
 async function frame(page: Page, part: Locator, layer: Locator | undefined): Promise<{ x: number; y: number; width: number; height: number }> {

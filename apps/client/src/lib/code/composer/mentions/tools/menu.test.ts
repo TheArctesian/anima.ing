@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CAN, cannot } from '../../draft';
 import type { MentionSources } from '../sources';
-import { insertTool, toolEntries } from './menu';
+import { insertTool, insertWorkspaceTrigger, toolEntries } from './menu';
 
 const sources: MentionSources = {
   commands: [
@@ -9,7 +9,7 @@ const sources: MentionSources = {
     { name: 'start', description: 'Starts a fresh action', builtIn: false, anywhere: false, effect: 'text', available: CAN },
     { name: 'clear', description: 'Unsupported local action', builtIn: true, anywhere: true, effect: 'act', available: CAN },
     { name: 'plugin', description: 'Unavailable tool', builtIn: false, anywhere: true, effect: 'text', available: cannot('The provider refused it.') },
-  ].map(({ builtIn: builtIn, ...command }) => ({ ...command, builtIn })) as MentionSources['commands'],
+  ],
   skills: [{ name: 'review', displayName: 'Review', origin: 'repo' }],
   files: async () => [],
 };
@@ -26,4 +26,9 @@ it('writes the chosen tool into the draft without running it or changing surroun
   const inserted = insertTool(skill, prompt, 4);
   if (inserted === null) throw new Error('The available skill could not be inserted.');
   expect(prompt.slice(0, inserted.start) + inserted.text + prompt.slice(inserted.end)).toBe('Look $review here');
+});
+
+it('opens the workspace mention after the current word without replacing it', () => {
+  expect(insertWorkspaceTrigger('Look here', 4)).toEqual({ start: 4, end: 4, text: ' @' });
+  expect(insertWorkspaceTrigger('', 0)).toEqual({ start: 0, end: 0, text: '@' });
 });
