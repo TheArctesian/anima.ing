@@ -5,6 +5,7 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Meters from '$lib/devices/list/Meters.svelte';
   import { MACHINE_TONES } from '../list';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
   import type { CleanUpCalls } from '../cleanup/api';
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
