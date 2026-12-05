@@ -17,14 +17,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    block-size: var(--code-kbd);
-    min-inline-size: var(--code-kbd);
+    block-size: var(--code-kbd, var(--control-sm));
+    min-inline-size: var(--code-kbd, var(--control-sm));
     padding: 0 var(--space-1);
     border-radius: var(--radius-sm);
     background: var(--surface-sunken);
-    color: var(--code-quiet-text);
+    color: var(--code-quiet-text, var(--text-secondary));
     font-family: var(--font-ui);
-    font-size: var(--code-text-meta);
+    font-size: var(--code-text-meta, var(--text-sm));
     font-weight: var(--weight-medium);
     line-height: 1;
     white-space: nowrap;
