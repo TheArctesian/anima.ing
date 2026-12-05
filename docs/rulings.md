@@ -5874,7 +5874,7 @@ log is a rule of the daemon; K10 Section 7 does not change.
 After a second review, the operator saw a summary of the text of option B in Section 18 and answered, first-hand in
 the same overnight session and relayed the same way: "Yes, into contracts (Recommended)". So it also decides: (e)
 Sections 18.4, 18.5 and 18.7 go into K8 Section 4 (the member `containers` and the row `OUT_OF_RANGE`), the first
-item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`, marked `@pending` until the hub declares
-them), as written.
+item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`), as written. K1 takes them in the commit
+that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
 
 It does not decide: the screens of H10 and H57. It starts no code.

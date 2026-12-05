@@ -2289,7 +2289,7 @@ draft first-hand on 2026-12-05, and decided OD-NEW-h10k8 the same day (R-NEW-h10
 daemon reads the control groups itself; b = A; c = A; d = A. Sections 18.4 and 18.5 are the text
 for contract K8 ([daemon-push.md](../../contracts/daemon-push.md)) and for Section 6.4.13 of
 contract K10 ([work-route.md](../../contracts/work-route.md)); Section 18.7 is the text for K1.
-The operator approved them for the contracts on 2026-12-05 ("Yes, into contracts"), and they are in K8, K10 and K1 (K1 marked `@pending` until the hub declares it). Task H10 builds HOST-016 and HOST-018; of task H10, task H57
+The operator approved them for the contracts on 2026-12-05 ("Yes, into contracts"), and Sections 18.4 and 18.5 are in K8 and K10. K1 takes Section 18.7 in the commit that builds the field, because K1 has no `@pending` mark any more (P3-002). Task H10 builds HOST-016 and HOST-018; of task H10, task H57
 (HSE-024) waits for HOST-018 only. A separate reviewer read the first form, and a second reviewer read the text of option B; this form
 has the corrections of both.
 
@@ -2475,4 +2475,4 @@ operator decided it on 2026-12-05 (R-NEW-h10k8):
 - d. A: the 2 seconds between two reports of `container_follow` are a rule of the daemon; K10
   Section 7 does not change.
 
-Task H10 may build HOST-016 and HOST-018. Sections 18.4, 18.5 and 18.7 are in the contracts.
+Task H10 may build HOST-016 and HOST-018. Sections 18.4 and 18.5 are in the contracts; the commit of H10 that builds the field puts Section 18.7 into K1.
