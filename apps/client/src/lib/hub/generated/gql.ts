@@ -158,6 +158,10 @@ type Documents = {
     "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": typeof types.HostingFoundModelsDocument,
     "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": typeof types.HostingFindModelsDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingUseFoundModelDocument,
+    "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": typeof types.HostingModelHubSearchDocument,
+    "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": typeof types.HostingModelHubSettingsDocument,
+    "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": typeof types.HostingSetModelHubCommunityDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": typeof types.HostingLibraryDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": typeof types.HostingModelFitsDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": typeof types.DeliveryFieldsFragmentDoc,
@@ -410,6 +414,10 @@ const documents: Documents = {
     "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": types.HostingFoundModelsDocument,
     "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": types.HostingFindModelsDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": types.HostingUseFoundModelDocument,
+    "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": types.HostingModelHubSearchDocument,
+    "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": types.HostingModelHubSettingsDocument,
+    "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": types.HostingSetModelHubCommunityDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": types.HostingLibraryDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": types.HostingModelFitsDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": types.DeliveryFieldsFragmentDoc,
@@ -1108,6 +1116,22 @@ export function graphql(source: "\n  mutation HostingFindModels($deviceId: ID!) 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n"): (typeof documents)["\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n"): (typeof documents)["\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n"): (typeof documents)["\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

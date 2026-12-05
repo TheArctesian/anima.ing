@@ -36,6 +36,7 @@ pub mod model_address;
 pub mod model_copies;
 pub mod model_fits;
 pub mod model_library;
+pub mod model_search;
 pub mod notifications;
 pub mod one_time_secret;
 pub mod operational_keys;

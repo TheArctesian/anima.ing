@@ -8460,3 +8460,28 @@ They do not exercise cancellation with the GitHub Actions token.
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+## HT-NEW-modelbrowse — Search Hugging Face from Hosting > Models
+
+Status: Open. Requirement: LIBM-004, R-NEW-modelbrowse (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
+
+Built: the hub search `modelHubSearch` (`crates/hub/src/fleet/compute/model_search/`), `anima model search`,
+`featured` and `community`, the MCP tool `anima_model_search`, and the page Hosting > Models > Hugging Face
+(`apps/client/src/lib/model-hub`). The tests use recorded answers of Hugging Face. They do not make a real
+connection to huggingface.co and do not check the page in a real window.
+
+1. On a hub with network, open Hosting > Models > Hugging Face.
+   Expected: Featured by Anima and Results show repositories of `unsloth` and `mlx-community` only, with the most
+   downloads first, and a line "Read from Hugging Face at" a time.
+2. Type `qwen` in the search field, then choose Sort > Likes.
+   Expected: the list changes to repositories with `qwen` in their name, with the most likes first.
+3. Select a result that says Not added and press Add to library.
+   Expected: the right side shows the variants of the model, the fit badge of each, and Pull to a machine.
+4. Press Pull. Expected: Hosting > Models shows the copy that downloads.
+5. Look at Look at. Expected: only Approved. Turn on Community search.
+   Expected: Community appears; choose it and search `llama`. Results of other owners say Not approved and have no
+   Add to library.
+6. Run `anima model community on` with an API key. Expected: the hub refuses it (FORBIDDEN).
+7. Turn Community search off. Expected: the search goes back to Approved.
+
+Result: Open.

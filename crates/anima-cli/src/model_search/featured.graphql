@@ -1,0 +1,4 @@
+# `anima model featured`: the featured list of Anima.
+query ModelFeatured {
+  featuredModelRepositories
+}

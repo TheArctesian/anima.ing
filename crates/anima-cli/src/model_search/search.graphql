@@ -1,0 +1,20 @@
+# `anima model search`: the search of Hugging Face (R-NEW-modelbrowse; LIBM-004).
+query ModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!, $first: Int!) {
+  modelHubSearch(text: $text, scope: $scope, sort: $sort, first: $first) {
+    repositories {
+      repository
+      organisation
+      approved
+      featured
+      formats
+      downloads
+      likes
+      task
+      baseModel
+      licence
+      createdAt
+    }
+    readAt
+    organisationsLeftOut
+  }
+}

@@ -64,6 +64,23 @@ pub(super) async fn set_publisher_approval(
     Ok(())
 }
 
+/// The hub setting of the community search (R-NEW-modelbrowse); the migration stores its one row.
+pub(super) async fn community_search(db: impl PgExecutor<'_>) -> Result<bool, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT community_search FROM compute.library_settings")
+            .fetch_one(db)
+            .await?,
+    )
+}
+
+pub(super) async fn set_community_search(conn: &mut PgConnection, on: bool) -> Result<(), Error> {
+    sqlx::query("UPDATE compute.library_settings SET community_search = $1")
+        .bind(on)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 pub(super) async fn resolve(
     db: impl PgExecutor<'_>,
     name: &str,

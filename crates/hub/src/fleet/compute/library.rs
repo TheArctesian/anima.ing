@@ -259,3 +259,23 @@ pub async fn widen(
     }
     Ok(widening)
 }
+
+/// Whether a search of Hugging Face can look at each owner; off by default (Section 4.1.1).
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn community_search(db: &PgPool) -> Result<bool, Error> {
+    store::community_search(db).await
+}
+
+/// # Errors
+/// `Database` when the write fails.
+pub async fn set_community_search(conn: &mut PgConnection, on: bool) -> Result<(), Error> {
+    store::set_community_search(conn, on).await
+}
+
+/// True when the text is `organisation/name` as [`read`] accepts it.
+#[must_use]
+pub fn is_repository(text: &str) -> bool {
+    text == text.trim() && naming::repository(text).is_ok()
+}

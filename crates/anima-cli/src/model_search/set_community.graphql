@@ -1,0 +1,4 @@
+# `anima model community on|off`: only a person, at a login or browser token (D-23).
+mutation ModelSetCommunity($on: Boolean!) {
+  setModelHubCommunitySearch(on: $on)
+}

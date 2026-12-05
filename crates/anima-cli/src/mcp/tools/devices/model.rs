@@ -19,9 +19,11 @@ use crate::model_copies::found;
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
 mod memory;
+mod search;
 mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
+use search::{search, search_definition};
 use validation::{combinations, combinations_definition, validate, validate_definition};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +40,7 @@ pub enum ModelTool {
     Keep,
     Validate,
     Combinations,
+    Search,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -89,7 +92,7 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::List,
         Self::Show,
         Self::Copies,
@@ -102,6 +105,7 @@ impl ModelTool {
         Self::Keep,
         Self::Validate,
         Self::Combinations,
+        Self::Search,
     ];
 
     #[must_use]
@@ -165,6 +169,7 @@ impl ModelTool {
             Self::Combinations => combinations_definition(),
             Self::Found | Self::Find | Self::Use => self.found_definition(),
             Self::Fit => fit_definition(),
+            Self::Search => search_definition(),
         }
     }
 
@@ -223,6 +228,7 @@ impl ModelTool {
             Self::Keep => keep(hub, arguments).await,
             Self::Validate => validate(hub, arguments).await,
             Self::Combinations => combinations(hub, arguments).await,
+            Self::Search => search(hub, arguments).await,
         }
     }
 }

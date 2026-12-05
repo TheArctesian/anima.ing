@@ -22,6 +22,12 @@ pub enum ModelCommand {
     Show(show::ShowArgs),
     /// Read a Hugging Face repository of an approved organisation into the library.
     Add(add::AddArgs),
+    /// Search Hugging Face: the approved organisations, or with --community each owner.
+    Search(crate::model_search::SearchArgs),
+    /// List the featured repositories of Anima.
+    Featured(crate::model_search::FeaturedArgs),
+    /// Show or set whether a search can look at each owner of Hugging Face (off by default).
+    Community(crate::model_search::CommunityArgs),
     /// Point an alias, such as coder, at a model.
     Alias(alias::AliasArgs),
     /// The model key of the model address (show, rotate, revoke).
@@ -70,6 +76,9 @@ impl ModelCommand {
             Self::Show(args) => args.run(invocation).await,
             Self::Add(args) => args.run(invocation).await,
             Self::Alias(args) => args.run(invocation).await,
+            Self::Search(args) => args.run(invocation).await,
+            Self::Featured(args) => args.run(invocation).await,
+            Self::Community(args) => args.run(invocation).await,
             Self::Key(command) => command.run(invocation).await,
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             Self::Address(command) => command.run(invocation).await,
