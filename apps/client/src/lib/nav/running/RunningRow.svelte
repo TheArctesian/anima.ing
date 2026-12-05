@@ -18,11 +18,14 @@
     detail?: string | undefined;
     /** Still going: a dot that breathes while the window is visible, and holds still with reduced motion (MOT-011). */
     live?: boolean;
+    /** More about the row, shown as its tooltip; untrusted text stays text (MCP-008). */
+    tooltip?: string | undefined;
     /** The bar shows icons only, so the row's words are its tooltip (UI-015). */
     iconOnly?: boolean;
   }
 
-  const { href, icon, label, detail, live = false, iconOnly = false }: Props = $props();
+  const { href, icon, label, detail, tooltip, live = false, iconOnly = false }: Props = $props();
+  const title = $derived(iconOnly ? [[label, detail].filter(Boolean).join(' · '), tooltip].filter(Boolean).join('\n') : tooltip);
   const motion = motionPreference();
   let dot: HTMLSpanElement | undefined = $state();
   let visibility = $state(typeof document === 'undefined' ? 'hidden' : document.visibilityState);
@@ -40,7 +43,7 @@
 <svelte:document onvisibilitychange={() => (visibility = document.visibilityState)} />
 
 <!-- One running thing in the bar's foot (UR-7 P2): smaller than a destination, one line, a status mark legible at that size. -->
-<a class="row" href={resolve(href)} tabindex="0" title={iconOnly ? [label, detail].filter(Boolean).join(' · ') : undefined} {@attach press()}>
+<a class="row" href={resolve(href)} tabindex="0" {title} {@attach press()}>
   <span class="mark"><Icon name={icon} size="sm" />{#if live}<span class="dot" bind:this={dot} aria-hidden="true"></span>{/if}</span>
   <span class="words">
     <span class="label">{label}</span>

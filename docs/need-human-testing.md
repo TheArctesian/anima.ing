@@ -8460,3 +8460,31 @@ They do not exercise cancellation with the GitHub Actions token.
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+## HT-NEW-runningnow — Running now at the foot of the bar
+
+Status: Open. Requirements: PRO-026 and PRO-052 (task W6 of projects-and-builds-plan.md).
+
+Built on the branch `client/w6-running-list`: the section Running now of the navigation bar, directly above Live
+sessions, has one row for each work item of the hub that waits or runs (`apps/client/src/lib/work/running/`). The
+tests use a fake hub. Nobody has seen the section with a real hub, a real build or a narrow window.
+
+1. In the desktop application of this build, signed in to a hub where no work waits or runs (`anima job list --state
+   running` and `--state queued` print nothing), open Devices.
+   Expected: the bar has no Running now; Live sessions is directly under the line of the bar.
+2. Queue a build of a project: on its page, in the build panel, press Queue build (or use `anima project build queue`).
+   Expected: within 10 seconds a row appears under the heading Running now. While no machine has it, the row has a
+   clock icon, the name of the repository and "Waiting"; the pointer over it shows the placement line of the hub,
+   the same text as the column of `anima job list`.
+3. Wait until a machine takes the build.
+   Expected: the row has the tool icon with a green dot, and says "Starting", then "Building", with the minutes since
+   the machine took it once a minute has passed. Click the row: the page of that machine opens.
+4. Open a session to a device (SSH, VNC or RDP).
+   Expected: Live sessions shows the count 1, and its popup lists the session. The session is not repeated as a row
+   of Running now.
+5. Collapse the bar to icons.
+   Expected: each row keeps its icon and its dot; the pointer over it shows the name, the state and the placement line.
+6. Let the build end, or stop it with `anima job stop <id>`, and end the session.
+   Expected: within 10 seconds Running now is gone, and Live sessions shows no count.
+
+Result: Open.

@@ -264,6 +264,8 @@ type Documents = {
     "\n  mutation AcceptWebInterfaceSuggestion($checkId: ID!) {\n    acceptWebInterfaceSuggestion(checkId: $checkId) {\n      ...WebInterfaceFields\n    }\n  }\n": typeof types.AcceptWebInterfaceSuggestionDocument,
     "\n  mutation DismissWebInterfaceSuggestion($checkId: ID!) {\n    dismissWebInterfaceSuggestion(checkId: $checkId)\n  }\n": typeof types.DismissWebInterfaceSuggestionDocument,
     "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n": typeof types.AcceptWebCertificateDocument,
+    "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n": typeof types.RunningJobFragmentDoc,
+    "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n": typeof types.RunningWorkDocument,
 };
 const documents: Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n    }\n  }\n": types.LoginDocument,
@@ -516,6 +518,8 @@ const documents: Documents = {
     "\n  mutation AcceptWebInterfaceSuggestion($checkId: ID!) {\n    acceptWebInterfaceSuggestion(checkId: $checkId) {\n      ...WebInterfaceFields\n    }\n  }\n": types.AcceptWebInterfaceSuggestionDocument,
     "\n  mutation DismissWebInterfaceSuggestion($checkId: ID!) {\n    dismissWebInterfaceSuggestion(checkId: $checkId)\n  }\n": types.DismissWebInterfaceSuggestionDocument,
     "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n": types.AcceptWebCertificateDocument,
+    "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n": types.RunningJobFragmentDoc,
+    "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n": types.RunningWorkDocument,
 };
 
 /**
@@ -1532,6 +1536,14 @@ export function graphql(source: "\n  mutation DismissWebInterfaceSuggestion($che
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n"): (typeof documents)["\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n"): (typeof documents)["\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
