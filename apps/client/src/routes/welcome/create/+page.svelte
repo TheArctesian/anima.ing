@@ -35,6 +35,8 @@
 
 <h1>Create a hub on this computer</h1>
 <p class="place" aria-live="polite">{heading.place}</p>
+<!-- The progress line under the step count; the count is its words, so the line itself is hidden from assistive technology. -->
+<div class="progress" aria-hidden="true"><span style:inline-size="{heading.share * 100}%"></span></div>
 
 <!-- One step at a time; the steps cross-fade (MOT-008) and reduced motion keeps the fade only. -->
 <div class="steps">
@@ -66,6 +68,20 @@
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
+  }
+
+  .progress {
+    block-size: var(--border-focus);
+    margin-block-start: calc(var(--space-2) * -1);
+    border-radius: var(--radius-pill);
+    background: var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .progress > span {
+    display: block;
+    block-size: 100%;
+    background: var(--accent);
   }
 
   .steps {

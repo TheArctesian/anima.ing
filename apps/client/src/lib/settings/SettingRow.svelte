@@ -75,7 +75,7 @@
     block-size: var(--space-8);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
-    background-color: var(--surface-base);
+    background-color: transparent;
     color: var(--text);
     font: inherit;
     font-size: var(--text-md);

@@ -73,6 +73,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "ungrantOperationalKey",
   "revealModelKey",
   "rotateModelKey",
+  "issueModelAddressCredential",
+  "revokeModelAddressCredential",
   "revokeModelKey",
   "containerLog",
   "containerDetail",

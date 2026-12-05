@@ -1,5 +1,6 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
+import { matches } from '$lib/hosting/toolbar/toolbar';
 import { filterCounts, filtered, isNotLinux, type RouteFilter } from './route';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -12,6 +13,10 @@ export class RoutesStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each read, never changed in place
   deviceNames = $state.raw<ReadonlyMap<string, string>>(new Map());
   filter = $state<RouteFilter>('ALL');
+  /** A part of the name of a route (HSE-021). */
+  search = $state('');
+  /** When the routes last loaded, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
   selected = $state<string | null>(null);
   notLinux = $state(false);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each check, never changed in place
@@ -33,7 +38,7 @@ export class RoutesStore {
   }
 
   get visible(): ApplicationRoute[] {
-    return filtered(this.routes, this.filter, this.now());
+    return filtered(this.routes, this.filter, this.now()).filter((route) => matches(this.search, route.name));
   }
 
   get counts(): Record<RouteFilter, number> {
@@ -54,6 +59,7 @@ export class RoutesStore {
     this.deviceNames = result.value.deviceNames;
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
   }
 
   async open(): Promise<void> {

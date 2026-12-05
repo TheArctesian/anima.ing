@@ -93,6 +93,7 @@ impl Loads {
             return true;
         };
         on_node.held.state = OnServer::Unloading;
+        self.publish_load(at, copy);
         let unloaded = |state| matches!(state, Status::Unloaded | Status::Failed);
         let done = router.ask("/models/unload", copy).await.is_ok()
             && matches!(
@@ -103,6 +104,7 @@ impl Loads {
             if let Some(on_node) = self.copies.get_mut(&copy) {
                 on_node.held.state = before;
             }
+            self.publish_load(at, copy);
             return false;
         }
         self.drop_copy(copy, displaced, at.now);
@@ -116,6 +118,9 @@ impl Loads {
         let Some(on_node) = self.copies.remove(&copy) else {
             return;
         };
+        if let Some(publication) = &self.publication {
+            publication.forget(on_node.server, copy);
+        }
         let _ = self.write_preset(on_node.server);
         if displaced && on_node.held.keep.pinned {
             self.mark_displaced(copy, on_node.held.parts, now);
@@ -146,6 +151,7 @@ impl Loads {
         let (copy, server) = (on_node.held.copy, on_node.server);
         let router = at.routers.get(&server).ok_or(Cause::CopyUnknown)?;
         self.copies.insert(copy, on_node);
+        self.publish_load(at, copy);
         let started = async {
             self.write_preset(server)?;
             router.statuses(true).await.ok_or(Cause::StartFailed)?;
@@ -161,11 +167,13 @@ impl Loads {
             Err(cause) => Err(cause),
         };
         if waited == Ok(Waited::Reached) {
+            let decodes = router.usage(copy).await.map_or(0, |used| used.decodes);
             if let Some(loaded) = self.copies.get_mut(&copy) {
                 loaded.held.state = OnServer::Ready;
                 loaded.held.used_at = super::now();
-                loaded.decodes = router.usage(copy).await.map_or(0, |used| used.decodes);
+                loaded.decodes = decodes;
             }
+            self.publish_load(at, copy);
             return Ok(());
         }
         self.clear_failed_load(at, copy, waited == Ok(Waited::Failed))
@@ -187,6 +195,7 @@ impl Loads {
             return;
         };
         on_node.held.state = OnServer::Unloading;
+        self.publish_load(at, copy);
         let _ = router.ask("/models/unload", copy).await;
         let gone = |models: Vec<(Uuid, Status)>| {
             !models

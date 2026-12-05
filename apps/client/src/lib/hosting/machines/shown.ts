@@ -1,0 +1,30 @@
+import type { Machine } from '../api';
+import { byGreatest, matches, type Choice, type Pill } from '../toolbar/toolbar';
+
+/** HSE-021: all machines, or the machines that are not up. */
+export type MachineShow = 'all' | 'needs-you';
+
+export type MachineSort = 'name' | 'processor' | 'memory';
+
+export const MACHINE_SORTS: readonly Choice<MachineSort>[] = [
+  { value: 'name', label: 'Name' },
+  { value: 'processor', label: 'Processor' },
+  { value: 'memory', label: 'Memory' },
+];
+
+const needsYou = (machine: Machine): boolean => machine.state !== 'UP';
+
+export function machinePills(machines: readonly Machine[]): readonly Pill<MachineShow>[] {
+  return [
+    { value: 'all', label: 'All', count: machines.length },
+    { value: 'needs-you', label: 'Needs you', count: machines.filter(needsYou).length },
+  ];
+}
+
+/** The machines that the search and the pill keep, by name, or the busiest processor or memory first. */
+export function shownMachines(machines: readonly Machine[], narrowing: { readonly search: string; readonly show: MachineShow; readonly sort: MachineSort }): readonly Machine[] {
+  const kept = machines.filter((machine) => (narrowing.show === 'all' || needsYou(machine)) && matches(narrowing.search, machine.name));
+  if (narrowing.sort === 'name') return kept.toSorted((a, b) => a.name.localeCompare(b.name));
+  const key = narrowing.sort === 'processor' ? 'cpuPercent' : 'memoryPercent';
+  return byGreatest(kept, (machine) => machine.readings?.[key] ?? null, (machine) => machine.name);
+}

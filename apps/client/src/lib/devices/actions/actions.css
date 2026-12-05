@@ -5,18 +5,20 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-block-size: var(--target-min-desktop);
+  /* A ghost button, as Edit beside it: the one filled button of a bar is the way to connect. */
+  min-block-size: var(--control-md);
   padding: 0 var(--space-3);
-  border: var(--border-thin) solid var(--border-strong);
+  border: var(--border-thin) solid transparent;
   border-radius: var(--radius-md);
-  background: var(--surface-overlay);
-  color: var(--text);
+  background: transparent;
+  color: var(--text-secondary);
   font: inherit;
   transition: background-color var(--duration-fast) var(--ease-enter);
 }
 
 .device-action:hover {
   background: var(--surface-hover);
+  color: var(--text);
 }
 
 .device-action:active {
