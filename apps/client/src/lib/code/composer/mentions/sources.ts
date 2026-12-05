@@ -1,5 +1,8 @@
+import type { CommandsOutcome } from '$lib/agent-threads/live/wire/commands';
 import type { CodeIconName } from '../../icons/icons';
 import type { Can } from '../draft';
+
+export type CommandSearch = () => Promise<CommandsOutcome | null>;
 
 /** Where a skill comes from, for the badge at the end of its row (03 "Popup design", badge text and icons). */
 export type SkillOrigin = 'app' | 'repo' | 'project' | 'personal' | 'system' | 'other';
@@ -47,6 +50,7 @@ export interface ThreadRef {
 export interface MentionSources {
   /** For `/`, in the order to list them with an empty query: built-in first, then the agent's. */
   readonly commands: readonly Command[];
+  readonly onCommands?: CommandSearch;
   /** For `$`, and for `/` when `skillsInCommands` is not false. */
   readonly skills: readonly Skill[];
   readonly skillsInCommands?: boolean;

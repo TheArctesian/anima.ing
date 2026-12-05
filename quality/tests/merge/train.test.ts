@@ -9,7 +9,7 @@ import { batch, firstHalf, leftOutSaid, MOST, queue, standing, trainName, verdic
 
 function gatesRun(headBranch: string, headSha: string, conclusion: string | null, updatedAt = "2026-11-20T04:00:00Z"): GatesRun {
   const event = headBranch.startsWith("train/") ? "workflow_dispatch" : "push";
-  return { databaseId: 1, headBranch, headSha, event, status: conclusion === null ? "in_progress" : "completed", conclusion, updatedAt };
+  return { databaseId: 1, attempt: 1, headBranch, headSha, event, status: conclusion === null ? "in_progress" : "completed", conclusion, updatedAt };
 }
 
 const notInDev = (): boolean => false;
@@ -117,6 +117,18 @@ describe("R-252 what happens to a train", () => {
     expect(verdict("t1", [failed])).toBe("split");
     expect(verdict("t1", [failed, running])).toBe("wait");
     expect(verdict("t1", [failed, gatesRun("train/x", "t1", "success")])).toBe("wait");
+  });
+
+  test("a disconnected runner keeps the train until one targeted retry can run", () => {
+    const interrupted = { ...gatesRun("train/x", "t1", null), failedJob: "rust-lint", retryJob: 42 };
+    const ended = { ...interrupted, status: "completed", conclusion: "failure" };
+    expect(verdict("t1", [interrupted])).toBe("wait");
+    expect(verdict("t1", [ended])).toBe("retry");
+    expect(verdict("t1", [{ ...ended, attempt: 2, status: "queued", conclusion: null }])).toBe("wait");
+    expect(verdict("t1", [{ ...ended, attempt: 2 }])).toBe("split");
+    expect(verdict("t1", [{ ...ended, attempt: 2, conclusion: "success" }])).toBe("land");
+    expect(verdict("t1", [{ ...ended, conclusion: "cancelled" }])).toBe("build-again");
+    expect(verdict("t1", [ended, { ...ended, databaseId: 2 }])).toBe("split");
   });
 
   test("two trains on one commit of dev have different names", () => {

@@ -27,6 +27,9 @@
   const root = $derived(followRoot(run?.row));
   const canFollow = $derived(root !== undefined && root === row.folder);
   let following = $state<string>();
+  let session = $state<{ thread: string; root: string; after: number }>();
+  const canJump = $derived(canFollow && session !== undefined && session.thread === row.id && session.root === root);
+  let followButton = $state<HTMLButtonElement>();
   let followed = 0;
   let followRequest = 0;
   let fileRequest = 0;
@@ -44,10 +47,18 @@
   function toggleFollow(): void {
     if (following !== undefined) {
       pauseFollow();
-    } else if (canFollow && live.linked === true && run !== undefined) {
-      followed = run.seq;
-      following = row.folder;
+    } else {
+      beginFollow(false);
     }
+  }
+
+  function beginFollow(jump: boolean): void {
+    if (!canFollow || root === undefined || live.linked !== true || run === undefined) return;
+    const after = jump && canJump && session !== undefined ? session.after : run.seq;
+    session = { thread: row.id, root, after };
+    followed = after;
+    following = root;
+    if (jump) followButton?.focus();
   }
 
   async function read(path: string): Promise<FileRead> {
@@ -122,7 +133,10 @@
     <div class="file-actions">
       {#if selected !== undefined}<Button label="Back to files" icon="arrow-left" onclick={closeFile} />{/if}
       {#if canFollow}
-        <button class="follow" type="button" aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow Claude Code</button>
+        <button class="follow" type="button" bind:this={followButton} aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow Claude Code</button>
+        {#if canJump && following === undefined}
+          <button class="follow" type="button" disabled={live.linked !== true} onclick={() => beginFollow(true)}>Jump to live</button>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -194,6 +208,7 @@
   .file-actions {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }

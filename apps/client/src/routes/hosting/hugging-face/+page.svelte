@@ -6,7 +6,7 @@
   import { libraryApi } from '$lib/model-library/api';
   import { LibraryStore } from '$lib/model-library/store.svelte';
 
-  // Hugging Face below Models (task L1-NEW-browse of compute-plan.md): the search that the hub makes, as Frame 14 of the
+  // Hugging Face below Models (task L1-NEW-browse of compute-plan.md): the search that the hub makes, as Frame 16 of the
   // hosting mockup draws it; a repository in the library shows the Library's variants, fit and Pull.
   const hub = useHub();
   const store = new HubStore(hubApi(hub));
