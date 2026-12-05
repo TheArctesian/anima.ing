@@ -34,7 +34,7 @@ Read this section first. It says where the state is and what is next. It holds n
 | --- | --- | --- |
 | E0-1, E0-2 | Nothing. Compare each with the text of its work item, then set its state in the index. | — |
 | E0-3 | T1 and T2 (the shared redaction crate, R-166) are Done in `f03429d1`; no claim was made, their task rows hold the state. T3 and T4 (the collector) are later: its tier is 3b. | Row 4.8 for T3 and T4 |
-| E0-4 | An agent: T9 (compare the hub and the tests with each rule of time and references, then set its state). Then T8, the live check, which the operator does. T7 is later work. | OD-E16 and OD-E17 for the parts that they name |
+| E0-4 | An agent: E0-4 T10, the clock offset of each machine (TML-013, R-704). T9 is done. Then T8, the live check, which the operator does. T7 is later work. | — |
 | E0-5 | T7 (plain `http` to a private address) is built and waits for HT-200. T5 with the operator (HT-034, HT-040, HT-063). T2, T3 and T4 are built. | — |
 | E0-6 | An agent: T8, one sign-in and the thread tokens (R-383). T3, the `anima secret` commands, is done. T2 is built and waits for HT-035; T4 is done, and its open findings are in the security findings. | — |
 | E0-7 | T5 with the operator (HT-043). T1 to T4 are built. | — |
