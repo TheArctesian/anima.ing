@@ -71,12 +71,22 @@ pub async fn start(
 const OS_RELEASE: [&str; 2] = ["etc/os-release", "usr/lib/os-release"];
 
 pub(super) async fn own_distribution(root: &Path) -> Option<devices::Distribution> {
+    let mut distribution = None;
     for file in OS_RELEASE {
         if let Ok(text) = tokio::fs::read(root.join(file)).await {
-            return metrics::distribution_of(&text);
+            distribution = metrics::distribution_of(&text);
+            break;
         }
     }
-    None
+    for (marker, detected) in metrics::appliance_markers(distribution.as_ref()) {
+        if tokio::fs::metadata(root.join(marker.trim_start_matches('/')))
+            .await
+            .is_ok_and(|kind| kind.is_file())
+        {
+            return Some(detected);
+        }
+    }
+    distribution
 }
 
 /// The code goes only to `file`, mode 0600, and reaches no log (LOG-007).

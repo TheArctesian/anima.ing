@@ -27,7 +27,16 @@ export interface Narrowing {
   readonly machine: string;
   readonly show: Show;
   readonly view: View;
+  /** HSE-021: the rows of each machine by name, or the rows that need the operator first. */
+  readonly sort?: ApplicationSort;
 }
+
+export type ApplicationSort = 'name' | 'state';
+
+export const APPLICATION_SORTS: readonly { readonly value: ApplicationSort; readonly label: string }[] = [
+  { value: 'name', label: 'Name' },
+  { value: 'state', label: 'State' },
+];
 
 /** One row of the list: an application of several containers, or one container (HOST-051). */
 export interface ApplicationRow {
@@ -75,11 +84,6 @@ export interface PlaceGroup {
 /** The colour of the status of a machine, beside its word (MAT-005). */
 export const MACHINE_TONES: Readonly<Record<Machine['state'], Tone>> = { UP: 'up', DOWN: 'down', DEGRADED: 'warning', MAINTENANCE: 'warning', UNKNOWN: 'unknown' };
 
-/** HSE-022: each machine with the images that it runs, for the Catalogue to say where a program runs. */
-export function machineImages(places: readonly Place[]): readonly { readonly id: string; readonly name: string; readonly images: readonly string[] }[] {
-  return places.map((place) => ({ id: place.id, name: place.name, images: place.containers.map((container) => container.image) }));
-}
-
 /** HSE-002: the rows of each machine, the machines by name, narrowed by the field, the machine and the choice. */
 export function placeGroups(places: readonly Place[], narrowing: Narrowing): readonly PlaceGroup[] {
   const words = narrowing.search.trim().toLowerCase();
@@ -96,11 +100,16 @@ export function placeGroups(places: readonly Place[], narrowing: Narrowing): rea
         status: place.status,
         problem: place.problem,
         summary: place.status === 'ready' ? running(place.containers) : '',
-        rows: rows.filter((row) => shown(row, narrowing.show) && matches(row, words)),
+        rows: sorted(rows.filter((row) => shown(row, narrowing.show) && matches(row, words)), narrowing.sort ?? 'name'),
         empty: place.status === 'ready' && place.containers.length === 0,
       };
     })
     .filter((group) => group.rows.length > 0 || (words === '' && narrowing.show === 'all'));
+}
+
+/** The rows keep their order by name; State puts the rows that need the operator first. */
+function sorted(rows: readonly ApplicationRow[], sort: ApplicationSort): readonly ApplicationRow[] {
+  return sort === 'state' ? rows.toSorted((a, b) => Number(b.needsYou) - Number(a.needsYou)) : rows;
 }
 
 /** The number of rows that need the operator, over all machines (the count of the choice Needs you). */

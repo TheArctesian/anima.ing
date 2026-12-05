@@ -7,6 +7,7 @@
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
   import Composer from '../composer/Composer.svelte';
+  import SourceTurn from './side/SourceTurn.svelte';
 
   interface Props {
     /** The thread the runner drives; `null` for a thread that is only read from its file. */
@@ -22,11 +23,17 @@
   let lists = $state<ModelLists>({});
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
+  const lineage = $derived(thread?.row.lineage);
+  let composer = $state<Composer>();
+
+  export function addContext(thread: string, text: string): boolean {
+    return thread === id && composer?.addContext(thread, text) === true;
+  }
 
   // The runner's model lists (TH104): asked when the foot opens, and again at each change of the run's state while
   // its program has no list, because a program has a list only after its first thread started.
   $effect(() => {
-    if (live === null) return;
+    if (live === null || lineage != null) return;
     void runState;
     const known = program !== undefined && untrack(() => lists[program]) !== undefined;
     if (known) return;
@@ -47,7 +54,11 @@
       <AskCard {open} program={programName(thread.row.program)} folder={folderName(thread.row.folder)} onAnswer={(request, answer) => live.call({ call: 'answer', thread: id, request, answer })} />
     {/each}
   {/if}
-  <Composer
+  {#if lineage != null}
+    <p class="side">Read-only Side Chat</p>
+    {#key id}<SourceTurn {lineage} {live} />{/key}
+  {/if}
+  <Composer bind:this={composer}
     row={thread?.row ?? null}
     draft={id}
     onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
@@ -62,6 +73,12 @@
 </div></div>
 
 <style>
+  .side {
+    margin: 0;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+  }
+
   /* T3 Code `ChatView.tsx:3705, 4008-4011`: 6 px over the composer and 1rem under it, 8 px and 1.25rem from 640 px, over the safe area. */
   .lane {
     padding: calc(var(--space-3) / 2) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));

@@ -100,14 +100,12 @@
 </div>
 
 <style>
-  /* One quiet toolbar between hairlines (UR-7, D18): search, Tags and Site; then Sort and the view. */
+  /* One quiet toolbar (UR-7, D18): search, Tags and Site; then Sort and the view. No hairlines: the list draws its own. */
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
-    padding: var(--space-2) 0;
-    border-block: var(--border-thin) solid var(--border-subtle);
   }
 
   .spacer {
@@ -115,8 +113,10 @@
   }
 
   .search {
-    flex: 0 1 calc(var(--space-16) * 4);
-    min-inline-size: 0;
+    /* It gives up its width before anything wraps, so the toolbar stays one line down to a narrow page. */
+    flex: 1 1 calc(var(--space-16) * 2);
+    min-inline-size: calc(var(--space-16) * 2);
+    max-inline-size: calc(var(--space-16) * 5);
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);

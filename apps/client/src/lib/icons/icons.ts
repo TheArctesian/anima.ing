@@ -25,6 +25,7 @@ export interface IconShape {
   readonly height: number;
   readonly parts: readonly IconPart[];
   readonly tile?: MarkTile;
+  readonly monochrome?: IconShape;
 }
 
 export function iconShape(name: IconName): IconShape {

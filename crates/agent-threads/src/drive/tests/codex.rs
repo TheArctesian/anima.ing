@@ -6,6 +6,8 @@ use serde_json::json;
 
 use crate::control::attach::ImageKind;
 
+mod side_chat;
+
 use super::*;
 
 #[test]
@@ -127,6 +129,7 @@ fn each_codex_line_the_runner_writes_names_no_token_method() {
     let place = CodexPlace {
         folder: &folder,
         kept: None,
+        mcp: None,
     };
     let turn = CodexTurn {
         thread: "t",

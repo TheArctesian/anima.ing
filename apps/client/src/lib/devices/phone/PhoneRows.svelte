@@ -51,22 +51,22 @@
         {@const reason = device.status === 'UP' ? null : reasonOf(device, beats.get(device.id), Date.now())}
         <div class="dev" role="listitem" data-edge={device.status === 'UP' ? undefined : device.status.toLowerCase()}>
           <a class="what" href="{resolve('/devices')}/{encodeURIComponent(device.id)}" tabindex="0" data-device-id={device.id} {@attach press()}>
-            <span class="identity">
-              <OsIcon os={device.os} distribution={device.distribution} />
+            <OsIcon os={device.os} distribution={device.distribution} />
+            <div class="identity">
               <span class="name" {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</span>
-            </span>
-            <span class="line">
-              {#if device.status === 'UP'}
-                <span class="dot up" role="img" aria-label={statusLabel(device.status)}></span>
-              {:else}
-                <span class="badge {device.status.toLowerCase()}">{statusLabel(device.status)}</span>
+              <span class="line">
+                {#if device.status === 'UP'}
+                  <span class="dot up" role="img" aria-label={statusLabel(device.status)}></span>
+                {:else}
+                  <span class="badge {device.status.toLowerCase()}">{statusLabel(device.status)}</span>
+                {/if}
+                {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> {uptimeText(device.uptime)}</span>{/if}
+              </span>
+              {#if reason !== null}<span class="why">{reason.text}</span>{/if}
+              {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
+                <Meters phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />
               {/if}
-              {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> {uptimeText(device.uptime)}</span>{/if}
-            </span>
-            {#if reason !== null}<span class="why">{reason.text}</span>{/if}
-            {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
-              <Meters phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />
-            {/if}
+            </div>
           </a>
           {#if protocol !== undefined}
             <button

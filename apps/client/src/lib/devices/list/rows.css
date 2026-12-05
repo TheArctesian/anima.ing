@@ -27,7 +27,7 @@
 }
 
 .device-rows thead th {
-  block-size: var(--control-md);
+  block-size: var(--control-sm);
   color: var(--text-secondary);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -40,7 +40,16 @@
  */
 /* The status widens with the table, so the reason of a problem and how long it has lasted are whole on a wide window. */
 .device-rows .c-status {
-  inline-size: clamp(calc(var(--space-16) * 2.5), calc(100cqi - var(--space-16) * 14), calc(var(--space-16) * 3.5));
+  inline-size: clamp(calc(var(--space-16) * 1.5), calc(100cqi - var(--space-16) * 14), calc(var(--space-16) * 3.5));
+}
+
+/* In a row the warning is its icon; the word and the warnings are its tip and its spoken name (RA-020). */
+.device-rows .c-status .badge .label {
+  position: absolute;
+  inline-size: var(--border-thin);
+  block-size: var(--border-thin);
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .device-rows .c-uptime {
@@ -85,9 +94,7 @@
 }
 
 .device-rows thead .c-beats {
-  line-height: var(--leading-tight);
   letter-spacing: var(--tracking-small);
-  white-space: normal;
 }
 
 /* The bar fits its column; the newest checks stay in view and the oldest are cut. */
@@ -105,7 +112,7 @@
   justify-content: end;
 }
 
-.device-rows .c-meta {
+.device-rows .narrow-uptime {
   display: none;
 }
 
@@ -223,11 +230,12 @@
   gap: var(--space-2);
 }
 
-.device-rows .addresses {
-  padding-inline-start: calc(var(--icon-md) + var(--space-2));
+.device-rows .identity {
+  min-inline-size: 0;
 }
 
 .device-rows .c-name a {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text);
@@ -258,13 +266,16 @@
   overflow: hidden;
 }
 
-/* Below 1100 px: two lines a device, the name, then its host and uptime; the meters or the reason on the right. */
-@media (max-width: 1100.98px) {
+/*
+ * When the list is too narrow for every column with a readable name: two lines a device, the name, then its host and
+ * uptime; the meters or the reason on the right. The list's own width decides, so an open bar or panel counts.
+ */
+@container (max-width: 930px) {
   .device-rows thead,
   .device-rows .c-status,
   .device-rows .c-uptime,
   .device-rows .c-beats,
-  .device-rows .addresses {
+  .device-rows .addresses .ip {
     display: none;
   }
 
@@ -275,7 +286,7 @@
 
   .device-rows .device {
     display: grid;
-    grid-template: 'name detail connect' auto 'meta detail connect' auto / minmax(0, 1fr) minmax(0, 1.2fr) calc(var(--control-md) * 3 + var(--space-4));
+    grid-template: 'name detail connect' auto / minmax(0, 1fr) minmax(0, 1.2fr) calc(var(--control-md) * 3 + var(--space-4));
     align-items: center;
     gap: 0 var(--space-5);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
@@ -346,11 +357,8 @@
     flex-wrap: wrap;
   }
 
-  .device-rows .c-meta {
-    grid-area: meta;
-    display: flex;
-    gap: var(--space-2);
-    padding-inline-start: calc(var(--icon-md) + var(--space-2));
+  .device-rows .narrow-uptime {
+    display: inline;
     color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
@@ -359,7 +367,7 @@
 /* On a phone the right column goes. */
 @media (max-width: 767.98px) {
   .device-rows .device {
-    grid-template: 'name connect' auto 'meta connect' auto / minmax(0, 1fr) calc(var(--control-md) * 3 + var(--space-4));
+    grid-template: 'name connect' auto / minmax(0, 1fr) calc(var(--control-md) * 3 + var(--space-4));
     gap: 0 var(--space-3);
   }
 

@@ -81,7 +81,9 @@
     </HelpTip>
   </SettingRow>
 {:else}
+  <h3 class="group">Sites</h3>
   <SitePaths sites={picture.sites} broker={picture.broker} onEnrol={(siteId) => { enrolling = siteId; }} approve={enrol.approve} reasonId={REASON_ID} />
+  <h3 class="group">Computers</h3>
   <NodeKeys hub={picture.hub} nodes={picture.nodes} {now} broker={picture.broker} onEnrol={() => { enrolling = null; }} renew={enrol.renew} reasonId={REASON_ID} />
   {#if brokerReason(picture.broker) !== null}
     <p class="reason" id={REASON_ID}>{brokerReason(picture.broker)}</p>
@@ -126,6 +128,20 @@
     margin: 0;
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
+  }
+
+  /* Two lists in one section: a small caption over each, so sites and computers do not read as one list. */
+  .group {
+    margin: var(--space-5) 0 var(--space-1);
+    padding-block-end: var(--space-1);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .group:first-child {
+    margin-block-start: 0;
   }
 
   .stale,

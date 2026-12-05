@@ -24,6 +24,7 @@
   <p class="waits">{router.name} offers {site.subnet}, awaiting approval.</p>
   <FormButton
     tabindex={0}
+    tone="ghost"
     aria-disabled={reason !== null || approved}
     aria-describedby={reason === null ? undefined : reasonId}
     onclick={() => {

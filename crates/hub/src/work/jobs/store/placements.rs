@@ -33,8 +33,12 @@ pub(in crate::work::jobs) async fn save_said(
         .iter()
         .copied()
         .filter(|kind| {
-            !matches!(kind, WorkType::ContainerAction | WorkType::ApplicationApply)
-                || crate::work::jobs::hosting::can_take(claim)
+            !matches!(
+                kind,
+                WorkType::ContainerAction
+                    | WorkType::ApplicationApply
+                    | WorkType::ApplicationRemove
+            ) || crate::work::jobs::hosting::can_take(claim)
         })
         .collect();
     sqlx::query(

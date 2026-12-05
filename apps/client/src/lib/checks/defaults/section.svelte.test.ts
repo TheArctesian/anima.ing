@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { LIMITS } from '$lib/checks/form/model/range';
 import DefaultsSection from './DefaultsSection.svelte';
 import { failure, fakeHub, ok, settled, STORED } from './defaults.fixture';
 
@@ -33,7 +32,7 @@ async function open(answers: Parameters<typeof fakeHub>[0]): Promise<HTMLElement
   return target;
 }
 
-const LABELS = ['Interval (seconds)', 'Retries before Down', 'Retry interval (seconds)', 'Degraded threshold (ms)'];
+const LABELS = ['Check every', 'Tries before Down', 'Wait between tries', 'Slow above'];
 
 function field(target: HTMLElement, label: string): HTMLInputElement {
   const found = [...target.querySelectorAll('label')].find((each) => each.textContent === label)?.control;
@@ -66,16 +65,20 @@ const SAVED = { intervalSeconds: 300, retries: 2, retryIntervalSeconds: 30, degr
 it('D-26: the section shows the four stored defaults, each with its bounds', async () => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }) });
   expect(values(target)).toEqual(['120', '5', '45', '2500']);
-  const { intervalSeconds, retries, retryIntervalSeconds, degradedThresholdMs } = LIMITS;
   expect([...target.querySelectorAll('.hint')].map((each) => each.textContent)).toEqual(
-    [intervalSeconds, retries, retryIntervalSeconds, degradedThresholdMs].map(([min, max]) => `Allowed ${String(min)} to ${String(max)}.`),
+    [
+      'How often a new check runs. 10 s to 24 h.',
+      'Failures in a row before the device shows Down. 0 to 10.',
+      'After a failure, how long until the next try. 5 s to 1 h.',
+      'A slower answer marks the check Degraded. 1 ms to 10 min.',
+    ],
   );
 });
 
 it('D-26: one Save sends all four values as numbers and then shows the values the hub returns', async () => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: ok({ setCheckDefaults: SAVED }) });
-  typeInto(field(target, 'Interval (seconds)'), '240');
-  typeInto(field(target, 'Retries before Down'), '2');
+  typeInto(field(target, 'Check every'), '240');
+  typeInto(field(target, 'Tries before Down'), '2');
   save(target).click();
   await settled();
   expect(hub.sent.filter((each) => each.operation === 'SetCheckDefaults')).toEqual([
@@ -86,12 +89,12 @@ it('D-26: one Save sends all four values as numbers and then shows the values th
 });
 
 it.each([
-  ['Interval (seconds)', '9', 'Enter an interval in seconds from 10 to 86400.'],
-  ['Interval (seconds)', '86401', 'Enter an interval in seconds from 10 to 86400.'],
-  ['Retries before Down', '11', 'Enter the retries from 0 to 10.'],
-  ['Retry interval (seconds)', '4', 'Enter a retry interval in seconds from 5 to 3600.'],
-  ['Degraded threshold (ms)', '0', 'Enter a threshold in ms from 1 to 600000.'],
-  ['Degraded threshold (ms)', 'abc', 'Enter a threshold in ms from 1 to 600000.'],
+  ['Check every', '9', 'Enter an interval in seconds from 10 to 86400.'],
+  ['Check every', '86401', 'Enter an interval in seconds from 10 to 86400.'],
+  ['Tries before Down', '11', 'Enter the retries from 0 to 10.'],
+  ['Wait between tries', '4', 'Enter a retry interval in seconds from 5 to 3600.'],
+  ['Slow above', '0', 'Enter a threshold in ms from 1 to 600000.'],
+  ['Slow above', 'abc', 'Enter a threshold in ms from 1 to 600000.'],
 ])('CHK-008: %s = %s is refused beside its input and nothing is sent', async (label, text, message) => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: ok({ setCheckDefaults: SAVED }) });
   const input = field(target, label);
@@ -107,10 +110,10 @@ it.each([
 
 it('CHK-008: the lower and upper bounds themselves are sent', async () => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: ok({ setCheckDefaults: SAVED }) });
-  typeInto(field(target, 'Interval (seconds)'), '10');
-  typeInto(field(target, 'Retries before Down'), '0');
-  typeInto(field(target, 'Retry interval (seconds)'), '3600');
-  typeInto(field(target, 'Degraded threshold (ms)'), '600000');
+  typeInto(field(target, 'Check every'), '10');
+  typeInto(field(target, 'Tries before Down'), '0');
+  typeInto(field(target, 'Wait between tries'), '3600');
+  typeInto(field(target, 'Slow above'), '600000');
   save(target).click();
   await settled();
   expect(hub.sent.at(-1)?.variables).toEqual({ input: { intervalSeconds: 10, retries: 0, retryIntervalSeconds: 3600, degradedThresholdMs: 600000 } });
@@ -118,7 +121,7 @@ it('CHK-008: the lower and upper bounds themselves are sent', async () => {
 
 it('D-26, LOG-007: a failed save shows a fixed message, never the hub text, and keeps the input', async () => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: failure('INTERNAL') });
-  typeInto(field(target, 'Interval (seconds)'), '240');
+  typeInto(field(target, 'Check every'), '240');
   save(target).click();
   await settled();
   expect(target.textContent).toContain('Could not save the defaults.');
@@ -133,7 +136,7 @@ it('SET-005: Save changes keeps focus while busy, sends once and becomes clean a
     release = resolve;
   });
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: answer });
-  typeInto(field(target, 'Interval (seconds)'), '240');
+  typeInto(field(target, 'Check every'), '240');
   const button = save(target);
   const label = button.textContent;
   button.click();
@@ -151,7 +154,7 @@ it('SET-005: Save changes keeps focus while busy, sends once and becomes clean a
 
 it('D-26: a failed save frees Save for the next try', async () => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: failure('unreachable') });
-  typeInto(field(target, 'Interval (seconds)'), '240');
+  typeInto(field(target, 'Check every'), '240');
   save(target).click();
   await settled();
   save(target).click();
@@ -173,7 +176,7 @@ it('MOT-007: the loading placeholder has the same rows, hints and message lines 
   release(ok({ checkDefaults: STORED }));
   await settled();
   expect(shape(target)).toEqual(before);
-  expect(field(target, 'Interval (seconds)').disabled).toBe(false);
+  expect(field(target, 'Check every').disabled).toBe(false);
 });
 
 function retryButton(target: HTMLElement): HTMLButtonElement {
@@ -249,7 +252,7 @@ it('UI-015: when Retry succeeds focus moves to the first field, never to the pag
   retryButton(target).click();
   await settled();
   await settled();
-  expect(document.activeElement).toBe(field(target, 'Interval (seconds)'));
+  expect(document.activeElement).toBe(field(target, 'Check every'));
 });
 
 
@@ -259,8 +262,8 @@ it('SET-005: unchanged defaults cannot be saved, including after reverting an ed
   target.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   await settled();
   expect(hub.sent.map((each) => each.operation)).toEqual(['CheckDefaults']);
-  typeInto(field(target, 'Interval (seconds)'), '240');
+  typeInto(field(target, 'Check every'), '240');
   expect(save(target).getAttribute('aria-disabled')).toBe('false');
-  typeInto(field(target, 'Interval (seconds)'), '120');
+  typeInto(field(target, 'Check every'), '120');
   expect(save(target).getAttribute('aria-disabled')).toBe('true');
 });

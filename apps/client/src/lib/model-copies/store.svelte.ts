@@ -1,7 +1,8 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from './api';
 import { withReasons } from './refusal';
-import { isMoving } from './rows';
+import { KeptSort } from '$lib/hosting/toolbar/sort.svelte';
+import { COPY_SORTS, isMoving, type CopyShow } from './rows';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -27,6 +28,12 @@ export class CopiesStore {
   keepRefusal = $state('');
   /** The identifier of one machine, or empty for all. */
   machine = $state('');
+  search = $state('');
+  show = $state<CopyShow>('all');
+  /** HSE-021: kept on this computer; a read leaves it as it is. */
+  readonly sort = new KeptSort('anima.hosting.models.sort', COPY_SORTS);
+  /** When the list last loaded, also by itself, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
 
   choicesStatus = $state<ReadStatus>('idle');
   choicesProblem = $state('');
@@ -57,6 +64,7 @@ export class CopiesStore {
     this.found = found.value;
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
     if (this.machine !== '' && !this.copies.some((copy) => copy.place.id === this.machine)) this.machine = '';
   }
 

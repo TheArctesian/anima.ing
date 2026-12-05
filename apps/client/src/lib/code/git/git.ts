@@ -4,27 +4,9 @@
  * Code's (`apps/web/src/components/GitActionsControl.logic.ts:298-485`, MIT); the words are theirs, in our skin.
  */
 
-export type ChangeKind = 'added' | 'deleted' | 'modified' | 'renamed';
+import type { ChangedFile, Scope } from '$lib/agent-threads/workspace/changes';
 
-export interface ChangedFile {
-  path: string;
-  old_path?: string;
-  kind: ChangeKind;
-  additions: number;
-  deletions: number;
-  binary?: boolean;
-  patch?: string;
-}
-
-export interface Changes {
-  files: readonly ChangedFile[];
-  additions: number;
-  deletions: number;
-  /** The patches were over the limit: the counts are whole, the patches are left out. */
-  truncated: boolean;
-  /** For the uncommitted changes: the snapshot these changes show. A commit names it as `reviewed`, so that it holds what the person saw and no later edit. */
-  snapshot?: string;
-}
+export type { ChangeKind, ChangedFile, Changes, Scope } from '$lib/agent-threads/workspace/changes';
 
 export interface GitStatus {
   /** Absent on a detached HEAD. */
@@ -53,9 +35,6 @@ export interface Checkpoint {
   /** Seconds since 1970. */
   at: number;
 }
-
-/** Which changes the panel shows. */
-export type Scope = { scope: 'uncommitted' } | { scope: 'thread' } | { scope: 'turn'; turn: number };
 
 /** What the person can ask the runner to do from the card. */
 export type GitStep = 'commit' | 'push' | 'pull_request';
@@ -113,6 +92,11 @@ const REFUSALS: Record<GitRefusal, string> = {
   expired: 'The checkpoints of this chat expired: the system removed them after a long time without use. The files of the worktree are as they were. Use git in a terminal for this chat, or start a new chat.',
   not_on_windows: 'Worktrees, checkpoints and the Git actions of a chat are not available on Windows yet.'
 };
+
+export function gitRefusalWords(reason: string): string {
+  if (reason === 'not_pushed') return 'Push this thread’s branch with the Anima CLI before opening its pull request page.';
+  return Object.hasOwn(REFUSALS, reason) ? REFUSALS[reason as GitRefusal] : 'The runner could not prepare the pull request page.';
+}
 
 /** The one action of the card's main button, with the reason when it is off. */
 export interface QuickAction {

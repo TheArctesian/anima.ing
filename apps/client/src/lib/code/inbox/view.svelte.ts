@@ -2,6 +2,8 @@ import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { narrowed } from '$lib/agent-threads/thread';
 import type { InboxEngine } from './engine';
 import { arranged, inOrder, inProjects, projectsOf, shownRows, type InboxRow, type ShelfKey } from './inbox';
+import { grouped } from './lineage/grouped';
+import { forestOf } from './lineage/forest';
 import { kept, NO_SELECTION, type Selection } from './selection';
 
 const NO_PROJECTS: ReadonlySet<string | null> = new Set();
@@ -29,6 +31,8 @@ export class InboxView {
   projects = $state(NO_PROJECTS);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each change, never changed in place
   shelves = $state<ReadonlySet<ShelfKey>>(new Set());
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole after a disclosure changes
+  #collapsedThreads = $state.raw<ReadonlySet<string>>(new Set());
   #selection = $state<Selection>(NO_SELECTION);
 
   constructor(
@@ -65,9 +69,21 @@ export class InboxView {
     arranged(inProjects(this.shown, this.projects), { now: this.moment, seen: this.store.seen, marks: this.engine.marks, started: this.engine.started, prompted: this.prompted }),
   );
 
+  readonly forest = $derived.by(() => forestOf(this.parts, this.store.live?.threads));
+
+  readonly branches = $derived(grouped(this.parts, this.forest, this.#collapsedThreads));
+
+  toggleBranch(id: string): void {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole after a disclosure changes
+    const closed = new Set(this.#collapsedThreads);
+    if (closed.has(id)) closed.delete(id);
+    else closed.add(id);
+    this.#collapsedThreads = closed;
+  }
+
   /** The rows in the order of the list; a search shows its hits in place of the list (02 section 5.10). */
   readonly order = $derived.by((): readonly InboxRow[] => {
-    if (this.search.trim() === '') return inOrder(this.parts, this.shelves);
+    if (this.search.trim() === '') return inOrder(this.branches, this.shelves);
     const all = [...this.parts.pinned, ...this.parts.active, ...this.parts.working, ...this.parts.snoozed, ...this.parts.settled];
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup built and read in this derivation only
     const hits = new Set(narrowed(all.map((item) => item.row), null, this.search).map((row) => row.id));

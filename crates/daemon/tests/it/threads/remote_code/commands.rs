@@ -6,16 +6,23 @@ use tokio::sync::Notify;
 use super::*;
 
 pub(super) async fn poll(State(hub): State<Hub>) -> Response {
-    let gate = hub.0.lock().unwrap().poll_gate.clone();
+    let gate = {
+        let state = hub.0.lock().unwrap();
+        k8::command_poll_arrived(&hub, state.done);
+        state.poll_gate.clone()
+    };
     if let Some(gate) = gate {
         gate.deliver().await;
+        k8::command_poll_empty(&hub);
         return StatusCode::NO_CONTENT.into_response();
     }
     tokio::time::sleep(Duration::from_millis(100)).await;
     let mut state = hub.0.lock().unwrap();
     if !state.done || state.delivered == 2 || state.delivered != state.receipts {
+        k8::command_poll_empty(&hub);
         return StatusCode::NO_CONTENT.into_response();
     }
+    k8::mark(&hub, k8::Phase::FirstEligibleCommandPoll);
     state.delivered += 1;
     Json(json!({"commands":[{
         "id":COMMAND, "account":ACCOUNT, "device":DEVICE, "launch":LAUNCH, "thread":state.runner,
@@ -27,7 +34,13 @@ pub(super) async fn poll(State(hub): State<Hub>) -> Response {
 pub(super) async fn receipt(State(hub): State<Hub>, Json(body): Json<Value>) -> StatusCode {
     assert_eq!(body["id"], COMMAND);
     assert_eq!(body["outcome"], "recorded");
-    hub.0.lock().unwrap().receipts += 1;
+    let mut state = hub.0.lock().unwrap();
+    state.receipts += 1;
+    match state.receipts {
+        1 => k8::mark(&hub, k8::Phase::FirstCommandReceipt),
+        2 => k8::mark(&hub, k8::Phase::SecondCommandReceipt),
+        _ => {}
+    }
     StatusCode::OK
 }
 

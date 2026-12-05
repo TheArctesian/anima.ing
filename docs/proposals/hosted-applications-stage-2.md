@@ -809,14 +809,14 @@ each case. The text below the table is the question as it was put to him, with i
 
 | Decision | Question | Result |
 | --- | --- | --- |
-| OD-HOST-5 | Do you accept the work route contract, and how do the container work types join it? | B (R-209): contract K10 version 0.3 is accepted; Section 4 is the text for a security review and becomes version 0.4 when the review has no finding that he has not decided. |
-| OD-HOST-6 | What may a Compose file from the hub do on a machine? | B (R-210): a switch at the machine that is off after the install; the profile `contained`; `full` only when the owner sets it at the machine. |
-| OD-HOST-7 | May Anima manage a stack that it did not install? | B (R-211): yes, after the owner adopts it at the machine; start, stop, restart and update in place; Anima never changes its file in the first version. |
-| OD-HOST-8 | Do you approve HOST-008: each installed application gets a check and a web interface entry? | Yes (R-212). |
-| OD-HOST-9 | The reverse proxy: does Anima run one, manage one that exists, or stay out? | A (R-213), in stage 3: Anima installs its own, only where he asks, and refuses when ports 80 or 443 are in use. HOST-009 is replaced. |
-| OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | A (R-214): the Compose file first; a build from source later. |
-| OD-HOST-11 | Does a catalogue ship with the product? | A (R-215): a small list that is tested, and the lists by address. |
-| OD-HOST-12 | Are databases a kind of their own? | A (R-216): yes, in stage 3, PostgreSQL first. |
+| OD-HOST-5 | Do you accept the work route contract, and how do the container work types join it? | **Decided (R-209, operator, 2026-11-19):** B (R-209): contract K10 version 0.3 is accepted; Section 4 is the text for a security review and becomes version 0.4 when the review has no finding that he has not decided. |
+| OD-HOST-6 | What may a Compose file from the hub do on a machine? | **Decided (R-210, operator, 2026-11-19):** B (R-210): a switch at the machine that is off after the install; the profile `contained`; `full` only when the owner sets it at the machine. |
+| OD-HOST-7 | May Anima manage a stack that it did not install? | **Decided (R-211, operator, 2026-11-19):** B (R-211): yes, after the owner adopts it at the machine; start, stop, restart and update in place; Anima never changes its file in the first version. |
+| OD-HOST-8 | Do you approve HOST-008: each installed application gets a check and a web interface entry? | **Decided (R-212, operator, 2026-11-19):** Yes (R-212). |
+| OD-HOST-9 | The reverse proxy: does Anima run one, manage one that exists, or stay out? | **Decided (R-213, operator, 2026-11-19):** A (R-213), in stage 3: Anima installs its own, only where he asks, and refuses when ports 80 or 443 are in use. HOST-009 is replaced. |
+| OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | **Decided (R-214, operator, 2026-11-19):** A (R-214): the Compose file first; a build from source later. |
+| OD-HOST-11 | Does a catalogue ship with the product? | **Decided (R-215, operator, 2026-11-19):** A (R-215): a small list that is tested, and the lists by address. |
+| OD-HOST-12 | Are databases a kind of their own? | **Decided (R-216, operator, 2026-11-19):** A (R-216): yes, in stage 3, PostgreSQL first. |
 | OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Decided (R-658, operator, 2026-12-02: "D"):** as changed. One copy tied to the kept version, after a stop; a restore only by a login, with the setting at the machine and the typed name; a stopped application stays stopped by a recorded intent; skip by digest or version (HOST-056); notes from the recipe (HOST-057). Task H61 after H19; the K10 change by its own ruling and a separate read. An earlier image does not undo a migration of the data. The row said, 2026-11-28: Open. Recommendation: yes, with task H19. |
 
 ### OD-HOST-5: the work route contract and the container work types
@@ -1376,7 +1376,8 @@ machine of the account is offline, and then each application is down anyway. Two
   hub for a request from the internet: then any person on the internet could keep a free hub
   awake.
 
-OD-HOST-39 asks whether public names are a function of the paid plans only.
+OD-HOST-39 asked whether public names are a function of the paid plans only. Decided (R-676,
+2026-12-03): they are; a free hosted hub has no public name.
 
 ### 12.7 Traffic and abuse
 
@@ -1386,7 +1387,8 @@ through the hub, through the link, and out the same way. The design:
 - **Limits for each plan.** The door counts bytes and connections for each hub and each name. Each
   plan has a limit of bytes for each month, of connections at one time and of new connections each
   second for each name. The numbers are a decision of the operator with the prices (OD-HOST-40);
-  this text gives none.
+  this text gives none. Decided (R-676, 2026-12-03): the bytes count in the relay allowance
+  of the plan, and the connection limits come from a load test.
 - **Over a limit.** The door slows the name, then closes new connections of that name. With option
   R1 the door cannot answer a page inside TLS; the proxy of the hub answers the page when the hub
   is awake.
@@ -1448,9 +1450,10 @@ note for the orchestrating session; it did not change that plan.
   the review and the cloud plan, not yet for the operator.
 - **OD-HOST-39: public names on a free hub?** A: yes, with the limits of the free plan. B: only on a
   paid plan. Recommendation: B. All public traffic goes through the pool, and an always-on route is
-  the paid step (HM-R6).
+  the paid step (HM-R6). Decided (R-676, 2026-12-03): B.
 - **OD-HOST-40: the numbers of the limits of each plan** (bytes each month, connections). A
-  decision with the prices. No recommendation in this text.
+  decision with the prices. No recommendation in this text. Decided (R-676, 2026-12-03):
+  the bytes count in the relay allowance of the plan; the connection limits come from a load test.
 - **OD-HOST-43: a second consent at the machine before an application is public?** A: yes; the
   administrator turns on "public" for the port at the machine, beside the consent of OD-HOST-29.
   B: no; the consent of OD-HOST-29 and the second factor at the hub are enough.

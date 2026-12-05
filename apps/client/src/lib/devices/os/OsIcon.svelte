@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { OperatingSystem } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
+  import appIcon from '../../../../../desktop/src-tauri/icons/128x128.png';
   import { osIcon, osLabel } from './os';
 
   interface Props {
@@ -8,7 +9,7 @@
     size?: 'sm' | 'md' | 'lg';
     /** True where the system's name is already written beside the logo, so a screen reader does not hear it twice. */
     decorative?: boolean;
-    /** The os-release ID the hub read over SSH; a Linux device shows its distribution's logo when it has one. */
+    /** The distribution or appliance ID the hub detected for a Linux device. */
     distribution?: string | null;
   }
 
@@ -18,11 +19,18 @@
 </script>
 
 <!-- The logo has the system's name as its accessible name and tooltip unless the name is written beside it (UI-015). -->
-{#if decorative}
-  <span class="os"><Icon name={icon} {size} /></span>
-{:else}
-  <span class="os" role="img" aria-label={label} title={label}><Icon name={icon} {size} /></span>
-{/if}
+<span
+  class="os"
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : label}
+  title={decorative ? undefined : label}
+>
+  {#if icon === 'anima:os'}
+    <img src={appIcon} alt="" class="app-icon" style:--app-icon-size="var(--icon-{size})" />
+  {:else}
+    <Icon name={icon} {size} monochrome />
+  {/if}
+</span>
 
 <style>
   .os {
@@ -30,5 +38,10 @@
     display: inline-flex;
     align-items: center;
     color: var(--text-secondary);
+  }
+
+  .app-icon {
+    inline-size: var(--app-icon-size);
+    block-size: var(--app-icon-size);
   }
 </style>

@@ -14,6 +14,7 @@ enum OsArg {
     Linux,
     Macos,
     Windows,
+    Ipados,
     Other,
 }
 

@@ -6,6 +6,7 @@ pub mod forms;
 mod keys;
 mod mounts;
 mod project;
+pub mod published;
 mod variables;
 mod yaml;
 
@@ -125,6 +126,15 @@ pub fn check(file: &str, environment: &str, settings: &Settings) -> Result<Check
 /// A file violates a rule that applies on every machine.
 pub fn check_portable(file: &str, environment: &str) -> Result<(), Refusal> {
     checked(file, environment, None).map(drop)
+}
+
+/// The services and the ports past the machine of a file that passes each rule that applies on
+/// every machine (HOST-008).
+///
+/// # Errors
+/// A file violates a rule that applies on every machine.
+pub fn published(file: &str, environment: &str) -> Result<published::Published, Refusal> {
+    checked(file, environment, None).map(|checked| published::read(&checked.document))
 }
 
 /// Read a bounded Compose document before applying the Hosting rules.
