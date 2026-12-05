@@ -1,0 +1,13 @@
+# Allow-list: the build needs the workspace manifests, the lock file and every workspace member
+# (cargo loads each member's manifest even when it builds only anima-route-proxy).
+*
+!Cargo.toml
+!package.json
+!Cargo.lock
+!crates/
+!apps/desktop/src-tauri/
+!apps/desktop/keyboard/
+!apps/desktop/account-session/
+!apps/desktop/runner/
+!apps/desktop/haptics/
+!apps/desktop/workspace-preview/

@@ -51,7 +51,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-245 | The close, reopen and delete of the hubs of an account on the pool server (private pool plan AC-OF21, ACL-062) | A deploy of the pool service with the account close, a test account with two test hubs, one device joined to one of them, and the operator on `pool-hil-1` | Open |
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
-| HT-NEW-routeswiring | The hub serves the socket of the route proxy and the proxy serves a private route on a real hub (task H21) | A hub on Linux of the branch `hosted/routes-proxy-wiring` in Docker, a machine of the link with a web application, a DNS name you control, and the answer of OD-NEW-routeproxydeploy | Open |
+| HT-NEW-routeswiring | The hub serves the socket of the route proxy and the proxy serves a private route on a real hub (task H21) | A hub on Linux of the branch `hosted/routes-proxy-wiring` in Docker, a machine of the link with a web application, a DNS name you control | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-285 | The relay that a real link uses, in the command and in the client (HM-T48 to HM-T51, HMD-083, HMD-087) | A hub with the link and one device; for step 3 the setup of HT-234 | Open |
 | HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
@@ -8477,17 +8477,16 @@ Result: Open.
 ## HT-NEW-routeswiring — The route proxy serves a private route on a real hub
 
 Built on the branch `hosted/routes-proxy-wiring` (task H21): the hub serves the socket of the route proxy when
-`ANIMA_ROUTES_SOCKET` is set, and reads the proof of each route every 10 minutes and orders its certificate. How a deploy
-starts `anima-route-proxy` waits for OD-NEW-routeproxydeploy. The tests use doubles for the link, the machine, DNS and the issuer; nobody
+`ANIMA_ROUTES_SOCKET` is set, and reads the proof of each route every 10 minutes and orders its certificate. The compose
+profile `routes` starts the image `anima-route-proxy` (R-NEW-routeproxydeploy). The tests use doubles for the link, the machine, DNS and the issuer; nobody
 has run the two processes in Docker. The issuer of the hub answers "not configured", so a real route gets no certificate
 until the ACME account exists (OD-HOST-44); steps 3 and 4 need that account.
 
-1. Start the hub with `ANIMA_ROUTES_SOCKET` set to a path in a folder the hub may write and `ANIMA_ROUTES_PROXY_UID`
-   set to the user of the proxy, and start `anima-route-proxy` as that user, as OD-NEW-routeproxydeploy decides.
-   Expected: the log of the hub has no line with `fault="socket"`; the proxy without `ANIMA_ROUTE_PROXY_LISTEN` says
-   "anima-route-proxy is off: ANIMA_ROUTE_PROXY_LISTEN is not set" and stops.
-2. Run `ls -l` on the socket.
-   Expected: mode `srw-rw----`, owned by the user of the hub.
+1. In `deploy/`, run `ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock docker compose --profile routes up -d --build`.
+   Expected: `docker compose logs hub` has no line with `fault="socket"`; `docker compose logs proxy` says
+   "anima-route-proxy is off: ANIMA_ROUTE_PROXY_LISTEN is not set" and the service stops with no restart.
+2. Run `docker compose exec hub ls -ln /run/anima-routes`.
+   Expected: `routes.sock` with mode `srw-rw----`, owner 10001, group 10001.
 3. Add a private route for a web application of a machine of the link, put its TXT record in the DNS, and wait 10 minutes.
    Expected: the page of the route in Hosting > Routes says the name is proven; its certificate says "not configured".
 4. With an ACME account, set `ANIMA_ROUTE_PROXY_LISTEN` and the private address of the proxy, start the profile again, and

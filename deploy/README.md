@@ -250,6 +250,23 @@ with Docker at every boot; the rules must already be in the boot copy of the fir
 - **Outside the hub's deny list.** Apprise's own onward traffic is not covered by `ANIMA_PROBE_DENY`.
   The allow list and the attachment reject do not contain it. The host firewall rule (step 7) does.
 
+## Route proxy (optional, task H21)
+
+The reverse proxy of the routes of applications is a second image, `anima-route-proxy`
+(`deploy/route-proxy/Dockerfile`, R-NEW-routeproxydeploy). It is off by default. It runs as user 10002 in the group
+of the hub and reaches the hub only through the socket in the named volume `routes_socket` (mode `0660`; the hub
+answers only user ID 10002, SF-329). It joins only its own network `routes` (172.30.5.0/24, address 172.30.5.10),
+so it shares no network with guacd or PostgreSQL. It publishes no port yet: the public listener waits for the ACME
+account (OD-HOST-44). To start it:
+
+```sh
+ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock docker compose --profile routes up -d
+```
+
+Without `ANIMA_ROUTE_PROXY_LISTEN` the proxy says that it is off and stops. If an older volume `routes_socket`
+exists with a different owner, the hub logs `fault="socket"`: remove the volume with the hub stopped
+(`docker volume rm deploy_routes_socket`) so that Docker makes it again from the image.
+
 ## Use a released hub image
 
 Each stable release publishes a `hub-<version>` entry on

@@ -1,6 +1,6 @@
 // DNS-002, NET-001, NET-003.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -66,7 +66,10 @@ const UPDATER_FOLDER = { type: "bind", source: "./secrets/updater", target: "/ru
 
 describe("hub configuration", () => {
   test("every ANIMA_* variable the hub receives is read by config.rs or listed in the conventions.md environment table", () => {
-    const source = readFileSync(CONFIG_PATH, "utf8");
+    // config.rs and the files of its domains, such as config/routes.rs.
+    const folder = join(ROOT, "crates", "hub", "src", "config");
+    const parts = readdirSync(folder).filter((file) => file.endsWith(".rs")).map((file) => readFileSync(join(folder, file), "utf8"));
+    const source = [readFileSync(CONFIG_PATH, "utf8"), ...parts].join("\n");
     const conventions = readFileSync(join(ROOT, "contracts", "conventions.md"), "utf8");
     // Phase 2 variables (K7) are frozen in phase-2-contracts.md until conventions.md absorbs them.
     const phase2 = readFileSync(join(ROOT, "docs", "archive", "phase-2", "phase-2-contracts.md"), "utf8");
@@ -137,10 +140,11 @@ describe("hub deny list, notify network and mounts", () => {
     expect(Object.keys(environment).filter((name) => name.startsWith("ANIMA_RECORDING_"))).toEqual([]);
   });
 
-  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders and /tmp", () => {
+  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folder of the route proxy and /tmp", () => {
     const hub = compose.services["hub"] as Container & { tmpfs?: string[] };
     expect(hub.read_only).toBe(true);
-    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, BROKER_FOLDER]);
+    // R-NEW-routeproxydeploy adds the named volume of the socket folder.
+    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, BROKER_FOLDER, "routes_socket:/run/anima-routes"]);
     expect(hub.tmpfs).toEqual(["/tmp"]);
   });
 
@@ -156,16 +160,18 @@ describe("hub deny list and default route for the VPS as a device (VP-13)", () =
 
   test("VP-13 the deny list holds exactly the Docker subnets, the carved notify network and the public address", () => {
     const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(deny.slice(0, 6)).toEqual([
+    expect(deny.slice(0, 7)).toEqual([
       "${ANIMA_HUB_SUBNET:-172.30.0.0/24}",
       "${ANIMA_DATABASE_SUBNET:-172.30.1.0/24}",
       "${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32",
       "${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24}",
       // VP-13 I1: lego's network and docker0, whose gateway 172.17.0.1 is the host.
       "${ANIMA_ACME_SUBNET:-172.30.4.0/24}",
+      // R-NEW-routeproxydeploy: the network of the route proxy.
+      "${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}",
       "172.17.0.0/16",
     ]);
-    expect(deny.slice(6).every((entry) => entry.startsWith("172.30.3."))).toBe(true);
+    expect(deny.slice(7).every((entry) => entry.startsWith("172.30.3."))).toBe(true);
   });
 
   test("VP-13 the hub's default route is the gateway network, by gw_priority, at its fixed address", () => {

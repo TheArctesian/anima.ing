@@ -188,7 +188,7 @@ services:
       # do not contain it: a service URL parameter such as `template` still makes Apprise fetch
       # any URL. Containment is the host firewall rule for 172.30.3.10, a required live step
       # before Apprise runs (README, Phase 3 operator changes).
-      ANIMA_PROBE_DENY: ${ANIMA_HUB_SUBNET:-172.30.0.0/24},${ANIMA_DATABASE_SUBNET:-172.30.1.0/24},${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32,${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24},${ANIMA_ACME_SUBNET:-172.30.4.0/24},172.17.0.0/16,172.30.3.0/29,172.30.3.8/31,172.30.3.11/32,172.30.3.12/30,172.30.3.16/28,172.30.3.32/27,172.30.3.64/26,172.30.3.128/25
+      ANIMA_PROBE_DENY: ${ANIMA_HUB_SUBNET:-172.30.0.0/24},${ANIMA_DATABASE_SUBNET:-172.30.1.0/24},${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32,${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24},${ANIMA_ACME_SUBNET:-172.30.4.0/24},${ANIMA_ROUTES_SUBNET:-172.30.5.0/24},172.17.0.0/16,172.30.3.0/29,172.30.3.8/31,172.30.3.11/32,172.30.3.12/30,172.30.3.16/28,172.30.3.32/27,172.30.3.64/26,172.30.3.128/25
       # Tailscale status and ping checks go through the proxy; empty makes them Unknown (K7).
       ANIMA_TAILSCALE_LOCALAPI: ${ANIMA_TAILSCALE_LOCALAPI:-localapi:8080}
       # The VPN broker's socket (R-055, VP-7): keys, registration and route approval. With no
@@ -205,6 +205,11 @@ services:
       ANIMA_UPDATER_PUBLIC_KEY: ${ANIMA_UPDATER_PUBLIC_KEY:-}
       ANIMA_UPDATER_KEY_FILE: /run/secrets/updater/updater_key
       ANIMA_UPDATER_KEY_PASSWORD_FILE: /run/secrets/updater/updater_key_password
+      # The socket of the route proxy (task H21, SF-329, R-NEW-routeproxydeploy): empty, the
+      # default, serves no socket and no route. With the profile `routes`, set it to
+      # /run/anima-routes/routes.sock. The hub answers only the user ID of the proxy.
+      ANIMA_ROUTES_SOCKET: ${ANIMA_ROUTES_SOCKET:-}
+      ANIMA_ROUTES_PROXY_UID: "10002"
     secrets:
       - source: hub_database_url
         target: database_url
@@ -229,6 +234,8 @@ services:
         source: /run/anima-broker
         target: /run/anima-broker
         read_only: true
+      # The folder of the socket of the route proxy: 10001:10001 0750, from the image.
+      - routes_socket:/run/anima-routes
     tmpfs: ["/tmp"]
     # `anima-hub health` asks GET /health over TLS on the listen address, pinned to tls.pem.
     # After a renewal it fails until the hub's hourly reload; unhealthy restarts nothing.
@@ -309,6 +316,32 @@ services:
       start_interval: 2s
     restart: unless-stopped
 
+  # The reverse proxy of the routes of applications (task H21, HOST-046, R-NEW-routeproxydeploy),
+  # off by default: `docker compose --profile routes up -d`, with ANIMA_ROUTES_SOCKET set for the
+  # hub. It is also off until ANIMA_ROUTE_PROXY_LISTEN is set: then it says so and stops. User
+  # 10002 in the group of the hub reaches only the socket (mode 0660); the hub answers only this
+  # user ID (SF-329). It joins only its own network: it shares none with guacd (GW-002) or the
+  # database (DB-001). It publishes no port yet: the public listener waits for OD-HOST-44.
+  proxy:
+    <<: *hardened
+    profiles: [routes]
+    image: anima-route-proxy:local
+    build:
+      context: ..
+      dockerfile: deploy/route-proxy/Dockerfile
+    environment:
+      ANIMA_ROUTE_PROXY_HUB_SOCKET: /run/anima-routes/routes.sock
+      ANIMA_ROUTE_PROXY_LISTEN: ${ANIMA_ROUTE_PROXY_LISTEN:-}
+    volumes:
+      - routes_socket:/run/anima-routes:ro
+    networks:
+      routes:
+        ipv4_address: ${ANIMA_PROXY_IP:-172.30.5.10}
+    depends_on:
+      hub:
+        condition: service_started
+    restart: on-failure
+
 networks:
   # No route out: PostgreSQL has no reason to reach the internet (DB-001).
   database:
@@ -340,6 +373,12 @@ networks:
     ipam:
       config:
         - subnet: 172.30.3.0/24
+  # The route proxy only, with a route out (R-NEW-routeproxydeploy). A fixed subnet, so the hub's
+  # deny list can hold it.
+  routes:
+    ipam:
+      config:
+        - subnet: ${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}
   # lego only, with a route out (DNS-003). A fixed subnet, so the hub's deny list can hold it.
   acme:
     ipam:
@@ -351,6 +390,7 @@ volumes:
   certs: {}
   lego_state: {}
   gateway_drives: {}
+  routes_socket: {}
 
 secrets:
   postgres_password:

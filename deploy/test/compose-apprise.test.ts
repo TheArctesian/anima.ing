@@ -38,7 +38,8 @@ describe("apprise service (D-19)", () => {
 
   test("D-19 apprise starts only under the apprise profile, so a plain up leaves it out", () => {
     expect(apprise.profiles).toEqual(["apprise"]);
-    const others = Object.entries(compose.services).filter(([name, service]) => name !== "apprise" && service.profiles !== undefined);
+    // The route proxy has its own profile (R-NEW-routeproxydeploy); no other service has one.
+    const others = Object.entries(compose.services).filter(([name, service]) => !["apprise", "proxy"].includes(name) && service.profiles !== undefined);
     expect(others).toEqual([]);
   });
 
