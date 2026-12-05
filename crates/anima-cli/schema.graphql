@@ -1234,6 +1234,32 @@ type ApplicationRemoveRequest {
   removed: RemovedParts
 }
 
+"What an item of the work of an application did (HOST-036). An apply is UPDATE when the application was installed when it was queued, else INSTALL."
+enum ApplicationWorkKind {
+  INSTALL
+  UPDATE
+  REMOVE
+}
+
+"One item of container work of an application (HOST-036)."
+type ApplicationWorkItem {
+  "The job ID: the ID of applicationApply or applicationRemove, and of job."
+  id: ID!
+  kind: ApplicationWorkKind!
+  state: WorkJobState!
+  "A fixed code (K10 Section 7); null while the item runs or when it ended well."
+  reason: String
+  queuedAt: DateTime!
+  endedAt: DateTime
+  "The person who queued the item; Anima when the hub queued it or when its audit entry is gone (1 year, LOG-006)."
+  actorName: String!
+}
+
+type ApplicationWorkConnection {
+  nodes: [ApplicationWorkItem!]!
+  pageInfo: PageInfo!
+}
+
 "The count and the bytes that the engine says it freed; 0 bytes when it does not say."
 type RemovedCount {
   count: Int!
@@ -2599,6 +2625,8 @@ enum NotificationKind {
   TEST
   "A reminder of the engine, through the same channels (REM-010; K-E6 Section 5)."
   REMINDER
+  "An install or an update of an application failed (HOST-036). It names the application, the machine and the reason code, never a line of the log (CR-14, LOG-007), and goes to each channel that is on by default."
+  APPLICATION_FAILED
 }
 
 enum WebhookMethod {
@@ -4720,6 +4748,8 @@ type Query {
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
+  applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."

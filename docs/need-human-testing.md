@@ -76,6 +76,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-263 with one application that Anima installed, and a notification channel that is on by default | Open |
 | HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
 | HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
@@ -4843,6 +4844,28 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+
+## HT-305 — The history of an application in Hosting and the notice of a failed update
+
+Status: Open. Requirement: HOST-036, NOT-001 (task H20 of hosted-applications-plan.md; R-691).
+
+Built on the branch `hosted/h20-history`: the hub lists the applies and the removals of an application, newest first,
+with the person who queued each (`applicationWork`, login or browser token only), and queues a notice of the kind
+APPLICATION_FAILED to each channel that is on by default when an install or an update ends failed. In Hosting, the open
+row of an application that Anima installed has its History. The tests use a test database and fake hub answers; nobody
+has seen a real apply fail on a machine or read the notice on a real channel.
+
+1. In the desktop application of this build, signed in as yourself, open Hosting > Applications and open the row of the
+   application that Anima installed. Expected: under Started by Compose, History lists its install with Done, the time
+   and "by" your name.
+2. Fill the disk of the machine until less than the room the update needs is free, then deploy the same Compose file
+   again with a newer image tag. Expected: the channel that is on by default gets "The update of anima-… failed", with
+   the machine and the reason code, and no line of the log. Open the row again: the newest line says Update, Failed,
+   the reason code, the time and your name.
+3. Free the disk and remove the application with Remove. Expected: the newest line of History says Remove and Done.
+4. With an API key of read scope, ask the hub for `applicationWork` of the same application. Expected: FORBIDDEN.
+
+Result: Open.
 
 ## HT-264 — Remove of an application in Hosting
 

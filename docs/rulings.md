@@ -5874,6 +5874,24 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
+## R-691 — The history of the work of an application and the notice of a failed install or update change K1 (option A)
+
+Operator, 2026-12-04, first-hand in the orchestrating session, on the question of the H20 decision note, which gave the
+words to the session of task H20 to record (CON-001; PLN-021; task H20 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-036; NOT-001). The question: which shape does
+K1 take for the result of each item of container work on the page of the application, and for the notification when an
+install or an update fails? The operator chose option A.
+
+It decides: (a) K1 gains `NotificationKind.APPLICATION_FAILED`, the enum `ApplicationWorkKind` (INSTALL, UPDATE,
+REMOVE), the type `ApplicationWorkItem` (`id`, the job ID; `kind`; `state`; `reason`, a fixed code; `queuedAt`;
+`endedAt`; `actorName`) and the query `applicationWork(applicationId, first, after)`, newest first. (b) Only a login or
+a browser token can read it (D-23, R-100), because `actorName` names a person; an API key cannot. (c) The notice carries
+the application, the machine and the reason code, with no log text (CR-14, LOG-007). It follows REMINDER through the
+outbox and the dispatcher, to each channel that is on by default. (d) Task H20 does not depend on task W6 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md).
+
+It does not decide: a general history of all work (option B), or the human check of task H20. It starts no code beyond
+task H20.
 ## R-686 — The one-click D-n recommendations are approved
 
 Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
