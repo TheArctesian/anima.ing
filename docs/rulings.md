@@ -5896,3 +5896,18 @@ the same-user listener and device-bound hub credential in the draft
 The operator answered "Yes, use the proposed rules".
 
 This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.
+## R-689 — The K10 text of the copy of the data before an update is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the session that wrote the text. The question was OD-NEW-h61databack
+of [hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 17 of
+hosted-applications-stage-2.md as version 0.6 of contract K10?" A: approve as written. B: approve, but when the copy
+is not possible or fails, the update goes on with no copy. C: not yet. The operator wrote: "A".
+
+It decides: Section 17 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.6 of [work-route.md](../contracts/work-route.md) (HOST-054, task H61), with the three new rules
+of the separate read of 2026-12-05: the hub gives `data` true only to a daemon that says it can; a way back with
+`data` false keeps the copy; a volume with no known size refuses the update with `copy_not_possible`. B and C are not
+taken.
+
+It does not decide: HOST-055 (the run state), which needs its own text; the security read of the final diff of the
+code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop and on a rootless engine.
