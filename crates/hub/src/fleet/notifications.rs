@@ -8,6 +8,7 @@ mod decision;
 mod dispatch;
 mod egress;
 mod encode;
+mod expiry;
 pub mod graphql;
 mod model;
 mod observe;
@@ -24,6 +25,7 @@ use sqlx::PgPool;
 use crate::fleet::credentials;
 
 pub use dispatch::{Sending, spawn_dispatcher};
+pub use expiry::{Expiring, warn_expiring};
 pub use model::{
     Channel, ChannelFields, ChannelKind, CheckNotifications, CheckSettings, CheckState, Delivery,
     DeliveryCursor, DeliveryReason, ExpiryMark, ExpirySubject, InstallationSettings, NewOutbox,
