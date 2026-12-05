@@ -157,7 +157,7 @@ const SHOTS: readonly ComposerShot[] = [
     await skill.press('Enter');
     await expect(editorOf(part)).toContainText(/Code review|\$code-review/u);
     await add.press('Enter');
-    await menu.getByRole('button', { name: 'Reference workspace file or folder' }).press('Enter');
+    await menu.getByRole('button', { name: 'File or folder reference' }).press('Enter');
     await expect(editorOf(part)).toContainText('@');
     await expect(page.getByRole('listbox', { name: 'Files and folders' }).last()).toBeVisible();
     await page.keyboard.press('Escape');

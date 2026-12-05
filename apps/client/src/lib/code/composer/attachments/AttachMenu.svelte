@@ -93,7 +93,7 @@
       <button type="button" disabled={!can.can} onclick={() => choose(photos)}><CodeIcon name="image" />Photos</button>
       {#if !can.can}<p class="reason">{can.reason}</p>{/if}
       {#if workspace !== undefined}
-        <button type="button" onclick={reference}><CodeIcon name="folder-plus" />Reference workspace file or folder</button>
+        <button type="button" onclick={reference}><CodeIcon name="folder-plus" />File or folder reference</button>
       {/if}
       <ComposerTools entries={tools} choose={tool} />
     </div>
@@ -124,6 +124,7 @@
     inset-block-end: calc(100% + var(--space-1));
     z-index: var(--layer-popover);
     display: grid;
+    inline-size: max-content;
     min-inline-size: 10rem;
     max-inline-size: min(24rem, 80vw);
     max-block-size: min(24rem, 60dvh);
