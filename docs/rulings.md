@@ -6647,3 +6647,28 @@ Forward (AXT-082). (d) The sheet of a forward says that each program on the comp
 
 It does not decide: OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, the switch at the machine
 that AXT-086 marks, or how a port is tied to an agent session (AX39).
+
+## R-NEW-previeworigin — The preview pane uses the real `localhost` origin of the dev server
+
+Operator, 2026-12-04, 7:42 PM PT (2026-12-05T03:42Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT34 and AXT-083 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 6.10;
+AXT-010; AXT-011; AXT-084; task AX39; R-281; R-NEW-previewpath; R-NEW-previewports; row 4.21 of
+[priorities.md](plan/priorities.md)). The question: which origin does the preview pane use? The facts given with it: a
+dev server usually expects the address on which it started, for example `http://localhost:3000`, and its cookies, CORS
+lists, sign-in return addresses and live-reload WebSockets are often set for that address; with the real origin the pane
+loads `http://localhost:<port>` and a proxy of that one web view sends those requests through the tunnel; it must fail
+closed and never reach the `localhost` of the computer of the operator (AXT-083), and it has its own data store for each
+pair of device and port; WKWebView, WebView2 and WebKitGTK each have a way to set a proxy for a web view or its data
+store, but none is measured (AX39); the random-port listener of AXT-011 needs no proxy and has no risk of failing open,
+but the relay must write `Host` and `Origin` again (AX0), and the page still sees the wrong address; the forward already
+uses the same port number on the computer of the operator when it is free (AXT-084). The options: A (recommended by the
+orchestrating session), the real origin through a proxy for each web view that fails closed (AXT-083 as written), and a
+platform on which AX39 finds that the proxy does not work uses the listener of AXT-011; B, the listener of AXT-011 only,
+as the tool panes do. The operator wrote: "A for OD-AXT34"
+
+It decides: (a) The preview pane loads the real origin `http://localhost:<port>` of the device, through a proxy of that
+one web view that sends the requests for that origin only to the tunnel of the pane, as AXT-083 says. (b) The pane fails
+closed: when the tunnel is down, it shows an error and never reaches the `localhost` of the computer of the operator.
+(c) On a platform where AX39 finds that a proxy for each web view does not work, the pane uses the listener of AXT-011.
+
+It does not decide: the approval of AXT-079 to AXT-088 (AX40), or the result of AX39 on each platform.
