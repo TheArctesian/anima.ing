@@ -7,6 +7,7 @@ const SYSTEMS: Record<OperatingSystem, { readonly icon: IconName; readonly label
   LINUX: { icon: 'simple-icons:linux', label: 'Linux' },
   MACOS: { icon: 'simple-icons:apple', label: 'macOS' },
   WINDOWS: { icon: 'simple-icons:windows', label: 'Windows' },
+  IPADOS: { icon: 'simple-icons:apple', label: 'iPadOS' },
   OTHER: { icon: 'carbon:screen', label: 'Other OS' },
 };
 

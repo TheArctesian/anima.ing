@@ -573,7 +573,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential curl file pkg-config patchelf bison flex zlib1g-dev libssl-dev libxdo-dev \
-            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev
+            libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev \
+            meson ninja-build python3 dpkg-dev libdrm-dev libxkbcommon-dev libwayland-dev \
+            libjansson-dev libpixman-1-dev libgnutls28-dev nettle-dev libgmp-dev libturbojpeg0-dev xkb-data
+          # Corresponding source archives accompany the bundled LGPL dependencies (LVS-018).
+          sudo sed -n 's/^deb /deb-src /p' /etc/apt/sources.list | sudo tee /etc/apt/sources.list.d/anima-sources.list >/dev/null
+          sudo apt-get update
           bun install --frozen-lockfile
       - name: Build the AppImage
         env:
@@ -592,7 +597,8 @@ jobs:
         name: Check the carried programs and give the file its stable name
         run: |
           set -eu
-          for program in anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon anima-link; do
+          for program in anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon \
+              anima-applications anima-hosting-settings anima-link; do
             staged="apps/desktop/src-tauri/binaries/$program-x86_64-unknown-linux-gnu"
             if ! readelf -h "$staged" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'; then
               echo "::error::$program is not an x86-64 program."
@@ -609,7 +615,11 @@ jobs:
               exit 1
             fi
           done
-          rm -rf tray-check
+          (mkdir wayvnc-check && cd wayvnc-check && "../$appimage" --appimage-extract > /dev/null)
+          runtime=$(find wayvnc-check/squashfs-root -type f -path '*/wayvnc/MANIFEST.json' -print -quit)
+          test -n "$runtime"
+          env -u LD_LIBRARY_PATH python3 apps/desktop/src-tauri/wayvnc-tree/verify.py "$(dirname "$runtime")"
+          rm -rf tray-check wayvnc-check
           mkdir out
           mv "$appimage" "out/Anima_${VERSION}_amd64.AppImage"
           echo "updater_sha256=$(sha256sum "out/Anima_${VERSION}_amd64.AppImage" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
@@ -711,7 +721,7 @@ jobs:
       updater_sha256: ${{ steps.digest.outputs.updater_sha256 }}
       cli_sha256: ${{ steps.digest.outputs.cli_sha256 }}
     env:
-      BASE_REF: origin/phase-2
+      BASE_REF: origin/dev
       VERSION: ${{ needs.commit.outputs.version }}
       RUSTC_WRAPPER: ""
       CARGO_BUILD_JOBS: "2"

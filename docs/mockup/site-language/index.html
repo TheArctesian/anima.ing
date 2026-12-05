@@ -208,6 +208,8 @@ a.row:hover .go, .row.link:hover .go { color:var(--accent); transform:translateX
 .setting { display:grid; grid-template-columns:1fr auto; gap:24px; align-items:center; padding:14px 4px; border-bottom:1px solid var(--border-subtle); }
 .setting p { font-size:var(--text-sm); color:var(--text-tertiary); margin-top:2px; }
 .settings .section:first-child { margin-top:0; }
+.settings .section[hidden] { display:none; }
+.settings input { box-sizing:border-box; width:100%; padding:12px; background:var(--surface-base); color:var(--text); border:1px solid var(--border-subtle); }
 .planned { display:inline-flex; gap:6px; align-items:center; font-size:var(--text-xs); color:var(--planned); }
 .switch { width:34px; height:20px; border-radius:999px; background:var(--border-strong); position:relative; border:0; cursor:pointer; }
 .switch::after { content:""; position:absolute; left:3px; top:3px; width:14px; height:14px; border-radius:999px; background:var(--surface-sunken); transition:transform .2s var(--ease-enter); }
@@ -595,11 +597,12 @@ a.row:hover .go, .row.link:hover .go { color:var(--accent); transform:translateX
 .dl-group .n { color:var(--text-quiet); letter-spacing:0; }
 .dl-row { min-height:calc(var(--control-lg) + var(--space-5)); padding-block:var(--space-2); border-bottom:1px solid var(--border-subtle); cursor:pointer; transition:background .15s var(--ease-enter); }
 .dl-row:hover { background:linear-gradient(90deg, var(--surface-hover), transparent 85%); }
-.c-name .name-line { display:flex; align-items:center; gap:var(--space-2); }
-.c-name iconify-icon { color:var(--text-tertiary); font-size:var(--icon-md); flex:none; }
+.dl-row .c-name { display:flex; align-items:center; gap:var(--space-2); }
+.c-name .identity { display:grid; min-width:0; }
+.os-mark { color:var(--text-secondary); font-size:var(--icon-md); width:var(--icon-md); height:var(--icon-md); flex:none; }
 .c-name a { font-weight:var(--weight-medium); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .c-name a:hover { text-decoration:underline; text-underline-offset:3px; }
-.c-name .host { display:block; margin-inline-start:calc(var(--icon-md) + var(--space-2)); color:var(--text-tertiary); font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.c-name .host { display:block; color:var(--text-tertiary); font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .c-uptime { text-align:right; color:var(--text-secondary); font-size:var(--text-sm); }
 .c-beats .beats { width:100%; justify-content:flex-end; overflow:hidden; }
 .c-beats .beats i { flex:none; }
@@ -648,14 +651,14 @@ p.dl-group { margin-top:18px; }
 @media (max-width:1100px) {
   /* two lines per device: name, then status · host · uptime; meters or the reason on the right */
   .dl-head { display:none; }
-  .dl-row { grid-template-columns:minmax(9rem,.8fr) minmax(0,1.4fr) 6.5rem; grid-template-areas:"name detail connect" "meta detail connect"; padding:8px 8px 8px 12px; gap:2px 20px; }
+  .dl-row { grid-template-columns:minmax(9rem,.8fr) minmax(0,1.4fr) 6.5rem; grid-template-areas:"name detail connect"; padding:8px 8px 8px 12px; gap:2px 20px; }
   .dl-row > span { padding-inline:0; }
   .dl-row .c-status, .dl-row .c-uptime, .dl-row .c-beats { display:none; }
   .dl-row .c-name { grid-area:name; }
   .dl-row .c-name .host { display:none; }
   .dl-row .c-detail { grid-area:detail; min-width:0; }
   .dl-row .c-connect { grid-area:connect; }
-  .dl-row .c-meta { grid-area:meta; display:flex; gap:8px; min-width:0; font-size:var(--text-sm); color:var(--text-tertiary); padding-left:25px; }
+  .dl-row .c-meta { display:flex; gap:8px; min-width:0; font-size:var(--text-sm); color:var(--text-tertiary); }
   .dl-row .c-meta > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .dl-row:not(.s-row-up) .c-meta > span:last-child { display:none; }
 }
@@ -665,7 +668,7 @@ p.dl-group { margin-top:18px; }
   .tally button { font-size:var(--text-md); }
   .dl-tools { flex-wrap:wrap; }
   .dl-search { width:100%; order:-1; border-color:var(--border-subtle); }
-  .dl-row { grid-template-columns:minmax(0,1fr) 6.5rem; grid-template-areas:"name connect" "meta connect"; gap:2px 12px; }
+  .dl-row { grid-template-columns:minmax(0,1fr) 6.5rem; grid-template-areas:"name connect"; gap:2px 12px; }
   .dl-row .c-detail { display:none; }
   .dl-row:not(.s-row-up) .c-meta > span:last-child { display:inline; }
   .dl-tiles { grid-template-columns:1fr; }
@@ -1359,24 +1362,26 @@ p.dl-group { margin-top:18px; }
       </div>
       <div class="settings">
         <nav aria-label="Settings sections">
+          <label>Search settings<input type="search" placeholder="Search settings…"></label>
+          <a href="../settings-v2/index.html">Open interactive settings reference →</a>
           <span class="caps" style="padding:8px 12px 4px">Hub and account</span>
-          <a href="#settings"><iconify-icon icon="carbon:user"></iconify-icon>Account</a>
-          <a href="#settings"><iconify-icon icon="carbon:network-3"></iconify-icon>Hub</a>
-          <a href="#settings"><iconify-icon icon="carbon:notification"></iconify-icon>Notifications</a>
-          <a href="#settings"><iconify-icon icon="carbon:activity"></iconify-icon>Default check settings</a>
-          <a href="#settings"><iconify-icon icon="carbon:data-base"></iconify-icon>Data retention</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:user"></iconify-icon>Account</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:network-3"></iconify-icon>Hub</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:notification"></iconify-icon>Notifications</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:activity"></iconify-icon>Default check settings</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:data-base"></iconify-icon>Data retention</a>
           <span class="caps" style="padding:8px 12px 4px">This computer</span>
-          <a href="#settings" aria-current="true"><iconify-icon icon="carbon:color-palette"></iconify-icon>Appearance</a>
-          <a href="#settings"><iconify-icon icon="carbon:update-now"></iconify-icon>Updates</a>
-          <a href="#settings"><iconify-icon icon="carbon:bot"></iconify-icon>MCP</a>
+          <a href="../settings-v2/index.html" aria-current="true"><iconify-icon icon="carbon:color-palette"></iconify-icon>Appearance</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:update-now"></iconify-icon>App and tools</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:bot"></iconify-icon>MCP</a>
           <span class="caps" style="padding:8px 12px 4px">Connections</span>
-          <a href="#settings"><iconify-icon icon="carbon:data-share"></iconify-icon>Integrations</a>
-          <a href="#settings"><iconify-icon icon="carbon:api-key"></iconify-icon>API keys</a>
-          <a href="#settings"><iconify-icon icon="carbon:plug"></iconify-icon>Extensions</a>
-          <a href="#settings"><iconify-icon icon="carbon:vpn"></iconify-icon>VPN</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:data-share"></iconify-icon>Integrations</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:api-key"></iconify-icon>API keys</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:plug"></iconify-icon>Extensions</a>
+          <a href="../settings-v2/index.html"><iconify-icon icon="carbon:vpn"></iconify-icon>VPN</a>
         </nav>
         <div>
-          <div class="section"><div class="label"><iconify-icon icon="carbon:user"></iconify-icon><span class="rule"></span>Account</div>
+          <div class="section" hidden><div class="label"><iconify-icon icon="carbon:user"></iconify-icon><span class="rule"></span>Account</div>
             <div class="setting"><a href="/device">Command-line approval and sessions</a></div>
           </div>
           <div class="section"><div class="label"><iconify-icon icon="carbon:color-palette"></iconify-icon><span class="rule"></span>Appearance</div>
@@ -1386,13 +1391,13 @@ p.dl-group { margin-top:18px; }
             <div class="setting"><div>Monospace font<p>For addresses, keys, commands and logs.</p></div><div class="seg"><button aria-pressed="true">IBM Plex Mono</button><button>OpenDyslexic</button></div></div>
             <div class="setting"><div>Reduce motion</div><button class="switch" role="switch" aria-checked="false" aria-label="Reduce motion"></button></div>
           </div>
-          <div class="section"><div class="label"><iconify-icon icon="carbon:network-3"></iconify-icon><span class="rule"></span>Hub</div>
+          <div class="section" hidden><div class="label"><iconify-icon icon="carbon:network-3"></iconify-icon><span class="rule"></span>Hub</div>
             <dl class="kv">
               <dt><iconify-icon icon="carbon:link"></iconify-icon>Hub address</dt><dd class="mono">https://hub.example.net</dd>
             </dl>
             <div style="display:flex;gap:8px;margin-top:14px"><button class="btn">Change hub</button><button class="btn ghost">Test connection</button></div>
           </div>
-          <div class="section"><div class="label"><iconify-icon icon="carbon:api-key"></iconify-icon><span class="rule"></span>API keys</div>
+          <div class="section" hidden><div class="label"><iconify-icon icon="carbon:api-key"></iconify-icon><span class="rule"></span>API keys</div>
             <ul class="rows keys">
               <li class="row head caps"><span>Prefix</span><span>Scope</span><span>Used by</span><span>Expires</span><span>Last used</span><span></span></li>
               <li class="row"><span class="mono">ak_7f3c</span><span>Read</span><span>Grafana</span><span class="num">in 82 days</span><span class="num">4 min ago</span><button class="btn ghost sm" style="color:var(--down-text)">Revoke</button></li>
@@ -1400,7 +1405,7 @@ p.dl-group { margin-top:18px; }
             </ul>
             <button class="btn" style="margin-top:14px"><iconify-icon icon="carbon:add"></iconify-icon>Create API key</button>
           </div>
-          <div class="section"><div class="label"><iconify-icon icon="carbon:plug"></iconify-icon><span class="rule"></span>Extensions</div>
+          <div class="section" hidden><div class="label"><iconify-icon icon="carbon:plug"></iconify-icon><span class="rule"></span>Extensions</div>
             <p class="lede" style="margin-top:0">What Anima does besides devices. Each starts off; a change is saved at once.</p>
             <div style="border-top:1px solid var(--border-subtle)">
               <div class="setting"><div>Integrations<p>Part of Anima. Always on.</p></div><span class="always">On</span></div>
@@ -1411,7 +1416,7 @@ p.dl-group { margin-top:18px; }
               <button class="ext-more"><iconify-icon icon="carbon:chevron-down"></iconify-icon>8 more coming soon</button>
             </div>
           </div>
-          <div class="section"><div class="label"><iconify-icon icon="carbon:data-share"></iconify-icon><span class="rule"></span>Integrations</div>
+          <div class="section" hidden><div class="label"><iconify-icon icon="carbon:data-share"></iconify-icon><span class="rule"></span>Integrations</div>
             <p class="lede" style="margin-top:0">The places Anima reads records from. Each account keeps its key in the hub.</p>
             <div class="setting" style="border-top:1px solid var(--border-subtle)"><div>GitHub<p>Reads your repositories through a GitHub App that you make in your own account.</p></div><a class="btn" href="#settings/connect"><iconify-icon icon="anima-brand:github"></iconify-icon>Connect GitHub</a></div>
             <div class="account">
@@ -1541,6 +1546,7 @@ p.dl-group { margin-top:18px; }
   <button id="theme" aria-label="Switch appearance"><iconify-icon icon="carbon:contrast"></iconify-icon></button>
 </nav>
 
+<script>customElements.get("iconify-icon").addCollection({"prefix":"anima-os","icons":{"raspberrypi":{"body":"<path d=\"m19.896 10.896l-.173-.303c.007-2.174-1.002-3.06-2.179-3.734c.356-.094.724-.172.825-.619c.611-.156.74-.44.8-.74c.16-.106.696-.406.64-.92c.3-.207.467-.473.382-.85c.322-.35.407-.641.27-.909c.387-.48.215-.73.05-.982c.29-.525.034-1.088-.776-.994c-.322-.473-1.024-.366-1.133-.364c-.121-.152-.281-.282-.775-.219c-.32-.285-.677-.236-1.046-.096c-.438-.34-.727-.068-1.058.036c-.53-.171-.652.063-.912.158c-.578-.12-.754.141-1.03.418l-.323-.006c-.872.506-1.305 1.536-1.459 2.066c-.153-.53-.586-1.56-1.457-2.066l-.323.006C9.942.501 9.766.239 9.19.36C8.927.265 8.806.03 8.276.202C8.059.134 7.86-.007 7.624 0a.7.7 0 0 0-.405.166c-.37-.14-.727-.189-1.046.096c-.494-.063-.654.068-.776.22c-.108-.003-.81-.11-1.133.363c-.81-.094-1.065.47-.776.994c-.165.252-.336.502.05.982c-.136.268-.051.558.27.91c-.084.376.083.642.383.849c-.056.515.48.814.639.92c.061.3.19.584.801.74c.1.448.469.525.825.619c-1.177.673-2.186 1.56-2.18 3.735l-.172.302c-1.349.809-2.562 3.406-.664 5.517c.124.661.332 1.136.517 1.661c.277 2.117 2.084 3.108 2.56 3.226c.699.524 1.443 1.02 2.45 1.37c.948.963 1.976 1.33 3.01 1.33h.046c1.034 0 2.062-.367 3.01-1.33c1.007-.35 1.751-.847 2.45-1.37c.476-.118 2.284-1.109 2.56-3.226c.186-.525.394-1 .517-1.66c1.899-2.112.685-4.71-.664-5.518m-1.04-.371c-.07.876-4.635-3.05-3.846-3.181c2.139-.356 3.919.896 3.847 3.18m-2.015 4.365c-1.148.74-2.802.262-3.695-1.069s-.686-3.01.462-3.75s2.803-.263 3.696 1.068c.892 1.33.686 3.01-.463 3.75M13.66 1.372c.04.197.084.321.135.358c.254-.272.462-.55.788-.813c.001.154-.077.321.117.443a2.3 2.3 0 0 1 .727-.624c-.152.26-.026.34.055.448c.24-.206.468-.414.91-.576c-.12.148-.29.292-.11.461c.247-.154.496-.309 1.083-.418c-.132.147-.406.295-.24.442Q17.59.915 18.158.84c-.182.15-.334.296-.184.412c.332-.102.79-.24 1.237-.121l-.283.285c-.032.038.662.03 1.12.036c-.167.232-.338.456-.437.855c.045.046.272.02.486 0c-.22.462-.6.578-.69.776c.135.101.32.075.524.006c-.158.325-.49.548-.751.812c.066.047.182.075.456.043a4.2 4.2 0 0 1-.88.703c.06.07.272.068.467.072c-.313.307-.717.466-1.095.667c.188.13.323.1.467.097c-.267.22-.722.335-1.144.467c.08.125.16.159.332.194c-.447.247-1.087.134-1.268.26c.044.125.167.206.314.274c-.72.041-2.688-.027-3.065-1.516c.737-.81 2.081-1.76 4.394-2.934c-1.8.602-3.423 1.405-4.782 2.51c-1.598-.744-.496-2.62.283-3.365m-1.613 5.372c1.133-.012 2.536.832 2.53 1.629c-.005.702-.985 1.271-2.52 1.26c-1.505-.017-2.518-.715-2.514-1.395c.002-.56 1.228-1.527 2.504-1.494m-5.764-.6c.172-.036.252-.07.332-.195c-.422-.132-.877-.247-1.145-.466c.145.001.28.031.468-.097c-.378-.201-.782-.36-1.095-.667c.195-.005.406-.002.467-.073a4.2 4.2 0 0 1-.88-.703c.274.032.39.004.456-.043c-.262-.264-.593-.487-.751-.812c.203.069.389.095.523-.006c-.089-.198-.47-.314-.69-.776c.215.02.442.046.487 0c-.1-.399-.27-.623-.437-.855c.458-.007 1.152.002 1.12-.036l-.283-.285c.447-.119.905.019 1.237.121c.15-.116-.002-.263-.184-.412q.569.076 1.034.254C7.106.946 6.833.798 6.7.651c.587.11.836.264 1.083.418c.18-.17.01-.313-.111-.46c.443.161.67.37.911.575c.081-.108.207-.187.055-.448c.315.178.552.389.727.624c.194-.122.116-.289.117-.442c.326.261.534.54.788.812c.05-.037.095-.161.135-.358c.78.745 1.88 2.621.283 3.365C9.33 3.633 7.707 2.83 5.909 2.228c2.312 1.174 3.656 2.124 4.392 2.933c-.377 1.49-2.345 1.558-3.065 1.516c.147-.068.27-.149.314-.273c-.18-.126-.821-.013-1.268-.26m2.817 1.133c.788.13-3.777 4.056-3.847 3.18C5.18 8.174 6.96 6.922 9.1 7.278m-4.847 8.756c-1.109-.879-1.466-3.453.59-4.61c1.24-.327.419 5.052-.59 4.61m4.266 4.6c-.626.371-2.145.218-3.225-1.31c-.729-1.282-.635-2.587-.123-2.97c.765-.46 1.946.16 2.856 1.2c.792.94 1.153 2.592.492 3.08m-1.242-5.61c-1.148-.74-1.355-2.42-.462-3.75s2.547-1.81 3.695-1.068c1.148.74 1.355 2.42.463 3.75c-.893 1.331-2.547 1.81-3.695 1.069m4.795 8.229c-1.376.058-2.726-1.11-2.708-1.516c-.02-.594 1.676-1.058 2.782-1.03c1.113-.049 2.607.352 2.61.884c.018.517-1.355 1.684-2.684 1.662m2.759-5.858c.008 1.39-1.226 2.522-2.757 2.53c-1.53.007-2.777-1.114-2.785-2.504v-.026c-.008-1.39 1.226-2.523 2.756-2.53s2.778 1.113 2.786 2.503zm3.855 2.003c-1.186 1.62-2.792 1.684-3.39 1.232c-.625-.58-.148-2.385.71-3.374c.98-1.092 2.03-1.804 2.76-1.248c.492.483.78 2.301-.08 3.39m1.072-3.43c-1.009.44-1.83-4.938-.59-4.61c2.057 1.157 1.7 3.73.59 4.61m-.026-8.328h.299v-.53h.299c.15 0 .205.062.226.205c.015.108.011.239.048.325h.298c-.053-.076-.052-.236-.057-.321c-.01-.138-.051-.28-.198-.318v-.004c.15-.06.215-.18.215-.34c0-.206-.154-.375-.397-.375h-.732zm.299-1.126h.327c.133 0 .205.058.205.188c0 .137-.072.194-.205.194h-.327zm-1.034.464a1.27 1.27 0 1 0 2.54 0a1.27 1.27 0 0 0-2.54 0m2.328 0a1.058 1.058 0 1 1-2.116 0a1.058 1.058 0 0 1 2.116 0\"/>","width":24,"height":24},"popos":{"body":"<path d=\"M12 0C5.372 0 0 5.373 0 12c0 6.628 5.372 12 12 12c6.627 0 12-5.372 12-12c0-6.627-5.373-12-12-12M9.64 2.918c1.091-.026 1.548.229 2.182.635a4.46 4.46 0 0 1 1.902 2.764c.254 1.141.178 2.029-.127 2.664v.05c-.609 1.294-1.622 2.335-3.043 2.842l1.217 3.172c.228.583.432 1.192.254 1.75c-.177.558-.989.736-1.572.127c-1.116-1.192-4.871-8.702-5.15-9.26s-.584-1.016-.584-1.574c.026-.837 1.318-1.7 1.953-2.131c.634-.431 1.877-1.014 2.968-1.039m-.996 2.311c-.789.022-.358 1.669-.197 2.129c.178.507.661 1.572 1.193 2.105c.127.127.254.229.407.254c.152.027.457-.127.584-.33a.93.93 0 0 0 .15-.559a3.2 3.2 0 0 0-.049-1.216c-.228-.787-.711-1.548-1.346-2.055c-.127-.102-.279-.229-.457-.279a.9.9 0 0 0-.285-.049m8.414 2.027a2.28 2.28 0 0 1 1.588.636c.305.279.33.582.229.963c-.102.38-.457 1.194-.736 1.777l-.709 1.344c-1.37 2.435-1.649 2.689-2.03 2.537c-.456-.178-.304-2.614.127-5.582c.127-.812.329-1.217.557-1.42c.171-.152.6-.248.975-.254zm-1.859 8.332c.554.011.789.7.656 1.232a.86.86 0 0 1-.379.559c-.203.127-.685.127-.965-.102c-.278-.228-.33-.609-.254-.914c.076-.304.331-.635.686-.736a.8.8 0 0 1 .256-.039m-8.604 2.805h10.809c.52 0 .938.419.938.939v.074c0 .52-.418.94-.938.94H6.595a.936.936 0 0 1-.937-.94v-.074c0-.52.417-.939.937-.939\"/>","width":24,"height":24},"truenas":{"body":"<path d=\"M24 10.049v5.114l-10.949 6.324v-5.114zm-24 0v5.114l10.956 6.324v-5.114zm12.004-.605l-4.433 2.559l4.433 2.559l4.429-2.559zm10.952-1.207l-9.905-5.723v5.118l5.473 3.164zm-12-.605V2.513L1.044 8.236l4.432 2.555z\"/>","width":24,"height":24},"windows":{"body":"<path d=\"M0 0h11.377v11.372H0Zm12.623 0H24v11.372H12.623ZM0 12.623h11.377V24H0Zm12.623 0H24V24H12.623\"/>","width":24,"height":24},"ubuntu":{"body":"<path d=\"M17.61.455a3.41 3.41 0 0 0-3.41 3.41a3.41 3.41 0 0 0 3.41 3.41a3.41 3.41 0 0 0 3.41-3.41a3.41 3.41 0 0 0-3.41-3.41M12.92.8C8.923.777 5.137 2.941 3.148 6.451a5 5 0 0 1 .26-.007a4.9 4.9 0 0 1 2.585.737A8.32 8.32 0 0 1 12.688 3.6A4.94 4.94 0 0 1 13.723.834A11 11 0 0 0 12.92.8m9.226 4.994a4.9 4.9 0 0 1-1.918 2.246a8.36 8.36 0 0 1-.273 8.303a4.9 4.9 0 0 1 1.632 2.54a11.16 11.16 0 0 0 .559-13.089M3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409a3.41 3.41 0 0 0 3.41-3.41a3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.9 4.9 0 0 1-2.915.358a11.1 11.1 0 0 0 7.991 6.698a11.2 11.2 0 0 0 2.422.249a4.88 4.88 0 0 1-.999-2.85a9 9 0 0 1-.836-.136a8.3 8.3 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41a3.41 3.41 0 0 0 3.41 3.41a3.41 3.41 0 0 0 3.41-3.41a3.41 3.41 0 0 0-3.41-3.41\"/>","width":24,"height":24},"debian":{"body":"<path d=\"M13.88 12.685c-.4 0 .08.2.601.28c.14-.1.27-.22.39-.33a3 3 0 0 1-.99.05m2.14-.53c.23-.33.4-.69.47-1.06c-.06.27-.2.5-.33.73c-.75.47-.07-.27 0-.56c-.8 1.01-.11.6-.14.89m.781-2.05c.05-.721-.14-.501-.2-.221c.07.04.13.5.2.22M12.38.31c.2.04.45.07.42.12c.23-.05.28-.1-.43-.12m.43.12l-.15.03l.14-.01V.43m6.633 9.944c.02.64-.2.95-.38 1.5l-.35.181c-.28.54.03.35-.17.78c-.44.39-1.34 1.22-1.62 1.301c-.201 0 .14-.25.19-.34c-.591.4-.481.6-1.371.85l-.03-.06c-2.221 1.04-5.303-1.02-5.253-3.842c-.03.17-.07.13-.12.2a3.55 3.55 0 0 1 2.001-3.501a3.36 3.36 0 0 1 3.732.48a3.34 3.34 0 0 0-2.721-1.3c-1.18.01-2.281.76-2.651 1.57c-.6.38-.67 1.47-.93 1.661c-.361 2.601.66 3.722 2.38 5.042c.27.19.08.21.12.35a4.7 4.7 0 0 1-1.53-1.16c.23.33.47.66.8.91c-.55-.18-1.27-1.3-1.48-1.35c.93 1.66 3.78 2.921 5.261 2.3a6.2 6.2 0 0 1-2.33-.28c-.33-.16-.77-.51-.7-.57a5.802 5.803 0 0 0 5.902-.84c.44-.35.93-.94 1.07-.95c-.2.32.04.16-.12.44c.44-.72-.2-.3.46-1.24l.24.33c-.09-.6.74-1.321.66-2.262c.19-.3.2.3 0 .97c.29-.74.08-.85.15-1.46c.08.2.18.42.23.63c-.18-.7.2-1.2.28-1.6c-.09-.05-.28.3-.32-.53c0-.37.1-.2.14-.28c-.08-.05-.26-.32-.38-.861c.08-.13.22.33.34.34c-.08-.42-.2-.75-.2-1.08c-.34-.68-.12.1-.4-.3c-.34-1.091.3-.25.34-.74c.54.77.84 1.96.981 2.46c-.1-.6-.28-1.2-.49-1.76c.16.07-.26-1.241.21-.37A7.82 7.82 0 0 0 17.702 1.6c.18.17.42.39.33.42c-.75-.45-.62-.48-.73-.67c-.61-.25-.65.02-1.06 0C15.082.73 14.862.8 13.8.4l.05.23c-.77-.25-.9.1-1.73 0c-.05-.04.27-.14.53-.18c-.741.1-.701-.14-1.431.03c.17-.13.36-.21.55-.32c-.6.04-1.44.35-1.18.07C9.6.68 7.847 1.3 6.867 2.22L6.838 2c-.45.54-1.96 1.611-2.08 2.311l-.131.03c-.23.4-.38.85-.57 1.261c-.3.52-.45.2-.4.28c-.6 1.22-.9 2.251-1.16 3.102c.18.27 0 1.65.07 2.76c-.3 5.463 3.84 10.776 8.363 12.006c.67.23 1.65.23 2.49.25c-.99-.28-1.12-.15-2.08-.49c-.7-.32-.85-.7-1.34-1.13l.2.35c-.971-.34-.57-.42-1.361-.67l.21-.27c-.31-.03-.83-.53-.97-.81l-.34.01c-.41-.501-.63-.871-.61-1.161l-.111.2c-.13-.21-1.52-1.901-.8-1.511c-.13-.12-.31-.2-.5-.55l.14-.17c-.35-.44-.64-1.02-.62-1.2c.2.24.32.3.45.33c-.88-2.172-.93-.12-1.601-2.202l.15-.02c-.1-.16-.18-.34-.26-.51l.06-.6c-.63-.74-.18-3.102-.09-4.402c.07-.54.53-1.1.88-1.981l-.21-.04c.4-.71 2.341-2.872 3.241-2.761c.43-.55-.09 0-.18-.14c.96-.991 1.26-.7 1.901-.88c.7-.401-.6.16-.27-.151c1.2-.3.85-.7 2.421-.85c.16.1-.39.14-.52.26c1-.49 3.151-.37 4.562.27c1.63.77 3.461 3.011 3.531 5.132l.08.02c-.04.85.13 1.821-.17 2.711l.2-.42M9.54 13.236l-.05.28c.26.35.47.73.8 1.01c-.24-.47-.42-.66-.75-1.3m.62-.02c-.14-.15-.22-.34-.31-.52c.08.32.26.6.43.88zm10.945-2.382l-.07.15c-.1.76-.34 1.511-.69 2.212c.4-.73.65-1.541.75-2.362M12.45.12c.27-.1.66-.05.95-.12c-.37.03-.74.05-1.1.1zM3.006 5.142c.07.57-.43.8.11.42c.3-.66-.11-.18-.1-.42m-.64 2.661c.12-.39.15-.62.2-.84c-.35.44-.17.53-.2.83\"/>","width":24,"height":24},"proxmox":{"body":"<path d=\"M4.928 1.825c-1.09.553-1.09.64-.07 1.78c5.655 6.295 7.004 7.782 7.107 7.782c.139.017 7.971-8.542 8.058-8.801c.034-.07-.208-.312-.519-.536c-.415-.312-.864-.433-1.712-.467c-1.59-.104-2.144.242-4.115 2.455c-.899 1.003-1.66 1.833-1.66 1.833c-.017 0-.76-.813-1.642-1.798S8.473 2.1 8.127 1.91c-.796-.45-2.421-.484-3.2-.086zM1.297 4.367C.45 4.695 0 5.007 0 5.248c0 .121 1.331 1.678 2.94 3.459c1.625 1.78 2.939 3.268 2.939 3.302s-1.331 1.522-2.94 3.303C1.314 17.11.017 18.683.035 18.822c.086.467 1.504 1.055 2.541 1.055c1.678-.018 2.058-.312 5.603-4.202c1.78-1.954 3.233-3.614 3.233-3.666c0-.069-1.435-1.694-3.199-3.63c-2.3-2.508-3.423-3.632-3.96-3.874c-.812-.398-2.126-.467-2.956-.138m18.467.12c-.502.26-1.764 1.505-3.943 3.891c-1.763 1.937-3.199 3.562-3.199 3.631c0 .07 1.453 1.712 3.234 3.666c3.544 3.89 3.925 4.184 5.602 4.202c1.038 0 2.455-.588 2.542-1.055c.017-.156-1.28-1.712-2.905-3.493c-1.608-1.78-2.94-3.285-2.94-3.32s1.332-1.539 2.94-3.32C22.72 6.91 24.017 5.352 24 5.214c-.087-.45-1.366-.968-2.473-1.038c-.795-.034-1.21.035-1.763.312zM7.954 16.973c-2.144 2.369-3.908 4.374-3.943 4.46c-.034.07.208.312.52.537c.414.311.864.432 1.711.467c1.574.103 2.161-.26 4.15-2.508c.864-.968 1.608-1.78 1.625-1.78s.761.812 1.643 1.798c2.023 2.248 2.559 2.576 4.132 2.49c.848-.035 1.297-.156 1.712-.467c.311-.225.553-.467.519-.536c-.087-.26-7.92-8.819-8.058-8.801c-.069 0-1.867 1.954-4.011 4.34\"/>","width":24,"height":24},"openwrt":{"body":"<path d=\"M12 0A14.12 14.12 0 0 0 1.994 4.154L3.689 5.85A11.72 11.72 0 0 1 12 2.41a11.72 11.72 0 0 1 8.311 3.44l1.696-1.696A14.12 14.12 0 0 0 12 0m0 4.32a9.8 9.8 0 0 0-6.947 2.893l1.695 1.695A7.4 7.4 0 0 1 12 6.73c2.043 0 3.905.832 5.252 2.178l1.695-1.695A9.8 9.8 0 0 0 12 4.32M4.272 8.076A9.76 9.76 0 0 0 2.16 14.16C2.16 19.58 6.582 24 12 24s9.84-4.42 9.84-9.84a9.86 9.86 0 0 0-2.111-6.084L18.016 9.79a7.4 7.4 0 0 1 1.43 4.371c0 4.105-3.34 7.448-7.446 7.448s-7.447-3.342-7.447-7.448c0-1.628.531-3.141 1.43-4.37zM12 8.643a5.56 5.56 0 0 0-3.906 1.613l1.695 1.695a3.13 3.13 0 0 1 4.422 0l1.695-1.695A5.5 5.5 0 0 0 12 8.643m0 3.888a1.629 1.629 0 1 0 0 3.258a1.629 1.629 0 0 0 0-3.258\"/>","width":24,"height":24},"apple":{"body":"<path d=\"M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701\"/>","width":24,"height":24},"fedora":{"body":"<path d=\"M12.001 0C5.376 0 .008 5.369.004 11.992H.002v9.287h.002A2.726 2.726 0 0 0 2.73 24h9.275c6.626-.004 11.993-5.372 11.993-11.997C23.998 5.375 18.628 0 12 0zm2.431 4.94c2.015 0 3.917 1.543 3.917 3.671c0 .197.001.395-.03.619a1 1 0 0 1-1.137.893a1 1 0 0 1-.842-1.175a3 3 0 0 0 .013-.337c0-1.207-.987-1.672-1.92-1.672c-.934 0-1.775.784-1.777 1.672c.016 1.027 0 2.046 0 3.07l1.732-.012c1.352-.028 1.368 2.009.016 1.998l-1.748.013c-.004.826.006.677.002 1.093c0 0 .015 1.01-.016 1.776c-.209 2.25-2.124 4.046-4.424 4.046c-2.438 0-4.448-1.993-4.448-4.437c.073-2.515 2.078-4.492 4.603-4.469l1.409-.01v1.996l-1.409.013h-.007c-1.388.04-2.577.984-2.6 2.47a2.44 2.44 0 0 0 2.452 2.439c1.356 0 2.441-.987 2.441-2.437l-.001-7.557c0-.14.005-.252.02-.407c.23-1.848 1.883-3.256 3.754-3.256\"/>","width":24,"height":24},"bazzite":{"body":"<g transform=\"translate(-50 -50)\"><path fill-rule=\"evenodd\" d=\"M 50,150 C 50,94.7715 94.7715,50 150,50 h 150 c 138.071,0 250,111.929 250,250 v 0 c 0,138.071 -111.929,250 -250,250 v 0 C 161.929,550 50,438.071 50,300 Z M 178,50 h 64 V 178 H 376.185 C 432.416,178 478,223.584 478,279.815 478,389.269 389.27,478 279.815,478 223.584,478 178,432.416 178,376.185 V 242 H 50 v -64 h 128 z m 64,192 V 376.185 C 242,397.07 258.93,414 279.815,414 353.923,414 414,353.923 414,279.815 414,258.93 397.07,242 376.185,242 Z\"/></g>","width":500,"height":500},"nobaralinux":{"body":"<path d=\"M23.808 11.808v8.281a3.54 3.54 0 0 1-3.542 3.527h-.46a3.54 3.54 0 0 1-3.083-3.513v-7.282l3.543-1.013l-3.66-1.045a4.724 4.724 0 0 0-9.33 1.045v2.362a2.36 2.36 0 0 0 2.362 2.362a3.543 3.543 0 0 1 3.543 3.542V24a3.54 3.54 0 0 0-3.542-3.542a3.54 3.54 0 0 0-3.063 1.76a3.54 3.54 0 0 1-2.382 1.398h-.46A3.54 3.54 0 0 1 .192 20.09V3.543a3.542 3.542 0 0 1 6.323-2.194A11.76 11.76 0 0 1 12 0c6.521 0 11.808 5.287 11.808 11.808m-9.446 0A2.36 2.36 0 0 1 12 14.17a2.362 2.362 0 1 1 2.362-2.362\"/>","width":24,"height":24},"unraid":{"body":"<path d=\"M11.406 8.528h1.17v6.926h-1.17zM1.17 15.454H0V8.528h1.17zm4.534.828h1.17v2.645h-1.17zm-2.86-2.969h1.169v4.282h-1.17zm5.703 0h1.17v4.282h-1.17zM22.83 8.528H24v6.926h-1.17zm-4.534-.81h-1.17V5.073h1.17zm2.86 2.95h-1.169V6.406h1.17zm-5.72 0h-1.17V6.406h1.17z\"/>","width":24,"height":24}}});</script>
 <script>
 // ---- The doors mark, traced from the app's logo.png (as in anima-site's Logo.svelte) ----
 const LOGO = `
@@ -1556,19 +1562,26 @@ document.querySelectorAll("[data-logo]").forEach((svg) => (svg.innerHTML = LOGO)
 
 // ---- Devices ----
 const DEVICES = [
-  { name: "pi-garage", host: "192.168.1.40", os: "anima-brand:raspberrypi", status: "down", reason: "HTTP check on :8123 refused the connection", since: "12 min", fix: "Open checks", up: 92.4, m: null, connect: ["SSH"] },
-  { name: "pop-os", host: "100.64.0.3", os: "anima-brand:popos", status: "warning", reason: "Grafana's TLS certificate expires in 9 days", since: "today", fix: "Review", up: 100, m: [3, 28, 82, 9], drives: 4, connect: ["SSH", "VNC"], wake: true },
-  { name: "nas", host: "nas.lan", os: "anima-brand:truenas", status: "warning", reason: "Host key changed since the last session", since: "2 h", fix: "Review key", up: 100, m: [8, 34, 91], connect: ["SSH"] },
-  { name: "win-gaming", host: "win.lan", os: "anima-brand:windows", status: "unknown", reason: "Every check is paused", since: "3 days", fix: "Resume", up: null, m: null, connect: ["RDP"], wake: true },
-  { name: "atlas", host: "atlas.lan", os: "anima-brand:ubuntu", status: "up", up: 99.9, m: [23, 61, 78, 34], connect: ["SSH", "RDP"], wake: true },
-  { name: "edge-vps", host: "203.0.113.24", os: "anima-brand:debian", status: "up", up: 100, m: [3, 22, 40], connect: ["SSH"] },
-  { name: "k3s-a", host: "10.0.20.11", os: "anima-brand:ubuntu", status: "up", up: 100, m: [46, 70, 52], connect: ["SSH"] },
-  { name: "k3s-b", host: "10.0.20.12", os: "anima-brand:ubuntu", status: "up", up: 99.8, m: [38, 66, 51], connect: ["SSH"] },
-  { name: "pve", host: "pve.lan", os: "anima-brand:proxmox", status: "up", up: 100, m: [17, 58, 63], connect: ["SSH"], wake: true },
-  { name: "router", host: "192.168.1.1", os: "anima-brand:openwrt", status: "up", up: 100, m: [2, 31, 12], connect: ["SSH"] },
-  { name: "studio-mac", host: "studio.lan", os: "anima-brand:apple", status: "up", up: 99.2, m: [41, 72, 55], connect: ["SSH", "VNC"], wake: true },
-  { name: "workbench", host: "workbench.lan", os: "anima-brand:fedora", status: "up", up: 97.1, m: [12, 44, 35], connect: ["SSH", "VNC"] },
+  { name: "pi-garage", host: "192.168.1.40", os: "anima-os:raspberrypi", status: "down", reason: "HTTP check on :8123 refused the connection", since: "12 min", fix: "Open checks", up: 92.4, m: null, connect: ["SSH"] },
+  { name: "pop-os", host: "100.64.0.3", os: "anima-os:popos", status: "warning", reason: "Grafana's TLS certificate expires in 9 days", since: "today", fix: "Review", up: 100, m: [3, 28, 82, 9], drives: 4, connect: ["SSH", "VNC"], wake: true },
+  { name: "nas", host: "nas.lan", os: "anima-os:truenas", status: "warning", reason: "Host key changed since the last session", since: "2 h", fix: "Review key", up: 100, m: [8, 34, 91], connect: ["SSH"] },
+  { name: "win-gaming", host: "win.lan", os: "anima-os:windows", status: "unknown", reason: "Every check is paused", since: "3 days", fix: "Resume", up: null, m: null, connect: ["RDP"], wake: true },
+  { name: "atlas", host: "atlas.lan", os: "anima-os:ubuntu", status: "up", up: 99.9, m: [23, 61, 78, 34], connect: ["SSH", "RDP"], wake: true },
+  { name: "edge-vps", host: "203.0.113.24", os: "anima-os:debian", status: "up", up: 100, m: [3, 22, 40], connect: ["SSH"] },
+  { name: "k3s-a", host: "10.0.20.11", os: "anima-os:ubuntu", status: "up", up: 100, m: [46, 70, 52], connect: ["SSH"] },
+  { name: "k3s-b", host: "10.0.20.12", os: "anima-os:ubuntu", status: "up", up: 99.8, m: [38, 66, 51], connect: ["SSH"] },
+  { name: "pve", host: "pve.lan", os: "anima-os:proxmox", status: "up", up: 100, m: [17, 58, 63], connect: ["SSH"], wake: true },
+  { name: "router", host: "192.168.1.1", os: "anima-os:openwrt", status: "up", up: 100, m: [2, 31, 12], connect: ["SSH"] },
+  { name: "studio-mac", host: "studio.lan", os: "anima-os:apple", status: "up", up: 99.2, m: [41, 72, 55], connect: ["SSH", "VNC"], wake: true },
+  { name: "anima-node", host: "anima-node.lan", os: "anima-os:anima", status: "up", up: 100, m: [12, 44, 35], connect: ["SSH"] },
+  { name: "bazzite", host: "bazzite.lan", os: "anima-os:bazzite", status: "up", up: 100, m: [12, 44, 35], connect: ["SSH"] },
+  { name: "nobara", host: "nobara.lan", os: "anima-os:nobaralinux", status: "up", up: 100, m: [12, 44, 35], connect: ["SSH"] },
+  { name: "unraid", host: "unraid.lan", os: "anima-os:unraid", status: "up", up: 100, m: [12, 44, 35], connect: ["SSH"] },
+  { name: "workbench", host: "workbench.lan", os: "anima-os:fedora", status: "up", up: 97.1, m: [12, 44, 35], connect: ["SSH", "VNC"] },
 ];
+const osMark = (d) => d.os === "anima-os:anima"
+  ? '<img class="os-mark" src="../../../apps/desktop/src-tauri/icons/128x128.png" alt="Anima OS">'
+  : `<iconify-icon class="os-mark" icon="${d.os}"></iconify-icon>`;
 const LABEL = { up: "Up", down: "Down", warning: "Warning", degraded: "Degraded", unknown: "Unknown" };
 const RANK = { down: 0, warning: 1, degraded: 1, unknown: 2, up: 3 };
 const ICON = { SSH: "carbon:terminal", RDP: "carbon:screen", VNC: "carbon:screen" };
@@ -1648,12 +1661,11 @@ function groups(list) {
 function row(d) {
   return `<li class="dl-row s-row-${d.status}" onclick="if(!event.target.closest('button,a'))location.hash='device'">
       <span class="c-status">${statusWord(d)}</span>
-      <span class="c-name"><span class="name-line"><iconify-icon icon="${d.os}"></iconify-icon><a href="#device">${d.name}</a></span><span class="mono host">${d.host}</span></span>
+      <span class="c-name">${osMark(d)}<span class="identity"><a href="#device">${d.name}</a><span class="mono host">${d.host}</span><span class="c-meta">${d.status === "up" ? `<span class="mono">${d.host}</span><span class="num">${pct(d.up)}</span>` : `<span class="s-${d.status}">${LABEL[d.status]}</span><span>${d.reason}</span>`}</span></span></span>
       <span class="c-uptime num">${pct(d.up)}</span>
       <span class="c-beats"><span class="beats">${beats(d.status)}</span></span>
       <span class="c-detail">${d.status === "up" ? meters(d.m, d) : why(d)}</span>
       <span class="c-connect">${connect(d)}</span>
-      <span class="c-meta">${d.status === "up" ? `<span class="mono">${d.host}</span><span class="num">${pct(d.up)}</span>` : `<span class="s-${d.status}">${LABEL[d.status]}</span><span>${d.reason}</span>`}</span>
     </li>`;
 }
 function rows(list) {
@@ -1665,7 +1677,7 @@ function tiles(list) {
   if (!list.length) return empty();
   return groups(list).map(([title, l]) => `${title ? `<p class="dl-group caps">${title}<span class="n num">${l.length}</span></p>` : ""}<div class="dl-tiles">${l.map((d) => `
     <article class="dl-tile s-row-${d.status}" onclick="if(!event.target.closest('button,a'))location.hash='device'">
-      <div class="top"><iconify-icon icon="${d.os}"></iconify-icon><a href="#device" class="nm">${d.name}</a>${statusWord(d)}</div>
+      <div class="top">${osMark(d)}<a href="#device" class="nm">${d.name}</a>${statusWord(d)}</div>
       <span class="mono host">${d.host}</span>
       <div class="mid">${d.status === "up" ? "" : why(d)}${d.m ? meters(d.m, d) : d.status === "up" ? meters(null) : ""}</div>
       <div class="bottom"><span class="beats">${beats(d.status)}</span><span class="num up">${pct(d.up)}</span></div>

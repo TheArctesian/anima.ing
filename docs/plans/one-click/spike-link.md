@@ -41,7 +41,7 @@ idle link stalls for 1 to 5 seconds. Each has a tested answer.
 
 - Own relay: the hub link stopped and started with the same state file. The address was the same
   (compared by SHA-256). The state file and the address file have mode 0600.
-- Tailscale's relay map: the same result, but only after a change. The address contains the
+- The default relay map of Tailcat: the same result, but only after a change. The address contains the
   relay. At the first start the library selects the nearest relay region. The address does not
   hold that region's number in the map, so the hub cannot save "the number". A first version that
   saved the number failed at the restart. The hub must save the whole relay region with the key
@@ -93,7 +93,7 @@ restarts were slow, and for a different key 4 of 4. It ended when the hub forgot
 
 When a new hub link and a new device link started together on an own relay, the first request
 took 4.0 to 4.7 s in 6 of 6 runs. Of this, 3 s is the spike's own wait before it registers again
-(Section 3.2). With Tailscale's relay map the same start took 1.0 to 1.3 s (one run: 7.3 s).
+(Section 3.2). With the default relay map the same start took 1.0 to 1.3 s (one run: 7.3 s).
 
 The delay agrees with the WireGuard handshake retry time (5 s). The cause was not found. It is
 possible that it occurs only when both ends are on one machine. The second machine must check it
@@ -122,7 +122,7 @@ A second device made one request each 15 s for 10 minutes: 40 requests, median 2
 The device cannot show the relay's name: the address does not hold the region's name, and the
 library shows a number. The hub can show it.
 
-With Tailscale's relay map and both ends on this machine, the path was direct at the first check
+With the default relay map and both ends on this machine, the path was direct at the first check
 (about 2 s after the first request).
 
 ## 5. Fact 10: the Headscale relay and link keys
@@ -182,9 +182,9 @@ Other measurements:
 
 | Item | Result | How |
 | --- | --- | --- |
-| Hub link start, Tailscale relay map | 1.4 s | Time from process start to the address file |
-| First request, Tailscale relay map | 1.0 s and 1.3 s (one run: 7.3 s) | `curl` through a new device process |
-| Echo through Tailscale's shared relay, nearest region | best 27 to 107 ms; p50 144 to 307 ms; p95 559 to 939 ms (4 runs of 60 to 100 echoes) | Forced relay. **Not a valid relay result:** at the same time a TCP connect from this machine to an internet host took 91 to 313 ms, so the machine's own connection was unstable. No bulk transfer was run. |
+| Hub link start, default relay map | 1.4 s | Time from process start to the address file |
+| First request, default relay map | 1.0 s and 1.3 s (one run: 7.3 s) | `curl` through a new device process |
+| Echo through a shared relay of the default map, nearest region | best 27 to 107 ms; p50 144 to 307 ms; p95 559 to 939 ms (4 runs of 60 to 100 echoes) | Forced relay. **Not a valid relay result:** at the same time a TCP connect from this machine to an internet host took 91 to 313 ms, so the machine's own connection was unstable. No bulk transfer was run. |
 | Binary size, stripped, with Tailcat's build tags | macOS arm64 15.1 MB (5.8 MB gzip); macOS x86_64 16.4 MB; Linux x86_64 16.6 MB (6.5 MB gzip); Linux arm64 15.5 MB | `go build -trimpath -ldflags="-s -w" -tags <build-tags.txt>` |
 | Binary size, stripped, no tags / not stripped | 18.8 MB / 28.5 MB (macOS arm64) | The same, without tags / plain `go build` |
 | Administrator rights on macOS | Not necessary. All runs used a standard user (uid 501), no TUN device, no route change, no `sudo`. | See the note below |
@@ -202,7 +202,7 @@ Not measured:
 1. **The direct-connection rate across real networks.** One machine always finds a direct path.
 2. **How a relayed RDP or Screen Sharing session feels.** The model gives latency and speed, not feel.
 3. **If the Headscale relay on the VPS accepts link keys** (Section 5 gives the expected answer).
-4. Speed and latency of Tailscale's shared relays (Section 6: the one run is not valid).
+4. Speed and latency of the shared relays of the default map (Section 6: the one run is not valid).
 5. If the slow first connection (3.5) and the idle stall (3.6) occur between two machines.
 6. The macOS firewall prompt for a new machine.
 
@@ -232,7 +232,7 @@ that builds; or build on A and copy `bin/anima-link` to B.
    with `TS_DEBUG_ALWAYS_USE_DERP=1`. On B, open `vnc://127.0.0.1:18081` in Screen Sharing. Work
    for 5 minutes: type, drag an application, scroll. Check `/path` shows `relayed`. Record if it can be
    used. Then remove the variable, start both sides again and compare with the direct path. This
-   uses Tailscale's shared relay for a normal session, not for a speed test.
+   uses a shared relay of the default map for a normal session, not for a speed test.
 7. **Firewall.** On B, note if macOS shows "accept incoming network connections" at step 4, and
    if "Allow" asks for an administrator password. On A, tell this session if a prompt appeared today.
 8. **Faults 3.5 and 3.6.** On B, stop and start `connect` 10 times and time the first `curl`
@@ -275,7 +275,7 @@ that builds; or build on A and copy `bin/anima-link` to B.
 9. **Section 7, risk "Relayed traffic on hard networks".** Add the numbers: about 4 to 9 Mbit/s
    at 40 ms and under 1 Mbit/s at 160 ms. S2 needs a low-rate display mode for relayed paths.
    The client should warn before a remote-display session on a relayed path.
-10. **Tailscale's shared relays.** Tailcat's own speed test refuses to run through them. Do not
+10. **The shared relays of the default map.** Tailcat's own speed test refuses to run through them. Do not
     plan the free mode's remote display on them without the result of Section 7, step 6.
 11. **Size.** `anima-link` adds about 15 to 17 MB for each platform (about 6 MB compressed). A
     universal macOS binary is about 31 MB (the sum of the two; not built).

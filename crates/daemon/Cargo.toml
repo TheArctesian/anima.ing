@@ -66,6 +66,7 @@ zeroize.workspace = true
 
 # The macOS Keychain holds the daemon token (MET-013). Linux uses a 0600 file and never builds this.
 [target.'cfg(target_os = "linux")'.dependencies]
+des = { version = "0.9", features = ["zeroize"] }
 anima-applications-wire = { path = "../anima-applications-wire" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["stream"] }

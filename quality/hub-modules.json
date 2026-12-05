@@ -185,7 +185,9 @@
       "events",
       "devices",
       "credentials",
-      "access"
+      "access",
+      "checks",
+      "web_interfaces"
     ],
     "artifacts": [
       "access",

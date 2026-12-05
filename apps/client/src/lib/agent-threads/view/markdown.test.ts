@@ -30,3 +30,19 @@ describe('the Markdown of a reply', () => {
     expect(markdownBlocks('  \n')).toEqual([]);
   });
 });
+
+it('keeps over-budget table rows literal without recognizing a second table within them', () => {
+  const head = Array.from({ length: 512 }, () => 'cell').join(' | ');
+  const divider = Array.from({ length: 512 }, () => '---').join(' | ');
+  const shortRows = Array.from({ length: 12 }, (_, index) => 'row ' + String(index));
+  const bait = 'same table | still a row';
+  const next = 'new | table';
+  const blocks = markdownBlocks([head, divider, ...shortRows, bait, '--- | ---', '', next, '--- | ---'].join('\n'));
+
+  expect(blocks.map((block) => block.kind)).toEqual(['table', 'paragraph', 'table']);
+  const [prefix, remainder] = blocks;
+  if (prefix?.kind !== 'table' || remainder?.kind !== 'paragraph') throw new Error('Missing table prefix or literal remainder');
+  const firstCells = prefix.rows.map((row) => row[0]?.[0]?.text);
+  const keptRows = remainder.inline[0]?.text.split('\n');
+  expect([...firstCells, ...keptRows ?? []]).toEqual([...shortRows, bait, '--- | ---']);
+});

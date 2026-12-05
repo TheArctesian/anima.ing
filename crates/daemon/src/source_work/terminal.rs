@@ -73,6 +73,7 @@ pub(super) fn completed(
             cause: cause.map(str::to_owned),
             seconds,
             health: None,
+            removed: None,
             model: None,
             cleanup: Cleanup {
                 isolation: "deleted".into(),

@@ -90,7 +90,21 @@ async function backdrop(): Promise<Backdrop> {
 const surroundings = await backdrop();
 
 const counts: Record<BrandSource | 'anima' | 'upstream' | 'mono' | 'tiled', number> = { lobe: 0, logos: 0, 'simple-icons': 0, anima: 0, upstream: 0, mono: 0, tiled: 0 };
-function shape(id: string): IconShape & { tile?: Tile } {
+const osIcons = new Set(['os.ts', 'distribution.ts'].flatMap((file) =>
+  [...readFileSync(join(clientSource, 'lib', 'devices', 'os', file), 'utf8').matchAll(ICON_ID)].map(([, prefix, name]) => `${prefix}:${name}`),
+));
+
+function monochrome(id: string, name: string): IconShape {
+  if (id === 'upstream:bazzite') {
+    const markup = readFileSync(join(MARK_FOLDERS.upstream, 'bazzite-mono.svg'), 'utf8');
+    return squared(ownBox(id, markup), parseSvg(id, markup));
+  }
+  const icon = iconifyIcon(sources.simpleIcons, name);
+  if (icon === undefined) throw new Error(`${id} has no monochrome artwork`);
+  return squared(icon.box, withoutCurrentColour(parseSvg(id, icon.body)));
+}
+
+function shape(id: string): IconShape & { tile?: Tile; monochrome?: IconShape } {
   const [prefix, name = ''] = id.split(':');
   if (prefix === 'carbon') {
     const icon = iconifyIcon(carbon, name);
@@ -100,11 +114,19 @@ function shape(id: string): IconShape & { tile?: Tile } {
   if (prefix === 'anima' || prefix === 'upstream') {
     const markup = readFileSync(join(MARK_FOLDERS[prefix], `${name}.svg`), 'utf8');
     const parts = withLocalIds(id, parseSvg(id, markup));
-    return tiled(id, { shape: squared(ownBox(id, markup), parts), source: prefix, mono: false, main: mainColour(id, parts) });
+    const own = squared(ownBox(id, markup), parts);
+    if (osIcons.has(id) && id !== 'anima:os' && id !== 'upstream:bazzite') {
+      counts[prefix] += 1;
+      counts.mono += 1;
+      return own;
+    }
+    const mark = tiled(id, { shape: own, source: prefix, mono: false, main: mainColour(id, parts) });
+    return id === 'upstream:bazzite' ? { ...mark, monochrome: monochrome(id, name) } : mark;
   }
   const mark = brandMark(name, sources);
   if (mark.mono) counts.mono += 1;
-  return tiled(id, mark);
+  const coloured = tiled(id, mark);
+  return osIcons.has(id) ? { ...coloured, monochrome: monochrome(id, name) } : coloured;
 }
 
 /** The shape of a mark with its tile, where a surface of the default palette makes it faint (UI-014). */
