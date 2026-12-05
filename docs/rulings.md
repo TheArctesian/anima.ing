@@ -5229,3 +5229,18 @@ it. The operator named no option; B, C and D are not taken.
 It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
 application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
 allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
+
+## R-NEW-applicationback — The K1 addition of the way back of H19 is approved as built
+
+Operator, 2026-12-04 (CON-001). The orchestrating session asked, first-hand in its own session, about the additions to
+K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on the branch
+`hosted/h19-rollback`. Option A: approve both as built: `queueApplicationBack` and `applicationBack` are open to each
+write credential, also an API key and an MCP tool (K10 Section 6.4.12); `queueApplicationRemove` and
+`applicationRemove` are for a login or a browser session only. The operator wrote: "A is good". The recording session
+read this in the message of the orchestrating session, not in its transcript.
+
+It decides: the K1 addition of H19 (`ApplicationBackRequest`, `Query.applicationBack`,
+`Mutation.queueApplicationBack`) is approved as built, so CON-001 is met for it.
+
+It does not decide: the security review of the final diff by a separate reviewer (R-445), which H19 still needs before
+the merge; the human check of H19; the order of the merge (H19 merges after `hosted/h6-remove`).
