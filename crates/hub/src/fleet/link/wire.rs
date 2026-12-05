@@ -16,6 +16,8 @@ pub(super) enum Request<'a> {
     InvitesMake { name: &'a str },
     InvitesList,
     InvitesCancel { id: &'a str },
+    RelayShow,
+    AddressShow,
 }
 
 impl Request<'_> {
@@ -33,6 +35,8 @@ impl Request<'_> {
             Self::InvitesCancel { id } => {
                 json!({ "verb": "invites.cancel", "args": { "id": id } })
             }
+            Self::RelayShow => json!({ "verb": "relay.show" }),
+            Self::AddressShow => json!({ "verb": "address.show" }),
         };
         let mut line = request.to_string().into_bytes();
         line.push(b'\n');

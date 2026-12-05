@@ -1,6 +1,7 @@
 //! A compute node's device policy (CMP-002, CAP-010 to CAP-012; compute plan task L1-5):
 //! `setDevicePolicy` never changes the switch.
 
+mod model_address;
 mod model_key;
 
 use axum::{

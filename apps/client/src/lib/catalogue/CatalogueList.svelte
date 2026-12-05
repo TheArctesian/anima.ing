@@ -2,11 +2,10 @@
   import { tick } from 'svelte';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
-  import Segmented from '$lib/forms/segmented/Segmented.svelte';
+  import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import { SHELL_REASON, TIER_LABELS, entryMark, rowLine, unreviewed, type TierChoice } from './entry';
-  import { runsOn, type MachineImages } from './runs';
+  import { runsOn, type CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
   /**
@@ -15,7 +14,8 @@
    * name, the tier, one line, and the facts with the machines where the program runs. Only the list scrolls; each group
    * head stays at the top while its rows pass. The arrow keys move the selection from row to row, also from the search.
    */
-  const { store, machines = [] }: { store: CatalogueStore; machines?: readonly MachineImages[] } = $props();
+  /** `refresh` adds the time of the last read and Refresh to the toolbar (HSE-021); the picker has neither. */
+  const { store, machines = [], refresh = false }: { store: CatalogueStore; machines?: readonly CatalogueMachine[]; refresh?: boolean } = $props();
   function facts(entry: (typeof store.entries)[number]): string {
     const where = runsOn(entry, machines);
     return where.length === 0 ? rowLine(entry) : `${rowLine(entry)} · Runs on ${where.join(', ')}`;
@@ -38,8 +38,8 @@
 
 <section class="list" aria-label="Entries">
   <div class="tools">
-    <div class="search"><Input type="search" icon="carbon:search" aria-label="Search the catalogue" placeholder="Search by name or tag" value={store.search} onkeydown={(event) => void arrow(event)} oninput={(event) => { store.filter(event.currentTarget.value, store.tier); }} /></div>
-    <Segmented label="Tier" size="sm" options={tierOptions} value={store.tier} onchange={(tier) => { store.filter(store.search, tier); }} />
+    <HostingToolbar find="Search by name or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
+      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined} />
   </div>
   <p class="shown" role="status">{shown} {shown === 1 ? 'entry' : 'entries'}</p>
   {#if shown === 0}
@@ -87,16 +87,7 @@
   }
 
   .tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
     padding-inline: var(--space-4);
-  }
-
-  .search {
-    flex: 1;
-    min-inline-size: 12rem;
   }
 
   .shown {

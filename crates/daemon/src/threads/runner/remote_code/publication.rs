@@ -3,7 +3,12 @@ use daemon_core::wire::RefusalCode;
 use crate::{
     config::home::Home,
     hub::answer::Answer,
-    remote_code::{Store, delivery::Delivery, launch::PublicationProgress, wire::DispatchRequest},
+    remote_code::{
+        Store,
+        delivery::Delivery,
+        launch::{PublicationProgress, publication::retry_lock},
+        wire::DispatchRequest,
+    },
 };
 
 use super::super::Runner;
@@ -51,9 +56,7 @@ async fn publish(
     let store = Store::at(home);
     let allowed = || crate::runtime::thread_sync::remote_publishable(home, &row);
     if allowed()
-        && delivery.publication(home, &request) == Some(PublicationProgress::Accepted)
-        && delivery.remains_enrolled(home).await
-        && allowed()
+        && delivery.publication(home, &request).await == Some(PublicationProgress::Accepted)
     {
         let reported = delivery.report_started(home, &request, allowed).await;
         let settled = match reported {
@@ -64,7 +67,9 @@ async fn publish(
             _ => false,
         };
         if settled {
-            let _ = store.publication_reported(&request, delivery.credential_stamp());
+            let _ =
+                retry_lock(|| store.publication_reported(&request, delivery.credential_stamp()))
+                    .await;
         }
     }
     if !allowed() && store.withdraw(&request).is_ok() {

@@ -14,9 +14,17 @@
     aside?: Snippet | undefined;
     /** The room, in px, that the timeline and the composer leave at their end for an inline card. */
     room?: number;
+    changes?: Snippet | undefined;
+    terminal?: Snippet | undefined;
   }
 
-  const { header, notice, children, composer, aside, room = 0 }: Props = $props();
+  const { header, notice, children, composer, aside, changes, terminal, room = 0 }: Props = $props();
+  let changesPanel = $state<HTMLDivElement>();
+  let terminalDrawer = $state<HTMLDivElement>();
+
+  export function focusContext(panel: 'terminal' | 'workspace'): void {
+    (panel === 'terminal' ? terminalDrawer : changesPanel)?.focus();
+  }
 </script>
 
 <!--
@@ -26,10 +34,14 @@
 <section class="chat" aria-label="Thread">
   {@render header()}
   {@render notice?.()}
-  <div class="canvas" style:--aside-room="{room}px">
-    <div class="body">{@render children()}</div>
-    {#if composer}<div class="composer">{@render composer()}</div>{/if}
-    {@render aside?.()}
+  <div class="workspace" class:with-changes={changes !== undefined}>
+    <div class="canvas" style:--aside-room="{room}px">
+      <div class="body">{@render children()}</div>
+      {#if composer}<div class="composer">{@render composer()}</div>{/if}
+      {@render aside?.()}
+      {#if terminal}<div class="terminal" role="group" aria-label="Terminal context" tabindex="-1" bind:this={terminalDrawer}>{@render terminal()}</div>{/if}
+    </div>
+    {#if changes}<div class="changes" role="group" aria-label="Workspace context" tabindex="-1" bind:this={changesPanel}>{@render changes()}</div>{/if}
   </div>
 </section>
 
@@ -40,6 +52,42 @@
     min-inline-size: 0;
     min-block-size: 0;
     background: var(--surface-base);
+    container: code-workspace / inline-size;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .with-changes .canvas {
+    grid-area: canvas;
+  }
+
+  .with-changes {
+    grid-template: "canvas changes" minmax(0, 1fr) / minmax(0, 1fr) minmax(18rem, 42%);
+  }
+
+  .changes {
+    grid-area: changes;
+    min-inline-size: 0;
+    min-block-size: 0;
+    border-inline-start: var(--border-thin) solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  @container code-workspace (max-width: 46rem) {
+    .with-changes {
+      grid-template: "canvas" minmax(0, 1fr) "changes" minmax(0, 44%) / minmax(0, 1fr);
+    }
+
+    .changes {
+      border-inline-start: 0;
+      border-block-start: var(--border-thin) solid var(--border-subtle);
+    }
   }
 
   .canvas {
@@ -59,6 +107,13 @@
     padding-inline-end: var(--aside-room);
     overflow: hidden;
     transition: padding-inline-end var(--spring-default);
+  }
+
+  .terminal {
+    flex: none;
+    block-size: min(18rem, 40%);
+    min-block-size: 0;
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   .composer {

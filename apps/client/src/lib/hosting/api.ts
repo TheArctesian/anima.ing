@@ -1,8 +1,11 @@
 import { composeApplyApi, type ApplyCalls } from './compose/api';
+import { historyApi, type HistoryCalls } from './history/api';
+import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import { graphql } from '$lib/hub/generated';
 import { containersApi, type Container, type ContainerCalls, type ContainerStorage, type ImageUpdate } from '$lib/containers/api';
-import type { HostingMachinesQuery } from '$lib/hub/generated/graphql';
+import type { HostingMachinesQuery, MetricsSource } from '$lib/hub/generated/graphql';
+import type { BarReadings } from '$lib/metrics/bars/bars';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 const MACHINES = graphql(`
@@ -17,6 +20,10 @@ const MACHINES = graphql(`
           id
           name
           status
+          metricsSource
+          readings {
+            ...CardReadings
+          }
           ssh {
             enabled
           }
@@ -32,12 +39,19 @@ export interface Machine {
   readonly name: string;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
+  /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
+  readonly metricsSource?: MetricsSource;
+  readonly readings?: BarReadings | null;
 }
 
 /** What the section Applications asks of the hub (HSE-002). Each call reads the machine at that time; the hub keeps nothing. */
 export interface HostingCalls {
   readonly actions: ContainerActionCalls;
   readonly apply: ApplyCalls;
+  /** Task H59 (HSE-026): the removal of an application that Anima installed (task H6). */
+  readonly removal: RemovalCalls;
+  /** Task H20 (HOST-036): the result of each item of work of an application. */
+  readonly history: HistoryCalls;
   /** The machines with SSH on, by name. A device with SSH off has no containers that the hub can read. */
   machines(): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string): Promise<HubResult<readonly Container[]>>;
@@ -54,6 +68,8 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
   return {
     actions: containerActionApi(hub),
     apply: composeApplyApi(hub),
+    removal: removalApi(hub),
+    history: historyApi(hub),
     machines: async () => {
       const machines: Machine[] = [];
       let after: string | null = null;
@@ -61,7 +77,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
         const result: HubResult<HostingMachinesQuery> = await hub.request(MACHINES, { after });
         if (!result.ok) return result;
         const page: HostingMachinesQuery['devices'] = result.value.devices;
-        for (const { node } of page.edges) if (node.ssh.enabled) machines.push({ id: node.id, name: node.name, state: node.status });
+        for (const { node } of page.edges) if (node.ssh.enabled) machines.push({ id: node.id, name: node.name, state: node.status, metricsSource: node.metricsSource, readings: node.readings });
         if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor == null) return { ok: true, value: machines };
         after = page.pageInfo.endCursor;
       }

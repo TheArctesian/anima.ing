@@ -1,13 +1,14 @@
-import { admit, attachmentOf, REFUSAL, type Attachment, type AttachmentState } from './attachments/attach';
+import { admit, draftAttachmentOf, releasePreviews, REFUSAL, type Attachment, type AttachmentSource, type AttachmentState } from './attachments/attach';
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
+import { boundedExcerpt, contextFits, promptWithContext, type ContextCard, type DraftContext } from './context/context';
 import type { Choice } from './picker/catalogue';
-import { shownName } from './run/shown-name';
+import type { ReplyImageProvenance } from './context/reply-context';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
 
 /** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
-const kept = new Map<string, { readonly prompt: string; readonly attachments: readonly Attachment[] }>();
+const kept = new Map<string, Message & { readonly deliveryProblem: string | null }>();
 
 /** One count for every composer: a draft that is opened again keeps its files, and a new file must not take the id of one of them. */
 let serial = 0;
@@ -15,11 +16,6 @@ let serial = 0;
 const HELD_FOR_MS = 60 * 60 * 1000;
 const STILL_READING = 'An attachment is still being read.';
 const FAILED_FILE = 'Remove the attachment that failed, then send.';
-
-/** Frees the addresses of the previews: nothing draws them after the message went or the attachment was removed. */
-function release(attachments: readonly Attachment[]): void {
-  for (const attachment of attachments) if (attachment.preview?.startsWith('blob:') === true) URL.revokeObjectURL(attachment.preview);
-}
 
 /** Two choices that say the same model, effort and mode. */
 function same(a: Choice, b: Choice | null): boolean {
@@ -33,6 +29,7 @@ function same(a: Choice, b: Choice | null): boolean {
 export class CardState {
   prompt = $state('');
   attachments = $state<readonly Attachment[]>([]);
+  context = $state<readonly ContextCard[]>([]);
   busy = $state(false);
   /** The words of the last failure, shown under the editor until the next try. */
   problem = $state<string | null>(null);
@@ -50,6 +47,7 @@ export class CardState {
   #engine: () => ComposerEngine;
   #key: string | undefined;
   #aside: Message | null = null;
+  #deliveryProblem: string | null = null;
   #before: Choice | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
   /** The files go to the runner one after the other: a part is 2 MiB, and a hundred files at one time would hold them all in memory. */
@@ -68,8 +66,11 @@ export class CardState {
     const draft = key === undefined ? undefined : kept.get(key);
     if (draft !== undefined) {
       this.prompt = draft.prompt;
+      this.context = draft.context ?? [];
+      this.#deliveryProblem = draft.deliveryProblem;
+      this.problem = draft.deliveryProblem;
       // A file that was on its way when the composer went stopped there.
-      release(draft.attachments.filter((attachment) => attachment.state.state === 'reading'));
+      releasePreviews(draft.attachments.filter((attachment) => attachment.state.state === 'reading'));
       this.attachments = draft.attachments.filter((attachment) => attachment.state.state !== 'reading');
     }
   }
@@ -85,10 +86,11 @@ export class CardState {
     const states = this.attachments.map((attachment) => attachment.state.state);
     // With neither follow-up, nothing can go into a running turn: the button says why and does nothing.
     const noFollowUp = this.running && this.editing === null && !engine.steer.can && !engine.queue.can ? engine.steer.reason : null;
-    const blocked = engine.ended ?? noFollowUp ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
+    const tooLong = this.context.length > 0 && !contextFits(this.prompt, this.context) ? 'Remove some context or shorten your message.' : null;
+    const blocked = engine.ended ?? noFollowUp ?? tooLong ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
     return {
       running: this.running,
-      filled: this.prompt.trim() !== '' || this.attachments.length > 0,
+      filled: this.prompt.trim() !== '' || this.attachments.length > 0 || this.context.length > 0,
       busy: this.busy,
       editing: this.editing !== null,
       followUp: this.followUp,
@@ -106,8 +108,8 @@ export class CardState {
   /** Keeps the unsent text for the next time this chat is opened; the text of a queued message is not the chat's. */
   keep(): void {
     if (this.#key === undefined || this.editing !== null) return;
-    if (this.prompt === '' && this.attachments.length === 0) kept.delete(this.#key);
-    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments });
+    if (this.prompt === '' && this.attachments.length === 0 && this.context.length === 0) kept.delete(this.#key);
+    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments, context: this.context, deliveryProblem: this.#deliveryProblem });
   }
 
   /**
@@ -119,27 +121,31 @@ export class CardState {
     const face = sendFace({ ...this.turn, alternate }, this.modifier);
     if (face.disabled || this.busy || this.stop === 'landed') return;
     const engine = this.#engine();
-    const message: Message = { prompt: this.prompt, attachments: this.attachments };
+    const message: Message = { prompt: this.prompt, attachments: this.attachments, context: this.context };
+    const submitted = { prompt: promptWithContext(message.prompt, this.context), attachments: message.attachments };
     const editing = this.editing;
     const aside = this.#aside;
+    if (editing === null) this.#deliveryProblem = null;
     this.#endEdit();
     this.#fill(editing === null ? null : aside);
-    const went = await this.#run(() => (face.action === 'update' && editing !== null ? engine.requeue(editing, message) : face.action === 'queue' ? engine.enqueue(message) : engine.send(message)));
+    const went = await this.#run(
+      () => (face.action === 'update' && editing !== null ? engine.requeue(editing, submitted) : face.action === 'queue' ? engine.enqueue(submitted) : engine.send(submitted)),
+      editing === null && face.action === 'send',
+    );
     if (went) {
       // The change is saved: the queue may send the message again. A message that went needs its previews no more.
       if (editing !== null) engine.opened?.(null);
-      else if (face.action !== 'queue') release(message.attachments);
+      else if (face.action !== 'queue') releasePreviews(message.attachments);
       return;
     }
     this.#putBack(message, editing, aside);
-    this.unsent = editing === null && face.action === 'send';
   }
 
   /** A message that did not go comes back in front of what was typed meanwhile, and an edit stays open. */
   #putBack(message: Message, editing: string | null, aside: Message | null): void {
     const typed = this.prompt === (editing === null ? '' : (aside?.prompt ?? '')) ? '' : this.prompt;
     // What was attached while the message was on its way stays, after the files of the message.
-    this.#fill({ prompt: typed === '' ? message.prompt : `${message.prompt}\n${typed}`, attachments: [...message.attachments, ...this.attachments] });
+    this.#fill({ prompt: typed === '' ? message.prompt : `${message.prompt}\n${typed}`, attachments: [...message.attachments, ...this.attachments], context: [...(message.context ?? []), ...this.context] });
     if (editing === null) return;
     this.editing = editing;
     this.#aside = aside;
@@ -170,7 +176,7 @@ export class CardState {
    */
   orphaned(): void {
     if (this.editing === null) return;
-    if (this.#aside !== null && (this.#aside.prompt !== '' || this.#aside.attachments.length > 0)) {
+    if (this.#aside !== null && (this.#aside.prompt !== '' || this.#aside.attachments.length > 0 || (this.#aside.context?.length ?? 0) > 0)) {
       this.#giveUp(this.attachments);
       this.#fill(this.#aside);
     }
@@ -192,13 +198,13 @@ export class CardState {
     this.#gone = true;
     const unsent = this.attachments.filter((attachment) => attachment.state.state === 'reading');
     if (unsent.length === 0) return;
-    release(unsent);
+    releasePreviews(unsent);
     this.attachments = this.attachments.filter((attachment) => !unsent.includes(attachment));
     this.keep();
   }
 
   /** Attaches the files that fit; `folders`: how many folders came with them, which are refused with words. */
-  add(files: readonly File[], folders = 0): void {
+  add(files: readonly File[], folders = 0, source?: AttachmentSource | ReplyImageProvenance): boolean {
     const admitted = admit(this.attachments, files);
     // The engine of this moment sends each of these files: the line of uploads can reach a file after a different chat was opened.
     const engine = this.#engine();
@@ -210,18 +216,17 @@ export class CardState {
     const made = taken.map((entry) => {
       serial += 1;
       const preview = entry.kind === 'image' || entry.kind === 'video' ? URL.createObjectURL(entry.file) : null;
-      // The name that the program is told, not the one of the file: the two differ for a name with marks that hide.
-      const made = attachmentOf(entry, `a${String(serial)}`, preview, sends ? { state: 'reading', sent: 0 } : { state: 'ready' });
-      return { ...made, name: shownName(entry.file.name) };
+      return draftAttachmentOf(entry, `a${String(serial)}`, preview, { state: sends ? { state: 'reading', sent: 0 } : { state: 'ready' }, source });
     });
     this.attachments = [...this.attachments, ...made];
     this.problem = refused.at(-1)?.words ?? (folders > 0 ? REFUSAL.folders(folders) : null);
-    if (!sends) return;
+    if (!sends) return made.length > 0;
     made.forEach((attachment, at) => {
       const file = taken[at]?.file;
       // A file that throws does not stop the files after it.
       if (file !== undefined) this.#line = this.#line.then(() => this.#upload(attachment, file, engine)).catch(() => undefined);
     });
+    return made.length > 0;
   }
 
   /** The files of this window that the runner holds or is taking: of this composer, of the unsent text that is set aside, and of the other chats. */
@@ -231,6 +236,27 @@ export class CardState {
     // The runner drops a file that is not sent in one hour: such a file takes no room there.
     const held = (attachment: Attachment): boolean => attachment.held !== undefined && this.#now() - attachment.held < HELD_FOR_MS;
     return [...others.filter(held), ...mine.filter((attachment) => held(attachment) || attachment.state.state === 'reading')];
+  }
+
+  canAddContext(target: string): boolean {
+    return !this.#gone && target === this.#key && this.editing === null && this.#engine().ended === null;
+  }
+
+  addContext(target: string, source: DraftContext): boolean {
+    if (!this.canAddContext(target)) return false;
+    const next = [...this.context, { id: ++serial, source }];
+    if (!boundedExcerpt(source.text) || !contextFits(this.prompt, next)) {
+      this.problem = 'This excerpt does not fit in the draft.';
+      return false;
+    }
+    this.context = next;
+    this.keep();
+    return true;
+  }
+
+  removeContext(id: number): void {
+    this.context = this.context.filter((card) => card.id !== id);
+    this.keep();
   }
 
   remove(id: string): void {
@@ -243,7 +269,7 @@ export class CardState {
 
   /** Files that will not go: their previews are freed, and the runner is told of each that it holds, so that it does not wait there. */
   #giveUp(attachments: readonly Attachment[]): void {
-    release(attachments);
+    releasePreviews(attachments);
     for (const attachment of attachments) {
       if (attachment.remote === undefined) continue;
       // A file of an unsent text that was opened again has no engine of its own: the one of now is of the same chat.
@@ -275,13 +301,14 @@ export class CardState {
   edit(id: string): void {
     const message = this.#engine().queued.find((queued) => queued.id === id);
     if (message === undefined) return;
-    if (this.editing === null) this.#aside = { prompt: this.prompt, attachments: this.attachments };
+    if (this.editing === null) this.#aside = { prompt: this.prompt, attachments: this.attachments, context: this.context };
     // The files of the queued message that was open are of no message now: nothing draws them, and the runner must not hold them.
     else this.#giveUp(this.attachments);
     this.editing = id;
     this.#engine().opened?.(id);
     this.prompt = message.prompt;
     this.attachments = [];
+    this.context = [];
   }
 
   cancelEdit(): void {
@@ -327,19 +354,20 @@ export class CardState {
 
   #fill(message: Message | null): void {
     this.prompt = message?.prompt ?? '';
+    this.context = message?.context ?? [];
     // A file that was on its way when it was set aside stopped there: it does not come back as one that is read for ever.
     const stopped = (message?.attachments ?? []).filter((attachment) => attachment.state.state === 'reading');
-    release(stopped);
+    releasePreviews(stopped);
     this.attachments = (message?.attachments ?? []).filter((attachment) => !stopped.includes(attachment));
     // Also when the composer is gone while a message went: the sent text must not come back as the unsent text.
     this.keep();
   }
 
   /** One call at a time; a call that throws is a failure with words, and never leaves the composer busy. */
-  async #run(call: () => Promise<Outcome>): Promise<boolean> {
+  async #run(call: () => Promise<Outcome>, retry = false): Promise<boolean> {
     if (this.busy) return false;
     this.busy = true;
-    this.problem = null;
+    this.problem = this.#deliveryProblem;
     this.unsent = false;
     let outcome: Outcome;
     try {
@@ -349,7 +377,11 @@ export class CardState {
     } finally {
       this.busy = false;
     }
-    if (!outcome.ok) this.problem = outcome.words;
+    if (!outcome.ok) {
+      this.problem = outcome.words;
+      if (outcome.delivery === 'unknown') this.#deliveryProblem = outcome.words;
+      this.unsent = retry && outcome.delivery !== 'unknown';
+    }
     return outcome.ok;
   }
 

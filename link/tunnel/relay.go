@@ -94,6 +94,45 @@ func (r Relay) Name() string {
 	return r.region.RegionCode
 }
 
+// The two kinds of relay (HMD-083).
+const (
+	// OwnKind is a relay that the hub was given.
+	OwnKind = "own"
+	// SharedKind is a relay of the map of shared relays.
+	SharedKind = "shared"
+)
+
+// Kind is who runs the relay, or "" when no relay was chosen.
+func (r Relay) Kind() string {
+	switch {
+	case r.region == nil:
+		return ""
+	case r.region.RegionID == ownRegion:
+		return OwnKind
+	default:
+		return SharedKind
+	}
+}
+
+// Nodes are the nodes of the relay, each as a host name, with its port when that is not 443, in the order
+// that a device tries them (HMD-077). A node that answers STUN only carries no traffic and is left out.
+func (r Relay) Nodes() []string {
+	if r.region == nil {
+		return nil
+	}
+	var nodes []string
+	for _, node := range r.region.Nodes {
+		switch {
+		case node.STUNOnly:
+		case node.DERPPort == 0 || node.DERPPort == 443:
+			nodes = append(nodes, node.HostName)
+		default:
+			nodes = append(nodes, net.JoinHostPort(node.HostName, strconv.Itoa(node.DERPPort)))
+		}
+	}
+	return nodes
+}
+
 // MarshalJSON gives the form that a state file holds.
 func (r Relay) MarshalJSON() ([]byte, error) { return json.Marshal(r.region) }
 

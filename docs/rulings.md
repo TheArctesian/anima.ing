@@ -485,6 +485,7 @@ None open.
 - **R-280 (operator, 2026-11-20, first-hand on a question card of the planning session, and before that first-hand in the chat of the Anima Product Ideas session at 10:57 PT, which reached the planning session relayed; OD-AXT22, OD-AXT23 and OD-AXT24 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 9; Section 6.9 (the shared project folder); MCP-001 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); the idea `remote-mcp-over-http`; row 4.21 of [priorities.md](plan/priorities.md); PLN-021).** The direction of the shared project folder. The card asked: "Do you confirm your three answers (a folder the hub syncs; MCP over HTTP for the hosted hub only, extending Remote MCP over HTTP; under row 4.21), and should I push the plan to dev?" His words on the card: "Yes, I confirm all three answers. Record them and push the Shared Project Folder plan to dev." The three answers that he confirms, as he gave them in the chat of Anima Product Ideas: (1) "First version: a directory the hub syncs"; (2) "Yes, reverse MCP-001 for the hosted hub only and extend Remote MCP over HTTP"; (3) "Under 4.21". Thus: (1) OD-AXT22: the first version of the shared project folder is a directory that the hub syncs, not a hosted drive with its own file system (AXT-055). (2) OD-AXT23: MCP-001 is reversed for a hosted hub only: a hosted hub also serves MCP over HTTP behind the Anima.ing sign-in (AXT-071); a self-hosted hub keeps standard input and output only. The idea `remote-mcp-over-http` is extended by AXT-071, not forked into a second idea; the commit of this ruling moves it into agent-tools-as-extensions.md and deletes its folder (PLN-018). (3) OD-AXT24: the shared project folder is part of row 4.21 and of agent-tools-as-extensions.md Section 6.9 (PLN-004). (4) OD-AXT25 to OD-AXT30 stay open. The requirements AXT-054 to AXT-078 are not approved (task AX21), and AXT-001 to AXT-045 are not approved (task AX1); no task of Section 6.9 except the record AX20 starts before an approval (PLN-007). The recommendation was yes for each of the three. A fourth answer of the same chat is about packaging; it is not in this repository.
 - **R-286 (operator, 2026-11-20, first-hand to the orchestrating session in chat and on a question card of it; the quoted words and the label of the option are his; relayed, not first-hand in the session that records it; [agent-threads.md](proposals/agent-threads.md); R-196 and AXT-020, AXT-045 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); R-263 and Section 1 of [agent-layer.md](proposals/agent-layer.md); row 4.24 of [priorities.md](plan/priorities.md); PLN-007, PLN-013, PLN-021).** T3 Code as a native function of Anima. His words: "I am using t3 code more and more and want to completley emulate it as a native feature of the app". Earlier the same day he said of T3 Code, first-hand to the orchestrating session: "it is really good and i want it in my app should copy every feature they have". Thus no function of the inventory is dropped: each one has a stage (Section 6.6 of the proposal, THR-053); "copy" is of the functions, and THR-001 and THR-002 say what of the code and the assets is not copied. Asked when to build it relative to the public launch, he selected the option "Build now, first stage before launch". The text of that option: the proposal this week; then the first stage, a thread view over Claude Code and Codex on this Mac, is built before the launch; the security review runs in parallel. Thus: (1) Anima builds the behaviour of T3 Code itself (projects and threads, the chat thread, tool calls, approvals, plans, diffs, worktrees, sessions that stay). This changes the direction of R-196 for T3 Code, which was a tool of another vendor in a pane, and the sentence of R-263 that Anima builds no chat view and no diff screen of its own at first. Hermes Agent and Herdr stay as R-196 decided. Whether the T3 Code entry of the catalogue stays is open (OD-THR11). (2) The proposal is [agent-threads.md](proposals/agent-threads.md), in the state Direction decided; THR-001 to THR-132 are not approved. (3) This ruling names tasks TH0 to TH4 of its Section 6.1 (the read side of stage 1: a thread view of the sessions of Claude Code and Codex of the computer where the desktop application runs, which starts no program and drives no agent) as tasks that may be built and merged before the launch (PLN-007, PLN-013). (4) No task that starts or drives an agent program, and no task by which a hub starts a program on a machine, merges before he approves the proposal and its security points (its Section 8 and OD-THR1 to OD-THR44); such code may be built on a branch that is marked held. This is his standing rule, said earlier for the container work. (5) Code of T3 Code (MIT licence, T3 Tools Inc.) is not copied, and its name, logos and other assets are not used (THR-001, THR-002).
 - **R-281 (operator, 2026-11-20, first-hand on a question card of the planning session, and before that first-hand in the chat of the Anima Product Ideas session at 12:38 PT, which reached the planning session relayed; OD-AXT31 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 9; Section 6.10 (the preview of a dev server and the forward of its port); row 4.21 of [priorities.md](plan/priorities.md); PLN-021).** The direction of the preview of a dev server and the forward of its port. The card asked: "Do you confirm Remote Dev Server Preview, with both preview and one-click forwarding in the first version under row 4.21, and should I push it to dev?" His words on the card: "Yes, I confirm the Remote Dev Server Preview direction. Record it and push the plan to dev." The earlier words that he confirms, as he gave them in the chat of Anima Product Ideas: "yes then pass it down the chain into the agents plan." Thus: (1) OD-AXT31: the preview of a dev server on a loopback port of an enrolled device and the one-click forward of that port go into agent-tools-as-extensions.md Section 6.10, under row 4.21 (PLN-004), and the first version has both the preview pane and the forward. It extends AXT-009 to AXT-011; there is no second tunnel and no second browser. (2) OD-AXT32 to OD-AXT34 (the path, the ports, the origin of the pane) stay open. (3) The requirements AXT-079 to AXT-088 are not approved (task AX40), and AXT-001 to AXT-045 are not approved (task AX1); no task of Section 6.10 except the record AX39 starts before an approval (PLN-007). The recommendation was yes.
+- **R-682 (operator, 2026-11-20, first-hand to the orchestrating session, relayed once to the session that records it; [agents.md](proposals/agents.md) Section 1; R-196; row 4.25 of [priorities.md](plan/priorities.md); PLN-021).** The direction of Agents: several assistants on Hermes Agent. His words: "am thinking a lot about harness can you look into this and what we might be able to take from them. As well I really do want to integreate a grokbot style interface for hermes agent that can pretty much automaticly be hosted". Asked whether "Grok Bot style" means the chat that he uses today and where it must run: "yes but also that there are multiple agents like this grokbot that run routines but also can be housed on different computers". Asked whether to add it to the T3 Code proposal: "I think I might want it as a seperate session, as t3 is more for dedicated agentic coding where hermes is for everything". It decides the direction only: no requirement of agents.md is approved by it.
 - **R-287 (operator, 2026-11-20, first-hand on a question card of the orchestrating session; the quoted label is the text of the answer that he selected; relayed, not first-hand in the session that records it; OD-THR10 and THR-017 of [agent-threads.md](proposals/agent-threads.md); NAV-001 of [design-spec.md](spec/design-spec.md); the mockups bar-v3 and devices-v2 of [mockup/README.md](mockup/README.md); R-286; PLN-021).** Where Threads is in the application. The card asked: "Where should Threads live in the app?", with the choices "Own nav item" (as built) and "Inside Projects". His answer: "Own nav item". Thus: (1) OD-THR10 is decided: on a computer, Threads is its own item of the navigation bar, above Agent usage (THR-017). (2) The mockups bar-v3 and devices-v2 show the item; the difference that their rows recorded is closed. (3) NAV-001 of the design specification gets the item when the proposal is approved (Section 11 of the proposal); this ruling does not approve THR-001 to THR-132.
 - **R-302 (operator, 2026-11-20, first-hand in a side conversation of the orchestrating session; the quoted words are his; relayed, not first-hand in the session that records it; HOST-037, HOST-038, HOST-045, HOST-046 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); R-213, R-239, R-250; PLN-021).** Where the reverse proxy for the domains of applications runs. His words: "it should install it on the hub (or the machine hosted by us) for the domain roting", then: "i think we only allow model routing on the hosted hub, people can still self host that hub but that node is the root or nexus node for everything else the front door that hub.anima.ing points to". The orchestrating session read "model routing" as "domain routing" and told him so; he has not corrected it. If he corrects it, this ruling is changed. Thus: (1) The reverse proxy that serves the domain of an application runs on the hub and only there. For a hosted hub that is the hub of the pool behind the front door that `hub.anima.ing` points to; a person who hosts his own hub gets the same function on that hub. (2) The hub is the root node and the front door of all public traffic of the applications of its machines: a request for the domain of an application comes to the hub and goes through the link, or the hub's own path to a machine, to the port of the application on that machine. (3) This replaces the words of R-213 (1) "a reverse proxy on a machine of the operator" and the text of HOST-037 that says so: Anima installs no reverse proxy on any other machine. The parts of R-213 that stay: the proxy is an application that the operator can see; the program is selected after a small trial of two programs, with a record; the hub refuses clearly when port 80 or port 443 is in use. (4) The design and its security review by a separate reviewer come before any code (HOST-046, task H21 of [hosted-applications-plan.md](plans/hosted-applications-plan.md)). The part of the front door at `hub.anima.ing` belongs to the plan of the cloud service, which this ruling does not change.
 - **R-300 (operator, 2026-11-20, first-hand in a side conversation of the orchestrating session; the quoted words are his; relayed, not first-hand in the session that records it; HOST-003, HOST-012, HOST-025, HOST-039, HOST-047; R-215, R-233; PLN-021).** The ways in for an application, and the size of the catalogue. His words: "Deploy an app from a repositoy but also if someone wants to deploy a pihole or a owntracks or something they should be able to do that", then: "I like compose file but also I know Hostinger and linode back in the day had one click deploys for a bunch of popular self hsoted apps would want o build that in as well". Thus: (1) There are three ways in: a Compose file that the operator pastes (HOST-003, task H6), a Compose file from the repository of a project (HOST-039, task H23), and a one-click catalogue of many popular self-hosted applications. (2) This widens R-215: the catalogue that ships with the product is not small. What stays from R-215 and R-233: each entry is tested by Anima and names each image by a digest. (3) A large list stays tested by a recipe format with a test that a machine runs for each entry, a scheduled pin of new digests followed by the test again, the date of the last test shown on each entry, and the removal from the list of an entry that fails (HOST-047). (4) An entry that needs more than the default rules of a file from the hub is marked: a port on the network (for example Pi-hole and port 53) needs the setting "Open to the network" at the machine (R-229); an entry that wants the socket of the engine falls under the exception of R-247. The first entries are a proposal of thirty; this ruling approves no list.
@@ -5010,6 +5011,19 @@ workflow can be run by hand for a selected revision. An enabled public Windows r
 requires Windows qualification for the exact release commit. Windows publication
 remains a separate operator decision.
 
+## R-677 — iPadOS is an operating system of a device
+
+Operator, 2026-12-02, first-hand in the session "Level 1 model service" (UI-014; the same words are quoted in the ruling
+of the branch `ui/brand-colour` that puts brand marks in their real colours): "we are missing a few linux distros popos
+anima os (need an icon for that) ipad os, popos, omarchy, i have a bazzite instance also running". So the Devices list
+names an iPad as iPadOS. The Linux distributions of that request are os-release `ID` values of a Linux device (DEV-016)
+and need no change of a contract; iPadOS is not Linux, so it needs a new value of the operating system. This ruling
+permits the change of K1 (`enum OperatingSystem` in `contracts/schema.graphql` gets `IPADOS`) and of K2 (the check of
+`devices.devices.os` accepts `ipados`) under CON-001. The work is task M3-9 of
+[mobile-plan.md](plans/mobile-plan.md) (MOB-044): the hub, the `anima` command (`--os ipados`), the MCP tools that
+create and change a device, and the client, in the order of CMD-030. The Anima app on an iPad enrolls its own device
+with this value. The client shows the label "iPadOS" with the Apple mark of the sources of UI-014. The SSH detection of
+the operating system (DEV-016) and the daemon install of a computer (`anima daemon install`) do not give this value.
 ### R-544: Bundle WayVNC for the existing Hyprland session
 
 Operator, 2026-12-02, relayed from a side chat at the operator's explicit request:
@@ -5471,6 +5485,8 @@ AC-OF5 of the private pool plan (8:36 PM PT): asked how the storage of each acco
 
 OFR-054 of hosted-offering-plan.md (9:19 PM PT): asked whether the cancel of Solo moves from the Customer Portal to the plan page of the site, because the site makes no Stripe subscription that the portal could cancel (private site plan HUB-OF15), with (A) the cancel on the plan page and the portal for the card and the invoices only recommended, against (B) OFR-054 as written and a Stripe subscription so that the portal can cancel, the operator answered "A: plan page" (9:19 PM PT). Thus OFR-054 puts the cancel on the plan page. OD-OFR41 and OD-OFR42 do not change.
 
+OFR-012 of hosted-offering-plan.md and HMD-029 of hosted-mode.md (2026-12-04, 12:39 AM PT): asked to decide AC-D58 to AC-D65 of the private pool plan (how the pool reaches a hub in its virtual machine, when a hub moves after a change of plan, what is kept of the old hub, what occurs while the paid server does not answer, what the person is told before a move, a deleted account that pays for the hub of another person, the last invoice at the delete of an account, and the download of a sleeping hub), with (A) each as the pool session recommended, and OFR-012 and HMD-029 changed to allow the move, recommended, against (B) as A, but a separate export built now, or (C) one decision at a time, the operator answered "a" (12:39 AM PT). Free and paid hubs run on different servers (OD-OFR37), so a change between the plans cannot keep the data in place. Thus OFR-012 and HMD-029 say that the hub moves to the server of its new plan with its data and its devices, and is offline for some minutes. The move starts at once, and a failed move leaves the old hub running (private AC-D59). The site tells the person before the move (private AC-D62). The download of OFR-090 waits for the daily backups (private AC-D65).
+
 ## R-667 — The texts of the relay of a hosted hub are approved as written
 
 Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
@@ -5726,6 +5742,17 @@ K8 records the installed link unit and daemon socket of HM-T33.
 The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
 Existing authentication and credential boundaries apply. HT-188 remains open.
 
+## R-678 — The fit of a catalogue entry has no limit of memory, disk or processor type for now
+
+The operator answered OD-HOST-68 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) in chat on
+2026-12-03. The question gave three options: A, add to each entry its memory and disk need and the platforms of its
+image index, and to Hosting the free memory and disk of each machine; B, no limit, so that the fit says only what the hub
+knows; C, a fixed rule, for example "Low on disk" above 90 % of the disk in use. The operator wrote: "B: no limit for now".
+
+It decides: OD-HOST-68 is B. The fit of task H56 (HSE-023) says Can run, Port in use, Not read, Offline or Reading, from
+the state of the device and the containers with their ports. It names no memory, disk or processor reason.
+
+It does not decide: A or C later ("for now"); a change of the catalogue format of task H36 or of K10.
 ## R-674 — The hub in the application asks about the relay first; once the relay of Anima.ing works, a signed-in person gets it with no question
 
 Operator, 2026-12-03, 8:45 and 8:59 PM PT (2026-12-04T04:45Z and 04:59Z), in the chat of a session that builds the
@@ -5754,3 +5781,156 @@ settings. (d) HM-D35 and what R-672 decides for free hosted hubs do not change.
 It does not decide: the words of the requirements, which are proposed and open (HM-D41); what an application that
 already uses a public relay does, or a person who picked the public relays before (c) starts; the screen of the
 question, which has no mockup yet. It starts no code.
+
+## R-679 — The removal of a managed application changes K1 as task H6 built it
+
+Operator, 2026-12-04, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the
+session of lane A to record (CON-001; PLN-021; task H6 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+HOST-002; HOST-014). The question: does the operator rule in the change of task H6 to contract K1, that is the mutation
+`queueApplicationRemove`, the query `applicationRemove`, the input `ApplicationRemoveInput {applicationId, volumes,
+images}` and the types `ApplicationRemoveRequest`, `RemovedCount` and `RemovedParts`, as the branch `hosted/h6-remove`
+writes them in [contracts/schema.graphql](../contracts/schema.graphql)? The operator wrote: "Yes, rule it in"
+
+It decides: (a) K1 takes these fields and types as written on the branch `hosted/h6-remove`. (b) Only a login or a
+browser token can queue a removal; an API key cannot. (c) The removal of volumes and bind folders stays off unless the
+machine allows the hub to delete volumes.
+
+It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
+code that the branch does not hold.
+
+## R-685 — The texts of HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written
+
+Operator, 2026-12-04, 5:14 PM PT (2026-12-05T01:14Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D41, HMD-075,
+HMD-087 and HMD-099 of [hosted-mode.md](proposals/hosted-mode.md); R-674; CON-001; PLN-007; PLN-021). The question
+gave three options: A (recommended), approve HMD-099 and the changed sentences of HMD-075 and HMD-087 as written, with
+nothing preselected; B, as A, but once the relay of Anima.ing works, it is preselected for a person who is not signed
+in; C, hold, or change the words. It named the two points that R-674 does not decide: an application that uses a
+public relay keeps it until its person answers once; and later, a signed-in person moves to the relay of Anima.ing
+also after picking the public relays. The operator wrote: "A for HM-D41"
+
+It decides: HM-D41 is A. (a) HMD-099 is approved as written, with the two points above. (b) The changed sentences of
+HMD-075 and HMD-087 are approved as written. (c) Nothing is preselected.
+
+It does not decide: the screen of the question, which has no mockup yet; the tasks that build HMD-099; the texts of
+the registration of a self-hosted hub (HM-D38). It adds no task.
+
+## R-684 — The account gets a hosted hub's address by a call of its own
+
+Operator, 2026-12-04, 5:21 PM PT (2026-12-05T01:21Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D42, HMD-082 of
+[hosted-mode.md](proposals/hosted-mode.md); [hosted-access.md](../contracts/hosted-access.md); HM-T52; CON-001;
+LNK-008; LOG-007; PLN-021). The question gave three options: B (recommended), a call of its own, the mutation
+`hostedLinkAddress(cloudKey)`, with the proposed text under HMD-082, so that a hub with an older image fails only that
+call; A, a member `address` on the invite answer; C, the hub sends its address to the account, which then stores the
+pre-shared key. The operator wrote: "B for HM-D42"
+
+It decides: HM-D42 is B. (a) The contract text under HMD-082 is approved as written. (b)
+[hosted-access.md](../contracts/hosted-access.md) becomes version 0.2 with the new Section 4. (c)
+`contracts/schema.graphql` takes the mutation `hostedLinkAddress` with the description of that text, in the commit
+that builds it.
+
+It does not decide: the changes in the private repositories that call the mutation; a deploy; the phone applications
+of HM-T52.
+
+## R-687 — One look for the first run and quieter pages
+
+Operator, 2026-12-04, first-hand in the chat of the session that redesigned the hosted sign-in (branch
+`fix/hosted-signin-design`; HMD-022; FRN-001; FRN-002; UI-014; UI-019; SET-004; Section 5.7.3). The operator reviewed the
+screens in a browser and wrote, among others: "I had this em dash thing it is terribel"; "The user already know this is
+the settings page this top bar does not need to take up so much screen releastate"; "randomely coloured logos all of a
+sudden get rid of it"; "the win-desktop and button still animate they should not it's cheap motion engineering"; "For
+the start a hub on this computer there is also no way to cancel it it just starts automaticly"; "these login pages also
+need a major redesign"; to the question whether the page "Join a hub" goes and its choices move to the first screen:
+"yes remove it and do the redesign"; "Center is vertically and horizontally"; "yes redo the hosted sign-in and no
+network screens too"; "update the mockups and spec too".
+
+It decides: (a) No label of a page or a section has the short rule between its icon and its words. (b) The title of a
+page is one compact line; the sign-in page keeps its display title. (c) The first run is one screen with every way to a
+hub, after the sign-in of Linear: a centred column, one filled button a screen (HMD-022, FRN-001); the page "Join a hub"
+goes, and its address opens the first screen. (d) "Create a hub on this computer" installs nothing until the operator
+asks, and can be cancelled while the hub starts (FRN-002). (e) A page replaces the last one at once, and the name of a
+device does not fly from the list to its page (Section 5.7.3). (f) The mark of the operating system in the header of a
+device page is the one-colour mark (UI-014). (g) The Settings section list is denser, its search is in the title row, and
+Routes shows there only for a search (SET-004).
+
+It does not decide: the words of the spec beyond these rows, which the same branch changes; the human check of the
+first run on a Mac and on a phone. It starts no code that the branch does not hold.
+## R-680 — The Game-Style Usage Meter is deferred
+
+Operator, 2026-12-04, 5:49 PM PT (America/Los_Angeles), first-hand in the planning session, on the question
+card for the Game-Style Usage Meter (OD-THR118, OD-THR119 and HM-D32 of
+[agent-threads.md](proposals/agent-threads.md) Section 4.20 and [hosted-mode.md](proposals/hosted-mode.md)
+Section 6.14; PLN-007; PLN-021). The card was dismissed without answers to those questions. His words: "Lets
+scratch the idea but leave it documented in case we want to come back."
+
+It decides: the Game-Style Usage Meter is deferred, not built. The documents stay: Sections 4.20 and 6.13 of
+agent-threads.md (THR-238 to THR-246, tasks TH164 to TH168, OD-THR118 and OD-THR119), Sections 6.14 and 8.4
+of hosted-mode.md (HMD-088 to HMD-091, tasks HM-T55 to HM-T57, HM-D32), and the mockup
+[game-style-usage-meter/index.html](mockup/game-style-usage-meter/index.html). The work is parked (PLN-007:
+build nothing). The tasks may not start until a later ruling reopens it. OD-THR118, OD-THR119 and HM-D32 are
+closed as moot; they are not decided on their content. Reopen when the operator asks to come back.
+
+It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
+or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-691 — The history of the work of an application and the notice of a failed install or update change K1 (option A)
+
+Operator, 2026-12-04, first-hand in the orchestrating session, on the question of the H20 decision note, which gave the
+words to the session of task H20 to record (CON-001; PLN-021; task H20 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-036; NOT-001). The question: which shape does
+K1 take for the result of each item of container work on the page of the application, and for the notification when an
+install or an update fails? The operator chose option A.
+
+It decides: (a) K1 gains `NotificationKind.APPLICATION_FAILED`, the enum `ApplicationWorkKind` (INSTALL, UPDATE,
+REMOVE), the type `ApplicationWorkItem` (`id`, the job ID; `kind`; `state`; `reason`, a fixed code; `queuedAt`;
+`endedAt`; `actorName`) and the query `applicationWork(applicationId, first, after)`, newest first. (b) Only a login or
+a browser token can read it (D-23, R-100), because `actorName` names a person; an API key cannot. (c) The notice carries
+the application, the machine and the reason code, with no log text (CR-14, LOG-007). It follows REMINDER through the
+outbox and the dispatcher, to each channel that is on by default. (d) Task H20 does not depend on task W6 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md).
+
+It does not decide: a general history of all work (option B), or the human check of task H20. It starts no code beyond
+task H20.
+## R-686 — The one-click D-n recommendations are approved
+
+Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
+by that chat, not first-hand in the session that records it (PLN-021). The words: "Approve the one-click D-n rows".
+The session that records it then asked the operator whether to record this ruling and mark the 23 rows; the operator
+answered first-hand in that session: "Yes, record it".
+
+It decides: the recommendation as written in each of the 23 `D-n` rows of the three one-click task files is approved:
+D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 of
+[s2-vnc-tasks.md](plans/one-click/s2-vnc-tasks.md) and D-1 to D-10 of
+[s3-database-tasks.md](plans/one-click/s3-database-tasks.md). These numbers are local to each file.
+
+It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
+check. It starts no code.
+## R-688 — Local model-address access for the first release
+
+The operator, 2026-12-04, first-hand in this chat, was asked whether the first release should use
+the same-user listener and device-bound hub credential in the draft
+[model-address contract](../contracts/compute/model-request.md). The listener runs on macOS and Linux.
+The operator answered "Yes, use the proposed rules".
+
+This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.
+## R-689 — The K10 text of the copy of the data before an update is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the session that wrote the text. The question was OD-NEW-h61databack
+of [hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 17 of
+hosted-applications-stage-2.md as version 0.6 of contract K10?" A: approve as written. B: approve, but when the copy
+is not possible or fails, the update goes on with no copy. C: not yet. The operator wrote: "A".
+
+It decides: Section 17 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.6 of [work-route.md](../contracts/work-route.md) (HOST-054, task H61), with the three new rules
+of the separate read of 2026-12-05: the hub gives `data` true only to a daemon that says it can; a way back with
+`data` false keeps the copy; a volume with no known size refuses the update with `copy_not_possible`. B and C are not
+taken.
+
+It does not decide: HOST-055 (the run state), which needs its own text; the security read of the final diff of the
+code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop and on a rootless engine.
+## R-690 — Chat mode hosts named Hermes Agent assistants
+
+The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
+
+The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.

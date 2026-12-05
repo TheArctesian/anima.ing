@@ -9,6 +9,7 @@ use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::Runner;
+use super::record::RecordSave;
 
 /// The most listings the record keeps: a list of threads, not a store of text.
 const MAX_LISTINGS: usize = 10_000;
@@ -95,6 +96,9 @@ impl Runner {
 
     /// Changes the listing of `thread`, and answers with each listing.
     pub(super) fn change_listing(&mut self, thread: Uuid, change: &ListingChange) -> Outcome {
+        if *change == ListingChange::Remove {
+            return self.remove_listing(thread);
+        }
         match self.listing_changed(thread, change) {
             Ok(()) => {
                 self.save();
@@ -105,6 +109,16 @@ impl Runner {
     }
 
     fn listing_changed(&mut self, thread: Uuid, change: &ListingChange) -> Result<(), Refusal> {
+        let listing = self.updated_listing(thread, change)?;
+        if listing.is_plain() {
+            self.listings.remove(&thread);
+        } else {
+            self.listings.insert(thread, listing);
+        }
+        Ok(())
+    }
+
+    fn updated_listing(&self, thread: Uuid, change: &ListingChange) -> Result<Listing, Refusal> {
         let listing = self
             .listings
             .get(&thread)
@@ -118,52 +132,87 @@ impl Runner {
         if !self.listings.contains_key(&thread) && self.listings.len() >= MAX_LISTINGS {
             return Err(Refusal::BadValue);
         }
-        if *change == ListingChange::Remove {
-            self.forget(thread)?;
-        }
-        if listing.is_plain() {
-            self.listings.remove(&thread);
-        } else {
-            self.listings.insert(thread, listing);
-        }
-        Ok(())
+        Ok(listing)
     }
 
-    /// Forgets a thread that the runner started, after it stopped; its session, which is also
-    /// a file of its program, is removed from the list with it.
-    fn forget(&mut self, thread: Uuid) -> Result<(), Refusal> {
-        // A thread is named by its own ID or by the session of its program (Codex has its own).
+    fn remove_listing(&mut self, thread: Uuid) -> Outcome {
+        match self.remove_saved_listing(thread) {
+            Ok(()) => self.listings(),
+            Err(why) => Outcome::Refused { why },
+        }
+    }
+
+    /// Save the tombstones and queue removal together before reporting success.
+    fn remove_saved_listing(&mut self, thread: Uuid) -> Result<(), Refusal> {
+        let listing = self.updated_listing(thread, &ListingChange::Remove)?;
+        let canonical = self.stopped_thread_named(thread)?;
+        let stored = canonical.and_then(|id| self.threads.remove(&id));
+        let mut before = vec![(thread, self.listings.insert(thread, listing))];
+        if let Some(row) = stored.as_ref().map(|started| &started.row) {
+            let session = row.session.as_deref().and_then(|id| id.parse().ok());
+            for id in [Some(row.id), session].into_iter().flatten() {
+                if before.iter().all(|(changed, _)| *changed != id) {
+                    let removed = Listing {
+                        thread: id,
+                        removed: true,
+                        started_by_anima: true,
+                        ..Listing::default()
+                    };
+                    before.push((id, self.listings.insert(id, removed)));
+                }
+            }
+        }
+        let saved = self.save_record();
+        if matches!(saved, RecordSave::NotInstalled) {
+            if let Some(stored) = stored {
+                self.threads.insert(stored.row.id, stored);
+            }
+            for (id, listing) in before {
+                if let Some(listing) = listing {
+                    self.listings.insert(id, listing);
+                } else {
+                    self.listings.remove(&id);
+                }
+            }
+        } else if let Some(id) = canonical {
+            self.terminals.close(id);
+            self.read_up_to.remove(&id);
+            self.attached.forget(id);
+        }
+        match saved {
+            RecordSave::Synced => Ok(()),
+            RecordSave::NotInstalled | RecordSave::Unsynced => Err(Refusal::CannotChange {
+                said: "Anima could not confirm removal on disk. Check the runner's storage and try again.".into(),
+            }),
+        }
+    }
+
+    fn stopped_thread_named(&self, thread: Uuid) -> Result<Option<Uuid>, Refusal> {
         let named = thread.to_string();
-        let runs_as_session = self.threads.values().any(|started| {
+        let matching = |started: &&super::thread::Thread| {
             started.row.session.as_deref() == Some(named.as_str())
-                && started.row.state != RunState::Stopped
-        });
-        if runs_as_session {
-            return Err(Refusal::Running);
-        }
-        let Some(started) = self.threads.get(&thread) else {
-            return Ok(());
         };
-        if started.row.state != RunState::Stopped {
+        let mut sessions = self.threads.values().filter(matching);
+        if sessions
+            .clone()
+            .any(|started| started.row.state != RunState::Stopped)
+        {
             return Err(Refusal::Running);
         }
-        let session = started
-            .row
-            .session
-            .as_deref()
-            .and_then(|id| id.parse().ok());
-        self.threads.remove(&thread);
-        self.read_up_to.remove(&thread);
-        self.attached.forget(thread);
-        if let Some(session) = session.filter(|session| *session != thread) {
-            let removed = Listing {
-                thread: session,
-                removed: true,
-                started_by_anima: true,
-                ..Listing::default()
+        if let Some(started) = self.threads.get(&thread) {
+            return if started.row.state == RunState::Stopped {
+                Ok(Some(thread))
+            } else {
+                Err(Refusal::Running)
             };
-            self.listings.insert(session, removed);
         }
-        Ok(())
+        let unique = sessions.next().map(|started| started.row.id);
+        if sessions.next().is_some() {
+            return Err(Refusal::CannotChange {
+                said: "Choose the exact thread to remove. More than one thread uses this session."
+                    .into(),
+            });
+        }
+        Ok(unique)
     }
 }

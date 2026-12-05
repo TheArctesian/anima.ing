@@ -51,6 +51,7 @@ pub fn report(id: Uuid, attempt: u32, cause: Cause) -> WorkReport {
             cause: Some(cause.as_str().to_owned()),
             seconds: 0,
             health: None,
+            removed: None,
             cleanup: Cleanup {
                 isolation: none(),
                 checkout: none(),

@@ -2,7 +2,9 @@ package tunnel_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -95,5 +97,16 @@ func TestHMD077TwoRelaysAreOneOnlyWithTheSameNodes(t *testing.T) {
 		if two.SameAs(relay(other)) || relay(other).SameAs(two) {
 			t.Errorf("the relay of %q is a different relay", other)
 		}
+	}
+}
+
+func TestHMD083ANodeThatCarriesNoTrafficIsNotANodeOfTheRelay(t *testing.T) {
+	var relay tunnel.Relay
+	region := `{"RegionID":1,"RegionCode":"ams","Nodes":[{"Name":"s","HostName":"stun.example","STUNOnly":true},{"Name":"a","HostName":"derp.example"}]}`
+	if err := json.Unmarshal([]byte(region), &relay); err != nil {
+		t.Fatal(err)
+	}
+	if nodes := relay.Nodes(); !slices.Equal(nodes, []string{"derp.example"}) || relay.Kind() != tunnel.SharedKind {
+		t.Errorf("nodes %q of kind %q; want derp.example of a shared relay", nodes, relay.Kind())
 	}
 }

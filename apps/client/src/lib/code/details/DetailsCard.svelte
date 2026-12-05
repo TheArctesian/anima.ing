@@ -10,6 +10,7 @@
   import ShownMenu from './ShownMenu.svelte';
   import Lineage from './related/Lineage.svelte';
   import { runningHeading } from './labels';
+  import ThreadUsage from './meters/ThreadUsage.svelte';
   import Meters from './meters/Meters.svelte';
   import type { Details, Ref } from './model';
   import MoreButton from './row/MoreButton.svelte';
@@ -55,12 +56,13 @@
   const automationsError = $derived(show.related && shows(choices, 'automations') ? details.automationsError : undefined);
   const lineage = $derived(show.related && shows(choices, 'lineage') ? (details.related ?? []).filter((row) => row.kind !== 'side_chat') : []);
   const sideChats = $derived(show.related && shows(choices, 'sideChats') ? (details.related ?? []).filter((row) => row.kind === 'side_chat') : []);
+  const threadUsage = $derived(show.related && shows(choices, 'lineage') ? details.threadUsage : undefined);
   const usage = $derived(shows(choices, 'usage') ? details.usage : undefined);
   const context = $derived(shows(choices, 'context') ? details.context : undefined);
   const workspace = $derived(show.run || show.openIn || show.scripts);
   const branch = $derived(show.branch ? details.branch : undefined);
   const version = $derived(branch !== undefined || requests.length > 0 || issues.length > 0 || show.git);
-  const empty = $derived(!workspace && !version && servers.length + automations.length + lineage.length + sideChats.length === 0 && automationsError === undefined && usage === undefined && context === undefined);
+  const empty = $derived(!workspace && !version && servers.length + automations.length + lineage.length + sideChats.length === 0 && automationsError === undefined && usage === undefined && context === undefined && threadUsage === undefined);
   let allRequests = $state(false);
   let allIssues = $state(false);
   let menu = $state<{ left: number; top: number; width: number; height: number }>();
@@ -111,6 +113,7 @@
       <RelatedList rows={sideChats} onOpen={on.openThread} />
     </Section>
   {/if}
+  {#if threadUsage !== undefined}<ThreadUsage usage={threadUsage} />{/if}
   <Meters {usage} {context} onUsage={on.openUsage} />
   {#if empty}
     <div class="choose">

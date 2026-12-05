@@ -1,11 +1,19 @@
 import type { CodeIconName } from '../../icons/icons';
 import { shownName } from '../run/shown-name';
+import type { ReplyImageProvenance } from '../context/reply-context';
 
 /** How the composer shows an attachment: a tile for an image or a video, a row of the file list for the rest. */
 export type AttachmentKind = 'image' | 'video' | 'text' | 'file';
 
 /** Whether the file can be sent: read, still being read (`sent`: the bytes that the runner has so far), or failed with the words to show. */
 export type AttachmentState = { readonly state: 'ready' } | { readonly state: 'reading'; readonly sent?: number } | { readonly state: 'failed'; readonly words: string };
+
+const SOURCE_LABELS = { 'file-picker': 'File picker', 'photo-picker': 'Photo picker', clipboard: 'Clipboard', drop: 'Dropped file' } as const;
+export type AttachmentSource = keyof typeof SOURCE_LABELS;
+
+export function attachmentSourceLabel(source: AttachmentSource): string {
+  return SOURCE_LABELS[source];
+}
 
 /** One file attached to the draft (03, "Attachments"). */
 export interface Attachment {
@@ -15,13 +23,20 @@ export interface Attachment {
   /** In bytes. */
   readonly size: number;
   readonly mime: string;
+  readonly reply?: ReplyImageProvenance;
   /** An object or data URL the tile and the preview dialog draw; null when there is nothing to draw. */
   readonly preview: string | null;
   readonly state: AttachmentState;
+  readonly source?: AttachmentSource | undefined;
   /** The id under which the runner holds the file, when it has all of it: a `send` names it. */
   readonly remote?: string;
   /** When the runner had the whole file, in milliseconds: it drops a file that is not sent in one hour. */
   readonly held?: number;
+}
+
+/** Frees the addresses of the previews: nothing draws them after the message went or the attachment was removed. */
+export function releasePreviews(attachments: readonly Attachment[]): void {
+  for (const attachment of attachments) if (attachment.preview?.startsWith('blob:') === true) URL.revokeObjectURL(attachment.preview);
 }
 
 /** What `classify` and `admit` read of a `File`; a `File` fits as it is. */
@@ -216,6 +231,13 @@ export function admit<F extends FileFacts>(current: readonly Attachment[], incom
 export function attachmentOf(taken: Admitted<FileFacts>, id: string, preview: string | null, state: AttachmentState = { state: 'ready' }): Attachment {
   const name = taken.file.name === '' ? (taken.kind === 'image' ? 'image' : 'file') : taken.file.name;
   return { id, name, kind: taken.kind, size: taken.file.size, mime: taken.mime, preview, state };
+}
+
+/** Match the displayed name to the one accepted by the runner and retain how the draft acquired the file. */
+export function draftAttachmentOf(taken: Admitted<FileFacts>, id: string, preview: string | null, options: { state: AttachmentState; source?: AttachmentSource | ReplyImageProvenance | undefined }): Attachment {
+  const { state, source } = options;
+  const provenance = typeof source === 'string' ? { source } : source === undefined ? {} : { reply: source };
+  return { ...attachmentOf(taken, id, preview, state), name: shownName(taken.file.name), ...provenance };
 }
 
 /** How far a file is that is still being read: the part of it that the runner has, or only that it is read. */

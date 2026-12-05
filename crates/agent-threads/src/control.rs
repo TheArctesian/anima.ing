@@ -9,26 +9,28 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::drive::{Answer, DriveEvent, Effort, Mode, Program, Request};
-use crate::files::FoundPath;
 
 pub mod attach;
 mod limits;
 mod listing;
+mod outcome;
 mod programs;
 mod project;
 mod queue;
 mod refusal;
 mod shelf;
+pub mod terminal;
 mod thread;
 mod workspace;
 pub use limits::{Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
+pub use outcome::Outcome;
 pub use programs::{AccountRow, ListState, ModelRow, ProgramState};
 pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as project_changed};
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
 pub use refusal::Refusal;
 pub use shelf::{Activity, MOST_SNOOZE, Marks, SETTLE_AFTER, Shelf};
-pub use thread::{ProviderAddress, ThreadRow, folder};
+pub use thread::{Lineage, ProviderAddress, RunState, ThreadRow, folder};
 pub use workspace::{Workspace, WorkspaceKind};
 
 /// The most bytes of one frame of a client.
@@ -49,6 +51,10 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "call", rename_all = "snake_case")]
 pub enum Action {
+    /// Explicit user actions on a registered local worktree terminal.
+    LocalTerminal {
+        terminal: terminal::Action,
+    },
     /// The threads that the runner started, with their state.
     List,
     /// The updates of each thread from now on, after the updates that the runner keeps of it.
@@ -89,7 +95,15 @@ pub enum Action {
     /// An `AnimaOS` owner supplies a durable thread identity before dispatch. Only
     /// the root-authenticated managed socket accepts this wrapper, and `start`
     /// must be a direct Start without a new worktree.
-    StartManaged { thread: Uuid, start: Box<Action> },
+    StartManaged {
+        thread: Uuid,
+        start: Box<Action>,
+    },
+    /// The person opens a read-only native Codex side chat at a known completed turn.
+    SideChat {
+        parent: Uuid,
+        source_turn: String,
+    },
     /// A prompt to a thread: to its running turn, or as a new turn, with the files that the
     /// person attached for it (TH111).
     Send {
@@ -108,9 +122,13 @@ pub enum Action {
         answer: Answer,
     },
     /// Stops the running turn; the program stays (THR-049).
-    Interrupt { thread: Uuid },
+    Interrupt {
+        thread: Uuid,
+    },
     /// Ends the program of the thread and each process below it (THR-049).
-    Stop { thread: Uuid },
+    Stop {
+        thread: Uuid,
+    },
     /// The person raised the soft limit (THR-114).
     RaiseLimit,
     /// What each program of this computer said of its account (THR-132). Only for a client of
@@ -118,11 +136,16 @@ pub enum Action {
     Accounts,
     /// What the project files of a folder make the program do with no question, to show before
     /// a thread starts there (THR-046).
-    Folder { folder: PathBuf },
+    Folder {
+        folder: PathBuf,
+    },
     /// How the person lists each thread (TH46).
     Listings,
     /// A change of how the person lists a thread (TH46): only the person makes it.
-    ChangeListing { thread: Uuid, change: ListingChange },
+    ChangeListing {
+        thread: Uuid,
+        change: ListingChange,
+    },
     /// The newest list of models that each program named (TH104).
     Models,
     /// The commands and the skills of a program (TH117): of a thread, or of a program in a
@@ -136,7 +159,9 @@ pub enum Action {
         folder: Option<PathBuf>,
     },
     /// Codex compacts the context of a thread (TH117). Claude Code takes `/compact` as a prompt.
-    Compact { thread: Uuid },
+    Compact {
+        thread: Uuid,
+    },
     /// The updates that the runner keeps of a thread with a number below `before`, at most
     /// `most` of them, the newest of them (TH106).
     Earlier {
@@ -145,7 +170,10 @@ pub enum Action {
         most: usize,
     },
     /// A bounded, redacted transcript projection for the root managed Code owner.
-    ManagedTranscript { thread: Uuid, after: u64 },
+    ManagedTranscript {
+        thread: Uuid,
+        after: u64,
+    },
     /// Count live threads waiting for a person in the managed workspace.
     ManagedAttention,
     /// The projects of this computer (TH107).
@@ -162,7 +190,9 @@ pub enum Action {
         url: String,
     },
     /// A change of the projects (TH107): only the person makes it.
-    ChangeProject { change: ProjectChange },
+    ChangeProject {
+        change: ProjectChange,
+    },
     /// The files and folders of the working folder of a thread that match `query`, at most
     /// `most`, which is at most 200 (TH108): the `@` list of the composer. Only the person asks it.
     Files {
@@ -170,6 +200,11 @@ pub enum Action {
         #[serde(default)]
         query: String,
         most: usize,
+    },
+    /// A local desktop person's preview of one file from a recorded workspace (TH67).
+    WorkspaceFile {
+        thread: Uuid,
+        path: String,
     },
     /// The folders in one folder of this computer, so that the person can choose a project by
     /// browsing (TH113): names only, never a file, a link or what a folder holds. Hidden folders
@@ -180,7 +215,10 @@ pub enum Action {
         hidden: bool,
     },
     /// A prompt that waits for the running turn to end, then goes as the next turn (TH109).
-    Queue { thread: Uuid, text: String },
+    Queue {
+        thread: Uuid,
+        text: String,
+    },
     /// New words for a prompt that waits (TH109).
     Requeue {
         thread: Uuid,
@@ -188,9 +226,15 @@ pub enum Action {
         text: String,
     },
     /// Takes a prompt that waits out of the queue (TH109).
-    Unqueue { thread: Uuid, queued: Uuid },
+    Unqueue {
+        thread: Uuid,
+        queued: Uuid,
+    },
     /// Sends a prompt that waits now: into the running turn, or as the next turn (TH109).
-    SendQueued { thread: Uuid, queued: Uuid },
+    SendQueued {
+        thread: Uuid,
+        queued: Uuid,
+    },
     /// Changes the model, the effort or the mode of a thread (TH110): the row says it when the
     /// program has it.
     Set {
@@ -225,9 +269,18 @@ pub enum Action {
         bytes: String,
     },
     /// Drops a file that did not go with a prompt yet (TH111).
-    Unattach { thread: Uuid, attachment: Uuid },
+    Unattach {
+        thread: Uuid,
+        attachment: Uuid,
+    },
     /// Read a summary from the worktree of the socket peer's own live thread.
     GitRead(crate::git::read::Request),
+    /// Read changes for the person from the registered worktree of a selected local thread.
+    WorkspaceChanges(crate::git::workspace::Request),
+    /// Get the forge page for the selected local worktree of the person.
+    WorkspacePullRequest(crate::git::workspace::PullRequest),
+    WorkspaceViewed(crate::git::workspace::ViewRequest),
+    WorkspaceReview(crate::git::workspace::ReviewRequest),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of
     /// the runner does it. The new tag requires retirement and complete review support.
     #[serde(rename = "git_v2", alias = "git")]
@@ -248,122 +301,6 @@ pub enum Action {
 pub enum Reply {
     Done { id: u64, result: Outcome },
     Update(Box<Update>),
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "outcome", rename_all = "snake_case")]
-pub enum Outcome {
-    ManagedTranscript {
-        snapshot: Box<crate::managed::Snapshot>,
-    },
-    ManagedAttention {
-        waiting_threads: usize,
-    },
-    Ok,
-    Started {
-        thread: Uuid,
-        /// The folder of the thread: for a start with no project, the new folder that the
-        /// runner made for it (THR-041).
-        #[serde(default)]
-        folder: PathBuf,
-    },
-    Threads {
-        threads: Vec<ThreadRow>,
-        /// Words for the person while the holder is older than the daemon (TH98).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        holder: Option<String>,
-    },
-    Limits {
-        limits: Limits,
-    },
-    Accounts {
-        accounts: Vec<AccountRow>,
-    },
-    /// The notice of a folder, as lines for the person; empty when there is nothing to say.
-    Folder {
-        notice: Vec<String>,
-    },
-    /// The program of a stopped thread ended; `all_ended` is false when a process below it was
-    /// still there or the walk could not run (THR-049).
-    Stopped {
-        all_ended: bool,
-    },
-    /// How the person lists each thread that has a listing (TH46).
-    Listings {
-        listings: Vec<Listing>,
-    },
-    /// The commands and the skills of a program (TH117). `pending` when the program did not
-    /// name them yet: ask again later.
-    Commands {
-        #[serde(flatten)]
-        lists: crate::drive::CommandLists,
-        pending: bool,
-    },
-    Models {
-        models: Vec<ModelRow>,
-        /// Where the list of each program stands (TH117).
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        programs: Vec<ProgramState>,
-    },
-    /// A file for a prompt took a part: it is complete when `received` is its size (TH111).
-    Attached {
-        id: Uuid,
-        received: u64,
-    },
-    /// Oldest first; empty when the runner keeps nothing older.
-    Earlier {
-        updates: Vec<Update>,
-    },
-    Projects {
-        projects: Vec<Project>,
-    },
-    /// The best match first (TH108); `more` when more paths matched than were asked.
-    Files {
-        paths: Vec<FoundPath>,
-        #[serde(default)]
-        more: bool,
-    },
-    /// The folders in `folder`, by name; `folder` is its real path. `more` when it held more
-    /// than the answer gives (TH113).
-    Folders {
-        folder: PathBuf,
-        folders: Vec<String>,
-        #[serde(default)]
-        more: bool,
-    },
-    /// A peer-bound summary or a fixed refusal.
-    GitRead {
-        result: crate::git::read::Outcome,
-    },
-    /// The answer of the Git engine to [`Action::Git`].
-    Git {
-        #[serde(flatten)]
-        result: crate::git::GitOutcome,
-    },
-    /// The version of the daemon of the runner, as its `--version` prints it after the name.
-    Version {
-        version: String,
-    },
-    Refused {
-        why: Refusal,
-    },
-}
-
-/// What a thread does now, by the order of trust of THR-085: the end of the process first, then
-/// the stream of the program.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RunState {
-    Starting,
-    Working,
-    /// A request waits for the person; only an answer, a stop or the end of the process clears
-    /// it (THR-086, THR-087).
-    NeedsYou,
-    Idle,
-    /// The program ended; `Stopped` tells why in [`ThreadRow::ended`].
-    Stopped,
-    /// No source can tell the state (THR-086).
-    Unknown,
 }
 
 /// One update of one thread, in the order the runner made them.

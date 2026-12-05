@@ -1,6 +1,9 @@
 <script lang="ts">
   import '../git.css';
+  import type { Side } from '$lib/agent-threads/workspace/comments';
+  import type { PatchMatch } from './find';
   import { readPatch } from './patch';
+  import { hunkContexts } from './hunk-context';
 
   interface Props {
     /** The path of the file, for the name of the region. */
@@ -9,11 +12,27 @@
     patch: string | undefined;
     /** Long lines wrap, or the view scrolls sideways. */
     wrap?: boolean;
+    match?: PatchMatch | undefined;
+    onHunk?: ((hunk: string, text: string) => void) | undefined;
+    onComment?: ((side: Side, line: number) => void) | undefined;
   }
 
-  const { path, patch, wrap = false }: Props = $props();
+  const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
+  const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
 </script>
+
+{#snippet textOf(text: string, row: number)}
+  {#if match?.row === row}{text.slice(0, match.start)}<mark data-patch-match>{text.slice(match.start, match.end)}</mark>{text.slice(match.end)}{:else}{text}{/if}
+{/snippet}
+
+{#snippet coordinate(side: Side, number: number | undefined)}
+  {#if number !== undefined && onComment !== undefined}
+    <button type="button" class="coordinate" aria-label={`Comment on ${side} line ${String(number)} of ${path}`} onclick={() => onComment(side, number)}>{number}</button>
+  {:else}
+    {number ?? ''}
+  {/if}
+{/snippet}
 
 <!--
   The stacked diff of one file (T3 Code `DiffPanel.tsx:1579-1822`, `diffs/DiffFileStatus.tsx`): old and new line numbers,
@@ -29,13 +48,17 @@
       <tbody>
         {#each view.lines as line, index (index)}
           {#if line.kind === 'hunk' || line.kind === 'note'}
-            <tr class={line.kind}><td colspan="4">{line.text}</td></tr>
+            {@const excerpt = hunks?.get(index)}
+            <tr class={line.kind}><td colspan="4">
+              {@render textOf(line.text, index)}
+              {#if excerpt !== undefined}<button class="add-hunk" type="button" onclick={() => onHunk?.(line.text, excerpt)}>Add hunk to draft</button>{/if}
+            </td></tr>
           {:else}
             <tr class={line.kind}>
-              <td class="number">{line.old ?? ''}</td>
-              <td class="number">{line.new ?? ''}</td>
+              <td class="number">{@render coordinate('old', line.old)}</td>
+              <td class="number">{@render coordinate('new', line.new)}</td>
               <td class="sign">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ''}<span class="said">{line.kind === 'added' ? 'added' : line.kind === 'removed' ? 'removed' : ''}</span></td>
-              <td class="text">{line.text}</td>
+              <td class="text">{@render textOf(line.text, index)}</td>
             </tr>
           {/if}
         {/each}
@@ -85,6 +108,32 @@
     user-select: none;
   }
 
+  .coordinate {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .add-hunk {
+    display: block;
+    min-block-size: var(--control-sm);
+    margin-block-start: var(--space-1);
+    padding-inline: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .coordinate:hover { text-decoration: underline; }
+
+  .coordinate:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+  }
+
   .sign {
     inline-size: 1%;
     padding-inline: 0;
@@ -93,6 +142,11 @@
 
   .text {
     user-select: text;
+  }
+
+  mark {
+    color: var(--surface-base);
+    background: var(--status-warning);
   }
 
   .added {

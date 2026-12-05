@@ -73,10 +73,14 @@ export const REFUSED_ROOTS: readonly string[] = [
   "ungrantOperationalKey",
   "revealModelKey",
   "rotateModelKey",
+  "issueModelAddressCredential",
+  "revokeModelAddressCredential",
   "revokeModelKey",
   "containerLog",
   "containerDetail",
   "queueApplicationApply",
+  "queueApplicationRemove",
+  "applicationWork",
   "createLocationIngestToken",
   "connectDawarich",
   "addApplicationRoute",
@@ -109,6 +113,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
+  "applicationWork",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

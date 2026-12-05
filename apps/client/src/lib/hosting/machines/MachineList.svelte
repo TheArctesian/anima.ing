@@ -1,41 +1,60 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { statusLabel } from '$lib/devices/card/card';
-  import FormButton from '$lib/forms/FormButton.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
+  import Meters from '$lib/devices/list/Meters.svelte';
   import { MACHINE_TONES } from '../list';
+  import HostingToolbar from '../toolbar/HostingToolbar.svelte';
+  import { machinePills, shownMachines } from './shown';
   import type { MachineStore } from './store.svelte';
+  import { meterSlots, readText, tallyText, type Tally } from './tallies';
 
   /**
-   * HSE-016, stage 1: the machines that can host, read only, each with the status that the Devices page shows and a link
-   * to its device page. What a machine reports of its engine and its room for more belongs to the OS stream
-   * (spare-computer-os.md), and the clusters to clusters.md; this list shows them when those exist, with no empty column
-   * before.
+   * HSE-016 and HSE-017: the machines that can host, read only, each with the status that the Devices page shows and a
+   * link to its device page, the meters of the Devices list, its numbers of applications, models and volumes, and the age
+   * of its last reading. Its room for a new thing belongs to the OS stream (spare-computer-os.md), and the clusters to
+   * clusters.md; this list shows them when those exist, with no empty column before.
    */
   const { store }: { store: MachineStore } = $props();
+  const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }));
+  const slots = $derived(meterSlots(store.machines.map((machine) => machine.readings)));
+  const COUNTS = [
+    ['applications', 'Applications'],
+    ['models', 'Models'],
+    ['volumes', 'Volumes'],
+  ] as const;
 </script>
 
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <header class="bar">
-    <p class="note">Each device with SSH on, so that Anima can read its Docker. The room that each machine has for more is not shown yet.</p>
-    <FormButton size="sm" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh</FormButton>
-  </header>
+  <HostingToolbar find="Find a machine" bind:search={store.search} pills={machinePills(store.machines)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
+    readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+  <p class="note">Each device with SSH on, so that Anima can read its Docker. The meters are those of the Devices list. The room that each machine has for a new thing is not shown yet.</p>
   {#if store.status === 'ready' && store.machines.length === 0}
     <EmptyState title="No machine can host yet" line="Turn on SSH for a device on its page in Devices, and it is listed here." />
   {:else}
     <table>
       <caption>The machines that can host</caption>
       <thead>
-        <tr><th scope="col">Machine</th><th scope="col">Status</th></tr>
+        <tr>
+          <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Load</th>
+          {#each COUNTS as [, word] (word)}<th scope="col" class="count">{word}</th>{/each}
+          <th scope="col" class="last">Last read</th>
+        </tr>
       </thead>
       <tbody>
-        {#each store.machines as machine (machine.id)}
+        {#each shown as machine (machine.id)}
           <tr>
             <th scope="row"><a href={resolve('/devices/[id]', { id: machine.id })}>{machine.name}</a></th>
             <td><span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span></td>
+            <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
+            {#each COUNTS as [key, word] (key)}
+              {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
+              <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+            {/each}
+            <td class="last quiet">{readText(machine.readings, store.readAt)}</td>
           </tr>
         {/each}
       </tbody>
@@ -44,15 +63,8 @@
 {/if}
 
 <style>
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
   .note {
-    flex: 1;
-    margin: 0;
+    margin: var(--space-2) 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
@@ -90,7 +102,20 @@
   }
 
   thead th:nth-child(2) {
-    inline-size: 30%;
+    inline-size: 9rem;
+  }
+
+  .load {
+    min-inline-size: 16rem;
+  }
+
+  .count {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .quiet {
+    color: var(--text-secondary);
   }
 
   a {
@@ -125,10 +150,15 @@
     background: var(--status-warning);
   }
 
-  /* HSE-012: on a phone the note is above Refresh. */
+  /* HSE-012: on a phone the note is above Refresh, and a row keeps its name, status and meters. */
   @media (max-width: 767.98px) {
-    .bar {
-      flex-wrap: wrap;
+    .count,
+    .last {
+      display: none;
+    }
+
+    .load {
+      min-inline-size: 0;
     }
   }
 </style>

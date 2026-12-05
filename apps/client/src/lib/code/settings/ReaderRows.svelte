@@ -1,6 +1,8 @@
 <script lang="ts">
   import { saveLocalPreference } from '$lib/settings/file/bridge';
   import { settingsFileState } from '$lib/settings/file/state.svelte';
+  import ChatModeRow from '../mode/ChatModeRow.svelte';
+  import { capabilities } from '$lib/platform/platform';
   import Icon from '$lib/icons/Icon.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { applyReader, CHAT_WIDTHS, CONTRAST, DEFAULT_READER, FONT_SIZES, storedReader, storeReader, type ChatWidth, type Reader } from './reader';
@@ -101,6 +103,8 @@
     <p role="alert">{problem ?? ''}</p>
   {/snippet}
 </SettingRow>
+
+{#if capabilities().agentThreads}<ChatModeRow />{/if}
 
 <style>
   /* T3 Code's reset: a quiet icon button that shows only when the value is not the default. */

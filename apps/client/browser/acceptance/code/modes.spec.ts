@@ -1,0 +1,162 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { installDesktopShell } from '../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../gallery/threads/scenario';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+test('the desktop Code switch is opt-in and keeps each window in its own mode', async ({ context, page }) => {
+  const fixture = { model: 'local-model', prompt: 'Reply from local Chat', reply: 'The local model answered.' };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  const hub = await installSyntheticHub(context, {});
+  await hub.signIn();
+  const code = page.getByRole('button', { name: 'Code mode', exact: true });
+  const chat = page.getByRole('button', { name: 'Chat mode', exact: true });
+  const inbox = page.getByRole('complementary', { name: 'Threads of this computer' });
+  const shortcut = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent) ? 'Meta+Shift+Period' : 'Control+Shift+Period');
+
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await expect(inbox).toBeVisible();
+  await page.keyboard.press(shortcut);
+  await expect(chat).toHaveCount(0);
+  await expect(inbox).toBeVisible();
+
+  await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
+  const setting = page.getByRole('radiogroup', { name: 'Chat mode' });
+  await expect(setting.getByRole('radio', { name: 'Off' })).toBeChecked();
+  await setting.getByRole('radio', { name: 'On' }).click();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await expect(code).toHaveAttribute('aria-pressed', 'true');
+  const group = page.getByRole('group', { name: 'Code and Chat modes' });
+  await expect(group.getByRole('button').first()).toHaveAccessibleName('Chat mode');
+  await inbox.getByRole('button', { name: 'New thread' }).click();
+  const draft = page.getByRole('textbox', { name: /message|prompt/i });
+  await draft.fill('Keep this Code draft');
+
+  await page.keyboard.press(shortcut);
+  await expect(chat).toHaveAttribute('aria-pressed', 'true');
+  await expect(chat).toBeFocused();
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText(fixture.reply)).toBeVisible();
+  await expect(inbox).toHaveCount(0);
+  await page.keyboard.press(shortcut.startsWith('Meta') ? 'Meta+k' : 'Control+k');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await palette.getByRole('option', { name: /Switch between Code and Chat/ }).click();
+  await expect(draft).toHaveText('Keep this Code draft');
+  await chat.click();
+  await expect(page.getByText(fixture.reply)).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto(`${HUB_ORIGIN}/code`);
+  await expect(other.getByRole('button', { name: 'Code mode', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
+  await expect(setting.getByRole('radio', { name: 'On' })).toBeChecked();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Code(?:\s|$)/ }).click();
+  await expect(page).toHaveURL(`${HUB_ORIGIN}/code`);
+  await expect(chat).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 660, height: 700 });
+  await code.click();
+  await expect(code).toHaveAttribute('aria-pressed', 'true');
+  await chat.focus();
+  await page.keyboard.press('Enter');
+  await expect(chat).toHaveAttribute('aria-pressed', 'true');
+  const compactSend = composer.getByRole('button', { name: 'Send', exact: true });
+  await expect(compactSend).toBeInViewport({ ratio: 1 });
+  expect(await centerCanBePressed(compactSend)).toBe(true);
+  await other.close();
+});
+
+function centerCanBePressed(locator: Locator): Promise<boolean> {
+  return locator.evaluate((button) => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+}
+
+async function openChat(page: Page): Promise<void> {
+  await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
+  await page.getByRole('radiogroup', { name: 'Chat mode' }).getByRole('radio', { name: 'On' }).click();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+}
+
+test('restores completed turns and an unsent draft, sends their exact history and clears on confirmation', async ({ context, page }) => {
+  const answered = 'The local model answered.';
+  const fixture = {
+    model: 'local-model',
+    prompt: 'Reply from local Chat',
+    reply: `${answered}\n\n| Scope | State |\n| --- | --- |\n| Local | Ready |`,
+    followup: { prompt: 'Keep this unsent until reload', reply: 'The model received the full saved conversation.' },
+  };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  await (await installSyntheticHub(context)).signIn();
+  await openChat(page);
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  const shortcut = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent) ? 'Meta' : 'Control');
+  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Ready' })).toBeVisible();
+  const message = composer.getByRole('textbox', { name: 'Message' });
+  await message.fill(fixture.followup.prompt);
+  await page.reload();
+  await expect(message).toHaveText(fixture.followup.prompt);
+  await expect(page.getByText(answered)).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Send', exact: true })).toHaveAttribute('aria-disabled', 'false');
+  const submit = shortcut + '+Enter';
+  await message.press(submit);
+  await expect(page.getByText(fixture.followup.reply)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(fixture.followup.reply)).toBeVisible();
+  await expect(message).toHaveText('');
+
+  await composer.getByRole('button', { name: 'Clear chat' }).click();
+  const clearing = page.getByRole('dialog', { name: 'Clear this chat?' });
+  await clearing.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText(fixture.followup.reply)).toBeVisible();
+  await composer.getByRole('button', { name: 'Clear chat' }).click();
+  await clearing.getByRole('button', { name: 'Clear chat' }).click();
+  await expect(message).toBeFocused();
+  await page.reload();
+  await expect(page.getByText(fixture.followup.reply)).toHaveCount(0);
+  await expect(page.getByText('Start a chat')).toBeVisible();
+
+});
+
+test('retains the full local history at capacity and keeps a different account empty', async ({ context, page }) => {
+  const fixture = { model: 'local-model', prompt: 'Keep every turn', reply: 'Saved local reply.' };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  await (await installSyntheticHub(context)).signIn();
+  await openChat(page);
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  const message = composer.getByRole('textbox', { name: 'Message' });
+  const send = composer.getByRole('button', { name: 'Send', exact: true });
+  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  const replies = page.getByRole('article', { name: 'Reply from ' + fixture.model }).getByText(fixture.reply, { exact: true });
+  for (let count = 1; count <= 24; count += 1) {
+    await message.fill(fixture.prompt);
+    await send.click();
+    await expect(replies).toHaveCount(count);
+  }
+  const notice = page.getByText('This chat has reached its local history limit.', { exact: false });
+  await expect(notice).toBeVisible();
+  await message.fill('Draft at capacity');
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await page.reload();
+  await expect(replies).toHaveCount(24);
+  await expect(message).toHaveText('Draft at capacity');
+  await expect(notice).toBeVisible();
+
+  await page.route('**/graphql', async (route) => {
+    const request = route.request().postDataJSON() as { query?: string } | null;
+    if (request?.query?.includes('query Me {') !== true) return route.fallback();
+    await route.fulfill({ json: { data: { me: { id: '0190a000-0000-7000-8000-000000000099', username: 'other', totpEnabled: true } } } });
+  });
+  await page.reload();
+  await expect(page.getByText('Start a chat')).toBeVisible();
+  await expect(replies).toHaveCount(0);
+  await expect(message).toHaveText('');
+  await expect(notice).toHaveCount(0);
+});

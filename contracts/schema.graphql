@@ -8,7 +8,7 @@
 # The remote Code operations implement the accepted TH30 amendment (R-460).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
-# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
+# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
 
 scalar DateTime # RFC 3339, UTC
 scalar IpAddr # "10.10.0.12" or an IPv6 address
@@ -128,6 +128,8 @@ enum OperatingSystem {
   LINUX
   MACOS
   WINDOWS
+  "An iPad; the Anima app on it enrolls it with this value (M3-9 of mobile-plan.md, MOB-044)."
+  IPADOS
   OTHER
 }
 
@@ -1221,6 +1223,66 @@ type ApplicationApplyRequest {
 type ApplicationApplyTarget {
   id: ID!
   name: String!
+}
+
+input ApplicationRemoveInput {
+  applicationId: ID!
+  "Also delete the named volumes and the bind folders of the application. The machine refuses it unless its setting \"The hub may delete volumes\" is on."
+  volumes: Boolean! = false
+  "Also remove the images that were pulled for the application and that no container uses."
+  images: Boolean! = false
+}
+
+type ApplicationRemoveRequest {
+  id: ID!
+  applicationId: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  volumes: Boolean!
+  images: Boolean!
+  removed: RemovedParts
+}
+
+"What an item of the work of an application did (HOST-036). An apply is UPDATE when the application was installed when it was queued, else INSTALL."
+enum ApplicationWorkKind {
+  INSTALL
+  UPDATE
+  REMOVE
+}
+
+"One item of container work of an application (HOST-036)."
+type ApplicationWorkItem {
+  "The job ID: the ID of applicationApply or applicationRemove, and of job."
+  id: ID!
+  kind: ApplicationWorkKind!
+  state: WorkJobState!
+  "A fixed code (K10 Section 7); null while the item runs or when it ended well."
+  reason: String
+  queuedAt: DateTime!
+  endedAt: DateTime
+  "The person who queued the item; Anima when the hub queued it or when its audit entry is gone (1 year, LOG-006)."
+  actorName: String!
+}
+
+type ApplicationWorkConnection {
+  nodes: [ApplicationWorkItem!]!
+  pageInfo: PageInfo!
+}
+
+"The count and the bytes that the engine says it freed; 0 bytes when it does not say."
+type RemovedCount {
+  count: Int!
+  "A number of bytes, as each size in K1."
+  bytes: Float!
+}
+
+"What a removal that ended well took away; a member is null when the removal did not name it."
+type RemovedParts {
+  containers: RemovedCount!
+  networks: RemovedCount!
+  volumes: RemovedCount
+  images: RemovedCount
 }
 
 enum ContainerActionVerb {
@@ -2573,6 +2635,8 @@ enum NotificationKind {
   TEST
   "A reminder of the engine, through the same channels (REM-010; K-E6 Section 5)."
   REMINDER
+  "An install or an update of an application failed (HOST-036). It names the application, the machine and the reason code, never a line of the log (CR-14, LOG-007), and goes to each channel that is on by default."
+  APPLICATION_FAILED
 }
 
 enum WebhookMethod {
@@ -2798,6 +2862,33 @@ enum LinkPath {
   RELAYED
   "No packet has crossed yet."
   NONE
+}
+
+"""Who runs a relay of the link (HMD-083, HMD-087)."""
+enum LinkRelayKind {
+  "A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub."
+  OWN
+  "A shared public relay of the default relay map, which Anima.ing does not run."
+  SHARED
+}
+
+"""One relay of the link."""
+type LinkRelayPlace {
+  "The name of the relay."
+  name: String!
+  "Each node as host or host:port, in the order that a device tries them (HMD-077)."
+  nodes: [String!]!
+  kind: LinkRelayKind!
+}
+
+"""The relay of the hub link, and the move to a different relay when one waits (HMD-083)."""
+type LinkRelay {
+  "The relay that the hub uses now."
+  relay: LinkRelayPlace!
+  "The relay that the hub tells its devices to expect; null when none is announced."
+  next: LinkRelayPlace
+  "When the hub began to move to next by itself (HMD-079); null for an announcement of the operator, which does not switch by itself."
+  moveStartedAt: DateTime
 }
 
 """A device the link permits (LNK-004)."""
@@ -4667,6 +4758,10 @@ type Query {
   containerAction(id: ID!): ContainerActionRequest
   applicationApply(id: ID!): ApplicationApplyRequest
   applicationApplyTargets: [ApplicationApplyTarget!]!
+  "The status of one application removal. Null for an unknown removal ID."
+  applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
+  applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -4767,6 +4862,8 @@ type Query {
   # S6: the device link (FRN-009, OR-S6-3)
   "The devices the link permits, in the link's order (LNK-004)."
   linkDevices: [LinkDevice!]!
+  "The relay of the hub link. Open to a read key. A hosted hub takes its relay at its launch (HMD-076); its owner can choose the public relays (HMD-092). UNAVAILABLE as linkDevices is."
+  linkRelay: LinkRelay!
 
   # Operational keys (R-147; K-E5 Section 2.2). No field holds a value.
   "Each operational key that is not removed, by name. Open to a read key: no field holds a value."
@@ -4775,6 +4872,8 @@ type Query {
   operationalKey(name: String!): OperationalKey
   "The active version of the model key (model-request Section 3.1). Null when the hub has not made it yet. No value."
   modelKey: ModelKey
+  "Available models and aliases from validated copies on nodes that permit model work."
+  modelAddressModels: [ModelAddressModel!]!
 }
 
 type Mutation {
@@ -4982,6 +5081,8 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
+  "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
+  queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."
@@ -5034,6 +5135,8 @@ type Mutation {
   # The hosted mode: the Anima.ing account is the only way in (hosted-mode.md HMD-037, R-129)
   "An invite and a one-time claim for the device named name, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key. The response is no-store."
   hostedDeviceInvite(cloudKey: String!, name: String!): HostedDeviceInvite!
+  "The address that this hub has now, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. The cloud gives it to a device that is on the link already, so that a device that missed a move of the relay finds the hub again (HMD-082; hosted-access.md). The address is a secret: it holds the pre-shared key of the link. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE as linkDevices is. Writes nothing to a log, an event or an entry (LNK-008, LOG-007). The response is no-store."
+  hostedLinkAddress(cloudKey: String!): String!
   "A login token for the device that sends this through the link, when it joined with the invite of claim. The claim works once, until its invite expires. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for any other refusal. The response is no-store."
   claimDeviceToken(claim: String!): AuthPayload!
   "A one-time ticket for a browser of the account, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE when too many tickets are open. Writes nothing to a log or an entry (LOG-007; HMD-061)."
@@ -5134,6 +5237,10 @@ type Mutation {
   rotateModelKey: ModelKey!
   "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
   revokeModelKey: ModelKey!
+  "Replaces the separate model-address credential for a device. Signed-in operator, never an API key."
+  issueModelAddressCredential(device: ID!): IssuedModelAddressCredential!
+  "Revokes this device's model-address credential. False when there is no credential. Signed-in operator, never an API key."
+  revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
   "Asks for the install of an entry of the catalogue on a device. The answer is a refusal with a fixed reason until task H6 exists (INSTALL_NOT_BUILT); an entry with the mark ENGINE_SOCKET is never installed (R-247). Before that reason: a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50). No machine is reached, nothing is kept and no audit entry is written. VALIDATION for a deviceId that is not an ID of a device. Open to a write API key and an AI agent (R-234)."
@@ -5479,5 +5586,46 @@ type ModelKey {
 "The one answer that holds the value of the model key: `anima-mk-` and 43 characters of base64url."
 type ModelKeyValue {
   version: Int!
+  value: String!
+}
+
+# The model address (model-request Sections 5 and 11). The listener also reads the
+# catalog through its dedicated credential. That credential cannot use the operator schema.
+
+type ModelAddressNode {
+  id: ID!
+  name: String!
+}
+
+type ModelAddressCopy {
+  node: ModelAddressNode!
+  runtime: String
+  copyState: String!
+  load: String
+}
+
+type ModelAddressVariant {
+  tag: String!
+  quantisation: String!
+  sizeBytes: Int!
+  copies: [ModelAddressCopy!]!
+}
+
+type ModelAddressFacts {
+  alias: String
+  capabilities: [String!]!
+  contextLength: Int
+  variants: [ModelAddressVariant!]!
+}
+
+type ModelAddressModel {
+  id: String!
+  created: Int!
+  anima: ModelAddressFacts!
+}
+
+"One reply holds the fresh device-specific credential. Store it only for this listener."
+type IssuedModelAddressCredential {
+  device: ID!
   value: String!
 }

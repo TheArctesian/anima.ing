@@ -43,7 +43,7 @@ impl Thread {
     /// [`Refusal::RequestGone`] for a request that is answered, closed, being answered or of an
     /// ended process; [`Refusal::AnswerDoesNotFit`] for an answer of the wrong kind.
     pub fn answer(&mut self, id: Uuid, answer: &Answer) -> Result<String, Refusal> {
-        if self.row.state == RunState::Stopped || !self.held {
+        if self.row.state == RunState::Stopped || !self.held || self.row.lineage.is_some() {
             return Err(Refusal::RequestGone);
         }
         let program = self.row.program;

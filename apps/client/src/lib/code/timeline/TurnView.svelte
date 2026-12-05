@@ -1,30 +1,41 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { OpenAsk } from '$lib/agent-threads/live/timeline';
   import ApprovalRow from '../approval/ApprovalRow.svelte';
-  import type { ApprovalKind } from '../approval/approval';
+  import { approvalContext, type ApprovalKind, type ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import CopyButton from './meta/CopyButton.svelte';
   import Stamp from './meta/Stamp.svelte';
   import Prose from './Prose.svelte';
+  import StreamingReply from './stream/StreamingReply.svelte';
   import { folded, type Turn, type TurnPart } from './turns';
   import UserBubble from './UserBubble.svelte';
   import { turnLine } from './words';
   import WorkLog from './WorkLog.svelte';
+  import type { ReplyInspection, ReplySelectionHost, VisualReply } from './visual/selection';
 
   interface Props {
     turn: Turn;
     now: Date;
+    approvalThread?: ApprovalThread;
     /** The newest turn of the thread: only its stop reads "You stopped…" (fidelity 7). */
     latest?: boolean;
     /** The person's answer to a request of the agent: "decline", "accept" or a choice of the "More" menu. */
+    turnActions?: Snippet<[Turn]> | undefined;
     onDecide: (request: string, decision: string) => void;
+    inspectReply?: ((opened: ReplyInspection) => void) | undefined;
+    replySelection?: ReplySelectionHost | undefined;
   }
 
-  const { turn, now, latest = false, onDecide }: Props = $props();
+  const { turn, now, approvalThread, latest = false, turnActions, inspectReply, replySelection, onDecide }: Props = $props();
   let open = $state(false);
   const fold = $derived(folded(turn));
   const shown = $derived(turn.running ? turn.parts : open ? fold.hidden : []);
   const newestWork = $derived(turn.parts.findLast((part) => part.kind === 'work')?.key);
+
+  function visual(reply: string): VisualReply | undefined {
+    return inspectReply === undefined ? undefined : { reply, inspect: inspectReply, selection: replySelection };
+  }
 
   const APPROVALS: Readonly<Record<Exclude<OpenAsk['ask']['kind'], 'question'>, ApprovalKind>> = {
     command: 'command',
@@ -35,7 +46,11 @@
 
 {#snippet part(each: TurnPart)}
   {#if each.kind === 'reply'}
-    <div class="reply"><h3 class="hidden">Agent</h3><Prose text={each.text === '' && !each.streaming ? '(empty response)' : each.text} streaming={each.streaming} /></div>
+    <div class="reply" data-reply-key={each.key}>
+      <h3 class="hidden">Agent</h3>
+      {#if each.streaming}<StreamingReply text={each.text} visual={visual(each.key)} />
+      {:else}<Prose text={each.text === '' ? '(empty response)' : each.text} visual={visual(each.key)} />{/if}
+    </div>
   {:else if each.kind === 'work'}
     <div class="work"><WorkLog entries={each.entries} {now} live={turn.running && each.key === newestWork} /></div>
   {:else if each.kind === 'ask' && each.open.ask.kind === 'question'}
@@ -43,7 +58,7 @@
     <p class="work question"><span class="slot"><CodeIcon name="message-circle" /></span>{each.open.ask.questions[0]?.text ?? each.open.ask.subject}</p>
   {:else if each.kind === 'ask' && each.open.ask.kind !== 'question'}
     <div class="work approval" data-request={each.open.request}>
-      <ApprovalRow kind={APPROVALS[each.open.ask.kind]} detail={each.open.ask.subject} app={each.open.ask.tool} onDecide={(decision) => { onDecide(each.open.request, decision); }} />
+      <ApprovalRow kind={APPROVALS[each.open.ask.kind]} {...approvalContext(each.open.ask, approvalThread)} onDecide={(decision) => { onDecide(each.open.request, decision); }} />
     </div>
   {:else if each.kind === 'divider'}
     <!-- Fidelity 21: T3 Code's "Context compacted" separator with its 12 px icon. -->
@@ -55,7 +70,7 @@
   {#if each.kind === 'reply'}
     <!-- Fidelity 1: the meta row of the final answer, shown on hover: Copy and the time. Fork and reply need the engine. -->
     <div class="final">
-      <div class="reply last"><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} /></div>
+      <div class="reply last" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} visual={visual(each.key)} /></div>
       <div class="meta">
         <CopyButton text={each.text} />
         {#if turn.ended !== null}<Stamp at={turn.ended} {now} />{/if}
@@ -87,6 +102,7 @@
       {#each shown as each (each.key)}{@render part(each)}{/each}
     {/if}
     {#if fold.answer !== null}{@render answer(fold.answer)}{/if}
+    {@render turnActions?.(turn)}
   {/if}
 </section>
 

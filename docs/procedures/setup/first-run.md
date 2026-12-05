@@ -206,6 +206,7 @@ and `revoke`.
 | Command | What it does |
 | --- | --- |
 | `anima link devices` | Lists the devices: name, fingerprint, address, path, expiry, streams and key. Add `--json` for the full list. |
+| `anima link relay` | Shows the relay of the hub's link: its name, its nodes, `OWN` or `SHARED`, the next relay and the start of a move. Add `--json` for the fields of the API. |
 | `anima link invite [name]` | Makes an invite. Omit the name to use the joining device’s name. It shows the invite once, on standard output. Use `--to-file <path>` to write it to a file (mode 0600) instead. |
 | `anima link revoke <key>` | Revokes the device with that key, after a confirmation (or with `--yes`). It prints how many streams closed. |
 

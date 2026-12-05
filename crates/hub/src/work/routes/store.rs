@@ -15,6 +15,13 @@ use super::{
 };
 use crate::ids::{ApplicationId, DeviceId, RouteId};
 
+mod certificates;
+
+pub(super) use self::certificates::{
+    StoredCertificate, certificate, issue_failed, issue_state, lock_warning, set_warned,
+    store_certificate, with_certificate,
+};
+
 const SELECT: &str = "SELECT r.id, r.name, r.kind, r.access, r.application_id, r.device_id, \
                              r.port, r.listen_port, r.protocol, r.redirect_to, r.address, \
                              r.token, r.proof, r.failed_reads, r.machine_consent, \
@@ -198,89 +205,6 @@ pub(super) async fn set_proof(
     .execute(conn)
     .await?;
     Ok(())
-}
-
-/// The failed orders in a row of a route and when it may ask again.
-pub(super) async fn issue_state(
-    db: impl PgExecutor<'_>,
-    id: RouteId,
-) -> Result<(u32, Option<DateTime<Utc>>), Error> {
-    let (failures, next): (i32, Option<DateTime<Utc>>) =
-        sqlx::query_as("SELECT issue_failures, next_issue_at FROM routes.route WHERE id = $1")
-            .bind(id)
-            .fetch_one(db)
-            .await?;
-    Ok((u32::try_from(failures).unwrap_or(0), next))
-}
-
-/// Records a failed order.
-pub(super) async fn issue_failed(
-    db: impl PgExecutor<'_>,
-    id: RouteId,
-    failures: u32,
-    next: DateTime<Utc>,
-) -> Result<(), Error> {
-    sqlx::query("UPDATE routes.route SET issue_failures = $2, next_issue_at = $3 WHERE id = $1")
-        .bind(id)
-        .bind(i32::try_from(failures).unwrap_or(i32::MAX))
-        .bind(next)
-        .execute(db)
-        .await?;
-    Ok(())
-}
-
-/// A certificate with its sealed key, as stored.
-pub(super) struct StoredCertificate {
-    pub chain_pem: String,
-    pub sealed_key: Vec<u8>,
-    pub not_after: DateTime<Utc>,
-}
-
-/// Replaces the certificate of a route and clears its failed orders.
-pub(super) async fn store_certificate(
-    conn: &mut PgConnection,
-    id: RouteId,
-    certificate: &StoredCertificate,
-    now: DateTime<Utc>,
-) -> Result<(), Error> {
-    sqlx::query(
-        "INSERT INTO routes.certificate (route_id, chain_pem, sealed_key, not_after, stored_at) \
-         VALUES ($1, $2, $3, $4, $5) \
-         ON CONFLICT (route_id) DO UPDATE SET chain_pem = $2, sealed_key = $3, not_after = $4, \
-                                              stored_at = $5",
-    )
-    .bind(id)
-    .bind(&certificate.chain_pem)
-    .bind(&certificate.sealed_key)
-    .bind(certificate.not_after)
-    .bind(now)
-    .execute(&mut *conn)
-    .await?;
-    sqlx::query("UPDATE routes.route SET issue_failures = 0, next_issue_at = NULL WHERE id = $1")
-        .bind(id)
-        .execute(conn)
-        .await?;
-    Ok(())
-}
-
-/// The certificate of a route with its sealed key.
-pub(super) async fn certificate(
-    db: impl PgExecutor<'_>,
-    id: RouteId,
-) -> Result<Option<StoredCertificate>, Error> {
-    let row: Option<(String, Vec<u8>, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT chain_pem, sealed_key, not_after FROM routes.certificate WHERE route_id = $1",
-    )
-    .bind(id)
-    .fetch_optional(db)
-    .await?;
-    Ok(
-        row.map(|(chain_pem, sealed_key, not_after)| StoredCertificate {
-            chain_pem,
-            sealed_key,
-            not_after,
-        }),
-    )
 }
 
 /// Adds what the proxy counted to the counts of a route.

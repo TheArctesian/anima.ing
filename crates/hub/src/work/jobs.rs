@@ -38,7 +38,7 @@ pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
-pub use hosting::enqueue_container_action;
+pub use hosting::{enqueue_application_remove, enqueue_container_action};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -75,6 +75,14 @@ pub async fn container_action(db: &PgPool, id: JobId) -> Result<Option<Job>, Err
 /// Database or stored-record failure.
 pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationApply).await
+}
+
+/// One application removal by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn application_remove(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::ApplicationRemove).await
 }
 
 /// Completed managed applications of this device among the observed IDs.
@@ -142,6 +150,9 @@ pub enum Error {
     /// A check or a web interface entry of an installed application (HOST-008).
     #[error("the check or the web interface of the application cannot be added")]
     Watched(#[source] Box<dyn std::error::Error + Send + Sync>),
+    /// The notice of a failed install or update (HOST-036).
+    #[error("the notice of the failed application work cannot be queued")]
+    Notice(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
 
 #[derive(Clone, Copy)]

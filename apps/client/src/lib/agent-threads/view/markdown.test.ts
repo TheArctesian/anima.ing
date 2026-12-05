@@ -22,11 +22,27 @@ describe('the Markdown of a reply', () => {
   });
 
   it('THR-019: a code block with no end takes the rest, and a heading mark inside code is code', () => {
-    expect(markdownBlocks('```\n# not a heading\n- not a list')).toEqual([{ kind: 'code', language: '', text: '# not a heading\n- not a list' }]);
+    expect(markdownBlocks('```\n# not a heading\n- not a list')).toEqual([{ kind: 'code', language: '', text: '# not a heading\n- not a list', unterminated: true }]);
   });
 
   it('THR-019: a longer fence holds a shorter one, and an empty text has no block', () => {
     expect(markdownBlocks('````md\n```\ninner\n```\n````')).toEqual([{ kind: 'code', language: 'md', text: '```\ninner\n```' }]);
     expect(markdownBlocks('  \n')).toEqual([]);
   });
+});
+
+it('keeps over-budget table rows literal without recognizing a second table within them', () => {
+  const head = Array.from({ length: 512 }, () => 'cell').join(' | ');
+  const divider = Array.from({ length: 512 }, () => '---').join(' | ');
+  const shortRows = Array.from({ length: 12 }, (_, index) => 'row ' + String(index));
+  const bait = 'same table | still a row';
+  const next = 'new | table';
+  const blocks = markdownBlocks([head, divider, ...shortRows, bait, '--- | ---', '', next, '--- | ---'].join('\n'));
+
+  expect(blocks.map((block) => block.kind)).toEqual(['table', 'paragraph', 'table']);
+  const [prefix, remainder] = blocks;
+  if (prefix?.kind !== 'table' || remainder?.kind !== 'paragraph') throw new Error('Missing table prefix or literal remainder');
+  const firstCells = prefix.rows.map((row) => row[0]?.[0]?.text);
+  const keptRows = remainder.inline[0]?.text.split('\n');
+  expect([...firstCells, ...keptRows ?? []]).toEqual([...shortRows, bait, '--- | ---']);
 });

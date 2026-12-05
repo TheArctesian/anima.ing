@@ -3,7 +3,7 @@
   import './details.css';
 
   /** What the search of the thread knows now. */
-  export type FindState = { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonly kind: 'failed' } | { readonly kind: 'matches'; readonly index: number; readonly total: number; readonly counting?: boolean };
+  export type FindState = { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonly kind: 'failed' } | { readonly kind: 'matches'; readonly index: number; readonly total: number; readonly counting?: boolean; readonly limited?: boolean };
 
   interface Props {
     query: string;
@@ -24,7 +24,7 @@
     if (query === '' || find.kind === 'idle') return '';
     if (find.kind === 'loading') return 'Searching…';
     if (find.kind === 'failed') return 'Search failed';
-    return find.counting === true ? `${String(find.index)}/…` : `${String(find.index)}/${String(find.total)}`;
+    return find.counting === true ? `${String(find.index)}/…` : `${String(find.index)}/${String(find.total)}${find.limited === true ? '+' : ''}`;
   });
   const still = $derived(find.kind !== 'matches' || find.total === 0 || find.counting === true);
 
@@ -56,6 +56,7 @@
     display: flex;
     align-items: center;
     gap: var(--details-hair);
+    box-sizing: border-box;
     inline-size: 100%;
     block-size: var(--details-find);
     padding-inline: var(--space-3) var(--space-1);

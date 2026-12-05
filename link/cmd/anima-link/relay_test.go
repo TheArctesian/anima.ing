@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -63,9 +65,7 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 	if text, code := hub.ctl(t, "relay.announce", `{"relay":"`+nodes+`"}`); code != 0 || !strings.Contains(text, `"next":"relay.example.org"`) {
 		t.Fatalf("relay.announce: %q, exit %d", text, code)
 	}
-	if text, _ := hub.ctl(t, "relay.show"); !strings.Contains(text, `"next":"relay.example.org"`) || !strings.Contains(text, `"relay":"`+before+`"`) {
-		t.Errorf("relay.show after the announce = %s; the hub must still be on its relay", text)
-	}
+	checkTheShownAnnounce(t, hub, before)
 
 	if text, code := hub.ctl(t, "relay.switch"); code != 0 || !strings.Contains(text, `"relay":"relay.example.org"`) {
 		t.Fatalf("relay.switch: %q, exit %d", text, code)
@@ -82,6 +82,21 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 	}
 
 	checkTheWayBackFromABadRelay(t, hub.state)
+}
+
+// checkTheShownAnnounce reads relay.show after an announce: the hub is still on its relay, which is of a map,
+// and the announced one is the operator's, each with its nodes in order (HMD-083).
+func checkTheShownAnnounce(t *testing.T, hub runningHub, before string) {
+	t.Helper()
+	text, _ := hub.ctl(t, "relay.show")
+	for _, said := range []string{
+		`"relay":"` + before + `"`, `"kind":"shared"`, `"nodes":["127.0.0.1:`,
+		`"next":"relay.example.org"`, `"nextKind":"own"`, `"nextNodes":["relay.example.org:8443","relay2.example.org"]`,
+	} {
+		if !strings.Contains(text, said) {
+			t.Errorf("relay.show after the announce = %s; want %s", text, said)
+		}
+	}
 }
 
 func relayNow(t *testing.T, hub runningHub) string {
@@ -204,5 +219,41 @@ func checkTheWayBackFromABadRelay(t *testing.T, state string) {
 	run(ctx, append(args, "-replace-relay"), stdio{strings.NewReader(""), io.Discard, &stderr})
 	if got := savedHub(t, state).Relay.Name(); got != "back.example.org" {
 		t.Errorf("saved relay after -replace-relay = %q, want the replaced relay", got)
+	}
+}
+
+func TestHMD082HubAddressGivesTheDeviceLinkTheNewAddressOfItsHubOnly(t *testing.T) {
+	// Two addresses of one hub: it starts, stops, and starts again on another relay.
+	first := startHub(t)
+	other := first.address(t)
+	first.stdin.Close()
+	<-first.exited
+	seedRelay(t, first.state)
+	hub := startHubOn(t, first.state)
+	foreign := startHub(t).address(t)
+	state, _ := startDevice(t, hub)
+
+	offer := func(address string) (string, int) {
+		var out, errs output
+		code := run(context.Background(), []string{"hub-address", "-state", state}, stdio{strings.NewReader(address + "\n"), &out, &errs})
+		return out.String() + errs.String(), code
+	}
+	saved := func() string {
+		text, err := os.ReadFile(filepath.Join(state, "device.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	if text, code := offer(foreign); code != 1 || strings.Contains(text, foreign) || strings.Contains(saved(), foreign) {
+		t.Errorf("an address of another hub: exit %d; it must be refused, not saved and not printed", code)
+	}
+	if text, code := offer(other); code != 0 || strings.Contains(text, other) {
+		t.Fatalf("an address of the device's hub: exit %d; it must be taken and not printed", code)
+	}
+	for deadline := time.Now().Add(30 * time.Second); !strings.Contains(saved(), other); time.Sleep(100 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the running device link did not keep the address")
+		}
 	}
 }

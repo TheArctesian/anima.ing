@@ -25,6 +25,8 @@
 /// The log of a container can hold a secret, as private code can, and so can the command or a
 /// label in its details: login or browser token only (HOST-001, HOST-017, MCP-004, R-149, R-150).
 /// Applying operator Compose can send environment secrets (K10 Section 6.4.12).
+/// The work of an application names the person who queued each item: login or browser token
+/// only (HOST-036, R-691).
 /// Making an application public on the internet, checking its proof and removing it is for a
 /// person with a second factor (HOST-046, SF-232, task H21).
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
@@ -32,7 +34,7 @@
 /// login token, never from an API key (R-383).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 87] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 91] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -95,10 +97,14 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 87] = [
     "ungrantOperationalKey",
     "revealModelKey",
     "rotateModelKey",
+    "issueModelAddressCredential",
+    "revokeModelAddressCredential",
     "revokeModelKey",
     "containerLog",
     "containerDetail",
     "queueApplicationApply",
+    "queueApplicationRemove",
+    "applicationWork",
     "createLocationIngestToken",
     "connectDawarich",
     "addApplicationRoute",

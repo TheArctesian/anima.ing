@@ -11,6 +11,7 @@ export interface CommandWords {
 /** The words of each command, in the order of the key table within its group. */
 export const COMMAND_WORDS: Readonly<Record<string, CommandWords>> = {
   'commandPalette.toggle': { label: 'Open or close the command palette', group: 'general' },
+  'mode.toggle': { label: 'Switch between Code and Chat', group: 'general' },
   'sidebar.toggle': { label: 'Show or hide the chat list', group: 'general' },
   'workspace.focusNext': { label: 'Focus the next area', group: 'general' },
   'workspace.focusPrevious': { label: 'Focus the previous area', group: 'general' },

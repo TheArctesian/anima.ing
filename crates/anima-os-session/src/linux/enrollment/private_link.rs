@@ -29,6 +29,28 @@ pub(super) async fn join(invite: &str) -> Result<()> {
     Ok(())
 }
 
+/// The hub's address that the account gives a device that is on the link already (HMD-082). The link takes it
+/// only when it is the hub that it joined.
+pub(super) async fn offer(address: &str) -> Result<()> {
+    let input = Zeroizing::new(format!("{address}\n"));
+    run(
+        "runuser",
+        &[
+            "-u",
+            "anima-daemon",
+            "--",
+            "anima-link",
+            "hub-address",
+            "-state",
+            "/var/lib/anima-link",
+        ],
+        Some(input.as_bytes()),
+        15,
+    )
+    .await?;
+    Ok(())
+}
+
 pub(super) async fn start() -> Result<()> {
     run("systemctl", &["restart", "anima-link"], None, 45).await?;
     let client = http::client(true)?;
