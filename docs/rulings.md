@@ -6619,3 +6619,31 @@ path. (d) A path for a device with SSH off on a hosted hub waits for the design 
 
 It does not decide: OD-AXT33 (which ports), OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, or a
 path on Windows.
+
+## R-NEW-previewports — Any loopback port except the ports of Anima.ing can be previewed
+
+Operator, 2026-12-04, 7:41 PM PT (2026-12-05T03:41Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT33 and AXT-079 to AXT-087 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md)
+Section 6.10; R-281; R-NEW-previewpath; AXT-013; row 4.21 of [priorities.md](plan/priorities.md)). The question: which
+ports can be previewed? The facts given with it: only the operator opens a preview or a forward, with a login or a
+browser token (AXT-079), and an API key, an MCP tool and an AI agent cannot (AXT-087); the reach is the reach of the SSH
+terminal that Anima.ing already gives the operator, which can reach each port on the loopback address of the device; a
+local dashboard with no sign-in is open to the pane and the forward of the operator (AXT-013), and a forward opens a
+listener on `127.0.0.1` of the computer of the operator that each program on that computer can reach, as SSH `-L` does
+(AXT-084); a switch "Port preview" for each device and one for the hub are on by default for a device with SSH set up,
+and a switch that goes off closes each open preview and forward (AXT-086); the ports of Anima.ing are always refused
+(the daemon, the link, the Syncthing interface and the port of each catalogue tool), and the target is always the
+loopback address (AXT-081); how a port is tied to an agent session is not designed (AXT-082, AX39). The options: A
+(recommended by the orchestrating session), any loopback port from 1 to 65535 except the ports of Anima.ing, with the
+switches of AXT-086 (AXT-081 as written), and the device page lists the ports that listen with Open and Forward; B, only
+ports that an agent session or a job declared; C, only ports on a list that the operator sets for each device. The
+operator wrote: "A for OD-AXT33"
+
+It decides: (a) Any TCP port from 1 to 65535 on the loopback address of a device can be previewed or forwarded, except
+the ports of Anima.ing that AXT-081 names, which the hub refuses. (b) The switches of AXT-086 stay as written: on by
+default for a device with SSH set up in Anima.ing. (c) The device page lists the ports that listen, with Open and
+Forward (AXT-082). (d) The sheet of a forward says that each program on the computer of the operator can reach it
+(AXT-084), and the warning of AXT-013 applies to a preview.
+
+It does not decide: OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, the switch at the machine
+that AXT-086 marks, or how a port is tied to an agent session (AX39).
