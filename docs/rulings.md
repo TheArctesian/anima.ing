@@ -6111,3 +6111,26 @@ delete are change tools, and delete is destructive. (c) `Query.codeFile` and eve
 
 It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT26 to OD-AXT30, or the limits of AXT-069
 (OD-AXT28). The exception is built only when a ruling approves AXT-070.
+
+## R-NEW-foldertoken — Folder tokens follow JOB-010 and MCP-004, and no MCP tool makes one
+
+Operator, 2026-12-04, 6:18 PM PT (2026-12-05T02:18Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT26, AXT-062 and AXT-063 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md)
+Section 6.9.2; JOB-010 of [jobs.md](proposals/jobs.md); MCP-004 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21
+of [priorities.md](plan/priorities.md); R-280; PLN-021). The question: do folder tokens follow JOB-010 and MCP-004:
+minted on the hub, given over the relay as a secret for one job, deleted at the end, and never in a prompt, a URL or an
+MCP result? The facts given with it: a folder token gives read, or read and write, access to one folder or one path in
+it for 5 minutes to 12 hours (1 hour by default), the operator can revoke it, and the audit log records each mint, use
+and revoke with no token value (AXT-062); JOB-010 releases a project secret to one machine for one job and the machine
+deletes it when the job ends; MCP-004 says that no tool takes or returns a secret; until 2026-12-04 the row of OD-AXT26
+was marked "Decided (R-435)" by a mistake of the commit `ee953f775`, and no ruling decided it. The options: A
+(recommended by the orchestrating session and by the proposal), yes, as AXT-063 says, with a token made by a person or
+a job definition and never by an agent, and MCP tools that only list and revoke tokens; B, an MCP tool may also mint a
+short-lived token and return it, so that an agent can give access to a helper. The operator wrote: "A for OD-AXT26"
+
+It decides: (a) OD-AXT26 is decided as A. (b) The hub mints each folder token. It gives the token to a machine for one
+job over the relay as a secret, and the machine deletes it when the job ends (JOB-010). (c) A token must never be in a
+prompt, an argument, a URL, a log or an MCP result (MCP-004, CMD-014, LOG-007). No MCP tool makes a token; an MCP tool
+can list the tokens and revoke one (AXT-063).
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT27 to OD-AXT30.
