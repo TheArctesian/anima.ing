@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import { LocalHistory } from '$lib/agent-threads/live/history/local.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { withSent, type LiveThread, type SentPrompt } from '$lib/agent-threads/live/timeline';
@@ -8,7 +8,7 @@
   import Timeline from '../../timeline/Timeline.svelte';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
   import RetainedSession from './RetainedSession.svelte';
-  import { works } from '../../timeline/turns';
+  import { works, type Turn } from '../../timeline/turns';
 
   interface Props {
     thread: LiveThread;
@@ -17,9 +17,10 @@
     position: ReadingPosition;
     onSideStarted?: ((parent: string, child: string) => void) | undefined;
     onDecide: (request: string, decision: string) => void;
+    afterTurn?: Snippet<[Turn]>;
   }
 
-  const { thread, live, sent, position, onSideStarted, onDecide }: Props = $props();
+  const { thread, live, sent, position, onSideStarted, onDecide, afterTurn }: Props = $props();
   const history = new LocalHistory(untrack(() => thread.row.id), (action) => live.call(action));
   const sideChat = new SideChatLaunch((action) => live.call(action));
   onDestroy(() => {
@@ -61,6 +62,7 @@
         }}
       />
     {/if}
+    {@render afterTurn?.(turn)}
   {/snippet}
   {#snippet earlier(beforeAppend, pauseFollowing)}
     {#if canLoad || history.exhausted || history.limited}
