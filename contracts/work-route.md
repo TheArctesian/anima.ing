@@ -2,6 +2,8 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
+Version 0.7 as amended by R-NEW-routeabsent (operator, 2026-12-05, CON-001): a claim with no `publicPorts` changes no consent, and the daemon sends the member at each poll while paired.
+
 Version 0.7: **accepted**, R-NEW-routepublic (operator, 2026-12-05, CON-001): the setting "Public ports" at the machine and the claim member `publicPorts`, from which the hub sets the consent at the machine of each public route (OD-HOST-43, R-390, SF-391, task H21), in Sections 4 and 6.4.2. The text is Section 19 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 19.6). Nothing of it is built yet.
 
 Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
@@ -174,7 +176,7 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 **Public ports (version 0.7, R-NEW-routepublic).** *Claim.*
 
 - `Claim` gains the member `publicPorts`, a list of `{ "application", "port" }`; the example of the
-  claim shows it. A claim with no such member is read as an empty list. The daemon sends what the
+  claim shows it. A claim with no such member changes no consent (R-NEW-routeabsent); the consent of a route is lost 10 minutes after the last claim that carried the member and named it. While the pair is recorded, the daemon sends the member at each poll, so a withdrawal reaches the hub at the next poll. The daemon sends what the
   applications program answered on its socket in the same answer that makes `applications` `on`;
   with `applications` `off` the list is empty. The daemon sends the member in each claim, also the
   claim of each hour with `switch` and `applications` off, and the hub reads it also when it answers

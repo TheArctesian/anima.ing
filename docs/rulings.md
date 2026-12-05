@@ -5953,3 +5953,14 @@ Until the key of the device (task W7) a program of the user of the daemon can se
 
 It does not decide: the security read of the final diff of the code (SF-391); task W7.
 
+## R-NEW-routeabsent — A claim with no `publicPorts` changes no consent
+
+Operator, 2026-12-05 (CON-001), first-hand in the orchestrating session. The question was OD-NEW-routeabsent of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-NEW-consentabsent): a claim of a model or a thread
+has no member `publicPorts`, and K10 version 0.7 read a missing member as an empty list. The operator chose "A and B
+(Recommended)".
+
+It decides: in [work-route.md](../contracts/work-route.md) Section 4, a claim with no `publicPorts` changes no consent,
+and the consent of a route is lost 10 minutes after the last claim that carried the member and named it (A); while the
+pair is recorded, the daemon sends the member at each poll, so a withdrawal reaches the hub at the next poll (B).
+
