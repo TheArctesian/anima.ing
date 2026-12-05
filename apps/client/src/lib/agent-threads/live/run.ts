@@ -12,6 +12,7 @@ import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type Wor
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
+import { commandsFrom, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 
@@ -111,6 +112,7 @@ export type Outcome =
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | CommandsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
@@ -167,6 +169,7 @@ export type Action =
   /** The `@` list of the composer (TH108): at most `most` paths that match `query`; `most` is 1 to 200. */
   | { readonly call: 'files'; readonly thread: string; readonly query: string; readonly most: number }
   | { readonly call: 'models' }
+  | { readonly call: 'commands'; readonly thread: string }
   /** The queue of a thread (TH109): only the person changes it. */
   | { readonly call: 'queue'; readonly thread: string; readonly text: string }
   | { readonly call: 'requeue'; readonly thread: string; readonly queued: string; readonly text: string }
@@ -305,6 +308,8 @@ function refusedFrom(value: unknown): Outcome | null {
 
 function collectionOutcomeFrom(value: Fields): Outcome | null {
   switch (value.outcome) {
+    case 'commands':
+      return commandsFrom(value);
     case 'models': {
       const models = modelListsFrom(value.models);
       return models === null ? null : { outcome: 'models', models };
