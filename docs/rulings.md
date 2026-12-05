@@ -5934,3 +5934,14 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+
+## R-NEW-modelbrowse — Browse and search of Hugging Face on Hosting > Models
+
+The operator, 2026-12-05, first-hand on a question card of the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-browse of [compute-plan.md](plans/compute-plan.md), Section 4.1.1; LIBM-004; it changes K1 and K2 (CON-001).
+
+The card offered a search like the one of Unsloth Studio (design reference only; AGPL-3.0, no code and no list copied). Selected: "Yes, as described (Recommended)". Thus: (1) the search and the browse look only at the approved organisations, `unsloth` first; (2) Anima has its own short featured list; (3) a community search of all owners exists as a hub setting that is off by default. The session drafts the exact K1 text, a reviewer reads it, and the build follows at once; the operator sees the K1 text at the end.
+
+A second choice on the card: "New task beside it". Thus the work is a new task row beside L1-20, on its own branch, and it does not take over L1-20 or its branch.
+
+The rules of the outgoing read (the fixed host, the timeouts, the size and rate limits, the cache, no token, the answer as data) are in Section 4.1.1 of the compute plan. The K2 change is the column `community_search` of `compute.library_settings` (migration 1052, in the range 1040–1059 of R-343).
+
