@@ -6592,3 +6592,30 @@ WorkOS if the deletion of a user revokes the Apple tokens, and says so in its re
 deletion of its own and no new route of the cloud.
 
 It does not decide: the words of the row and of the email, or what to do if WorkOS does not revoke the Apple tokens.
+
+## R-NEW-previewpath — The preview of a dev server reaches a loopback port through the SSH channel of the tool panes
+
+Operator, 2026-12-04, 7:40 PM PT (2026-12-05T03:40Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT32 and AXT-080 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.10; R-281; OD-AXT6 and R-196; AXT-009; R-250; HMD-048 and HMD-049 of [hosted-mode.md](proposals/hosted-mode.md); K8;
+CON-001; the record of AX0; row 4.21 of [priorities.md](plan/priorities.md)). The question: which path reaches the
+loopback port of a dev server on a device? The facts given with it: R-281 decided the preview pane and the forward of a
+port, and AXT-079 to AXT-089 are not approved; the tool panes already use one SSH `direct-tcpip` channel that the hub
+opens over port 22, which the link already carries on a hub on the VPN and on a hosted hub (OD-AXT6, R-196); R-250
+point 1 keeps that channel for a hub on the VPN; AX0 measured that `direct-tcpip` to loopback works with OpenSSH on
+macOS and on Linux and is refused when `AllowTcpForwarding no` is set, and did not test Windows; a device with SSH off
+in Anima.ing gets no preview, and a path for it on a hosted hub comes from the design of R-250 point 2, which is not
+made; a tunnel through the daemon would work with SSH off, but K8 has no stream from the hub to the daemon, so it needs a
+change of the contract (CON-001) and a second tunnel to secure. The options: A (recommended by the orchestrating
+session), one SSH `direct-tcpip` channel for each connection of a preview, to `127.0.0.1` or `[::1]` of the device, as
+the tool panes do (AXT-080 as written), with a message and no other path when SSH is off, and a path for a device with
+SSH off on a hosted hub later from the design of R-250; B, a new tunnel through the daemon that works with SSH off. The
+operator wrote: "A for OD-AXT32"
+
+It decides: (a) A preview and a forward reach the loopback port of the device through one SSH `direct-tcpip` channel
+for each TCP connection, which the hub opens, as AXT-080 says. (b) HMD-049 and K8 do not change for the preview, and the
+device opens no new port. (c) When SSH of the device is not set up in Anima.ing, the client says so and offers no other
+path. (d) A path for a device with SSH off on a hosted hub waits for the design of R-250 point 2.
+
+It does not decide: OD-AXT33 (which ports), OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, or a
+path on Windows.
