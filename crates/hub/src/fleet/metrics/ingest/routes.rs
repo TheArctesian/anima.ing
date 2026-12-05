@@ -199,7 +199,7 @@ async fn serve_enrol(state: DaemonState, request: Request) -> Response {
     // One turn covers the redeem and the enrolment: a code used by the one must not meet a
     // busy answer before the other. A refusal is written after the turns end (K8 Section 6).
     let enrolled = match code {
-        Some(EnrolRequest { code }) => {
+        Some(EnrolRequest { code, key: _ }) => {
             // Made before the code is redeemed, so a failed random source uses up no code.
             let token = match new_token() {
                 Ok(token) => token,

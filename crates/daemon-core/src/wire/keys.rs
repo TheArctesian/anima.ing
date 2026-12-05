@@ -82,6 +82,14 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub screen_sharing: Option<super::ScreenSharingAsk>,
+    /// The operator asked for a rotation of the device key: the daemon renews at once with a new
+    /// key (K8 Section 12).
+    #[serde(
+        rename = "rotateKey",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub rotate_key: bool,
 }
 
 /// `POST /daemon/v1/keys/fetch`: the device of the bearer token and the name of one key.

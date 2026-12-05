@@ -12,4 +12,6 @@ pub mod work;
 pub mod work_repositories;
 
 pub mod artifact;
+pub mod device_key;
 pub mod source_jobs;
+pub mod tpm;

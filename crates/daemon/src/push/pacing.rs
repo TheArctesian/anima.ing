@@ -39,7 +39,10 @@ pub const fn action<T>(answer: &Answer<T>) -> Action {
         Answer::Refused(code) => match code {
             RefusalCode::Malformed | RefusalCode::OutOfRange => Action::Drop(*code),
             RefusalCode::TooLarge => Action::Shrink,
-            RefusalCode::TokenRefused | RefusalCode::WrongDevice => Action::Stop(*code),
+            // The transport sent it once more with a new time and nonce (K10 Section 15.6).
+            RefusalCode::TokenRefused
+            | RefusalCode::WrongDevice
+            | RefusalCode::SignatureRefused => Action::Stop(*code),
             // These codes are not push answers (K10 and others); treat any such as a wait.
             RefusalCode::EnrolmentRefused
             | RefusalCode::NoKey

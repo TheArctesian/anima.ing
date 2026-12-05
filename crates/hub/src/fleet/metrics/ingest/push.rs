@@ -156,6 +156,7 @@ async fn answer(
         account_salt,
         agent_threads,
         screen_sharing,
+        rotate_key: false,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
 }

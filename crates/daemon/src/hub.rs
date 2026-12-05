@@ -194,7 +194,7 @@ impl HubClient {
         let call = Call {
             route: "daemon/v1/enrol",
             bearer: None,
-            body: json(&EnrolRequest { code }),
+            body: json(&EnrolRequest { code, key: None }),
             response_limit: body::LIMIT,
             ok: &[200],
         };
@@ -262,7 +262,7 @@ impl HubClient {
         let call = Call {
             route: "daemon/v1/renew",
             bearer: Some(token),
-            body: json(&RenewRequest {}),
+            body: json(&RenewRequest::default()),
             response_limit: body::LIMIT,
             ok: &[200],
         };

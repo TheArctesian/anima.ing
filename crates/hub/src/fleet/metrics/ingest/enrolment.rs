@@ -180,6 +180,7 @@ pub(super) async fn enrol(
         device_name: name,
         token,
         expires_at,
+        hub: None,
     }))
 }
 

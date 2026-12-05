@@ -106,6 +106,7 @@ async fn push(
         update: None,
         account_salt: None,
         screen_sharing: None,
+        rotate_key: false,
     })
     .into_response()
 }
