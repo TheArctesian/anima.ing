@@ -1,6 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Segmented from '$lib/forms/segmented/Segmented.svelte';
+  import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
+  import AddRoute from './AddRoute.svelte';
   import StatusWord from './StatusWord.svelte';
   import { certificateStatus, kindAndAccess, needsYou, proofStatus, summary, target, traffic, type RouteFilter } from './route';
   import type { RoutesStore } from './store.svelte';
@@ -17,10 +18,10 @@
   const busy = $derived(store.checking.size > 0);
 </script>
 
-<div class="toolbar">
-  <Segmented label="Show" size="sm" {options} bind:value={store.filter} />
-  <FormButton size="sm" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
-</div>
+<HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
+  {#snippet extra()}<FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>{/snippet}
+  {#snippet action()}<AddRoute />{/snippet}
+</HostingToolbar>
 <p class="note">{summary(store.routes)}</p>
 
 <ul class="table" aria-label="Routes">
@@ -44,14 +45,6 @@
 </ul>
 
 <style>
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-
   .note {
     margin: 0;
     color: var(--text-secondary);

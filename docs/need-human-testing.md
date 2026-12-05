@@ -76,6 +76,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
 | HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
@@ -4877,6 +4878,39 @@ desktop application, against a real hub and machine, or with a screen reader.
 5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
 6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
 7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-304 — One toolbar for each list of Hosting
+
+**State.** Open.
+
+**What was built.** Task H54 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h54-toolbar` (`apps/client/src/lib/hosting/toolbar/`): one toolbar in one order for Applications, the
+Catalogue, Models, Storage, Routes and Machines: the pills with counts, the search that the key `/` opens, Machine,
+Sort, the main action, and the time of the last read beside Refresh. The sort of each list is kept on this computer.
+Pull a model and Add a route are in the toolbar of their list. Mockup Frame 13 of hosting/index.html.
+
+**What the tests did not cover.** The tests render the toolbar and the lists of Machines and Storage with fake answers
+of the hub, in a test browser. No test opened the toolbars in the desktop application, at the width of a phone, or
+with a screen reader, and no test waited for the time of the last read to change.
+
+**Steps.**
+
+1. Open Hosting, Applications. Click outside each field and press `/`.
+2. Type a part of the name of an application, then press `/` again in the field.
+3. Open each section in turn: Catalogue, Models, Storage, Routes, Machines. Read each toolbar from left to right.
+4. In Machines, choose Sort, Processor. Select Refresh. Close the application and open it again on Machines.
+5. Wait two minutes on any section, then select Refresh.
+6. Make the window as narrow as a phone and read the toolbar of Applications.
+
+**Expected.**
+
+1. The focus goes to the search of Applications.
+2. The list keeps the rows that match. The second `/` is typed into the field.
+3. Each toolbar has the pills with their counts, then the search, then Machine and Sort where the list has them, then
+   the main action (Deploy Compose, Pull a model, Add a route), then "Read … ago" and Refresh at the end.
+4. The busiest processor is first. The sort stays Processor after Refresh and after the application opens again.
+5. The time says about 2 min ago before Refresh and a few seconds after it.
+6. The parts wrap onto more lines in the same order, and nothing is cut off.
+
 ## HT-285 — The relay that a real link uses, in the command and in the client
 
 Status: Open. Requirement: HMD-083, HMD-087.
