@@ -63,6 +63,7 @@
     flex-direction: column;
     min-inline-size: 0;
     min-block-size: 0;
+    block-size: 100%;
     overflow: hidden;
   }
 
