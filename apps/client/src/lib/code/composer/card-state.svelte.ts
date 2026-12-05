@@ -1,7 +1,7 @@
 import { admit, draftAttachmentOf, releasePreviews, REFUSAL, type Attachment, type AttachmentSource, type AttachmentState } from './attachments/attach';
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
-import { boundedExcerpt, contextFits, promptWithContext, type ContextCard, type DraftContext } from './context/context';
+import { boundedExcerpt, contextFits, contextSendBlock, promptWithContext, type ContextCard, type DraftContext } from './context/context';
 import type { Choice } from './picker/catalogue';
 import type { ReplyImageProvenance } from './context/reply-context';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
@@ -86,9 +86,8 @@ export class CardState {
     const states = this.attachments.map((attachment) => attachment.state.state);
     // With neither follow-up, nothing can go into a running turn: the button says why and does nothing.
     const noFollowUp = this.running && this.editing === null && !engine.steer.can && !engine.queue.can ? engine.steer.reason : null;
-    const tooLong = this.context.length > 0 && !contextFits(this.prompt, this.context) ? 'Remove some context or shorten your message.' : null;
-    const skillFollowUp = (this.running || this.editing !== null) && this.context.some(({ source }) => source.kind === 'codex-skill');
-    const blocked = engine.ended ?? (skillFollowUp ? 'Send skills directly when the thread is idle.' : null) ?? noFollowUp ?? tooLong ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
+    const contextBlock = contextSendBlock(this.prompt, this.context, this.running || this.editing !== null);
+    const blocked = engine.ended ?? noFollowUp ?? contextBlock ?? (states.includes('failed') ? FAILED_FILE : states.includes('reading') ? STILL_READING : null);
     return {
       running: this.running,
       filled: this.prompt.trim() !== '' || this.attachments.length > 0 || this.context.length > 0,

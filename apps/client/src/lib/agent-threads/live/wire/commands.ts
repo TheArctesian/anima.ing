@@ -31,12 +31,16 @@ function commandFrom(value: unknown): TextCommand | null {
   return { name, description: words };
 }
 
+function validSkillPath(path: unknown): path is string {
+  if (typeof path !== 'string' || path.length > 4096 || !path.startsWith('/') || !path.endsWith('/SKILL.md') || HIDDEN.test(path)) return false;
+  return !path.slice(1).split('/').some((part) => part === '' || part === '.' || part === '..' || part.includes('\\'));
+}
+
 function skillFrom(value: unknown): CatalogSkill | null {
   if (typeof value !== 'object' || value === null) return null;
   const { name, path, scope, description, short } = value as Record<string, unknown>;
   if (typeof name !== 'string' || !COMMAND_NAME.test(name) || (scope !== 'repo' && scope !== 'system')) return null;
-  if (typeof path !== 'string' || path.length > 4096 || !path.startsWith('/') || !path.endsWith('/SKILL.md') || HIDDEN.test(path)) return null;
-  if (path.slice(1).split('/').some((part) => part === '' || part === '.' || part === '..' || part.includes('\\'))) return null;
+  if (!validSkillPath(path)) return null;
   const words = typeof short === 'string' ? short : description;
   return { name, path, scope, description: typeof words === 'string' && !HIDDEN.test(words) ? words.slice(0, MAX_DESCRIPTION) : '' };
 }

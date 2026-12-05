@@ -72,6 +72,11 @@ export function contextFits(prompt: string, cards: readonly ContextCard[]): bool
   return cards.length <= MAX_CONTEXT_CARDS && promptWithContext(prompt, cards).length <= LIMITS.promptChars;
 }
 
+export function contextSendBlock(prompt: string, cards: readonly ContextCard[], followUp: boolean): string | null {
+  if (followUp && cards.some(({ source }) => source.kind === 'codex-skill')) return 'Send skills directly when the thread is idle.';
+  return cards.length > 0 && !contextFits(prompt, cards) ? 'Remove some context or shorten your message.' : null;
+}
+
 export function boundedExcerpt(text: string): boolean {
   return text.length <= MAX_EXCERPT && text.trim() !== '';
 }
