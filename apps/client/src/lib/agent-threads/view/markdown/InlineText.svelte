@@ -6,7 +6,7 @@
 </script>
 
 {#each parts as part, index (index)}
-  {#if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'bold'}<strong>{part.text}</strong>{:else if part.kind === 'link'}<MarkdownLink text={part.text} href={part.href} />{:else}{part.text}{/if}
+  {#if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'bold'}<strong>{part.text}</strong>{:else if part.kind === 'link'}<MarkdownLink text={part.text} href={part.href} title={part.title} />{:else}{part.text}{/if}
 {/each}
 
 <style>
