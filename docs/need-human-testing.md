@@ -8312,3 +8312,18 @@ has seen the columns with real machines.
    Expected: each row keeps the name, the status and the meters; the numbers and Last read are not shown.
 
 Result: Open.
+
+## HT-284 — Split a dev train before the remaining jobs finish
+
+Status: Open. Requirement: R-252 (task B8q of projects-and-builds-plan.md).
+
+The conductor reads the jobs of an active train run. The tests cover the verdict.
+They do not exercise cancellation with the GitHub Actions token.
+
+1. After B8q lands, open the next train run of two or more branches where a required job
+   fails while another job is still running. Note the failed job and its time.
+2. Open the running `merge-to-dev` workflow. Expected: the conductor names the failed
+   job, retires the train ref and requests cancellation of the failed run. The next
+   train starts with the first half whose tips have not moved.
+3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
+   The next train can advance it after all of its required jobs pass.
