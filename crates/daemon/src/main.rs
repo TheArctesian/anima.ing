@@ -25,7 +25,7 @@ use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
-use anima_daemon::{report, runtime};
+use anima_daemon::{report, runtime, work_switch};
 use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
@@ -113,11 +113,9 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Install { target } => install(target, &home),
         Command::Uninstall => uninstall(&home),
         Command::Stop => stop_unit(),
-        Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
+        Command::Work { on } => work_switch::turn_and_say(&home, on)
             .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
-        Command::WorkRepositories(entries) => {
-            anima_daemon::work_switch::set_repositories(&home, &entries)
-        }
+        Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
         Command::Jobs { on } => units::turn_jobs(on, &home),
         Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),

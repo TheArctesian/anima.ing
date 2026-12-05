@@ -5148,16 +5148,21 @@ the jobs, the peer check of the socket, or a real runner of GitHub.
    the hub shows that this machine asks for work.
 4. Start a workflow of the test repository with `runs-on: [self-hosted, linux]` and the steps
    `cat /etc/anima/jobs.json; curl -m 5 http://192.168.1.1/; curl -m 5 https://<the hub>/;
-   curl -m 5 https://github.com/`. Expected: the workflow runs on this computer; the first
-   three steps fail (no file; no route to the address; no route to the hub); the last succeeds.
+   curl -m 5 https://github.com/; curl -m 5 http://$(curl -s https://ifconfig.me)/`. Expected:
+   the workflow runs on this computer; the first three steps fail (no file; no route to the
+   address; no route to the hub); the fourth succeeds. Record the result of the fifth (the public
+   address of the machine or of its router, SF-NEW-jobspublic): it must not reach a service of
+   the computer or of the LAN.
    Until task B2 the hub refuses the secret of the runner, and the attempt ends
    `failed`/`secret_failed`: then record that result and stop here.
 5. While a job runs, run
    `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman ps`. Expected: one container
-   `anima-job-...`. Run `sudo systemctl kill -s KILL anima-jobs`. Expected: the unit restarts;
+   `anima-job-...`. Run `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman exec
+   <that name> cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max`. Expected: two numbers,
+   not `max` (SF-NEW-jobscgroup). Run `sudo systemctl kill -s KILL anima-jobs`. Expected: the unit restarts;
    within 2 minutes no container of a job is left and `/var/lib/anima-jobs/jobs` is empty.
-6. Run `anima-daemon jobs off` and answer `y`. Expected: the unit is gone, and the user
-   `anima-jobs` stays.
+6. Run `anima-daemon jobs off` and answer `y`. Expected: the unit is gone,
+   `/var/lib/anima-jobs` is gone, and the user `anima-jobs` stays.
 
 ## Passed
 

@@ -326,6 +326,13 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-NEW-jobspublic | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open |
+| SF-NEW-jobshub | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open |
+| SF-NEW-jobsdisk | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open |
+| SF-NEW-jobsadmin | `jobs on` copies files that the person can change while it waits for the answer. Medium | Linux jobs (task W4) | Open |
+| SF-NEW-jobscgroup | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open |
+| SF-NEW-jobsconf | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
+| SF-NEW-jobsminor | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -450,7 +457,7 @@ Effect, and who can cause it: The author of a job (for example a pull request fr
 
 Mitigation now: Version 0.2: a machine in the link mode takes no item until K8 has its Unix socket, with a ruling. Task W2 gets the requirement that the network of a job has no loopback address, no link interface and no private range.
 
-State: Open. The operator decided on 2026-11-18 (R-172: "A: fix it first"): the daemon talks to the link over a Unix socket that only it can open, before any runner work. The risk is not accepted. Task W0 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) is built on the branch `daemon/w0-link-socket` (2026-11-18): the link makes a Unix socket for the daemon that only its user can open, and the daemon sends its token to no TCP port. It is not checked on a real machine: [HT-037](need-human-testing.md). The entry stays Open until the operator closes it. What the change does not close: a program of the same user as the daemon can open the socket, so a job must run as a different user (task W2). Until then a machine that reaches its hub through the link takes no item, so the runner path does not work through a hosted hub.
+State: Open. The operator decided on 2026-11-18 (R-172: "A: fix it first"): the daemon talks to the link over a Unix socket that only it can open, before any runner work. The risk is not accepted. Task W0 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) is built on the branch `daemon/w0-link-socket` (2026-11-18): the link makes a Unix socket for the daemon that only its user can open, and the daemon sends its token to no TCP port. It is not checked on a real machine: [HT-037](need-human-testing.md). The entry stays Open until the operator closes it. What the change does not close: a program of the same user as the daemon can open the socket, so a job must run as a different user (task W2). Until then a machine that reaches its hub through the link takes no item, so the runner path does not work through a hosted hub. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): on Linux each job runs as the system user `anima-jobs` in a rootless container with no loopback (task W4); not checked on a real machine: HT-NEW-jobsunit.
 
 ### SF-005: A machine keeps a job after its lease ended
 
@@ -464,7 +471,7 @@ Effect, and who can cause it: A network fault, an attacker who drops packets, or
 
 Mitigation now: Version 0.2: a `build` ends on the machine when the time of the lease has passed with no accepted report. A `runner` continues, because the hub makes no second attempt of it. A refused token ends each job at once.
 
-State: Open. The text is changed; no code exists.
+State: Open. The text is changed. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): the daemon ends a `build` at the end of its lease and a `runner` at its orphan time (`crates/daemon-core/src/work/holding.rs`, with tests); not checked on a real machine: HT-NEW-jobsunit.
 
 ### SF-006: Each enrolled device can get the secrets of a project
 
@@ -562,7 +569,7 @@ Effect, and who can cause it: A person who controls the hub; a job. Effect: the 
 
 Mitigation now: Version 0.2: the entry is written before the start, also for a refused item, with the commit, the recipe or the runner program and the purposes of the secrets, outside the isolation.
 
-State: Open. The text is changed; no code exists.
+State: Open. The text is changed. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): the daemon writes the entry of the log of the machine before `preparing`, and refuses the item when it cannot (`crates/daemon/src/runtime/jobs.rs`).
 
 ### SF-014: The hub can name an old runner program
 
@@ -576,7 +583,7 @@ Effect, and who can cause it: A person who controls the hub. Effect: small, insi
 
 Mitigation now: Version 0.2: the daemon holds the lowest version that it accepts.
 
-State: Open. The text is changed; no code exists.
+State: Open. The text is changed. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): the steps of a runner take the version and the SHA-256 that the checks of the item passed, and the runner starts only when the SHA-256 of the program is that one (`crates/daemon-core/src/work/steps.rs`).
 
 ## The security review of the container work types (task H14, 2026-11-19)
 
@@ -5171,6 +5178,110 @@ State: Open. Found by the review of task H12 (2026-12-04).
 | D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
 | D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
 
+
+## The security review of the Linux jobs (task W4, 2026-12-05)
+
+The task brief of W4 asks for a security review of the final diff of the branch `daemon/w4-linux-jobs`. A separate reviewer agent did it; it got the code, the design of Section 4 of the W2 isolation record and PRO-064 to PRO-070, and no opinion of the session that wrote the code. It found no defect of high severity that it could prove by reading. The branch corrects these findings before its merge, with tests: the jobs program lowers the limits that the daemon sends to the limits of its own settings, so a process of the user of the daemon cannot give a job a time with no end; the measure of the disk runs on a thread of its own; a failed accept of the socket does not end the program; `jobs on` stops when `/etc/subuid` or `/etc/subgid` cannot be read; `jobs off` removes `/var/lib/anima-jobs` with each folder and container that a killed program left; the daemon sets the flag `unclean` also when the hub takes no later report; a report that the hub refuses as not valid does not keep a `build` past its lease; the unit gives the jobs a low weight of processor and disk. The entries below are the findings that stay. Each is Open; only the operator closes one.
+
+What the reviewer found sound: no secret on a command line or in a log, and the token and the JIT configuration are hidden in the lines of a job; the socket takes the user of the daemon only, and the daemon checks that the peer is the user `anima-jobs`; each value of the hub is checked before it reaches the script, an argument of podman or a path; each queue has a limit; the container drops each capability, has `no-new-privileges`, a root file system that cannot be written, the default seccomp profile and one bind mount; the removal follows no link; the switch, the list and the log of the machine are private files in the daemon folder, which the unit hides.
+
+### SF-NEW-jobspublic: A job can reach the public address of its machine or of its router
+
+Requirements: PRO-064; task W4. Severity: Medium (reviewer: medium-high).
+
+What it is: `IPAddressDeny` of the unit denies the loopback, the private, link-local and carrier ranges, `fc00::/7` and the addresses of the hub. It does not deny a public address of the computer, or the public address of a router that forwards ports to the LAN.
+
+Where: `crates/daemon/units/anima-jobs.system.unit`; `crates/daemon-core/src/work/container.rs` (the network options of the container).
+
+Effect, and who can cause it: The author of a job. On a computer with a public address, a service that listens on each address answers the job; behind a router with hairpin NAT, a forwarded service of the LAN answers. That breaks the rule of PRO-064 that a job reaches nothing of the computer or the LAN.
+
+Mitigation now: none in the code. Step 4 of HT-NEW-jobsunit records what a job reaches. A correction needs a decision of design: deny the addresses of the computer at each `ready`, or allow only public ranges with the addresses of the computer and of the router left out.
+
+State: Open.
+
+### SF-NEW-jobshub: The network rule denies the hub by the addresses of the day of `jobs on`
+
+Requirements: PRO-064; task W4. Severity: Low (reviewer: medium-low).
+
+What it is: `jobs on` resolves the name of the hub and writes its addresses in the drop-in `hub.conf`. A hub behind a CDN or with changing addresses has addresses that are not in the drop-in.
+
+Where: `crates/daemon/src/units/jobs.rs` (`drop_in_text`), `crates/daemon/src/units/jobs/offer.rs` (`hub_addresses`), `crates/daemon/src/runtime/jobs.rs` (`hub_addresses`).
+
+Effect, and who can cause it: The author of a job can reach a new address of the hub. A job holds no token of Anima (PRO-006), so it reaches only what an anonymous person reaches. When the addresses change, the probe of the jobs program fails and the machine takes no job until `jobs off` and `jobs on`: it fails closed.
+
+Mitigation now: the probe at each `ready` refuses jobs when an address of the hub that the daemon resolves is not denied.
+
+State: Open.
+
+### SF-NEW-jobsdisk: The disk limit of a job is a watch, not a quota
+
+Requirements: K10 Section 3; PRO-066; task W4. Severity: Medium.
+
+What it is: The program measures the folder of the job each 10 seconds and stops the job above its limit. A file that the job deletes while it holds it open is not counted, and empty files and folders count no bytes, so a job can fill the file system of `/var/lib` or use each inode before a measure sees it.
+
+Where: `crates/anima-jobs/src/folder.rs` (`bytes_under`), `crates/anima-jobs/src/attempt.rs`.
+
+Effect, and who can cause it: The author of a job. Effect: a full file system for the computer until the job ends; the clean-up then frees it.
+
+Mitigation now: the measure runs off the tasks of the program, so a deep folder does not hold back a stop or the limit of time. A quota needs a file system with a limit for the jobs (a project quota or a mount with a size).
+
+State: Open.
+
+### SF-NEW-jobsadmin: `jobs on` copies files that the person can change while it waits for the answer
+
+Requirements: PRO-065; R-327; task W4. Severity: Medium.
+
+What it is: `jobs on` writes the unit, the drop-in, the settings and the resolver file to private temporary files of the person, and copies them and the program beside the daemon program with `sudo install` after the question in the terminal. A program of the person can change a temporary file or the program before the copy.
+
+Where: `crates/daemon/src/units/jobs/offer.rs`, `crates/daemon/src/units/jobs.rs` (`on_steps`).
+
+Effect, and who can cause it: A program that already runs as the person, with no sudo. Effect: root installs a unit or a program of that program's choice. Such a program can also wait for any later `sudo` of the person, so the step adds a path and not a new class of attacker. The admin step of the model launcher (R-327) has the same form.
+
+Mitigation now: the temporary files are private to the person (mode 0600); the commands are fixed and shown before the question.
+
+State: Open.
+
+### SF-NEW-jobscgroup: The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor
+
+Requirements: K10 Section 3; PRO-066; task W4. Severity: Medium (the first part needs a run on a real machine).
+
+What it is: The unit has `Delegate=yes`, and podman makes the cgroup of each container with `cgroupfs` under the cgroup of the unit, where the program itself runs. With cgroup v2 a cgroup that holds a process cannot give the memory and pids controllers to its children, so `--memory` and `--pids-limit` may not hold, or each start may fail. The container has no limit of processor.
+
+Where: `crates/daemon/units/anima-jobs.system.unit`, `crates/daemon-core/src/work/container.rs`.
+
+Effect, and who can cause it: The author of a job. Effect: a job uses each byte of memory or each process of the computer, or each processor, and the daemon and the computer slow down.
+
+Mitigation now: the unit gives the jobs a low weight of processor and disk (`CPUWeight=20`, `IOWeight=20`). Step 5 of HT-NEW-jobsunit reads `memory.max` and `pids.max` in a running job. If they are `max`, the unit needs `DelegateSubgroup=supervisor`, tested on a real machine.
+
+State: Open.
+
+### SF-NEW-jobsconf: The configuration of podman of the computer reaches each job
+
+Requirements: PRO-064 to PRO-066; task W4. Severity: Low.
+
+What it is: The program runs podman with the configuration files of the computer (`/etc/containers/containers.conf`, `mounts.conf`). An administrator or a package can add mounts, variables or devices there, and podman then gives them to each job.
+
+Where: `crates/anima-jobs/src/podman.rs`.
+
+Effect, and who can cause it: Only root writes these files, so no job and no daemon can cause it. Effect: a default of the distribution (for example the mounts of a subscription) reaches each job.
+
+Mitigation now: the arguments of each container are fixed and name one bind mount. A correction sets `CONTAINERS_CONF` to a fixed file of Anima in the unit.
+
+State: Open.
+
+### SF-NEW-jobsminor: Small gaps of the jobs program
+
+Requirements: PRO-064 to PRO-067; task W4. Severity: Low.
+
+What it is: (1) The bytes of a secret pass through the buffer of the reader of the socket, which is not set to zero. (2) A job chooses its exit code, so it can make its result say `program_mismatch` or `isolation_failed`. (3) A connection of the user of the daemon that sends nothing has no time limit, so a program of that user can hold many open files of the jobs program. (4) The unit does not have `ProtectProc=invisible`, `ProtectKernelTunables`, `ProtectKernelLogs`, `RestrictSUIDSGID`, `LockPersonality` and `SystemCallArchitectures=native`; each needs a test with rootless podman first. (5) If the user `anima-jobs` ever gets a user manager of systemd, podman can put a process in `user.slice`, outside the network rule; the probe tests only the cgroup of the program. (6) The JIT configuration is in the environment of the runner, as the runner program reads it; the code of the job can read it, and it gives that job only.
+
+Where: `crates/anima-jobs/src/frame.rs`, `crates/anima-jobs/src/attempt.rs`, `crates/anima-jobs/src/server.rs`, `crates/daemon/units/anima-jobs.system.unit`, `crates/daemon-core/src/work/steps.rs`.
+
+Effect, and who can cause it: (1) a person who can read the memory of the program; (2) the author of a job, who changes only the result of its own job; (3) a program of the user of the daemon; (4) and (5) defence in depth; (6) the author of the job, for that job.
+
+Mitigation now: (3) one attempt runs at a time and a failed accept does not end the program; (5) the user has no login and the admin step does not turn on lingering.
+
+State: Open.
 
 ## Closed
 

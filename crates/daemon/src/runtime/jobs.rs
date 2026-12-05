@@ -249,8 +249,9 @@ async fn hold(
         return;
     }
     let session = give_secrets(&mut holder, session).await;
-    if let Some((ending, cleaned)) = holder.run(session).await {
-        after_clean(dir, cleaned);
+    let ((ending, cleaned), reports) = holder.run(session).await;
+    after_clean(dir, cleaned);
+    if reports {
         holder.finish(ending, cleaned).await;
     }
 }

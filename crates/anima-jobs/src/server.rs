@@ -27,6 +27,9 @@ const WAITING_LINES: usize = 1024;
 /// The longest wait for room for a message that is not a line of output.
 const TELL_WAIT: Duration = Duration::from_secs(10);
 
+/// The wait after a failed accept.
+const ACCEPT_WAIT: Duration = Duration::from_secs(1);
+
 /// The longest time from `prepared` to `run`, and of the last messages to the daemon.
 const SECRETS_WAIT: Duration = Duration::from_secs(120);
 
@@ -50,14 +53,18 @@ pub fn bind(path: &Path) -> io::Result<UnixListener> {
     Ok(listener)
 }
 
-/// Takes connections until the listener fails.
+/// Takes connections for as long as the program runs. A failed accept, as at the limit of open
+/// files, waits and tries again, so that it does not end a job that runs.
 ///
 /// # Errors
-/// When the listener cannot accept.
+/// None at this time; the type keeps the place of a fault of the listener.
 pub async fn serve(context: Arc<Context>, listener: UnixListener) -> io::Result<()> {
     let one = Arc::new(Mutex::new(()));
     loop {
-        let (stream, _) = listener.accept().await?;
+        let Ok((stream, _)) = listener.accept().await else {
+            tokio::time::sleep(ACCEPT_WAIT).await;
+            continue;
+        };
         let daemon = stream
             .peer_cred()
             .is_ok_and(|peer| peer.uid() == context.settings.daemon_uid);

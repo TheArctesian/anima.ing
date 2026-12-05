@@ -51,9 +51,10 @@ pub fn next(
 ) -> Next {
     match answered {
         Answered::Reported { stop: true } => Next::Stop { report: true },
-        Answered::Reported { stop: false } | Answered::Malformed => Next::Go,
+        Answered::Reported { stop: false } => Next::Go,
         Answered::NotHolder | Answered::Refused => Next::Stop { report: false },
-        Answered::Unreachable => {
+        // A refused report is not an accepted one: the lease runs out as when the hub is away.
+        Answered::Unreachable | Answered::Malformed => {
             let limit = if work_type == WorkType::Runner {
                 orphan
             } else {

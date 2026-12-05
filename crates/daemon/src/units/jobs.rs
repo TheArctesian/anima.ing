@@ -172,15 +172,21 @@ pub fn on_steps(elevation: Elevation, sources: &Sources<'_>, account: Account) -
     steps
 }
 
-/// The commands that set jobs off: the unit stops, which ends each job and its container, and the
-/// unit, the program and its settings go. The user of the jobs and its range stay, so that a new
-/// `on` gives it no second range.
+/// The commands that set jobs off: the unit stops, which ends each job and its container; the
+/// folder of the jobs goes with each job folder and container that a killed program left
+/// (PRO-066), and the unit, the program and its settings go. The user of the jobs and its range
+/// stay, so that a new `on` gives it no second range.
 #[must_use]
 pub fn off_steps(elevation: Elevation) -> Vec<Step> {
     let mut stop = step(elevation, SYSTEMCTL, words(&["disable", "--now", UNIT]));
     stop.may_fail = true;
     vec![
         stop,
+        step(
+            elevation,
+            REMOVE,
+            words(&["-rf", "--one-file-system", "--", HOME]),
+        ),
         step(
             elevation,
             REMOVE,

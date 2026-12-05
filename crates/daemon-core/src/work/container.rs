@@ -101,6 +101,21 @@ pub struct JobLimits {
     pub processes: u32,
 }
 
+impl JobLimits {
+    /// The limits of a job that the jobs program takes from the daemon, lowered again to the limits
+    /// of its own settings: the daemon is a different program (K10 Section 3).
+    #[must_use]
+    pub fn within(self, machine: &MachineLimits) -> Self {
+        Self {
+            seconds: self.seconds.min(machine.seconds),
+            idle_seconds: self.idle_seconds.min(machine.seconds),
+            memory_bytes: self.memory_bytes.min(machine.memory_bytes),
+            disk_bytes: self.disk_bytes.min(machine.disk_bytes),
+            processes: self.processes.min(machine.processes),
+        }
+    }
+}
+
 /// The machine uses the lower of the limit that the hub gives and its own (K10 Section 3).
 #[must_use]
 pub fn lower(hub: &Limits, machine: &MachineLimits) -> JobLimits {

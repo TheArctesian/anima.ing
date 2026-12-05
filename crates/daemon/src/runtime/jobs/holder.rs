@@ -101,9 +101,9 @@ impl Holder<'_> {
         }
     }
 
-    /// Runs the job until the jobs program says that it ended, and reports the whole time.
-    /// `None` when the hub takes no later report of this attempt.
-    pub(super) async fn run(&mut self, session: Session) -> Option<(Ending, Cleaned)> {
+    /// Runs the job until the jobs program says that it ended, and reports the whole time. The
+    /// flag is false when the hub takes no later report of this attempt.
+    pub(super) async fn run(&mut self, session: Session) -> ((Ending, Cleaned), bool) {
         let Session { reader, mut writer } = session;
         let (sender, mut heard) = mpsc::channel(256);
         let reading = tokio::spawn(async move {
@@ -150,7 +150,7 @@ impl Holder<'_> {
             }
         };
         reading.abort();
-        reports.then_some(ended)
+        (ended, reports)
     }
 
     /// Sends the rest of the log in the state of now, then the final report; an orphan sends it

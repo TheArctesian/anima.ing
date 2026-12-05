@@ -29,6 +29,9 @@ ExecStart=/usr/local/libexec/anima/anima-jobs serve /etc/anima/jobs.json /var/li
 # The cgroups of the containers go under this unit (cgroupfs), and a stop of the unit ends each.
 Delegate=yes
 KillMode=control-group
+# The jobs take the processor and the disk after the rest of the computer, the daemon too.
+CPUWeight=20
+IOWeight=20
 # PRO-064: loopback, link-local, multicast, the private ranges, the range of carrier networks and of
 # the VPN, and the unique local IPv6 range. The resolver is public, never a loopback service.
 IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7

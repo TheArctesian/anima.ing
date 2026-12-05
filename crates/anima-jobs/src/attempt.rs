@@ -65,7 +65,7 @@ pub fn prepare(context: &Context, job: &Job) -> Option<Attempt> {
             attempt: job.attempt,
             script,
             environment,
-            limits: job.limits,
+            limits: job.limits.within(&context.settings.limits),
             secrets: job.secrets.clone(),
             waits: matches!(job.steps, Steps::Runner { .. }),
         },
@@ -204,7 +204,7 @@ impl Attempt {
                 }
                 Turn::End(ending) => return ending,
                 Turn::Measure => {
-                    if self.folder.bytes() > self.limits.disk_bytes {
+                    if self.folder.bytes().await > self.limits.disk_bytes {
                         return Ending::LimitDisk;
                     }
                 }

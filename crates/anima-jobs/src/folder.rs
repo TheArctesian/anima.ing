@@ -74,9 +74,12 @@ impl Folder {
 
     /// The bytes of the files in the folder. A job can make a file faster than a walk reads it,
     /// so this is a limit that the program checks again and again, not a quota (`SF-NEW-jobdisk`).
-    #[must_use]
-    pub fn bytes(&self) -> u64 {
-        bytes_under(&self.path)
+    /// The walk runs on a thread of its own, so that a deep folder holds back no other task.
+    pub async fn bytes(&self) -> u64 {
+        let path = self.path.clone();
+        tokio::task::spawn_blocking(move || bytes_under(&path))
+            .await
+            .unwrap_or(0)
     }
 }
 

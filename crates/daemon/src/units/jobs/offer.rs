@@ -108,7 +108,7 @@ pub fn off(uid: u32) -> Result<Offer, Error> {
     let Some(elevation) = elevation(uid, io::stdin().is_terminal()) else {
         return Ok(Offer::NoTerminal);
     };
-    let heading = "Jobs off stops each job, removes its container, and removes the jobs program. The user of the jobs stays. It needs these commands:";
+    let heading = "Jobs off stops each job, removes its container and the folder of the jobs, and removes the jobs program. The user of the jobs stays. It needs these commands:";
     Ok(confirmed_run(
         elevation,
         &off_steps(elevation),
@@ -172,8 +172,8 @@ fn hub_addresses(config: &Path) -> Result<Vec<IpAddr>, Error> {
 }
 
 fn account(passwd: &str) -> Result<Account, Error> {
-    let users = read_system("/etc/subuid").unwrap_or_default();
-    let groups = read_system("/etc/subgid").unwrap_or_default();
+    let users = read_ranges("/etc/subuid")?;
+    let groups = read_ranges("/etc/subgid")?;
     let range = if has_range(&users, USER) && has_range(&groups, USER) {
         None
     } else {
@@ -187,6 +187,15 @@ fn account(passwd: &str) -> Result<Account, Error> {
 
 fn read_system(path: &str) -> Result<String, Error> {
     std::fs::read_to_string(path).map_err(Error::System)
+}
+
+/// The text of `/etc/subuid` or `/etc/subgid`; empty when the file is not there, and an error when
+/// it cannot be read, so that a new range never overlaps one that the step did not see (PRO-065).
+fn read_ranges(path: &str) -> Result<String, Error> {
+    match std::fs::read_to_string(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+        read => read.map_err(Error::System),
+    }
 }
 
 fn exists(path: &str) -> bool {

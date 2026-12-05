@@ -81,13 +81,17 @@ fn pro_065_on_makes_the_user_its_range_and_the_unit_with_fixed_commands() {
 }
 
 #[test]
-fn off_stops_the_unit_first_and_keeps_the_user() {
+fn pro_066_off_stops_the_unit_first_removes_what_jobs_left_and_keeps_the_user() {
     let steps = off_steps(Elevation::Root);
     assert!(steps[0].may_fail);
     let shown = lines(&steps);
     assert_eq!(
         shown[0],
         "/usr/bin/systemctl disable --now anima-jobs.service"
+    );
+    assert_eq!(
+        shown[1],
+        "/usr/bin/rm -rf --one-file-system -- /var/lib/anima-jobs"
     );
     assert!(!shown.iter().any(|line| line.contains("userdel")));
 }

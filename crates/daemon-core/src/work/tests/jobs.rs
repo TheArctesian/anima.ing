@@ -106,6 +106,24 @@ fn k10_3_a_job_gets_the_lower_limit_of_the_hub_and_the_machine() {
 }
 
 #[test]
+fn k10_3_the_jobs_program_lowers_the_limits_of_the_daemon_again_to_its_own() {
+    let asked = JobLimits {
+        seconds: u64::MAX,
+        idle_seconds: u64::MAX,
+        memory_bytes: u64::MAX,
+        disk_bytes: u64::MAX,
+        processes: u32::MAX,
+    };
+    let machine = MachineLimits::default();
+    let within = asked.within(&machine);
+    assert_eq!(within.seconds, machine.seconds);
+    assert_eq!(within.idle_seconds, machine.seconds);
+    assert_eq!(within.memory_bytes, machine.memory_bytes);
+    assert_eq!(within.disk_bytes, machine.disk_bytes);
+    assert_eq!(within.processes, machine.processes);
+}
+
+#[test]
 fn sf_005_a_build_ends_at_its_lease_and_a_runner_at_its_orphan_time() {
     let orphan = Duration::from_secs(600);
     let next =
@@ -120,6 +138,10 @@ fn sf_005_a_build_ends_at_its_lease_and_a_runner_at_its_orphan_time() {
     );
     assert_eq!(next(WorkType::Runner, LEASE), Next::Go);
     assert_eq!(next(WorkType::Runner, orphan), Next::Orphan);
+    let refused =
+        |unreached| holding::next(WorkType::Build, Answered::Malformed, unreached, orphan);
+    assert_eq!(refused(Duration::ZERO), Next::Go);
+    assert_eq!(refused(LEASE), Next::Orphan);
     let stopped = holding::next(
         WorkType::Runner,
         Answered::Reported { stop: true },
