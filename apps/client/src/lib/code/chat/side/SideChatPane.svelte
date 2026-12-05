@@ -48,8 +48,10 @@
   </header>
   {#if child !== undefined}
     {#key child.row.id}
-      <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide} />
-      <ChatFoot thread={child} {live} id={child.row.id} />
+      <div class="transcript">
+        <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide} />
+      </div>
+      <div class="foot"><ChatFoot thread={child} {live} id={child.row.id} /></div>
     {/key}
   {:else}
     <p role="status">{waiting ? 'Waiting for Side Chat…' : 'This Side Chat is unavailable.'}</p>
@@ -65,6 +67,18 @@
     min-block-size: 0;
     block-size: 100%;
     overflow: hidden;
+  }
+
+  .transcript {
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .foot {
+    flex: none;
+    max-block-size: 78%;
+    overflow: auto;
   }
 
   header {
