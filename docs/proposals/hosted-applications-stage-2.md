@@ -2285,8 +2285,8 @@ Task H40 builds steps 1, 2 and the first part of 4 of Section 16.5 with the deci
 ## 17. The copy of the data before an update: the proposed text for contract K10 (HOST-054, task H61)
 
 R-658 (OD-HOST-65) approves HOST-054 as changed and says that its contract text needs its own ruling of
-CON-001, after a read by a reviewer separate from the writer. This section is that text. It is a
-proposal: contract K10 does not change until the operator decides OD-NEW-h61databack of
+CON-001, after a read by a reviewer separate from the writer. This section is that text. The operator
+approved it as written (R-NEW-h61databack, 2026-12-05, "A"), the decision OD-NEW-h61databack of
 [hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built. It changes
 no rule of `build`, `runner`, `container_action`, `adopted_apply` or `docker_prune`. HOST-055 (the run
 state) needs its own text and is not in this section.
