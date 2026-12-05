@@ -412,8 +412,8 @@ A Mac with 0.2.1 from the DMG: the application reads its feed at start and each 
 
 The release and nightly Linux builds run `deploy/bin/appimage-fuse-check` on the built file. The
 container has `fuse3` and removes its unsuffixed compatibility link. If it can open `/dev/fuse`,
-it starts the AppImage directly and through the generated launcher. It also checks launcher
-discovery as an unprivileged user with a capability-only helper. The launcher must start with
+it starts the AppImage directly and through the generated launcher, as an unprivileged user with
+both a setuid helper and then a capability-only helper. The launcher must start with
 both helpers absent and the environment unset, even when the runner cannot provide `/dev/fuse`.
 
 The 0.8.31 Linux build used [Tauri CLI 2.12.4](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy.rs),
@@ -426,13 +426,20 @@ The 0.8.31 artifact exited 127 in an amd64 container with a non-setuid `fusermou
 capability on that helper, the new launcher selected it and the bundled CLI answered MCP
 `initialize` using a loopback test hub. The local Docker host emulated the AppImage with QEMU.
 
-For a runtime change, prefer a reviewed upstream runtime with a pinned digest. The
+The Linux bundle builds that pinned upstream source with a small local fallback for
+`/usr/bin/fusermount3`. The runtime keeps upstream's setuid search and respects an explicit
+`FUSERMOUNT_PROG`. If automatic discovery finds no helper, it accepts the system path only when
+it resolves to a root-owned executable regular file without group or other write access. A
+non-setuid helper elsewhere on `PATH` is not eligible through this fallback.
+
+The
 [linuxdeploy plugin](https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/blob/536b068787179ea901964bd7dabc7bf61e4941c3/src/main.cpp)
 accepts `LDAI_RUNTIME_FILE` and passes it to `appimagetool --runtime-file` during bundling. The Tauri
-AppImage config has no runtime field. Repacking with `appimagetool` is another option. Both Anima
-workflows bundle Linux with `--no-sign` and sign later, so place any repack before the SHA-256 and
-signing jobs. Repacking a signed file requires a new digest and signature. No runtime override is
-selected here.
+AppImage config has no runtime field. The build compares the resulting AppImage prefix with the
+selected runtime, excluding the digest slot filled by `appimagetool`, before release or nightly
+hashing and signing. The pinned source archive,
+upstream build scripts with their dependency hashes, and the patch are the corresponding source
+for the runtime. Replace the local patch when a reviewed upstream runtime supports the same hosts.
 
 #### The steps
 

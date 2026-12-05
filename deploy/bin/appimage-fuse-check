@@ -62,6 +62,7 @@ docker run --rm --platform linux/amd64 "$@" \
         # usable while an unprivileged user tests explicit selection by the launcher.
         chmod u-s /usr/bin/fusermount3
         setcap cap_sys_admin+ep /usr/bin/fusermount3
+        timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /anima.AppImage --anima-cli --version
         timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /bin/sh /launcher --version
     else
         echo "::warning::Container cannot use FUSE mounts. Checking launcher extract-and-run instead of the native mount."
