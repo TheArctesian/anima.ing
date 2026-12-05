@@ -102,7 +102,7 @@ fn is_project_name(text: &str) -> bool {
 fn is_path(text: &str) -> bool {
     text.starts_with('/')
         && text.len() <= MAX_ADOPTED_PATH_BYTES
-        && !text.chars().any(|character| hidden(character))
+        && !text.chars().any(hidden)
 }
 
 /// The Unicode classes Cc, Cf, Zl and Zp: text that a reader does not see as it is.
@@ -169,15 +169,18 @@ mod tests {
     #[test]
     fn the_program_stops_at_the_size_of_the_member() {
         let long = format!("/{}", "x".repeat(1000));
-        let many = (0..100).map(|at| AdoptedProject {
+        let numbered = |at: usize| AdoptedProject {
             name: format!("p{at:03}"),
             folder: long.clone(),
             files: vec![long.clone(); 2],
-        });
-        let list = AdoptedList::of(many);
+        };
+        let list = AdoptedList::of((0..100).map(numbered));
         assert!(!list.complete);
         assert!(list.size() <= MAX_ADOPTED_BYTES);
-        assert!(!list.projects.is_empty());
+        assert_eq!(list.projects[0].name, "p000");
+        let mut more = list.clone();
+        more.projects.push(numbered(list.projects.len()));
+        assert!(more.size() > MAX_ADOPTED_BYTES, "it keeps each project that fits");
     }
 
     #[test]
