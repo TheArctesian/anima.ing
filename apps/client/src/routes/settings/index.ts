@@ -32,6 +32,7 @@ export const SECTIONS = {
   appearance: { id: 'settings-appearance', title: 'Appearance', icon: 'carbon:color-palette', description: 'How Anima.ing looks on this device.' },
   // The settings of Code are a group of this page, not a window of their own (OD-THR61, R-353; task TC6).
   codeAppearance: { id: 'settings-code-appearance', title: 'Code appearance', icon: 'carbon:code', description: 'How the Code page shows chats on this device.' },
+  codeShortcuts: { id: 'settings-code-shortcuts', title: 'Code shortcuts', icon: 'carbon:code', description: 'Keyboard shortcuts for Code on this device.' },
   notifications: { id: 'settings-notifications', title: 'Notifications', icon: 'carbon:notification', description: 'Where the hub sends alerts.' },
   checkDefaults: { id: 'settings-check-defaults', title: 'Default check settings', icon: 'carbon:settings-adjust', description: 'New checks start with these settings.' },
   retention: { id: 'settings-retention', title: 'Data retention', icon: 'carbon:data-backup', description: 'How long the hub keeps records.' },
@@ -49,11 +50,11 @@ export const GROUPS = { hub: 'Hub and account', computer: 'This computer', code:
 
 /** WP-50 F-10, R-224. */
 export function indexOf(shown: IndexShown): readonly IndexEntry[] {
-  const { account, hub, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
+  const { account, hub, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
     [GROUPS.hub, [account, shown.keyStore && hub, shown.linkDevices === true && linkDevices, routes, notifications, checkDefaults, retention]],
     [GROUPS.computer, [shown.remoteAccess === true && remoteAccess, shown.localHub === true && localHub, shown.stayAwake && stayAwake, appearance, (shown.runnerReport ?? false) && runner, shown.desktopRows && updates, shown.mcpPermissions && mcp]],
-    [GROUPS.code, [codeAppearance]],
+    [GROUPS.code, [codeAppearance, codeShortcuts]],
     [GROUPS.connections, [integrations, apiKeys, shown.extensions === true && extensions, shown.vpn && vpn, shown.leave === true && leave]],
   ];
   return groups.flatMap(([group, entries]) => entries.filter((entry) => entry !== false).map((entry) => ({ ...entry, group })));

@@ -12,6 +12,7 @@
   import AccessSetup from '$lib/link/ports/AccessSetup.svelte';
   import { desktopLocalHubShell, LocalHubWatch } from '$lib/local-hub/local-hub.svelte';
   import LocalHubSection from '$lib/local-hub/LocalHubSection.svelte';
+  import ShortcutReference from '$lib/code/settings/ShortcutReference.svelte';
   import ReaderRows from '$lib/code/settings/ReaderRows.svelte';
   import McpSection from '$lib/mcp/McpSection.svelte';
   import NotificationsSection from '$lib/notifications/NotificationsSection.svelte';
@@ -200,6 +201,12 @@
   <div class="panel" hidden={active !== SECTIONS.codeAppearance.id}>
     <SettingsSection {...SECTIONS.codeAppearance}>
       <ReaderRows />
+    </SettingsSection>
+  </div>
+
+  <div class="panel" hidden={active !== SECTIONS.codeShortcuts.id}>
+    <SettingsSection {...SECTIONS.codeShortcuts}>
+      {#if active === SECTIONS.codeShortcuts.id}<ShortcutReference />{/if}
     </SettingsSection>
   </div>
 
