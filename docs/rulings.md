@@ -6383,3 +6383,31 @@ at most 500 MiB for each grant in 24 hours. (c) The hub checks the free space of
 
 It does not decide: the approval of AXT-090 to AXT-102 (task AX52), or the findings F1, F2 and F6 of AX63, which keep
 AX64 on hold.
+
+## R-NEW-folderapprove — Wave 1 of the shared project folder (AXT-054 to AXT-072) is approved
+
+Operator, 2026-12-04, 6:39 PM PT (2026-12-05T02:39Z), first-hand in the chat of the orchestrating session, which
+records it (task AX21 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; Section
+6.9; row 4.21 of [priorities.md](plan/priorities.md); R-280; R-434; R-NEW-folderread; R-NEW-foldertoken;
+R-NEW-filelink; R-NEW-filetext; R-NEW-syncengine; R-NEW-folderrecord; PLN-007). The question: does the operator approve
+AXT-054 to AXT-078? The facts given with it: OD-AXT22 to OD-AXT30 are decided; wave 1 (AXT-054 to AXT-072) holds the
+folders that the hub owns, Syncthing in a star, the ignore list, conflict copies and checked writes, folder tokens,
+protected instruction files, search on the copy of the hub, `anima folder`, the MCP tools, MCP over HTTP on a hosted
+hub, and the page "Folders"; wave 2 (AXT-073 to AXT-078) holds the mount, the ranges, the merges, the links, the trash
+and the starter folder, and its tasks already wait for the security review AX31 of wave 1; seven marks stay: AXT-054
+(the number and the size of folders on a hosted hub, which are terms of the hosted offering and stay out of this
+repository, R-434), AXT-057 (the port of the link, AX24), AXT-058 (the removal of a default pattern, AX24 with the gaps
+that AX20 found), AXT-065 (the list of protected instruction files, AX23), AXT-071 (the tool sets and the OAuth server,
+AX29 and OD-ARC3), AXT-073 (AX32) and AXT-077 (AX37). The options: A (recommended by the orchestrating session),
+approve wave 1, give each mark to its task and the hosted limits to the private hosted plan, approve wave 2 after AX31,
+and name AX22 to AX31, with AX22 (documents only) free to start and the others after the host (AX3) and row 4.7; B,
+approve both waves now; C, keep AX21 open until the host is built. The operator wrote: "A for AX21"
+
+It decides: (a) AXT-054 to AXT-072 (wave 1) are approved. (b) Each open mark of wave 1 goes to the task that the
+question named: AXT-057 and AXT-058 to AX24, AXT-065 to AX23, AXT-071 to AX29 and OD-ARC3. (c) The number of folders
+and the size limit of a folder on a hosted hub (AXT-054) are set in the private hosted plan; this repository holds no
+size (R-434). (d) AXT-073 to AXT-078 (wave 2) are not approved. The operator approves them after the security review
+AX31. (e) This ruling names the tasks AX22 to AX31. AX22 (documents only) may start now; AX23 to AX31 wait for the host
+(AX3) and row 4.7.
+
+It does not decide: the approval of wave 2, or the answer of any mark that it gives to a task.
