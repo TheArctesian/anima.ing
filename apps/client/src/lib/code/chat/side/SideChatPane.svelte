@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { shownTitle } from '$lib/agent-threads/thread';
@@ -7,6 +9,8 @@
   import ChatFoot from '../ChatFoot.svelte';
   import { decided } from '../decide';
   import LocalTimeline from '../history/LocalTimeline.svelte';
+  import ReplyToParent from './ReplyToParent.svelte';
+  import { completedReply, draftReply, MAX_QUOTE_TITLE_CHARS, residentReplies, sameReply, type CompletedReply } from './reply-context';
 
   interface Props {
     live: LiveThreads;
@@ -14,9 +18,10 @@
     childId: string;
     positions?: Map<string, ReadingPosition>;
     onClose: () => void;
+    onParentContext?: (parentId: string, text: string) => boolean;
   }
 
-  const { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose }: Props = $props();
+  const { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext }: Props = $props();
 
   function childOf(link: LiveThreads, parent: string, id: string): LiveThread | undefined {
     if (parent === id || link.threads.get(parent)?.row.id !== parent) return undefined;
@@ -27,6 +32,59 @@
   const child = $derived(childOf(live, parentId, childId));
   const title = $derived(child === undefined ? 'Side Chat' : shownTitle(child.row));
   const waiting = $derived(live.threads.get(parentId)?.row.id === parentId && !live.threads.has(childId) && live.linked !== false);
+
+  interface PendingReply {
+    link: LiveThreads;
+    parent: string;
+    child: string;
+    title: string;
+    quote: CompletedReply;
+  }
+
+  let pending = $state.raw<PendingReply>();
+  let problem = $state<string | null>(null);
+  let opener: HTMLButtonElement | undefined;
+  const entries = $derived(onParentContext === undefined ? undefined : child?.entries);
+  const replies = $derived(entries === undefined ? undefined : residentReplies(entries));
+  const current = $derived(pending !== undefined && isCurrent(pending));
+
+  $effect(() => {
+    if (pending !== undefined && (pending.link !== live || pending.parent !== parentId || pending.child !== childId || child === undefined)) {
+      pending = undefined;
+      opener = undefined;
+    }
+  });
+
+  function isCurrent(item: PendingReply): boolean {
+    return onParentContext !== undefined && item.link === live && item.parent === parentId && item.child === childId
+      && childOf(live, parentId, childId) !== undefined && sameReply(item.quote, replies?.get(item.quote.key));
+  }
+
+  function preview(quote: CompletedReply, button: HTMLButtonElement): void {
+    const item: PendingReply = { link: live, parent: parentId, child: childId, title, quote };
+    if (title.length > MAX_QUOTE_TITLE_CHARS || !isCurrent(item)) return;
+    pending = item;
+    problem = null;
+    opener = button;
+  }
+
+  function cancelPreview(): void {
+    pending = undefined;
+    const button = opener;
+    opener = undefined;
+    void tick().then(() => { if (button?.isConnected) button.focus(); });
+  }
+
+  function confirm(): void {
+    const item = pending;
+    if (item === undefined || !isCurrent(item)) return;
+    if (onParentContext?.(item.parent, draftReply(item.title, item.quote.text)) === true) {
+      pending = undefined;
+      opener = undefined;
+    } else {
+      problem = 'The parent draft could not accept this reply.';
+    }
+  }
 
   function decide(request: string, decision: string): void {
     const [link, parent, id] = [live, parentId, childId] as const;
@@ -49,8 +107,20 @@
   {#if child !== undefined}
     {#key child.row.id}
       <div class="transcript">
-        <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide} />
+        <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide}>
+          {#snippet afterTurn(turn)}
+            {@const quote = completedReply(turn)}
+            {#if quote !== null && title.length <= MAX_QUOTE_TITLE_CHARS && sameReply(quote, replies?.get(quote.key))}
+              <div class="reply-action">
+                <FormButton size="sm" tone="ghost" onclick={(event) => preview(quote, event.currentTarget)}>Add reply to parent draft</FormButton>
+              </div>
+            {/if}
+          {/snippet}
+        </LocalTimeline>
       </div>
+      {#if pending !== undefined}
+        {#key pending}<ReplyToParent title={pending.title} text={pending.quote.text} {current} {problem} onCancel={cancelPreview} onConfirm={confirm} />{/key}
+      {/if}
       <div class="foot"><ChatFoot thread={child} {live} id={child.row.id} /></div>
     {/key}
   {:else}
@@ -73,6 +143,10 @@
     flex: 1;
     min-block-size: 0;
     overflow: hidden;
+  }
+
+  .reply-action {
+    padding-block-end: var(--code-timeline-row-gap);
   }
 
   .foot {

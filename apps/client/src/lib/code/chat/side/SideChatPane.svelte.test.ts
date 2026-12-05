@@ -97,3 +97,80 @@ it('hides transcript and controls when a late row does not belong to the selecte
   expect(document.querySelector('[role="textbox"]')).toBeNull();
   expect(calls).toEqual([]);
 });
+
+function completion(live: LiveThreads, start: number, text: string, outcome = 'completed'): void {
+  apply(live, CHILD, start, { change: 'prompt', source: 'person', text: 'Continue from the selected context' });
+  apply(live, CHILD, start + 1, { change: 'said', event: { kind: 'message', text, parent: null } });
+  apply(live, CHILD, start + 2, { change: 'said', event: { kind: 'turn_ended', outcome, source_turn: `completed-${String(start)}` } });
+}
+
+function quoteFixture() {
+  const { live, calls } = runner();
+  const onParentContext = vi.fn<(parentId: string, text: string) => boolean>(() => true);
+  state(live, PARENT, 1);
+  state(live, CHILD, 1, PARENT);
+  app = mount(SideChatPane, {
+    target: document.body, props: { live, parentId: PARENT, childId: CHILD, onClose: vi.fn(), onParentContext },
+  });
+  flushSync();
+  return { live, calls, onParentContext };
+}
+
+it('previews and confirms one exact bounded completed reply without sending or changing the working parent', () => {
+  const { live, calls, onParentContext } = quoteFixture();
+  const text = '  First line\n```\n<&> stays exact.\n';
+  completion(live, 2, text);
+  completion(live, 5, 'x'.repeat(4001));
+  completion(live, 8, 'Partial response', 'interrupted');
+  apply(live, CHILD, 11, { change: 'said', event: { kind: 'text_delta', text: 'Still streaming' } });
+
+  const action = button('Add reply to parent draft');
+  expect(document.querySelectorAll('.reply-action button')).toHaveLength(1);
+  action.click();
+  flushSync();
+  expect(document.querySelector('[aria-label="Reply preview"]')?.textContent).toContain('Patch question');
+  expect(document.querySelector('[aria-label="Reply preview"] pre')?.textContent).toBe(text);
+  expect(onParentContext).not.toHaveBeenCalled();
+  expect(calls).toEqual([]);
+
+  button('Add to parent draft').click();
+  flushSync();
+  const quotedDraft = ['Reply from Side Chat "Patch question"', '````', text, '````'].join('\n');
+  expect(onParentContext).toHaveBeenCalledExactlyOnceWith(PARENT, quotedDraft);
+  expect(document.querySelector('[aria-label="Reply preview"]')).toBeNull();
+  expect(live.threads.get(PARENT)?.row.state).toBe('working');
+  expect(calls).toEqual([]);
+});
+
+it('discards the quotation surface when the docked child loses its verified parent', () => {
+  const { live, calls, onParentContext } = quoteFixture();
+  completion(live, 2, 'A selected reply.');
+  button('Add reply to parent draft').click();
+  flushSync();
+  const confirm = button('Add to parent draft');
+
+  state(live, CHILD, 5, FOREIGN);
+  expect(document.body.textContent).not.toContain('A selected reply.');
+  expect(document.querySelector('[aria-label="Reply preview"]')).toBeNull();
+  confirm.click();
+  expect(onParentContext).not.toHaveBeenCalled();
+  expect(calls).toEqual([]);
+});
+
+it('withholds a staged quotation after its source leaves retained live entries', () => {
+  const { live, calls, onParentContext } = quoteFixture();
+  completion(live, 2, 'Original completed reply.');
+  button('Add reply to parent draft').click();
+  flushSync();
+  const child = live.threads.get(CHILD) ?? expect.fail('Missing child fixture');
+  live.threads = new Map(live.threads).set(CHILD, { ...child, dropped: child.entries.length, entries: [] });
+  flushSync();
+
+  expect(document.body.textContent).toContain('This reply is no longer available.');
+  expect(document.querySelector('[aria-label="Reply preview"] pre')).toBeNull();
+  const confirm = button('Add to parent draft');
+  expect(confirm.disabled).toBe(true);
+  confirm.click();
+  expect(onParentContext).not.toHaveBeenCalled();
+  expect(calls).toEqual([]);
+});
