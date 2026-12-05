@@ -10,6 +10,7 @@ use std::path::Path;
 use super::launcher::{Elevation, step};
 use super::step::Step;
 
+pub mod dialog;
 pub mod offer;
 #[cfg(test)]
 mod tests;
