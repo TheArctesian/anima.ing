@@ -1,14 +1,15 @@
-//! The install of a catalogue entry: refused with a fixed reason until task H6 exists (R-299).
-//! Before that, a shell entry needs a person signed in to the Anima app in a browser (OD-HOST-54),
-//! and a generated entry needs its image digest and, from anything but that app, a passed test on
-//! a machine with that image (OD-HOST-50, SF-252). No machine is reached.
+//! Whether the hub installs a catalogue entry (R-299, task H60). A shell entry needs a person
+//! signed in to the Anima app in a browser (OD-HOST-54), a generated entry needs its image digest
+//! and, from anything but that app, a passed test on a machine with that image (OD-HOST-50,
+//! SF-252), and an entry that needs a database of the machine waits for task H6. Pure: the
+//! caller queues the install.
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
 use async_graphql::Enum;
-use catalogue::entry::{Class, Mark};
+use catalogue::entry::{Class, Kind, Mark};
 
 use super::model::Listed;
 
@@ -29,7 +30,8 @@ pub enum Refusal {
     /// The entry is generated and no test on a machine passed with its image: only a person
     /// in the Anima app in a browser installs it (SF-252).
     GeneratedNotTested,
-    /// The install needs task H6 of the hosted applications plan, which is not built.
+    /// The entry is a database server, or needs one on the machine: task H6 of the hosted
+    /// applications plan adds the database of a machine and is not built.
     InstallNotBuilt,
 }
 
@@ -57,8 +59,8 @@ impl Refusal {
                  the Anima app in a web browser, or wait for a test that passes."
             }
             Self::InstallNotBuilt => {
-                "The install needs task H6 of the hosted applications plan, which is not \
-                 built. No machine was reached."
+                "This entry needs a database on the machine. The hub cannot install it until \
+                 task H6 of the hosted applications plan is built. No machine was reached."
             }
         }
     }
@@ -67,7 +69,7 @@ impl Refusal {
 /// The answer of the hub to the install of one entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Install {
-    /// `None` when the hub would install the entry. Never `None` today.
+    /// `None` when the hub installs the entry.
     pub refusal: Option<Refusal>,
     /// The entry publishes a port on the network: the machine needs "Open to the network"
     /// (R-229).
@@ -91,19 +93,21 @@ fn digest_named(listed: &Listed, digest: Option<&str>) -> bool {
     digest.is_some_and(|named| !digests.is_empty() && digests.iter().all(|own| *own == named))
 }
 
-/// The first refusal that applies to the install of `listed` by `ask`.
-fn refusal(listed: &Listed, ask: Ask<'_>) -> Refusal {
+/// The first refusal that applies to the install of `listed` by `ask`; `None` when none does.
+fn refusal(listed: &Listed, ask: Ask<'_>) -> Option<Refusal> {
     let anima = &listed.entry.anima;
     if anima.marks.contains(&Mark::EngineSocket) {
-        Refusal::EngineSocket
+        Some(Refusal::EngineSocket)
     } else if anima.class == Class::Shell && !ask.in_browser {
-        Refusal::ShellNeedsPerson
+        Some(Refusal::ShellNeedsPerson)
     } else if anima.origin.is_some() && !ask.in_browser && !listed.tested_with_its_images() {
-        Refusal::GeneratedNotTested
+        Some(Refusal::GeneratedNotTested)
     } else if anima.origin.is_some() && !digest_named(listed, ask.digest) {
-        Refusal::GeneratedNeedsDigest
+        Some(Refusal::GeneratedNeedsDigest)
+    } else if anima.kind == Kind::Database || anima.database.is_some() {
+        Some(Refusal::InstallNotBuilt)
     } else {
-        Refusal::InstallNotBuilt
+        None
     }
 }
 
@@ -117,9 +121,8 @@ pub fn install(listed: Option<&Listed>, ask: Ask<'_>) -> Install {
             needs_open_to_network: false,
         };
     };
-    let refusal = refusal(listed, ask);
     Install {
-        refusal: Some(refusal),
+        refusal: refusal(listed, ask),
         needs_open_to_network: !listed.ports_on_network().is_empty(),
     }
 }

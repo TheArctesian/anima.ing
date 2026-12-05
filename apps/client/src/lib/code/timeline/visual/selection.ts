@@ -1,4 +1,5 @@
-import type { ChartSelection } from './chart/chart';
+import type { ChartSelection, ReplyChart } from './chart/chart';
+import type { DiagramLayout } from './diagram/diagram';
 import type { ReplyImages } from './images';
 import type { ImageRegion } from './crop/region';
 
@@ -28,16 +29,27 @@ export interface ReplySelectionHost {
   readonly onChartSelection?: ((selection: ReplyChartSelection) => boolean) | undefined;
 }
 
-export interface ReplyInspection {
-  readonly presentation: ReplyImages;
-  readonly imageIndex: number;
+interface Inspection {
   readonly trigger: HTMLButtonElement;
   readonly reply: string;
   readonly selection?: ReplySelectionHost | undefined;
 }
 
+export type ImageInspection = Inspection & { readonly kind: 'image'; readonly presentation: ReplyImages; readonly imageIndex: number };
+export type ChartOrDiagramInspection = Inspection & (
+  | { readonly kind: 'chart'; readonly chart: ReplyChart }
+  | { readonly kind: 'diagram'; readonly layout: DiagramLayout; readonly source: string }
+);
+export type ReplyInspection = ImageInspection | ChartOrDiagramInspection;
+
 export interface VisualReply {
   readonly reply: string;
   readonly inspect: (opened: ReplyInspection) => void;
   readonly selection?: ReplySelectionHost | undefined;
+}
+
+export function addChartPoints(reply: string, host: ReplySelectionHost | undefined, selection: ChartSelection): boolean {
+  return host?.onChartSelection?.({
+    kind: 'reply-chart', label: selection.title, selection, source: { thread: host.thread, reply },
+  }) ?? false;
 }

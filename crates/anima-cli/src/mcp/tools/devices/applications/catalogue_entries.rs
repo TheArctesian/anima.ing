@@ -142,26 +142,31 @@ fn install_definition() -> Definition {
         "anima_catalogue_install",
         Access::Write,
         Effect::Acts,
-        "Asks the hub to install one entry of the catalogue on a device (R-234). Today the hub \
-         always refuses with a fixed reason: the install needs task H6 of the hosted \
-         applications plan, which is not built. An entry that needs the socket of the \
-         container engine is never installed; a shell is installed only by a person in the \
-         Anima app in a web browser, never by an agent; a generated entry needs digest, the \
-         digest of its image, and from an agent a passed test on a machine with that image. \
-         No machine is reached and nothing changes.",
+        "Asks the hub to install one entry of the catalogue on a device (R-234, task H60). An \
+         entry that needs the socket of the container engine is never installed; a shell is \
+         installed only by a person in the Anima app in a web browser, never by an agent; a \
+         generated entry needs digest, the digest of its image, and from an agent a passed \
+         test on a machine with that image; a database waits for task H6. A refusal reaches no \
+         machine. When no refusal applies, the hub queues the install as a managed apply, \
+         which needs an operator session: an API key or an agent gets FORBIDDEN.",
     )
     .returns(&[
         (
             "refusal",
             "string",
             "NOT_LISTED, ENGINE_SOCKET, SHELL_NEEDS_PERSON, GENERATED_NEEDS_DIGEST, \
-             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub would install the entry (never today).",
+             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.",
         ),
         ("reason", "string", "The fixed text of the refusal."),
         (
             "needsOpenToNetwork",
             "boolean",
             "The entry needs the setting Open to the network at the machine.",
+        ),
+        (
+            "apply",
+            "object",
+            "The queued apply (id, applicationId, state); null with a refusal.",
         ),
     ])
 }
@@ -173,5 +178,6 @@ async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value
         ("refusal", json(&answer.refusal)),
         ("reason", json!(answer.reason)),
         ("needsOpenToNetwork", json!(answer.needs_open_to_network)),
+        ("apply", json(&answer.apply)),
     ])))
 }

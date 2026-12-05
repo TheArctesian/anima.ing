@@ -30,7 +30,7 @@
             {#if card.source.kind === 'diff-hunk'}
               <dt>Changes scope</dt><dd>{diffScopeLabel(card.source)}</dd>
               <dt>Hunk</dt><dd><code>{card.source.hunk}</code></dd>
-            {:else if card.source.kind === 'reply'}
+            {:else if card.source.kind === 'reply' || card.source.kind === 'quoted-turn'}
               <dt>Reply</dt><dd><code>{card.source.replyId}</code></dd>
             {/if}
           </dl>

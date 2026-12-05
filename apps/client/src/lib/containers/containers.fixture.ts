@@ -1,5 +1,6 @@
 import type { HubError, HubResult } from '$lib/hub/hub';
 import type { CatalogueCalls, CatalogueEntry } from '$lib/catalogue/api';
+import type { ApplyStatus } from '$lib/hosting/compose/api';
 import type { Container, ContainerCalls, ContainerDetail, ContainerLog, ContainerNetwork, ContainerStorage, ImageUpdate } from './api';
 
 export const APP_ID = `4f5c1d2e3a4b${'0'.repeat(52)}`;
@@ -89,8 +90,14 @@ const GENERATED = {
   install: { refusal: 'GENERATED_NEEDS_DIGEST', reason: 'Anima did not test this entry: it is generated from the data of its publisher. To install it, a person confirms the digest of its image.', needsOpenToNetwork: false },
 } as const;
 
+export const QUEUED: ApplyStatus = { id: 'apply-1', applicationId: 'application-1', deviceId: 'm-nas', state: 'queued', reason: null, health: null };
+
 export const ENTRIES: readonly CatalogueEntry[] = [
-  entry('owntracks-recorder', 'OwnTracks Recorder', { lastMachineTest: '2026-11-20', tags: ['location'] }),
+  entry('owntracks-recorder', 'OwnTracks Recorder', {
+    lastMachineTest: '2026-11-20',
+    tags: ['location'],
+    install: { refusal: null, reason: null, needsOpenToNetwork: false },
+  }),
   entry('postgresql', 'PostgreSQL', { kind: 'DATABASE', tags: ['database'] }),
   entry('code-server', 'code-server', { ...GENERATED, class: 'SHELL', reviewedBy: null, reviewedOn: null, tags: ['linuxserver', 'programming'] }),
   entry('jellyfin', 'jellyfin', {
@@ -122,9 +129,10 @@ function entry(id: string, name: string, changes: Partial<CatalogueEntry>): Cata
     optionalParts: [],
     lastMachineTest: null,
     pinned: '2026-11-20',
-    install: { refusal: 'INSTALL_NOT_BUILT', reason: 'The install needs task H6 of the hosted applications plan, which is not built. No machine was reached.', needsOpenToNetwork: false },
+    install: { refusal: 'INSTALL_NOT_BUILT', reason: 'This entry needs a database on the machine. The hub cannot install it until task H6 of the hosted applications plan is built. No machine was reached.', needsOpenToNetwork: false },
     environmentVariables: ['SECRET_KEY', 'PORT'],
     composeFile: 'services:\n  app:\n    image: example/app@sha256:0\n',
+    digests: ['sha256:0'],
     ...changes,
   };
 }
@@ -135,6 +143,10 @@ export interface FakeCalls extends ContainerCalls, CatalogueCalls {
   networksAsked: number;
   updatesAsked: number;
   entriesAsked: number;
+  /** Entry, machine and digest of each install asked for (task H60). */
+  readonly installsAsked: [string, string, string | null][];
+  /** What each read of the apply answers, in order; the last one stays. */
+  applies: ApplyStatus[];
   readonly logsAsked: [string, number][];
   listsAsked: number;
   /** What the next call answers instead of its answer. */
@@ -152,6 +164,8 @@ export function fakeCalls(containers: readonly Container[] = CONTAINERS): FakeCa
     networksAsked: 0,
     updatesAsked: 0,
     entriesAsked: 0,
+    installsAsked: [],
+    applies: [{ ...QUEUED, state: 'done', health: 'healthy' }],
     listsAsked: 0,
     fail: null,
     containers,
@@ -184,6 +198,11 @@ export function fakeCalls(containers: readonly Container[] = CONTAINERS): FakeCa
       calls.entriesAsked += 1;
       return answer(ENTRIES);
     },
+    install: (entryId, deviceId, digest) => {
+      calls.installsAsked.push([entryId, deviceId, digest]);
+      return answer({ refusal: null, reason: null, apply: QUEUED });
+    },
+    apply: () => answer(calls.applies.length > 1 ? (calls.applies.shift() ?? null) : (calls.applies[0] ?? null)),
   };
   return calls;
 }
