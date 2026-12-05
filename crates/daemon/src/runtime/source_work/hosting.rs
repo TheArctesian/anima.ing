@@ -63,6 +63,11 @@ impl Hosting {
             .map_or_else(|_| Vec::new(), |journal| journal.holds())
     }
 
+    /// The member `publicPorts` of the claim (K10 Section 4, version 0.7).
+    pub(super) async fn public_ports(&self) -> Vec<daemon_core::wire::PublicPort> {
+        self.client.public_ports().await
+    }
+
     pub(super) async fn available(&self) -> Vec<WorkType> {
         let room = self
             .journal

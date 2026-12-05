@@ -58,6 +58,7 @@ pub struct Proxy<H: Hub> {
     stream_gate: Arc<Mutex<Gate>>,
     counts: Mutex<HashMap<String, Counts>>,
     started: Instant,
+    table: crate::withdrawal::Table,
 }
 
 impl<H: Hub> Proxy<H> {
@@ -94,6 +95,7 @@ impl<H: Hub> Proxy<H> {
             stream_gate: Arc::new(Mutex::new(Gate::new(settings.tls_caps))),
             counts: Mutex::default(),
             started: Instant::now(),
+            table: crate::withdrawal::Table::default(),
         })
     }
 
@@ -133,6 +135,7 @@ impl<H: Hub> Proxy<H> {
             .wanted_streams
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = table.streams;
+        self.table.read_again();
         Ok((serving, left_out))
     }
 
@@ -187,6 +190,25 @@ impl<H: Hub> Proxy<H> {
 
     pub(crate) const fn route_connections(&self) -> u32 {
         self.route_connections
+    }
+
+    /// Returns when the route `name` no longer serves as `entry` after a read of the table.
+    pub(crate) async fn withdrawn(&self, name: &str, entry: &Entry) {
+        self.table
+            .until_withdrawn(|| self.entry(name).as_ref() == Some(entry))
+            .await;
+    }
+
+    /// Returns when the stream `stream` is no longer in the table after a read of it.
+    pub(crate) async fn stream_withdrawn(&self, stream: &StreamRoute) {
+        self.table
+            .until_withdrawn(|| {
+                self.wanted_streams
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .contains(stream)
+            })
+            .await;
     }
 
     pub(crate) fn entry(&self, name: &str) -> Option<Entry> {

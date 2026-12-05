@@ -34,8 +34,11 @@ pub struct Route {
     pub proof: Proof,
     pub failed_reads: u32,
     /// The second consent at the machine (OD-HOST-43), which only a public route waits for
-    /// (R-390). Nothing sets it yet.
+    /// (R-390). The claim of the device sets it from its member `publicPorts` (K10 version 0.7;
+    /// [`super::consent`]).
     pub machine_consent: bool,
+    /// The last claim that gave the consent; it counts for [`CONSENT_LASTS`] after it.
+    pub machine_consent_at: Option<DateTime<Utc>>,
     /// The hub's record of the application names this device and this port, and no socket of
     /// the engine (SF-331). The hub keeps no such record before task H6, so
     /// nothing sets it yet.
@@ -83,7 +86,20 @@ pub enum Waits {
     Certificate,
 }
 
+/// A consent at the machine is lost 10 minutes after the last claim that gave it (K10 Section 4,
+/// version 0.7): fail closed.
+pub const CONSENT_LASTS: chrono::TimeDelta = chrono::TimeDelta::minutes(10);
+
 impl Route {
+    /// The consent at the machine counts at `now`.
+    #[must_use]
+    pub fn consented(&self, now: DateTime<Utc>) -> bool {
+        self.machine_consent
+            && self
+                .machine_consent_at
+                .is_some_and(|at| at <= now && now - at < CONSENT_LASTS)
+    }
+
     /// What the route waits for at `now`; `None` when it serves.
     #[must_use]
     pub fn waits(&self, now: DateTime<Utc>) -> Option<Waits> {
@@ -92,7 +108,7 @@ impl Route {
         }
         // A private route needs no consent at the machine (R-390); a public one does
         // (OD-HOST-43). The access is fixed when the route is added and never changes.
-        if self.access == Access::Public && !self.machine_consent {
+        if self.access == Access::Public && !self.consented(now) {
             return Some(Waits::MachineConsent);
         }
         let unmarked =

@@ -24,7 +24,7 @@ pub(super) use self::certificates::{
 
 const SELECT: &str = "SELECT r.id, r.name, r.kind, r.access, r.application_id, r.device_id, \
                              r.port, r.listen_port, r.protocol, r.redirect_to, r.address, \
-                             r.token, r.proof, r.failed_reads, r.machine_consent, \
+                             r.token, r.proof, r.failed_reads, r.machine_consent, r.machine_consent_at, \
                              r.application_recorded, r.stream_public, r.checked_at, \
                              r.issue_failures, r.next_issue_at, r.created_at, \
                              c.not_after, c.stored_at, \
@@ -50,6 +50,7 @@ struct Row {
     proof: String,
     failed_reads: i32,
     machine_consent: bool,
+    machine_consent_at: Option<DateTime<Utc>>,
     application_recorded: bool,
     stream_public: bool,
     checked_at: Option<DateTime<Utc>>,
@@ -98,6 +99,7 @@ impl TryFrom<Row> for Route {
             proof: Proof::from_stored(&row.proof).ok_or(Error::Unreadable)?,
             failed_reads: u32::try_from(row.failed_reads).map_err(|_| Error::Unreadable)?,
             machine_consent: row.machine_consent,
+            machine_consent_at: row.machine_consent_at,
             application_recorded: row.application_recorded,
             stream_public: row.stream_public,
             checked_at: row.checked_at,

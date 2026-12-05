@@ -92,5 +92,6 @@ fn claim_of(text: &str) -> Claim {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
     }
 }

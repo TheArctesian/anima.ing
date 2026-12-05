@@ -181,6 +181,7 @@ pub fn read(text: &str) -> Result<Settings, SettingsFault> {
         registries: list(&mut members, "registriesWithLogin", is_registry)?,
         limits: limits(members.take("limits").ok_or(WRONG)?)?,
         label_prefixes: list(&mut members, "labelPrefixes", is_label_prefix)?,
+        public_ports: super::public::read(&mut members)?,
     };
     finished(&members)?;
     Ok(settings)

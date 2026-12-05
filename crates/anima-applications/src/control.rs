@@ -3,6 +3,7 @@ pub mod applications;
 mod apply;
 mod container;
 mod pairing;
+pub(crate) mod public;
 mod removal;
 mod socket;
 pub mod terminal;
@@ -114,8 +115,9 @@ impl HostingControl<'_> {
             return refused(Refusal::MemberUnknown);
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
+        let public_ask = matches!(message.command, Command::PublicPorts);
         let item = match message.command {
-            Command::Probe | Command::ProbeApply => None,
+            Command::Probe | Command::ProbeApply | Command::PublicPorts => None,
             Command::Item { json } => match request::read(&json) {
                 Ok(item) => Some(item),
                 Err(cause) => return refused(cause),
@@ -126,6 +128,12 @@ impl HostingControl<'_> {
         };
         if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
             return refused(cause);
+        }
+        if public_ask {
+            let entries = startup::public_ports_now(self.settings).unwrap_or_default();
+            return Reply::PublicPorts {
+                ports: public::reported(self.ready.paths(), &entries),
+            };
         }
         let probe = if apply_probe {
             if hosting::available(self.ready.paths()) {

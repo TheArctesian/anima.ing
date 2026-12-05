@@ -170,6 +170,9 @@ async fn one(
     match message.command {
         Command::Probe => write_reply(&mut stream, &Reply::Paired).await,
         Command::ProbeApply => write_reply(&mut stream, &Reply::ApplyAvailable).await,
+        Command::PublicPorts => {
+            write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
+        }
         Command::Item { json } => {
             let item: Value = serde_json::from_str(&json).unwrap();
             assert_eq!(item["type"], "application_apply");

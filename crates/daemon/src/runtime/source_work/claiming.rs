@@ -33,9 +33,10 @@ pub(super) async fn poll(
     if let Some(hosting) = hosting.as_mut() {
         hosting.tick(target, &token);
     }
-    let (offer, supported) = tokio::join!(
+    let (offer, supported, public) = tokio::join!(
         source_offer(source.as_deref()),
-        host_available(hosting.as_deref())
+        host_available(hosting.as_deref()),
+        host_public(hosting.as_deref())
     );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
         (!supported.is_empty())
@@ -53,6 +54,7 @@ pub(super) async fn poll(
         claim.switch = Switch::On;
     }
     claim.holds.extend(host_holds);
+    claim.public_ports = public;
     if !supported.is_empty() {
         claim.applications = Switch::On;
         claim.types.extend(&supported);
@@ -91,6 +93,12 @@ async fn host_available(hosting: Option<&Hosting>) -> Vec<WorkType> {
     }
 }
 
+/// `Some` only when this daemon has a current pair with the applications program: the claim
+/// then carries the consent at the machine, an empty list included (K10 Section 4).
+async fn host_public(hosting: Option<&Hosting>) -> Option<Vec<daemon_core::wire::PublicPort>> {
+    Some(hosting?.public_ports().await)
+}
+
 fn empty_claim(target: &HubTarget) -> Option<Claim> {
     let architecture = match std::env::consts::ARCH {
         "x86_64" => WorkArchitecture::X86_64,
@@ -113,6 +121,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
     })
 }
 

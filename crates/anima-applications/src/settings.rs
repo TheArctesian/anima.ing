@@ -13,7 +13,8 @@
 //!   "protected": [],
 //!   "registriesWithLogin": [],
 //!   "limits": { "memoryBytes": null, "processes": 512, "processorBillionths": null, "stopSeconds": 30, "freeDiskBytes": 10737418240 },
-//!   "labelPrefixes": []
+//!   "labelPrefixes": [],
+//!   "publicPorts": []
 //! }
 //! ```
 //!
@@ -27,14 +28,16 @@
 //! quarter of its memory, each of its processors.
 
 mod guard;
+mod public;
 mod reading;
 #[cfg(target_os = "linux")]
 mod setup;
 
 pub use guard::{Guarded, NotGuarded, guard};
+pub use public::{NEVER_PUBLIC, NotPublic, PublicPort, may_be_public};
 pub use reading::{LARGEST_SETTINGS, SettingsFault, read};
 #[cfg(target_os = "linux")]
-pub use setup::{SetupError, SetupObservation, install_system_docker, observe_setup};
+pub use setup::{SetupError, SetupObservation, install_system_docker, observe_setup, set_public};
 
 /// The kind of the engine of a machine (K10 Section 6.4.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,6 +141,9 @@ pub struct Settings {
     pub registries: Vec<String>,
     pub limits: Limits,
     pub label_prefixes: Vec<String>,
+    /// "Public ports" (version 0.7): what the administrator made public, before the checks of
+    /// what is reported.
+    pub public_ports: Vec<PublicPort>,
 }
 
 impl Settings {
@@ -153,6 +159,7 @@ impl Settings {
             registries: Vec::new(),
             limits: Limits::after_install(),
             label_prefixes: Vec::new(),
+            public_ports: Vec::new(),
         }
     }
 

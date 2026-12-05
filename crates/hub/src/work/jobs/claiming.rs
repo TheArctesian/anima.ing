@@ -53,6 +53,9 @@ pub(crate) async fn claim_in(
     (device, name, claim): (DeviceId, &str, &Claim),
     (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch),
 ) -> Result<Claimed, Error> {
+    if let Some(ports) = &claim.public_ports {
+        crate::work::routes::consent::at_claim(conn, bus, (device, ports), (client, now)).await?;
+    }
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;

@@ -147,6 +147,8 @@ pub enum Error {
     ModelPolicy,
     #[error("the event log cannot be written")]
     Events(#[from] events::Error),
+    #[error("the consent at the machine of a route cannot be written")]
+    Routes(#[from] crate::work::routes::Error),
     /// A check or a web interface entry of an installed application (HOST-008).
     #[error("the check or the web interface of the application cannot be added")]
     Watched(#[source] Box<dyn std::error::Error + Send + Sync>),

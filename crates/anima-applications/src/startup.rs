@@ -191,8 +191,20 @@ pub(crate) fn socket_directory(path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
+/// "Public ports" may change while the program runs (K10 Section 6.4.2): it is read again at
+/// each ask ([`public_ports_now`]), so it is not part of this comparison.
 pub(crate) fn settings_current(path: &Path, expected: &Settings) -> bool {
-    configuration::settings(path).is_ok_and(|current| current == *expected)
+    configuration::settings(path).is_ok_and(|mut current| {
+        current.public_ports.clone_from(&expected.public_ports);
+        current == *expected
+    })
+}
+
+/// "Public ports" as the file says now; `None` when the file cannot be read.
+pub(crate) fn public_ports_now(path: &Path) -> Option<Vec<crate::settings::PublicPort>> {
+    configuration::settings(path)
+        .ok()
+        .map(|settings| settings.public_ports)
 }
 
 pub(crate) fn protected_program(path: &Path) -> Result<std::path::PathBuf, Error> {

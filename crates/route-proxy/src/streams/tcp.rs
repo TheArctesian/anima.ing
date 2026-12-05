@@ -52,8 +52,13 @@ async fn one<H: Hub>(
         let times = proxy.timeouts();
         let mut app = Idle::new(app, times.idle);
         let mut client = Idle::new(&mut client, times.idle).writes_within(times.write);
-        if let Ok((bytes_in, bytes_out)) = copy_bidirectional(&mut client, &mut app).await {
-            proxy.moved(&stream.name, bytes_in, bytes_out);
+        tokio::select! {
+            moved = copy_bidirectional(&mut client, &mut app) => {
+                if let Ok((bytes_in, bytes_out)) = moved {
+                    proxy.moved(&stream.name, bytes_in, bytes_out);
+                }
+            }
+            () = proxy.stream_withdrawn(stream) => {}
         }
     }
     proxy.release(&stream.name);

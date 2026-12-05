@@ -72,6 +72,14 @@ impl Switch {
     }
 }
 
+/// One port that the administrator made public at the machine (K10 Section 6.4.2, version 0.7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicPort {
+    pub application: Uuid,
+    pub port: u16,
+}
+
 /// `POST /work/v1/claim` (K10 Section 4).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Claim {
@@ -94,4 +102,12 @@ pub struct Claim {
     pub holds: Vec<Held>,
     #[serde(default)]
     pub unclean: bool,
+    /// `publicPorts` (version 0.7): sent only by the claim of the applications program. `None`
+    /// (no member) leaves the consent at the machine as the hub has it; `Some` sets it.
+    #[serde(
+        default,
+        rename = "publicPorts",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub public_ports: Option<Vec<PublicPort>>,
 }
