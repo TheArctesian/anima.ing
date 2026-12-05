@@ -41,7 +41,11 @@ fn main() -> ExitCode {
         Err(error) => return failure(&error),
     };
     #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
-    let args = std::env::args().skip(1).collect();
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(unix)]
+    if args.first().map(String::as_str) == Some("local-thread-mcp") {
+        return anima_daemon::threads::thread_mcp::run(&args[1..]);
+    }
     anima_daemon::readers::mobile::dispatch();
     // The fixed modes run before any runtime or thread; each never returns.
     #[cfg(unix)]
@@ -65,6 +69,10 @@ fn main() -> ExitCode {
 }
 
 async fn daemon(args: Vec<String>) -> ExitCode {
+    #[cfg(unix)]
+    if args.first().map(String::as_str) == Some("local-terminal-helper") {
+        return anima_daemon::threads::local_terminal::helper(&args[1..]);
+    }
     #[cfg(target_os = "linux")]
     if args == ["screen-sharing-host"] {
         return anima_daemon::screen_sharing::wayvnc::run().await;
@@ -107,7 +115,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
             .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
-        Command::Applications { on } => units::turn_applications(on),
+        Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE

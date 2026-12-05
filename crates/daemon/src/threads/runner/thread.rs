@@ -4,26 +4,31 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use agent_threads::control::{Change, Refusal, RunState, ThreadRow, Update};
+use agent_threads::control::{Change, Queued, Refusal, RunState, ThreadRow, Update};
 use agent_threads::drive::{
     ClaudeDecoder, ClaudeInput, DriveEvent, Effort, Program, ProgramState, Prompt, Request,
 };
 use agent_threads::first_line;
-use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::codex::{Changed, Codex};
+use super::codex::Codex;
 
 mod asks;
 mod commands;
 mod events;
 mod kept;
 mod queue;
+mod queue_receipt;
 mod record;
 mod remote_code;
+mod review;
 mod settings;
+mod side_chat;
 mod step;
+mod usage;
 
+pub use record::Saved;
+pub(super) use review::Review;
 pub use settings::Changes;
 pub use step::Step;
 
@@ -71,37 +76,13 @@ enum Driver {
     Grok(Box<super::grok::Grok>),
 }
 
-/// What the runner writes to its record for a thread.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Saved {
-    pub row: ThreadRow,
-    pub effort: Option<Effort>,
-    pub codex_thread: Option<String>,
-    pub codex_turn: Option<String>,
-    #[serde(default)]
-    pub grok: Option<super::grok::Saved>,
-    /// What the person changed of a Codex thread after its start (TH110).
-    #[serde(default)]
-    pub codex_changed: Changed,
-    /// The changes of the person that the program did not take yet (TH110).
-    #[serde(default)]
-    pub asked: settings::Asked,
-    /// The open requests: the ID of the runner and the line of the program.
-    pub open: Vec<(Uuid, String)>,
-    /// The open requests whose answer went to the holder: after a restart they close, so that
-    /// the program never gets a second answer (THR-030).
-    #[serde(default)]
-    pub answering: Vec<Uuid>,
-    /// The number of the last update, so that a client that watches across a restart of the
-    /// runner never takes a new update for an old one.
-    #[serde(default)]
-    pub seq: u64,
-}
-
 /// One thread.
 #[derive(Debug)]
 pub struct Thread {
     pub row: ThreadRow,
+    pub(super) preview_root: Option<super::calls::PreviewRoot>,
+    pub(super) viewed: Vec<super::git::Mark>,
+    pub(super) review: Review,
     driver: Driver,
     open: BTreeMap<Uuid, Open>,
     program: Option<ProgramState>,
@@ -112,8 +93,11 @@ pub struct Thread {
     /// The holder started the program: a line may be written to it.
     held: bool,
     last_error: Option<String>,
-    /// The queue stopped after an interrupt or a failed turn, until the person sends (TH109).
-    stalled: bool,
+    codex_turns: VecDeque<String>,
+    prepared_queue: Vec<Queued>,
+    queue_receipts: queue_receipt::Receipts,
+    claude_queue_replay: bool,
+    claude_price_floor: Option<f64>,
     /// The prompts that went as turns of their own and whose turns did not end yet: a queued
     /// prompt goes only at none, also when the program says that it is idle in between. Claude
     /// Code holds a prompt sent during a turn and runs it as a turn of its own (THR-020), so each
@@ -139,8 +123,12 @@ impl Thread {
             }
             None => Driver::Claude(ClaudeDecoder::new()),
         };
+        let claude_queue_replay = matches!(driver, Driver::Claude(_));
         Self {
             row,
+            preview_root: None,
+            viewed: Vec::new(),
+            review: Review::default(),
             driver,
             open: BTreeMap::new(),
             program: None,
@@ -150,7 +138,11 @@ impl Thread {
             controls: 0,
             held: false,
             last_error: None,
-            stalled: false,
+            codex_turns: VecDeque::new(),
+            prepared_queue: Vec::new(),
+            queue_receipts: queue_receipt::Receipts::new(),
+            claude_queue_replay,
+            claude_price_floor: None,
             pending: 0,
             asked: settings::Asked::default(),
             lists: None,
@@ -199,7 +191,7 @@ impl Thread {
     /// # Errors
     /// [`Refusal::NotRunning`] when the program ended or the holder did not start it yet.
     pub fn send(&mut self, prompt: &Prompt, person: bool) -> Result<Vec<String>, Refusal> {
-        if self.row.state == RunState::Stopped || !self.held {
+        if self.row.state == RunState::Stopped || !self.held || self.waiting_for_side_chat() {
             return Err(Refusal::NotRunning);
         }
         if matches!(&self.driver, Driver::Grok(grok) if !grok.saved.ready || grok.saved.turn.is_some() || !self.asked.claude.is_empty())
@@ -211,7 +203,7 @@ impl Thread {
         // A prompt of the person starts the queue again after the turn of it; a prompt of an
         // agent does not (TH109).
         if person {
-            self.stalled = false;
+            self.row.queue_paused = false;
         }
         // Each prompt is a turn that must end before the queue goes on, but a steer of a running
         // Codex turn. The state of the program is not read here: it says Idle until the program
@@ -242,8 +234,9 @@ impl Thread {
         })]
     }
 
-    pub fn sent_to(&mut self, shown: &Shown) -> Vec<Step> {
+    pub fn sent_to(&mut self, shown: &Shown, queued: Option<Uuid>) -> Vec<Step> {
         let mut steps = Self::sent(shown);
+        steps.extend(self.unconfirmed_legacy_input(queued));
         steps.extend(self.state_change());
         steps
     }
@@ -298,8 +291,7 @@ impl Thread {
         };
         self.row.ended = Some(why);
         self.row.state = RunState::Stopped;
-        // A stop also stops the queue (THR-102).
-        self.row.queued.clear();
+        self.recover_prepared_queue();
         self.row.open.clear();
         steps.push(Step::Change(Change::State {
             state: RunState::Stopped,
@@ -361,6 +353,10 @@ impl Thread {
         }))
     }
 
+    pub(super) fn thread_mcp_ready(&self) -> bool {
+        matches!(&self.driver, Driver::Codex(codex) if codex.thread_mcp_ready())
+    }
+
     /// The program of the thread.
     #[must_use]
     pub const fn program(&self) -> Program {
@@ -376,14 +372,5 @@ fn closed(request: Uuid, why: &str) -> Step {
     Step::Change(Change::Closed {
         request,
         why: why.to_owned(),
-    })
-}
-
-fn prompt_change(text: &str) -> Step {
-    Step::Change(Change::Prompt {
-        text: text.to_owned(),
-        source: THIS_COMPUTER.to_owned(),
-        images: 0,
-        files: Vec::new(),
     })
 }

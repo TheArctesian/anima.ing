@@ -2,16 +2,18 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
-  import type { HubError, HubResult } from '$lib/hub/hub';
+  import { needsNewerHub, type HubError, type HubResult } from '$lib/hub/hub';
   import type { IconName } from '$lib/icons/icons';
   import { createClock } from '$lib/nav/clock.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import SettingsSection from '$lib/settings/SettingsSection.svelte';
-  import { linkApi, type LinkApi, type LinkDevice } from './api';
+  import { linkApi, type LinkApi, type LinkDevice, type LinkRelay } from './api';
   import DeviceRow from './DeviceRow.svelte';
   import { devicesShown } from './devices';
   import InviteMaker from './InviteMaker.svelte';
+  import RelayRows from './relay/RelayRows.svelte';
 
   interface Props {
     section: { id: string; title: string; icon: IconName; description: string };
@@ -20,14 +22,18 @@
     onSettled?: (settled: boolean) => void;
     clock?: { readonly current: Date };
     api?: LinkApi;
+    /** Whether Anima.ing hosts the hub. */
+    hosted?: boolean;
   }
 
   const hub = useHub();
-  const { section, onVisibility = () => undefined, onSettled = () => undefined, clock = createClock(1000), api = linkApi(hub) }: Props = $props();
+  const { section, onVisibility = () => undefined, onSettled = () => undefined, clock = createClock(1000), api = linkApi(hub), hosted = hubIsHosted(hub.address.origin) }: Props = $props();
   let devices = $state<readonly LinkDevice[]>([]);
   let answer = $state<{ ok: true } | { ok: false; error: HubError } | null>(null);
   let inviting = $state(false);
   let revoking = $state<LinkDevice | null>(null);
+  let relay = $state<LinkRelay | null>(null);
+  let relayFailed = $state(false);
   const shown = $derived(devicesShown(answer));
 
   $effect(() => onVisibility(shown === 'listed' || shown === 'failed'));
@@ -39,8 +45,16 @@
     answer = result.ok ? { ok: true } : { ok: false, error: result.error };
   }
 
+  // No relay rows for a hub that is older than the read, or that has no link (UNAVAILABLE hides the section).
+  async function loadRelay(): Promise<void> {
+    const result = await api.relay();
+    relay = result.ok ? result.value : null;
+    relayFailed = !result.ok && !needsNewerHub(result.error) && result.error.code !== 'UNAVAILABLE';
+  }
+
   $effect(() => {
     void load();
+    void loadRelay();
   });
 
   async function revoke(): Promise<HubResult<unknown>> {
@@ -57,6 +71,14 @@
 <!-- Hidden on a hub with no link (the VPS mode answers UNAVAILABLE) (FRN-009). -->
 {#if shown === 'listed' || shown === 'failed'}
   <SettingsSection {...section}>
+    {#if relay !== null}
+      <RelayRows link={relay} {devices} {hosted} />
+    {:else if relayFailed}
+      <div class="list">
+        <p role="alert">Can't load the link's relay.</p>
+        <FormButton size="sm" onclick={() => void loadRelay()}>Retry</FormButton>
+      </div>
+    {/if}
     <SettingRow label="New device">
       {#snippet hint()}<p class="hint">Works once. Expires after 15 minutes.</p>{/snippet}
       <FormButton tabindex={0} onclick={() => (inviting = true)}>Invite device</FormButton>

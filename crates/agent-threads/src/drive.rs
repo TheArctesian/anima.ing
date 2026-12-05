@@ -29,7 +29,7 @@ mod turn_facts;
 
 pub use account::{AccountFacts, Limit, Private};
 pub use claude_in::ClaudeInput;
-pub use claude_out::ClaudeDecoder;
+pub use claude_out::{ClaudeDecoder, ClaudeUsageScope};
 pub use codex_in::{CodexInput, CodexMethod, CodexPlace, CodexTurn, KeptFolder, TurnSettings};
 pub use codex_out::CodexDecoder;
 pub use launch::{Effort, Invocation, Launch, Mode, Model, Program, SessionStart};
@@ -159,6 +159,9 @@ pub enum DriveEvent {
     },
     TurnEnded {
         outcome: TurnOutcome,
+        /// A completed provider turn that can anchor a person-started side chat.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source_turn: Option<String>,
         detail: Option<String>,
         refused: u32,
     },

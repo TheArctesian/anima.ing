@@ -4,6 +4,7 @@ import { noticeFor, type Looking } from './notify';
 import type { FoundFile } from './files';
 import { REFUSAL_WORDS } from './refusals';
 import type { Action, Outcome, Update } from './run';
+import type { Scope, WorkspaceChanges } from '../workspace/changes';
 import { applied, begun, type LiveThread } from './timeline';
 
 /** The runner replays its kept updates when the watch reaches it; no notification goes out this long after (THR-059). */
@@ -170,6 +171,23 @@ export class LiveThreads {
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
   }
 
+  async workspaceChanges(thread: string, scope: Scope): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+    try {
+      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
+      if (answer.outcome === 'workspace_changes') return answer.result;
+    } catch (reason) {
+      if (reason instanceof RunnerShellError) {
+        if (reason.problem === 'older_daemon') return { result: 'unsupported' };
+        if (reason.problem === 'not_running') {
+          // A same-version daemon can close an unknown call and still answer Version.
+          const version = await this.shell.call({ call: 'version' }).catch(() => null);
+          if (version?.outcome === 'version' && !version.workspaceChanges) return { result: 'unsupported' };
+        }
+      }
+    }
+    return { result: 'refused', why: 'unavailable' };
+  }
+
   /** When the raise fails, the start still waits, so that the dialog can say why. */
   async raiseLimit(): Promise<CallResult> {
     const waiting = this.overLimit;
@@ -185,7 +203,7 @@ export class LiveThreads {
 }
 
 function pruned(threads: Map<string, LiveThread>): Map<string, LiveThread> {
-  const stopped = [...threads.values()].filter((thread) => thread.row.state === 'stopped').sort((a, b) => a.last.getTime() - b.last.getTime());
+  const stopped = [...threads.values()].filter((thread) => thread.row.state === 'stopped' && !thread.row.queued?.length).sort((a, b) => a.last.getTime() - b.last.getTime());
   for (const thread of stopped.slice(0, Math.max(0, stopped.length - STOPPED_KEPT))) threads.delete(thread.row.id);
   return threads;
 }

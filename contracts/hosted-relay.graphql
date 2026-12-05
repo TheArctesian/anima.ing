@@ -1,39 +1,8 @@
 # HM-T43, the text of the read of the hub's own relay (HMD-083, HMD-087; hosted-mode.md Section 6.13).
-# Accepted as written (R-667); it changes only by a ruling (CON-001). It is not served yet. HM-T48 moves these definitions into
-# schema.graphql with the hub code, and HM-T49 and HM-T50 add the command and the MCP read (CMD-030).
-# Compose with schema.graphql. No value here is a hub address, a key or an invite (LNK-008).
+# Accepted as written (R-667); it changes only by a ruling (CON-001). HM-T48 moved its definitions (LinkRelayKind,
+# LinkRelayPlace, LinkRelay and the read linkRelay) into schema.graphql, which the hub serves; they are there only.
+# No value of the read is a hub address, a key or an invite (LNK-008).
 
 # Approved (HM-D34, R-672): OWN also names the relay of Anima.ing of a free hosted hub, and a hub owner who selects
 # the public relays needs a write, which this text does not have. That write is in hosted-relay-choice.md
 # (HMD-092), approved as written (HM-D40).
-"""Who runs a relay of the link (HMD-083, HMD-087)."""
-enum LinkRelayKind {
-  "A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub."
-  OWN
-  "A shared public relay of the default relay map, which Anima.ing does not run."
-  SHARED
-}
-
-"""One relay of the link."""
-type LinkRelayPlace {
-  "The name of the relay."
-  name: String!
-  "Each node as host or host:port, in the order that a device tries them (HMD-077)."
-  nodes: [String!]!
-  kind: LinkRelayKind!
-}
-
-"""The relay of the hub link, and the move to a different relay when one waits (HMD-083)."""
-type LinkRelay {
-  "The relay that the hub uses now."
-  relay: LinkRelayPlace!
-  "The relay that the hub tells its devices to expect; null when none is announced."
-  next: LinkRelayPlace
-  "When the hub began to move to next by itself (HMD-079); null for an announcement of the operator, which does not switch by itself."
-  moveStartedAt: DateTime
-}
-
-extend type Query {
-  "The relay of the hub link. Open to a read key. A hosted hub takes its relay at its launch (HMD-076); its owner can choose the public relays (HMD-092). UNAVAILABLE as linkDevices is."
-  linkRelay: LinkRelay!
-}

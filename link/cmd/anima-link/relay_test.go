@@ -65,9 +65,7 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 	if text, code := hub.ctl(t, "relay.announce", `{"relay":"`+nodes+`"}`); code != 0 || !strings.Contains(text, `"next":"relay.example.org"`) {
 		t.Fatalf("relay.announce: %q, exit %d", text, code)
 	}
-	if text, _ := hub.ctl(t, "relay.show"); !strings.Contains(text, `"next":"relay.example.org"`) || !strings.Contains(text, `"relay":"`+before+`"`) {
-		t.Errorf("relay.show after the announce = %s; the hub must still be on its relay", text)
-	}
+	checkTheShownAnnounce(t, hub, before)
 
 	if text, code := hub.ctl(t, "relay.switch"); code != 0 || !strings.Contains(text, `"relay":"relay.example.org"`) {
 		t.Fatalf("relay.switch: %q, exit %d", text, code)
@@ -84,6 +82,21 @@ func TestLNK007TheOperatorChangesTheRelayInTwoSteps(t *testing.T) {
 	}
 
 	checkTheWayBackFromABadRelay(t, hub.state)
+}
+
+// checkTheShownAnnounce reads relay.show after an announce: the hub is still on its relay, which is of a map,
+// and the announced one is the operator's, each with its nodes in order (HMD-083).
+func checkTheShownAnnounce(t *testing.T, hub runningHub, before string) {
+	t.Helper()
+	text, _ := hub.ctl(t, "relay.show")
+	for _, said := range []string{
+		`"relay":"` + before + `"`, `"kind":"shared"`, `"nodes":["127.0.0.1:`,
+		`"next":"relay.example.org"`, `"nextKind":"own"`, `"nextNodes":["relay.example.org:8443","relay2.example.org"]`,
+	} {
+		if !strings.Contains(text, said) {
+			t.Errorf("relay.show after the announce = %s; want %s", text, said)
+		}
+	}
 }
 
 func relayNow(t *testing.T, hub runningHub) string {

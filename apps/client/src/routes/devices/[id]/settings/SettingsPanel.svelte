@@ -16,6 +16,7 @@
   import type { SettingsCalls } from './calls';
   import ConnectionsSection from './connections/ConnectionsSection.svelte';
   import DeviceSection from './device/DeviceSection.svelte';
+  import HostingSection from './device/HostingSection.svelte';
   import MonitoringSection from './device/MonitoringSection.svelte';
   import SessionsSection from './device/SessionsSection.svelte';
   import { SettingsDraft, type Later } from './draft.svelte';
@@ -69,6 +70,7 @@
     <DeviceSection {draft} />
     <MonitoringSection {draft} {device} {daemon} {now} {onOpenChecks} />
     <ConnectionsSection {draft} {device} {saved} {calls} {section} {onTest} />
+    <HostingSection host={device.host} os={device.os} shell={daemon.shell} />
     <SessionsSection {draft} deviceId={device.id} />
     <div class="web" id={SECTIONS.web.id} data-section={SECTIONS.web.id}>
       <WebInterfaces interfaces={device.webInterfaces} suggestions={device.webInterfaceSuggestions} calls={calls.webInterfaces} />

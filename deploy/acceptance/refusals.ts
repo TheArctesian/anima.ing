@@ -78,6 +78,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "containerDetail",
   "queueApplicationApply",
   "queueApplicationRemove",
+  "queueDockerPrune",
   "createLocationIngestToken",
   "connectDawarich",
   "addApplicationRoute",

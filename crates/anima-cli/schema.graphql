@@ -2855,6 +2855,33 @@ enum LinkPath {
   NONE
 }
 
+"""Who runs a relay of the link (HMD-083, HMD-087)."""
+enum LinkRelayKind {
+  "A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub."
+  OWN
+  "A shared public relay of the default relay map, which Anima.ing does not run."
+  SHARED
+}
+
+"""One relay of the link."""
+type LinkRelayPlace {
+  "The name of the relay."
+  name: String!
+  "Each node as host or host:port, in the order that a device tries them (HMD-077)."
+  nodes: [String!]!
+  kind: LinkRelayKind!
+}
+
+"""The relay of the hub link, and the move to a different relay when one waits (HMD-083)."""
+type LinkRelay {
+  "The relay that the hub uses now."
+  relay: LinkRelayPlace!
+  "The relay that the hub tells its devices to expect; null when none is announced."
+  next: LinkRelayPlace
+  "When the hub began to move to next by itself (HMD-079); null for an announcement of the operator, which does not switch by itself."
+  moveStartedAt: DateTime
+}
+
 """A device the link permits (LNK-004)."""
 type LinkDevice {
   "The device's public key, as revokeLinkDevice takes it."
@@ -4824,6 +4851,8 @@ type Query {
   # S6: the device link (FRN-009, OR-S6-3)
   "The devices the link permits, in the link's order (LNK-004)."
   linkDevices: [LinkDevice!]!
+  "The relay of the hub link. Open to a read key. A hosted hub takes its relay at its launch (HMD-076); its owner can choose the public relays (HMD-092). UNAVAILABLE as linkDevices is."
+  linkRelay: LinkRelay!
 
   # Operational keys (R-147; K-E5 Section 2.2). No field holds a value.
   "Each operational key that is not removed, by name. Open to a read key: no field holds a value."
