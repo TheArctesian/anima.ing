@@ -5837,3 +5837,29 @@ into [design-spec.md](spec/design-spec.md), as the code is built, on a branch th
 when that text is on `dev`.
 
 It does not decide: OD-E33, or the text of each requirement, which the documents gate checks. It starts no code.
+
+## R-NEW-speccompute — The design specification takes the approved changes of compute (SPEC-C)
+
+Operator, 2026-12-04, 5:47 PM PT (2026-12-05T01:47Z), first-hand in the chat of the orchestrating session, which
+records it ([SPEC-C](work-items/compute/SPEC-C.md); row 4.3 of [priorities.md](plan/priorities.md); Section 1.4 of
+[compute-plan.md](plans/compute-plan.md); operator checkpoint 3; R-165; R-465; R-538; PLAN-RETIRE-PHASES). The
+question: does the operator approve the changes of the design specification for compute (SPEC-C)? The facts given
+with it, from `dev` on 2026-12-04: MET-002 already has the exception of the model work (task L1-3); NET-005 and
+VPN-004 need no change (OD-C7 and OD-C11, R-165); the row of Section 9 is out of date, because PLAN-RETIRE-PHASES
+replaced the delivery phases with the priority order; four changes are not in the specification: 1.1, 3.1, 5.3 and
+13. The compute domain (`fleet/compute`), `model-launcher` and the model commands are built; the program of the model
+address (L1-11), the client pages and Level 2 are not. The options: A (recommended by the orchestrating session),
+approve the four changes, close SPEC-C for the rows that are made, need no change or are out of date, and write the
+text as the code is built, with Chat as a mode of the Code page and Models and Compute as later pages; B, as A, but
+1.1 adds no new function; C, keep SPEC-C open until Level 1 is complete. The operator wrote: "A for SPEC-C"
+
+It decides: (a) These changes of Section 1.4 of the compute plan are approved: 1.1, a function, a private model
+service on the devices of the operator; 3.1, the model work of `anima-daemon` and the model address on each computer;
+5.3, the Models and Compute pages, and Chat as a mode of the Code page (R-538), as later delivery; 13, the compute
+domain, the model work of the daemon and, in Level 2, the block adapters. (b) The row of 6.6 (MET-002) is made. The
+rows of 4.1 (NET-005) and 4.2 (VPN-004) change nothing. The row of 9 is withdrawn. (c) The text is written into
+[design-spec.md](spec/design-spec.md) as the code is built, in the same branch as this ruling. SPEC-C is done when
+that text is on `dev`.
+
+It does not decide: the text of each requirement of the compute plan, or OD-C27 and the other open decisions of the
+compute plan. It starts no code.

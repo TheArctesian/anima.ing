@@ -11,10 +11,10 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Compute plan |
-| Version | 0.6 |
-| Date | 2026-11-22 |
+| Version | 0.7 |
+| Date | 2026-12-04 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: For review (version 0.2, 2026-11-06). Version 0.3 (2026-11-18) changes Sections 1 to 9, 11, 12, 13 and 15 for Level 1: the model request goes directly to the compute node and the hub has no router (R-131); model work is a function of the one daemon (R-084, R-126); the network is the link, not the VPN with Headscale; the scope of [C1](../work-items/compute/C1.md) and [C2](../work-items/compute/C2.md) of 2026-11-07 is now text of this plan; Section 12.4 is the task table of Level 1; Section 15 gives each open decision as one question, and adds OD-C9 to OD-C11. Sections 10 and 14 did not change. Version 0.4 (2026-11-18): the operator approved Level 1 of version 0.3 and decided OD-C6 to OD-C11 (R-165); version 0.4 writes the answers into the requirements and into Section 15, adds the condition of the start (PH-C-002), makes OD-C2 agree with R-166 (the collector is a part of `anima-daemon`) and changes nothing else. Version 0.6 (2026-11-22): R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165; PH-C-002, Section 12.1 and Section 12.4 say so, and nothing else changes. |
+| Status | The header of this document holds the state (PLN-020). History: For review (version 0.2, 2026-11-06). Version 0.3 (2026-11-18) changes Sections 1 to 9, 11, 12, 13 and 15 for Level 1: the model request goes directly to the compute node and the hub has no router (R-131); model work is a function of the one daemon (R-084, R-126); the network is the link, not the VPN with Headscale; the scope of [C1](../work-items/compute/C1.md) and [C2](../work-items/compute/C2.md) of 2026-11-07 is now text of this plan; Section 12.4 is the task table of Level 1; Section 15 gives each open decision as one question, and adds OD-C9 to OD-C11. Sections 10 and 14 did not change. Version 0.4 (2026-11-18): the operator approved Level 1 of version 0.3 and decided OD-C6 to OD-C11 (R-165); version 0.4 writes the answers into the requirements and into Section 15, adds the condition of the start (PH-C-002), makes OD-C2 agree with R-166 (the collector is a part of `anima-daemon`) and changes nothing else. Version 0.6 (2026-11-22): R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165; PH-C-002, Section 12.1 and Section 12.4 say so, and nothing else changes. Version 0.7 (2026-12-04): R-NEW-speccompute approves the changes of Section 1.4 (SPEC-C). |
 | Related | [design-spec.md](../spec/design-spec.md), [extensions-plan.md](extensions-plan.md), [ai-direction.md](../proposals/ai-direction.md), [jobs.md](../proposals/jobs.md), [hosted-mode.md](../proposals/hosted-mode.md), [one-click-plan.md](one-click/one-click-plan.md) |
 
 This document obeys the writing rules in Section 0 of the design specification.
@@ -77,7 +77,7 @@ This plan uses ideas from these projects. It copies no code from a project with 
 
 ### 1.4 Changes to the design specification
 
-Operator checkpoint 3 of the implementation plan applies. The operator must approve each change. [SPEC-C](../work-items/compute/SPEC-C.md) is the approval item; none of these changes is in the specification.
+Operator checkpoint 3 of the implementation plan applies. The operator must approve each change. [SPEC-C](../work-items/compute/SPEC-C.md) is the approval item. Approved (R-NEW-speccompute, operator, 2026-12-04: "A for SPEC-C"): the changes of 1.1, 3.1, 5.3 and 13, and their text is in the specification, as the code is built. The row of 6.6 is made (task L1-3). The rows of 4.1 and 4.2 change nothing. The row of 9 is withdrawn: PLAN-RETIRE-PHASES replaced the delivery phases with the priority order.
 
 | Spec part | Change |
 | --- | --- |

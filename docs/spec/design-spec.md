@@ -12,7 +12,7 @@ evidence: `AGENTS.md` names it the source of truth.
 | Version | 0.4 |
 | Date | 2026-12-04 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: For review. Version 0.4 (2026-12-04) writes the changes of the extensions that R-NEW-specext approves (SPEC): Sections 1.1, 5.3, 5.4, 6.9, 7 and 13, as the code is built. Version 0.2 (2026-11-28) adds items from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"): CHK-015 to CHK-018, CHK-020 to CHK-024, MW-005, MET-033 to MET-044, DEV-029 to DEV-032, NOT-009 to NOT-020 and INT-005 to INT-007. None of them is approved; OD-28 to OD-42 of Section 11 hold the decisions. Version 0.2 (2026-11-28) also adds proposed requirements from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`): CLI-005, API-011, SEC-012, UI-033 to UI-035, DEV-033 to DEV-039, RA-051 to RA-055, WEB-012, CHK-025, CHK-026, NOT-021, MET-045 to MET-047, INT-008, INT-009, SET-007, and the open decisions OD-43 to OD-60. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds proposed requirements from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault; checked against `origin/dev` at `3ff9f95ba`): RA-060 to RA-087 (Section 6.3.6), INT-010, and the open decisions OD-69 to OD-82. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds the follow-ups of the all-in-one sweep (the vault note "Ideas from All-in-One"; checked against `plan/sweeps` at `fdd28337c`): NET-007 and the open decision OD-83, which are not approved, and notes on DEV-032 and NOT-009, which do not change them. On 2026-12-02 the operator decides OD-83 (R-599): NET-007 is approved as changed. On 2026-12-02 the operator decides OD-51 (R-653): RA-053 is approved as changed. On 2026-12-02 the operator decides OD-52 (R-555): RA-054 is approved as changed, and RA-055 is not approved. On 2026-12-02 the operator decides OD-66 (R-656): RA-056 to RA-059 are approved as changed. On 2026-12-02 the operator decides OD-69 (R-635): RA-060 and RA-061 are approved as changed. On 2026-12-02 the operator decides OD-73 (R-644): RA-067 to RA-069 are approved as changed. On 2026-12-02 the operator decides OD-74 (R-646): RA-070, RA-071 and RA-073 are approved as changed, and RA-072 is not approved. On 2026-12-02 the operator decides OD-75 (R-615): RA-074 is approved as changed. On 2026-12-02 the operator decides OD-76 (R-665): RA-075 and RA-076 are approved as changed. On 2026-12-02 the operator decides OD-77 (R-651): RA-077 is approved as changed. On 2026-12-02 the operator decides OD-78 (R-570): RA-078 is not approved, and it is asked again with its text corrected. On 2026-12-02 the operator decides OD-79 (R-634): RA-080 and RA-081 are approved as changed, and RA-079 and RA-082 are not approved. On 2026-12-02 the operator decides OD-80 (R-662): RA-083 is approved as changed, and RA-084 is not approved. On 2026-12-02 the operator decides OD-81 (R-643): RA-085 to RA-087 are approved as changed. On 2026-12-02 the operator decides OD-50 (R-639): RA-051 and RA-052 are approved as changed. On 2026-12-02 the operator decides OD-70 (R-562): RA-062 to RA-064 are approved as changed. On 2026-12-03 adds HUB-006 to HUB-009, a relay in the self-host stack and the choice for a server that cannot be one, proposed and not approved (R-670). |
+| Status | The header of this document holds the state (PLN-020). History: For review. Version 0.4 (2026-12-04) writes the changes of the extensions that R-NEW-specext approves (SPEC): Sections 1.1, 5.3, 5.4, 6.9, 7 and 13, and the changes of compute that R-NEW-speccompute approves (SPEC-C): Sections 1.1, 3.1, 5.3 and 13, as the code is built. Version 0.2 (2026-11-28) adds items from the monitoring sweep of 2026-11-28 (vault note "Ideas from Monitoring"): CHK-015 to CHK-018, CHK-020 to CHK-024, MW-005, MET-033 to MET-044, DEV-029 to DEV-032, NOT-009 to NOT-020 and INT-005 to INT-007. None of them is approved; OD-28 to OD-42 of Section 11 hold the decisions. Version 0.2 (2026-11-28) also adds proposed requirements from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`): CLI-005, API-011, SEC-012, UI-033 to UI-035, DEV-033 to DEV-039, RA-051 to RA-055, WEB-012, CHK-025, CHK-026, NOT-021, MET-045 to MET-047, INT-008, INT-009, SET-007, and the open decisions OD-43 to OD-60. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds proposed requirements from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault; checked against `origin/dev` at `3ff9f95ba`): RA-060 to RA-087 (Section 6.3.6), INT-010, and the open decisions OD-69 to OD-82. They are not approved. Each names its idea in that note. Version 0.2 (2026-11-28) also adds the follow-ups of the all-in-one sweep (the vault note "Ideas from All-in-One"; checked against `plan/sweeps` at `fdd28337c`): NET-007 and the open decision OD-83, which are not approved, and notes on DEV-032 and NOT-009, which do not change them. On 2026-12-02 the operator decides OD-83 (R-599): NET-007 is approved as changed. On 2026-12-02 the operator decides OD-51 (R-653): RA-053 is approved as changed. On 2026-12-02 the operator decides OD-52 (R-555): RA-054 is approved as changed, and RA-055 is not approved. On 2026-12-02 the operator decides OD-66 (R-656): RA-056 to RA-059 are approved as changed. On 2026-12-02 the operator decides OD-69 (R-635): RA-060 and RA-061 are approved as changed. On 2026-12-02 the operator decides OD-73 (R-644): RA-067 to RA-069 are approved as changed. On 2026-12-02 the operator decides OD-74 (R-646): RA-070, RA-071 and RA-073 are approved as changed, and RA-072 is not approved. On 2026-12-02 the operator decides OD-75 (R-615): RA-074 is approved as changed. On 2026-12-02 the operator decides OD-76 (R-665): RA-075 and RA-076 are approved as changed. On 2026-12-02 the operator decides OD-77 (R-651): RA-077 is approved as changed. On 2026-12-02 the operator decides OD-78 (R-570): RA-078 is not approved, and it is asked again with its text corrected. On 2026-12-02 the operator decides OD-79 (R-634): RA-080 and RA-081 are approved as changed, and RA-079 and RA-082 are not approved. On 2026-12-02 the operator decides OD-80 (R-662): RA-083 is approved as changed, and RA-084 is not approved. On 2026-12-02 the operator decides OD-81 (R-643): RA-085 to RA-087 are approved as changed. On 2026-12-02 the operator decides OD-50 (R-639): RA-051 and RA-052 are approved as changed. On 2026-12-02 the operator decides OD-70 (R-562): RA-062 to RA-064 are approved as changed. On 2026-12-03 adds HUB-006 to HUB-009, a relay in the self-host stack and the choice for a server that cannot be one, proposed and not approved (R-670). |
 
 ## 0. Writing rules for this document
 
@@ -32,12 +32,13 @@ Each requirement has an identifier, for example `DEV-001`. Do not change an iden
 
 ### 1.1 Purpose
 
-Anima is an application that manages the devices on a home network or a small private network. Anima has four primary functions:
+Anima is an application that manages the devices on a home network or a small private network. Anima has five primary functions:
 
 - Remote access. The operator connects to a device with SSH or RDP.
 - Monitoring. Anima checks the uptime of each device. Anima also records the resource usage of each device.
 - Device management. Anima manages all of the operator's own compute resources from one place. A later version may also run virtual machines and containers (R-109).
 - A private record. With the extensions, Anima keeps a record of the life and work of the operator. The device manager stays the foundation, and each extension is off until the operator sets it on (EXT-001). Section 1.1 of [extensions-plan.md](../plans/extensions-plan.md) owns the extensions (SPEC, R-NEW-specext).
+- A private model service. Anima runs language models on the machines of the operator and gives them to the programs on each computer at one model address. [compute-plan.md](../plans/compute-plan.md) owns the machines and the model work; the model gateway of [extensions-plan.md](../plans/extensions-plan.md) owns the model address, the list of models and the record of use (R-465). (SPEC-C, R-NEW-speccompute.)
 
 ### 1.2 Reference products
 
@@ -121,6 +122,8 @@ Anima has three components: the client, the hub and the gateway.
 ```
 
 The command line and the MCP server (Section 6.10) use the same GraphQL API as the client. They are not a fourth component: they add no route and no process to the hub.
+
+Model work (SPEC-C, R-NEW-speccompute). `anima-daemon` also does the model work of a machine that takes work (CMP-002): it asks the hub for work of a fixed list of types, and it installs runtimes, pulls models and runs the model servers (CAG-001 to CAG-009 in Section 3.3 of [compute-plan.md](../plans/compute-plan.md); contract `contracts/compute/model-work.md`). On Linux, the root-owned program `anima-model-launcher` contains each model server (task L1-6c). A program on a computer reaches the models at the model address of that computer. The model address is on the loopback address only, with no DNS name and no certificate (OD-C7, R-165), and a model request goes directly from device to device, with no router in the hub (OD-C5, R-131). Section 6 of the compute plan and Section 4.15 of [extensions-plan.md](../plans/extensions-plan.md) own the model address (R-465); its contract is `contracts/compute/model-request.md` (task L1-10). The program of the model address is not built yet (task L1-11).
 
 ### 3.2 Reasons for this architecture
 
@@ -858,6 +861,8 @@ The navigation bar is on the left side of the window on desktop and web. It is a
 | Bottom | Settings | Gear | Settings page (Section 7) |
 
 Extension pages (SPEC, R-NEW-specext). Section 3.3 of [extensions-plan.md](../plans/extensions-plan.md) gives the groups of the extension pages: Infrastructure, Life, Belongings, Vault, Work, and Reminders above Settings. Each page shows only while its extension is on (EXT-002), and a group with no item that is on does not show (NAV-014). In the built client the one extension page is Projects, directly above Builds, and the bar has no group headings yet. Integrations is not an item: it is a section of the Settings page (Section 7).
+
+Compute pages (SPEC-C, R-NEW-speccompute). Section 11 of [compute-plan.md](../plans/compute-plan.md) adds the Models and Compute pages, and Chat is a mode of the Code page (Section 8 of the plan, R-538). They are later delivery (tasks L1-19 to L1-21) and are not built. Until then, the command line and its MCP tools give the same facts (SEL-005, CMD-030).
 
 The logo block at the top of the navigation bar is 24 px high (UR-6).
 
@@ -1902,15 +1907,17 @@ anima/
 │   │   │   │   ├── events/        Event log and audit log
 │   │   │   │   ├── builds/        Release queue, builders, leases, publishing (Section 3.10)
 │   │   │   │   ├── notifications/ Channels and rules (device manager)
+│   │   │   │   ├── compute/       Model library, copies, placement, device policy, model key (REPO-C-001)
 │   │   │   │   └── traffic/       DNS and flow data (site operations)
 │   │   │   ├── engine/        The engine of the extensions (extensions plan Sections 2 and 6): sources, timeline, links, places, locations, files, reminders, extensions, sealing keys, sealed records
 │   │   │   └── work/          Projects, jobs, the catalogue, containers, artifacts, checkout and routes (REPO-E-001)
 │   │   ├── migrations/        sqlx migrations
 │   │   └── tests/it/          Integration tests (CQ-042)
 │   ├── anima-cli/             The command line binary (anima) with the MCP server (anima mcp): one folder for each operator noun (Section 6.10)
-│   ├── daemon/                 The metrics daemon binary (anima-daemon): enrolment, sampling, push, OS readers
-│   ├── daemon-core/            Daemon logic with no I/O: parsers (MET-016), points, batching, buffer, wire types
+│   ├── daemon/                 The metrics daemon binary (anima-daemon): enrolment, sampling, push, OS readers, model work (CAG-001)
+│   ├── daemon-core/            Daemon logic with no I/O: parsers (MET-016), points, batching, buffer, wire types, the logic of the model work (CAG-007)
 │   ├── guac-protocol/         Guacamole protocol: parse and encode, no I/O
+│   ├── model-launcher/        The root-owned model launcher of Linux (task L1-6c)
 │   ├── providers/             Pure normalisers of the providers, one module for each source (extensions plan Section 6, REPO-E-002)
 │   ├── redaction/             The redaction function (extensions plan Section 2.5)
 │   └── theme/                 Generated Rust tokens (terminal colour scheme)
@@ -1944,6 +1951,8 @@ anima/
 ```
 
 The groups `engine/` and `work/` and the crates `providers/` and `redaction/` come from Section 6 of [extensions-plan.md](../plans/extensions-plan.md) (SPEC, R-NEW-specext). That section also names the groups `vault/` and `life/` and the crate `collector/`, which `anima-daemon` runs (COL-001). They come with their extensions and are not built yet.
+
+The compute domain, `model-launcher` and the model work of the daemon come from Section 13 of [compute-plan.md](../plans/compute-plan.md) (SPEC-C, R-NEW-speccompute). The contracts of compute are in `contracts/compute/`. The block adapters of Level 2 (`blocks/`, OD-C4) and the client pages of compute are not built yet.
 
 Each hub domain folder has the same shape. Add only the files that the domain needs:
 

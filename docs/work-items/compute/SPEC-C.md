@@ -32,5 +32,7 @@ The compute plan changes parts of `docs/spec/design-spec.md`. Approve each chang
 - [ ] 9 Delivery phases: add the compute phases
 - [ ] 13 Repository structure: add the compute domain, agent crates and block adapters
 
+**Done (R-NEW-speccompute, operator, 2026-12-04: "A for SPEC-C").** The changes 1.1, 3.1, 5.3 and 13 are approved, and the text is in the design specification, as the code is built. 6.6 (MET-002) is made. 4.1 and 4.2 change nothing (R-165). The row of 9 is withdrawn (PLAN-RETIRE-PHASES). The plan, Section 1.4, holds the state of each row.
+
 **Plan:** [Section 1.4](../../plans/compute-plan.md)
 **Requirements:** —
