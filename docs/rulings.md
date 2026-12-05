@@ -5794,3 +5794,5 @@ machine allows the hub to delete volumes.
 
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
+
+- **R-NEW-dockerprune (operator, 2026-12-04, first-hand in the session of the parent of task H11, relayed by that session; OD-HOST-69 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-023; CON-001; K10 Sections 6.4.10 and 6.4.12).** A: the change of K1 for the clean-up of a machine is approved as proposed. `Mutation.queueDockerPrune(input: DockerPruneInput!)` takes `deviceId` and `what` (`CONTAINERS`, `IMAGES`, `NETWORKS`); there is no member for volumes. `Query.dockerPrune(id)` reads the state, the reason and the counts removed. Only an operator session (a login or browser token) can queue it; an API key and MCP cannot, and there is no MCP tool. `anima containers prune` asks before it queues. It does not decide: the bytes freed, which the applications program does not send yet.

@@ -130,6 +130,8 @@ type Documents = {
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.SetExtensionDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": typeof types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.HostingMachinesDocument,
+    "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": typeof types.HostingQueuePruneDocument,
+    "\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": typeof types.HostingPruneStatusDocument,
     "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingQueueApplyDocument,
     "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingApplyStatusDocument,
     "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": typeof types.HostingApplyTargetsDocument,
@@ -379,6 +381,8 @@ const documents: Documents = {
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.SetExtensionDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.HostingMachinesDocument,
+    "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": types.HostingQueuePruneDocument,
+    "\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": types.HostingPruneStatusDocument,
     "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": types.HostingQueueApplyDocument,
     "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": types.HostingApplyStatusDocument,
     "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": types.HostingApplyTargetsDocument,
@@ -990,6 +994,14 @@ export function graphql(source: "\n  query HubKeptCounts($after: String) {\n    
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"): (typeof documents)["\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"): (typeof documents)["\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

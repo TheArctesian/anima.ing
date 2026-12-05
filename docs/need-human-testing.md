@@ -116,6 +116,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-219 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-218 | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-NEW-dockerprune | Clean up a machine from Hosting > Machines and with `anima containers prune`; volumes stay (task H11, HOST-023) | A hub and a desktop application of the branch `hosted/h11-editor-cleanup`, one machine with Docker, SSH and Manage applications on | Open |
 | HT-261 | The Catalogue says on which machine an entry can run and why not, and Install names the first that fits (task H56, HSE-023) | A hub and a desktop application of the branch `hosted/h56-catalogue-fit`, one machine with Docker and SSH on, one with SSH on and no Docker, and one that is offline | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
@@ -7685,3 +7686,18 @@ has seen the columns with real machines.
    Expected: each row keeps the name, the status and the meters; the numbers and Last read are not shown.
 
 Result: Open.
+
+## HT-NEW-dockerprune — Clean up a machine
+
+Status: Open. Requirement: HOST-023 (task H11 of hosted-applications-plan.md).
+
+The tests use a fake hub and a fake machine; no clean-up ran on a real Docker.
+
+1. On the machine, stop a container of an application that Anima installed, and pull an image that no container uses.
+2. Open Hosting > Machines and select Clean up on that machine. The dialog offers Stopped containers, Unused networks
+   and Unused images, all chosen, and no volumes. Beside Stopped containers and Unused images is the size that Docker
+   says it can free.
+3. Select Clean up. The dialog says Queued, then Cleaned up. On the machine, `docker volume ls` lists the same volumes
+   as before.
+4. Run `anima containers prune <machine> --images`. It asks before it queues; answer no and nothing is queued.
+5. With an API key, `queueDockerPrune` is refused.

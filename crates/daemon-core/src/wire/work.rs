@@ -4,7 +4,7 @@
 mod hosting;
 pub use hosting::{
     ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, ContainerAction,
-    ContainerVerb, ENVIRONMENT_FILE, Freed, HostWork, Removed,
+    ContainerVerb, DockerPrune, ENVIRONMENT_FILE, Freed, HostWork, PruneMember, Removed,
 };
 
 use chrono::{DateTime, Utc};
@@ -34,6 +34,8 @@ pub enum WorkType {
     ApplicationApply,
     /// K10 Section 6.4.8.
     ApplicationRemove,
+    /// K10 Section 6.4.10.
+    DockerPrune,
     /// The model work types (`contracts/compute/model-work.md` Section 2) have the kind [`WorkKind::Model`].
     ModelReport,
     RuntimeInstall,
@@ -78,6 +80,7 @@ impl WorkType {
             Self::ContainerAction => "container_action",
             Self::ApplicationApply => "application_apply",
             Self::ApplicationRemove => "application_remove",
+            Self::DockerPrune => "docker_prune",
             Self::ModelReport => "model_report",
             Self::RuntimeInstall => "runtime_install",
             Self::ModelPull => "model_pull",
@@ -102,6 +105,7 @@ impl WorkType {
             Self::ContainerAction,
             Self::ApplicationApply,
             Self::ApplicationRemove,
+            Self::DockerPrune,
         ]
         .into_iter()
         .chain(MODEL_TYPES)

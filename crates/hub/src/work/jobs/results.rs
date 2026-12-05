@@ -139,7 +139,9 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
     if apply && state == WorkState::Done && health.is_none() {
         return None;
     }
-    let removed = if kind == WorkType::ApplicationRemove && state == WorkState::Done {
+    let removed = if matches!(kind, WorkType::ApplicationRemove | WorkType::DockerPrune)
+        && state == WorkState::Done
+    {
         result.removed.map(checked_removed)
     } else {
         None

@@ -1274,5 +1274,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 11, dark, 1280 px: Deploy Compose with the editor of HOST-022 (task H11). A choice of three, as the other choices of Hosting, holds the Compose file, the environment file and a <code>docker run</code> command. The Compose file has the numbers of its lines. Check syntax uses the check of task H29 and lists each error and each warning with its line and column; a problem moves the cursor to its line. The choice Environment file says how many lines it has and lists each line that is not <code>NAME=value</code>, a comment or empty; the browser checks it, the values do not go to the hub before the apply. From docker run sends the command to the converter of task H29, shows the notes and the options that it did not convert, and Use this file puts the result in Compose file. The names and values are examples.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 560px; background: var(--surface-base)">
+<div class="scrim" style="position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim)">
+  <div role="dialog" aria-modal="true" aria-labelledby="prune-title" style="width: 520px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow)">
+    <div style="display: flex; align-items: center; gap: var(--space-3)"><h2 id="prune-title" style="margin: 0; font-size: var(--t-lg)">Clean up nas</h2><span class="grow"></span><button class="btn quiet sm" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <p class="note" style="margin: 0">Anima removes what no application on this machine uses. Volumes are kept: a volume goes only when its application is removed.</p>
+    <fieldset style="display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0">
+      <legend class="sec">Remove</legend>
+      <label style="display: flex; gap: var(--space-2)"><input type="checkbox" checked> <span><strong>Stopped containers</strong> <span class="note">· up to 120MB</span><br><span class="note">The stopped containers of the applications that Anima installed.</span></span></label>
+      <label style="display: flex; gap: var(--space-2)"><input type="checkbox" checked> <span><strong>Unused networks</strong><br><span class="note">The networks of an application that no container uses.</span></span></label>
+      <label style="display: flex; gap: var(--space-2)"><input type="checkbox" checked> <span><strong>Unused images</strong> <span class="note">· up to 3.4GB</span><br><span class="note">The images pulled for an application that no container uses.</span></span></label>
+    </fieldset>
+    <div style="display: flex; gap: var(--space-2); justify-content: flex-end"><button class="btn" type="button">Cancel</button><button class="btn danger" type="button">Clean up</button></div>
+  </div>
+</div>
+</div>
+<figcaption>Frame 12, dark, 1280 px: Clean up on a row of the section Machines (Frame 7) opens this dialog (HOST-023, task H11, OD-HOST-69). It offers stopped containers, unused networks and unused images, all chosen; there is no choice of volumes. Beside a choice is what Docker says it can free; Anima may free less, as it keeps what an application uses. Only an operator session can queue it. After Clean up, the dialog says the state of the clean-up until it ends. The names and sizes are examples.</figcaption>
+</figure>
 </body>
 </html>

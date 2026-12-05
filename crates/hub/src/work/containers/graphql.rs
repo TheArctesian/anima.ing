@@ -8,6 +8,7 @@ mod compose_file;
 mod disk;
 mod managed;
 mod objects;
+mod prune;
 mod removal;
 mod sentences;
 
@@ -106,6 +107,16 @@ impl Query {
         id: ID,
     ) -> Result<Option<removal::ApplicationRemoveRequest>> {
         removal::status(ctx, id).await
+    }
+
+    /// The status of one clean-up of a machine. Null for an unknown clean-up ID.
+    #[graphql(guard = "Authenticated")]
+    async fn docker_prune(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> Result<Option<prune::DockerPruneRequest>> {
+        prune::status(ctx, id).await
     }
 
     /// Devices with a recent advertisement from a paired Compose service.

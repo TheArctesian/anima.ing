@@ -1,0 +1,14 @@
+mutation QueueDockerPrune($input: DockerPruneInput!) {
+  queueDockerPrune(input: $input) {
+    id
+    deviceId
+    state
+    reason
+    what
+    removed {
+      containers { count bytes }
+      networks { count bytes }
+      images { count bytes }
+    }
+  }
+}

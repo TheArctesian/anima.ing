@@ -38,7 +38,7 @@ pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
-pub use hosting::{enqueue_application_remove, enqueue_container_action};
+pub use hosting::{enqueue_application_remove, enqueue_container_action, enqueue_docker_prune};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -83,6 +83,14 @@ pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Er
 /// Storage failure.
 pub async fn application_remove(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationRemove).await
+}
+
+/// One clean-up of a machine by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn docker_prune(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::DockerPrune).await
 }
 
 /// Completed managed applications of this device among the observed IDs.

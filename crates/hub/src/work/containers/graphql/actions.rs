@@ -97,6 +97,17 @@ impl Mutation {
         super::removal::queue(ctx, input).await
     }
 
+    /// Queue the clean-up of a machine: its stopped containers, unused networks and unused images
+    /// (HOST-023). Requires an operator login or browser session; never an API key.
+    #[graphql(guard = "Authenticated")]
+    async fn queue_docker_prune(
+        &self,
+        ctx: &Context<'_>,
+        input: super::prune::DockerPruneInput,
+    ) -> Result<super::prune::DockerPruneRequest> {
+        super::prune::queue(ctx, input).await
+    }
+
     /// Queue a start, stop or restart by full Docker ID on one named device.
     #[graphql(guard = "Authenticated")]
     async fn queue_container_action(

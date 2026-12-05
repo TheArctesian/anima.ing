@@ -1249,6 +1249,35 @@ type RemovedParts {
   images: RemovedCount
 }
 
+"What a clean-up removes (HOST-023; K10 Section 6.4.10). CONTAINERS: the stopped containers of the applications that Anima installed. NETWORKS: the networks of such an application that no container uses. IMAGES: the images pulled for an application that no container uses. With the setting All containers of the machine on, each means what the prune of Docker removes. None takes an image that a kept version holds, a protected name or an adopted project. There is no volume member: a volume goes only with its application (OD-HOST-69)."
+enum DockerPruneMember {
+  CONTAINERS
+  IMAGES
+  NETWORKS
+}
+
+input DockerPruneInput {
+  deviceId: ID!
+  "At least one member, each one time."
+  what: [DockerPruneMember!]!
+}
+
+"What a clean-up that ended well took away, as the machine says; a member is null when the clean-up did not name it or the machine gave no count."
+type PrunedParts {
+  containers: RemovedCount
+  networks: RemovedCount
+  images: RemovedCount
+}
+
+type DockerPruneRequest {
+  id: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  what: [DockerPruneMember!]!
+  removed: PrunedParts
+}
+
 enum ContainerActionVerb {
   START
   STOP
@@ -4693,6 +4722,8 @@ type Query {
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The status of one clean-up of a machine. Null for an unknown clean-up ID (task H11, OD-HOST-69)."
+  dockerPrune(id: ID!): DockerPruneRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -5010,6 +5041,8 @@ type Mutation {
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
+  "Queue the clean-up of a machine: its stopped containers, unused networks and unused images (HOST-023). Login or browser token only, never an API key or an MCP tool (task H11, K10 Sections 6.4.10 and 6.4.12, OD-HOST-69)."
+  queueDockerPrune(input: DockerPruneInput!): DockerPruneRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."

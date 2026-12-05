@@ -62,7 +62,7 @@ pub(super) struct ApplicationRemoveRequest {
     clippy::cast_precision_loss,
     reason = "K1 gives each size as Float; the result checks keep it at most 2^53"
 )]
-fn counted(freed: Freed) -> RemovedCount {
+pub(super) fn counted(freed: Freed) -> RemovedCount {
     RemovedCount {
         count: i32::try_from(freed.count).unwrap_or(i32::MAX),
         bytes: freed.bytes as f64,

@@ -55,6 +55,32 @@ pub struct ApplicationRemove {
     pub images: bool,
 }
 
+/// One member of `what` of `docker_prune` (K10 Section 6.4.10). There is no `volumes`: a volume
+/// goes only with its application.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PruneMember {
+    Containers,
+    Images,
+    Networks,
+}
+
+/// K10 Section 6.4.10: remove what no application of the machine uses.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DockerPrune {
+    pub what: Vec<PruneMember>,
+}
+
+impl DockerPrune {
+    /// At least one member, each one time.
+    #[must_use]
+    pub fn is_sound(&self) -> bool {
+        let mut seen = std::collections::HashSet::new();
+        !self.what.is_empty() && self.what.iter().all(|member| seen.insert(*member))
+    }
+}
+
 /// What a removal took away (K10 Section 7): a member only for what the item named.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
