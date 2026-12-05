@@ -1014,6 +1014,30 @@ await continueButton.click();</code></pre>
 <figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text. Follow Claude Code opens files after observed reads or edits in the selected worktree. Back returns to the list and pauses following. The narrow dock stacks below the composer.</figcaption>
 </figure>
 
+<figure id="side-chat-workspace">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Parent conversation">
+    <div class="thead"><div class="row1"><h2>Check the sign-in flow</h2></div></div>
+    <div class="workarea">
+      <div>
+        <div class="timeline"><p class="you">Review the first completed turn.</p><p>Parent is still streaming.</p></div>
+        <div class="composer">Unsent parent draft</div>
+      </div>
+      <section class="changes" aria-label="Side Chat pane">
+        <div class="change-bar"><strong>Read-only test review</strong><button class="btn sm" type="button" aria-label="Close Side Chat pane">×</button></div>
+        <div class="timeline"><p>Send a message to start the conversation.</p></div>
+        <div class="composer">
+          <span class="sec">Read-only Side Chat</span>
+          <details open><summary>Source turn</summary><blockquote>Review the first completed turn.</blockquote></details>
+          <textarea rows="2" aria-label="Side Chat message">Unsent child draft</textarea>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Opening Side Chat keeps the parent conversation and draft in place. The child transcript and composer occupy the workspace pane. In compact windows, that pane stacks below the parent composer.</figcaption>
+</figure>
+
 <figure id="side-chat-lineage">
 <div class="v2 side-fork" data-theme="dark">
   <section class="fork-frame" aria-label="Source conversation">
