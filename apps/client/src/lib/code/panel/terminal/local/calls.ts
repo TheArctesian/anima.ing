@@ -12,7 +12,7 @@ export class TerminalCalls {
   async #call(request: TerminalRequest): Promise<TerminalReply> {
     try {
       const result = await this.invoke(request);
-      if (!result.ok) return { kind: 'refused', words: result.words };
+      if (!result.ok) return { kind: 'refused', words: result.words, delivery: result.delivery };
       return result.outcome.outcome === 'local_terminal' ? result.outcome.terminal : FAILED;
     } catch {
       return FAILED;
@@ -20,7 +20,7 @@ export class TerminalCalls {
   }
 
   call(request: TerminalRequest): Promise<TerminalReply> {
-    if (request.kind === 'read') return this.#call(request);
+    if (request.kind === 'read' || request.kind === 'list_sessions' || (request.kind === 'session' && request.command.kind === 'read')) return this.#call(request);
     const previous = this.pending.get(request.thread) ?? Promise.resolve();
     const current = previous.then(() => this.#call(request));
     this.pending.set(request.thread, current);
