@@ -7,6 +7,13 @@ export type AttachmentKind = 'image' | 'video' | 'text' | 'file';
 /** Whether the file can be sent: read, still being read (`sent`: the bytes that the runner has so far), or failed with the words to show. */
 export type AttachmentState = { readonly state: 'ready' } | { readonly state: 'reading'; readonly sent?: number } | { readonly state: 'failed'; readonly words: string };
 
+const SOURCE_LABELS = { 'file-picker': 'File picker', 'photo-picker': 'Photo picker', clipboard: 'Clipboard', drop: 'Dropped file' } as const;
+export type AttachmentSource = keyof typeof SOURCE_LABELS;
+
+export function attachmentSourceLabel(source: AttachmentSource): string {
+  return SOURCE_LABELS[source];
+}
+
 /** One file attached to the draft (03, "Attachments"). */
 export interface Attachment {
   readonly id: string;
@@ -18,6 +25,7 @@ export interface Attachment {
   /** An object or data URL the tile and the preview dialog draw; null when there is nothing to draw. */
   readonly preview: string | null;
   readonly state: AttachmentState;
+  readonly source?: AttachmentSource | undefined;
   /** The id under which the runner holds the file, when it has all of it: a `send` names it. */
   readonly remote?: string;
   /** When the runner had the whole file, in milliseconds: it drops a file that is not sent in one hour. */

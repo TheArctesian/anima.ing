@@ -1,13 +1,15 @@
 <script lang="ts">
   import IconButton from '../../kit/IconButton.svelte';
-  import { contextLabel, type ContextCard } from './context';
+  import { contextLabel, diffScopeLabel, type ContextCard } from './context';
 
   interface Props {
     cards: readonly ContextCard[];
+    draftThread?: string | undefined;
+    draftTitle?: string | undefined;
     onRemove: (id: number) => void;
   }
 
-  const { cards, onRemove }: Props = $props();
+  const { cards, draftThread, draftTitle, onRemove }: Props = $props();
 </script>
 
 {#if cards.length > 0}
@@ -17,7 +19,21 @@
       <li>
         <details>
           <summary>{label}</summary>
-          {#if card.source.kind === 'diff-hunk'}<p>{card.source.hunk}</p>{/if}
+          <dl>
+            <dt>Source thread</dt>
+            <dd title={card.source.sourceThread}>
+              {#if card.source.sourceThread === draftThread && draftTitle !== undefined}{draftTitle}{:else}<code>{card.source.sourceThread}</code>{/if}
+            </dd>
+            {#if 'worktree' in card.source && card.source.worktree !== undefined}
+              <dt>Worktree</dt><dd><code>{card.source.worktree}</code></dd>
+            {/if}
+            {#if card.source.kind === 'diff-hunk'}
+              <dt>Changes scope</dt><dd>{diffScopeLabel(card.source)}</dd>
+              <dt>Hunk</dt><dd><code>{card.source.hunk}</code></dd>
+            {:else if card.source.kind === 'reply'}
+              <dt>Reply</dt><dd><code>{card.source.replyId}</code></dd>
+            {/if}
+          </dl>
           <pre>{card.source.text}</pre>
         </details>
         <IconButton icon="x" label={`Remove ${label}`} onclick={() => onRemove(card.id)} />
@@ -56,7 +72,17 @@
     cursor: pointer;
   }
 
-  p,
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    color: var(--text-secondary);
+  }
+
+  dd { margin: 0; overflow-wrap: anywhere; }
+
   pre {
     margin: 0;
     padding: var(--space-1) var(--space-2);

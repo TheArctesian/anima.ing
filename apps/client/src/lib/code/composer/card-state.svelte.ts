@@ -1,4 +1,4 @@
-import { admit, attachmentOf, REFUSAL, type Attachment, type AttachmentState } from './attachments/attach';
+import { admit, attachmentOf, REFUSAL, type Attachment, type AttachmentSource, type AttachmentState } from './attachments/attach';
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
 import { boundedExcerpt, contextFits, promptWithContext, type ContextCard, type DraftContext } from './context/context';
@@ -209,7 +209,7 @@ export class CardState {
   }
 
   /** Attaches the files that fit; `folders`: how many folders came with them, which are refused with words. */
-  add(files: readonly File[], folders = 0): void {
+  add(files: readonly File[], folders = 0, source?: AttachmentSource): void {
     const admitted = admit(this.attachments, files);
     // The engine of this moment sends each of these files: the line of uploads can reach a file after a different chat was opened.
     const engine = this.#engine();
@@ -223,7 +223,7 @@ export class CardState {
       const preview = entry.kind === 'image' || entry.kind === 'video' ? URL.createObjectURL(entry.file) : null;
       // The name that the program is told, not the one of the file: the two differ for a name with marks that hide.
       const made = attachmentOf(entry, `a${String(serial)}`, preview, sends ? { state: 'reading', sent: 0 } : { state: 'ready' });
-      return { ...made, name: shownName(entry.file.name) };
+      return { ...made, name: shownName(entry.file.name), source };
     });
     this.attachments = [...this.attachments, ...made];
     this.problem = refused.at(-1)?.words ?? (folders > 0 ? REFUSAL.folders(folders) : null);

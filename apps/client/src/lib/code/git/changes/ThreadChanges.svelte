@@ -73,7 +73,7 @@
   }
 
   function addHunk(path: string, hunk: string, text: string): void {
-    if (scope !== observedScope || worktree !== observedWorktree || scope.scope === 'uncommitted' || answer?.result !== 'ready' || answer.changes.truncated) return;
+    if (scope !== observedScope || worktree !== observedWorktree || answer?.result !== 'ready' || answer.changes.truncated) return;
     contextNotice = onContext?.(thread, {
       kind: 'diff-hunk', sourceThread: thread, worktree, path, hunk, text, ...scope,
     }) === true ? 'Diff hunk added to draft.' : 'Could not add this hunk to the draft.';
@@ -99,7 +99,7 @@
 </script>
 
 <ChangesPanel {scope}
-  onHunk={onContext !== undefined && scope.scope !== 'uncommitted' && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
+  onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
   viewed={scope.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
   comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
   {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}

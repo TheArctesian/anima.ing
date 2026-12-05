@@ -55,11 +55,53 @@ async function chooseFile(page: Page, plus: Locator, menu: Locator, photos: bool
   await picker.setFiles(file);
   if (photos) {
     const image = page.getByRole('button', { name: `Preview ${name}` }).locator('img');
+    await expect(page.getByText('Photo picker', { exact: true })).toBeVisible();
     await expect.poll(async () => image.evaluate((node) => node instanceof HTMLImageElement ? node.naturalWidth : 0)).toBe(1);
   } else {
     await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByText('File picker', { exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: `Remove ${name}` }).click();
+}
+
+async function transferImage(page: Page, kind: 'paste' | 'drop', source: string): Promise<void> {
+  const name = `${kind}-fixture.png`;
+  const input = kind === 'paste' ? page.getByRole('textbox', { name: /^Message/ }) : page.getByRole('form', { name: 'Composer' });
+  await input.evaluate((node, payload) => {
+    const data = new DataTransfer();
+    const bytes = Uint8Array.from(atob(payload.pixel), (char) => char.charCodeAt(0));
+    data.items.add(new File([bytes], payload.name, { type: 'image/png' }));
+    const event = payload.kind === 'paste'
+      ? new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+      : new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true });
+    node.dispatchEvent(event);
+  }, { pixel: PIXEL, kind, name });
+  await expect(page.getByRole('button', { name: `Preview ${name}` })).toHaveAccessibleDescription(source);
+  await page.getByRole('button', { name: `Remove ${name}` }).click();
+}
+
+async function checkAttachmentInputs(page: Page, plus: Locator, menu: Locator): Promise<void> {
+  await chooseFile(page, plus, menu, false);
+  await chooseFile(page, plus, menu, true);
+  await transferImage(page, 'paste', 'Clipboard');
+  await transferImage(page, 'drop', 'Dropped file');
+}
+
+async function checkUncommittedHunk(page: Page, draft: Locator): Promise<void> {
+  await page.getByRole('combobox', { name: 'Show changes of' }).selectOption('uncommitted');
+  await page.getByRole('region', { name: 'Changes' }).locator('button[aria-expanded]').filter({ hasText: PATH }).first().click();
+  await page.getByRole('button', { name: 'Add hunk to draft', exact: true }).click();
+  await draft.getByText('Diff hunk · gates.ts', { exact: true }).click();
+  await expect(draft.getByText('Uncommitted', { exact: true })).toBeVisible();
+  await expect(draft.locator('pre').last()).toContainText('+new fixture');
+  await draft.getByRole('button', { name: 'Remove Diff hunk · gates.ts' }).click();
+}
+
+async function checkFileEvidence(draft: Locator): Promise<void> {
+  await expect(draft.getByText('Source thread', { exact: true })).toBeVisible();
+  await expect(draft.getByTitle(IDS.talked, { exact: true })).toHaveText(TITLE);
+  await expect(draft.getByText('Worktree', { exact: true })).toBeVisible();
+  expect(await draft.locator('pre').textContent()).toBe('exact line two\r\n  exact line three');
 }
 
 for (const width of [720, 1280]) {
@@ -89,8 +131,7 @@ for (const width of [720, 1280]) {
     await page.keyboard.press('Escape');
     await expect(plus).toBeFocused();
 
-    await chooseFile(page, plus, menu, false);
-    await chooseFile(page, plus, menu, true);
+    await checkAttachmentInputs(page, plus, menu);
 
     await page.getByRole('button', { name: 'Toggle files' }).click();
     await page.getByRole('button', { name: PATH, exact: true }).click();
@@ -102,7 +143,7 @@ for (const width of [720, 1280]) {
     const draft = page.getByRole('list', { name: 'Draft context' });
     await expect(draft.getByText('gates.ts:2–3', { exact: true })).toBeVisible();
     await draft.getByText('gates.ts:2–3', { exact: true }).click();
-    expect(await draft.locator('pre').textContent()).toBe('exact line two\r\n  exact line three');
+    await checkFileEvidence(draft);
     await selectThread(page, OTHER);
     await expect(draft).toHaveCount(0);
     await selectThread(page, TITLE);
@@ -114,15 +155,17 @@ for (const width of [720, 1280]) {
     await expect(draft.getByText('Diff hunk · gates.ts', { exact: true })).toBeVisible();
     await draft.getByRole('button', { name: 'Remove Diff hunk · gates.ts' }).click();
     await expect(draft.getByText('Diff hunk · gates.ts', { exact: true })).toHaveCount(0);
+    await checkUncommittedHunk(page, draft);
     await draft.getByText('gates.ts:2–3', { exact: true }).click();
     await page.screenshot({ path: test.info().outputPath(`context-${String(width)}.png`) });
 
     const calls = async () => page.evaluate(() => Reflect.get(window, '__composerCalls') as { call: string; thread: string; text?: string }[]);
-    await expect.poll(async () => (await calls()).map((action) => action.call)).toEqual(['attach', 'unattach', 'attach', 'unattach']);
+    const staging = Array.from({ length: 4 }, () => ['attach', 'unattach']).flat();
+    await expect.poll(async () => (await calls()).map((action) => action.call)).toEqual(staging);
     await page.getByRole('textbox', { name: /^Message/ }).press('Enter');
     const submitted = await calls();
     expect(submitted.map(({ call, thread }) => [call, thread])).toEqual([
-      ['attach', IDS.talked], ['unattach', IDS.talked], ['attach', IDS.talked], ['unattach', IDS.talked], ['send', IDS.talked],
+      ...staging.map((call) => [call, IDS.talked]), ['send', IDS.talked],
     ]);
     expect(submitted.at(-1)?.text).toContain('exact line two\r\n  exact line three');
     expect(submitted.at(-1)?.text).not.toContain('new fixture');

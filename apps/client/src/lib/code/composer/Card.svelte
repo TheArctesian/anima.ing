@@ -169,7 +169,7 @@
     const room = engine.attach.can && card.attachments.length < LIMITS.count;
     const names = card.attachments.map((attachment) => attachment.name);
     const decision = pasteDecision({ files: [], folders: 0, plainText: text, asText: false, chips: false }, { promptLength: end, selection: { start: end, end }, names, room });
-    if (decision.act === 'fold') card.add([new File([text], decision.name, { type: decision.mime })]);
+    if (decision.act === 'fold') card.add([new File([text], decision.name, { type: decision.mime })], 0, 'clipboard');
     else if (decision.act === 'refuse') card.problem = `${decision.title}. ${decision.description}`;
     else editor?.insert(text);
   }
@@ -227,7 +227,7 @@
     {@attach dropZone({
       onOver: (now) => (over = now && engine.attach.can),
       onFiles: (files, folders) => {
-        if (engine.attach.can) card.add(files, folders.length);
+        if (engine.attach.can) card.add(files, folders.length, 'drop');
         else card.problem = engine.attach.reason;
       },
     })}
@@ -240,7 +240,7 @@
         attachments={card.attachments}
         onRemove={(id) => pressed(() => card.remove(id))}
         onOpen={(id) => (previewed = id)} />
-      <ContextCards cards={card.context} onRemove={(id) => pressed(() => card.removeContext(id))} />
+      <ContextCards cards={card.context} draftThread={draft} draftTitle={title} onRemove={(id) => pressed(() => card.removeContext(id))} />
       <Editor
         bind:this={editor}
         bind:value={card.prompt}
@@ -254,7 +254,7 @@
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.
           if (how === 'drop') return true;
-          if (engine.attach.can) card.add(files, folders);
+          if (engine.attach.can) card.add(files, folders, 'clipboard');
           else card.problem = engine.attach.reason;
           return engine.attach.can;
         }}
@@ -263,7 +263,7 @@
     </div>
     {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
     <div class="footer">
-      <AttachMenu can={engine.attach} onFiles={(files) => card.add(files)} {tools} onTool={chooseTool}
+      <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool}
         workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />

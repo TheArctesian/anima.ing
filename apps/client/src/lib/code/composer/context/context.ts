@@ -1,3 +1,4 @@
+import type { Scope as ChangesScope } from '$lib/agent-threads/workspace/changes';
 import { LIMITS } from '../attachments/attach';
 
 interface Excerpt {
@@ -9,11 +10,9 @@ interface WorkspaceExcerpt extends Excerpt {
   readonly worktree?: string | undefined;
 }
 
-type SavedScope = { readonly scope: 'thread' } | { readonly scope: 'turn'; readonly turn: number };
-
 export type DraftContext =
   | (WorkspaceExcerpt & { readonly kind: 'file-lines'; readonly path: string; readonly first: number; readonly last: number })
-  | (WorkspaceExcerpt & SavedScope & { readonly kind: 'diff-hunk'; readonly path: string; readonly hunk: string })
+  | (WorkspaceExcerpt & ChangesScope & { readonly kind: 'diff-hunk'; readonly path: string; readonly hunk: string })
   | (WorkspaceExcerpt & { readonly kind: 'terminal-excerpt'; readonly terminal: string })
   | (Excerpt & { readonly kind: 'reply'; readonly replyId: string });
 
@@ -42,8 +41,13 @@ export function contextLabel(source: DraftContext): string {
   }
 }
 
+export function diffScopeLabel(scope: ChangesScope): string {
+  if (scope.scope === 'turn') return `Turn ${String(scope.turn)}`;
+  return scope.scope === 'uncommitted' ? 'Uncommitted' : 'This thread';
+}
+
 function formatCard({ source }: ContextCard): string {
-  const meta = source.kind === 'diff-hunk' ? ` (${source.scope === 'turn' ? `turn ${String(source.turn)}` : 'thread'})` : '';
+  const meta = source.kind === 'diff-hunk' ? ` (${diffScopeLabel(source)})` : '';
   const language = source.kind === 'diff-hunk' ? 'diff' : 'text';
   const fence = '`'.repeat(Math.max(2, ...Array.from(source.text.matchAll(/`+/g), ([run]) => run.length)) + 1);
   return `${JSON.stringify(contextLabel(source))}${meta}\n${fence}${language}\n${source.text}\n${fence}`;

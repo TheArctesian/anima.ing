@@ -4,12 +4,13 @@
   import { press } from '$lib/motion/roles/press';
   import Tooltip from '../../kit/Tooltip.svelte';
   import type { Can } from '../draft';
+  import type { AttachmentSource } from './attach';
   import ComposerTools from '../mentions/tools/ComposerTools.svelte';
   import type { ToolEntry } from '../mentions/tools/menu';
 
   interface Props {
     can: Can;
-    onFiles: (files: readonly File[]) => void;
+    onFiles: (files: readonly File[], source: AttachmentSource) => void;
     tools: readonly ToolEntry[];
     onTool: (entry: ToolEntry) => void;
     workspace?: (() => void) | undefined;
@@ -53,10 +54,10 @@
     workspace?.();
   }
 
-  function chosen(event: Event & { currentTarget: HTMLInputElement }): void {
+  function chosen(event: Event & { currentTarget: HTMLInputElement }, source: AttachmentSource): void {
     const selected = [...(event.currentTarget.files ?? [])];
     event.currentTarget.value = '';
-    if (selected.length > 0 && can.can) onFiles(selected);
+    if (selected.length > 0 && can.can) onFiles(selected, source);
   }
 
   function outside(event: PointerEvent): void {
@@ -80,8 +81,8 @@
 
 <svelte:window onpointerdown={outside} />
 <div class="attach-menu" bind:this={host} onfocusout={(event) => { if (!host?.contains(event.relatedTarget as Node | null)) close(false); }}>
-  <input type="file" multiple hidden tabindex="-1" bind:this={files} onchange={chosen} />
-  <input type="file" accept="image/*" multiple hidden tabindex="-1" bind:this={photos} onchange={chosen} />
+  <input type="file" multiple hidden tabindex="-1" bind:this={files} onchange={(event) => chosen(event, 'file-picker')} />
+  <input type="file" accept="image/*" multiple hidden tabindex="-1" bind:this={photos} onchange={(event) => chosen(event, 'photo-picker')} />
   <Tooltip text={label}>
     <button class="trigger" type="button" aria-label={label}
       aria-expanded={open && offered} aria-controls={open && offered ? id : undefined} aria-disabled={!offered}
