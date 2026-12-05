@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 13. Date: 2026-12-05. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-HOST-69). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 13. Date: 2026-12-05. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2286,7 +2286,7 @@ Task H40 builds steps 1, 2 and the first part of 4 of Section 16.5 with the deci
 
 R-658 (OD-HOST-65) approves HOST-054 as changed and says that its contract text needs its own ruling of
 CON-001, after a read by a reviewer separate from the writer. This section is that text. It is a
-proposal: contract K10 does not change until the operator decides OD-HOST-69 of
+proposal: contract K10 does not change until the operator decides OD-NEW-h61databack of
 [hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built. It changes
 no rule of `build`, `runner`, `container_action`, `adopted_apply` or `docker_prune`. HOST-055 (the run
 state) needs its own text and is not in this section.
@@ -2384,7 +2384,7 @@ The item becomes:
   second `application_back` is refused until the next `application_apply`.
 - After a way back with `data` false, the copy stays until the next `application_apply` changes the
   kept version (Section 17.1); a later `application_back` with `data` true is then refused with
-  `nothing_kept`, because the kept version is gone. (OD-HOST-69, second question.)
+  `nothing_kept`, because the kept version is gone. (OD-NEW-h61databack, second question.)
 - The result of `application_back` adds `dataRestored`, a truth value: true only when each folder of
   the copy was copied back. With `dataRestored` true, `dataNotRestored` is false.
 
@@ -2426,16 +2426,16 @@ A reviewer separate from the writer read the first form against HOST-054, R-658 
 
 - An older daemon ignores `data` and uses the kept version up with images only: the claim says that
   the daemon can bring back data, and a 0.6 daemon refuses a member that it does not know (Section
-  17.4). This is a new rule for the hub and the daemon, so it is in the question of OD-HOST-69.
+  17.4). This is a new rule for the hub and the daemon, so it is in the question of OD-NEW-h61databack.
 - A stop or the end of the time during the copy or the copy back: Sections 17.2 and 17.4 say what
   happens and what the result is.
 - The copy back had no container to copy into: the kept version is created with no start first.
 - Paths and links on the side of the machine, and owner, mode and times: Section 17.2.
 - A key or a tool could delete the copy with a way back with `data` false: the copy now stays
-  (Section 17.4); OD-HOST-69 asks the operator to confirm.
+  (Section 17.4); OD-NEW-h61databack asks the operator to confirm.
 - A copy of a version that `keep` no longer holds: Section 17.1.
 - The refusal of the hub had no code: Section 17.5.
 - The kept files and the copy change in one rename: Section 17.2.
-- A volume with no size: a new cause, `copy_not_possible`; OD-HOST-69 asks the operator to confirm.
+- A volume with no size: a new cause, `copy_not_possible`; OD-NEW-h61databack asks the operator to confirm.
 - How "agree" is measured, the screen text for the time, and what stays after a failed way back:
   Sections 17.1, 17.6 and 17.4.
