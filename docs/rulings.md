@@ -6087,3 +6087,27 @@ open and comes back to the operator with the results.
 
 It does not decide: the approval of AXT-001 to AXT-045, the form of the install recipe (BOT-061), or the stop command
 of AXT-007.
+
+## R-NEW-folderread — The files of a shared project folder are the one exception to "No MCP tool returns file content"
+
+Operator, 2026-12-04, 6:15 PM PT (2026-12-05T02:15Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT25 and AXT-070 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 6.9;
+Section 7 "Tools" of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-280;
+R-120; MCP-008; PLN-021). The question: does the rule "No MCP tool returns file content" (operator, 2026-11-14) get
+one exception for the files of a shared project folder, with the read tools `allow`? The facts given with it: R-120
+makes each read tool `allow` by default; R-280 decided that the folder is a directory that the hub syncs and that a
+hosted hub also serves MCP over HTTP (AXT-071), so a remote assistant can call the tools; the folder does not sync
+`.git/`, `.env` and `.env.*`, `*.pem`, `*.key`, `id_*` and `node_modules/` by default (AXT-058); `codeFile` of the
+Projects slice keeps the rule; with OD-AXT28 the content is given in a named field, cleaned and cut, and the server
+says that it is data; the design review gives secret safety 6 of 10, because a secret that a person writes in a normal
+file of the folder reaches the assistant. The options: A (recommended by the orchestrating session and by the
+proposal), an exception for the files of the folder only, with the read tools `allow`; B, no exception and no read
+tool, so that agents read the synced directory or the mount; C, the exception with the read tools `ask` by default.
+The operator wrote: "A for OD-AXT25"
+
+It decides: (a) OD-AXT25 is decided as A. (b) The rule "No MCP tool returns file content" gets one exception: the
+files of a shared project folder (AXT-070). The read tools of the folder are `allow` by default (R-120); write, move and
+delete are change tools, and delete is destructive. (c) `Query.codeFile` and every other MCP tool keep the rule.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT26 to OD-AXT30, or the limits of AXT-069
+(OD-AXT28). The exception is built only when a ruling approves AXT-070.
