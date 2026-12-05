@@ -8481,7 +8481,8 @@ The conductor reads the jobs of an active train run. The tests cover the verdict
 They do not exercise cancellation with the GitHub Actions token.
 
 1. After B8q lands, open the next train run of two or more branches where a required job
-   fails while another job is still running. Note the failed job and its time.
+   fails while another job is still running. Use a failure other than a confirmed
+   hosted runner disconnect. Note the failed job and its time.
 2. Open the running `merge-to-dev` workflow. Expected: the conductor names the failed
    job, retires the train ref and requests cancellation of the failed run. The next
    train starts with the first half whose tips have not moved.
@@ -8537,5 +8538,25 @@ real repository of Hugging Face, pull to a real machine or show the page in a re
    Expected: the copy downloads and validates.
 7. On that machine, write `{"organisations":["unsloth"]}` in `model-work.json`, restart the daemon, and pull a different
    variant of the same model. Expected: the copy fails with "The machine does not take files from this source."
+Result: Open.
+
+## HT-307 — Retry a disconnected runner on the same train
+
+Status: Open. Requirement: R-252 (task B8s of projects-and-builds-plan.md).
+
+The tests exercise the retry decision from synthetic job results and annotations.
+This check observes a real GitHub rerun by the conductor.
+
+1. After B8s lands, wait for GitHub to report a hosted runner disconnect on a train
+   whose other required jobs can still pass. Record the run URL, train SHA,
+   failed job and the failure time.
+2. Read the conductor summary and the next attempt of the gates run.
+   Expected: the train ref stays in place while the other jobs finish. The
+   conductor retries the interrupted job on the same run and SHA, GitHub
+   reruns its dependents, and the other completed jobs keep their results.
+3. Check the aggregate gate and `dev`. Expected: a passing aggregate lets the
+   conductor land the tested tree under the normal train rules. A failed
+   retry follows the split rule without a third attempt. Record the time
+   from the disconnect to the final outcome.
 
 Result: Open.
