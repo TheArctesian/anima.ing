@@ -105,6 +105,10 @@ pub struct Query;
 impl Query {
     /// Searches the public models of Hugging Face (Section 4.1.1).
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 fixes the argument list of Query.modelHubSearch"
+    )]
     async fn model_hub_search(
         &self,
         ctx: &Context<'_>,

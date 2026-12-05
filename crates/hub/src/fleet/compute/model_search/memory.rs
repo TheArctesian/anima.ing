@@ -54,6 +54,7 @@ pub struct Memory {
 
 impl Memory {
     /// The kept answer of this key and when it was read, if it is less than 10 minutes old.
+    #[must_use]
     pub fn kept(&self, key: &Key, now: DateTime<Utc>) -> Option<(Vec<Found>, DateTime<Utc>)> {
         self.answers
             .get(key)

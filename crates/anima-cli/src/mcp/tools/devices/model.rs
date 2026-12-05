@@ -159,11 +159,7 @@ impl ModelTool {
                  stops and the copy goes at once; else the machine deletes the files. Returns \
                  the copy in state REMOVING, or null when it is gone.",
             )
-            .returns(&[(
-                "copy",
-                "object",
-                "What is left of the copy; null when gone.",
-            )]),
+            .returns(&[("copy", "object", "The copy left; null when gone.")]),
             Self::Keep => keep_definition(),
             Self::Validate => validate_definition(),
             Self::Combinations => combinations_definition(),

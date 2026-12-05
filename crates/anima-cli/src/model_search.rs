@@ -56,6 +56,10 @@ pub struct SearchArgs {
 ///
 /// # Errors
 /// The hub's refusal.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the arguments of Query.modelHubSearch, shared by the command and the MCP tool"
+)]
 pub async fn fetch(
     hub: &Hub,
     text: String,

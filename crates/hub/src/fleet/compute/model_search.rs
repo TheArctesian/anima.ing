@@ -107,6 +107,10 @@ pub fn searched(approved: &[String]) -> (Vec<String>, usize) {
 /// # Errors
 /// `Validation` on `text`, `first` or `scope`; `Limited` when a limit is reached and no answer
 /// is kept; `Source` when a read fails; `Library` when the database fails.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the source, the memory and the time are given so that the tests replace them"
+)]
 pub async fn search(
     db: &PgPool,
     source: &impl Source,
@@ -133,6 +137,10 @@ pub struct Settings {
 ///
 /// # Errors
 /// As [`search`], without `Library`.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the source, the memory and the time are given so that the tests replace them"
+)]
 pub async fn answered(
     source: &impl Source,
     memory: &Mutex<Memory>,
@@ -179,6 +187,10 @@ pub async fn answered(
     })
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the source, the memory and the time are given so that the tests replace them"
+)]
 async fn read_or_keep(
     source: &impl Source,
     memory: &Mutex<Memory>,
