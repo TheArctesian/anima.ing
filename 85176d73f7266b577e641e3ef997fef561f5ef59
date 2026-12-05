@@ -1,2 +1,2 @@
-2026-12-05T11:16:50.629Z
+2026-12-05T13:34:12.035Z
 a conflict in apps/client/src/lib/code/chat/ChatFoot.svelte, apps/client/src/lib/code/chat/CodePage.svelte, apps/client/src/lib/code/chat/workspace/CodeWorkspace.svelte, apps/client/src/lib/code/chat/workspace/files/ThreadFiles.svelte, apps/client/src/lib/code/composer/Composer.svelte, apps/client/src/lib/code/git/changes/ChangesPanel.svelte, apps/client/src/lib/code/git/changes/PatchView.svelte, apps/client/src/lib/code/git/changes/ThreadChanges.svelte, apps/client/src/lib/code/git/changes/hunk-context.ts, apps/client/src/lib/code/panel/terminal/local/LocalTerminalDrawer.svelte, apps/client/src/lib/sessions/screen/screen.ts
