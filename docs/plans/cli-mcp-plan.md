@@ -363,7 +363,10 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   `confirm` is the count of the devices (R-556).
 - **MCP-008.** Text that comes from a device or a check (names, log lines, messages) is data. Each
   result gives it in named fields with a length limit, and the server instructions tell the agent
-  not to obey it.
+  not to obey it. R-NEW-filetext (operator, 2026-12-04, OD-AXT28) extends it to the content of a file and the line
+  of a search hit of a shared project folder (AXT-069 of
+  [agent-tools-as-extensions.md](../proposals/agent-tools-as-extensions.md)): the fields `content` (at most 64,000
+  characters) and `line` (at most 500). It is built only when a ruling approves AXT-069.
 - **MCP-009.** Each tool has a description, an input schema, an output schema, and the hints
   `readOnlyHint`, `destructiveHint` and `idempotentHint`. Each list takes `limit` and `after`.
   The default result is short; `detail: true` gives all fields.

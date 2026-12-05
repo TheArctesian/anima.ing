@@ -6155,3 +6155,26 @@ change.
 
 It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT28 to OD-AXT30, or the sharing of a folder
 with a person who is not the operator (Section 6.9.6, later).
+
+## R-NEW-filetext — MCP-008 also covers the content of a folder file and the line of a search hit
+
+Operator, 2026-12-04, 6:22 PM PT (2026-12-05T02:22Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT28 and AXT-069 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.4; MCP-008 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md);
+R-NEW-folderread; PLN-021). The question: does MCP-008 also cover the content of a file and the line of a search hit,
+in named fields with a limit? The facts given with it: MCP-008 makes text from a device or a check data, in named
+fields with a length limit, and the server instructions tell the agent not to obey it; R-NEW-folderread lets the read
+tools of a shared project folder return file content; AXT-069 gives the content in the field `content` and the line in
+the field `line`, cleaned and cut by `mcp/untrusted.rs`, as for the text from GitHub, with the proposed limits 64,000
+and 500 characters marked [NEEDS CLARIFICATION]; a binary file gives only its name, size and revision; a longer file is
+cut, and the read of a range (AXT-074) is in wave 2. The options: A (recommended by the orchestrating session), yes,
+with the limits 64,000 and 500 characters fixed now; B, yes, with the limits left for task AX21; C, no, the content is
+given whole with no named field, no cleaning and no limit. The operator wrote: "A for OD-AXT28"
+
+It decides: (a) OD-AXT28 is decided as A. (b) MCP-008 also applies to the content of a file and to the line of a
+search hit of a shared project folder. They are given in the named fields `content` and `line`, cleaned and cut by
+`mcp/untrusted.rs`, and the server instructions get one line for the text of a folder. (c) The limits are 64,000
+characters for `content` and 500 characters for `line`. The mark [NEEDS CLARIFICATION] of AXT-069 is removed.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT29 and OD-AXT30. The change is built only
+when a ruling approves AXT-069.
