@@ -3,6 +3,7 @@
 
 use std::{
     fs,
+    net::IpAddr,
     os::unix::fs::MetadataExt as _,
     path::{Path, PathBuf},
 };
@@ -21,6 +22,10 @@ pub struct Settings {
     pub podman: PathBuf,
     #[serde(default)]
     pub limits: MachineLimits,
+    /// The addresses of the hub on the day of `jobs on`, which the network rule always denies
+    /// (PRO-064); the daemon gives the current ones before each job.
+    #[serde(default)]
+    pub hub: Vec<IpAddr>,
 }
 
 #[derive(Debug, thiserror::Error)]

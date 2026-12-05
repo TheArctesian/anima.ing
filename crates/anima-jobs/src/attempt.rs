@@ -139,6 +139,7 @@ impl Attempt {
             image: &context.settings.image,
             folder: self.folder.path(),
             limits: &self.limits,
+            processors: processors(),
             environment: &self.environment,
         });
         self.started = true;
@@ -243,6 +244,14 @@ impl Attempt {
             secrets,
         }
     }
+}
+
+/// Each processor of the computer but one, so that a job leaves room for the daemon and the person.
+fn processors() -> u32 {
+    std::thread::available_parallelism()
+        .map_or(1, |count| u32::try_from(count.get()).unwrap_or(u32::MAX))
+        .saturating_sub(1)
+        .max(1)
 }
 
 const fn deleted(gone: bool) -> Deleted {

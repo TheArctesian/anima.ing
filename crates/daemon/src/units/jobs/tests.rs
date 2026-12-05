@@ -1,18 +1,18 @@
 use std::{net::IpAddr, path::Path};
 
-use super::{
-    Account, IMAGE, Sources, drop_in_text, free_range, has_range, off_steps, on_steps,
-    settings_text, uid_in,
-};
+use super::{Account, Setup, free_range, has_range, off_steps, on_steps, uid_in};
 use crate::units::{launcher::Elevation, step::Step};
 
-fn sources() -> Sources<'static> {
-    Sources {
-        folder: Path::new("/opt/anima"),
-        unit: Path::new("/tmp/u"),
-        drop_in: Path::new("/tmp/d"),
-        settings: Path::new("/tmp/s"),
-        resolvers: Path::new("/tmp/r"),
+const HUB: [IpAddr; 2] = [
+    IpAddr::V4(std::net::Ipv4Addr::new(203, 0, 113, 7)),
+    IpAddr::V6(std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 7)),
+];
+
+fn setup() -> Setup<'static> {
+    Setup {
+        program: Path::new("/opt/anima/anima-jobs"),
+        daemon_uid: 1000,
+        hub: &HUB,
     }
 }
 
@@ -49,12 +49,12 @@ fn pro_065_the_range_of_the_jobs_overlaps_no_range_of_a_person() {
 }
 
 #[test]
-fn pro_065_on_makes_the_user_its_range_and_the_unit_with_fixed_commands() {
+fn sf_jobsadmin_on_makes_the_user_its_range_and_the_unit_with_fixed_commands_only() {
     let account = Account {
         exists: false,
         range: Some(196_608),
     };
-    let shown = lines(&on_steps(Elevation::Root, &sources(), account));
+    let shown = lines(&on_steps(Elevation::Root, &setup(), account));
     assert!(shown[0].starts_with("/usr/sbin/useradd --system"));
     assert!(shown[0].ends_with("--shell /usr/sbin/nologin anima-jobs"));
     assert_eq!(
@@ -64,6 +64,11 @@ fn pro_065_on_makes_the_user_its_range_and_the_unit_with_fixed_commands() {
     assert!(shown.iter().any(|line| {
         line.ends_with("-m 0755 /opt/anima/anima-jobs /usr/local/libexec/anima/anima-jobs")
     }));
+    assert!(shown.contains(
+        &"/usr/local/libexec/anima/anima-jobs setup 1000 203.0.113.7 2001:db8::7".to_owned()
+    ));
+    // No file of the person but the checked program reaches root.
+    assert!(!shown.iter().any(|line| line.contains("/tmp")));
     assert_eq!(
         shown.last().map(String::as_str),
         Some("/usr/bin/systemctl restart anima-jobs.service")
@@ -72,7 +77,7 @@ fn pro_065_on_makes_the_user_its_range_and_the_unit_with_fixed_commands() {
         exists: true,
         range: None,
     };
-    let shown = lines(&on_steps(Elevation::Root, &sources(), again));
+    let shown = lines(&on_steps(Elevation::Root, &setup(), again));
     assert!(
         !shown
             .iter()
@@ -87,33 +92,12 @@ fn pro_066_off_stops_the_unit_first_removes_what_jobs_left_and_keeps_the_user() 
     let shown = lines(&steps);
     assert_eq!(
         shown[0],
-        "/usr/bin/systemctl disable --now anima-jobs.service"
+        "/usr/bin/systemctl disable --now anima-jobs.service anima-jobs-deny.path"
     );
     assert_eq!(
-        shown[1],
-        "/usr/bin/rm -rf --one-file-system -- /var/lib/anima-jobs"
+        shown[2],
+        "/usr/bin/rm -rf --one-file-system -- /var/lib/anima-jobs /var/lib/anima-jobs-disk"
     );
+    assert!(shown[3].contains("/etc/systemd/system/anima-jobs-deny.service"));
     assert!(!shown.iter().any(|line| line.contains("userdel")));
-}
-
-#[test]
-fn pro_064_the_drop_in_denies_each_address_of_the_hub() {
-    let hub: Vec<IpAddr> = vec![
-        "203.0.113.7".parse().expect("v4"),
-        "2001:db8::7".parse().expect("v6"),
-    ];
-    assert_eq!(
-        drop_in_text(&hub),
-        "[Service]\nIPAddressDeny=203.0.113.7 2001:db8::7\n"
-    );
-    assert_eq!(drop_in_text(&[]), "[Service]\n");
-}
-
-#[test]
-fn pro_065_the_settings_name_the_daemon_user_and_the_pinned_image() {
-    let text = settings_text(1000);
-    let value: serde_json::Value = serde_json::from_str(&text).expect("json");
-    assert_eq!(value["daemonUid"], 1000);
-    assert_eq!(value["image"], IMAGE);
-    assert!(daemon_core::work::container::Image::try_from(IMAGE.to_owned()).is_ok());
 }

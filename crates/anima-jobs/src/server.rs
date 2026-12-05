@@ -19,7 +19,7 @@ use tokio::{
     sync::{Mutex, mpsc, watch},
 };
 
-use crate::{Context, attempt, frame, probe, sweep::sweep};
+use crate::{Context, attempt, frame, network, sweep::sweep, unit::cgroup};
 
 /// The lines of output that wait for the daemon; more are lost.
 const WAITING_LINES: usize = 1024;
@@ -102,17 +102,20 @@ async fn connection(stream: UnixStream, context: Arc<Context>, one: Arc<Mutex<()
     }
 }
 
-/// The program is ready when no job is left, the image is there and the network rule holds.
+/// The program is ready when no job is left, the image is there, the limits of a container can
+/// hold, and the network rule denies each current address of the computer, its router and the hub
+/// (R-NEW-jobspublic).
 async fn ready(context: &Context, hub: &[std::net::IpAddr]) -> Told {
     let clean = sweep(context).await;
     let image = context
         .podman
         .has_image(context.settings.image.as_str())
         .await;
-    Told::Ready {
-        ready: clean && image && probe::holds(hub),
-        clean,
-    }
+    let ready = clean
+        && image
+        && cgroup::holds(&context.cgroup)
+        && network::holds(&context.request, hub).await;
+    Told::Ready { ready, clean }
 }
 
 /// One attempt: its folder, its secrets, its run and its clean-up. The end of the connection

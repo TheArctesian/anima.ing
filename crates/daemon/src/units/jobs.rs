@@ -1,13 +1,15 @@
 //! The admin step of the jobs program (task W4 of the projects and builds plan; PRO-065):
 //! `anima-daemon jobs on` makes the system user of the jobs with a range of subordinate IDs of its
-//! own, and puts the program, its settings and its system unit in place; `anima-daemon jobs off`
-//! takes the program and the unit out. Fixed commands only, as the model launcher (R-327); no
-//! argument comes from outside this program but the paths that it made, the user ID and the range
-//! that the files of the system give.
+//! own, installs the jobs program, and has the installed program write its settings and its units
+//! as root (`anima-jobs setup`); `anima-daemon jobs off` takes them out. Fixed commands only, as the
+//! model launcher (R-327); no file of the person reaches root (SF-NEW-jobsadmin): the program must be
+//! a file of root in folders of root, and its arguments are the user ID of the daemon and the
+//! addresses of the hub.
 
 use std::{net::IpAddr, path::Path};
 
-use daemon_core::work::{container::MachineLimits, socket::USER};
+use anima_jobs::unit::{disk, setup};
+use daemon_core::work::socket::USER;
 
 use super::launcher::{Elevation, step};
 use super::step::Step;
@@ -24,17 +26,11 @@ pub const PROGRAM_NAME: &str = "anima-jobs";
 
 pub const UNIT: &str = "anima-jobs.service";
 
+/// The path unit that starts the root step of the network rule.
+const DENY_PATH_UNIT: &str = "anima-jobs-deny.path";
+
 /// The file of [`UNIT`]: the sign that jobs are on.
-pub const UNIT_FILE: &str = "/etc/systemd/system/anima-jobs.service";
-
-pub const UNIT_TEXT: &str = include_str!("../../units/anima-jobs.system.unit");
-
-/// Public resolvers for the jobs program, so that it never asks a loopback service (PRO-064).
-pub const RESOLVERS_TEXT: &str = "nameserver 1.1.1.1\nnameserver 9.9.9.9\n";
-
-/// The image of each job: the runner image of GitHub, version 2.338.2, by its digest only, so
-/// that the runtime finds it by the digest. A later version of the daemon names a later one.
-pub const IMAGE: &str = "ghcr.io/actions/actions-runner@sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300";
+pub const UNIT_FILE: &str = setup::UNIT_FILE;
 
 /// The count of subordinate IDs of the user of the jobs.
 pub const RANGE: u64 = 65536;
@@ -42,12 +38,6 @@ pub const RANGE: u64 = 65536;
 /// The lowest subordinate ID that the step gives, above each ID of a person.
 const FIRST: u64 = 100_000;
 
-pub const PODMAN: &str = "/usr/bin/podman";
-const HOME: &str = "/var/lib/anima-jobs";
-const DROP_IN: &str = "/etc/systemd/system/anima-jobs.service.d/hub.conf";
-const PROGRAM: &str = "/usr/local/libexec/anima/anima-jobs";
-const SETTINGS: &str = "/etc/anima/jobs.json";
-const RESOLVERS: &str = "/etc/anima/jobs-resolv.conf";
 const INSTALL: &str = "/usr/bin/install";
 const REMOVE: &str = "/usr/bin/rm";
 const SYSTEMCTL: &str = "/usr/bin/systemctl";
@@ -92,37 +82,13 @@ pub fn free_range(users: &str, groups: &str) -> Option<u64> {
     u32::try_from(start + RANGE).is_ok().then_some(start)
 }
 
-/// The settings of the jobs program: the user of the daemon that it takes, the image and the
-/// runtime.
-#[must_use]
-pub fn settings_text(daemon_uid: u32) -> String {
-    let settings = serde_json::json!({
-        "daemonUid": daemon_uid,
-        "image": IMAGE,
-        "podman": PODMAN,
-        "limits": MachineLimits::default(),
-    });
-    format!("{settings}\n")
-}
-
-/// The drop-in that denies each address of the hub to the jobs (PRO-064).
-#[must_use]
-pub fn drop_in_text(hub: &[IpAddr]) -> String {
-    let addresses: Vec<String> = hub.iter().map(ToString::to_string).collect();
-    if addresses.is_empty() {
-        return "[Service]\n".to_owned();
-    }
-    format!("[Service]\nIPAddressDeny={}\n", addresses.join(" "))
-}
-
-/// The files that `on` copies from: the program beside the daemon program, and private temporary
-/// files with the texts of this module.
-pub struct Sources<'a> {
-    pub folder: &'a Path,
-    pub unit: &'a Path,
-    pub drop_in: &'a Path,
-    pub settings: &'a Path,
-    pub resolvers: &'a Path,
+/// What `on` installs from: the jobs program beside the daemon program, a file of root, and the
+/// values that the installed program writes into its settings.
+pub struct Setup<'a> {
+    pub program: &'a Path,
+    pub daemon_uid: u32,
+    /// The addresses of the hub, which the network rule always denies (PRO-064).
+    pub hub: &'a [IpAddr],
 }
 
 /// What the machine has of the user of the jobs.
@@ -133,14 +99,10 @@ pub struct Account {
     pub range: Option<u64>,
 }
 
-/// The commands that set jobs on: the user, its range, the files, and the start of the unit.
+/// The commands that set jobs on: the user, its range, the program, the files that the installed
+/// program writes as root, and the start of the unit.
 #[must_use]
-pub fn on_steps(elevation: Elevation, sources: &Sources<'_>, account: Account) -> Vec<Step> {
-    let copy = |mode: &str, source: &Path, target: &str| {
-        let mut args = words(&["-D", "-o", "root", "-g", "root", "-m", mode]);
-        args.extend([source.to_string_lossy().into_owned(), target.to_owned()]);
-        step(elevation, INSTALL, args)
-    };
+pub fn on_steps(elevation: Elevation, setup: &Setup<'_>, account: Account) -> Vec<Step> {
     let mut steps = Vec::new();
     if !account.exists {
         let user = [
@@ -148,7 +110,7 @@ pub fn on_steps(elevation: Elevation, sources: &Sources<'_>, account: Account) -
             "--user-group",
             "--no-create-home",
             "--home-dir",
-            HOME,
+            setup::HOME,
         ];
         let mut args = words(&user);
         args.extend(words(&["--shell", NOLOGIN, USER]));
@@ -159,12 +121,16 @@ pub fn on_steps(elevation: Elevation, sources: &Sources<'_>, account: Account) -
         let args = words(&["--add-subuids", &range, "--add-subgids", &range, USER]);
         steps.push(step(elevation, USERMOD, args));
     }
+    let mut install = words(&["-D", "-o", "root", "-g", "root", "-m", "0755"]);
+    install.extend([
+        setup.program.to_string_lossy().into_owned(),
+        setup::PROGRAM.to_owned(),
+    ]);
+    let mut files = vec!["setup".to_owned(), setup.daemon_uid.to_string()];
+    files.extend(setup.hub.iter().map(ToString::to_string));
     steps.extend([
-        copy("0755", &sources.folder.join(PROGRAM_NAME), PROGRAM),
-        copy("0644", sources.settings, SETTINGS),
-        copy("0644", sources.resolvers, RESOLVERS),
-        copy("0644", sources.unit, UNIT_FILE),
-        copy("0644", sources.drop_in, DROP_IN),
+        step(elevation, INSTALL, install),
+        step(elevation, setup::PROGRAM, files),
         step(elevation, SYSTEMCTL, words(&["daemon-reload"])),
         step(elevation, SYSTEMCTL, words(&["enable", UNIT])),
         step(elevation, SYSTEMCTL, words(&["restart", UNIT])),
@@ -172,25 +138,41 @@ pub fn on_steps(elevation: Elevation, sources: &Sources<'_>, account: Account) -
     steps
 }
 
-/// The commands that set jobs off: the unit stops, which ends each job and its container; the
-/// folder of the jobs goes with each job folder and container that a killed program left
-/// (PRO-066), and the unit, the program and its settings go. The user of the jobs and its range
-/// stay, so that a new `on` gives it no second range.
+/// The commands that set jobs off: the unit stops, which ends each job and its container and
+/// unmounts the file system of the job folders; the network rule of this boot goes; the folders of
+/// the jobs go with each job folder and container that a killed program left (PRO-066), and the
+/// units, the program and its settings go. The user of the jobs and its range stay, so that a new
+/// `on` gives it no second range.
 #[must_use]
 pub fn off_steps(elevation: Elevation) -> Vec<Step> {
-    let mut stop = step(elevation, SYSTEMCTL, words(&["disable", "--now", UNIT]));
+    let mut stop = step(
+        elevation,
+        SYSTEMCTL,
+        words(&["disable", "--now", UNIT, DENY_PATH_UNIT]),
+    );
     stop.may_fail = true;
+    let mut revert = step(elevation, SYSTEMCTL, words(&["revert", UNIT]));
+    revert.may_fail = true;
     vec![
         stop,
+        revert,
         step(
             elevation,
             REMOVE,
-            words(&["-rf", "--one-file-system", "--", HOME]),
+            words(&["-rf", "--one-file-system", "--", setup::HOME, disk::FOLDER]),
         ),
         step(
             elevation,
             REMOVE,
-            words(&["-f", UNIT_FILE, DROP_IN, PROGRAM, SETTINGS, RESOLVERS]),
+            words(&[
+                "-f",
+                setup::UNIT_FILE,
+                setup::DENY_UNIT_FILE,
+                setup::DENY_PATH_FILE,
+                setup::PROGRAM,
+                setup::SETTINGS,
+                setup::RESOLVERS,
+            ]),
         ),
         step(elevation, SYSTEMCTL, words(&["daemon-reload"])),
     ]

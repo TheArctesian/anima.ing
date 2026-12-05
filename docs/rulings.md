@@ -7266,3 +7266,22 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+
+## R-NEW-jobspublic — The jobs deny the addresses of the computer and of its router again before each job
+
+The operator, 2026-12-05, first-hand in the session that leads wave 1 of the projects and builds plan, answered the
+question of SF-NEW-jobspublic of [security-findings.md](security-findings.md): how a job of the work route on Linux
+is kept from the public address of its computer and of the router in front of it (PRO-064). The options were: deny
+the addresses of the computer and of the router again at each `ready`; or allow only public ranges with those
+addresses left out. The operator wrote: "Re-deny at each ready (Recommended)".
+
+It decides: before each job, the machine reads the current addresses of the computer and the public address of its
+router, and adds them to the network rule of the jobs; a job starts only when the probe proves that the rule denies
+each of them. The jobs program of task W4 reads them, not the daemon, because the daemon connects to the hub only
+(W1-P1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)). It reads the public address of the
+router with one STUN request (RFC 5389) to a public server; when no server answers, the machine takes no job. A root
+step of the system, started by a path unit, sets the rule: it takes only public addresses from the jobs program, so
+that the program can add to the rule and never remove from it.
+
+It does not decide: the list of STUN servers after the first version; a machine whose router changes its public
+address while a job runs (the next job denies the new one).

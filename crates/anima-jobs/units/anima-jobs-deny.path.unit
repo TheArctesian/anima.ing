@@ -1,0 +1,9 @@
+# Starts the root step of the network rule of the jobs when the jobs program writes its request
+# (R-NEW-jobspublic). The unit of the jobs program wants it, and it stops with that unit.
+[Unit]
+Description=Anima jobs: the request of the jobs program for its network rule
+PartOf=anima-jobs.service
+
+[Path]
+PathChanged=/run/anima-jobs/deny
+Unit=anima-jobs-deny.service

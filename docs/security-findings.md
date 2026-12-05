@@ -326,11 +326,11 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-NEW-jobspublic | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobshub | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open |
-| SF-NEW-jobsdisk | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobsadmin | `jobs on` copies files that the person can change while it waits for the answer. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobscgroup | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open |
+| SF-NEW-jobspublic | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open (built in `@@COMMIT@@`) |
+| SF-NEW-jobshub | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open (built in `@@COMMIT@@`) |
+| SF-NEW-jobsdisk | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open (built in `@@COMMIT@@`) |
+| SF-NEW-jobsadmin | `jobs on` copies files that the person can change while it waits for the answer. Medium | Linux jobs (task W4) | Open (built in `@@COMMIT@@`) |
+| SF-NEW-jobscgroup | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open (built in `@@COMMIT@@`) |
 | SF-NEW-jobsconf | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
 | SF-NEW-jobsminor | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
 
@@ -5197,7 +5197,9 @@ Effect, and who can cause it: The author of a job. On a computer with a public a
 
 Mitigation now: none in the code. Step 4 of HT-NEW-jobsunit records what a job reaches. A correction needs a decision of design: deny the addresses of the computer at each `ready`, or allow only public ranges with the addresses of the computer and of the router left out.
 
-State: Open.
+Correction (R-NEW-jobspublic, the first option): at each `ready` the jobs program reads the public addresses of each interface of the computer and the public address of its router (one STUN request to a public server; no answer, no job), and proves with the probe that the rule denies each of them and each address of the hub. When it does not, the program writes the addresses to `/run/anima-jobs/deny`; the path unit `anima-jobs-deny.path` starts the root step `anima-jobs deny`, which reads only a plain file of at most 4 KiB, takes at most 16 public addresses from it, adds the addresses of the computer that it reads itself and the addresses of the hub in the settings, and sets `IPAddressDeny` of the unit for this boot (`systemctl set-property --runtime`), always with the fixed ranges first. The program can add to the rule, never remove from it. Tests: `crates/anima-jobs/tests/it/rules.rs` (the public addresses, the request, the rule, the STUN answer). Steps 3 and 4 of HT-NEW-jobsunit check the rule of the unit.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commit `@@COMMIT@@`, pending HT-NEW-jobsunit.
 
 ### SF-NEW-jobshub: The network rule denies the hub by the addresses of the day of `jobs on`
 
@@ -5211,7 +5213,9 @@ Effect, and who can cause it: The author of a job can reach a new address of the
 
 Mitigation now: the probe at each `ready` refuses jobs when an address of the hub that the daemon resolves is not denied.
 
-State: Open.
+Correction: with R-NEW-jobspublic the addresses of the hub that the daemon resolves before each job go into the request of the rule, and the root step adds them; the addresses of the day of `jobs on` stay in the settings as a floor. The drop-in `hub.conf` is gone.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commit `@@COMMIT@@`, pending HT-NEW-jobsunit.
 
 ### SF-NEW-jobsdisk: The disk limit of a job is a watch, not a quota
 
@@ -5225,7 +5229,9 @@ Effect, and who can cause it: The author of a job. Effect: a full file system fo
 
 Mitigation now: the measure runs off the tasks of the program, so a deep folder does not hold back a stop or the limit of time. A quota needs a file system with a limit for the jobs (a project quota or a mount with a size).
 
-State: Open.
+Correction: at each start of the unit, root (`ExecStartPre=+`, `anima-jobs disk`) makes a new ext4 file system in a file of root in `/var/lib/anima-jobs-disk`, the size of the disk limit of the machine and at most three quarters of the free space, mounts it `nosuid,nodev` and gives its root to the user of the jobs; the job folders are on it, and the unit unmounts it after the program. A job that fills it, or uses each inode, fills only that file system; the measure of each 10 seconds still ends the job at its own lower limit. Tests: the size in `crates/anima-jobs/tests/it/rules.rs`. Steps 1, 5 and 6 of HT-NEW-jobsunit check the mount.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commit `@@COMMIT@@`, pending HT-NEW-jobsunit.
 
 ### SF-NEW-jobsadmin: `jobs on` copies files that the person can change while it waits for the answer
 
@@ -5239,7 +5245,9 @@ Effect, and who can cause it: A program that already runs as the person, with no
 
 Mitigation now: the temporary files are private to the person (mode 0600); the commands are fixed and shown before the question.
 
-State: Open.
+Correction: `jobs on` writes no file. It refuses when the jobs program beside the daemon program, or a folder above it, is not of root or can be written by others (the check of the system unit of the daemon, MET-019); root installs that program, and then runs the installed program with `setup <user ID of the daemon> <addresses of the hub>`, which writes the settings, the resolvers and the three units from the texts that it holds, each through a new file with no link and a rename. Tests: `sf_jobsadmin_on_makes_the_user_its_range_and_the_unit_with_fixed_commands_only` (`crates/daemon/src/units/jobs/tests.rs`) and `sf_jobsadmin_setup_writes_each_file_from_the_texts_of_the_program` (`crates/anima-jobs/tests/it/rules.rs`). Step 1 of HT-NEW-jobsunit checks the refusal.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commit `@@COMMIT@@`, pending HT-NEW-jobsunit.
 
 ### SF-NEW-jobscgroup: The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor
 
@@ -5253,7 +5261,9 @@ Effect, and who can cause it: The author of a job. Effect: a job uses each byte 
 
 Mitigation now: the unit gives the jobs a low weight of processor and disk (`CPUWeight=20`, `IOWeight=20`). Step 5 of HT-NEW-jobsunit reads `memory.max` and `pids.max` in a running job. If they are `max`, the unit needs `DelegateSubgroup=supervisor`, tested on a real machine.
 
-State: Open.
+Correction: before its first thread, the program moves itself to the child `supervisor` of the cgroup of its unit and gives the `memory`, `pids` and `cpu` controllers to the children (the work of `DelegateSubgroup=`, which systemd before version 254 does not have); it does not start when it cannot, and `ready` checks the controllers before each job. Measured on `pop-os` (2026-12-05) before the change: without the move, the runtime puts each container outside the cgroup of the unit. Each container has `--cpus` of each processor of the computer but one. Tests: the cgroup rules in `crates/anima-jobs/tests/it/rules.rs`, and the real-container test reads `memory.max`, `pids.max` and `cpu.max` in a job (`crates/anima-jobs/tests/it/main.rs`). Steps 1 and 5 of HT-NEW-jobsunit check it in the unit.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commit `@@COMMIT@@`, pending HT-NEW-jobsunit.
 
 ### SF-NEW-jobsconf: The configuration of podman of the computer reaches each job
 

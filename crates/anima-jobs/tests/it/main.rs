@@ -14,8 +14,8 @@ use anima_jobs::{
     Context,
     attempt::{self, Attempt, Plan},
     folder,
+    network::probe,
     podman::Podman,
-    probe,
     settings::Settings,
     sweep,
 };
@@ -25,6 +25,8 @@ use daemon_core::work::{
 };
 use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
+
+mod rules;
 
 const PODMAN: &str = "/usr/bin/podman";
 const IMAGE: &str = "docker.io/library/alpine:3";
@@ -49,9 +51,12 @@ async fn context(root: &Path) -> Option<Context> {
             image,
             podman: PathBuf::from(PODMAN),
             limits: MachineLimits::default(),
+            hub: Vec::new(),
         },
         podman,
         root: root.to_path_buf(),
+        request: root.join("deny"),
+        cgroup: PathBuf::from("/sys/fs/cgroup"),
     })
 }
 
@@ -159,6 +164,23 @@ async fn a_job_does_not_reach_the_service_of_the_computer(context: &Context) {
     nothing_stays(context, attempt).await;
 }
 
+/// K10 Section 3, PRO-066: the limits of memory, processes and processors hold in the cgroup of
+/// the container.
+async fn the_limits_hold_in_the_cgroup_of_the_job(context: &Context) {
+    let script = "cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max /sys/fs/cgroup/cpu.max";
+    let (ending, lines, attempt) = run(context, script, None).await;
+    assert_eq!(ending, Ending::Succeeded, "{lines:?}");
+    assert_eq!(
+        lines.first().map(String::as_str),
+        Some("268435456"),
+        "{lines:?}"
+    );
+    assert_eq!(lines.get(1).map(String::as_str), Some("64"), "{lines:?}");
+    let cpu = lines.get(2).map_or("", String::as_str);
+    assert!(!cpu.is_empty() && !cpu.starts_with("max"), "{lines:?}");
+    nothing_stays(context, attempt).await;
+}
+
 /// PRO-066: a stop ends the job, and the clean-up leaves no container and no folder.
 async fn nothing_stays_after_a_stop(context: &Context) {
     let (ending, _, attempt) = run(
@@ -223,6 +245,7 @@ async fn pro_064_to_067_a_job_runs_alone_in_its_container_and_leaves_nothing() {
     assert!(sweep::sweep(&context).await);
     a_job_cannot_read_the_token_or_the_home_folder(&context, home.path()).await;
     a_job_does_not_reach_the_service_of_the_computer(&context).await;
+    the_limits_hold_in_the_cgroup_of_the_job(&context).await;
     nothing_stays_after_a_stop(&context).await;
     a_job_ends_at_its_limit_of_seconds(&context).await;
     a_failed_step_is_step_failed(&context).await;
