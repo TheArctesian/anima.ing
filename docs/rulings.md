@@ -5849,3 +5849,67 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-h12d1 — The terminal in a container goes on a new stream through the daemon and the applications program, never on SSH
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the session of lane D to record (CON-001; PLN-021; task H12 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+HOST-024; decision D1 of the review, SF-402 of [security-findings.md](security-findings.md)). The question: which path carries
+the terminal to the container? The operator picked "New stream (Recommended)".
+
+It decides: the terminal of HOST-024 goes on a new stream from the hub to the daemon on the link, and from the daemon to the
+applications program on its socket. The applications program starts `docker exec` with a list of arguments, never through a
+shell. The hub never opens a container terminal through SSH with `docker exec`.
+
+It does not decide: the text of the stream. The text in K4 ([contracts/tunnel.md](../contracts/tunnel.md)) and the text in K10
+([contracts/work-route.md](../contracts/work-route.md)) each need a ruling of their own (CON-001). It starts no code.
+
+## R-NEW-h12d2 — The container terminal does not wait for the key of the device; a setting at the machine guards it
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the session of lane D to record (CON-001; PLN-021; task H12; HOST-024; task W7; R-236; decision D2 of the review, SF-407). The
+question: does the terminal wait for the key of the device (task W7), so that the applications program accepts a terminal
+request only with a signature of the hub or of the operator? The operator picked "No, accept the risk", for the reason "Single
+operator": one operator and a private tailnet, and a setting at the machine that is off after the install is enough guard for
+now.
+
+It decides: (a) the terminal does not wait for task W7; (b) SF-407 is Accepted for the part that the signature corrects: each
+program of the user of the daemon, an agent thread included, can send a terminal request with no hub when the setting is on;
+(c) a new setting at the machine, "Container terminal", is still added. It is off after the install, and only the
+administrator of the machine sets it (Section 6.4.2 of K10).
+
+It does not decide: the text of the setting in K10, which needs its own ruling (CON-001, R-NEW-h12d1). It starts no code.
+
+## R-NEW-h12d3 — The shell in a container runs as the user of the image
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the session of lane D to record (CON-001; PLN-021; task H12; HOST-024; GW-013; decision D3 of the review, SF-409). The question:
+which user runs the shell in the container? The operator picked "Image's user (Recommended)".
+
+It decides: the shell runs as the user that the image names. In this version the hub gives no choice of root and no other
+user, and the request holds no `--user`.
+
+It does not decide: the rest of SF-409 (the fixed shell, the fixed `TERM`, no `--env`, `--workdir` or `--privileged`, the
+detach keys), which the K10 text of R-NEW-h12d1 writes. It starts no code.
+
+## R-NEW-h12d4 — A login, a browser session or the operator's `anima` command may open a container terminal; an agent may not
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the session of lane D to record (CON-001; PLN-021; task H12; HOST-024; MCP-004; MCP-006; CMD-030; D-23; decision D4 of the
+review, SF-412). The question: which tokens may open a container terminal? The recommendation was the login token and the
+browser token only. The operator picked "Also the anima command".
+
+It decides: (a) the login token, the browser token and the token of the command line of the `anima` program may open a
+container terminal; (b) the hub refuses each request whose actor is Agent; (c) an API key cannot open it (D-23), and no MCP
+tool opens it (MCP-006); (d) the `anima` program has a command for it (CMD-030).
+
+It does not decide: a way for the hub to know an AI agent that runs `anima` with the token of the command line and does not
+declare itself; SF-412 says that the hub records such an agent as a person. It starts no code.
+
+## R-NEW-h12d5 — On a hosted hub a container terminal needs no second factor, and it ends with the browser session
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the session of lane D to record (CON-001; PLN-021; task H12; HOST-024; SF-241; decision D5 of the review, SF-405). The question:
+on a hosted hub, is a second factor needed at each open of a container terminal? The operator picked "No second factor", for
+the reason "Single operator".
+
+It decides: (a) on a hosted hub the sign-in alone opens a container terminal; (b) SF-405 is Accepted for the second factor;
+(c) a container terminal still ends when the browser session that opened it ends (SF-241 for this kind of session); (d) the
+setting at the machine of R-NEW-h12d2 stays off after the install.
+
+It does not decide: a change of SF-236, SF-239, SF-392 or SF-393. It starts no code.

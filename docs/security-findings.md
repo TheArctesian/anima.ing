@@ -313,18 +313,18 @@ that owns the area.
 | SF-397 | One hub or one client can use the capacity of both relay nodes and of the pool host. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-400 | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-399 | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
-| SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open (decided, R-NEW-h12d1) |
+| SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Accepted by the operator (R-NEW-h12d2, 2026-12-05); the setting at the machine is still needed |
 | SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-409 | The text does not say which user, which command and which values of the request reach `docker exec`. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-409 | The text does not say which user, which command and which values of the request reach `docker exec`. Medium | The terminal in a container (task H12, HOST-024; not built) | Open (user decided, R-NEW-h12d3) |
 | SF-410 | The end of a session does not end the processes that it started in the container. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-411 | A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-412 | "No MCP tool opens it" is a rule of the tool list; the hub cannot refuse an agent that uses the command line. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-412 | "No MCP tool opens it" is a rule of the tool list; the hub cannot refuse an agent that uses the command line. Medium | The terminal in a container (task H12, HOST-024; not built) | Open (decided, R-NEW-h12d4) |
 | SF-413 | The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-414 | The record of a session does not say which container, which user or which token. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-403 | No limit of rate for the start of a session, and none at the machine. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Accepted by the operator (R-NEW-h12d5, 2026-12-05); the end with the browser session is still needed |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
@@ -4874,7 +4874,7 @@ with a list of arguments. That is new text in K4 (a new tunnel or a new protocol
 (a new request on the socket, Section 6.4.1, and a new setting, Section 6.4.2). Both need a ruling (CON-001). The text
 must also say that the SSH path is never used for a container terminal.
 
-State: Open. Found by the review of task H12 (2026-12-04).
+State: Open. Decided (operator, 2026-12-05, R-NEW-h12d1: "New stream (Recommended)"; relayed by the session that runs the overnight lanes): a new stream through the daemon and the applications program, never SSH. Open until the texts of K4 and K10 are ruled and built. Found by the review of task H12 (2026-12-04).
 
 ### SF-407: A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High
 
@@ -4901,7 +4901,7 @@ whether the terminal waits for the key of the device (task W7), so that the appl
 request only with a signature of the hub or of the operator (decision D2); (3) on an engine of a user, the text of
 R-246 on the screen of the setting.
 
-State: Open. Found by the review of task H12 (2026-12-04).
+State: Accepted (operator, 2026-12-05, R-NEW-h12d2: "No, accept the risk"; relayed by the session that runs the overnight lanes). The reason, the operator's pick: "Single operator": one operator and a private tailnet, and the setting at the machine, off after the install, is enough guard for now. The terminal does not wait for task W7. Need (1) of this entry, the setting "Container terminal" at the machine, stays a need before the build. Found by the review of task H12 (2026-12-04).
 
 ### SF-408: A shell in some containers is a shell on the machine as its administrator. High
 
@@ -4955,7 +4955,7 @@ fixed list that it finds in the container (for example `/bin/bash`, then `/bin/s
 a fixed choice of the user of the image or root). It sets `--detach-keys` to a sequence that the client cannot send,
 or uses the interface of the engine through its own code with no detach key.
 
-State: Open. Found by the review of task H12 (2026-12-04).
+State: Open. Decided in part (operator, 2026-12-05, R-NEW-h12d3: "Image's user (Recommended)"; relayed by the session that runs the overnight lanes): the shell runs as the user of the image, with no choice of root from the hub. The other needs of this entry stay. Found by the review of task H12 (2026-12-04).
 
 ### SF-410: The end of a session does not end the processes that it started in the container. Low
 
@@ -5031,7 +5031,7 @@ Needs before the build: a ruling on which tokens may open a container terminal (
 only the login token and the browser token; the hub refuses the token of the command line and each request whose
 actor is Agent; there is no `anima` command for it, and Section 7 of cli-mcp-plan.md gives the reason (CMD-030).
 
-State: Open. Found by the review of task H12 (2026-12-04).
+State: Open. Decided (operator, 2026-12-05, R-NEW-h12d4: "Also the anima command"; relayed by the session that runs the overnight lanes): the login token, the browser token and the token of the command line may open the terminal; the hub refuses the actor Agent; there is an `anima` command. An AI agent that runs `anima` and does not declare itself is still recorded as a person; the ruling does not accept that in words. Open until the hub refuses the actor Agent. Found by the review of task H12 (2026-12-04).
 
 ### SF-413: The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low
 
@@ -5140,7 +5140,7 @@ Needs before the build: a ruling (decision D5). The recommendation: on a hosted 
 container terminal, as H21 asks for a public route (SF-232); the session ends when the browser session ends (SF-241 for
 this kind); the setting at the machine stays off after the install.
 
-State: Open. Found by the review of task H12 (2026-12-04).
+State: Accepted (operator, 2026-12-05, R-NEW-h12d5: "No second factor"; relayed by the session that runs the overnight lanes). The reason, the operator's pick: "Single operator". On a hosted hub the sign-in alone opens the terminal. The end of the terminal with the browser session, and the setting at the machine off after the install, stay needs before the build. Found by the review of task H12 (2026-12-04).
 
 ### SF-406: The output of a container is less trusted than the output of the operator's own device. Note
 
@@ -5163,13 +5163,13 @@ State: Open. Found by the review of task H12 (2026-12-04).
 
 ### Decisions for the operator
 
-| Decision | Question | Recommendation |
-| --- | --- | --- |
-| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). |
-| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. |
-| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. |
-| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
-| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
+| Decision | Question | Recommendation | Operator, 2026-12-05 |
+| --- | --- | --- | --- |
+| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). | "New stream (Recommended)" (R-NEW-h12d1) |
+| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. | "No, accept the risk"; the setting at the machine stays (R-NEW-h12d2) |
+| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. | "Image's user (Recommended)" (R-NEW-h12d3) |
+| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. | "Also the anima command"; no actor Agent (R-NEW-h12d4) |
+| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. | "No second factor"; the terminal ends with the browser session (R-NEW-h12d5) |
 
 
 ## Closed
