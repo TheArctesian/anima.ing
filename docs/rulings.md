@@ -7097,3 +7097,25 @@ Class A stays on the client.
 It does not decide: whether Anima.ing offers a vision model and where such a model runs (the hosted AI of
 [hosted-offering-plan.md](plans/hosted-offering-plan.md), OFR-031 to OFR-041, waits for OD-OFR4); which model is
 used when both exist; a switch for each extension that turns this use off; the path of the request (OD-E33).
+
+## R-NEW-garminbridge — Health reads Garmin through the Garmin bridge (OD-E7)
+
+Operator, 2026-12-04, 9:39 PM PT (2026-12-05T05:39Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E7 and GAR-001 to GAR-010 of [extensions-plan.md](plans/extensions-plan.md), Sections 4.9.1 and 7; the
+work item XP-08; row 4.4 of [priorities.md](plan/priorities.md)). The question: which option for OD-E7, how does the
+Health extension get the Garmin data of the operator? The facts given with it: Garmin gives its official Health API
+only to approved business partners; the plan proposes the Garmin bridge of Section 4.9.1, a small Python container
+beside the hub with the open-source library `python-garminconnect`; the operator signs in once with the Garmin email,
+the password and an MFA code, the hub passes them to the bridge and forgets them, and keeps only the tokens; the bridge
+only reads (GAR-003) and polls each 60 minutes or more; nothing is built now, XP-08 is not started and waits for the
+engine. The options: A (recommended by the orchestrating session), the Garmin bridge of Section 4.9.1, with the upload
+of FIT files and of the Garmin export as the fallback, and the operator accepts that Garmin may block it; B, no bridge:
+the operator uploads FIT files and the Garmin export by hand. The operator wrote: "A for OD-E7"
+
+It decides: (a) The Health extension reads Garmin data through the Garmin bridge of Section 4.9.1, with
+`python-garminconnect`. (b) The upload of FIT files and of the Garmin export stays as the fallback. (c) The operator
+accepts the risk that Garmin changes its login or blocks the access of the account, because the library is not
+official.
+
+It does not decide: the start of XP-08, which waits for the engine and its launch brief (ENG-012); a change of
+GAR-001 to GAR-010; the version of the library (GAR-008).
