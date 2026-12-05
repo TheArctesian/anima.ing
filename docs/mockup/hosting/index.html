@@ -1285,5 +1285,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 12, light: Remove of an application that Anima did not install (Not managed, HSE-026, task H59). The text is different: Anima removes only what it installed, so the dialog says how to remove it on the machine and has no Remove.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 960px; padding: var(--space-6)">
+    <ul class="table">
+      <li class="tr th" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span>Application or container</span><span>State</span><span>Reached at</span><span class="r">Updates</span></li>
+      <li class="tr group" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span><b class="mono" style="color: var(--text)">pop-os</b> · 4 items</span><span class="st up">Online</span><span></span><span></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="cell2"><b>tracks</b><span class="sec">Install from Anima</span></span><span class="st unk">Pulling…</span><span></span><span class="r"></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px; background: var(--status-down-wash)"><span class="cell2"><b>wiki</b><span class="sec">Install from Anima</span></span><span class="st down">Failed</span><span class="sec">The Compose project belongs to another folder on this device.</span><span class="r"><button class="btn quiet" type="button">Dismiss</button></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="cell2"><b>▸ Immich</b><span class="sec">Application · 4 containers</span></span><span class="st up">Running</span><span></span><span class="r"><span class="sec">Up to date</span></span></li>
+    </ul>
+</div>
+<figcaption>Frame 13, dark: an install that runs is a row at the top of its machine group (HSE-025, task H58, R-453), above the applications of Frame 1. The row has the name of the Compose project and "Install from Anima"; its state is Waiting…, Pulling… or Starting… until the machine reports the application, and the row then goes and the application is a row of the group. A failed install has the wash of Down, the reason in words and Dismiss. The log of a failed install waits for OD-NEW-apply-progress. The names are examples.</figcaption>
+</figure>
 </body>
 </html>

@@ -8345,6 +8345,22 @@ machines and ports; they did not read a real machine.
 4. The offline machine says Offline, "The machine is offline, so the hub cannot read it."
 5. In Hosting, select Install from the catalogue on a machine group. The picker has that machine chosen, and Install
    names it, whatever its fit.
+## HT-NEW — An install that runs is a row of its machine group
+
+Status: Open. Requirement: HSE-025 (task H58 of hosted-applications-plan.md).
+
+An install that the operator starts from Deploy Compose in Hosting is a row at the top of its machine group until the
+machine reports the application. The tests use fixed applies; they did not reach a real machine.
+
+1. On a machine with Manage applications on, open Hosting > Applications and select Deploy Compose. Paste a Compose
+   file with `name: h58check` and one service, for example `image: nginx:1.27`, choose the machine and queue it.
+2. Close the dialog. At the top of the group of that machine, a row "h58check, Install from Anima" says Waiting…, then
+   Pulling…, then Starting….
+3. When the machine reports the application, the row goes, and the Compose project h58check is a row of the group.
+4. Queue the same file again on a different machine where the folder of h58check belongs to a different project, or
+   turn the engine off first. The row says Failed with the reason in words, with a red wash, and Dismiss removes it.
+5. Remove h58check after the check.
+
 ## HT-255 — The load and the numbers of each machine in Hosting > Machines
 
 Built on the branch `hosted/h50-machine-load` (task H50, HSE-017): each row of Hosting > Machines has the meters of the

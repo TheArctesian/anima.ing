@@ -4,6 +4,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import { composeName } from '../installs/installs';
   import { ended, statusMessage, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
   interface Props {
@@ -11,9 +12,11 @@
     onlyId: string | null;
     preferredId: string;
     onApplied: (id: string) => void;
+    /** HSE-025: a queued install, with the name of its project, for its row in the list. */
+    onQueued?: (apply: ApplyStatus, name: string) => void;
   }
 
-  const { calls, onlyId, preferredId, onApplied }: Props = $props();
+  const { calls, onlyId, preferredId, onApplied, onQueued }: Props = $props();
   let open = $state(false);
   let returnFocus: HTMLElement | undefined;
   let targets = $state.raw<readonly ApplyTarget[] | null>(null);
@@ -107,6 +110,7 @@
       problem = answer.error.message;
       return;
     }
+    onQueued?.(answer.value, composeName(compose));
     compose = '';
     environment = '';
     syntax = null;

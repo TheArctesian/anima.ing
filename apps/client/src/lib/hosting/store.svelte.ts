@@ -1,6 +1,8 @@
 import type { ContainerActionCalls } from '$lib/containers/action/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
+import { ended, type ApplyStatus } from './compose/api';
+import type { Install } from './installs/installs';
 import type { Place, Show, View } from './list';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -28,7 +30,12 @@ export class HostingStore {
   updatesStatus = $state<ReadStatus>('idle');
   updatesProblem = $state('');
 
+  /** HSE-025: the installs started from this client, each a row of its machine until the machine reports it. */
+  installs = $state.raw<readonly Install[]>([]);
+
   #generation = 0;
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the timers of the installs are not shown, so they need no reactivity
+  readonly #followers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(private readonly calls: HostingCalls) {}
 
@@ -51,6 +58,44 @@ export class HostingStore {
 
   applied(id: string): void {
     if (this.places.some((place) => place.id === id)) void this.refreshMachine(id);
+  }
+
+  /** HSE-025: follows a queued install until it ends; when it is done, the machine is read again so that its row appears. */
+  follow(apply: ApplyStatus, name: string): void {
+    this.installs = [...this.installs.filter((each) => each.apply.id !== apply.id), { apply, name }];
+    this.#followLater(apply);
+  }
+
+  /** Removes the row of a failed install. */
+  dismiss(applyId: string): void {
+    clearTimeout(this.#followers.get(applyId));
+    this.#followers.delete(applyId);
+    this.installs = this.installs.filter((each) => each.apply.id !== applyId);
+  }
+
+  /** Stops reading the installs, when the list closes. */
+  stopFollowing(): void {
+    for (const timer of this.#followers.values()) clearTimeout(timer);
+    this.#followers.clear();
+  }
+
+  #followLater(apply: ApplyStatus): void {
+    clearTimeout(this.#followers.get(apply.id));
+    if (ended(apply)) {
+      this.#followers.delete(apply.id);
+      if (apply.state === 'done') this.applied(apply.deviceId);
+      return;
+    }
+    this.#followers.set(apply.id, setTimeout(() => void this.#readInstall(apply.id), 2500));
+  }
+
+  async #readInstall(applyId: string): Promise<void> {
+    const answer = await this.calls.apply.status(applyId);
+    const install = this.installs.find((each) => each.apply.id === applyId);
+    if (install === undefined || !this.#followers.has(applyId)) return;
+    const apply = answer.ok && answer.value !== null ? answer.value : install.apply;
+    this.installs = this.installs.map((each) => (each.apply.id === applyId ? { ...each, apply } : each));
+    this.#followLater(apply);
   }
 
   async refreshMachine(id: string): Promise<void> {

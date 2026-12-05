@@ -84,7 +84,7 @@ export function statusMessage(apply: ApplyStatus): string {
   }
 }
 
-function failureMessage(cause: ApplyStatus['reason']): string {
+export function failureMessage(cause: ApplyStatus['reason']): string {
   switch (cause) {
     case 'secret_failed': return 'The device did not receive both files. Submit a fresh apply with the Compose file and any environment file.';
     case 'file_not_permitted': return 'The Compose or environment file failed validation on the device.';
