@@ -5982,3 +5982,27 @@ proposal. G1 goes on now. G2 to G8 start after the jobs of row 4.7, as R-162 pla
 route (W4, W5), and G8 is the security review, which also decides the right of WDG-040.
 
 It does not decide: the right of WDG-040 itself, which the security review of G8 gives.
+
+## R-NEW-tuilive — The terminal screen keeps its data live with three subscriptions and two re-reads
+
+Operator, 2026-12-04, 6:03 PM PT (2026-12-05T02:03Z), first-hand in the chat of the orchestrating session, which
+records it (OD-TUI6 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11.7; TUI-021; row 4.20 of
+[priorities.md](plan/priorities.md); R-168; PLN-007). The question: how does `anima tui` keep its data live? The facts
+given with it: R-168 kept OD-TUI6 open until TU1 gives the numbers, and TU1 is done (`5dbacd3be`,
+[spike](research/terminal-ui/spike.md)); with 50 devices on a loopback hub, the way of TUI-021 makes 10 requests and
+about 17 KB each minute for one screen, with 3 sockets, and this is a lower bound because the devices had no checks
+and almost no events; the hub caps 64 open connections for each client address, not for each token, and a hub behind
+a proxy or the gateway was not tested; the hub has subscriptions for the status of devices, for events and for
+sessions, but none for the results of checks; a new or deleted device sends no subscription message. The options: A
+(recommended by the orchestrating session and by the plan), three subscriptions (`deviceStatusChanged`, `eventAdded`,
+`sessionChanged`), a re-read of the lists of devices and sessions every 60 seconds and of the checks and events of the
+selected device every 15 seconds; B, no subscriptions and a re-read of all data every few seconds (at 5 seconds, about
+48 requests and 190 KB each minute, calculated from the sizes of TU1 and not measured); C, a fourth subscription for
+the results of checks, which the hub does not have. The operator wrote: "A for OD-TUI6"
+
+It decides: (a) OD-TUI6 is decided as A. (b) TUI-021 keeps its three subscriptions, and its two intervals are fixed:
+60 seconds for the lists of devices and sessions, and 15 seconds (and at each change of the selection) for the checks
+and events of the selected device. The mark [NEEDS CLARIFICATION] of TUI-021 is removed.
+
+It does not decide: OD-TUI7 (the limit on the growth of the standalone file), the approval of the requirements
+TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which stay as R-168 put them.
