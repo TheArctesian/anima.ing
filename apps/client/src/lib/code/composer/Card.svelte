@@ -139,6 +139,16 @@
     return true;
   }
 
+  export function addContext(thread: string, text: string): boolean {
+    if (thread !== draft || card.busy || card.editing !== null || editor === undefined) return false;
+    const end = card.prompt.length;
+    const addition = `${end === 0 ? '' : '\n\n'}${text}`;
+    if (end + addition.length > LIMITS.promptChars) return false;
+    editor.replace(end, end, addition);
+    editor.focus();
+    return true;
+  }
+
   /** A long paste (03 "Paste decision"): a text file where the engine takes files, else in the text while it fits. */
   function longPaste(text: string): void {
     const end = card.prompt.length;

@@ -2,6 +2,7 @@
   import '../git.css';
   import type { Side } from '$lib/agent-threads/workspace/comments';
   import type { PatchMatch } from './find';
+  import { shareableHunk } from './hunk-context';
   import { readPatch } from './patch';
 
   interface Props {
@@ -12,10 +13,11 @@
     /** Long lines wrap, or the view scrolls sideways. */
     wrap?: boolean;
     match?: PatchMatch | undefined;
+    onHunk?: ((hunk: string) => void) | undefined;
     onComment?: ((side: Side, line: number) => void) | undefined;
   }
 
-  const { path, patch, wrap = false, match, onComment }: Props = $props();
+  const { path, patch, wrap = false, match, onHunk, onComment }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
 </script>
 
@@ -45,7 +47,11 @@
       <tbody>
         {#each view.lines as line, index (index)}
           {#if line.kind === 'hunk' || line.kind === 'note'}
-            <tr class={line.kind}><td colspan="4">{@render textOf(line.text, index)}</td></tr>
+            {@const hunk = line.kind === 'hunk' && onHunk !== undefined ? shareableHunk(view, index) : null}
+            <tr class={line.kind}><td colspan="4">
+              {@render textOf(line.text, index)}
+              {#if hunk !== null}<button class="add-hunk" type="button" onclick={() => onHunk?.(hunk)}>Add hunk to draft</button>{/if}
+            </td></tr>
           {:else}
             <tr class={line.kind}>
               <td class="number">{@render coordinate('old', line.old)}</td>
@@ -106,6 +112,12 @@
     border: 0;
     background: none;
     color: inherit;
+    font: inherit;
+  }
+
+  .add-hunk {
+    margin-inline-start: var(--space-2);
+    color: var(--text);
     font: inherit;
   }
 

@@ -28,6 +28,7 @@
     files: boolean;
     fileRow: RunRow | undefined;
     onDetails: () => void;
+    onContext: (thread: string, text: string) => boolean;
     find: ThreadSearch;
     header: Snippet<[Snippet | undefined]>;
     notice: Snippet;
@@ -35,7 +36,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, find, header: band, notice, composer, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, onContext, find, header: band, notice, composer, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -74,7 +75,7 @@
   {#if live !== null && thread !== null}
     {#key thread}
       {#if showFiles && fileRow !== undefined}<ThreadFiles {live} row={fileRow} />
-      {:else}<ThreadChanges {live} {thread} />{/if}
+      {:else}<ThreadChanges {live} {thread} {onContext} />{/if}
     {/key}
   {/if}
 {/snippet}

@@ -22,6 +22,12 @@
   let lists = $state<ModelLists>({});
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
+  let composer = $state<Composer>();
+
+  export function addContext(thread: string, text: string): boolean {
+    return thread === id && composer?.addContext(thread, text) === true;
+  }
+
   const side = $derived(thread?.row.lineage != null);
 
   // The runner's model lists (TH104): asked when the foot opens, and again at each change of the run's state while
@@ -49,7 +55,7 @@
     {/each}
   {/if}
   {#if side}<p class="side">Read-only Side Chat</p>{/if}
-  <Composer
+  <Composer bind:this={composer}
     row={thread?.row ?? null}
     draft={id}
     onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
