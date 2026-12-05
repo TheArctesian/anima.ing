@@ -110,7 +110,11 @@ impl CodexInput {
     /// The profile of THR-041 was measured on `thread/start` only, so these two never send it.
     #[must_use]
     pub fn thread_resume(id: i64, thread: &str, folder: &Path, mode: Mode) -> String {
-        let place = CodexPlace { folder, kept: None };
+        let place = CodexPlace {
+            folder,
+            kept: None,
+            mcp: None,
+        };
         call(
             id,
             CodexMethod::ThreadResume,
@@ -120,7 +124,11 @@ impl CodexInput {
 
     #[must_use]
     pub fn thread_fork(id: i64, thread: &str, folder: &Path, mode: Mode) -> String {
-        let place = CodexPlace { folder, kept: None };
+        let place = CodexPlace {
+            folder,
+            kept: None,
+            mcp: None,
+        };
         call(
             id,
             CodexMethod::ThreadFork,
@@ -268,6 +276,8 @@ pub struct TurnSettings<'a> {
 pub struct CodexPlace<'a> {
     pub folder: &'a Path,
     pub kept: Option<&'a KeptFolder>,
+    /// Per-thread infrastructure provided only on a fresh local start.
+    pub mcp: Option<&'a Value>,
 }
 
 /// A folder that the sandbox of a Codex thread keeps read-only, with the name of the profile of
@@ -328,6 +338,9 @@ fn thread_params(
                 "filesystem": {kept.folder.to_string_lossy(): "read"},
             }},
         });
+    }
+    if let Some(mcp) = place.mcp {
+        params["config"]["mcp_servers"] = mcp.clone();
     }
     if let Some(thread) = thread {
         params["threadId"] = Value::from(thread);

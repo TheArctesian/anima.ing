@@ -20,6 +20,7 @@ mod lifecycle;
 mod made;
 mod managed;
 mod relay;
+mod usage;
 
 pub(super) use made::CLAUDE;
 use made::{CODEX, SHELL};

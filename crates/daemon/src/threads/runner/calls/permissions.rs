@@ -1,5 +1,20 @@
 use agent_threads::control::Action;
 
+/// Managed-owner sockets and the ordinary local interface have separate read authority.
+pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool {
+    match action {
+        Action::StartManaged { .. }
+        | Action::ManagedTranscript { .. }
+        | Action::ManagedAttention => managed_owner,
+        Action::WorkspaceFile { .. }
+        | Action::LocalTerminal { .. }
+        | Action::WorkspaceChanges(_)
+        | Action::WorkspaceViewed(_)
+        | Action::WorkspaceReview(_) => !managed_owner,
+        _ => true,
+    }
+}
+
 /// Whether only the person may make this call: an answer to a request, a raise of the limit,
 /// a start, a change of how a thread is listed (TH46), the queue of a thread (TH109) and a change
 /// of its model, effort or mode (TH110), and the files of a prompt (TH111). A process of an agent may not, so that an agent never
@@ -15,11 +30,15 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::Start { .. }
             | Action::StartManaged { .. }
             | Action::SideChat { .. }
+            | Action::LocalTerminal { .. }
             | Action::ChangeListing { .. }
             | Action::ChangeProject { .. }
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
+            | Action::WorkspaceViewed(_)
+            | Action::WorkspaceReview(_)
+            | Action::WorkspaceFile { .. }
             | Action::Files { .. }
             | Action::Folders { .. }
             | Action::Queue { .. }
@@ -200,10 +219,23 @@ mod tests {
         let person_only = person_only_on_threads(thread, other)
             .into_iter()
             .chain(person_only_on_projects_queue_and_files(thread, other))
-            .chain([Action::WorkspaceChanges(workspace::Request {
-                thread,
-                scope: Scope::Uncommitted,
-            })]);
+            .chain([
+                Action::WorkspaceChanges(workspace::Request {
+                    thread,
+                    scope: Scope::Uncommitted,
+                }),
+                Action::WorkspaceViewed(workspace::ViewRequest {
+                    thread,
+                    scope: workspace::ViewScope::Thread,
+                    path: "notes.txt".into(),
+                    proof: String::new(),
+                    viewed: true,
+                }),
+                Action::WorkspaceReview(workspace::ReviewRequest {
+                    thread,
+                    review: workspace::ReviewAction::Remove { id: other },
+                }),
+            ]);
         for action in person_only {
             assert!(
                 super::for_the_person(&action),

@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use agent_threads::control::{Outcome, RunState};
 use agent_threads::drive::Mode;
-use agent_threads::git::{GitAction, GitOutcome, GitRefusal, workspace};
+use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 use uuid::Uuid;
 
 use super::Runner;
@@ -27,9 +27,14 @@ use super::log::Kind;
 use super::socket::Caller;
 use crate::config::home::HOME_VARIABLE;
 use crate::threads::git::place::{Home, records};
+use crate::threads::git::run::folder::FolderId;
 use crate::threads::git::run::hooks::Access;
 use crate::threads::git::wired::{self, Places, Unwired};
 use crate::threads::git::{Caller as Asker, Engine, Target};
+
+mod comments;
+mod review;
+pub(super) use review::Mark;
 
 /// How often the records are touched, so that the system does not clear them as old.
 const TOUCH_EVERY: Duration = Duration::from_hours(24);
@@ -114,6 +119,17 @@ impl Gits {
         self.engine.as_ref().ok().cloned()
     }
 
+    pub(super) fn terminal_folder(
+        &self,
+        thread: Uuid,
+        listed: &Path,
+    ) -> Option<(PathBuf, FolderId)> {
+        let repository = self.repository_of(thread, listed)?;
+        let worktree = self.home.as_ref()?.worktree(thread, &repository).ok()?;
+        let registered = worktree.record().folder_id?;
+        (worktree.folder() == listed).then(|| (worktree.folder().to_owned(), registered))
+    }
+
     /// The repository of the worktree that `folder` is, when it is a worktree of `thread`.
     pub(super) fn repository_of(&self, thread: Uuid, folder: &Path) -> Option<String> {
         let real = |path: &Path| std::fs::canonicalize(path).ok();
@@ -194,37 +210,6 @@ impl Runner {
             };
             let result = engine.call(asker, target, action).await;
             back.answer(Outcome::Git { result });
-        });
-    }
-
-    pub(super) fn workspace_changes(&self, request: workspace::Request, back: Caller) {
-        let thread = request.thread;
-        let repository = self
-            .threads
-            .get(&thread)
-            .and_then(|stored| self.git.repository_of(thread, &stored.row.folder));
-        let engine = self.git.read_engine();
-        tokio::spawn(async move {
-            let result = match (engine, repository) {
-                (_, None) => workspace::Outcome::Refused {
-                    why: workspace::Refusal::NoWorktree,
-                },
-                (None, _) => workspace::Outcome::Refused {
-                    why: workspace::Refusal::Unavailable,
-                },
-                (Some(engine), Some(repository)) => {
-                    engine
-                        .workspace_changes(
-                            Target {
-                                thread,
-                                repository: &repository,
-                            },
-                            request.scope,
-                        )
-                        .await
-                }
-            };
-            back.answer(Outcome::WorkspaceChanges { result });
         });
     }
 

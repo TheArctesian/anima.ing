@@ -3,12 +3,14 @@
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
 import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
-import { folderOutcomeFrom, type FolderOutcome } from './files';
+import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, type ModelLists } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
-import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome } from '../workspace/changes';
+import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
+import type { WorkspaceReviewAction } from '../workspace/comments';
+import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 
@@ -22,10 +24,12 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
 export interface RunRow {
+  readonly previewFiles?: true;
   readonly id: string;
   readonly lineage?: RunLineage | null;
   readonly sideChatCapable?: boolean;
   readonly program: Program;
+  readonly localTerminalCapable?: boolean;
   readonly folder: string;
   readonly mode: Mode;
   readonly model: string | null;
@@ -40,6 +44,7 @@ export interface RunRow {
   readonly open: readonly string[];
   /** The prompts that wait for the turn to end, oldest first (TH109). */
   readonly queued?: readonly QueuedPrompt[];
+  readonly queuePaused?: true;
   readonly lastTurn?: LastTurn | null;
   readonly effort?: Effort | null;
   /** Where the thread works, and the use of tokens that the program last said (TH112). */
@@ -98,6 +103,8 @@ export interface Limits {
 }
 
 export type Outcome =
+  | WorkspaceFileOutcome
+  | TerminalOutcome
   | WorkspaceChangesOutcome
   | VersionOutcome
   | ProjectsOutcome
@@ -121,9 +128,13 @@ export type Outcome =
   | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
 
 export type Action =
+  | WorkspaceFileAction
+  | TerminalAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
+  | WorkspaceViewedAction
+  | WorkspaceReviewAction
   | VersionAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
@@ -186,6 +197,14 @@ function strings(value: unknown): readonly string[] | null {
   return Array.isArray(value) && value.every((each) => typeof each === 'string') ? (value as string[]) : null;
 }
 
+function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFiles' | 'sideChatCapable' | 'localTerminalCapable'> {
+  return {
+    ...(root && value.preview_files === true ? { previewFiles: true as const } : {}),
+    sideChatCapable: value.side_chat_capable === true,
+    localTerminalCapable: root && value.local_terminal_capable === true,
+  };
+}
+
 export function runRowFrom(value: unknown): RunRow | null {
   if (!isRecord(value)) return null;
   const id = str(value.id);
@@ -198,7 +217,8 @@ export function runRowFrom(value: unknown): RunRow | null {
   const open = strings(value.open);
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage: lineageFrom(value.lineage, id), sideChatCapable: value.side_chat_capable === true };
+  const lineage = lineageFrom(value.lineage, id);
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -292,6 +312,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     }
     case 'earlier':
       return earlierFrom(value.updates, updateFrom);
+    case 'local_terminal':
+      return terminalFrom(value.terminal);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value);
   }
@@ -318,6 +340,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'workspace_file':
+      return workspaceFileFrom(value.result);
     case 'refused':
       return refusedFrom(value.why);
     default:

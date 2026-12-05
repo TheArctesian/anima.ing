@@ -11,6 +11,8 @@ use uuid::Uuid;
 use super::runner::{CLAUDE, Client, Kit, change};
 
 mod refusals;
+mod scope;
+mod tree_tools;
 mod usage;
 
 const PARENT: &str = "0190b000-0000-7000-8000-000000000001";
@@ -24,6 +26,11 @@ use strict;
 use warnings;
 use JSON::PP qw(decode_json encode_json);
 $| = 1;
+if (($ARGV[0] // '') eq '--version') {
+    print "codex-cli 0.174.0
+";
+    exit 0;
+}
 my $parent = '0190b000-0000-7000-8000-000000000001';
 my $child = '0190b000-0000-7000-8000-000000000002';
 my $model = 'fixture-model';
@@ -43,7 +50,10 @@ while (my $line = <STDIN>) {
     print $seen $line;
     close $seen or die $!;
     next unless defined $id;
-    if ($method eq 'thread/start') {
+    if ($method eq 'initialize') {
+        my $version = -f 'older-initialize' ? '0.170.0' : '0.174.0';
+        reply($id, {userAgent => "anima/$version (synthetic fixture)"});
+    } elsif ($method eq 'thread/start') {
         reply($id, {thread => {id => $parent}, model => $model, modelProvider => 'fixture'});
         note('thread/started', {thread => {id => $parent}});
     } elsif ($method eq 'turn/start') {
@@ -220,6 +230,8 @@ async fn assert_saved_child(kit: &Kit, calls: &mut Client, parent: Uuid, child: 
     );
     assert_eq!(row.session.as_deref(), Some(CHILD));
     assert_eq!(row.state, RunState::Idle);
+    assert!(!row.preview_files);
+    assert!(!row.local_terminal_capable);
     let record = std::fs::read(kit.threads().join("threads.json")).expect("runner record");
     let record: Value = serde_json::from_slice(&record).expect("saved thread rows");
     let saved = record["threads"]
@@ -229,6 +241,8 @@ async fn assert_saved_child(kit: &Kit, calls: &mut Client, parent: Uuid, child: 
         .find(|entry| entry["row"]["id"] == child.to_string())
         .expect("child is durable at Started");
     assert_eq!(saved["row"]["session"], CHILD);
+    assert!(saved.get("preview_root").is_none());
+    assert!(saved["row"].get("local_terminal_capable").is_none());
     assert_eq!(
         saved["row"]["lineage"],
         serde_json::to_value(&row.lineage).expect("lineage wire shape")
@@ -260,6 +274,7 @@ async fn th81_side_chat_verifies_the_selected_fork_before_it_can_send_a_turn() {
         panic!("the verified side chat starts");
     };
     assert_saved_child(&kit, &mut calls, parent, child).await;
+    scope::assert_workspace_scope(&mut calls, &folder, parent, child).await;
     assert_eq!(
         wire(&folder, "turn/start").len(),
         2,

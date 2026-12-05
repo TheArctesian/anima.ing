@@ -203,7 +203,7 @@ export class LiveThreads {
 }
 
 function pruned(threads: Map<string, LiveThread>): Map<string, LiveThread> {
-  const stopped = [...threads.values()].filter((thread) => thread.row.state === 'stopped').sort((a, b) => a.last.getTime() - b.last.getTime());
+  const stopped = [...threads.values()].filter((thread) => thread.row.state === 'stopped' && !thread.row.queued?.length).sort((a, b) => a.last.getTime() - b.last.getTime());
   for (const thread of stopped.slice(0, Math.max(0, stopped.length - STOPPED_KEPT))) threads.delete(thread.row.id);
   return threads;
 }

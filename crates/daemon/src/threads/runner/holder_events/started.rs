@@ -56,6 +56,7 @@ impl Runner {
     ) -> Option<Outcome> {
         let (prompt, files, back) = first;
         if matches!(outcome, HolderOutcome::Refused { .. }) {
+            self.revoke_tree_mcp(id);
             self.threads.remove(&id);
             self.attached.give_back(id);
             // The launcher lets go of the seat of the thread at once.

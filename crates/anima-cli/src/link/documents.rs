@@ -26,6 +26,14 @@ pub struct LinkInstall;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/link/relay.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct LinkRelay;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/link/revoke.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"

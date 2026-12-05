@@ -2,11 +2,11 @@
   import './timeline.css';
   import { REPLAY_MS } from '$lib/agent-threads/live/live.svelte';
   import type { LiveEntry, OpenAsk } from '$lib/agent-threads/live/timeline';
-  import { tick, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { motionPreference } from '$lib/motion/preference';
   import type { ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
-  import { rememberEarlierPlace, restoreEarlierPlace } from './history/anchor';
+  import { rememberEarlierPlace, rememberReadingPlace, restoreEarlierPlace, restoreReadingPlace, type ReadingPosition } from './history/anchor';
   import { askedWords, spokenOf } from './spoken';
   import { turnsOf, type Turn } from './turns';
   import TurnView from './TurnView.svelte';
@@ -25,7 +25,8 @@
     dropped?: number;
     /** A local earlier page can recover discarded entries without rekeying the running timeline. */
     notShown?: number;
-    earlier?: Snippet<[beforeAppend: () => void]>;
+    position?: ReadingPosition;
+    earlier?: Snippet<[beforeAppend: () => void, pauseFollowing: () => void]>;
     /**
      * For this long after it opens, the conversation says nothing and moves no focus: what it holds then, and what the
      * runner sends again after its watch connects (THR-059), is not new to the person.
@@ -35,7 +36,7 @@
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, earlier, quietMs = REPLAY_MS, turnActions, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, position, earlier, quietMs = REPLAY_MS, turnActions, onDecide: decided }: Props = $props();
   const missing = $derived(notShown ?? dropped);
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
@@ -44,11 +45,16 @@
   let following = $state(true);
   let atEnd = $state(true);
   let scroller = $state<HTMLElement>();
+  function pauseFollowing(): void {
+    following = false;
+    moved = true;
+  }
+
   function preserveEarlierPlace(): void {
     const list = scroller;
     if (list === undefined) return;
     const place = rememberEarlierPlace(list);
-    following = false;
+    pauseFollowing();
     void tick().then(() => {
       if (scroller === list) restoreEarlierPlace(list, place);
     });
@@ -143,17 +149,28 @@
     });
     watch.observe(list);
     for (const child of list.children) watch.observe(child);
-    toEnd(list, false);
+    untrack(() => {
+      const place = position?.place;
+      if (place === undefined) toEnd(list, false);
+      else {
+        following = false;
+        restoreReadingPlace(list, place);
+        scrolled(list);
+      }
+    });
+    list.addEventListener('code-find-match', pauseFollowing);
     return () => {
+      list.removeEventListener('code-find-match', pauseFollowing);
       watch.disconnect();
     };
   }
 
-  function scrolled(): void {
-    if (scroller === undefined) return;
-    atEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
+  function scrolled(list: HTMLElement): void {
+    if (list.clientHeight === 0) return;
+    atEnd = list.scrollHeight - list.scrollTop - list.clientHeight <= 1;
     if (atEnd) following = true;
     else if (moved) following = false;
+    if (position !== undefined) position.place = following ? undefined : rememberReadingPlace(list);
   }
 
   const byPerson = (): void => {
@@ -162,6 +179,7 @@
 
   function jump(event: MouseEvent): void {
     following = true;
+    if (position !== undefined) position.place = undefined;
     if (scroller === undefined) return;
     // A click of a key has no pointer presses (detail 0): the button had the focus and leaves, so the focus goes to the
     // conversation. A pointer press took no focus (fidelity 19): the focus stays where it was, for example in the composer.
@@ -181,8 +199,9 @@
     aria-label="Conversation"
     tabindex="0"
     data-own-keys
+    data-code-conversation
     bind:this={scroller}
-    onscroll={scrolled}
+    onscroll={(event) => scrolled(event.currentTarget)}
     onwheel={byPerson}
     ontouchmove={byPerson}
     onkeydown={byPerson}
@@ -192,7 +211,7 @@
     <div class="content">
       <h2 class="hidden">Conversation</h2>
       {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
-      {@render earlier?.(preserveEarlierPlace)}
+      {@render earlier?.(preserveEarlierPlace, pauseFollowing)}
       {#if turns.length === 0}
         <p class="empty">Send a message to start the conversation.</p>
       {/if}

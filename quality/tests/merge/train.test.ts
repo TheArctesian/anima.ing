@@ -111,6 +111,14 @@ describe("R-252 what happens to a train", () => {
     expect(firstHalf(["a", "b"])).toEqual(["a"]);
   });
 
+  test("a required job failure splits a running train unless another attempt can still pass", () => {
+    const running = gatesRun("train/x", "t1", null);
+    const failed = { ...running, failedJob: "rust-lint" };
+    expect(verdict("t1", [failed])).toBe("split");
+    expect(verdict("t1", [failed, running])).toBe("wait");
+    expect(verdict("t1", [failed, gatesRun("train/x", "t1", "success")])).toBe("wait");
+  });
+
   test("two trains on one commit of dev have different names", () => {
     const sha = "0123456789abcdef";
     expect(trainName(sha, new Date("2026-11-20T04:30:58Z"))).toBe("train/01234567-20261120t043058");

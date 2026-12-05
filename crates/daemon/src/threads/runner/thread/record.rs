@@ -1,18 +1,26 @@
 //! The record of a thread: what the runner writes, so that a runner that starts again has the
 //! thread, its open requests and what the person changed (THR-030, TH110).
 
-use agent_threads::control::{RunState, ThreadRow};
-use agent_threads::drive::{DriveEvent, Effort, ProgramState};
+use agent_threads::control::{Queued, RunState, ThreadRow};
+use agent_threads::drive::{ClaudeUsageScope, DriveEvent, Effort, ProgramState};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use uuid::Uuid;
 
+use super::super::calls::PreviewRoot;
 use super::super::codex::{Changed, Codex};
+use super::settings::Asked;
 use super::{Driver, Open, Step, Thread, said};
 
 /// What the runner writes to its record for a thread.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Saved {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    preview_root: Option<PreviewRoot>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    viewed: Vec<super::super::git::Mark>,
+    #[serde(default, skip_serializing_if = "super::Review::is_empty")]
+    review: super::Review,
     pub row: ThreadRow,
     pub effort: Option<Effort>,
     pub codex_thread: Option<String>,
@@ -26,7 +34,7 @@ pub struct Saved {
     pub codex_changed: Changed,
     /// The changes of the person that the program did not take yet (TH110).
     #[serde(default)]
-    pub asked: super::settings::Asked,
+    pub asked: Asked,
     /// The open requests: the ID of the runner and the line of the program.
     pub open: Vec<(Uuid, String)>,
     /// The open requests whose answer went to the holder: after a restart they close, so that
@@ -39,6 +47,14 @@ pub struct Saved {
     pub seq: u64,
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     pub codex_turns: VecDeque<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prepared_queue: Vec<Queued>,
+    #[serde(default)]
+    pub claude_queue_replay: bool,
+    #[serde(default, skip_serializing_if = "ClaudeUsageScope::disabled")]
+    claude_usage_scope: ClaudeUsageScope,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    claude_price_floor: Option<f64>,
 }
 
 impl Thread {
@@ -63,7 +79,14 @@ impl Thread {
             Driver::Claude(_) | Driver::Grok(_) => (None, None, Changed::default()),
         };
         Saved {
-            row: self.recorded_row(),
+            preview_root: self.preview_root,
+            viewed: self.viewed.clone(),
+            review: self.review.clone(),
+            row: self.row.clone(),
+            prepared_queue: self.prepared_queue.clone(),
+            claude_queue_replay: self.claude_queue_replay,
+            claude_usage_scope: self.claude_usage_scope(),
+            claude_price_floor: self.claude_price_floor,
             effort: self.row.effort,
             codex_thread,
             codex_turn,
@@ -140,11 +163,22 @@ impl Thread {
                 Driver::Codex(codex) => codex.model_provider.as_deref(),
                 _ => None,
             },
+            self.row
+                .queued
+                .iter()
+                .map(|queued| queued.id)
+                .collect::<Vec<_>>(),
+            self.prepared_queue
+                .iter()
+                .map(|queued| queued.id)
+                .collect::<Vec<_>>(),
+            self.claude_usage_scope(),
+            self.claude_price_floor,
         ))
         .unwrap_or_default()
     }
 
-    /// The row as the record holds it: never the prompts that wait (TH109).
+    /// The row used for change detection. Queue mutations write their own record.
     fn recorded_row(&self) -> ThreadRow {
         ThreadRow {
             queued: Vec::new(),
@@ -165,6 +199,17 @@ impl Thread {
             codex
         });
         let mut thread = Self::new(saved.row, saved.effort, codex);
+        if thread.row.lineage.is_none() {
+            thread.preview_root = saved.preview_root;
+            thread.viewed = saved.viewed;
+            thread.review = saved.review;
+        }
+        thread.row.preview_files = thread.preview_root.is_some();
+        thread.prepared_queue = saved.prepared_queue;
+        thread.claude_queue_replay = saved.claude_queue_replay;
+        thread.set_claude_usage_scope(saved.claude_usage_scope);
+        thread.claude_price_floor = saved.claude_price_floor;
+        thread.recover_prepared_queue();
         if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
             thread.pending = u32::from(saved.turn.is_some());
             grok.failed = !saved.ready;

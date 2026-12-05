@@ -215,13 +215,13 @@ function sideChats(): HTMLButtonElement[] {
 
 it('THR-067 forks the selected completed local turn, reports a refusal without retrying, and opens the read-only child only after success', async () => {
   const [parent, child] = [lineageId(11), lineageId(12)];
-  const running: unknown[] = [{ ...run(parent, 'Source', 'idle'), side_chat_capable: true }];
+  const running: unknown[] = [{ ...run(parent, 'Source', 'idle'), side_chat_capable: true, preview_files: true }];
   const reply = Promise.withResolvers<unknown>();
   const calls: SideChatCall[] = [];
   const { store, live } = await open(parent, { running, sideChat: async (action) => {
     calls.push(action);
     if (calls.length === 1) return reply.promise;
-    running.push({ ...run(child, 'Read-only child', 'idle', parent), mode: 'plan' });
+    running.push({ ...run(child, 'Read-only child', 'idle', parent), mode: 'plan', preview_files: true, local_terminal_capable: true, workspace: { kind: 'worktree', top: '/projects/sample', branch: 'side' } });
     return { outcome: 'started', thread: child, folder: '/projects/sample' };
   } });
   turn(live, parent, 1, { outcome: 'completed', source: 'provider-older' });
@@ -229,6 +229,7 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   turn(live, parent, 7, { outcome: 'interrupted', source: 'fake-interrupted-anchor' });
   turn(live, parent, 10, { outcome: 'completed' });
   await settle();
+  expect(document.querySelector('button[aria-label="Toggle files"]')).not.toBeNull();
   expect(sideChats()).toHaveLength(2);
   const older = sideChats()[0] ?? expect.fail('Missing older completed turn');
   older.click();
@@ -250,6 +251,8 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   expect(sidebarThread(child).textContent).toContain('Ready');
   expect(sidebarThread(parent).textContent).not.toContain('child needs you');
   expect(document.body.textContent).toContain('Read-only Side Chat');
+  expect(document.querySelector('button[aria-label="Toggle files"]')).toBeNull();
+  expect(document.querySelector('button[aria-label="Toggle terminal drawer"]')).toBeNull();
   expect(document.querySelector('button[aria-label="Default model"]')?.getAttribute('aria-disabled')).toBe('true');
   expect(sideChats()).toHaveLength(0);
   vi.setSystemTime(new Date(NOW.getTime() + 1000));

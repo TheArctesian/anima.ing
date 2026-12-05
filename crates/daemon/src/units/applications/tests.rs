@@ -107,3 +107,38 @@ fn h32_the_unit_serves_the_socket_that_the_daemon_reaches() {
     assert!(UNIT_TEXT.contains("\nRuntimeDirectory=anima-applications\n"));
     assert!(UNIT_TEXT.contains("\nUser=root\n"));
 }
+
+#[test]
+fn h32_the_root_shell_of_the_dialog_quotes_each_word_and_stops_only_at_a_step_that_must_not_fail() {
+    let steps = off_steps(Elevation::Root);
+    let text = super::dialog::script(&steps);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), steps.len() + 1);
+    assert_eq!(lines[0], "set -u");
+    assert_eq!(
+        lines[1],
+        "'/usr/bin/systemctl' 'disable' '--now' 'anima-applications.service' || true"
+    );
+    assert!(lines[2..].iter().all(|line| line.ends_with(" || exit 1")));
+    let odd = crate::units::step::Step::new("/usr/bin/echo", &["it's"]);
+    assert_eq!(
+        super::dialog::script(&[odd]),
+        "set -u\n'/usr/bin/echo' 'it'\\''s' || exit 1\n"
+    );
+}
+
+#[test]
+fn h32_the_desktop_reads_one_fixed_word_for_each_result() {
+    use super::offer::{Error, answer, error_word};
+    use crate::units::launcher::offer::Offer;
+    assert_eq!(answer(true, &Offer::Done), "on");
+    assert_eq!(answer(false, &Offer::Done), "off");
+    assert_eq!(answer(true, &Offer::NotNeeded), "already-on");
+    assert_eq!(answer(false, &Offer::Declined), "declined");
+    assert_eq!(error_word(&Error::DockerRight), "docker-right");
+    assert_eq!(error_word(&Error::NotBeside("x".into())), "not-beside");
+    assert_eq!(
+        error_word(&Error::Dialog(super::dialog::DialogError::NoPkexec)),
+        "no-dialog"
+    );
+}
