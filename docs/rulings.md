@@ -6502,3 +6502,33 @@ writes no engine of its own. (d) With Shlink, the location of visits stays off, 
 
 It does not decide: the approval of OBS-001 to OBS-066 (OB1), the rest of OD-OBS25, or what counts as a failure of OB0
 beyond a part that has no local replacement or a Dub that does not start without Vercel (OB0 writes it in its record).
+
+## R-NEW-phonepath — The phone application reaches a hosted hub through the link; the gateway comes later as a second path
+
+Operator, 2026-12-04, 7:28 PM PT (2026-12-05T03:28Z), first-hand in the chat of the orchestrating session, which
+records it (OD-M9 of [mobile-plan.md](plans/mobile-plan.md) Section 3; OD-M3; HT-025; MOB-036; IOS-001 to IOS-004;
+HMD-037 and HM-D12 of [hosted-mode.md](proposals/hosted-mode.md); [hosted-web-hub.md](proposals/hosted-web-hub.md);
+R-239; row 4.14 of [priorities.md](plan/priorities.md)). The question: does the phone application get to a hosted hub
+through the link in the application, through the gateway of the web hub at `hub.anima.ing`, or through both? The facts
+given with it: OD-M3 decided the link; the link is built in the phone application and waits only for the check HT-025
+on real phones; it makes the phone a device of the link, which the later phone functions need (IOS-001 to IOS-004), and
+it fits HMD-037 (after "Sign in", one answer of the cloud gives all that the application needs to join the hub); on iOS
+the link stops in the background (MOB-036); the front door of the web hub is now built in the private hosted
+repository, is not installed on the pool server, and lets in only the operator's account until its review; the side
+of the account site is built and is off until a setting names the gateway; the gateway serves a browser with a cookie
+session, which is not the session of the application; R-239 says no second factor at first. The question also said
+that a phone has no key store yet (M5-1). That was wrong: row 4.14 says that M5-1 is built and that its acceptance on a
+device is open. The options: A (recommended by the orchestrating session), the link now, and the gateway later only as
+a second path for a phone whose link fails HT-025 or that a network stops, a phone with no application uses the web hub
+in its browser, and the facts of the row about the gateway are corrected; B, both paths now, the link first and the
+gateway in a web view when the link cannot connect; C, the gateway only, in a web view (a change of OD-M3). The
+operator wrote: "A for OD-M9"
+
+It decides: (a) The phone application reaches a hosted hub through the link in the application. (b) The gateway of the
+web hub is a second path for the application later, only for a phone whose link fails HT-025 or that a network stops;
+it is not built into the application now. (c) A phone with no application uses the web hub in its browser, with no
+work in the mobile plan. (d) The facts of OD-M9 about the gateway, the second factor and the key store are corrected in
+the row.
+
+It does not decide: how the application finds that the link cannot connect, the form of the second path when it comes
+(a web view or the browser), or the result of HT-025.
