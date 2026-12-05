@@ -57,7 +57,7 @@
       <TopBand clearsWindowControls>
         <h1>Chat</h1>
       </TopBand>
-      <EmptyState title="Assistant chat is coming later" line="Named assistants will appear here when Hermes Agent is connected." />
+      <EmptyState title="Plain Chat setup is pending" line="The model address will provide local models for Chat." />
     </section>
   {/if}
 </div>

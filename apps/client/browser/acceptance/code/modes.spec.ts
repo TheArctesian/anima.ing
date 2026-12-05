@@ -34,7 +34,7 @@ test('the desktop Code switch is opt-in and keeps each window in its own mode', 
   await page.keyboard.press(shortcut);
   await expect(chat).toHaveAttribute('aria-pressed', 'true');
   await expect(chat).toBeFocused();
-  await expect(page.getByRole('heading', { name: 'Assistant chat is coming later' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plain Chat setup is pending' })).toBeVisible();
   await expect(inbox).toHaveCount(0);
   await page.keyboard.press(shortcut.startsWith('Meta') ? 'Meta+k' : 'Control+k');
   const palette = page.getByRole('dialog', { name: 'Command palette' });

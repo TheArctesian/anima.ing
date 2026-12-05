@@ -166,8 +166,8 @@ A pool-housed agent is a container of [hosted-applications-plan.md](../plans/hos
 
 The proposed [Code and Chat switch](agent-threads.md#605-code-and-chat-in-one-navigation-item)
 hosts the stage 3 conversations in one Code navigation item (R-NEW-codechatmode, OD-THR120 and OD-THR121).
-This section owns the Hermes conversation and routine-run behavior. The desktop switch can ship
-before the Hermes integration.
+This section owns the Hermes conversation and routine-run behavior. Named assistants are deferred
+for the initial Chat release, which uses the local model address.
 
 - **HAG-025.** Stage 1: the chat is the Hermes dashboard (or `hermes --tui`) in a pane, as R-196 allows (AXT-020).
 - **HAG-026.** Stage 3: the chat of an agent is a thread of the Threads design. One adapter, "hermes", in the thread runner of `agent-threads.md` turns the gateway's conversation API into the entries of the crate `agent-threads` (prompt, reply, tool call with result, approval, end of turn).
