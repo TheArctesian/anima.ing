@@ -27,7 +27,7 @@ pub(super) use placements::{
 
 use super::{
     Error,
-    model::{Job, Target},
+    model::{Job, State, Target},
 };
 use crate::ids::{DeviceId, JobId};
 
@@ -196,6 +196,12 @@ pub(super) async fn insert(
     Ok(())
 }
 
+fn removed_application(job: &Job) -> Option<uuid::Uuid> {
+    serde_json::from_value::<daemon_core::wire::ApplicationRemove>(job.asked.parameters.clone())
+        .ok()
+        .map(|removal| removal.application)
+}
+
 pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error> {
     let result = job
         .result
@@ -229,6 +235,12 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
     .await?;
     if job.asked.work_type == WorkType::ApplicationApply && job.state.is_final() {
         application_files::clear(conn, job.id).await?;
+    }
+    if job.asked.work_type == WorkType::ApplicationRemove
+        && job.state == State::Done
+        && let (Some(application), Some(device)) = (removed_application(job), job.asked.machine)
+    {
+        application_files::unbind(conn, application, device).await?;
     }
     Ok(())
 }

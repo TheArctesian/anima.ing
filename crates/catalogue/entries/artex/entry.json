@@ -1,0 +1,50 @@
+{
+  "id": "artex",
+  "name": "ARTEX",
+  "description": "A self-hosted penetration-testing platform, driven by a language model, from https://github.com/BaaRai/ARTEX. For authorised testing only: use it only on systems that you own or have written permission to test. Tasks need the ARTEX sandbox runner, which this recipe does not include yet; the first-run setup token is in the container log.",
+  "version": "0.7.1",
+  "author": "BaaRai",
+  "tags": ["security", "penetration-testing"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://github.com/BaaRai/ARTEX",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "artex",
+        "image": "ghcr.io/baarai/artex@sha256:4ff590c3234af26bfcfe0854456c5a99f19d66b81ba3c8853b3282a41f69c436",
+        "tag": "0.7.1",
+        "resolved": "2026-12-04"
+      },
+      {
+        "service": "postgres",
+        "image": "postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+        "tag": "16.16-alpine",
+        "resolved": "2026-12-04"
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["artex", "postgres"] }
+    ],
+    "streams": [{ "port": 8788, "protocols": ["tcp"] }],
+    "volumes": [
+      { "volume": "data", "copy": "files" },
+      { "volume": "keys", "copy": "files" },
+      { "volume": "db", "copy": "postgresql" }
+    ],
+    "generated": ["POSTGRES_PASSWORD", "ARTEX_RUNNER_TOKEN"],
+    "test": {
+      "service": "artex",
+      "port": 8787,
+      "reach": "http",
+      "path": "/api/health",
+      "statuses": [200],
+      "body": "ok",
+      "limit_seconds": 300
+    },
+    "pinned": "2026-12-04",
+    "last_test": { "result": "not-tested" }
+  }
+}

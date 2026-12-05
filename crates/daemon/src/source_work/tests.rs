@@ -82,6 +82,23 @@ fn a_reopened_private_link_journal_keeps_the_first_hub_and_attempt() {
     );
 }
 
+fn succeeded() -> daemon_core::wire::WorkResult {
+    daemon_core::wire::WorkResult {
+        model: None,
+        outcome: "succeeded".into(),
+        cause: None,
+        seconds: 10,
+        health: None,
+        removed: None,
+        cleanup: daemon_core::wire::Cleanup {
+            isolation: "deleted".into(),
+            checkout: "deleted".into(),
+            secrets: "none".into(),
+            keychain: "none".into(),
+        },
+    }
+}
+
 #[test]
 fn report_outbox_replays_after_restart_and_requires_the_exact_acknowledgement() {
     let temporary = tempfile::tempdir().unwrap();
@@ -109,19 +126,7 @@ fn report_outbox_replays_after_restart_and_requires_the_exact_acknowledgement() 
     assert_eq!(owner.pending().unwrap(), vec![(execution, running.clone())]);
     let done = WorkReport {
         state: WorkState::Done,
-        result: Some(daemon_core::wire::WorkResult {
-            model: None,
-            outcome: "succeeded".into(),
-            cause: None,
-            seconds: 10,
-            health: None,
-            cleanup: daemon_core::wire::Cleanup {
-                isolation: "deleted".into(),
-                checkout: "deleted".into(),
-                secrets: "none".into(),
-                keychain: "none".into(),
-            },
-        }),
+        result: Some(succeeded()),
         ..running.clone()
     };
     owner.report(execution, done.clone()).unwrap();

@@ -46,6 +46,35 @@ pub struct ApplicationApply {
     pub keep: u8,
 }
 
+/// K10 Section 6.4.8: remove one application that Anima installed.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApplicationRemove {
+    pub application: Uuid,
+    pub volumes: bool,
+    pub images: bool,
+}
+
+/// What a removal took away (K10 Section 7): a member only for what the item named.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Removed {
+    pub containers: Freed,
+    pub networks: Freed,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Freed>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<Freed>,
+}
+
+/// The count and the bytes that the engine says it freed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Freed {
+    pub count: u64,
+    pub bytes: u64,
+}
+
 /// The observed result of the managed application's health phase.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]

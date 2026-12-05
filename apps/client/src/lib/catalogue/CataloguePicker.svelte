@@ -2,7 +2,7 @@
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import CatalogueView from './CatalogueView.svelte';
-  import type { MachineImages } from './runs';
+  import type { CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
   /**
@@ -16,7 +16,7 @@
     machine = $bindable(),
     open,
     onClose,
-  }: { store: CatalogueStore; machines: readonly (MachineImages & { readonly id: string })[]; machine: string; open: boolean; onClose: () => void } = $props();
+  }: { store: CatalogueStore; machines: readonly CatalogueMachine[]; machine: string; open: boolean; onClose: () => void } = $props();
 
   const chosen = $derived(machines.find((each) => each.id === machine)?.name ?? null);
   $effect(() => {
