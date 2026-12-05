@@ -6134,3 +6134,24 @@ prompt, an argument, a URL, a log or an MCP result (MCP-004, CMD-014, LOG-007). 
 can list the tokens and revoke one (AXT-063).
 
 It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT27 to OD-AXT30.
+
+## R-NEW-filelink — Short-lived file links go only through the gateway or the relay, with no public link
+
+Operator, 2026-12-04, 6:19 PM PT (2026-12-05T02:19Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT27 and AXT-076 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.5; row 4.21 of [priorities.md](plan/priorities.md); SEC-008; NET-003; HMD-011; RA-035; R-111; PLN-021). The
+question: how do the short-lived file links of wave 2 work? The facts given with it: a link gives one file of the
+folder for 60 to 3,600 seconds, with range downloads; SEC-008 keeps the hub off the public internet, with one exception
+for the public path of the observability extensions; HMD-011 gives a hosted hub no public port other than the relay;
+RA-035, which R-111 defers, allows no share links and no viewers without an operator account; a folder token follows
+JOB-010 and MCP-004 (R-NEW-foldertoken). The options: A (recommended by the orchestrating session and by the
+proposal), links only through the gateway or the relay, to a signed-in caller or a valid folder token, and no public
+link; B, no file links; C, public signed links, which need a change of SEC-008, HMD-011 and RA-035. The operator wrote:
+"A for OD-AXT27"
+
+It decides: (a) OD-AXT27 is decided as A. (b) A short-lived file link goes only through the gateway or the relay, to a
+signed-in caller or a valid folder token (AXT-076). There is no public link, and SEC-008, HMD-011 and RA-035 do not
+change.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT28 to OD-AXT30, or the sharing of a folder
+with a person who is not the operator (Section 6.9.6, later).
