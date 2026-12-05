@@ -19,7 +19,7 @@ type Documents = {
     "\n  mutation ClaimDeviceToken($claim: String!) {\n    claimDeviceToken(claim: $claim) {\n      token\n    }\n  }\n": typeof types.ClaimDeviceTokenDocument,
     "\n  mutation IssueCommandLineToken($computer: String!) {\n    issueCommandLineToken(computer: $computer) {\n      token\n    }\n  }\n": typeof types.IssueCommandLineTokenDocument,
     "\n  mutation Logout {\n    logout\n  }\n": typeof types.LogoutDocument,
-    "\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n": typeof types.MeDocument,
+    "\n  query Me {\n    me {\n      id\n      username\n      totpEnabled\n    }\n  }\n": typeof types.MeDocument,
     "\n  mutation CommandLineSignInDetails($userCode: String!) {\n    commandLineSignIn(userCode: $userCode) { computer address createdAt expiresAt }\n  }\n": typeof types.CommandLineSignInDetailsDocument,
     "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n": typeof types.ApproveCommandLineSignInDocument,
     "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n": typeof types.CommandLineSessionsDocument,
@@ -271,7 +271,7 @@ const documents: Documents = {
     "\n  mutation ClaimDeviceToken($claim: String!) {\n    claimDeviceToken(claim: $claim) {\n      token\n    }\n  }\n": types.ClaimDeviceTokenDocument,
     "\n  mutation IssueCommandLineToken($computer: String!) {\n    issueCommandLineToken(computer: $computer) {\n      token\n    }\n  }\n": types.IssueCommandLineTokenDocument,
     "\n  mutation Logout {\n    logout\n  }\n": types.LogoutDocument,
-    "\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n": types.MeDocument,
+    "\n  query Me {\n    me {\n      id\n      username\n      totpEnabled\n    }\n  }\n": types.MeDocument,
     "\n  mutation CommandLineSignInDetails($userCode: String!) {\n    commandLineSignIn(userCode: $userCode) { computer address createdAt expiresAt }\n  }\n": types.CommandLineSignInDetailsDocument,
     "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n": types.ApproveCommandLineSignInDocument,
     "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n": types.CommandLineSessionsDocument,
@@ -555,7 +555,7 @@ export function graphql(source: "\n  mutation Logout {\n    logout\n  }\n"): (ty
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      username\n      totpEnabled\n    }\n  }\n"];
+export function graphql(source: "\n  query Me {\n    me {\n      id\n      username\n      totpEnabled\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      username\n      totpEnabled\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

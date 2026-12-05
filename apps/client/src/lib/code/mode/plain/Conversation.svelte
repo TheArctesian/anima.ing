@@ -1,0 +1,269 @@
+<script lang="ts">
+  import { onMount, tick, untrack } from 'svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import Modal from '$lib/forms/modal/Modal.svelte';
+  import Editor from '../../composer/editor/Editor.svelte';
+  import Prose from '../../timeline/Prose.svelte';
+  import { HISTORY_FULL, PlainConversation } from './chat.svelte';
+
+  const { origin, key }: { origin: string; key: string | null } = $props();
+  const chat = untrack(() => new PlainConversation(origin, key));
+  const id = $props.id();
+  let scroller = $state<HTMLElement>();
+  let following = true;
+  let clearing = $state(false);
+  let clearFailed = $state(false);
+  let editor: Editor | undefined = $state();
+  let draftReady = $state(false);
+  const savedDraft = $derived(chat.pending?.prompt ?? chat.draft);
+
+  onMount(() => {
+    chat.restore();
+    draftReady = true;
+    void chat.loadModels();
+    return () => chat.close();
+  });
+
+  function stayAtEnd(): void {
+    const lane = scroller;
+    if (lane !== undefined && following) void tick().then(() => {
+      if (lane.isConnected && following) lane.scrollTop = lane.scrollHeight;
+    });
+  }
+
+  $effect(() => {
+    if (chat.pending !== null || chat.turns.length > 0) stayAtEnd();
+  });
+
+  $effect(() => {
+    if (draftReady) chat.save(savedDraft, chat.turns);
+  });
+
+  function scroll(event: Event & { currentTarget: HTMLElement }): void {
+    const lane = event.currentTarget;
+    following = lane.scrollHeight - lane.scrollTop - lane.clientHeight <= 56;
+  }
+
+  function ask(): void {
+    if (chat.canSend) following = true;
+    void chat.ask();
+  }
+
+  function keyboard(event: KeyboardEvent): boolean {
+    if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return false;
+    ask();
+    return true;
+  }
+
+  function clear(): void {
+    if (!chat.clear()) {
+      clearFailed = true;
+      return;
+    }
+    clearing = false;
+    following = true;
+    void tick().then(() => editor?.focus());
+  }
+</script>
+
+{#snippet exchange(model: string, prompt: string, answer: string, streaming = false)}
+  <p class="user"><span class="sr-only">You: </span>{prompt}</p>
+  <article class="answer" aria-label={'Reply from ' + model}>
+    <p class="model-name">{model}</p>
+    {#if answer !== ''}<Prose text={answer} {streaming} />{/if}
+  </article>
+{/snippet}
+
+<section class="chat" aria-label="Chat">
+  <div class="scroller" bind:this={scroller} onscroll={scroll}>
+    <div class="lane">
+      {#each chat.turns as turn (turn.id)}{@render exchange(turn.model, turn.prompt, turn.answer)}{/each}
+      {#if chat.pending !== null}
+        {@render exchange(chat.pending.model, chat.pending.prompt, chat.pending.answer, true)}
+        <p class="quiet" role="status">Generating reply…</p>
+      {:else if chat.turns.length === 0 && chat.models.length !== 0}
+        <h2>Start a chat</h2>
+      {/if}
+    </div>
+  </div>
+
+  <form class="composer" aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
+    <div class="catalog">
+      <label for="{id}-model">Model</label>
+      <select id="{id}-model" bind:value={chat.model} disabled={chat.models.length === 0 || chat.pending !== null || chat.cancelling}>
+        {#if chat.models.length === 0}<option value="">No model selected</option>{/if}
+        {#each chat.models as model (model)}<option value={model}>{model}</option>{/each}
+      </select>
+      <FormButton size="sm" disabled={chat.listing || chat.pending !== null || chat.cancelling} onclick={() => { void chat.loadModels(); }}>Refresh models</FormButton>
+      <div class="clear">
+        <FormButton size="sm" tone="ghost" disabled={chat.pending !== null || chat.cancelling || (chat.turns.length === 0 && chat.draft === '' && chat.storageIssue !== 'unreadable')}
+          onclick={() => { clearFailed = false; clearing = true; }}>Clear chat</FormButton>
+      </div>
+    </div>
+    {#if chat.listProblem !== ''}<p class="error" role="alert">{chat.listProblem}</p>
+    {:else if chat.listing}<p class="quiet" role="status">Loading local models…</p>
+    {:else if chat.models.length === 0}<p class="quiet">No chat models are available on this computer.</p>{/if}
+    {#if chat.storageIssue === 'changed'}<p class="error" role="alert">This chat changed in another window. Reload to get its saved history.</p>
+    {:else if chat.storageIssue === 'unreadable'}<p class="error" role="alert">The saved chat could not be read. Clear chat to start over.</p>
+    {:else if chat.storageIssue === 'unavailable'}<p class="error" role="alert">Chat could not save your latest changes on this computer.</p>
+    {:else if key === null}<p class="quiet">This chat is temporary because the signed-in account could not be verified.</p>{/if}
+    <div class="input">
+      <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the selected model" disabled={chat.pending !== null} onKey={keyboard} />
+    </div>
+    {#if chat.draftTooLong}<p class="error" role="alert">This message is too long to send or save. Shorten it to continue.</p>
+    {:else if chat.messageProblem !== ''}<p class="error" role="alert">{chat.messageProblem}</p>
+    {:else if chat.historyFull}<p class="quiet" role="status">{HISTORY_FULL}</p>{/if}
+    <div class="actions">
+      {#if chat.pending !== null}
+        <FormButton size="sm" onclick={() => { void chat.stop(); }}>Cancel reply</FormButton>
+      {:else}
+        {#if chat.cancelling}<p class="quiet" role="status">Stopping reply…</p>{/if}
+        <FormButton size="sm" type="submit" tone="primary" aria-keyshortcuts="Control+Enter Meta+Enter" aria-disabled={!chat.canSend}>Send</FormButton>
+      {/if}
+    </div>
+  </form>
+</section>
+
+<Modal open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
+  <p>Remove this conversation and its draft from this computer.</p>
+  {#if clearFailed}<p class="error" role="alert">Chat could not clear the saved conversation. Reload and try again.</p>{/if}
+  {#snippet footer()}
+    <FormButton data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
+    <FormButton tone="danger" onclick={clear}>Clear chat</FormButton>
+  {/snippet}
+</Modal>
+
+<style>
+  .chat {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+    color: var(--text);
+    background: var(--surface-base);
+  }
+
+  .scroller {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .lane,
+  .composer {
+    box-sizing: border-box;
+    inline-size: min(100%, var(--code-lane, 46rem));
+    margin-inline: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .lane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-block-size: 100%;
+  }
+
+  h2 {
+    margin: auto;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .user {
+    align-self: end;
+    max-inline-size: 88%;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .answer {
+    min-inline-size: 0;
+  }
+
+  .model-name,
+  .quiet {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .model-name {
+    margin-block-end: var(--space-2);
+  }
+
+  .composer {
+    display: grid;
+    gap: var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .catalog,
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .actions {
+    justify-content: end;
+  }
+
+  label {
+    font-size: var(--text-sm);
+  }
+
+  select {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: min(100%, 18rem);
+    padding: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .clear {
+    margin-inline-start: auto;
+  }
+
+  .input {
+    min-inline-size: 0;
+    padding: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+  }
+
+  .input:focus-within {
+    border-color: var(--focus-ring);
+  }
+
+  select:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+  }
+
+  .error {
+    color: var(--status-down-text);
+    font-size: var(--text-sm);
+  }
+</style>

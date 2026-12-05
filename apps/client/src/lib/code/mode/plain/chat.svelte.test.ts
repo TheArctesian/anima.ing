@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import Conversation from './Conversation.svelte';
+import { chatKey } from './record';
+
+interface Request {
+  origin: string;
+  model: string;
+  messages: unknown;
+  requestId: string;
+}
+
+const calls = vi.hoisted(() => ({
+  listChatModels: vi.fn<(origin: string) => Promise<unknown>>(),
+  sendChat: vi.fn<(input: Request, receive: (fragment: string) => void) => Promise<unknown>>(),
+  cancelChat: vi.fn<(id: string) => Promise<void>>(),
+}));
+vi.mock('$lib/desktop/model-chat', () => calls);
+
+const LOCAL = 'https://local.example.test';
+let app: ReturnType<typeof mount> | undefined;
+beforeEach(() => {
+  localStorage.clear();
+  vi.resetAllMocks();
+});
+afterEach(async () => {
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+});
+
+function mountAt(origin: string, account = 'operator-one'): void {
+  app = mount(Conversation, { target: document.body, props: { origin, key: chatKey(origin, account) } });
+  flushSync();
+}
+
+function editor(): HTMLElement {
+  return document.querySelector<HTMLElement>('[role="textbox"]') ?? expect.fail('Missing draft editor');
+}
+
+function draft(): string {
+  return [...editor().children].map((line) => line.textContent).join('\n');
+}
+
+function type(text: string): void {
+  const box = editor();
+  box.focus();
+  box.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: text, bubbles: true, cancelable: true }));
+  flushSync();
+}
+
+function button(name: string): HTMLButtonElement {
+  return [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === name) ?? expect.fail(`Missing ${name}`);
+}
+
+function alert(): string {
+  return document.querySelector('[role="alert"]')?.textContent ?? '';
+}
+
+function sending(): { input: Request; receive: (fragment: string) => void } {
+  const [input, receive] = calls.sendChat.mock.calls.at(-1) ?? expect.fail('No request pending');
+  return { input, receive };
+}
+
+it('keeps a cancelled or failed prompt and discards its fragments before the next reply', async () => {
+  const first = Promise.withResolvers<unknown>();
+  const second = Promise.withResolvers<unknown>();
+  const third = Promise.withResolvers<unknown>();
+  const pending = [first, second, third];
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local-first' }, { id: 'local-second' }] });
+  calls.cancelChat.mockResolvedValue(undefined);
+  calls.sendChat.mockImplementation(() => pending.shift()?.promise ?? Promise.reject(new Error('Unexpected send')));
+  mountAt(LOCAL);
+  const chooser = document.querySelector('select') ?? expect.fail('Missing model selector');
+  await vi.waitFor(() => expect(chooser.options).toHaveLength(2));
+  chooser.value = 'local-second';
+  chooser.dispatchEvent(new Event('change', { bubbles: true }));
+  type('First line\nSecond line');
+  button('Send').click();
+  await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(1));
+  const initial = sending();
+  expect(initial.input).toMatchObject({ origin: LOCAL, model: 'local-second', messages: [{ role: 'user', content: 'First line\nSecond line' }] });
+  initial.receive('Partial answer');
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Partial answer'));
+
+  button('Cancel reply').click();
+  flushSync();
+  expect(calls.cancelChat.mock.calls).toEqual([[initial.input.requestId]]);
+  expect(draft()).toBe('First line\nSecond line');
+  initial.receive('Late output');
+  first.resolve(undefined);
+  await vi.waitFor(() => expect(button('Send').getAttribute('aria-disabled')).toBe('false'));
+  expect(document.body.textContent).not.toContain('Partial answer');
+  expect(document.body.textContent).not.toContain('Late output');
+
+  button('Send').click();
+  await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(2));
+  const accepted = sending();
+  expect(accepted.input.requestId).not.toBe(initial.input.requestId);
+  accepted.receive('**Safe** <em data-model-output="1">text</em>');
+  second.resolve(undefined);
+  await vi.waitFor(() => expect(document.querySelector('strong')?.textContent).toBe('Safe'));
+  expect(document.querySelector('[data-model-output]')).toBeNull();
+
+  type('Next message');
+  button('Send').click();
+  await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(3));
+  expect(sending().input.messages).toEqual([
+    { role: 'user', content: 'First line\nSecond line' },
+    { role: 'assistant', content: '**Safe** <em data-model-output="1">text</em>' },
+    { role: 'user', content: 'Next message' },
+  ]);
+  third.reject(new Error('private transport text'));
+  await vi.waitFor(() => expect(alert()).toContain('could not finish'));
+  expect(alert()).not.toContain('private transport text');
+  expect(draft()).toBe('Next message');
+});
+
+it('shows an unavailable catalog with retry and isolates unsent drafts by origin and account', async () => {
+  calls.listChatModels.mockRejectedValueOnce(new Error('not available')).mockResolvedValue({ data: [] });
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(alert()).toContain('Could not load local models'));
+  button('Refresh models').click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('No chat models are available'));
+  expect(calls.listChatModels.mock.calls).toEqual([[LOCAL], [LOCAL]]);
+  type('Unsent note');
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  mountAt('https://other.example.test');
+  expect(draft()).toBe('');
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  mountAt(LOCAL, 'operator-two');
+  expect(draft()).toBe('');
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(draft()).toBe('Unsent note'));
+  expect(calls.sendChat.mock.calls).toHaveLength(0);
+});
+
+it('keeps an unreadable saved conversation intact and blocks partial replay', async () => {
+  const key = chatKey(LOCAL, 'operator-one');
+  const raw = JSON.stringify({ draft: 'Old draft', turns: [
+    { id: 'first', model: 'local', prompt: 'Old prompt', answer: 'Old reply' },
+    { id: 'second', model: 'local', prompt: 'Next prompt', answer: null },
+  ] });
+  localStorage.setItem(key, raw);
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local' }] });
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(alert()).toContain('The saved chat could not be read'));
+  expect(document.body.textContent).not.toContain('Old reply');
+  type('A new draft');
+  button('Send').click();
+  expect(calls.sendChat).not.toHaveBeenCalled();
+  expect(localStorage.getItem(key)).toBe(raw);
+});
