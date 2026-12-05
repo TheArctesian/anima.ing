@@ -8,7 +8,7 @@ evidence: It was a proposal until 2026-11-17 (PLN-018). PRO-031 to PRO-053 have 
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 2.17. Date: 2026-12-05. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W55)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W55. It changes no contract and no requirement. Version 2.16 (2026-11-23) records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
+Version: 2.18. Date: 2026-12-05. Version 2.18 adds the section "The build of a project (task A2; draft for a ruling, OD-W-NEW-a2build)": the draft of the change of K1 and K10 for task A2, with the open decision OD-W-NEW-a2build. It changes no contract and no requirement. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W55)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W55. It changes no contract and no requirement. Version 2.16 (2026-11-23) records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
 From: a side chat with the operator on 2026-11-13, sent to the planning session. Version 2 adds
 the rulings of 2026-11-16 (OD-W13) and the plan for the two build models.
 Status: the header of this document holds the state (PLN-020). History: In progress. The operator decided the six points in "Decision" (OD-W11), the points in
@@ -503,6 +503,174 @@ found 2 High, 4 Medium, 4 Low and 1 Note. This form has the changes for each:
   (now option C of question c). Its last line: the other points are changes of the text only.
 
 No second read of this corrected form was done.
+
+## The build of a project (task A2; draft for a ruling, OD-W-NEW-a2build)
+
+This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take into
+contract K1 (`contracts/schema.graphql`) and contract K10 ([work-route.md](../../contracts/work-route.md)) for
+task A2. The open decision is OD-W-NEW-a2build in [decisions.md](../plan/decisions.md). The parts of A2 that need
+no change of a contract can be built before the ruling; A2.6 names them. Section A2.8 records the separate read
+of this text.
+
+### A2.1 What exists on 2026-12-05
+
+- K10 Section 6.1 gives the parameters of a `build` item: `recipe`, `commit`, `target`, `version`, `trigger` and
+  `origin`. The hub recognizes the recipe `desktop_release`. A claim with no `buildRecipes` counts as a claim
+  that can do `desktop_release` (the amendment of 2026-11-24); the daemon of task W4 sends an empty list, so the
+  hub gives it no build.
+- K10 Section 6.1 says: "The files that a build gives back to the hub are not in this contract (task A2)."
+- K1 has `queueSourceBuild`, which puts only a `source_image_v1` item in the queue, and `jobs`, `job` and
+  `stopJob` (R-469). No root field puts a `desktop_release` item in the queue. `WorkJob` has no recipe, commit,
+  target or version, and `jobs` has no filter for a project. The file of R-469 says that the `deviceId` of
+  OD-W53 at the entry into the queue belongs to the mutations of B4 and A2 that make work.
+- The old path is not changed by A2: `createRelease` makes a `BuildJob` of `fleet/builds/`, a desktop builder
+  builds it, and the hub publishes it (BLD-060 to BLD-066) only when it holds the keys (PRO-037). The hub of the
+  operator said `publishing: false` on 2026-12-05 (`anima_release_publishing`). The releases of Anima are
+  published by the release workflow on GitHub (R-179, R-180, R-191), with the updater key as a secret of GitHub
+  (R-173).
+- PRO-031, PRO-034 and PRO-035 have no ruling. PRO-032 is decided (OD-W16).
+- No `anima build` command exists. The `anima release` and `anima builder` commands are the old path.
+
+### A2.2 What a person can do (K1)
+
+With option A of questions a and d, K1 gets this text. The SDL is exact; the descriptions can change in the
+text only.
+
+```graphql
+extend type Mutation {
+  "Person login only, never an API key. Queue one build of a project at one commit of its repository. The hub reads the default branch from GitHub and writes the origin. The same request returns the same job."
+  queueProjectBuild(input: ProjectBuildInput!): WorkJob!
+}
+
+enum ProjectBuildRecipe {
+  "The steps of the release builder of today, with the repository as a parameter (PRO-032, PRO-034)."
+  DESKTOP_RELEASE
+}
+
+enum ProjectBuildTarget {
+  LINUX_X86_64
+  DARWIN_UNIVERSAL
+}
+
+input ProjectBuildInput {
+  "A UUID that the client makes once for each request."
+  request: ID!
+  "ProjectRepository.id."
+  repository: ID!
+  recipe: ProjectBuildRecipe!
+  "40 hexadecimal digits."
+  commit: String!
+  target: ProjectBuildTarget!
+  "The release version, more than each version that this hub published or built for the target (BLD-002)."
+  version: String!
+  "Optional. Only this device gets the job (OD-W53)."
+  deviceId: ID
+}
+
+type WorkBuild {
+  recipe: String!
+  commit: String!
+  target: String!
+  "Null for a recipe that has no version."
+  version: String
+  trigger: String!
+  origin: String!
+}
+
+# Two additions to the fields of R-469:
+#   Query.jobs gets the argument `projectId: ID`: only the work of that project.
+#   WorkJob gets the field `build: WorkBuild`: null for each type that is not `build`.
+```
+
+The values of `WorkBuild` are the parameters that the hub checked at the entry into the queue. They are not
+text of GitHub or of a machine.
+
+The hub does these things for `queueProjectBuild`, in this order:
+
+1. It refuses an API key and each actor that is not a person (D-23, R-100), as `queueSourceBuild` does.
+2. It finds the repository and its project (PRJ-031). It refuses an archived repository.
+3. It checks the commit (40 hexadecimal digits), the target, and the version (semantic version; BLD-002 against
+   the releases of the old path and the builds of the new path for the same target).
+4. It asks GitHub, with the key of the source account of the repository, if the commit is an ancestor of the
+   default branch (the comparison of the default branch with the commit: `behind` or `identical`). Only then it
+   writes `origin: default_branch`. Each other answer, and a failed read, refuses the build: a
+   `desktop_release` publishes, so it must have `origin: default_branch` (BLD-041, SF-009). The machine checks
+   the ancestry again in the new checkout.
+5. It binds the target to the placement: `LINUX_X86_64` is Linux, x86_64, kind `container`; `DARWIN_UNIVERSAL`
+   is macOS, aarch64, kind `native` (BLD-003, PRO-022).
+6. It puts the job in the queue with `jobs::enqueue` (W3) and its audit entry, with these limits, which are
+   values of this draft: 2 hours, 30 minutes with no output, 16 GiB of memory, 40 GiB of disk, 90 seconds for an
+   orphan. A private repository gets the
+   secret `repository_token` (K10 Section 8). No `project_secret` in A2 (A3 adds the keys).
+
+The stop of a build is `stopJob`. The log is `job`.
+
+### A2.3 What the machine does (K10)
+
+The steps of `desktop_release` are code of the daemon program (K10 Section 6). With option A of question e:
+
+1. A new checkout of the commit in the job folder (PRO-023, PRO-035), over the network of the job, with the
+   `repository_token` for a private repository. No cache from a different job (PRO-035).
+2. The check that the commit is an ancestor of the default branch of the checkout (BLD-041). A failure ends the
+   item `failed` with the reason `not_ancestor`.
+3. The check of the tools of the recipe (the list of `builder/tools.rs`, with Go: defect D4). A missing tool
+   ends the item `failed` with `tools_missing` and the names of the tools in the log.
+4. `bun install --frozen-lockfile` and the Tauri build of the target, with the version of the item. No step runs
+   the gates: the commit is on the default branch, whose gates ran on GitHub (R-252).
+5. The file `SHA256SUMS` of the files of the bundle, as the builder makes it today (BLD-063). The log ends with
+   its lines.
+6. What happens to the files: question b.
+
+On Linux the steps run in the container of task W4. The image is the build image that the owner names at the
+machine, by its digest, as task W4 does for each job (question e). On a Mac the steps run as the build user of
+the native job (task W4 on a Mac, W5). A2 adds no signature: the signature of a Mac release is a fixed recipe of
+the daemon outside each job (PRO-069), with the keys of A3 (PRO-036). Thus the bundle of a Mac is not signed in A2,
+and with option A of question b it is deleted with the job folder.
+
+A daemon puts `desktop_release` in `buildRecipes` only when it has these steps, its jobs switch is on, and the
+repository is in its list of repositories (K10 Section 3).
+
+### A2.4 The questions of OD-W-NEW-a2build
+
+| Question | A | B | C | Recommendation |
+| --- | --- | --- | --- | --- |
+| a. How a person starts a build | A new mutation `queueProjectBuild` of a project (A2.2), login only | A field `recipe` on `queueSourceBuild` | `createRelease` puts work items in the work queue in place of `BuildJob` items | A. B mixes two recipes with different parameters in one input. C moves the publisher of the old path in the same task and is not of a project (PRO-031) |
+| b. What a `desktop_release` build gives back | No file in A2: the build ends with its log and the lines of `SHA256SUMS`. The files are deleted with the job folder. The route for the files comes with A3, where the keys and the place of publication are decided | The files go to the private artifact store of the hub (the amendment of 2026-11-24, now only for `source_image_v1`), and the operator downloads them; a later task publishes from there | The hub gives the holder upload addresses of the release bucket as BLD-060 to BLD-066, and publishes. Only a hub that can publish (PRO-037) | A. It satisfies "Done when" of A2 (the release runs as work of the daemon from a new checkout) with no new route. B and C need a new K10 route and a K1 field, and C works on no hub of today: the hub of the operator cannot publish. The plan of A3 then chooses between B and C, with the keys |
+| c. Which projects can run `desktop_release` | Each project. A build that publishes waits for A3/A4, so in A2 no build of any project publishes | Only the project whose repository the configuration of the hub names (`ANIMA_RELEASE_REPOSITORY`) | Only a repository whose files hold `apps/desktop/src-tauri/tauri.conf.json`, as the hub reads it from GitHub | A, with option A of b. With b = B or C, B: then a fork of Anima cannot put a release into the feed of the hub |
+| d. How a person sees the builds of a project | `jobs(projectId:)` and `WorkJob.build` (A2.2) | A new query `projectBuilds(project:)` with a type of its own | No change of K1: the client reads `jobs(first: 100)` and keeps the builds of the project; it shows no commit and no target, and older builds go away | A. It is one list of work (W6) with two small additions. C hides old builds and the commit |
+| e. The image of the build on Linux | The build image that the owner names at the machine, by digest (as task W4); the recipe checks its tools first (A2.3 step 3) | An image that the daemon program names by digest, made by the release workflow of Anima | The steps run with no container on Linux, as the jobs user | A. It needs no image that Anima publishes and keeps the rule of W4. B ties each machine to an image that the project of Anima makes. C removes the isolation of PRO-029 |
+| f. Can an API key or an agent with an API key start a build | No. `queueProjectBuild` is for a person login only. The MCP tool `anima_build_queue` is listed only for a login token, as `anima_release_create` | Yes, with the write scope, for a build that does not publish | Yes, with the write scope, for each build | A. A `desktop_release` is the start of a release (BLD-001: a release starts by hand). The read tools (`anima_build_list`) are for each token |
+| g. The requirements | Approve PRO-031, PRO-034 and PRO-035 as written, with this section as their form for A2 | Approve them with changes that the operator names | Keep them as proposals; A2 then waits | A |
+
+### A2.5 What it adds for a person (CMD-030)
+
+- `anima build start <project> --repository <name> --commit <sha> --target linux-x86_64|darwin-universal
+  --version <x.y.z> [--device <name>]` calls `queueProjectBuild`. It makes the request UUID once and sends the
+  same UUID again after a failed connection.
+- `anima build list <project> [--state <state>]` calls `jobs(projectId:)`. `anima build show <id>` and
+  `anima build stop <id>` call `job` and `stopJob`.
+- MCP: `anima_build_list` (tool set `projects`, read) and `anima_build_queue` (tool set `projects`, change, login
+  only). The log stays `anima_job_get`. No tool takes or gives a secret.
+- The project page gets a section "Builds": the builds of the project with their state, target, commit, version
+  and placement line, a button "Build" that opens a form (repository, commit, target, version), and the empty
+  state of PRO-038 (a recipe that Anima found, or the workflows on owned machines). The layout goes into the
+  mockup first (PLN-019).
+
+### A2.6 What can be built before the ruling
+
+- In the hub, with no root field: the checks of A2.2 steps 3 to 6 as one function of the work domain that makes
+  the `NewJob` of a `desktop_release` from checked values, and the read of the ancestry from GitHub. Tests of the
+  function. Nothing calls it from K1 before the ruling.
+- In the daemon, on the branch of task W4 (`daemon/w4-linux-jobs`): the steps of A2.3 with option A of question b
+  and e. This changes no contract: K10 Section 6.1 already has the parameters, and a build that gives back no file
+  breaks no rule of K10. It waits for W4 to merge, so it is a later commit.
+- Nothing of `anima build`, MCP or the project page: each needs the fields of A2.2.
+
+### A2.7 What it does not do
+
+- No publication, no signature and no key (A3, A4). The old path stays until A4.
+- No build from a push (A5). `trigger` is always `operator` in A2.
+- No image recipe (A6) and no change of `source_image_v1`.
 
 ## Builds in the client (operator, 2026-11-13)
 
@@ -1520,7 +1688,7 @@ Group A: builds of Anima's own.
 | Task | Content | Needs | Done when | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | A1 | The interim state of the release: start it from the Anima project page; remove the Builds entry (PRO-025, PRO-038). | R4; the Projects extension is on | A release starts from the project page and from `anima release create`. | Not started | — |
-| A2 | A build as an item of work of a project, with the desktop release as its first recipe (PRO-031, PRO-032, PRO-034, PRO-035). Hub API, `anima build`, MCP, then the project page. | W3, W4 | The Anima release runs as work of `anima-daemon`, from a new checkout, on Linux and on a Mac. | Not started | — |
+| A2 | A build as an item of work of a project, with the desktop release as its first recipe (PRO-031, PRO-032, PRO-034, PRO-035). Hub API, `anima build`, MCP, then the project page. | W3, W4 | The Anima release runs as work of `anima-daemon`, from a new checkout, on Linux and on a Mac. | In progress (branch `projects/a2-builds`, 2026-12-05). The change of K1 and K10 that A2 needs is the draft "The build of a project (task A2; draft for a ruling, OD-W-NEW-a2build)" in this plan; it waits for the ruling of OD-W-NEW-a2build. Built before the ruling: only what A2.6 of that section names. | — |
 | A3 | The keys of the release as project secrets (PRO-036). | The Secrets extension (XP-04); A2 | The hub opens the key of the project for one release. No key is in the configuration of the hub. | Not started | — |
 | A4 | Remove the desktop builder and the Builds view. Change BLD-020 to BLD-029 and BLD-080 in the design specification (PRO-033). | A2, R7 | One release is published through A2 and installs. Then the old path is deleted. | Not started | — |
 | A5 | A build from a push, with a commit status (PRO-010 model (a), PRO-021). | A2; the webhook receiver for the fast path | A push to a project with a recipe makes one build and one status. A second delivery makes no second build. | Not started | — |
