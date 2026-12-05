@@ -6283,3 +6283,31 @@ Hermes Agent and Code give for a hand-over, and AX50 writes the requirements on 
 owner of the thread.
 
 It does not decide: the approval of AXT-089, the machine of the thread, or OD-AXT36.
+
+## R-NEW-hermesrow — Hermes Agent is a row of its own in the registry of extensions
+
+Operator, 2026-12-04, 6:32 PM PT (2026-12-05T02:32Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT36, AXT-004 and Section 6.5.2 of
+[agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); the registry K-E7,
+[registry.md](../contracts/extensions/registry.md); EXT-009 of [extensions-plan.md](plans/extensions-plan.md); row
+4.21 of [priorities.md](plan/priorities.md); R-196; R-389; R-NEW-axtapprove; CON-001; PLN-021). The question, from the
+words of the operator in R-389 ("the hermes plugin set up in the configs"): is Hermes Agent a row of its own in the
+registry of extensions (K-E7), or a manifest under the one switch "Agent tools" that R-196 decided (OD-AXT8)? The facts
+given with it: K-E7 lists fifteen entries, and none is "Agent tools" or a tool; a change of K-E7 needs a ruling
+(CON-001); R-196 (OD-AXT8) decided one new switch "Agent tools", off by default and not one of the extensions of EXT-009
+(AXT-004); the operator turns on each tool for each device (AXT-005); "Add an agent" shows Hermes Agent first (AXT-021).
+The options: A (recommended by the orchestrating session and by the proposal), a manifest under the switch "Agent
+tools"; B, a row of its own in K-E7, with its own switch on the page Extensions, which changes K-E7 and reverses OD-AXT8
+for one tool. The operator wrote: "B for OD-AXT36"
+
+This is against the recommendation. One fact of the question was not right: it said that EXT-009 then counts 16.
+EXT-009 counts 19 extensions since R-241; the table of K-E7 has fifteen rows and gets a sixteenth.
+
+It decides: (a) OD-AXT36 is decided as B. (b) Hermes Agent is a row of its own in the registry of extensions (K-E7),
+with its own switch on the page Extensions, off by default (EXT-001). This changes K-E7 (CON-001); task AX2 writes the
+row in the contract, and AX4 builds it. (c) OD-AXT8 is reversed for Hermes Agent: it is not under the switch "Agent
+tools". The grant for each device (AXT-005) and the other approved requirements stay as they are for Hermes Agent.
+
+It does not decide: whether the switch "Agent tools" (AXT-004) is built while Hermes Agent is the only tool; whether
+Hermes Agent counts among the extensions of the gate of EXT-009; the data class and the other fields of the new row,
+which AX2 writes.
