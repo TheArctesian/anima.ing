@@ -5963,7 +5963,7 @@ A: a second image `anima-route-proxy` with its own user, a compose service under
 address on the gateway network, and a named volume for the socket folder mounted in the hub. B: a systemd unit on the
 host. C: wait until the ACME account (OD-HOST-44). The operator chose "A: second image (Recommended)".
 
-It decides: A. It changes R-031 (the image builds only `anima-hub`) to allow the second image, and the mount list of
+It decides: A, with one change the operator made the same day (first-hand, "Own network"): the proxy has a fixed address on a network of its own, `routes`, with egress, which only the proxy joins; it reaches the hub through the socket volume only. GW-002 stays: guacd shares a network only with the hub. It changes R-031 (the image builds only `anima-hub`) to allow the second image, and the mount list of
 SEC-001 to add the named volume of the socket folder. The socket stays off by default until the operator turns on the
 profile `routes`. It does not decide: OD-HOST-44 or any change on the VPS.
 
