@@ -5795,21 +5795,28 @@ machine allows the hub to delete volumes.
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
 
-## R-NEW-h30design — The design of the applications program of task H30 is approved
+## R-NEW-h30design — The design of the applications program of task H30 is approved; Docker Desktop keeps its share list
 
-Operator, 2026-12-04, 5:17 PM PT (2026-12-05T01:17Z), in the chat of the orchestrating session. The words are
-first-hand there and were relayed by the orchestrating session to the session that records them (OD-HOST-66 and
-OD-HOST-25 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); task H30; R-226; R-237; R-246). The
-options are as the orchestrating session reports that it gave them: A (recommended), approve the design of
-[applications-program.md](research/applications-program/applications-program.md), version 2, now, which closes
-OD-HOST-25; B, approve only after the checks on Linux of tasks H31 and H32; C, do not approve. The operator wrote:
+Operator, 2026-12-04, 5:17 PM and 5:20 PM PT (2026-12-05T01:17Z and 01:20Z), in the chat of the orchestrating session. The words are
+first-hand there and were relayed by the orchestrating session to the session that records them (OD-HOST-66,
+OD-HOST-67 and OD-HOST-25 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); task H30; R-226; R-237; R-246). The
+options are as the orchestrating session reports that it gave them.
 
-"A for OD-HOST-66"
+1. OD-HOST-66. The options: A (recommended), approve the design of
+   [applications-program.md](research/applications-program/applications-program.md), version 2, now, which closes
+   OD-HOST-25; B, approve only after the checks on Linux of tasks H31 and H32; C, do not approve. The operator wrote:
+   "A for OD-HOST-66"
+2. OD-HOST-67. The options: A (recommended), no change of the share list of Docker Desktop, with the rule of contract
+   K10 Section 6.4.5 as the limit; B, the screen that sets "Manage applications" on tells the owner how to make the
+   list smaller; C, Anima sets the list to the folder of Anima only. The operator wrote: "A for OD-HOST-67"
 
 Thus the design of version 2 of the record is approved: on a Mac with Docker Desktop and on a rootless engine the
 applications program runs as the user who owns the engine, and the rules of contract K10 protect against the hub and not
 against a program of that user; on a system engine it runs as the administrator; on each kind it refuses to start when a
 program of Docker can be written by a user other than the one it runs as. OD-HOST-25 is closed. Task H30 is Done.
+Anima does not change the share list of Docker Desktop and the screen does not ask the owner to change it; a bind mount
+names only `binds/<name>` of the application (K10 Section 6.4.5), and the files of applications stay below the home
+folder of the user.
 
-It does not decide OD-HOST-67 (the share list of Docker Desktop). The checks on a Linux computer stay steps of tasks
+The checks on a Linux computer stay steps of tasks
 H31 and H32.
