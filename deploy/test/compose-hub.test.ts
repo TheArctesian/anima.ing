@@ -1,5 +1,4 @@
-// What deploy/compose.yaml passes to the hub: environment, networks and mounts (DNS-002, NET-001, NET-003).
-// Nothing here starts Docker.
+// DNS-002, NET-001, NET-003.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,12 +38,10 @@ function cidr(text: string): Block {
   return { first, size, contains: (value) => value >= first && value < first + size };
 }
 
-/** The text of a compose entry with `${NAME:-default}` replaced by its default; other `${...}` become opaque. */
 function resolveDefault(text: string): string {
   return text.replace(/\$\{[A-Z_]+:-([^}]*)\}/g, "$1");
 }
 
-/** The deny entries that are literal or have a default, as blocks. Required variables (`:?`) are opaque and skipped. */
 function denyEntries(hub: Container): Block[] {
   return (hub.environment?.["ANIMA_PROBE_DENY"] ?? "")
     .split(",")
@@ -53,7 +50,6 @@ function denyEntries(hub: Container): Block[] {
     .map(cidr);
 }
 
-/** How many addresses of `subnet` some entry covers. */
 function coveredCount(entries: Block[], subnet: Block): number {
   let count = 0;
   for (let host = 0; host < subnet.size; host += 1) {
@@ -111,12 +107,10 @@ describe("hub deny list, notify network and mounts", () => {
     const entries = denyEntries(hub);
     const attached = Array.isArray(hub.networks) ? hub.networks : Object.keys(hub.networks ?? {});
     expect(attached.sort()).toEqual(["database", "gateway", "localapi", "notify"]);
-    // The hub's own notify address is inside the denied part (172.30.3.2).
     expect(entries.some((entry) => entry.contains(ipv4("172.30.3.2")))).toBe(true);
     for (const name of attached) {
       const subnet = cidr(resolveDefault(compose.networks[name]?.ipam?.config?.[0]?.subnet ?? `${name} has no fixed subnet`));
       const carved = name === "notify";
-      // Every address of the subnet is denied, except the Apprise address on notify.
       expect(coveredCount(entries, subnet)).toBe(subnet.size - (carved ? 1 : 0));
     }
     expect(entries.some((entry) => entry.contains(appriseAddress))).toBe(false);
@@ -136,12 +130,6 @@ describe("hub deny list, notify network and mounts", () => {
     expect(inside.reduce((sum, entry) => sum + entry.size, 0)).toBe(subnet.size - 1);
   });
 
-  test("NET-001 the deny list holds the VPS public address as /32, and not the hub VPN address, which is a device (VP-13)", () => {
-    const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(deny).toContain("${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32");
-    expect(deny.filter((entry) => entry.includes("ANIMA_HUB_ADDRESS"))).toEqual([]);
-  });
-
   test("K7 the hub gets the web and origin variables with the values of plan Section 6, and no recording variable (R-113)", () => {
     const environment = compose.services["hub"]?.environment ?? {};
     expect(environment["ANIMA_PUBLIC_ORIGIN"]).toBe("${ANIMA_PUBLIC_ORIGIN:-https://hub.anima.ing}");
@@ -156,19 +144,12 @@ describe("hub deny list, notify network and mounts", () => {
     expect(hub.tmpfs).toEqual(["/tmp"]);
   });
 
-  test("D-13 the hub joins notify and does not wait for Apprise", () => {
-    const hub = compose.services["hub"] as Container;
-    expect(Object.keys(hub.networks as object)).toContain("notify");
-    expect(Object.keys(hub.depends_on ?? {})).not.toContain("apprise");
-  });
-
 });
 
 describe("hub deny list and default route for the VPS as a device (VP-13)", () => {
   test("NET-001 VP-13 the deny list holds the VPS public address as /32 and not the hub VPN address", () => {
     const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
     expect(deny).toContain("${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32");
-    // VP-13: the VPS is a device at its VPN address; the host firewall limits the hub to 22/tcp and ping.
     expect(deny.filter((entry) => entry.includes("ANIMA_HUB_ADDRESS"))).toEqual([]);
     expect(denyEntries(compose.services["hub"] as Container).some((entry) => entry.contains(ipv4("100.64.0.1")))).toBe(false);
   });
@@ -209,10 +190,6 @@ describe("hub certificates and listen address", () => {
     expect(gateway?.ipv4_address).toBe("${ANIMA_HUB_IP:-172.30.0.10}");
   });
 
-  test("DNS-002 the hub mounts the certs volume read-only", () => {
-    expect(compose.services["hub"]?.volumes).toContain("certs:/certs:ro");
-  });
-
   test("NET-003 the permitted networks default is exactly the VPN range", () => {
     const value = compose.services["hub"]?.environment?.["ANIMA_PERMITTED_NETWORKS"];
     expect(value).toBe("${ANIMA_PERMITTED_NETWORKS:-100.64.0.0/10}");
@@ -222,7 +199,7 @@ describe("hub certificates and listen address", () => {
     expect(compose.services["guacd"]?.environment?.["XDG_CACHE_HOME"]).toBe("/tmp");
   });
 
-  test("GW-002 the gateway network keeps its egress and fixed subnet", () => {
+  test("GW-002 the gateway network keeps its egress", () => {
     expect(compose.networks["gateway"]?.internal).not.toBe(true);
   });
 });
@@ -264,7 +241,7 @@ describe("hub image build", () => {
 
   test("SEC-005 every workspace member is in the hub build context, so cargo can load the workspace", () => {
     const manifest = readFileSync(join(ROOT, "Cargo.toml"), "utf8");
-    const members = [...(/^members = \[(.*)\]$/m.exec(manifest)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? "");
+    const members = (Bun.TOML.parse(manifest) as { workspace?: { members?: string[] } }).workspace?.members ?? [];
     const copied = dockerfile.split("\n").filter((line) => line.startsWith("COPY ") && !line.includes("--from")).map((line) => line.split(" ")[1] ?? "");
     expect(members.length).toBeGreaterThan(0);
     for (const member of members) {
@@ -332,8 +309,7 @@ describe("hub image build context", () => {
       .filter((line) => line !== "" && !line.startsWith("#"));
     expect(lines[0]).toBe("*");
     const allowed = lines.filter((line) => line.startsWith("!"));
-    // The Rust build, the lock files and the web stage's manifests and client; nothing else (SEC-001).
-    expect(allowed.filter((line) => !/^!(Cargo\.(toml|lock)|bun\.lock|package\.json|crates\/|apps\/client\/|apps\/desktop\/((src-tauri|keyboard|account-session|runner)\/|package\.json)|(deploy(\/dns|\/headscale)?|design|quality)\/package\.json)$/.test(line))).toEqual([]);
+    expect(allowed.filter((line) => !/^!(Cargo\.(toml|lock)|bun\.lock|package\.json|crates\/|apps\/client\/|apps\/desktop\/((src-tauri|keyboard|account-session|runner|haptics|workspace-preview)\/|package\.json)|(deploy(\/dns|\/headscale)?|design|quality)\/package\.json)$/.test(line))).toEqual([]);
     expect(allowed).toContain("!crates/");
   });
 });

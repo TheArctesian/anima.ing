@@ -47,6 +47,7 @@ pub enum OperatingSystem {
     Linux,
     Macos,
     Windows,
+    Ipados,
     Other,
 }
 
@@ -57,6 +58,7 @@ impl OperatingSystem {
             Self::Linux => "linux",
             Self::Macos => "macos",
             Self::Windows => "windows",
+            Self::Ipados => "ipados",
             Self::Other => "other",
         }
     }
@@ -70,6 +72,7 @@ impl FromStr for OperatingSystem {
             "linux" => Ok(Self::Linux),
             "macos" => Ok(Self::Macos),
             "windows" => Ok(Self::Windows),
+            "ipados" => Ok(Self::Ipados),
             "other" => Ok(Self::Other),
             _ => Err(UnknownValue {
                 kind: "operating system",
@@ -79,8 +82,8 @@ impl FromStr for OperatingSystem {
     }
 }
 
-/// The Linux distribution a device runs: the `ID` of its os-release, 1 to 32 characters of
-/// `a-z`, `0-9`, `.`, `_` and `-` (DEV-016). Text from the device, so nothing else is kept.
+/// The detected Linux distribution or appliance: 1 to 32 characters of
+/// `a-z`, `0-9`, `.`, `_` and `-` (DEV-016).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Distribution(String);
 

@@ -1,7 +1,8 @@
 //! Windows client entry point (WIN1). Unix host installation and build commands are not registered.
 use crate::{
-    builder, cloud, command_line, daemon, hub_listener, keystore, link, local_hub, mcp_agents,
-    mcp_permissions, process_log, stay_awake, system_browser, this_machine, web_view,
+    agent_threads, builder, cloud, command_line, command_line_sign_in, daemon, hub_listener,
+    keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, settings_file, stay_awake,
+    system_browser, this_machine, web_view,
 };
 use std::sync::Arc;
 use tauri::Manager;
@@ -16,6 +17,7 @@ pub fn run() {
     app.manage(builder::Running::default())
         .manage(builder::Bundled::default())
         .manage(web_view::Tabs::default())
+        .manage(web_view::forward::Forwards::default())
         .manage(cloud::Cloud::default())
         .manage(daemon::Installing::default())
         .manage(local_hub::Changing::default())
@@ -70,6 +72,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         cloud::cloud_sign_in_resume,
         cloud::cloud_hub,
         cloud::cloud_hub_access,
+        cloud::cloud_hub_usage,
         cloud::cloud_device,
         stay_awake::stay_awake_read,
         stay_awake::stay_awake_choose,
@@ -78,13 +81,23 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_remove,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::daemon_remove,
         command_line::command_line_read,
         command_line::command_line_install,
         command_line::command_line_remove,
+        command_line_sign_in::command_line_computer,
+        command_line_sign_in::command_line_adopt,
+        command_line_sign_in::command_line_sign_out,
+        agent_threads::agent_threads_list,
+        agent_threads::agent_thread_read,
         mcp_agents::mcp_agents_read,
+        mcp_agents::mcp_agents_check,
         mcp_agents::mcp_agents_change,
         mcp_permissions::mcp_permissions_read,
         mcp_permissions::mcp_permissions_write,
+        settings_file::settings_file_read,
+        settings_file::settings_file_write,
+        settings_file::settings_file_open,
         process_log::process_log_folder_open,
         this_machine::this_machine_read,
         system_browser::system_browser_open,
@@ -101,9 +114,14 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         link::link_join,
         link::link_status,
         link::link_leave,
+        link::open_ports::link_ports,
+        link::access::link_access,
         hub_listener::hub_listener_check,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
+        web_view::preview::web_view_preview_handoff,
+        web_view::forward::workspace_forward_start,
+        web_view::forward::workspace_forward_stop,
         web_view::commands::web_view_place,
         web_view::commands::web_view_show,
         web_view::commands::web_view_go,

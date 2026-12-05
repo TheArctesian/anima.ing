@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Anima.ing",
+        "width": 1280,
+        "height": 800,
+        "backgroundThrottling": "disabled",
+        "decorations": false
+      }
+    ]
+  },
+  "bundle": {
+    "resources": {
+      "../../../LICENSE": "licences/LICENSE",
+      "../../../crates/shortening/NOTICE": "licences/NOTICE",
+      "../../../crates/shortening/LICENSE-APACHE": "licences/LICENSE-APACHE"
+    }
+  }
+}

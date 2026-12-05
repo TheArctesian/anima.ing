@@ -1,14 +1,17 @@
-//! The nouns an operator works on: the machines and how they are reached.
-
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::{
-    agents, capabilities, checks, containers, daemons, devices, link, maintenance, sessions, sites,
-    tags, web_interfaces,
+    agents, capabilities, catalogue, checks, compute, containers, daemons, devices, jobs, link,
+    maintenance, model_library, routes, sessions, sites, tags, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
 pub enum FleetCommand {
+    /// Work assigned by the hub.
+    Job {
+        #[command(subcommand)]
+        command: jobs::JobCommand,
+    },
     /// Devices (list, get, create, update, delete, wake, test, metrics, uptime, credential, trust).
     Device {
         #[command(subcommand)]
@@ -29,7 +32,12 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: web_interfaces::WebCommand,
     },
-    /// Metrics daemons (status, enrol, revoke).
+    /// The model library (list, show, add, alias, source) and the copies on the machines (pull, remove, copies).
+    Model {
+        #[command(subcommand)]
+        command: model_library::ModelCommand,
+    },
+    /// Metrics daemons (status, enrol, revoke, need).
     Daemon {
         #[command(subcommand)]
         command: daemons::DaemonCommand,
@@ -39,7 +47,13 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: capabilities::CapabilityCommand,
     },
-    /// The AI agent programs on the devices (usage).
+    /// Model compute on the devices: the device policy of each node (policy show, policy set).
+    Compute {
+        #[command(subcommand)]
+        command: compute::ComputeCommand,
+    },
+    /// Code sessions on this computer and managed `AnimaOS` nodes.
+    #[command(name = "code", visible_alias = "agents")]
     Agents {
         #[command(subcommand)]
         command: agents::AgentCommand,
@@ -49,6 +63,16 @@ pub enum FleetCommand {
     Containers {
         #[command(subcommand)]
         command: containers::ContainerCommand,
+    },
+    /// The catalogue of applications that ships with Anima (list, show, install).
+    Catalogue {
+        #[command(subcommand)]
+        command: catalogue::CatalogueCommand,
+    },
+    /// Public names of applications, served by the hub (list, show, add, check, remove).
+    Route {
+        #[command(subcommand)]
+        command: routes::RouteCommand,
     },
     /// Checks (list, get, create, update, delete, pause, resume, heartbeats, defaults, notifications).
     Check {
@@ -86,14 +110,19 @@ impl FleetCommand {
     )]
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Job { command } => command.run(invocation).await,
             Self::Device { command } => command.run(invocation).await,
             Self::Site { command } => command.run(invocation).await,
             Self::Tag { command } => command.run(invocation).await,
             Self::Web { command } => command.run(invocation).await,
+            Self::Model { command } => command.run(invocation).await,
             Self::Daemon { command } => command.run(invocation).await,
             Self::Capability { command } => command.run(invocation).await,
+            Self::Compute { command } => command.run(invocation).await,
             Self::Agents { command } => command.run(invocation).await,
             Self::Containers { command } => command.run(invocation).await,
+            Self::Catalogue { command } => command.run(invocation).await,
+            Self::Route { command } => command.run(invocation).await,
             Self::Check { command } => command.run(invocation).await,
             Self::Maintenance { command } => command.run(invocation).await,
             Self::Link { command } => command.run(invocation).await,

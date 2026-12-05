@@ -1,7 +1,7 @@
 ---
 kind: Proposal, with a task table
 state: Direction decided
-evidence: Version 4 (2026-11-19): R-243 (operator, first-hand, 16:41 to 16:50 PT) adds automatic routing of work to the right machine for all work (ROU-001 to ROU-014, not approved; tasks RT0 to RT8) and changes JOB-015 and MCP-006. Direction decided (OD-W10; R-160, 2026-11-18, confirms it also for a hosted hub and replaces the "command channel" item of R-115). No requirement is approved. Version 2 (2026-11-16) adds JOB-011. Its tasks W1 to W6 are in the task table of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md).
+evidence: Version 7 (2026-12-02): R-579 (OD-JOB1) approves JOB-028 to JOB-034 as changed, as rules of each job type; JOB-029 and JOB-031 are conditions on functions that are not approved; JOB-030 amends ROU-007 and OD-ROU8 for jobs. Version 5 (2026-11-23): R-440 (operator, first-hand on the planning question card t53s701, "Routing approval (RT1)") approves ROU-001 to ROU-016 (task RT1 Done) and decides OD-ROU7 to OD-ROU9. OD-ROU9 is against the recommendation: the audit entry keeps the command text, stored only after known secret patterns and environment values are redacted. OD-ROU10 is open (whether LOG-007 gets a written exception for that text). This ruling does not lift RT7: no routed start ships before that review passes. USE-001 to USE-009 and JOB-001 to JOB-027 are not approved. Version 4 (2026-11-19): R-243 (operator, first-hand, 16:41 to 16:50 PT) adds automatic routing of work to the right machine for all work (ROU-001 to ROU-014, not approved; tasks RT0 to RT8) and changes JOB-015 and MCP-006. Direction decided (OD-W10; R-160, 2026-11-18, confirms it also for a hosted hub and replaces the "command channel" item of R-115). No requirement is approved. Version 2 (2026-11-16) adds JOB-011. Its tasks W1 to W6 are in the task table of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md).
 ---
 
 # Proposal: jobs (work that the coordinator gives to a machine)
@@ -10,13 +10,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 From: the planning session of 2026-11-12. The operator agreed the form in a side chat: a job is
 a container image, models run on the machine directly, jobs call the model service.
-Version: 4. Date: 2026-11-19.
+Version: 7. Date: 2026-12-02. Version 7 records R-579 (OD-JOB1): JOB-028 to JOB-034 are approved as changed; JOB-029 and JOB-031 only as conditions on functions that are not approved; ROU-007 is amended for jobs. Version 6 adds JOB-028 to JOB-034 and OD-JOB1 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved. Version 5 (2026-11-23).
 Status: the header of this document holds the state (PLN-020). History: Draft. The operator decided OD-W10 on 2026-11-12 (see "Decision").
-The requirements are not yet approved one by one. The decision changes R-115. Version 2 adds
+The routing requirements ROU-001 to ROU-016 are approved (R-440, task RT1). JOB-028 to JOB-034 are approved as changed (R-579); the other USE and JOB requirements are not yet approved one by one. This ruling does not lift RT7. The decision of OD-W10 changes R-115. Version 2 adds
 JOB-011, a proposal that follows OD-W13. Version 3 adds
 JOB-012 to JOB-027, jobs that an AI agent starts.
 Map: [work-plan.md](../work-plan.md), category Use, decisions OD-W5, OD-W6, OD-W10 and OD-W13.
-Identifiers: USE-001 to USE-009, JOB-001 to JOB-027, ROU-001 to ROU-016, OD-ROU1 to OD-ROU9, tasks RT0 to RT8.
+Identifiers: USE-001 to USE-009, JOB-001 to JOB-034, ROU-001 to ROU-016, OD-ROU1 to OD-ROU10, OD-JOB1, tasks RT0 to RT8.
 
 ## Problem
 
@@ -99,6 +99,82 @@ type: GitHub schedules it (PRO-047).
 The tasks for the work route are W1 to W6 in "Tasks" of
 [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md). That table holds their state (PLN-006).
 
+### Rules from the all-in-one sweep (2026-11-28; approved as changed by R-579)
+
+From the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault; checked against `origin/dev` at `9491da4dd`). Ten of the twenty tools run work on many machines (the count of the sweep synthesis; not verified tool by tool). R-579 (OD-JOB1, 2026-12-02) approves these rules as changed. The first work types are built (`build`, `runner`, the container types and model work), and JOB-028, JOB-032 and JOB-033 restate K10 and bind each new job type. JOB-030 amends ROU-007 and OD-ROU8 for jobs only. JOB-034 extends the slices of AnimaOS to the computers that people use. JOB-029 and JOB-031 are conditions on functions that are not approved, not approval of them. One ruling of CON-001 covers the parts of K1 and K2: the due time, "Expired" and "Did nothing".
+
+- **JOB-028.** Approved as changed (R-579, OD-JOB1). No item that did nothing ends as a
+  success. The outcome `idle` of K10 ([work-route.md](../../contracts/work-route.md)) is shown as
+  "Did nothing" in the client, in `anima` and in MCP. Each new job type names in its contract which
+  of its ends is "Did nothing". A function that matches no machine (JOB-029, JOB-031) ends as "Did
+  nothing", with the reason. Source: the lesson of issue 4289 of semaphoreui/semaphore, fixed in
+  fd6562b by a temporary inventory file for each run
+  (`services/tasks/local_executor_inventory.go:43-53`, MIT); there is no code to port.
+- **JOB-029.** Approved as changed, as a condition only (R-579, OD-JOB1): it approves no
+  function. If a function that starts the same work on several machines is approved (none is today:
+  each item is for one machine, and routing picks one, ROU-001), the hub checks the whole set in one
+  call before it makes any item: the parameters, the reach of the key (MCP-003, and MCP-044 as
+  R-650 amends it), and the switch (USE-004) and the repository list (K10 Section 3) of
+  each machine. One failure refuses all, and the answer names each machine and its reason. At most
+  200 machines. The tier is `confirm` with the count (UI-033, R-565). Each machine gets
+  its own item and its own result. The function ships only after the review of RT7 covers a prompt
+  injection that makes an agent start work on many machines (ROU-014). Source:
+  openrmm-project/openrmm@daf2740 `CHANGELOG.md:281-292` (AGPL-3.0-only, idea); the same rule as
+  R-556.
+- **JOB-030.** Approved as changed (R-579, OD-JOB1), as an amendment of ROU-007 and OD-ROU8
+  (R-440) for jobs only. A queued job (`build`, `runner`, and each later job type) has a due time.
+  The caller may set one of up to 24 hours; the default is 24 hours (ROU-007). At the due time the
+  job ends as "Expired", with the reasons and one notification: for a job, this one word replaces
+  the "refused" of ROU-007. A job that names or pins a machine shows on the page of that machine and
+  in the list of what runs, with Cancel for the operator and the caller (OD-ROU8), through the hub
+  API, `anima work cancel` and an MCP tool (CMD-030). Container items keep their 10 minutes (K10
+  Section 7). Agent threads (K10 Section 6.5) and model work (K11) keep their own rules. The due
+  time and the end "Expired" are a change of K1 and K2 under CON-001. Sources:
+  amidaware/tacticalrmm-web@6f1351a `src/components/logs/PendingActions.vue:138-171` (the column
+  Due; Tactical RMM License: idea only); fleetdm/fleet@99425786d
+  `frontend/pages/hosts/details/cards/Activity/UpcomingActivityFeed/UpcomingActivityFeed.tsx:47-80`
+  (pending work with Cancel; MIT).
+- **JOB-031.** Approved as changed, as a condition only (R-579, OD-JOB1): it approves no
+  schedule. If schedules of jobs are approved (none is today: K10 lists "A scheduled command in a
+  container" as not proposed), the hub keeps each schedule. At each fire time it makes an item, at
+  an offset that is fixed for each pair of machine and schedule and derived from their IDs. The due
+  time of the item (JOB-030) is at most one interval. An item that no machine claimed by its due
+  time ends as "Missed" and is not run later. The machine never starts work from its own clock: each
+  item comes from a claim (K10 Sections 2 and 4; USE-003). Source: everwas/everwas@2b05785
+  `docsite/src/content/docs/guides/schedules.md:11-48` (AGPL-3.0, idea); its firing on the clock of
+  the device is not taken.
+- **JOB-032.** Approved as changed (R-579, OD-JOB1). The daemon starts each pair of item
+  and attempt at most once, across restarts. A second delivery of a pair that it holds or has
+  finished gets the state that it has, and is not started again. Each new job type keeps this rule.
+  Built: `crates/daemon/src/source_work/journal.rs:130-144`. Source: everwas/everwas@2b05785
+  `agent/internal/jobs/consumer.go:134-161` (Apache-2.0 by `agent/LICENSE`: it may be ported with
+  its notice; the rest of everwas is AGPL-3.0).
+- **JOB-033.** Approved as changed (R-579, OD-JOB1). The parameters of each job type are a
+  closed schema in the daemon program (K10 Section 6). Each member is a whole number with a range, a
+  choice from a fixed list, a truth value, or a text with a fixed pattern and length. The hub
+  applies the schema before it queues, and the daemon applies it again (`member_unknown`). No
+  parameter reaches the job as a command, an argument, a path, an address, an image name or an
+  environment variable that the caller chose (K10: an `Item` never holds one). There are no inputs
+  that the operator defines. A secret is never a parameter: it is a purpose of K10 Section 8
+  (JOB-010, VLT-007). Source: semaphoreui/semaphore@fd6562b `db/Template.go:109-130` (MIT), for the
+  types and the check only; Semaphore delivers its inputs as arguments and environment variables
+  (:125-129), which is not taken.
+- **JOB-034.** Approved as changed (R-579, OD-JOB1). A job runs below the work of the
+  person and below hosted applications. On Linux it runs in the slice of AnimaOS for preemptible
+  work (`os/modules/resources.nix:13-22`): CPUWeight 10, IOWeight 10, the disk scheduling class
+  idle, and an OOM score of 500 or more; a container job uses `--cgroup-parent` of that slice. On a
+  computer that a person uses, the installer places the slice at the top level, beside `user.slice`.
+  On a Mac, a native job (JOB-004) runs with the background policy of macOS, and a container job is
+  bounded by the VM of Docker Desktop. The record of each job type gives its measured cost on one
+  machine of each platform. Not verified: whether an install on a Linux desktop can make a top-level
+  slice, and the background policy of macOS for a native job. Source: getumbrel/umbrel@1cd9cd6
+  `packages/os/overlay/etc/systemd/system/umbrelbackground.slice:1-23` (PolyForm Noncommercial: idea
+  only); the code of AnimaOS. A bet of the all-in-one sweep (umbrel-22).
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| OD-JOB1 | Do you approve JOB-028 to JOB-034 as rules of the first job types? | **Decided (R-579, operator, 2026-12-02: "D"):** as changed. JOB-028, JOB-032 and JOB-033 restate K10 and bind each new job type. JOB-030 amends ROU-007 and OD-ROU8 for jobs only. JOB-034 extends the slices of AnimaOS to the computers that people use. JOB-029 and JOB-031 are conditions on functions that are not approved, not approval of them. One ruling of CON-001 covers the parts of K1 and K2 (the due time, "Expired", "Did nothing"). The approval of JOB-001 to JOB-027 stays a separate question. The row said, 2026-11-28: Open. Recommendation: yes. Each is small, and each costs more after the first job type ships. |
+
 ## Jobs that an AI agent starts
 
 Proposed on 2026-11-15. JOB-017 and JOB-018 are approved for build as the command
@@ -130,7 +206,7 @@ of a model (its Section 5.2); this proposal does not use that word for jobs.
   Example: "No machine has the target `aarch64-unknown-linux-gnu`". A job that names a machine
   that does not fit is refused at once with the reasons (ROU-006). (Before R-259 this
   requirement said "refuse the job at once".)
-- **JOB-015.** No command and no MCP tool takes a command line for a machine (USE-006, MCP-006). Exception (R-244, OD-ROU1): a routed session or command line (ROU-015, ROU-016); not approved, no effect before RT7.
+- **JOB-015.** No command and no MCP tool takes a command line for a machine (USE-006, MCP-006). Exception (R-244, OD-ROU1; R-440 approves ROU-015 and ROU-016): a routed session or command line (ROU-015, ROU-016). The exception has no effect before RT7. The mechanism is the draft [routed-command-lines.md](routed-command-lines.md); no requirement of that document is approved.
   A caller names a job type from the fixed list and gives the parameters of that type. When the
   caller names no machine, routing picks it and starts the work with no question (ROU-001, R-243).
   Routing does not change this rule: it never adds a command line or a work type.
@@ -140,33 +216,33 @@ of a model (its Section 5.2); this proposal does not use that word for jobs.
 
 ### Automatic routing to the right machine (R-243)
 
-The operator, first-hand (R-243, 2026-11-19): "And then also the MCP layer just automatically does the routing for you. Like if this machine is not the right machine to run it, then the other machine is the right machine to run it." (16:36 PT), then "Multiplexer Q1: ... send MCP machine routing to the jobs and agent-runs work on row 4.7." and "Multiplexer Q2: automatic for all work." The Planner had recommended that routing suggests a machine and asks first. These requirements are not approved (task RT1). The security review RT7 comes before any routed start ships. Placement stays one pure function (USE-003, JOB-013, CMP-011, PRO-051); routing is the use of that function for work that an AI agent or a person starts with no machine named.
+The operator, first-hand (R-243, 2026-11-19): "And then also the MCP layer just automatically does the routing for you. Like if this machine is not the right machine to run it, then the other machine is the right machine to run it." (16:36 PT), then "Multiplexer Q1: ... send MCP machine routing to the jobs and agent-runs work on row 4.7." and "Multiplexer Q2: automatic for all work." The Planner had recommended that routing suggests a machine and asks first. These requirements are approved (R-440, task RT1). The security review RT7 still comes before any routed start ships (ROU-014, ROU-016). Placement stays one pure function (USE-003, JOB-013, CMP-011, PRO-051); routing is the use of that function for work that an AI agent or a person starts with no machine named.
 
-- **ROU-001.** When a caller (the `anima` command, an MCP tool, or a run) starts work and names no machine, the hub must pick the machine with the placement function and start the work there, with no question to the operator. "Work" is a job of a type in the fixed list (USE-006, JOB-015), an agent run ([agent-runs.md](agent-runs.md)), and an agent task that BOT-069 starts in a Herdr pane (AXT-012, AXT-026). The container work types of [hosted-applications-stage-2.md](hosted-applications-stage-2.md) Section 4 are not routed: an application has one machine, the item names it, and R-234 limits what an API key or an MCP tool may ask for there; routing does not change R-226 to R-238. The placement of a managed stack (extensions-plan.md OBS-032) is a proposal of the hub that the operator confirms, not a routed start. "Work" also includes an interactive session and a command line on a device (R-244, OD-ROU1: "OD-ROU1: yes, automatic routing also opens sessions and command lines."; against the recommendation). ROU-015 and ROU-016 apply to them. R-258 (2026-11-19) says that an agent and an API key get them with no question, and what must come first; the mechanism, the texts that it changes and its security review are in [routed-command-lines.md](routed-command-lines.md).
+- **ROU-001.** When a caller (the `anima` command, an MCP tool, or a run) starts work and names no machine, the hub must pick the machine with the placement function and start the work there, with no question to the operator. "Work" is a job of a type in the fixed list (USE-006, JOB-015), an agent run ([agent-runs.md](agent-runs.md)), and an agent task that BOT-069 starts in a Herdr pane (AXT-012, AXT-026; the Herdr pane is withdrawn by R-389, so read: in its `tmux` session). The container work types of [hosted-applications-stage-2.md](hosted-applications-stage-2.md) Section 4 are not routed: an application has one machine, the item names it, and R-234 limits what an API key or an MCP tool may ask for there; routing does not change R-226 to R-238. The placement of a managed stack (extensions-plan.md OBS-032) is a proposal of the hub that the operator confirms, not a routed start. "Work" also includes an interactive session and a command line on a device (R-244, OD-ROU1: "OD-ROU1: yes, automatic routing also opens sessions and command lines."; against the recommendation). ROU-015 and ROU-016 apply to them. R-258 (2026-11-19) says that an agent and an API key get them with no question, and what must come first; the mechanism, the texts that it changes and its security review are in [routed-command-lines.md](routed-command-lines.md).
 - **ROU-002.** The right machine is the result of the placement function over: the requirement set (JOB-012: tools and versions from the inventory, CAP-023; the build target; free memory; free disk), the device policy (USE-004, USE-009), the state of the machine (online; no check of the machine Down), the work that runs on it now, and whether it holds the local copy of the repository. The queue is a pull queue: a machine asks, and the hub never opens a connection to a machine (K10 Section 2; R-259). Thus the free memory is a tie-break and not a choice over each machine: among the machines that fit and that ask within 20 seconds after the work came into the queue, the one with the most free memory gets it (R-244, OD-ROU2; R-259; task W3 part 3 of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md)). The function takes the time as a parameter (CQ-021).
 - **ROU-003.** Routing never widens access. It picks only from the machines that the caller's token may use (MCP-003, INT-003), that take work (USE-004), and where the needed tool is installed and granted (AXT grants for each device). It never installs a tool (AXT-021), never sets "takes work" on, never moves a secret to a machine that the work could not get without routing (JOB-010, JOB-020), and never uses a machine that the operator excluded (ROU-006).
 - **ROU-004.** The result of a routed start must name the machine and give the reason in one line, for example "studio: has cargo 1.83 and 22 GB free; laptop refused: 2 GB free". The caller sees it in the reply of the command or of the MCP tool. The text is data (MCP-008). With the pull queue the machine is known when a machine claims the work, not at the start: the reply of the start names the work and says that it waits, and the reason is on the work in the one list of what runs (PRO-052; R-259).
 - **ROU-005.** Each routing decision must write one audit entry (LOG-005, LOG-012 to LOG-020): the actor kind and the caller, the work type, the requirement set, each candidate with the reason it was refused, the machine picked, and the time. It holds no secret and no prompt text (LOG-007). `anima routing log` and the MCP read tool `anima_routing_log` read these entries. The names stay a suggestion: R-259 puts the list of queued work and its reasons in the one list of task W6, not in a second list.
 - **ROU-006.** Pins. The operator can pin a machine for a project, for an agent or for one start, and can exclude a machine from routing (it still takes work that names it). A caller can name a machine; then routing does not run. A pinned or named machine that does not fit is refused with the reasons (JOB-014); routing must not pick a different machine in its place (as RTR-014: a named node is never replaced silently). Both the operator and the caller can pin (R-244, OD-ROU3).
-- **ROU-007.** When no machine fits, the work waits in the queue until a machine fits (R-244, OD-ROU4: "OD-ROU4: queue the work until a machine fits."; against the recommendation). The reply names each requirement that no machine meets now (JOB-014) and says that the work waits. [NEEDS CLARIFICATION: OD-ROU7, the time after which queued work is refused; OD-ROU8, where the operator and the caller see and cancel queued work.] A session or a command line does not wait in the queue: it is refused at once with the reasons.
+- **ROU-007.** When no machine fits, the work waits in the queue until a machine fits (R-244, OD-ROU4: "OD-ROU4: queue the work until a machine fits."; against the recommendation). The reply names each requirement that no machine meets now (JOB-014) and says that the work waits. Queued work is refused after 24 hours, with the reasons and one notification (R-440, OD-ROU7: "Queued work is refused after 24 hours, with the reasons and one notification."). Queued work shows in the list of what runs (PRO-052) with the state Queued, in `anima work list --queued` and in an MCP read, with Cancel for the operator and the caller that queued it (R-440, OD-ROU8: "Queued work shows in the list of what runs, in anima work list --queued and an MCP read, with Cancel for me and the caller."). For a job, R-579 (OD-JOB1, JOB-030) names this end "Expired", lets the caller set a due time of less than 24 hours, and shows a job that names or pins a machine on the page of that machine. A session or a command line does not wait in the queue: it is refused at once with the reasons.
 - **ROU-008.** If a machine stops during routed work, USE-007 applies: the hub routes the work again, and that is a new decision with its own audit entry. A run that wrote to a scratch ref starts again from its last commit (AGN-011).
 - **ROU-009.** The tools that start routed work follow the MCP states (MCP-002): with nothing saved they are `allow` (R-120) and route with no question; `ask` makes each start a question; `off` hides them. Routing never changes a state.
 - **ROU-010.** A limit: at most 30 routed starts for each caller in each hour, and at most the free slots of the machines. (R-244, OD-ROU5.) Queued work counts at its start.
 - **ROU-011.** The client shows the machine and the reason on each routed item of the list of what runs (PRO-052) and on the Agents page (AXT-051).
 - **ROU-012.** The command line has `anima work start <type>` with the parameters of the type and an optional `--on <machine>`; MCP has the same as one change tool. [NEEDS CLARIFICATION: the names are a suggestion for the interface review.]
 - **ROU-013.** A routed start from the Chat page follows ROU-009 and needs no click (CHAT-041, R-243; R-244, OD-ROU6). Each other tool of the Chat page that acts on a machine keeps the click.
-- **ROU-015.** A routed session or command line is a session of the hub (design specification Section 6.3) with the access rules and the record of an SSH session. It opens on the machine that routing picked, as the user of the daemon, and never with more rights than a session that the operator opens. Each routed session writes one audit entry when it opens and one when it closes: the caller, the machine, the reason, the start, the end and the exit state; no command text, no output and no prompt (LOG-007). [NEEDS CLARIFICATION: OD-ROU9, whether the command text of a routed command line is kept in the audit entry; the recommendation is no. [routed-command-lines.md](routed-command-lines.md) proposes yes, for R-120 (OD-RCL3), and proposes a different user and two mechanisms (OD-RCL2, Sections 5 and 6 there).]
+- **ROU-015.** A routed session or command line is a session of the hub (design specification Section 6.3) with the access rules and the record of an SSH session. It opens on the machine that routing picked, as the user of the daemon, and never with more rights than a session that the operator opens. Each routed session writes one audit entry when it opens and one when it closes: the caller, the machine, the reason, the start, the end and the exit state; no output and no prompt (LOG-007). For a routed command line the entry also keeps the command text, after known secret patterns and environment values are redacted, at most 4 KiB (R-440, OD-ROU9: "Yes, the audit entry keeps the command text."; against the recommendation; the redaction is the safety control). This agrees with the recommendation of OD-RCL3 in [routed-command-lines.md](routed-command-lines.md) and with MCP-026 (R-120). Whether LOG-007 gets a written exception for that redacted text is OD-ROU10. [routed-command-lines.md](routed-command-lines.md) still proposes a different user and two mechanisms (OD-RCL2, Sections 5 and 6 there); those points stay open, and no requirement of that document is approved.
 - **ROU-016.** A routed session or command line must not ship before RT7 passes, and it has its own part of that review. It is not a pane: AXT-012 does not change, and only the operator opens a pane.
 - **ROU-014.** No routed start ships before the security review RT7 passes with no open finding of severity high. The review covers: a prompt injection that makes an agent start work on many machines; the reach of a write key; a secret on a machine that routing picked; the limits of ROU-010; a session or a command line that routing opens (ROU-015, ROU-016); queued work that starts later than the caller expects.
 
 #### Tasks of routing
 
-One pull request for each task. All are Not started. They follow W3 (the queue and the placement function, PRO-051) and the agent runs. None starts before RT1.
+One pull request for each task. They follow W3 (the queue and the placement function, PRO-051) and the agent runs. RT1 is Done (R-440, the commit of that ruling). RT0 and RT2 may start. RT2 writes the contract text as a proposal; the texts of K1 and K10 change only with their own acceptance (CON-001). RT3 waits for RT2 and for W3 (W3 is In progress, not Done). No later RT task starts before its Needs are met. This ruling does not lift RT7: no routed start ships before that review passes with no open finding of severity high (ROU-014, ROU-016). This ruling does not approve AX1, and it does not change AXT-012 (ROU-016). The JOB-015 and MCP-006 exception for a routed session or command line has no effect before RT7.
 
 | Task | Wave | Content | Needs | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | RT0 | 0 | A record: the inputs of ROU-002 that exist (inventory CAP-023, free memory MET, checks) and a threat model of automatic starts for RT7 | — | Not started | — |
-| RT1 | 1 | The operator approves ROU-001 to ROU-016 and decides OD-ROU7 to OD-ROU9 | The operator | Not started | — |
+| RT1 | 1 | The operator approves ROU-001 to ROU-016 and decides OD-ROU7 to OD-ROU9 | The operator | Done (R-440, the commit of that ruling) | — |
 | RT2 | 1 | Docs: the contract text for the routed start and the audit entry (K1 schema; K10 if the claim carries the reason) | RT1 | Not started | — |
 | RT3 | 2 | Hub: routing over the placement function, the reasons, the audit entry (ROU-002 to ROU-005, ROU-007) | RT2; W3 | Not started | — |
 | RT4 | 2 | Hub: pins and exclusions (ROU-006), the limit (ROU-010), failover (ROU-008) | RT3 | Not started | — |
@@ -201,12 +277,21 @@ Prompt for each task: "Follow AGENTS.md 'Start of a session'. Claim and build ta
 | OD-ROU1 | Does "automatic for all work" include an interactive session or a command line on a device (open point 1 of cli-mcp-plan.md, MCP-006)? (yes/no) | Decided (R-244): "OD-ROU1: yes, automatic routing also opens sessions and command lines." Against the recommendation. ROU-001, ROU-015, ROU-016. |
 | OD-ROU2 | The order among machines that fit (one choice: the one with the local copy, then the most free memory; the most free memory only; the operator's fixed order of machines) | Decided (R-244): "OD-ROU2: the machine with the most free memory." Against the recommendation (local copy first). |
 | OD-ROU3 | Who can pin a machine? (one choice: the operator only, in settings; also a caller with `--on`) | Decided (R-244): "OD-ROU3: both the operator and the caller can pin a machine." As recommended. |
-| OD-ROU4 | When no machine fits (one choice: refuse at once with the reasons; wait in the queue for up to 15 minutes; offer a VM) | Decided (R-244): "OD-ROU4: queue the work until a machine fits." Against the recommendation. ROU-007; OD-ROU7 and OD-ROU8 open. |
+| OD-ROU4 | When no machine fits (one choice: refuse at once with the reasons; wait in the queue for up to 15 minutes; offer a VM) | Decided (R-244): "OD-ROU4: queue the work until a machine fits." Against the recommendation. ROU-007; OD-ROU7 and OD-ROU8 decided (R-440). |
 | OD-ROU5 | The limit of ROU-010: 30 routed starts for each caller in each hour? (yes/no) | Decided (R-244): "OD-ROU5: yes, a limit of 30 routed starts per caller per hour." As recommended. |
 | OD-ROU6 | Does a routed start from the Chat page also need no click (CHAT-041)? (yes/no) | Decided (R-244): "OD-ROU6: yes, routed starts from the Chat page need no click." As recommended. |
-| OD-ROU7 | After how long is queued work refused? (one choice: 1 hour; 24 hours; never, until cancelled) | Open. Recommendation: 24 hours, then refused with the reasons and one notification. Strength: no work starts days late; a nightly window still fits. Weakness: a long job on a busy fleet can still time out. |
-| OD-ROU8 | Where are queued items seen and cancelled? (one choice: the list of what runs (PRO-052) with the state Queued, plus `anima work list --queued` and an MCP read; the needs-you inbox only) | Open. Recommendation: the list of what runs, the command and MCP, with Cancel for the operator and the caller that queued it. Strength: CMD-030 order; one list. Weakness: none known. |
-| OD-ROU9 | Does the audit entry of a routed command line keep the command text? (yes/no) | Open. Recommendation: no; the entry keeps the caller, the machine, the times and the exit state (LOG-007). Strength: no secret in the log. Weakness: the log cannot show what ran. |
+| OD-ROU7 | After how long is queued work refused? (one choice: 1 hour; 24 hours; never, until cancelled) | Decided (R-440, operator, first-hand: "Queued work is refused after 24 hours, with the reasons and one notification."). As recommended. |
+| OD-ROU8 | Where are queued items seen and cancelled? (one choice: the list of what runs (PRO-052) with the state Queued, plus `anima work list --queued` and an MCP read; the needs-you inbox only) | Decided (R-440, operator, first-hand: "Queued work shows in the list of what runs, in anima work list --queued and an MCP read, with Cancel for me and the caller."). As recommended. |
+| OD-ROU9 | Does the audit entry of a routed command line keep the command text? (yes/no) | Decided (R-440, operator, first-hand: "Yes, the audit entry keeps the command text."). Against the recommendation. The text is stored only after known secret patterns and environment values are redacted, at most 4 KiB (ROU-015). This agrees with OD-RCL3. Whether LOG-007 gets a written exception is OD-ROU10. |
+| OD-ROU10 | Does LOG-007 get a written, narrow exception for the redacted command text of a routed command line? (yes/no) | Open. Recommendation: yes. LOG-007 stays in force for a password, a private key, an access token, and the content of a session (output and prompt stay out of the log). The design specification gets one sentence: the audit entry of a routed command line may keep the command text after known secret patterns and environment values are redacted, at most 4 KiB, as MCP-026 already does for cleaned arguments (R-120). A secret that no pattern finds can still appear; that residual risk is accepted. Strength: the rule and the practice agree, and a missed known pattern is a defect. Weakness: a written exception can be read as a wider hole than it is. Until this is decided, the redacted text is stored as OD-ROU9 requires, a known-pattern secret in the log is a defect, and the design specification is not changed (CON-001). |
+
+### AnimaOS hosting priority and automatic placement (2026-11-23)
+
+The operator selected hosting-protected agent execution and automatic build placement in [the OS plan, Sections 17.11 and 17.16](spare-computer-os.md#1711-hosting-priority-and-remote-development-previews). This routing owner must reserve hosted-application and OS/remote-management capacity before admitting ordinary agents or Railpack builds. Use available local capacity, another eligible permitted node, or provisioning within an existing owner-approved budget and policy; otherwise queue with a reason. Do not evict, move or restart a hosted application to make room for agent work. Define enforceable limits for CPU, memory, PIDs, storage growth, cache/log retention and I/O contention, and measure management availability under pressure.
+
+The selection is a planning extension, not an implicit amendment of ROU-003's rule that routing does not install tools, nor authority to provision resources. A separate approved provisioning/tool-preparation owner must establish eligibility before the existing placement function considers a new machine. Preserve named-machine constraints, token scope, source/secret-placement policy and the fixed work-type list. Railpack supplies a build plan, not another scheduler.
+
+For relocation, the existing holder/workspace owner transfers recoverable state, preserves uncommitted changes, fences the old attempt and follows the work-class retry rule. USE-007 is not permission to replay an unknown external effect or live-migrate an arbitrary process. Already-authorized work may continue through brief hub outages while its existing limits and authorization permit; [Section 17.13](spare-computer-os.md#1713-hub-outage-bounded-continuation) preserves K10's distinct expiry/orphan policies. Hosted applications continue independently. Required contract/schema changes and implementation acceptance remain separate from these directions.
 
 ### The working tree
 
@@ -233,7 +318,7 @@ A job builds a commit. The working tree of the operator has changes that are not
 - **JOB-022.** The hub must record each artifact with its job, its project, its commit, its
   build target, its size and its SHA-256.
 - **JOB-023.** Artifacts are bulk data. They must use the store of
-  [bulk-data-placement.md](bulk-data-placement.md). The hub must not keep them on its own disk.
+  [bulk-data-placement.md](../plans/bulk-data-placement-plan.md). The hub must not keep them on its own disk.
 - **JOB-024.** Until that store exists, the machine that made an artifact keeps it. When a
   request for it comes, the machine uploads the file through the hub. The daemon must not listen
   on a port for this (MET-020).
@@ -258,7 +343,7 @@ R-115 (operator, 2026-11-12) listed as **not taken**: "a command channel from th
 hub, because it would make the daemon a remote-execution endpoint (MET-013, MET-020); anything
 that changes a device". K8 says that the daemon makes no request other than enrol, push and renew.
 A job is remote execution. So are CAG-003 of the compute plan (install a runtime, start a
-server), HOST-002 and the store machines of [bulk-data-placement.md](bulk-data-placement.md).
+server), HOST-002 and the store machines of [bulk-data-placement.md](../plans/bulk-data-placement-plan.md).
 
 The options were: one daemon with work off by default (the recommendation), a second program
 for compute machines, or R-115 kept as it is. The operator selected one daemon and changed the

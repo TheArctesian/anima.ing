@@ -18,7 +18,6 @@ vi.mock('$lib/hub/context', () => ({ useHub: () => current.hub }));
 vi.mock('$lib/sessions/sessions.svelte', () => ({
   useSessions: () => ({ openSession: (request: unknown) => current.opened.push(request), openWeb: (request: unknown) => current.opened.push(request) }),
 }));
-// The platform answers a test sets: the browser's by default (CLI-001), the desktop's for the positive control.
 vi.mock('$lib/platform/platform', () => ({ capabilities: () => current.answers }));
 vi.mock('$app/navigation', () => ({ goto: () => Promise.resolve() }));
 vi.mock('$app/state', async () => {
@@ -58,7 +57,6 @@ async function show(hubAnswers = answers(), search = ''): Promise<ReturnType<typ
 
 const panel = () => document.querySelector('[role="tabpanel"]');
 const NO_EVENTS = { events: { pageInfo: { hasNextPage: false }, edges: [] } };
-/** Every desktop-only control of criterion 2, by the words the operator would read. */
 const DESKTOP_ONLY = /updates?\b|log folder|this mac|system settings|pop.?out|web view/i;
 
 beforeEach(() => {
@@ -124,5 +122,31 @@ describe('the device page with the browser answers (criterion 2, G-1)', () => {
     await settle();
     expect(open).toHaveBeenCalledTimes(browserTabs);
     expect(current.opened).toHaveLength(webViewTabs);
+  });
+});
+
+describe('the device page while the device loads (D-9)', () => {
+  it('D-9: the open tab has a busy panel under the tabs, which the device\'s panel replaces', async () => {
+    const fake = fakeHub(answers());
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    current.hub = {
+      ...fake.hub,
+      request: async (document: Parameters<typeof fake.hub.request>[0], variables: Parameters<typeof fake.hub.request>[1]) => {
+        if (document.definitions.some((each) => 'name' in each && each.name?.value === 'Device')) await held;
+        return fake.hub.request(document, variables);
+      },
+    };
+    route.search = '?tab=sessions';
+    app = mount(Page, { target: document.body, props: { data: { id: parseDeviceId(route.param) } } });
+    await settle();
+    expect(document.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(panel()?.getAttribute('aria-busy')).toBe('true');
+    expect(panel()?.id).toBe('device-panel-sessions');
+    release();
+    await settle();
+    expect(panel()?.id).toBe('device-panel-sessions');
   });
 });

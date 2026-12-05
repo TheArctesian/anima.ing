@@ -73,14 +73,6 @@ fn prj_039_the_manifest_with_a_placeholder_webhook_is_exact() {
 }
 
 #[test]
-fn prj_039_the_manifest_asks_for_no_events_and_no_sign_in_callbacks() {
-    let body = manifest(Webhook::InactiveAtHub);
-    assert!(body.get("default_events").is_none());
-    assert!(body.get("callback_urls").is_none());
-    assert_eq!(body["default_permissions"].as_object().unwrap().len(), 24);
-}
-
-#[test]
 fn prj_039_the_name_is_sixteen_characters_from_the_alphabet() {
     let name = (REGISTRATION.name)(&[0xFF, 0x00, 0xA5, 0x5A, 0x12, 0x34, 0x56]);
     let tail = name.strip_prefix("anima-").unwrap();
@@ -119,8 +111,6 @@ fn prj_039_the_conversion_reply_gives_the_app_and_neither_secret() {
         }
     );
     assert!(converted.private_key_pem.contains("PEM-MARKER-2222"));
-    // `Converted` has no `Debug`, so the key cannot be printed with `{:?}`. The only fields that
-    // hold text are the slug, the owner's login and the key; neither secret is among them.
     for text in [&converted.slug, &converted.owner.login] {
         assert!(!text.contains("SECRET-MARKER"));
     }

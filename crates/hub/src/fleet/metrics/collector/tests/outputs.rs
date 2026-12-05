@@ -1,11 +1,10 @@
-//! From command outputs to a reading and its samples: unreadable sources, partial
-//! collections, the first reading and rates over the hub time (MET-002, D-4).
+//! From command outputs to a reading and its samples (MET-002, D-4).
 
 use chrono::{DateTime, TimeDelta, Utc};
 
 use crate::fleet::{
     metrics::{
-        Cpu, Load, Memory, MetricKind, Reading, Sample,
+        Appliance, Cpu, Load, Memory, MetricKind, Reading, Sample,
         collector::outputs::{Parts, Previous, collected},
         commands::Source,
     },
@@ -23,7 +22,6 @@ fn at() -> DateTime<Utc> {
     "2026-11-06T09:00:00Z".parse().unwrap()
 }
 
-/// The reading of `outputs`, each added in order as the collector does.
 fn reading(outputs: &[(Source, CommandOutput)], at: DateTime<Utc>) -> Reading {
     let mut parts = Parts::default();
     for (source, output) in outputs {
@@ -38,6 +36,40 @@ fn ok(stdout: &[u8]) -> CommandOutput {
         stdout: stdout.to_vec(),
         cut: false,
     }
+}
+
+#[test]
+fn appliance_markers_can_identify_a_device_with_its_base_distro_or_no_id() {
+    for (appliance, os_release, expected) in [
+        (Appliance::Proxmox, &b"ID=debian"[..], "proxmox"),
+        (Appliance::TrueNas, &b"ID=debian"[..], "truenas"),
+        (Appliance::Unraid, &b"ID=slackware"[..], "unraid"),
+        (Appliance::Unraid, &b""[..], "unraid"),
+    ] {
+        let source = Source::Appliance(appliance);
+        let mut parts = Parts::default();
+        parts.add(Source::OsRelease, &ok(os_release));
+        assert!(parts.needs(source));
+        parts.add(
+            source,
+            &CommandOutput {
+                exit_status: Some(1),
+                ..ok(b"")
+            },
+        );
+        assert!(parts.needs(source));
+        parts.add(source, &ok(b""));
+        assert!(!parts.needs(source));
+        assert_eq!(parts.take_distribution().unwrap().as_str(), expected);
+    }
+
+    let mut parts = Parts::default();
+    parts.add(Source::OsRelease, &ok(b"ID=arch"));
+    assert!(
+        Appliance::ALL
+            .into_iter()
+            .all(|appliance| !parts.needs(Source::Appliance(appliance)))
+    );
 }
 
 fn linux_outputs() -> Vec<(Source, CommandOutput)> {
@@ -61,7 +93,6 @@ fn macos_outputs() -> Vec<(Source, CommandOutput)> {
     ]
 }
 
-/// The outputs with `source`'s replaced by `output`.
 fn with(
     mut outputs: Vec<(Source, CommandOutput)>,
     source: Source,
@@ -145,10 +176,28 @@ fn met_002_macos_outputs_give_every_field() {
         read.uptime_seconds,
         Some(f64::from(i32::try_from(since_boot).unwrap()))
     );
+    let data = read
+        .disks
+        .iter()
+        .find(|disk| disk.mount == "/System/Volumes/Data");
     assert_eq!(
-        read.disks[0].total_bytes,
-        500_000_000 * 1024,
+        data.map(|disk| disk.total_bytes),
+        Some(500_000_000 * 1024),
         "blocks of 1024 bytes"
+    );
+    let drives = read.drives.unwrap_or_default();
+    let named: Vec<(&str, &[String])> = drives
+        .iter()
+        .map(|drive| (drive.name.as_str(), drive.mounts.as_slice()))
+        .collect();
+    assert_eq!(
+        named,
+        [("disk3", ["/System/Volumes/Data".to_owned()].as_slice())],
+        "one drive per APFS container (MET-031)"
+    );
+    assert!(
+        !read.disks.iter().any(|disk| disk.mount == "/"),
+        "a second volume of the container is no lone mount"
     );
     assert!(read.interfaces.iter().any(|one| one.name == "en0"));
 }
@@ -220,8 +269,7 @@ fn d4_the_first_macos_reading_has_its_cpu_share() {
     assert_close(value(&out, MetricKind::CpuPercent, ""), 15.78);
 }
 
-/// The Linux reading 30 seconds later: 600 more ticks with 150 idle, eth0 3 MB in and 600 kB
-/// out more.
+/// The Linux reading 30 s later: 600 more ticks, 150 idle; eth0 3 MB in, 600 kB out more.
 fn later_linux() -> Reading {
     let stat = b"cpu  5155 356 584 3849 23 23 0 0 0 0\n";
     let net_dev = b"Inter-|   Receive\n face |bytes\n  \

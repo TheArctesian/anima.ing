@@ -1,5 +1,3 @@
-//! The one hub that the settings are made for (K10 Section 6.4.2).
-
 use super::{OF_ANIMA, SET_ON_AT, World, item, pair};
 use crate::{
     Pair, PairDecision, PairFile, PairRecord, Refusal, pair_decided, request,
@@ -15,7 +13,7 @@ fn other() -> Pair {
 }
 
 #[test]
-fn k10_6_4_2_the_origin_is_the_scheme_the_host_in_lower_case_and_the_port_always_written() {
+fn k10_6_4_2_accepts_canonical_network_origins() {
     let device = "0192f000-0000-7000-8000-000000000001";
     for origin in [
         "https://hub.example:443",
@@ -63,6 +61,32 @@ fn k10_6_4_2_the_origin_is_the_scheme_the_host_in_lower_case_and_the_port_always
 }
 
 #[test]
+fn k10_6_4_2_a_saved_private_link_pair_refuses_a_different_hub_key() {
+    let device = "0192f000-0000-7000-8000-000000000001";
+    let origin = format!("link:sha256:{}", "ab".repeat(32));
+    let paired = Pair::of(&origin, device).unwrap();
+    let PairDecision::First(record) = pair_decided(PairFile::Missing, SET_ON_AT, &paired) else {
+        panic!("the private-link identity must persist through restart");
+    };
+    let reopened = PairRecord::read(&record.written()).unwrap();
+    assert_eq!(
+        pair_decided(PairFile::Read(&reopened), SET_ON_AT, &paired),
+        PairDecision::Recorded
+    );
+    let different = Pair::of(&format!("link:sha256:{}", "cd".repeat(32)), device).unwrap();
+    assert!(matches!(
+        pair_decided(PairFile::Read(&reopened), SET_ON_AT, &different),
+        PairDecision::Different(Some(_))
+    ));
+    for invalid in [
+        format!("link:sha256:{}", "AB".repeat(32)),
+        "link:sha256:abcd".into(),
+    ] {
+        assert!(Pair::of(&invalid, device).is_none());
+    }
+}
+
+#[test]
 fn k10_6_4_2_the_first_pair_is_recorded_and_the_same_pair_is_accepted() {
     let PairDecision::First(record) = pair_decided(PairFile::Missing, SET_ON_AT, &pair()) else {
         panic!("the first pair is recorded");
@@ -88,12 +112,11 @@ fn k10_6_4_2_a_different_pair_refuses_each_item_until_the_setting_is_set_on_agai
     };
     assert!(marked.different_seen);
     assert_eq!(marked.first, pair());
-    // Also the recorded pair is then refused.
     assert_eq!(
         pair_decided(PairFile::Read(&marked), SET_ON_AT, &pair()),
         PairDecision::Different(None)
     );
-    // The administrator sets "Manage applications" on again: the record is not valid.
+    // A later set-on time means the administrator set "Manage applications" on again.
     let again = pair_decided(PairFile::Read(&marked), SET_ON_AT + 60, &other());
     assert!(matches!(again, PairDecision::First(record) if record.first == other()));
 }

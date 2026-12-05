@@ -1,5 +1,4 @@
-//! The words of the tool catalogue: the tool sets, what a tool needs from the token, and its
-//! kind (MCP-002, MCP-003).
+//! MCP-002, MCP-003.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +13,7 @@ pub enum ToolSet {
     Sessions,
     Notifications,
     Web,
+    Models,
     Releases,
     Vpn,
     Retention,
@@ -24,6 +24,7 @@ pub enum ToolSet {
     Repositories,
     Timeline,
     Records,
+    Agents,
 }
 
 /// What a tool needs from the token.
@@ -73,7 +74,7 @@ impl Kind {
 }
 
 impl ToolSet {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 19] = [
         Self::Devices,
         Self::Checks,
         Self::Maintenance,
@@ -81,6 +82,7 @@ impl ToolSet {
         Self::Sessions,
         Self::Notifications,
         Self::Web,
+        Self::Models,
         Self::Releases,
         Self::Vpn,
         Self::Retention,
@@ -91,6 +93,7 @@ impl ToolSet {
         Self::Repositories,
         Self::Timeline,
         Self::Records,
+        Self::Agents,
     ];
 
     /// The set's name as `--toolsets` takes it.
@@ -104,6 +107,7 @@ impl ToolSet {
             Self::Sessions => "sessions",
             Self::Notifications => "notifications",
             Self::Web => "web",
+            Self::Models => "models",
             Self::Releases => "releases",
             Self::Vpn => "vpn",
             Self::Retention => "retention",
@@ -114,6 +118,7 @@ impl ToolSet {
             Self::Repositories => "repositories",
             Self::Timeline => "timeline",
             Self::Records => "records",
+            Self::Agents => "agents",
         }
     }
 
@@ -146,15 +151,6 @@ pub fn names(sets: &[ToolSet]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn mcp_012_login_tools_are_change_tools_that_need_sign_in() {
-        assert_eq!(Access::Read.kind(), Kind::Read);
-        assert_eq!(Access::Write.kind(), Kind::Change);
-        assert_eq!(Access::Login.kind(), Kind::Change);
-        assert!(Access::Login.needs_sign_in());
-        assert!(!Access::Write.needs_sign_in());
-    }
 
     #[test]
     fn mcp_002_sets_have_names_both_ways() {

@@ -9,7 +9,7 @@ evidence: Version 1 (2026-11-20). The direction is R-NEW-hermesagents (operator,
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 Version: 1. Date: 2026-11-20.
 Status: the header of this document holds the state (PLN-020).
-Map: [work-plan.md](../work-plan.md), categories Use and Reach. Row 4.24 (new, this document). It stands on row 4.21 (agent tools as extensions, R-196) and on row 4.7 (the work route).
+Map: [work-plan.md](../work-plan.md), categories Use and Reach. Row 4.25 (new, this document; it was 4.24 before it met `dev`). It stands on row 4.21 (agent tools as extensions, R-196) and on row 4.7 (the work route).
 From: R-NEW-hermesagents.
 Identifiers: HAG-001 to HAG-042, OD-HAG1 to OD-HAG17, tasks HG0 to HG24.
 Language: Simplified Technical English (design specification, Section 0).
@@ -41,7 +41,7 @@ Not decided: each requirement below, each open decision of Section 11, the place
 
 R-196 made Hermes the assistant of Anima and put it in a pane (AXT-020, AXT-021). That document owns a host for tools of other vendors: a pane, a grant, a state, a health and an install. Its rule is "Anima.ing gives the pane, the grant, the state, the health and the install. It does not give the tool."
 
-The new direction adds things that a pane host does not own: a record of an agent on the hub, many instances on one machine, routines that run with no person present, a budget and a stop for each agent, a move of an agent to another machine, and a chat that is a thread of Anima. Each of these is a new concern with its own security surface. One document for each concern (PLN-016) gives a new document. It does not copy AXT requirements: it uses them by number (Section 2). The recommendation is a new row 4.24, tier 3, beside 4.21 (OD-HAG1).
+The new direction adds things that a pane host does not own: a record of an agent on the hub, many instances on one machine, routines that run with no person present, a budget and a stop for each agent, a move of an agent to another machine, and a chat that is a thread of Anima. Each of these is a new concern with its own security surface. One document for each concern (PLN-016) gives a new document. It does not copy AXT requirements: it uses them by number (Section 2). The recommendation is a new row 4.25, tier 3, beside 4.21 (OD-HAG1).
 
 The other choice, a new Section of agent-tools-as-extensions.md, is shorter to find but makes that document own a runtime, which R-196 said Anima does not build ("do not build a second assistant bot"). This proposal also does not build a second assistant: Hermes stays the assistant. Anima only installs, supervises, schedules the budget of, and shows each instance.
 
@@ -328,7 +328,7 @@ Human checks (to add to [need-human-testing.md](../need-human-testing.md) when t
 
 | No. | Question | Options | Recommendation |
 | --- | --- | --- | --- |
-| OD-HAG1 | Own document and row? | (a) This document, new row 4.24, tier 3 beside 4.21. Pro: one owner for the runtime. Con: one more document. (b) A Section of agent-tools-as-extensions.md. Pro: one place for Hermes. Con: that document then owns a runtime, against its rule | (a) |
+| OD-HAG1 | Own document and row? | (a) This document, new row 4.25, tier 3 beside 4.21. Pro: one owner for the runtime. Con: one more document. (b) A Section of agent-tools-as-extensions.md. Pro: one place for Hermes. Con: that document then owns a runtime, against its rule | (a) |
 | OD-HAG2 | Default month budget of a new agent? | (a) $10. (b) $25. (c) No default; he must type one. Pro of (c): no surprise. Con: one more step | (a), shown on the review screen |
 | OD-HAG4 | Messaging platforms? | (a) None in version 1; the Anima chat and phone only. (b) Telegram with an allow-list. Pro of (b): works now from his phone. Con: a way in that Anima does not see | (a) |
 | OD-HAG5 | The sandbox of a routine on a Mac? | (a) Docker Desktop or Colima container. Pro: real isolation. Con: one more install, memory. (b) Hermes local backend with approvals. Pro: no install. Con: the user's whole home | (a), (b) only for chat |

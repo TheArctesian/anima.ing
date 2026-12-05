@@ -1,9 +1,4 @@
-//! The devices GraphQL part: root `Query` and `Mutation` and the loader constructors (K1;
-//! API-003, API-005, API-006, VPN-002, DEV-010, DEV-015).
-//!
-//! The types live in the sub-modules; each `#[Object]` block there is the single resolver block
-//! for its type. Later packages add the fields that join other domains (`Device.status`,
-//! `Device.checks`, `Device.uptime`, `SshSettings.hostKey`) to these same types (R-011).
+//! The devices GraphQL part (K1; API-003, API-005, API-006, VPN-002, DEV-010, DEV-015, R-011).
 
 mod connection;
 mod credential;
@@ -13,6 +8,7 @@ pub(super) mod error;
 mod filter;
 mod input;
 mod remote;
+pub mod screen_sharing;
 mod site;
 mod ssh;
 mod standing;
@@ -21,7 +17,7 @@ pub(super) mod trail;
 use std::sync::Arc;
 
 use async_graphql::{Context, ID, Object, Result, dataloader::DataLoader};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 pub use self::{
@@ -33,22 +29,24 @@ pub use self::{
     },
     ssh::CredentialStored,
     standing::{
-        ChecksOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf, StaleOf, StatusOf,
-        SuggestionsOf, UptimeOf, WebInterfacesOf, daemon_version_loader, gpus_loader,
-        readings_loader, stale_loader, web_interface_suggestions_loader, web_interfaces_loader,
+        BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
+        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, batteries_loader,
+        daemon_need_loader, daemon_version_loader, gpus_loader, readings_loader, stale_loader,
+        web_interface_suggestions_loader, web_interfaces_loader,
     },
 };
+pub(crate) use input::device_id;
 
 use self::{
     connection::{DEFAULT_FIRST, DeviceConnection},
     error::to_graphql,
     filter::{DeviceFilterInput, DeviceSort, list_args},
-    input::{CreateDeviceInput, UpdateDeviceInput, checked, device_id},
+    input::{CreateDeviceInput, UpdateDeviceInput, checked},
     remote::{DeviceRdp, DeviceVnc, clear_password, set_password, set_wake_relay},
     ssh::DeviceSsh,
 };
 use super::{
-    DevicesById, DevicesBySite, Error, FieldError, SitesById,
+    DevicesById, DevicesBySite, Error, FieldError, SitesById, hub_device,
     model::{Device, NewSiteInput, Site},
     rules::{validate_change, validate_new_device, validate_new_site},
     store,
@@ -65,6 +63,25 @@ use crate::{
     ids::{DeviceId, SiteId},
     scalars::Cidr,
 };
+
+pub(crate) async fn stage_removal(
+    ctx: &Context<'_>,
+    conn: &mut PgConnection,
+    id: DeviceId,
+    trail: Trail<'_>,
+) -> Result<()> {
+    // The credentials lock comes before the device row, the order `setSshCredential` takes.
+    clear_ssh(conn, id)
+        .await
+        .map_err(|error| credential::credential_error(error, id))?;
+    // The grants of operational keys end with the device (K-E5 Section 2.1).
+    credential::end_key_grants(ctx, conn, id).await?;
+    let device = store::delete_device(conn, id).await.map_err(to_graphql)?;
+    trail
+        .write(conn, trail::device_deleted(&device))
+        .await
+        .map_err(internal)
+}
 
 /// The loader behind `Device.site`: one query per batch of site ids. It has no cache, so one
 /// instance serves every request.
@@ -215,6 +232,7 @@ impl Mutation {
         let add_default_check = input.add_default_check();
         let (form, bad_site) = input.into_form();
         let new = checked(validate_new_device(&form), bad_site)?;
+        hub_device::refuse_new(&new.kind).map_err(|refusal| invalid(&[refusal]))?;
         let trail = Trail::from_context(ctx)?;
         let id = DeviceId::from(Uuid::now_v7());
         let mut tx = begin(ctx).await?;
@@ -256,11 +274,13 @@ impl Mutation {
         let change = checked(validate_change(&form), bad_ids)?;
         let id = id.map_err(|error| invalid(&[error]))?;
         if change.is_empty() {
-            // Nothing to write: no new `updated_at`, no event, no audit entry.
             return store::get(pool(ctx)?, id).await.map_err(to_graphql);
         }
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
+        hub_device::check_change(&mut *tx, id, &change)
+            .await
+            .map_err(to_graphql)?;
         let device = store::update_device(&mut tx, id, trail.now, &change)
             .await
             .map_err(to_graphql)?;
@@ -270,29 +290,6 @@ impl Mutation {
             .map_err(internal)?;
         commit(tx).await?;
         Ok(device)
-    }
-
-    #[graphql(guard = "Authenticated")]
-    async fn delete_device(&self, ctx: &Context<'_>, id: ID) -> Result<ID> {
-        let id = device_id(&id).map_err(|e| invalid(&[e]))?;
-        let trail = Trail::from_context(ctx)?;
-        let mut tx = begin(ctx).await?;
-        // The secret goes first, under the credentials lock, before the device row is locked:
-        // the order a concurrent `setSshCredential` takes, so the two cannot deadlock.
-        clear_ssh(&mut tx, id)
-            .await
-            .map_err(|error| credential::credential_error(error, id))?;
-        // The grants of operational keys end with the device (K-E5 Section 2.1).
-        credential::end_key_grants(ctx, &mut tx, id).await?;
-        let device = store::delete_device(&mut tx, id)
-            .await
-            .map_err(to_graphql)?;
-        trail
-            .write(&mut tx, trail::device_deleted(&device))
-            .await
-            .map_err(internal)?;
-        commit(tx).await?;
-        Ok(ID(device.id.to_string()))
     }
 
     /// Seals and stores the device's SSH secret, replacing any earlier one (DEV-012, SEC-003).

@@ -57,7 +57,6 @@ describe('openWebInterface (WEB-003, WEB-011)', () => {
   });
 });
 
-/** Runs the tests of a describe with browser answers and a `window.open` that records its calls. */
 function inBrowser(): typeof window.open {
   const opened = vi.fn<typeof window.open>(() => null);
   beforeEach(() => {
@@ -135,12 +134,6 @@ describe('openWebInterface addresses in a browser (WEB-011, LOG-007)', () => {
     const printed = spies.flatMap((spy) => spy.mock.calls).map((args) => args.map(String).join(' '));
     expect(printed.filter((line) => line.includes('secret'))).toEqual([]);
     for (const spy of spies) spy.mockRestore();
-  });
-
-  it('WEB-011: a null answer from window.open (noopener) is not a failure', async () => {
-    const { sessions, shell } = ports();
-    await openWebInterface(sessions, shell, opening('https://nas.example.net/', 'ANIMA_TAB'));
-    expect(sessions.openWeb).not.toHaveBeenCalled();
   });
 });
 

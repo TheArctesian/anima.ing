@@ -1,0 +1,26 @@
+import type { IndexEntry } from '$lib/page/contents/PageIndex.svelte';
+
+const TERMS: Readonly<Record<string, string>> = {
+  'settings-account': 'sign in sign out login logout account command line approval sessions',
+  'settings-hub': 'address connection server sign out change hub link',
+  'settings-link-devices': 'invite device revoke key expiry connection computers',
+  'settings-remote-access': 'remote desktop rdp vnc screen sharing terminal ssh permissions',
+  'settings-local-hub': 'database server recovery backup hub key start stop',
+  'settings-stay-awake': 'sleep power idle awake',
+  'settings-appearance': 'theme light dark colours colors palette motion animation fonts typeface config configuration file settings json',
+  'settings-updates': 'app version updates update install command line cli log folder builds release stable nightly channel',
+  'settings-mcp': 'agents permissions tools mcp',
+  'settings-code-appearance': 'chat font contrast width code',
+  'settings-notifications': 'alerts email quiet hours days channels',
+  'settings-check-defaults': 'check interval timeout retry defaults',
+  'settings-retention': 'history storage retention records logs',
+  'settings-api-keys': 'api keys tokens graphql programs',
+};
+
+export function matchingSections(entries: readonly IndexEntry[], query: string): readonly IndexEntry[] {
+  const words = query.toLocaleLowerCase().trim().split(/\s+/);
+  return entries.filter((entry) => {
+    const text = `${entry.title} ${entry.group ?? ''} ${TERMS[entry.id] ?? ''}`.toLocaleLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

@@ -1,4 +1,4 @@
-//! The push rhythm and what each answer makes the daemon do (K8 Sections 6 and 7): pure.
+//! The push rhythm and the action for each answer (K8 Sections 6 and 7).
 
 use std::time::Duration;
 
@@ -10,33 +10,28 @@ use crate::hub::answer::Answer;
 /// The time between pushes while the hub answers well (MET-014).
 pub const RHYTHM: Duration = Duration::from_secs(10);
 
-/// The first wait after a failure; each failure doubles it up to [`BACKOFF_MAX`].
-pub const BACKOFF_START: Duration = Duration::from_secs(10);
+/// Short, so a push that ran to its timeout is retried inside the hub's stale bound (MET-018, R-312).
+pub const BACKOFF_START: Duration = Duration::from_secs(2);
 
 pub const BACKOFF_MAX: Duration = Duration::from_secs(60);
 
-/// How far a wait after a failure may move from its step, either way: 20 % (K8 Section 7).
+/// How far a wait after a failure may move from its step, either way (K8 Section 7).
 pub const JITTER: f64 = 0.2;
 
 /// How long a refused token waits before the daemon tries it again (K8 Section 6).
 pub const REFUSED_RETRY: Duration = Duration::from_mins(10);
 
-/// What one push answer makes the daemon do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
-    /// 204: remove the points through the batch's receipt.
     Remove,
-    /// `MALFORMED` or `OUT_OF_RANGE`: the batch can never be accepted; drop it.
+    /// The batch can never be accepted.
     Drop(RefusalCode),
-    /// `TOO_LARGE`: send the same data again as a smaller batch.
     Shrink,
-    /// `TOKEN_REFUSED` or `WRONG_DEVICE`: stop pushing, keep sampling and buffering.
+    /// Stop pushing; sampling and buffering go on.
     Stop(RefusalCode),
-    /// Network error, timeout, 5xx or `UNAVAILABLE`: keep the points and wait.
     Wait,
 }
 
-/// The action for the answer to a push.
 #[must_use]
 pub const fn action<T>(answer: &Answer<T>) -> Action {
     match answer {
@@ -45,43 +40,37 @@ pub const fn action<T>(answer: &Answer<T>) -> Action {
             RefusalCode::Malformed | RefusalCode::OutOfRange => Action::Drop(*code),
             RefusalCode::TooLarge => Action::Shrink,
             RefusalCode::TokenRefused | RefusalCode::WrongDevice => Action::Stop(*code),
-            // `ENROLMENT_REFUSED`, `NO_KEY`, `NO_RELEASE` and the three codes of the work route
-            // (K10) are not push answers; treat any such as a wait.
+            // These codes are not push answers (K10 and others); treat any such as a wait.
             RefusalCode::EnrolmentRefused
             | RefusalCode::NoKey
             | RefusalCode::NoRelease
             | RefusalCode::NotHolder
             | RefusalCode::WorkOff
             | RefusalCode::SecretRefused
+            | RefusalCode::Stale
             | RefusalCode::Unavailable => Action::Wait,
         },
         Answer::Failed(_) => Action::Wait,
     }
 }
 
-/// The size of the batch to retry after `TOO_LARGE` for one of `sent` points: half of it, or
-/// `None` when one point alone was too large and can only be dropped.
 #[must_use]
 pub const fn smaller(sent: usize) -> Option<usize> {
     if sent > 1 { Some(sent / 2) } else { None }
 }
 
-/// The largest batch to try next: grows back toward [`BATCH_POINTS`] after each accepted batch.
 #[must_use]
 pub fn grown(limit: usize) -> usize {
     limit.saturating_mul(2).min(BATCH_POINTS)
 }
 
-/// The wait after consecutive failures.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Backoff {
     last: Option<Duration>,
 }
 
 impl Backoff {
-    /// Records a failure and returns how long to wait: the step, 10 s, then 20 s, 40 s, 60 s,
-    /// 60 s, moved by up to [`JITTER`] either way by `spread` (0 to 1, from a random source; 0.5
-    /// keeps the step), so daemons that failed together do not all try again together.
+    /// Spread by up to [`JITTER`] either way, so daemons that failed together do not retry together.
     pub fn failed(&mut self, spread: f64) -> Duration {
         let step = self
             .last
@@ -90,12 +79,10 @@ impl Backoff {
         step.mul_f64(2.0f64.mul_add(JITTER * spread.clamp(0.0, 1.0), 1.0 - JITTER))
     }
 
-    /// Records a success: the next failure starts again at 10 s.
     pub const fn recovered(&mut self) {
         self.last = None;
     }
 
-    /// Whether the last push failed.
     #[must_use]
     pub const fn is_failing(&self) -> bool {
         self.last.is_some()
@@ -135,24 +122,37 @@ mod tests {
     }
 
     #[test]
-    fn k8_7_the_backoff_doubles_from_10_to_60_seconds_and_resets() {
+    fn k8_7_the_backoff_doubles_from_2_to_60_seconds_and_resets() {
         let mut backoff = Backoff::default();
-        let waits: Vec<u64> = (0..5).map(|_| backoff.failed(0.5).as_secs()).collect();
-        assert_eq!(waits, [10, 20, 40, 60, 60]);
+        let waits: Vec<u64> = (0..8).map(|_| backoff.failed(0.5).as_secs()).collect();
+        assert_eq!(waits, [2, 4, 8, 16, 32, 60, 60, 60]);
         assert!(backoff.is_failing());
         backoff.recovered();
         assert!(!backoff.is_failing());
-        assert_eq!(backoff.failed(0.5).as_secs(), 10);
+        assert_eq!(backoff.failed(0.5).as_secs(), 2);
+    }
+
+    #[test]
+    fn met_018_one_timed_out_push_is_retried_inside_the_stale_bound() {
+        let stale = RHYTHM * 3;
+        let latest_retry = Backoff::default().failed(1.0);
+        assert!(RHYTHM + crate::hub::TIMEOUT + latest_retry < stale);
     }
 
     #[test]
     fn k8_7_each_wait_is_spread_20_percent_either_way_around_its_step() {
-        let waits = |spread: f64| -> Vec<u64> {
+        let waits = |spread: f64| -> Vec<u128> {
             let mut backoff = Backoff::default();
-            (0..5).map(|_| backoff.failed(spread).as_secs()).collect()
+            (0..7).map(|_| backoff.failed(spread).as_millis()).collect()
         };
-        assert_eq!(waits(0.0), [8, 16, 32, 48, 48]);
-        assert_eq!(waits(1.0), [12, 24, 48, 72, 72]);
+        assert_eq!(
+            waits(0.0),
+            [1_600, 3_200, 6_400, 12_800, 25_600, 48_000, 48_000]
+        );
+        assert_eq!(
+            waits(1.0),
+            [2_400, 4_800, 9_600, 19_200, 38_400, 72_000, 72_000]
+        );
         assert_eq!(
             waits(-3.0),
             waits(0.0),

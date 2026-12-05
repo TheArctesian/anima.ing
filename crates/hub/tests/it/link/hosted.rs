@@ -52,9 +52,31 @@ fn hosted_link() -> FakeLink {
 
 /// The parts of a hub in the hosted mode over `link`, with the cloud key in a file of `folder`.
 pub fn hosted_parts(pool: &PgPool, link: &FakeLink, folder: &tempfile::TempDir) -> Dependencies {
+    parts_of(
+        pool,
+        &hosted_env(link, folder),
+        Arc::new(FixedClock(start())),
+    )
+}
+
+/// The parts of a hub with the environment `env` and the clock `clock`.
+pub fn parts_of(
+    pool: &PgPool,
+    env: &BTreeMap<String, String>,
+    clock: Arc<dyn Clock>,
+) -> Dependencies {
+    Dependencies {
+        config: Arc::new(config::from_env(env).unwrap()),
+        ..dependencies(pool, clock, Bus::new(16))
+    }
+}
+
+/// The environment of a hub in the hosted mode over `link`, with the cloud key in a file of
+/// `folder`, and no public origin: the pool did not give one.
+pub fn hosted_env(link: &FakeLink, folder: &tempfile::TempDir) -> BTreeMap<String, String> {
     let key_file = folder.path().join("cloud_key");
     std::fs::write(&key_file, format!("{CLOUD_KEY}\n")).unwrap();
-    let env = BTreeMap::from([
+    BTreeMap::from([
         (
             "ANIMA_LINK_SOCKET".to_owned(),
             link.path.with_file_name("link.sock").display().to_string(),
@@ -67,12 +89,8 @@ pub fn hosted_parts(pool: &PgPool, link: &FakeLink, folder: &tempfile::TempDir) 
             "ANIMA_HOSTED_CLOUD_KEY_FILE".to_owned(),
             key_file.display().to_string(),
         ),
-    ]);
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
-    Dependencies {
-        config: Arc::new(config::from_env(&env).unwrap()),
-        ..dependencies(pool, clock, Bus::new(16))
-    }
+        ("ANIMA_PROBE_DENY".to_owned(), "192.0.2.0/24".to_owned()),
+    ])
 }
 
 /// One hosted hub, seen by the cloud (requests from this computer) and by the device `Studio`
@@ -219,4 +237,97 @@ async fn r_129_a_hub_that_is_not_hosted_has_neither_call(pool: PgPool) {
     assert_eq!(code(&invite(&hub, CLOUD_KEY).await), "FORBIDDEN");
     let claim = hub.post(None, CLAIM_CALL, json!({ "c": "x" })).await;
     assert_eq!(code(&claim), "FORBIDDEN");
+}
+
+/// The token that the device `Studio` gets for a new claim of the cloud.
+async fn device_token(cloud: &Hub, device: &Hub) -> String {
+    let made = invite(cloud, CLOUD_KEY).await;
+    let claim = json!({ "c": made["data"]["hostedDeviceInvite"]["claim"] });
+    let signed_in = device.post(None, CLAIM_CALL, claim).await;
+    signed_in["data"]["claimDeviceToken"]["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no token: {signed_in}"))
+        .to_owned()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn sgn_linked_a_new_sign_in_of_the_device_moves_its_command_line_token(pool: PgPool) {
+    let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
+    let (cloud, device) = hubs(&pool, &link, &folder);
+    let first = device_token(&cloud, &device).await;
+    let issue = "mutation { issueCommandLineToken(computer: \"studio\") { token } }";
+    let issued = device.post(Some(&first), issue, json!({})).await;
+    let command_line = issued["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no token: {issued}"))
+        .to_owned();
+    let me = "{ me { username } }";
+
+    let second = device_token(&cloud, &device).await;
+    assert_eq!(
+        code(&device.post(Some(&first), me, json!({})).await),
+        "UNAUTHENTICATED"
+    );
+    let moved = device.post(Some(&command_line), me, json!({})).await;
+    assert_eq!(moved["data"]["me"]["username"], "owner", "{moved}");
+    let stored = written(&pool).await;
+    assert!(stored.contains("\"movedTo\""), "{stored}");
+
+    device
+        .post(Some(&second), "mutation { logout }", json!({}))
+        .await;
+    let ended = device.post(Some(&command_line), me, json!({})).await;
+    assert_eq!(code(&ended), "UNAUTHENTICATED", "{ended}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn remote_claims_are_peer_bound_separate_from_app_claims_and_issue_revocable_sessions(
+    pool: PgPool,
+) {
+    let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
+    let (cloud, device) = hubs(&pool, &link, &folder);
+    let query = "mutation($k: String!) { hostedCommandLineClaim(cloudKey: $k, computer: \"Studio\") { claim } }";
+    let made = cloud.post(None, query, json!({"k": CLOUD_KEY})).await;
+    assert!(made["errors"].is_null(), "{made}");
+    let claim = made["data"]["hostedCommandLineClaim"]["claim"]
+        .as_str()
+        .unwrap();
+    let redeem = "mutation($c: String!) { claimCommandLineToken(claim: $c) { token expiresAt } }";
+    assert!(!cloud.post(None, redeem, json!({"c": claim})).await["errors"].is_null());
+    assert!(!device.post(None, CLAIM_CALL, json!({"c": claim})).await["errors"].is_null());
+    let approved = device.post(None, redeem, json!({"c": claim})).await;
+    assert!(approved["errors"].is_null(), "{approved}");
+    assert!(approved["data"]["claimCommandLineToken"]["expiresAt"].is_null());
+    let token = approved["data"]["claimCommandLineToken"]["token"]
+        .as_str()
+        .unwrap();
+    assert!(!device.post(None, redeem, json!({"c": claim})).await["errors"].is_null());
+    let listed = device
+        .post(
+            Some(token),
+            "{ commandLineSessions { id linked expiresAt } }",
+            json!({}),
+        )
+        .await;
+    assert!(listed["errors"].is_null(), "{listed}");
+    let session = &listed["data"]["commandLineSessions"][0];
+    assert_eq!(session["linked"], false);
+    assert!(session["expiresAt"].is_null());
+    let revoked = device
+        .post(
+            Some(token),
+            "mutation($id: ID!) { revokeCommandLineSession(id: $id) }",
+            json!({"id": session["id"]}),
+        )
+        .await;
+    assert_eq!(
+        revoked["data"]["revokeCommandLineSession"], true,
+        "{revoked}"
+    );
+    assert!(
+        !device
+            .post(Some(token), "{ me { username } }", json!({}))
+            .await["errors"]
+            .is_null()
+    );
 }

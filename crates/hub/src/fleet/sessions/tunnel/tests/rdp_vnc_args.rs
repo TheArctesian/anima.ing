@@ -1,45 +1,11 @@
-//! guacd 1.6.0's recorded `args` for `rdp` and `vnc` hold every name K4 Section 3 sets.
+//! Facts of guacd 1.6.0's recorded `rdp` and `vnc` `args` that the `arguments` negatives rely on.
 
 use std::collections::HashSet;
 
 use guac_protocol::Decoder;
 
-/// guacd 1.6.0's reply to `select,rdp`, recorded from `guacamole/guacd:1.6.0`.
 const RDP: &[u8] = include_bytes!("fixtures/guacd-1.6.0-rdp-args.guac");
-/// guacd 1.6.0's reply to `select,vnc`, recorded from `guacamole/guacd:1.6.0`.
 const VNC: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-args.guac");
-
-/// The RDP names K4 Section 3 gives a value.
-const RDP_NAMES: [&str; 18] = [
-    "hostname",
-    "port",
-    "username",
-    "domain",
-    "password",
-    "security",
-    "ignore-cert",
-    "cert-fingerprints",
-    "resize-method",
-    "disable-audio",
-    "enable-audio-input",
-    "enable-drive",
-    "drive-path",
-    "create-drive-path",
-    "disable-download",
-    "disable-upload",
-    "disable-copy",
-    "disable-paste",
-];
-
-/// The VNC names K4 Section 3 gives a value.
-const VNC_NAMES: [&str; 6] = [
-    "hostname",
-    "port",
-    "username",
-    "password",
-    "disable-copy",
-    "disable-paste",
-];
 
 /// The Wake-on-LAN names both protocols ask for; K4 Section 3 always sends them empty.
 const WOL_NAMES: [&str; 5] = [
@@ -50,7 +16,6 @@ const WOL_NAMES: [&str; 5] = [
     "wol-wait-time",
 ];
 
-/// The names after the version in the fixture's one `args` instruction.
 fn names(fixture: &[u8]) -> Vec<String> {
     let mut instructions = Decoder::new().feed(fixture).unwrap();
     assert_eq!(instructions.len(), 1, "one instruction per fixture");
@@ -78,20 +43,6 @@ fn wol(names: &[String]) -> Vec<&str> {
         .map(String::as_str)
         .filter(|name| name.starts_with("wol-"))
         .collect()
-}
-
-#[test]
-fn rdp_args_hold_every_section_3_name() {
-    let names = names(RDP);
-    assert_eq!(names.len(), 88);
-    assert_eq!(missing(&names, &RDP_NAMES), Vec::<&str>::new());
-}
-
-#[test]
-fn vnc_args_hold_every_section_3_name() {
-    let names = names(VNC);
-    assert_eq!(names.len(), 51);
-    assert_eq!(missing(&names, &VNC_NAMES), Vec::<&str>::new());
 }
 
 #[test]

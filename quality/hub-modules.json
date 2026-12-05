@@ -24,13 +24,21 @@
   "wiring": [
     "main",
     "lib",
+    "routing",
     "schema",
     "upkeep",
-    "operator",
-    "web_client"
+    "operator"
   ],
   "domains": {
     "events": [],
+    "compute": [
+      "devices",
+      "events",
+      "metrics",
+      "jobs",
+      "access",
+      "credentials"
+    ],
     "credentials": [
       "events"
     ],
@@ -83,7 +91,10 @@
       "credentials",
       "events",
       "agent_usage",
-      "jobs"
+      "agent_threads",
+      "jobs",
+      "artifacts",
+      "checkout"
     ],
     "notifications": [
       "events",
@@ -121,6 +132,18 @@
       "events"
     ],
     "link": [],
+    "agent_threads": [
+      "access",
+      "devices",
+      "events",
+      "checkout",
+      "jobs"
+    ],
+    "code_previews": [
+      "access",
+      "agent_threads",
+      "devices"
+    ],
     "agent_usage": [
       "devices"
     ],
@@ -138,6 +161,7 @@
       "ssh",
       "credentials"
     ],
+    "catalogue": [],
     "locations": [
       "places",
       "events",
@@ -158,10 +182,39 @@
       "events"
     ],
     "jobs": [
-      "events"
+      "events",
+      "devices",
+      "credentials",
+      "access",
+      "checks",
+      "web_interfaces"
+    ],
+    "artifacts": [
+      "access",
+      "events",
+      "jobs"
+    ],
+    "checkout": [
+      "credentials",
+      "events",
+      "jobs",
+      "projects",
+      "sources"
     ],
     "rollout": [
       "builds"
+    ],
+    "routes": [
+      "devices",
+      "events",
+      "credentials"
+    ],
+    "os_updates": [
+      "access",
+      "credentials",
+      "devices",
+      "events",
+      "ssh"
     ]
   },
   "graphql": {
@@ -211,7 +264,8 @@
       "access"
     ],
     "projects": [
-      "access"
+      "access",
+      "jobs"
     ],
     "timeline": [
       "access"
@@ -225,7 +279,9 @@
     ],
     "link": [
       "access",
-      "events"
+      "events",
+      "devices",
+      "metrics"
     ],
     "agent_usage": [
       "access"
@@ -234,6 +290,11 @@
       "access"
     ],
     "containers": [
+      "access",
+      "events",
+      "jobs"
+    ],
+    "catalogue": [
       "access"
     ],
     "files": [
@@ -246,6 +307,12 @@
       "access"
     ],
     "sealed_records": [
+      "access"
+    ],
+    "routes": [
+      "access"
+    ],
+    "compute": [
       "access"
     ]
   }

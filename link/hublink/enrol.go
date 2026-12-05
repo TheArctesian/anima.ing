@@ -2,6 +2,8 @@ package hublink
 
 import (
 	"bufio"
+	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"io"
@@ -16,17 +18,13 @@ import (
 const (
 	enrolLimit       = 10 * time.Second
 	enrolRequestSize = 1024
-	// maxEnrolments is how many enrolments run at one time. More are closed.
-	maxEnrolments = 16
+	maxEnrolments    = 16
 )
 
-// admitted reports whether a key can be connected now: a permitted device,
-// or the temporary key of an open invite.
 func (l *Link) admitted(key tunnel.DeviceKey) bool {
 	return l.devices.Permits(key) || (l.invites != nil && l.invites.Admits(key, l.now()))
 }
 
-// enrol serves one stream of the enrolment port: one request, one reply.
 func (l *Link) enrol(stream net.Conn) {
 	defer stream.Close()
 	sender, known := l.hub.DeviceOf(stream.RemoteAddr())
@@ -48,46 +46,57 @@ func (l *Link) enrol(stream net.Conn) {
 		return
 	}
 	if l.devices.Permits(sender) {
-		_ = json.NewEncoder(stream).Encode(l.renewOrConfirm(sender, request.Key))
+		answer(stream, l.renewOrConfirm(sender, request.Key))
 		return
 	}
-	// From here the sender is the temporary key of an open invite.
-	reply, answered := l.join(sender, request.Key)
+	reply, answered := l.join(sender, request)
 	if !answered {
 		return
 	}
-	_ = json.NewEncoder(stream).Encode(reply)
-	// The temporary key has done its work.
+	answer(stream, reply)
 	stream.Close()
 	l.disconnect(sender)
 }
 
-// join uses the invite whose temporary key sent the request. The invite is
-// ended before anything else happens, so a second use fails also when this
-// use fails later. With no open invite there is no answer.
-func (l *Link) join(temporary, device tunnel.DeviceKey) (reply invites.EnrolReply, answered bool) {
+// answer gives the stream its time again: a report to the relay controller can come before the reply.
+func answer(stream net.Conn, reply invites.EnrolReply) {
+	_ = stream.SetDeadline(time.Now().Add(enrolLimit))
+	_ = json.NewEncoder(stream).Encode(reply)
+}
+
+// join ends the invite first, so a second use fails even when this use fails later.
+func (l *Link) join(temporary tunnel.DeviceKey, request invites.EnrolRequest) (reply invites.EnrolReply, answered bool) {
 	now := l.now()
 	invite, err := l.invites.Use(temporary, now)
 	if err != nil {
 		return invites.EnrolReply{}, false
 	}
+	device := request.Key
+	name := invite.Name
+	if name == "" {
+		name = suggestedName(request.Name)
+	}
 	if device == temporary || !l.deviceKey(device) {
-		l.log.Warn("an invite was used with a key that cannot be a device key", "name", invite.Name)
+		l.log.Warn("an invite was used with a key that cannot be a device key", "name", name)
 		return invites.EnrolReply{Code: codeBadKey}, true
 	}
-	permitted, err := l.devices.Permit(devices.Device{Key: device, Name: invite.Name, Permitted: now.UTC()})
+	permitted, err := l.Permit(context.Background(), devices.Device{Key: device, Name: name, Permitted: now.UTC()})
 	if err != nil {
-		l.log.Warn("an invite was used, but the device was not permitted", "name", invite.Name, "cause", codeOf(err))
+		l.log.Warn("an invite was used, but the device was not permitted", "name", name, "cause", codeOf(err))
 		return invites.EnrolReply{Code: codeOf(err)}, true
 	}
-	l.log.Info("a device joined with an invite", "device", device, "name", invite.Name)
+	l.log.Info("a device joined with an invite", "device", device, "name", name)
 	return invites.EnrolReply{OK: true, Expires: permitted.Expires}, true
 }
 
-// renewOrConfirm serves a permitted device (LNK-005). A device that sends
-// with its next key confirms the renewal: this stream proves that it holds
-// the next key, so the next key becomes its key and the old key is
-// disconnected. A device that sends with its current key gives its next key.
+func suggestedName(name string) string {
+	if devices.ValidName(name) == nil {
+		return name
+	}
+	return "Device"
+}
+
+// renewOrConfirm serves a permitted device (LNK-005): a stream from its next key proves it holds that key.
 func (l *Link) renewOrConfirm(sender, next tunnel.DeviceKey) invites.EnrolReply {
 	promotion, err := l.devices.Promote(sender)
 	if err != nil {
@@ -97,10 +106,20 @@ func (l *Link) renewOrConfirm(sender, next tunnel.DeviceKey) invites.EnrolReply 
 	if promotion != nil {
 		l.log.Info("a device renewed its key", "device", sender, "replaced", promotion.Replaced, "name", promotion.Device.Name)
 		l.disconnect(promotion.Replaced)
+		l.keys.Changed()
 		return invites.EnrolReply{OK: true, Expires: promotion.Device.Expires}
 	}
 	if !l.deviceKey(next) {
 		return invites.EnrolReply{Code: codeBadKey}
+	}
+	if err := l.devices.Renewable(sender, next); err != nil {
+		return invites.EnrolReply{Code: codeOf(err)}
+	}
+	// The relay must admit the next key before the device uses it (HMD-096).
+	release, err := l.keys.Hold(context.Background(), next)
+	defer release()
+	if err != nil {
+		return invites.EnrolReply{Code: codeOf(err)}
 	}
 	device, err := l.devices.Renew(sender, next)
 	if err != nil {
@@ -112,15 +131,45 @@ func (l *Link) renewOrConfirm(sender, next tunnel.DeviceKey) invites.EnrolReply 
 
 const codeBadKey = "bad_key"
 
-// deviceKey reports whether a key can become a device's key. The hub's own
-// key cannot. The temporary key of an open invite cannot: whoever reads the
-// invite text later could make that key, and a used invite would then work
-// with no end (LNK-003).
+// Permit adds a device to the list after the relay took its key; a device that is not permitted stays out
+// of the list (LNK-002, HMD-096).
+func (l *Link) Permit(ctx context.Context, device devices.Device) (devices.Device, error) {
+	release, err := l.keys.Hold(ctx, device.Key)
+	defer release()
+	if err != nil {
+		return devices.Device{}, err
+	}
+	return l.devices.Permit(device)
+}
+
+// Invite makes an invite whose temporary key the relay admits; with no such relay answer, it gives none
+// (LNK-003, HMD-096).
+func (l *Link) Invite(ctx context.Context, name string) (invites.Invite, invites.Record, error) {
+	invite, record, err := l.invites.Make(l.Address(), name, l.now(), rand.Reader)
+	if err != nil {
+		return invites.Invite{}, invites.Record{}, err
+	}
+	if err := l.keys.Report(ctx); err != nil {
+		return invites.Invite{}, invites.Record{}, errors.Join(err, l.invites.Cancel(record.Key.Fingerprint(), l.now()))
+	}
+	return invite, record, nil
+}
+
+// CancelInvite ends the open invite with the fingerprint id, and withdraws its key from the relay.
+func (l *Link) CancelInvite(id string) error {
+	defer l.keys.Changed()
+	return l.invites.Cancel(id, l.now())
+}
+
+// ReportKeys sends the keys to the relay controller now, before a step of a relay move (HMD-079). A list
+// that is not taken is in the log and goes again later.
+func (l *Link) ReportKeys(ctx context.Context) { _ = l.keys.Report(ctx) }
+
+// deviceKey refuses an open invite's temporary key, which any later reader of the invite could make (LNK-003).
 func (l *Link) deviceKey(key tunnel.DeviceKey) bool {
 	return key != l.ownKey && !l.invites.Admits(key, l.now())
 }
 
-// codeOf is the code of a rule, or "refused" for an error that is not a rule.
 func codeOf(err error) string {
 	var rule interface {
 		error

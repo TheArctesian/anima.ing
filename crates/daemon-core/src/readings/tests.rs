@@ -1,14 +1,15 @@
-//! Tests of the device-output readers on captured and hostile output.
-
 use super::{Cpu, Disk, Interface, Load, Memory, captures};
 
+mod apfs;
+mod batteries;
+mod container;
 mod df;
 mod drives;
 mod gpu;
 mod linux;
 mod macos;
+mod mounts;
 
-/// Asserts two floats are the same number, apart from rounding of the last digits.
 fn assert_close(actual: f64, expected: f64) {
     assert!(
         (actual - expected).abs() < 1e-9,

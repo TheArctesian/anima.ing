@@ -1,4 +1,3 @@
-//! Protected persistent-link placement on Windows.
 use crate::link::LinkError;
 use std::{
     fs,
@@ -60,3 +59,10 @@ pub fn place(carried: &Path, application: &Path) -> Result<PathBuf, LinkError> {
     }
     Ok(destination)
 }
+
+/// Windows replaces no running copy (the unit is removed first), so no copy waits.
+pub fn waits_for_restart(_program: &Path) -> bool {
+    false
+}
+
+pub fn forget_previous(_program: &Path) {}

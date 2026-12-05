@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use daemon_core::wire::{Switch, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
 
 use super::{
     MAC, PVE, at, claim_of, device,
@@ -22,10 +22,14 @@ type Change = fn(&mut daemon_core::wire::Claim);
 #[test]
 fn rou_004_each_requirement_that_fails_is_named_and_the_first_one_is_the_verdict() {
     let job = queued(WorkType::Build);
-    let changes: [(Change, Verdict); 6] = [
+    let changes: [(Change, Verdict); 7] = [
         (|claim| claim.types = vec![WorkType::Runner], Verdict::Type),
         (|claim| claim.kinds = vec![WorkKind::Native], Verdict::Kind),
         (|claim| claim.os = WorkOs::Macos, Verdict::Os),
+        (
+            |claim| claim.architecture = WorkArchitecture::Aarch64,
+            Verdict::Architecture,
+        ),
         (|claim| claim.free.memory_bytes = GB - 1, Verdict::Memory),
         (|claim| claim.free.disk_bytes = 0, Verdict::Disk),
         (|_| (), Verdict::Fits),
@@ -35,6 +39,21 @@ fn rou_004_each_requirement_that_fails_is_named_and_the_first_one_is_the_verdict
         change(&mut claim);
         assert_eq!(placement::alone(&job, None, &offer(&claim)), expected);
     }
+    let any = Job {
+        asked: {
+            let mut asked = job.asked.clone();
+            (asked.os, asked.architecture) = (None, None);
+            asked
+        },
+        ..job.clone()
+    };
+    let mut mac = claim_of(MAC);
+    (mac.os, mac.architecture) = (WorkOs::Macos, WorkArchitecture::Aarch64);
+    assert_eq!(
+        placement::alone(&any, None, &offer(&mac)),
+        Verdict::Fits,
+        "a job that asks no system fits any system"
+    );
     let refused = Job {
         refused_by: vec![device(PVE)],
         ..job
@@ -98,7 +117,6 @@ fn r_259_inside_20_seconds_the_machine_with_more_free_memory_gets_the_job_and_af
     let mut large = offer(&claim_of(MAC));
     large.memory_bytes = 32 * GB;
 
-    // The small machine asks first, 5 seconds after the job came; the large one asked before.
     let early = verdicts(&jobs, &small, std::slice::from_ref(&large), at(5));
     assert_eq!(early, [Verdict::WaitsForBetter]);
     assert_eq!(placement::choose(&jobs, &early, small.device), None);
@@ -108,7 +126,6 @@ fn r_259_inside_20_seconds_the_machine_with_more_free_memory_gets_the_job_and_af
         Some(&jobs[0])
     );
 
-    // After the 20 seconds the first machine that asks and fits gets it.
     let last = verdicts(&jobs, &small, std::slice::from_ref(&large), at(19));
     assert_eq!(last, [Verdict::WaitsForBetter]);
     let late = verdicts(&jobs, &small, std::slice::from_ref(&large), at(20));
@@ -188,7 +205,6 @@ fn rou_006_a_named_machine_that_can_never_run_the_job_is_refused_with_the_reason
         None
     );
 
-    // Too little free memory can change: the job waits.
     mac.memory_bytes = 1;
     assert_eq!(
         placement::never_fits(&job, Some((&known, &mac)), at(0)),

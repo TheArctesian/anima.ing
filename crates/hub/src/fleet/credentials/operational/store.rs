@@ -1,7 +1,5 @@
-//! The only SQL for the operational key tables of `credentials` (CQ-032; K-E5 Section 2): the
-//! keys and their versions here, the consumers in [`consumers`], the reads that build a key in
-//! [`reads`]. The sealed column is written once and read only by [`fetchable`]; no other
-//! statement selects it (LOG-007).
+//! The only SQL for the operational key tables (CQ-032; K-E5 Section 2). The sealed column is
+//! written once and read only by [`fetchable`] and [`active_model_key`] (LOG-007).
 
 pub(super) mod consumers;
 pub(super) mod reads;
@@ -10,15 +8,15 @@ use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::model::{Metadata, VersionState};
+use super::{
+    identity::model_id,
+    model::{Metadata, VersionState},
+};
 use crate::ids::{DeviceId, OperationalKeyId, OperationalKeyVersionId};
 
-const NAME_KEY: &str = "operational_keys_name_key";
-
-/// Who made a row, and when.
 pub(super) type Made<'a> = (DateTime<Utc>, &'a str);
 
-/// Inserts a key; `false` when a key, removed or not, already has the name.
+/// `false` when a key, removed or not, already has the name.
 pub(super) async fn insert_key(
     conn: &mut PgConnection,
     (id, name): (OperationalKeyId, &str),
@@ -28,7 +26,7 @@ pub(super) async fn insert_key(
     let done = sqlx::query(
         "INSERT INTO credentials.operational_keys (id, name, provider, purpose, instructions, \
          provider_link, rotation_days, expires_at, created_at, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING",
     )
     .bind(id)
     .bind(name)
@@ -41,37 +39,23 @@ pub(super) async fn insert_key(
     .bind(at)
     .bind(by)
     .execute(conn)
-    .await;
-    match done {
-        Ok(_) => Ok(true),
-        Err(error) if is_constraint(&error, NAME_KEY) => Ok(false),
-        Err(error) => Err(error),
-    }
+    .await?;
+    Ok(done.rows_affected() == 1)
 }
 
-fn is_constraint(error: &sqlx::Error, name: &str) -> bool {
-    error
-        .as_database_error()
-        .and_then(|database| database.constraint())
-        == Some(name)
-}
-
-/// The id of the key named `name` that is not removed, locked until the transaction ends, so
-/// two changes of one key run one after the other.
+/// Locked until the transaction ends, so two changes of one key run one after the other.
 pub(super) async fn lock_key(
     conn: &mut PgConnection,
     name: &str,
-) -> Result<Option<OperationalKeyId>, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT id FROM credentials.operational_keys \
-         WHERE name = $1 AND removed_at IS NULL FOR UPDATE",
+) -> Result<Option<(OperationalKeyId, Option<DateTime<Utc>>)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, removed_at FROM credentials.operational_keys WHERE name = $1 FOR UPDATE",
     )
     .bind(name)
     .fetch_optional(conn)
     .await
 }
 
-/// Whether the key passed its expiry at `now`.
 pub(super) async fn is_expired(
     conn: &mut PgConnection,
     id: OperationalKeyId,
@@ -86,7 +70,6 @@ pub(super) async fn is_expired(
     .await
 }
 
-/// Replaces the metadata of the key.
 pub(super) async fn update_metadata(
     conn: &mut PgConnection,
     id: OperationalKeyId,
@@ -109,7 +92,7 @@ pub(super) async fn update_metadata(
     Ok(())
 }
 
-/// Marks the key removed at `at`. Its name stays taken.
+/// Its name stays taken.
 pub(super) async fn mark_removed(
     conn: &mut PgConnection,
     id: OperationalKeyId,
@@ -123,9 +106,7 @@ pub(super) async fn mark_removed(
     Ok(())
 }
 
-/// Ends, as `expired` at the expiry of their key, the active versions of the keys that passed
-/// their expiry at `now`: of the key `only`, or of every key. A version that ended is never
-/// active again, even when the operator moves the expiry later.
+/// A version that ended is never active again, even when the operator moves the expiry later.
 pub(super) async fn settle_expired(
     conn: &mut PgConnection,
     only: Option<OperationalKeyId>,
@@ -144,8 +125,6 @@ pub(super) async fn settle_expired(
     Ok(done.rows_affected())
 }
 
-/// Ends the active version of the key as `state` at `at`; its number, or `None` when no version
-/// was active.
 pub(super) async fn end_active(
     conn: &mut PgConnection,
     id: OperationalKeyId,
@@ -162,8 +141,6 @@ pub(super) async fn end_active(
     .await
 }
 
-/// A new active version: its id, its key, the bytes of its sealed value, and whether the
-/// operator said it was changed at the provider too.
 pub(super) struct NewVersion<'a> {
     pub(super) id: OperationalKeyVersionId,
     pub(super) key: OperationalKeyId,
@@ -171,7 +148,6 @@ pub(super) struct NewVersion<'a> {
     pub(super) rotated_at_provider: bool,
 }
 
-/// Inserts `version` as the active version numbered one past the key's highest; its number.
 /// The caller ended the active version first, in the same transaction.
 pub(super) async fn insert_version(
     conn: &mut PgConnection,
@@ -194,11 +170,9 @@ pub(super) async fn insert_version(
     .await
 }
 
-/// The version a device may fetch now: the active version of the key named `name`, while the
-/// key is not removed and not past its expiry, and only when `device` is a consumer of it. One
-/// statement for the three refusals, so each takes the same path (K-E5 Section 2.1). The key
-/// row is held shared until the transaction ends: a rotation or a revoke, which hold it for
-/// update, wait, so a fetch never gives or records a version that has ended (R-147).
+/// One statement for the three refusals, so each takes the same path (K-E5 Section 2.1). The
+/// key and consumer rows are held shared, so a rotation, a revoke or a device removal waits and
+/// a fetch never gives or records a version that has ended (R-147).
 pub(super) struct Fetchable {
     pub(super) key: OperationalKeyId,
     pub(super) version: OperationalKeyVersionId,
@@ -214,15 +188,15 @@ pub(super) async fn fetchable(
     let row: Option<(OperationalKeyId, OperationalKeyVersionId, i32, Vec<u8>)> = sqlx::query_as(
         "SELECT k.id, v.id, v.number, v.sealed FROM credentials.operational_keys k \
          JOIN credentials.operational_key_versions v ON v.key_id = k.id AND v.state = 'active' \
+         JOIN credentials.operational_key_consumers c ON c.key_id = k.id AND c.device_id = $1 \
          WHERE k.name = $2 AND k.removed_at IS NULL \
-         AND (k.expires_at IS NULL OR k.expires_at > $3) \
-         AND EXISTS (SELECT 1 FROM credentials.operational_key_consumers c \
-                     WHERE c.key_id = k.id AND c.device_id = $1) \
-         FOR SHARE OF k",
+         AND (k.expires_at IS NULL OR k.expires_at > $3) AND k.id <> $4 \
+         FOR SHARE OF k, c",
     )
     .bind(device)
     .bind(name)
     .bind(now)
+    .bind(model_id())
     .fetch_optional(conn)
     .await?;
     Ok(row.map(|(key, version, number, sealed)| Fetchable {
@@ -233,8 +207,27 @@ pub(super) async fn fetchable(
     }))
 }
 
-/// Replaces the sealed value of each version that ended before `before` with empty bytes;
-/// how many it emptied (K-E5 Section 2: deleted 30 days after the version ended).
+/// The active version of the hub-managed model key. The caller holds the key row lock.
+pub(super) async fn active_model_key(
+    conn: &mut PgConnection,
+    key: OperationalKeyId,
+) -> Result<Option<Fetchable>, sqlx::Error> {
+    let row: Option<(OperationalKeyVersionId, i32, Vec<u8>)> = sqlx::query_as(
+        "SELECT id, number, sealed FROM credentials.operational_key_versions \
+         WHERE key_id = $1 AND state = 'active'",
+    )
+    .bind(key)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(|(version, number, sealed)| Fetchable {
+        key,
+        version,
+        number,
+        sealed,
+    }))
+}
+
+/// A sealed value is deleted 30 days after its version ended (K-E5 Section 2).
 pub(super) async fn forget_ended(
     conn: &mut PgConnection,
     before: DateTime<Utc>,
@@ -249,7 +242,6 @@ pub(super) async fn forget_ended(
     Ok(done.rows_affected())
 }
 
-/// A fresh id for a key or a version.
 pub(super) fn new_id<T: From<Uuid>>() -> T {
     Uuid::now_v7().into()
 }

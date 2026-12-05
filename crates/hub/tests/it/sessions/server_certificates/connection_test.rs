@@ -1,6 +1,4 @@
-//! `testConnection` with `protocol: RDP` or `VNC` (DEV-013, SEC-007): the certificate is read
-//! the hub's own way and reported by the accepted-certificate rule, nothing follows the TLS
-//! handshake or the VNC banner, and the target rule refuses before any connection (R-032).
+//! RDP and VNC `testConnection` stops after the TLS handshake or VNC banner (DEV-013, SEC-007, R-032).
 
 use anima_hub::fleet::sessions::Live;
 use chrono::{DateTime, Utc};
@@ -102,9 +100,11 @@ async fn sec_007_a_saved_device_reports_a_new_an_equal_and_a_changed_certificate
         first.fingerprint()
     );
     assert_eq!(new["certificateChanged"], false);
+    assert_eq!(new["certificateMatched"], false, "first certificate");
     assert!(accepted.errors.is_empty(), "{:?}", accepted.errors);
     assert_eq!(equal["serverCertificate"], Value::Null);
     assert_eq!(equal["certificateChanged"], false);
+    assert_eq!(equal["certificateMatched"], true, "accepted certificate");
     assert_eq!(equal["reachable"], true);
     assert!(says_no_sign_in(&equal), "{equal}");
     assert_eq!(
@@ -112,6 +112,7 @@ async fn sec_007_a_saved_device_reports_a_new_an_equal_and_a_changed_certificate
         second.fingerprint()
     );
     assert_eq!(changed["certificateChanged"], true);
+    assert_eq!(changed["certificateMatched"], false, "changed certificate");
     assert_eq!(changed["authenticated"], false);
 }
 
@@ -205,7 +206,7 @@ async fn sec_007_a_reply_that_is_not_rdp_is_an_unreachable_result(pool: PgPool) 
     migrations = "./migrations",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
-async fn dev_013_a_vnc_test_reads_the_banner_and_sends_nothing(pool: PgPool) {
+async fn dev_013_a_legacy_vnc_test_negotiates_the_version_without_credentials(pool: PgPool) {
     let mut server = vnc(b"RFB 003.008\n").await;
     let not_vnc = vnc(b"SSH-2.0-OpenSSH_9.6\r\n").await;
     let schema = schema(&pool, &loopback_live());
@@ -223,9 +224,8 @@ async fn dev_013_a_vnc_test_reads_the_banner_and_sends_nothing(pool: PgPool) {
     assert_eq!(test["serverCertificate"], Value::Null);
     assert!(says_no_sign_in(&test), "{test}");
     assert_eq!(
-        visit.after,
-        Vec::<u8>::new(),
-        "no reply to the banner, no credential"
+        visit.after, b"RFB 003.008\n",
+        "version negotiation only, no security selection or credential"
     );
     assert_eq!(other["reachable"], false);
     assert_eq!(

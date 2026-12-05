@@ -8,24 +8,14 @@
   import { pageTitle } from './title';
 
   interface Props {
-    /** The list this page belongs to: "Devices" at "/devices". */
     back: { readonly to: Pathname; readonly label: string };
-    /** The thing's kind or system, in the accent colour: a device type, a session's protocol. */
     icon: IconName;
-    /**
-     * The thing's name: the visible `h1`, and the window title "<title> – Anima.ing" (NAV-010). `null` while it loads, or
-     * when there is no such thing: only the back link shows, and a placeholder keeps the row's height (D-13, MOT-007).
-     */
+    /** `null` while it loads or when there is no such thing: only the back link shows. */
     title: string | null;
-    /** The key of the shared-element morph the name flies from, such as the list row's name (MOT-005). */
     shared?: string | undefined;
-    /** Status and identity beside the name: a status mark, a host in mono. Stays while the bar is pinned. */
     meta?: Snippet;
-    /** The page's actions at the end of the row: Connect, a split button, an overflow menu. */
     actions?: Snippet;
-    /** Why the status is what it is, and the fix. Folds away while the bar is pinned. */
     reason?: Snippet;
-    /** The page's tabs, the bar's last row. */
     tabs?: Snippet;
   }
 
@@ -49,21 +39,22 @@
 <svelte:head><title>{title === null ? 'Anima.ing' : pageTitle(title)}</title></svelte:head>
 
 <div class="sentinel" aria-hidden="true" bind:this={sentinel}></div>
-<!-- The detail bar (UR-7, D16): every detail page's header. The list it came from, the thing's icon and name, its
-     status, its actions and its tabs, pinned to the top of the window as the page scrolls. -->
 <header class:stuck>
   <div class="top">
-    <nav class="crumb" aria-label="Breadcrumb">
-      <a href={resolve(back.to)}>{back.label}</a>
-      {#if title === null}
-        <span class="placeholder" aria-hidden="true"></span>
+    <div class="identity">
+      <nav class="crumb" aria-label="Breadcrumb">
+        <a href={resolve(back.to)}><Icon name="carbon:chevron-left" size="sm" />{back.label}</a>
+      </nav>
+      {#if title !== null}
+        <div class="name">
+          <span class="mark"><Icon name={icon} size="lg" /></span>
+          <h1 {title} {@attach shared === undefined ? undefined : sharedItem(shared)}>{title}</h1>
+        </div>
+        {#if meta}<div class="meta">{@render meta()}</div>{/if}
       {:else}
-        <span class="slash" aria-hidden="true">/</span>
-        <span class="mark"><Icon name={icon} size="md" /></span>
-        <h1 {title} {@attach shared === undefined ? undefined : sharedItem(shared)}>{title}</h1>
+        <span class="placeholder" aria-hidden="true"></span>
       {/if}
-    </nav>
-    {#if meta}<div class="meta">{@render meta()}</div>{/if}
+    </div>
     {#if actions}<div class="actions">{@render actions()}</div>{/if}
   </div>
   {#if reason}
@@ -80,19 +71,19 @@
   /* The bar runs to the page's edges, over the main column's padding, so the page scrolls cleanly under it. */
   header {
     position: sticky;
-    inset-block-start: 0;
+    inset-block-start: var(--titlebar-block-size);
     z-index: var(--layer-sticky);
     display: flex;
     flex-direction: column;
-    margin: calc(var(--space-3) * -1) calc((var(--page-gutter, var(--space-6)) + var(--page-room, 0px)) * -1) var(--space-4);
+    margin: calc(var(--space-3) * -1) calc((var(--page-gutter, var(--space-6)) + var(--page-room, 0px)) * -1) var(--space-3);
     padding: var(--space-3) calc(var(--page-gutter, var(--space-6)) + var(--page-room, 0px)) 0;
     border-block-end: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-base);
+    background: var(--surface-sunken);
   }
 
   /* Below the compact breakpoint the unreachable strip takes the top of the window; the bar pins under it. */
   :global(:root[data-nav='icons'][data-hub-banner]) header {
-    inset-block-start: var(--nav-banner-block-size);
+    inset-block-start: calc(var(--nav-banner-block-size) + var(--titlebar-block-size));
   }
 
   header:not(:has(.tabs)) {
@@ -104,20 +95,32 @@
     container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
+    align-items: end;
+    gap: var(--space-3) var(--space-5);
     min-block-size: var(--control-md);
   }
 
-  .crumb {
+  .identity {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .name {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-2);
     min-inline-size: 0;
   }
 
   .crumb a {
-    color: var(--text-tertiary);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: calc(var(--space-1) * -1);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
     text-decoration: none;
     transition: color var(--duration-fast) var(--ease-enter);
   }
@@ -132,36 +135,37 @@
     border-radius: var(--radius-sm);
   }
 
-  .slash {
-    color: var(--text-quiet);
-  }
-
   .mark {
     display: inline-flex;
-    color: var(--accent);
-  }
-
-  /* The name's place while it loads: as tall as the name, and empty, so nothing flashes (D-13, MOT-007). */
-  .placeholder {
-    block-size: calc(var(--text-xl) * var(--leading-tight));
+    align-self: start;
+    padding-block-start: var(--space-1);
+    color: var(--text-secondary);
   }
 
   h1 {
+    display: -webkit-box;
+    min-inline-size: 0;
     margin: 0;
     overflow: hidden;
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-display);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .placeholder {
+    block-size: calc(var(--text-2xl) * var(--leading-tight) + var(--control-sm) + var(--space-1));
   }
 
   .meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-1) var(--space-3);
     min-inline-size: 0;
     color: var(--text-tertiary);
   }
@@ -174,7 +178,6 @@
     margin-inline-start: auto;
   }
 
-  /* The reason folds from its height to none as the bar pins (UR-7, D16), so the pinned bar is one row and the tabs. */
   .fold {
     display: grid;
     grid-template-rows: 1fr;
@@ -205,21 +208,40 @@
 
   .tabs {
     margin-block-start: var(--space-3);
+    margin-inline: calc(var(--space-3) * -1);
   }
 
-  /* The strip sits on the bar's own rule: its underline and gap give way, and the selected tab's line overlaps the rule. */
-  .tabs > :global(*) {
+  /* The strip sits on the bar's own rule; `header` outweighs the strip's own margin, whichever stylesheet loads last. */
+  header .tabs > :global(*) {
     margin-block-end: calc(var(--border-thin) * -1);
+  }
+
+  .tabs :global([role='tablist']) {
     box-shadow: none;
   }
 
+  .tabs :global([role='tab']) {
+    min-block-size: var(--space-10);
+  }
+
+  @media (pointer: coarse) {
+    .tabs :global([role='tab']),
+    .actions :global(button) {
+      min-block-size: var(--target-min-touch);
+    }
+  }
+
+  /* Reduced motion follows the Settings choice (MOT-043): On reduces whatever the OS says, Off keeps full motion. */
   @media (prefers-reduced-motion: reduce) {
-    .fold {
+    :global(:root:not([data-motion='full'])) .fold {
       transition: none;
     }
   }
 
-  /* On a phone the actions take their own row under the name, and leave while the bar is pinned. */
+  :global(:root[data-motion='reduce']) .fold {
+    transition: none;
+  }
+
   @media (max-width: 767.98px) {
     h1 {
       font-size: var(--text-lg);

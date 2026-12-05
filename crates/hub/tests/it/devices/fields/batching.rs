@@ -1,6 +1,3 @@
-//! API-005: `status`, `uptime`, `checks` and `ip` cost a constant number of statements however
-//! many devices a list returns.
-
 use std::sync::{Arc, atomic::Ordering};
 
 use anima_hub::{
@@ -20,7 +17,7 @@ use super::{OLLAMA, seed_standing};
 use crate::devices::{
     batching::{BATCH_WINDOW, SITES, counting_pool},
     graphql_read::add_bulk,
-    harness::{TestSchema, data, now},
+    harness::{data, now},
 };
 
 /// The batched cost of the fields below is 9 statements (the page, its count, and the reads of
@@ -38,7 +35,7 @@ const PER_CHECK_FIELDS: &str = "totalCount edges { node { name status ip uptime(
 const FIELDS: &str = "totalCount edges { node { name status ip uptime(window: DAY) \
                       week: uptime(window: WEEK) checks { name } } }";
 
-fn schema(pool: &PgPool) -> TestSchema {
+fn schema(pool: &PgPool) -> Schema<Query, Mutation, EmptySubscription> {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(now()));
     Schema::build(Query, Mutation, EmptySubscription)
         .data(pool.clone())
@@ -88,7 +85,6 @@ async fn api_005_status_uptime_checks_and_ip_cost_a_constant_few_statements_for_
 ) {
     let query = format!("{{ devices(first: 200) {{ {PER_CHECK_FIELDS} }} }}");
     let (few, many, shown) = cost_for_13_then_163(pool, &query).await;
-    // The loaders ran on real rows: the page shows the seeded values.
     let ollama = shown["devices"]["edges"]
         .as_array()
         .unwrap()

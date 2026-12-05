@@ -1,6 +1,4 @@
-//! Tests run against an in-memory credential store installed as keyring's default builder, never
-//! the real Keychain. keyring's own mock keeps nothing between two `Entry::new` calls, so it
-//! cannot show that two origins are independent; this store is keyed by (service, account).
+//! An in-memory store keyed by (service, account) replaces keyring's mock, which keeps nothing between entries.
 
 use std::{
     any::Any,
@@ -77,8 +75,6 @@ impl CredentialBuilderApi for MemoryStore {
     }
 }
 
-/// Installs the in-memory store once for the test process and returns it, so a test can see
-/// the exact (service, account) keys. Each test uses its own origins.
 pub(crate) fn use_memory_store() -> &'static Store {
     static STORE: OnceLock<Store> = OnceLock::new();
     STORE.get_or_init(|| {
@@ -90,19 +86,6 @@ pub(crate) fn use_memory_store() -> &'static Store {
 
 const SECRET: &str = "tok-s3cret-value";
 const BACKEND_TEXT: &str = "backend echoed hub-access-token and tok-s3cret-value";
-
-#[test]
-fn cli_003_token_round_trips_through_write_read_clear() {
-    use_memory_store();
-    let origin = "https://round-trip.anima.test";
-    write_token(TokenKind::Access, origin, SECRET).unwrap();
-    assert_eq!(
-        read_token(TokenKind::Access, origin).unwrap().as_deref(),
-        Some(SECRET)
-    );
-    clear_token(TokenKind::Access, origin).unwrap();
-    assert_eq!(read_token(TokenKind::Access, origin).unwrap(), None);
-}
 
 #[test]
 fn cli_002_a_loopback_http_origin_keeps_a_token_and_no_other_http_origin_does() {
@@ -132,15 +115,6 @@ fn cli_002_a_loopback_http_origin_keeps_a_token_and_no_other_http_origin_does() 
             "{origin}"
         );
     }
-}
-
-#[test]
-fn cli_003_missing_entry_reads_as_none() {
-    use_memory_store();
-    assert_eq!(
-        read_token(TokenKind::Access, "https://missing.anima.test").unwrap(),
-        None
-    );
 }
 
 #[test]

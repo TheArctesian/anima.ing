@@ -1,6 +1,14 @@
-//! `anima-daemon`: wires the command line to the library and sets the exit code. No rules here.
-
 #![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[path = "cli/holder_mode.rs"]
+mod holder_mode;
+#[path = "cli/logging.rs"]
+mod logging;
+#[cfg(target_os = "linux")]
+#[path = "cli/stdio.rs"]
+mod stdio;
+#[path = "cli/thread_commands.rs"]
+mod thread_commands;
 
 use std::io::IsTerminal as _;
 use std::process::ExitCode;
@@ -13,28 +21,72 @@ use anima_daemon::hub::enrolment::Enrolment;
 use anima_daemon::hub::{HubClient, TIMEOUT};
 use anima_daemon::keys::{self, store::KeyStore};
 use anima_daemon::readers::Platform;
-use anima_daemon::runtime;
 use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
+use anima_daemon::{report, runtime};
+use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    #[cfg(target_os = "linux")]
+    if let Some(status) = anima_daemon::screen_sharing::wayvnc::exec_mode() {
+        return status;
+    }
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    let args = match holder_mode::prepared_args() {
+        Ok(Some(args)) => args,
+        Ok(None) => return ExitCode::SUCCESS,
+        Err(error) => return failure(&error),
+    };
+    #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
+    let args = std::env::args().skip(1).collect();
+    anima_daemon::readers::mobile::dispatch();
+    // The fixed modes run before any runtime or thread; each never returns.
+    #[cfg(unix)]
+    anima_daemon::model::modes::dispatch();
+    let artifact_stdio = cfg!(target_os = "linux")
+        && matches!(
+            std::env::args().nth(1).as_deref(),
+            Some("source-artifact" | "screen-sharing-host")
+        );
+    match tokio::runtime::Runtime::new() {
+        Ok(runtime) => {
+            let status = runtime.block_on(daemon(args));
+            if artifact_stdio {
+                // A timed-out stdin/stdout operation can leave a blocking I/O task.
+                runtime.shutdown_background();
+            }
+            status
+        }
+        Err(error) => failure(&error),
+    }
+}
+
+async fn daemon(args: Vec<String>) -> ExitCode {
+    #[cfg(target_os = "linux")]
+    if args == ["screen-sharing-host"] {
+        return anima_daemon::screen_sharing::wayvnc::run().await;
+    }
     #[cfg(windows)]
     let _ = anima_windows::console::attach_parent();
-    tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .init();
-    let command = match cli::parse(std::env::args().skip(1)) {
+    let command = match cli::parse(args) {
         Ok(command) => command,
         Err(error) => return usage(&error),
     };
+    #[cfg(target_os = "linux")]
+    if let Some(status) = stdio::local_stream(&command).await {
+        return status;
+    }
+    logging::start();
+    if let Some(result) = holder_mode::run(&command).await {
+        return result;
+    }
+    if matches!(command, Command::Version) {
+        println!("{}", cli::version_line());
+        return ExitCode::SUCCESS;
+    }
     let home = match Home::locate(
         |name| std::env::var(name).ok(),
         Platform::current() == Platform::Macos,
@@ -43,13 +95,23 @@ async fn main() -> ExitCode {
         Err(error) => return failure(&error),
     };
     match command {
-        Command::Run => match runtime::run(&home, stop()).await {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => failure(&error),
-        },
+        Command::Run { hosted_hub } => run(&home, hosted_hub).await,
+        Command::Threads => threads(home.dir().to_owned()).await,
+        #[cfg(target_os = "linux")]
+        Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
+            ExitCode::FAILURE
+        }
         Command::Enrol { code, hub } => enrol(code, hub, &home).await,
         Command::Install { target } => install(target, &home),
+        Command::Uninstall => uninstall(&home),
+        Command::Stop => stop_unit(),
+        Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
+            .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
+        Command::Applications { on } => units::turn_applications(on),
         Command::KeyRead { name } => key_read(&name, &home),
+        Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
+            ExitCode::FAILURE
+        }
         Command::KeyForget => match KeyStore::open(&home).forget() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => failure(&error),
@@ -128,16 +190,73 @@ fn install(target: Target, home: &Home) -> ExitCode {
     match units::install::install(target, &host, env, |step| run_step(step, STEP_DEADLINE)) {
         Ok(file) => {
             eprintln!("Installed {} and started the daemon.", file.display());
-            ExitCode::SUCCESS
+            units::launcher_after_install(&host)
+                .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS)
         }
         Err(error) => failure(&error),
     }
 }
 
-/// The enrolment code from standard input; with echo off when it is a terminal. The code also
-/// stays in `rpassword`'s buffer (terminal) or the `StdinLock`'s buffer (pipe), neither of which
-/// is wiped (LOG-007); the process is short-lived.
+/// HMD-056.
+#[cfg(unix)]
+fn uninstall(home: &Home) -> ExitCode {
+    use anima_daemon::units::removal::{self, Leaving, UninstallError};
+    let uid = match private_file::running_user() {
+        Ok(uid) => uid,
+        Err(error) => return failure(&error),
+    };
+    let user = Leaving {
+        platform: Platform::current(),
+        uid,
+    };
+    let env = |name: &str| std::env::var(name).ok();
+    // The key cache holds the values, so it goes even when the token delete fails (K-E5
+    // Section 2.1).
+    let forget = || -> Result<(), UninstallError> {
+        let keys = KeyStore::open(home).forget();
+        TokenStore::open(home).forget()?;
+        keys.map_err(UninstallError::from)
+    };
+    match removal::uninstall(user, env, |step| run_step(step, STEP_DEADLINE), forget) {
+        Ok(done) if done.was_installed => {
+            eprintln!("Removed {} and the daemon's token.", done.file.display());
+        }
+        Ok(_) => {
+            eprintln!("No unit of the daemon was installed; its token is gone.");
+        }
+        Err(error) => return failure(&error),
+    }
+    units::launcher_after_uninstall(uid)
+        .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS)
+}
+
+/// HMD-055: the unit's file and the token stay.
+#[cfg(unix)]
+fn stop_unit() -> ExitCode {
+    match anima_daemon::units::removal::stop_here() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => failure(&error),
+    }
+}
+
+#[cfg(windows)]
+fn stop_unit() -> ExitCode {
+    eprintln!("`anima-daemon stop` is not built for Windows yet");
+    ExitCode::FAILURE
+}
+
+#[cfg(windows)]
+fn uninstall(_home: &Home) -> ExitCode {
+    eprintln!("`anima-daemon uninstall` is not built for Windows yet");
+    ExitCode::FAILURE
+}
+
+/// The buffers of `rpassword` and `StdinLock` are not wiped; the process is short-lived (LOG-007).
 fn read_code() -> Result<daemon_core::wire::EnrolmentCode, CliError> {
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    if let Some(code) = anima_daemon::linux_role::take_enrol_code() {
+        return Ok(code);
+    }
     if std::io::stdin().is_terminal() {
         eprint!("Enrolment code: ");
         let line = Zeroizing::new(rpassword::read_password().map_err(|_| CliError::NotACode)?);
@@ -147,7 +266,6 @@ fn read_code() -> Result<daemon_core::wire::EnrolmentCode, CliError> {
     }
 }
 
-/// Completes on Ctrl-C or SIGTERM.
 #[cfg(unix)]
 async fn stop() {
     use tokio::signal::unix::{SignalKind, signal};
@@ -174,4 +292,26 @@ fn failure(error: &dyn std::error::Error) -> ExitCode {
 #[cfg(windows)]
 async fn stop() {
     let _ = tokio::signal::ctrl_c().await;
+}
+
+/// The system unit and a hosted hub start no agent (THR-128).
+async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
+    // SF-259: a newer unit restarts this daemon here. The daemon of a hosted hub has no unit.
+    #[cfg(unix)]
+    if hosted_hub.is_none() {
+        units::refresh::at_start(home);
+    }
+    let runner = (hosted_hub.is_none() && serves_a_person(home.dir()))
+        .then(|| tokio::spawn(threads(home.dir().to_owned())));
+    let outcome = match runtime::run(home, hosted_hub, stop()).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            report::run_ended(&error);
+            failure(&error)
+        }
+    };
+    if let Some(runner) = runner {
+        runner.abort();
+    }
+    outcome
 }

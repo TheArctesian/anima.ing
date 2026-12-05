@@ -1,0 +1,130 @@
+# B8l. Qualify exactly one dev tree. This workflow holds no publishing credentials.
+name: Staging qualification
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: staging-qualification
+  cancel-in-progress: false
+
+jobs:
+  select:
+    if: github.event_name == 'workflow_dispatch' || vars.ANIMA_STAGING_QUALIFICATION == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      source: ${{ steps.pin.outputs.source }}
+      tree: ${{ steps.pin.outputs.tree }}
+      policy: ${{ steps.pin.outputs.policy }}
+      source_time: ${{ steps.pin.outputs.source_time }}
+      nightly_version: ${{ steps.pin.outputs.nightly_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pin
+        name: Pin the exact dev tree and native gate definition
+        run: |
+          set -eu
+          source=$(git rev-parse --verify 'origin/dev^{commit}')
+          tree=$(git rev-parse "$source^{tree}")
+          policy=$(git rev-parse HEAD:.github/workflows/gates.yml)
+          if [ "$policy" != "$(git rev-parse "$source:.github/workflows/gates.yml")" ]; then
+            echo 'The workflow and candidate require different gate definitions.' >&2
+            exit 1
+          fi
+          source_time=$(git show -s --format=%ct "$source")
+          version=$(sh deploy/bin/commit-version --count "$GITHUB_RUN_NUMBER")
+          printf 'source=%s\ntree=%s\npolicy=%s\nsource_time=%s\nnightly_version=%s\n' \
+            "$source" "$tree" "$policy" "$source_time" "$version" >> "$GITHUB_OUTPUT"
+
+  gates:
+    needs: select
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/gates.yml
+    with:
+      ref: ${{ needs.select.outputs.source }}
+      native_macos: true
+
+  qualify:
+    needs: [select, gates]
+    name: Qualified ${{ needs.select.outputs.tree }} ${{ needs.select.outputs.policy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Record the source and gate definition
+        env:
+          SOURCE: ${{ needs.select.outputs.source }}
+          TREE: ${{ needs.select.outputs.tree }}
+          POLICY: ${{ needs.select.outputs.policy }}
+        run: |
+          set -eu
+          jq -n --arg source "$SOURCE" --arg tree "$TREE" --arg policy "$POLICY" \
+            --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            '{source:$source, tree:$tree, policy:$policy, run:$run, attempt:$attempt}' > qualification.json
+          printf 'Qualified source `%s`, tree `%s`.\n' "$SOURCE" "$TREE" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-qualification-${{ github.run_attempt }}
+          path: qualification.json
+          if-no-files-found: error
+          retention-days: 30
+
+  nightly:
+    needs: [select, qualify]
+    if: github.ref == 'refs/heads/main' && vars.ANIMA_NIGHTLY_BUILDS == 'on'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/nightly.yml
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      NIGHTLY_UPDATER_PRIVATE_KEY: ${{ secrets.NIGHTLY_UPDATER_PRIVATE_KEY }}
+      NIGHTLY_UPDATER_PASSWORD: ${{ secrets.NIGHTLY_UPDATER_PASSWORD }}
+      NIGHTLY_R2_ACCESS_KEY_ID: ${{ secrets.NIGHTLY_R2_ACCESS_KEY_ID }}
+      NIGHTLY_R2_SECRET_ACCESS_KEY: ${{ secrets.NIGHTLY_R2_SECRET_ACCESS_KEY }}
+    with:
+      source: ${{ needs.select.outputs.source }}
+      tree: ${{ needs.select.outputs.tree }}
+      source_time: ${{ needs.select.outputs.source_time }}
+      version: ${{ needs.select.outputs.nightly_version }}
+
+  advance:
+    needs: [select, qualify, nightly]
+    if: >-
+      !cancelled() && !failure() && needs.qualify.result == 'success' &&
+      ((needs.nightly.result == 'success' && needs.nightly.outputs.signed == 'success') ||
+      (vars.ANIMA_NIGHTLY_BUILDS != 'on' && needs.nightly.result == 'skipped')) &&
+      github.ref == 'refs/heads/main' && vars.ANIMA_STAGING_ADVANCE == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: staging-advance
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Advance staging to the qualified source
+        env:
+          SOURCE: ${{ needs.select.outputs.source }}
+          TREE: ${{ needs.select.outputs.tree }}
+        run: |
+          set -eu
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$SOURCE" origin/dev
+          git push origin "$SOURCE:refs/heads/staging"

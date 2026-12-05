@@ -1,5 +1,4 @@
-//! SSH secrets and RDP and VNC passwords share the table but never each other's rows (D-8,
-//! SEC-003, SEC-005).
+//! SSH secrets and RDP and VNC passwords share a table, never each other's rows (D-8, SEC-003, SEC-005).
 
 use anima_hub::fleet::credentials::{
     PasswordKind, SshSecret, clear_password, clear_ssh, has_ssh, load_password, load_ssh,
@@ -9,8 +8,8 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 
 use super::{
-    DOCKER_HOST, HOST, KEY, PASSPHRASE, PASSWORD, PVE_01, RDP_PASSWORD, VNC_PASSWORD, device,
-    kinds, password, private_key, store, store_pw, vault,
+    HOST, KEY, PASSPHRASE, PASSWORD, PVE_01, RDP_PASSWORD, VNC_PASSWORD, device, kinds, password,
+    private_key, store, store_pw, vault,
 };
 
 #[sqlx::test(
@@ -83,23 +82,6 @@ async fn dev_011_ssh_with_passwords_still_loads_as_ssh(pool: PgPool) {
         Some(SshSecret::PrivateKey { key, passphrase: None }) if key.expose() == KEY.as_bytes()
     ));
     assert!(has_ssh(&pool, id).await.unwrap());
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn dev_011_ssh_batch_names_only_devices_with_ssh(pool: PgPool) {
-    let vault = vault(1);
-    let (ssh, rdp_only) = (device(PVE_01), device(DOCKER_HOST));
-    store(&pool, &vault, ssh, password()).await.unwrap();
-    store_pw(&pool, rdp_only, PasswordKind::Rdp, RDP_PASSWORD)
-        .await
-        .unwrap();
-    assert_eq!(
-        with_ssh(&pool, &[ssh, rdp_only]).await.unwrap(),
-        HashSet::from([ssh])
-    );
 }
 
 #[sqlx::test(

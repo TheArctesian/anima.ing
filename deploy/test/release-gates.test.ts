@@ -1,8 +1,6 @@
-// The gates of a release (BLD-042, R-190): the release calls the workflow `gates`, does not
-// call it for a content that passed it on `dev` (deploy/bin/gated-run), and runs the tests
-// that only a Mac runs (deploy/bin/macos-tests). Nothing here runs a workflow.
-import { beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// BLD-042, R-190.
+import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -36,38 +34,24 @@ describe("the gates jobs of the release", () => {
     const linux = job("gates-linux");
     expect(linux.uses).toBe("./.github/workflows/gates.yml");
     expect(linux.with).toEqual({ ref: "${{ needs.commit.outputs.sha }}" });
-    expect(linux.permissions).toEqual({ contents: "read" });
+    // The called workflow reads the list of the runs (its first job), so the caller must grant it.
+    expect(linux.permissions).toEqual({ contents: "read", actions: "read" });
     expect(linux.steps).toBeUndefined();
     const called = Bun.YAML.parse(read(".github", "workflows", "gates.yml")) as { on: { workflow_call: { inputs: Record<string, unknown> } }; jobs: Record<string, unknown> };
     expect(Object.keys(called.on.workflow_call.inputs)).toContain("ref");
     expect(Object.keys(called.jobs)).toContain("passed");
-    expect(read(".github", "workflows", "gates.yml")).not.toMatch(/secrets\.|:\s*write\b/);
   });
 
   test("they are skipped only when the first job found a run for the same content", () => {
     expect(job("gates-linux").if).toBe(`(${WHEN}) && needs.commit.outputs.gated != 'true'`);
-    expect(job("gates-macos").if).toBe(WHEN);
+    expect(job("gates-macos").if).toBe(`(${WHEN}) && needs.commit.outputs.gated != 'true'`);
     expect(text("gates-macos")).toContain("sh deploy/bin/macos-tests");
-  });
-
-  test("the job `gates` passes only with the Mac tests, and with the Linux gates passed or found on dev", () => {
-    const gates = job("gates");
-    expect(needs("gates").sort()).toEqual(["commit", "gates-linux", "gates-macos"]);
-    expect(gates.if).toBe(`always() && (${WHEN})`);
-    const run = text("gates");
-    expect(run).toContain('[ "$MACOS" = success ] ||');
-    expect(run).toMatch(/case "\$LINUX:\$GATED" in\n\s*success:\*\) ;;\n\s*skipped:true\) ;;\n\s*\*\) echo "::error::The gates did not pass\."; exit 1 ;;/);
-    expect(gates.steps?.[0]?.env).toEqual({
-      GATED: "${{ needs.commit.outputs.gated }}",
-      LINUX: "${{ needs.gates-linux.result }}",
-      MACOS: "${{ needs.gates-macos.result }}",
-    });
   });
 
   test("only `gates` runs whatever came before it; each job after it names the result of each job that it waits for", () => {
     const after = (name: string): boolean => needs(name).some((one) => one === "gates" || after(one));
     const waiting = Object.keys(jobs).filter(after);
-    expect(waiting.sort()).toEqual(["cli-publish", "crate", "ios-record", "ios-upload", "publish", "sign", "tap", "trial"]);
+    expect(waiting.sort()).toEqual(["cli-publish", "crate", "daemon-publish", "hosted-hub", "hosted-hub-rollout", "hub-image", "ios-record", "ios-upload", "publish", "sign", "tap", "trial"]);
     for (const name of waiting) expect(() => ownCondition(job(name).if, needs(name))).not.toThrow();
     for (const [name, found] of Object.entries(jobs)) {
       if (name !== "gates") expect(found.if ?? "").not.toContain("always()");
@@ -81,115 +65,119 @@ describe("the gates jobs of the release", () => {
     expect(step?.env?.["GH_TOKEN"]).toBe("${{ github.token }}");
     expect(job("commit").permissions).toEqual({ contents: "read", actions: "read" });
     const run = step?.run ?? "";
-    expect(run).toContain("actions/workflows/gates.yml/runs?branch=dev&status=success");
-    expect(run).toContain('sh deploy/bin/gated-run "$REPOSITORY" "$SHA" < runs.json');
-    expect(run).toContain("sh deploy/bin/gated-run --passed < jobs.json");
-    expect(run.match(/gated=true/g)).toHaveLength(1);
-    expect(run.indexOf("gated=false")).toBeLessThan(run.indexOf("read_api \"actions"));
-    expect(run).toContain('if [ "$TRIAL_GATES" = run ]; then');
+    expect(run).toContain('sh deploy/bin/staging-proof "$REPOSITORY" "$SHA"');
+    expect(run).toContain('if [ "$TRIAL_GATES" != run ]; then');
   });
 });
 
-/** A repository with two commits of one tree (as `dev` and its merge into `main`) and one of another tree. */
-function repository(): { folder: string; dev: string; main: string; other: string } {
-  const folder = mkdtempSync(join(tmpdir(), "gated-run-"));
+test("hub publication and deployment receive the stable version after the app release", () => {
+  const image = job("hub-image");
+  expect(image.uses).toBe("./.github/workflows/hub-image.yml");
+  expect(needs("hub-image")).toContain("publish");
+  expect(image.with?.["release_version"]).toBe("${{ needs.commit.outputs.version }}");
+
+  expect(needs("hosted-hub")).toContain("hub-image");
+  expect(needs("hosted-hub-rollout")).toContain("hosted-hub");
+  for (const name of ["hosted-hub", "hosted-hub-rollout"]) {
+    const condition = ownCondition(job(name).if, needs(name));
+    expect(condition).toContain("github.event_name == 'push'");
+    expect(condition).toContain("github.ref == 'refs/heads/main'");
+    expect(job(name).steps?.find((step) => step.env?.["GH_TOKEN"])?.env).toMatchObject({
+      SHA: "${{ needs.commit.outputs.sha }}",
+      VERSION: "${{ needs.commit.outputs.version }}",
+    });
+  }
+});
+
+describe.skipIf(process.platform === "win32")("full staging evidence", () => {
+  function proof(args: string[], input: unknown) {
+    return Bun.spawnSync(["sh", GATED_RUN, ...args], { stdin: Buffer.from(JSON.stringify(input)) });
+  }
+
+  test("only a successful staging run from this repository and main can qualify a release", () => {
+    const candidate = {
+      id: 7, run_attempt: 2, path: ".github/workflows/staging.yml", head_branch: "main",
+      event: "schedule", status: "completed", conclusion: "success",
+      repository: { full_name: REPOSITORY }, head_repository: { full_name: REPOSITORY },
+    };
+    const runs = (workflow_runs: unknown[]) => proof(["--runs", REPOSITORY], { workflow_runs }).stdout.toString().trim();
+    expect(runs([candidate])).toBe("7\t2");
+    expect(runs([
+      { ...candidate, head_branch: "dev" },
+      { ...candidate, path: ".github/workflows/gates.yml" },
+      { ...candidate, event: "pull_request" },
+      { ...candidate, head_repository: { full_name: "fork/anima" } },
+      { ...candidate, conclusion: "failure" },
+    ])).toBe("");
+  });
+
+  test("a matching tree needs every full qualification job to pass", () => {
+    const tree = "a".repeat(40);
+    const policy = "b".repeat(40);
+    const names = ["gates / base", "gates / rust-lint", "gates / rust-test", "gates / go", "gates / bun", "gates / macos", "gates / passed", `Qualified ${tree} ${policy}`];
+    const jobs = names.map((name) => ({ name, status: "completed", conclusion: "success" }));
+    const passed = (jobsOf: unknown, wanted = tree, rules = policy) => proof(["--passed", wanted, rules], { jobs: jobsOf }).exitCode;
+    expect(passed(jobs)).toBe(0);
+    expect(passed(jobs, "c".repeat(40))).not.toBe(0);
+    expect(passed(jobs, tree, "c".repeat(40))).not.toBe(0);
+    expect(passed(jobs.filter(({ name }) => name !== "gates / macos"))).not.toBe(0);
+    expect(passed(jobs.map((job) => job.name === "gates / macos" ? { ...job, conclusion: "skipped" } : job))).not.toBe(0);
+    expect(passed([...jobs, jobs[0]])).not.toBe(0);
+  });
+});
+
+test.skipIf(process.platform === "win32")("a rehearsal keeps main as the first parent and refuses an untested merge tree", () => {
+  const folder = mkdtempSync(join(tmpdir(), "promotion-"));
   const git = (...args: string[]): string => {
-    const done = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t.invalid", ...args], { cwd: folder });
-    if (done.exitCode !== 0) throw new Error(done.stderr.toString());
-    return done.stdout.toString().trim();
+    const result = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t.invalid", ...args], { cwd: folder });
+    if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+    return result.stdout.toString().trim();
   };
-  git("init", "-q", "-b", "main");
-  git("commit", "-q", "--allow-empty", "-m", "first");
-  git("switch", "-q", "-c", "dev");
-  writeFileSync(join(folder, "file"), "one\n");
-  git("add", "file");
-  git("commit", "-q", "-m", "work");
-  const dev = git("rev-parse", "HEAD");
-  git("switch", "-q", "main");
-  git("merge", "-q", "--no-ff", "-m", "merge dev", "dev");
-  const main = git("rev-parse", "HEAD");
-  git("commit", "-q", "--allow-empty", "-m", "same tree again");
-  git("switch", "-q", "dev");
-  git("commit", "-q", "--allow-empty", "-m", "x");
-  writeFileSync(join(folder, "file"), "two\n");
-  git("commit", "-q", "-am", "more work");
-  return { folder, dev, main, other: git("rev-parse", "HEAD") };
-}
-
-function run(at: { head_sha: string } & Record<string, unknown>): Record<string, unknown> {
-  return {
-    id: 7,
-    path: ".github/workflows/gates.yml",
-    head_branch: "dev",
-    event: "push",
-    status: "completed",
-    conclusion: "success",
-    repository: { full_name: REPOSITORY },
-    head_repository: { full_name: REPOSITORY },
-    ...at,
-  };
-}
-
-function gated(folder: string, commit: string, runs: unknown): { exitCode: number; printed: string } {
-  const done = Bun.spawnSync(["sh", GATED_RUN, REPOSITORY, commit], { cwd: folder, stdin: Buffer.from(typeof runs === "string" ? runs : JSON.stringify({ workflow_runs: runs })) });
-  return { exitCode: done.exitCode, printed: done.stdout.toString().trim() };
-}
-
-// gated-run is a Unix release script; retain the workflow checks on every platform.
-describe.skipIf(process.platform === "win32")("gated-run: which run of the gates counts for a commit", () => {
-  let folder: string, dev: string, main: string, other: string;
-  beforeAll(() => { ({ folder, dev, main, other } = repository()); });
-
-  test("a run that passed on dev for a commit with the same tree counts, also when the commit is not the same", () => {
-    expect(gated(folder, main, [run({ head_sha: dev })])).toEqual({ exitCode: 0, printed: `7 ${dev}` });
-    expect(gated(folder, main, [run({ head_sha: dev, event: "workflow_dispatch" })]).printed).toBe(`7 ${dev}`);
-    expect(gated(folder, main, [run({ head_sha: other, id: 8 }), run({ head_sha: dev })]).printed).toBe(`7 ${dev}`);
-  });
-
-  test("a run for a different content does not count", () => {
-    expect(gated(folder, main, [run({ head_sha: other })])).toEqual({ exitCode: 0, printed: "" });
-    expect(gated(folder, other, [run({ head_sha: dev })]).printed).toBe("");
-    expect(gated(folder, main, []).printed).toBe("");
-  });
-
-  test.each([
-    ["a different branch", { head_branch: "release/x" }],
-    ["the branch main", { head_branch: "main" }],
-    ["a pull request", { event: "pull_request" }],
-    ["a call from a different workflow", { event: "workflow_call" }],
-    ["a run that failed", { conclusion: "failure" }],
-    ["a run that was cancelled", { conclusion: "cancelled" }],
-    ["a run that was skipped", { conclusion: "skipped" }],
-    ["a run in progress", { status: "in_progress", conclusion: null }],
-    ["a different workflow file", { path: ".github/workflows/other.yml" }],
-    ["a fork", { head_repository: { full_name: "other/anima" } }],
-    ["a different repository", { repository: { full_name: "other/anima" } }],
-    ["a commit that the repository does not hold", { head_sha: "0123456789abcdef0123456789abcdef01234567" }],
-    ["a commit name that is no hash", { head_sha: "dev" }],
-  ])("%s does not count", (_, change) => {
-    expect(gated(folder, main, [run({ head_sha: dev, ...change })])).toEqual({ exitCode: 0, printed: "" });
-  });
-
-  test("an answer that cannot be read counts as no run, and a name that is no commit is refused", () => {
-    expect(gated(folder, main, "not json")).toEqual({ exitCode: 0, printed: "" });
-    expect(gated(folder, main, '{"message":"Not Found"}')).toEqual({ exitCode: 0, printed: "" });
-    expect(gated(folder, "no-such-commit", [run({ head_sha: dev })]).exitCode).toBe(2);
+  const rehearse = () => Bun.spawnSync(["sh", join(ROOT, "deploy", "bin", "rehearse-promotion"), "main", "staging"], { cwd: folder });
+  try {
+    git("init", "-q", "-b", "main");
+    git("commit", "--allow-empty", "-m", "stable");
+    const main = git("rev-parse", "main");
+    git("switch", "-c", "staging");
+    writeFileSync(join(folder, "candidate"), "qualified content");
+    git("add", "candidate");
+    git("commit", "-m", "qualified candidate");
+    const source = git("rev-parse", "staging");
+    const tree = git("rev-parse", "staging^{tree}");
+    const preview = rehearse();
+    expect(preview.exitCode).toBe(0);
+    expect(preview.stdout.toString().trim()).toBe(`main=${main}\nsource=${source}\ntree=${tree}\nversion=0.0.2`);
+    expect(git("rev-parse", "main")).toBe(main);
+    git("init", "--bare", "remote");
+    git("remote", "add", "origin", "remote");
+    git("push", "origin", "main", "staging");
+    const promote = (env = process.env) => Bun.spawnSync(["sh", join(ROOT, "deploy", "bin", "promote-staging"), main, source, tree, "0.0.2"], { cwd: folder, env });
+    const bin = join(folder, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "git"), `#!/bin/sh
+case "\${2:-}" in
+  core.hooksPath=*) "$REAL_GIT" --git-dir=remote update-ref refs/heads/main "$MOVED_MAIN" ;;
+esac
+exec "$REAL_GIT" "$@"
+`, { mode: 0o755 });
+    const moved = promote({ ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, REAL_GIT: Bun.which("git") ?? "", MOVED_MAIN: source });
+    expect(moved.exitCode).not.toBe(0);
+    expect(git("--git-dir=remote", "rev-parse", "main")).toBe(source);
+    git("--git-dir=remote", "update-ref", "refs/heads/main", main);
+    expect(promote().exitCode).toBe(0);
+    expect(git("--git-dir=remote", "show", "-s", "--format=%P", "main")).toBe(`${main} ${source}`);
+    expect(git("--git-dir=remote", "rev-parse", "main^{tree}")).toBe(tree);
+    expect(promote().exitCode).not.toBe(0);
+    git("switch", "main");
+    writeFileSync(join(folder, "main-only"), "stable-only content");
+    git("add", "main-only");
+    git("commit", "-m", "main changed independently");
+    expect(rehearse().exitCode).not.toBe(0);
+  } finally {
     rmSync(folder, { recursive: true, force: true });
-  });
-
-  test("--passed is true only for one job `passed` with the result success", () => {
-    const passed = (jobsOf: unknown): number => Bun.spawnSync(["sh", GATED_RUN, "--passed"], { stdin: Buffer.from(JSON.stringify(jobsOf)) }).exitCode;
-    const done = { name: "passed", status: "completed", conclusion: "success" };
-    expect(passed({ jobs: [{ name: "go", status: "completed", conclusion: "success" }, done] })).toBe(0);
-    expect(passed({ jobs: [{ ...done, conclusion: "failure" }] })).not.toBe(0);
-    expect(passed({ jobs: [{ ...done, conclusion: "skipped" }] })).not.toBe(0);
-    expect(passed({ jobs: [{ name: "go", status: "completed", conclusion: "success" }] })).not.toBe(0);
-    expect(passed({ message: "Not Found" })).not.toBe(0);
-    expect(Bun.spawnSync(["sh", GATED_RUN, "--passed"], { stdin: Buffer.from("x") }).exitCode).not.toBe(0);
-  });
+  }
 });
 
-/** The packages of the workspace that hold Rust code for macOS only, by the name in their Cargo.toml. */
 function packagesWithMacCode(): string[] {
   const holds = (folder: string): boolean =>
     readdirSync(folder, { withFileTypes: true }).some((entry) => {
@@ -221,4 +209,33 @@ describe("macos-tests: what only a Mac runs", () => {
     expect(script).toContain("cargo test -p anima-app --test pinning");
     expect(script).toContain("unset DATABASE_URL");
   });
+});
+
+test("the release requires its Mac and Linux proof and requires Windows proof when enabled", () => {
+  const gates = job("gates");
+  const windows = job("gates-windows");
+  expect(windows.uses).toBe("./.github/workflows/windows-trial.yml");
+  expect(windows.if).toBe("needs.commit.outputs.release_windows == 'true'");
+  expect(windows.with).toEqual({ ref: "${{ needs.commit.outputs.sha }}" });
+  expect(needs("gates").sort()).toEqual(["commit", "gates-linux", "gates-macos", "gates-windows"]);
+  expect(gates.if).toBe(`always() && (${WHEN})`);
+  const run = text("gates");
+  expect(run).toMatch(/case "\$LINUX:\$GATED" in\n\s*success:\*\) ;;\n\s*skipped:true\) ;;\n\s*\*\) echo "::error::The gates did not pass\."; exit 1 ;;/);
+  expect(gates.steps?.[0]?.env).toEqual({
+    GATED: "${{ needs.commit.outputs.gated }}",
+    LINUX: "${{ needs.gates-linux.result }}",
+    MACOS: "${{ needs.gates-macos.result }}",
+    RELEASE_WINDOWS: "${{ needs.commit.outputs.release_windows }}",
+    WINDOWS_GATES: "${{ needs.gates-windows.result }}",
+  });
+  const gate = (releaseWindows: string, windowsGates: string, reuse = false, macos = "success"): number =>
+    Bun.spawnSync(["sh", "-c", run], {
+      env: { ...process.env, GATED: String(reuse), LINUX: "success", MACOS: macos, RELEASE_WINDOWS: releaseWindows, WINDOWS_GATES: windowsGates },
+    }).exitCode;
+  expect(gate("false", "skipped")).toBe(0);
+  expect(gate("true", "success")).toBe(0);
+  expect(gate("true", "skipped")).not.toBe(0);
+  expect(gate("true", "failure")).not.toBe(0);
+  expect(gate("false", "skipped", false, "skipped")).not.toBe(0);
+  expect(gate("false", "skipped", true, "skipped")).toBe(0);
 });

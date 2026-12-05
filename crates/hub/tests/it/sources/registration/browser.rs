@@ -1,12 +1,11 @@
-//! The hub served on a loopback port with every route, GitHub's replies on the stub, and a
-//! stand-in for the operator's browser: a `reqwest` client with redirects off and a cookie jar
-//! of its own, which reads the form from the start page and plays GitHub's redirects itself.
+//! A stand-in for the operator's browser that plays GitHub's redirects itself.
 
 use std::{collections::BTreeMap, net::SocketAddr, sync::Arc, time::Duration};
 
 use anima_hub::{
     all_routes,
     clock::{Clock, FixedClock},
+    config::Config,
     engine::sources::{Attempts, Reach, Registry},
     fleet::{access, events::Bus},
     schema::Dependencies,
@@ -34,8 +33,7 @@ pub const ONE: &str = include_str!(concat!(
     "/../providers/github/tests/fixtures/installation.json"
 ));
 
-/// GitHub's conversion reply for the test App, with the test key and two secrets the hub must
-/// never read.
+/// Holds two secrets that the hub never reads.
 pub fn converted() -> String {
     json!({
         "id": 1_234_567, "slug": "anima-k3f9x2mq7b",
@@ -47,10 +45,10 @@ pub fn converted() -> String {
     .to_string()
 }
 
-/// A kit whose hub serves every route on a loopback port; its poll asks every `poll_every`.
 pub struct Served {
     pub kit: Kit,
     pub base: String,
+    pub origin: String,
     task: JoinHandle<()>,
 }
 
@@ -60,16 +58,24 @@ impl Drop for Served {
     }
 }
 
-/// How long the bound browser's page on `/installed` waits for the attempt to end, in tests.
 const PAGE_WAIT: Duration = Duration::from_millis(500);
 
-/// The served hub, with GitHub's conversion and installation replies on the stub.
 pub async fn served(pool: &PgPool, poll_every: Duration) -> Served {
     served_waiting(pool, poll_every, PAGE_WAIT).await
 }
 
-/// As [`served`], with the page on `/installed` waiting up to `page_wait`.
 pub async fn served_waiting(pool: &PgPool, poll_every: Duration, page_wait: Duration) -> Served {
+    let config = anima_hub::config::from_env(&BTreeMap::new()).unwrap();
+    serve(pool, poll_every, page_wait, config).await
+}
+
+pub async fn served_as(pool: &PgPool, poll_every: Duration, config: Config) -> Served {
+    serve(pool, poll_every, PAGE_WAIT, config).await
+}
+
+async fn serve(pool: &PgPool, poll_every: Duration, page_wait: Duration, config: Config) -> Served {
+    let origin = config.public_origin.clone();
+    let config = Arc::new(config);
     let stub = Stub::start(pool).await;
     let transport = anima_hub::engine::sources::Transport::to_stub(
         stub.base.clone(),
@@ -91,11 +97,15 @@ pub async fn served_waiting(pool: &PgPool, poll_every: Duration, page_wait: Dura
     };
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
     let parts = || Dependencies {
+        config: config.clone(),
         sources: reach.clone(),
         ..dependencies(pool, clock.clone(), Bus::new(16))
     };
+    // A hosted hub refuses the password sign-in (HMD-037), so a default hub signs in.
+    let token = Hub::serving(pool, dependencies(pool, clock.clone(), Bus::new(4)))
+        .token()
+        .await;
     let hub = Hub::serving(pool, parts());
-    let token = hub.token().await;
     let edge = access::Edge::new(pool.clone(), Bus::new(4), clock.clone());
     let app = all_routes(parts(), edge);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -118,6 +128,7 @@ pub async fn served_waiting(pool: &PgPool, poll_every: Duration, page_wait: Dura
     Served {
         kit,
         base: format!("http://{addr}"),
+        origin,
         task,
     }
 }
@@ -130,7 +141,6 @@ pub fn reply(status: u16, body: &str) -> crate::sources::stub::Reply {
     }
 }
 
-/// What the hub answered.
 pub struct Answer {
     pub status: StatusCode,
     pub headers: HeaderMap,
@@ -146,21 +156,34 @@ impl Answer {
     }
 }
 
-/// The operator's browser: its own cookies, no redirect followed unless asked.
 pub struct Browser {
     client: reqwest::Client,
     base: String,
+    origin: String,
     pub cookies: BTreeMap<String, String>,
 }
 
 impl Browser {
     pub fn new(served: &Served) -> Self {
+        Self::with(served, HeaderMap::new())
+    }
+
+    /// Passes the name `host`, as the pool's gateway passes the name the browser used (HMD-061).
+    pub fn named(served: &Served, host: &str) -> Self {
+        let mut headers = HeaderMap::new();
+        headers.insert("host", host.parse().unwrap());
+        Self::with(served, headers)
+    }
+
+    fn with(served: &Served, headers: HeaderMap) -> Self {
         Self {
             client: reqwest::Client::builder()
                 .redirect(Policy::none())
+                .default_headers(headers)
                 .build()
                 .unwrap(),
             base: served.base.clone(),
+            origin: served.origin.clone(),
             cookies: BTreeMap::new(),
         }
     }
@@ -200,13 +223,11 @@ impl Browser {
         }
     }
 
-    /// `GET` a path of the hub (with its query).
     pub async fn get(&mut self, path: &str) -> Answer {
         let request = self.client.get(format!("{}{path}", self.base));
         self.send(request).await
     }
 
-    /// `POST` a path of the hub with the extra `headers`, as a form with no fields.
     pub async fn post(&mut self, path: &str, headers: &[(&str, &str)]) -> Answer {
         let mut request = self
             .client
@@ -218,7 +239,6 @@ impl Browser {
         self.send(request).await
     }
 
-    /// Signs this browser in to Anima.ing from the public origin: it gets the `__Host-anima` cookie.
     pub async fn sign_in(&mut self) {
         let body = json!({
             "query": "mutation($input: LoginInput!) { signInBrowser(input: $input) { expiresAt } }",
@@ -228,23 +248,20 @@ impl Browser {
             .client
             .post(format!("{}/graphql", self.base))
             .header("content-type", "application/json")
-            .header("origin", PUBLIC)
+            .header("origin", self.origin.as_str())
             .body(body.to_string());
         let answer = self.send(request).await;
         assert!(self.cookies.contains_key("__Host-anima"), "{}", answer.body);
     }
 
-    /// Opens the one-time `link` and follows the hub to the start page: returns the state S1
-    /// in the form's action, as GitHub would get it.
     pub async fn open(&mut self, link: &str) -> String {
-        let path = link.strip_prefix(PUBLIC).expect("a link to the hub");
+        let path = link.strip_prefix(&self.origin).expect("a link to the hub");
         let bound = self.get(path).await;
         assert_eq!(bound.status, StatusCode::SEE_OTHER, "{}", bound.body);
         assert_eq!(bound.location(), "/connect/github/start");
         self.form_state().await
     }
 
-    /// The start page's state S1.
     pub async fn form_state(&mut self) -> String {
         let page = self.get("/connect/github/start").await;
         assert_eq!(page.status, StatusCode::OK, "{}", page.body);
@@ -262,7 +279,6 @@ impl Browser {
         state.to_owned()
     }
 
-    /// GitHub's redirect after "Create GitHub App" with `state`; returns the hub's answer.
     pub async fn created(&mut self, state: &str) -> Answer {
         self.get(&format!(
             "/connect/github/created?code={CODE}&state={state}"
@@ -270,7 +286,6 @@ impl Browser {
         .await
     }
 
-    /// GitHub's redirect after "Install" of `installation` with `state`.
     pub async fn installed(&mut self, installation: &str, state: &str) -> Answer {
         let path = format!(
             "/connect/github/installed?installation_id={installation}&setup_action=install&state={state}"
@@ -279,7 +294,6 @@ impl Browser {
     }
 }
 
-/// The state S2 in the install URL the hub sent the browser to.
 pub fn install_state(answer: &Answer) -> String {
     assert_eq!(answer.status, StatusCode::SEE_OTHER, "{}", answer.body);
     let location = answer.location();
@@ -289,7 +303,6 @@ pub fn install_state(answer: &Answer) -> String {
     state.to_owned()
 }
 
-/// The attempt as `githubConnect` shows it.
 pub async fn shown(kit: &Kit) -> Value {
     let response = kit
         .hub
@@ -298,7 +311,6 @@ pub async fn shown(kit: &Kit) -> Value {
     response["data"]["githubConnect"].clone()
 }
 
-/// How many conversions the stub saw.
 pub fn conversions(kit: &Kit) -> usize {
     kit.stub
         .paths()

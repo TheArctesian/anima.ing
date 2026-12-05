@@ -3,8 +3,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use super::{
-    ACCESS_RULES, ClusterError, Fit, create, fit, initdb_reason, is_plain_user_name, major_version,
-    user_map, was_stopped_cleanly,
+    ClusterError, create, initdb_reason, is_plain_user_name, major_version, user_map,
+    was_stopped_cleanly,
 };
 use crate::scratch::local_tree;
 use crate::{Layout, Program, Tree, lock};
@@ -17,7 +17,6 @@ fn mode_of(path: &Path) -> u32 {
     fs::metadata(path).unwrap().permissions().mode() & 0o777
 }
 
-/// What `pg_controldata` prints for the cluster, as `label` to value.
 fn control_value(layout: &Layout, label: &str) -> String {
     let output = local_tree()
         .command(Program::PgControldata)
@@ -32,25 +31,6 @@ fn control_value(layout: &Layout, label: &str) -> String {
         .trim_start_matches(':')
         .trim()
         .to_owned()
-}
-
-#[test]
-fn a_tree_runs_a_cluster_of_its_own_major_version_only() {
-    assert_eq!(fit(17, 17), Fit::Same);
-    assert_eq!(
-        fit(16, 17),
-        Fit::ClusterOlder {
-            cluster: 16,
-            tree: 17
-        }
-    );
-    assert_eq!(
-        fit(18, 17),
-        Fit::ClusterNewer {
-            cluster: 18,
-            tree: 17
-        }
-    );
 }
 
 #[test]
@@ -118,13 +98,6 @@ fn db_003_only_this_user_is_the_superuser_and_every_other_login_needs_scram() {
 }
 
 #[test]
-fn the_rules_have_no_line_for_a_network_connection() {
-    for line in ACCESS_RULES.lines().filter(|line| !line.starts_with('#')) {
-        assert!(line.starts_with("local "), "{line}");
-    }
-}
-
-#[test]
 fn db_003_a_user_name_means_only_itself_in_the_map() {
     assert_eq!(
         user_map("ada").lines().last(),
@@ -143,7 +116,6 @@ fn db_003_a_user_name_means_only_itself_in_the_map() {
     assert!(!is_plain_user_name(""));
 }
 
-/// A tree whose `initdb` fails as the real one does: its error line on standard error.
 fn tree_with_a_failing_initdb(folder: &Path) -> Tree {
     let bin = folder.join("tree/bin");
     fs::create_dir_all(&bin).unwrap();

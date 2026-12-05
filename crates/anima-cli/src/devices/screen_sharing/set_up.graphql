@@ -1,0 +1,10 @@
+# `anima device screen-sharing set-up`: the setup that the hub asked of the device's daemon. The
+# password never leaves the hub (LVS-010).
+mutation ScreenSharingSetUp($deviceId: ID!) {
+  setUpScreenSharing(deviceId: $deviceId) {
+    state
+    requestedAt
+    finishedAt
+    message
+  }
+}

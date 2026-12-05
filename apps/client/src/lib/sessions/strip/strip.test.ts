@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
-import { iconShape, type IconName } from '$lib/icons/icons';
+import { iconShape, type IconName, type IconPart } from '$lib/icons/icons';
 import { runs } from '$lib/motion/engine.fixture';
 import { route } from '$lib/nav/route.fixture.svelte';
 import Layout from '../../../routes/+layout.svelte';
 import type { PopOutPort, SessionPort } from '../sessions.svelte';
-import { cleanup, fake, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
+import { cleanup, componentRules, fake, flexBasis, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -32,14 +31,12 @@ vi.mock('$lib/hub/hub', async (importOriginal) => ({
     ({
       address: { origin: 'https://hub.anima.ing', http: '', socket: '' },
       status: { current: { connection: 'connected', lastContactAt: null } },
-      // The nav's live-session item asks the hub; nothing answers here.
       request: () => new Promise(() => undefined),
       subscribe: () => () => undefined,
       close: () => Promise.resolve(),
     }) as unknown as Hub,
 }));
 
-// The layout's sessions API is the fixture's fake hub; its port is spied on, and `popOut` is the test's port.
 vi.mock('$lib/sessions/api', async (importOriginal) => {
   const { fake: state } = await import('./layout.fixture');
   return { ...(await importOriginal<typeof import('$lib/sessions/api')>()), sessionsApi: () => state.api };
@@ -106,7 +103,6 @@ it('RA-001 / UI-015: the labelled close button ends that session once and keeps 
 });
 
 it('LOG-007: a failed end warns with the error name only, never its message', async () => {
-  // `using` restores the spy when the test ends, even when an assertion throws.
   using warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const sessions = show();
   await openStarted(sessions);
@@ -207,8 +203,7 @@ describe('pop out (RA-002, D-13)', () => {
   });
 });
 
-// jsdom has no layout, so this shows the markers the CSS acts on, not pixels: the strip is hidden in the same update
-// in which the pages show, so the page has no 32 px step to take and no tab paints over it (M-1, R-075).
+// jsdom has no layout, so this checks the markers the CSS acts on, not pixels (M-1, R-075).
 it('MOT-007, R-075, 5.7.3: after the last tab closes the strip is hidden in the update in which the pages show', async () => {
   const sessions = show();
   const id = await openStarted(sessions);
@@ -265,18 +260,28 @@ it('UI-015: a tab opened with the device\'s OS shows its logo in place of the co
   sessions.openSession({ ...request, os: 'MACOS', origin: null });
   sessions.openSession({ ...request, origin: null });
   flushSync();
-  const firstShape = (name: IconName) => iconShape(name).parts.find(([tag]) => tag === 'path')?.[1]['d'];
+  const firstPath = (parts: readonly IconPart[]): string | undefined =>
+    parts.map(([tag, attributes, children = []]) => (tag === 'path' ? attributes['d'] : firstPath(children))).find((d) => d !== undefined);
+  const firstShape = (name: IconName) => {
+    const shape = iconShape(name);
+    return firstPath((shape.monochrome ?? shape).parts);
+  };
   const shapes = tabs().map((tab) => tab.querySelector('.icon path')?.getAttribute('d'));
   expect(shapes).toEqual([firstShape('simple-icons:apple'), firstShape('carbon:terminal')]);
   expect(tabs()[0]?.querySelector('[role="img"]')).toBeNull();
 });
 
+/** jsdom lays nothing out, so the width rules are read from the CSS Svelte compiles: selector -> property -> value. */
 it('MOT-007, MV-004: the tab has one width whatever the title, so a title moves neither the close button nor the protocol', () => {
-  const css = readFileSync(`${import.meta.dirname}/SessionTabs.svelte`, 'utf8');
-  expect(css).toMatch(/\.slot \{[^}]*\n\s+inline-size: min\(/);
-  expect(css).not.toMatch(/\.slot \{[^}]*max-inline-size/);
-  const tab = readFileSync(`${import.meta.dirname}/SessionTab.svelte`, 'utf8');
-  expect(tab).toMatch(/\.title \{[^}]*flex: 1 1 0;/);
+  // NAV-005: the count of tabs sets the width, never a title.
+  const slot = componentRules('./SessionTabs.svelte').get('.slot');
+  const widths = [flexBasis(slot), slot?.get('inline-size')].filter((width) => width !== undefined);
+  expect(widths, '.slot sets a basis or a width').not.toEqual([]);
+  for (const width of widths) expect(width, '.slot width follows no content').not.toMatch(/\b(auto|content)\b/);
+  expect(slot?.has('max-inline-size')).toBe(false);
+  // A flex item's automatic minimum is its content, so without a set floor a long title would widen its tab.
+  expect(slot?.get('min-inline-size'), '.slot sets a floor that follows no content').toMatch(/^(?!.*\b(auto|content)\b)./);
+  expect(flexBasis(componentRules('./SessionTab.svelte').get('.title'))).toMatch(/^0(px|%)?$/);
 });
 
 describe('RDP and VNC tabs (RA-001, Section 5.7 "Session tab open")', () => {

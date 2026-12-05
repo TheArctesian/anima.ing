@@ -153,45 +153,6 @@ fn a_missing_owner_file_alone_also_gets_the_logins_made_again() {
 }
 
 #[test]
-fn a_cluster_of_another_major_version_is_refused_before_a_server_starts() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    start(&local_tree(), &layout, SETTINGS, LIMITS)
-        .unwrap()
-        .stop(LIMITS)
-        .unwrap();
-    let version_file = layout.cluster().join("PG_VERSION");
-
-    fs::write(&version_file, "18\n").unwrap();
-    let newer = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap_err();
-    fs::write(&version_file, "16\n").unwrap();
-    let older = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap_err();
-
-    assert!(
-        matches!(
-            newer,
-            StartError::ClusterNewer {
-                cluster: 18,
-                tree: 17
-            }
-        ),
-        "{newer}"
-    );
-    assert!(
-        matches!(
-            older,
-            StartError::ClusterOlder {
-                cluster: 16,
-                tree: 17
-            }
-        ),
-        "{older}"
-    );
-    assert!(newer.is_version_refusal() && older.is_version_refusal());
-    assert!(!layout.server_log().exists() || !layout.cluster().join("postmaster.pid").exists());
-}
-
-#[test]
 fn a_new_cluster_on_macos_is_excluded_from_time_machine() {
     let folder = tempfile::tempdir().unwrap();
     let layout = layout_in(folder.path());

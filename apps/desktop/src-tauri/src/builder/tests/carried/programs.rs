@@ -1,6 +1,4 @@
-//! The seven programs in the release (INS-002, INS-003, OD-16, OD-17, S12 2.1 and 2.2): their
-//! build, where each is put for the bundle, the set the signed app may hold, and the Rust targets
-//! a universal build needs before a job is claimed (BLD-028).
+//! INS-002, INS-003, OD-16, OD-17, S12 2.1 and 2.2, BLD-028.
 
 use std::{
     fs,
@@ -55,11 +53,19 @@ fn ins_003_hmd_052_the_six_rust_programs_are_built_in_one_cargo_run_with_the_rel
             "anima-daemon",
             "--bin",
             "anima-daemon",
+            "--package",
+            "anima-applications",
+            "--bin",
+            "anima-applications",
+            "--package",
+            "anima-applications",
+            "--bin",
+            "anima-hosting-settings",
         ]
     );
     assert_eq!(linux.env, [("ANIMA_VERSION", "0.1.12".to_owned())]);
     let mac = rust_programs::build(Path::new("/c"), Target::DarwinUniversal, &version);
-    assert_eq!(args(&mac)[..27], args(&linux)[..]);
+    assert_eq!(args(&mac)[..27], args(&linux)[..27]);
     assert_eq!(
         args(&mac)[27..],
         [
@@ -76,7 +82,7 @@ fn ins_003_hmd_052_the_six_rust_programs_are_built_in_one_cargo_run_with_the_rel
 fn ins_002_each_half_is_put_under_the_name_tauri_reads_for_its_target() {
     let clone = Path::new("/c");
     let linux = rust_programs::copies(clone, Target::LinuxX86_64);
-    assert_eq!(linux.len(), 6);
+    assert_eq!(linux.len(), 8);
     assert_eq!(
         linux[0],
         (
@@ -117,13 +123,16 @@ fn ins_002_each_half_is_put_under_the_name_tauri_reads_for_its_target() {
 }
 
 #[test]
-fn ins_002_hmd_052_the_bundle_names_the_seven_programs_and_the_tree() {
+fn ins_002_hmd_052_the_bundle_names_the_seven_programs_the_tree_and_the_licence_files() {
     let bins: Vec<&str> = rust_programs::PROGRAMS
         .iter()
         .map(|(_, binary)| *binary)
         .chain([link::PROGRAM])
         .collect();
-    assert_eq!(bins, carried::programs().collect::<Vec<_>>());
+    assert_eq!(
+        bins,
+        carried::programs(Target::DarwinUniversal).collect::<Vec<_>>()
+    );
     assert_eq!(
         bins,
         [
@@ -137,9 +146,25 @@ fn ins_002_hmd_052_the_bundle_names_the_seven_programs_and_the_tree() {
         ]
     );
     assert_eq!(
-        carried::bundle_settings().to_string(),
-        r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"],"resources":{"database":"database"}}"#
+        carried::bundle_settings(Target::WindowsX86_64).to_string(),
+        r#"{"externalBin":["binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"],"resources":{"../../../LICENSE":"licences/LICENSE","../../../crates/shortening/LICENSE-APACHE":"licences/LICENSE-APACHE","../../../crates/shortening/NOTICE":"licences/NOTICE","database":"database"}}"#
     );
+}
+
+#[test]
+fn h33_only_the_linux_bundle_carries_the_programs_of_manage_applications() {
+    let linux: Vec<&str> = carried::programs(Target::LinuxX86_64).collect();
+    assert_eq!(
+        linux[6..],
+        ["anima-applications", "anima-hosting-settings", "anima-link"]
+    );
+    let settings = carried::bundle_settings(Target::LinuxX86_64);
+    assert_eq!(settings["externalBin"].as_array().map(Vec::len), Some(9));
+    for target in [Target::DarwinUniversal, Target::WindowsX86_64] {
+        assert!(carried::programs(target).all(
+            |name| !name.starts_with("anima-applications") && name != "anima-hosting-settings"
+        ));
+    }
 }
 
 #[test]
@@ -176,7 +201,7 @@ fn s12_2_3_the_mac_app_holds_exactly_its_own_executable_and_the_seven_programs()
     let macos = app.join("Contents/MacOS");
     fs::create_dir_all(&macos).unwrap();
     fs::write(macos.join("anima-desktop"), b"app").unwrap();
-    for program in carried::programs().take(6) {
+    for program in carried::programs(Target::DarwinUniversal).take(6) {
         fs::write(macos.join(program), b"program").unwrap();
     }
     assert_eq!(
@@ -229,7 +254,6 @@ fn ins_002_staging_copies_cargos_output_and_never_writes_through_a_planted_link(
     );
 }
 
-/// `exists` for a sysroot `/toolchain` that has the standard library of each of `triples`.
 fn toolchain_with(triples: &'static [&'static str]) -> impl Fn(&Path) -> bool {
     move |path: &Path| {
         triples
@@ -246,7 +270,6 @@ fn bld_028_a_universal_build_needs_both_darwin_standard_libraries() {
         tools::rust_targets(Target::DarwinUniversal, sysroot, both),
         []
     );
-    // A system toolchain, as Homebrew's, carries the host's library only.
     let host = toolchain_with(&["aarch64-apple-darwin"]);
     assert_eq!(
         tools::rust_targets(Target::DarwinUniversal, sysroot, host),

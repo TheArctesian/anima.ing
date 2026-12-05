@@ -1,5 +1,3 @@
-//! A scripted hub: answers each route from a queue and records what it was sent.
-
 use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -21,7 +19,6 @@ mod windows;
 #[cfg(windows)]
 use windows::UnixListener;
 
-/// One canned answer.
 #[derive(Clone)]
 pub enum Reply {
     Status(u16, String),
@@ -42,12 +39,8 @@ impl Reply {
     }
 }
 
-/// A request the hub received.
 #[derive(Clone)]
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(dead_code, reason = "read only by the Linux-only tests")
-)]
+#[cfg_attr(not(unix), expect(dead_code, reason = "read only by the unix tests"))]
 pub struct Seen {
     pub route: &'static str,
     pub bearer: Option<String>,
@@ -60,6 +53,8 @@ struct Script {
     push: VecDeque<Reply>,
     renew: VecDeque<Reply>,
     enrol: VecDeque<Reply>,
+    claim: VecDeque<Reply>,
+    report: VecDeque<Reply>,
     seen: Vec<Seen>,
 }
 
@@ -75,6 +70,8 @@ fn routes(script: Shared) -> Router {
         .route("/daemon/v1/push", post(|s, h, b| answer("push", s, h, b)))
         .route("/daemon/v1/renew", post(|s, h, b| answer("renew", s, h, b)))
         .route("/daemon/v1/enrol", post(|s, h, b| answer("enrol", s, h, b)))
+        .route("/work/v1/claim", post(|s, h, b| answer("claim", s, h, b)))
+        .route("/work/v1/report", post(|s, h, b| answer("report", s, h, b)))
         .with_state(script)
 }
 
@@ -93,8 +90,7 @@ impl FakeHub {
         Self { url, script }
     }
 
-    /// A hub behind the Unix socket at `socket`, as `anima-link device` gives one to the
-    /// daemon (K8 Section 1). Its `url` names no listener.
+    /// Its `url` names no listener.
     pub fn behind_socket(socket: &Path) -> Self {
         let script = Shared::default();
         let app = routes(script.clone());
@@ -104,7 +100,6 @@ impl FakeHub {
         Self { url, script }
     }
 
-    /// Queues the answers to the next pushes; once empty, a push gets 204.
     pub fn queue_push(&self, replies: impl IntoIterator<Item = Reply>) {
         self.script.lock().expect("lock").push.extend(replies);
     }
@@ -125,7 +120,11 @@ impl FakeHub {
         self.script.lock().expect("lock").enrol.push_back(reply);
     }
 
-    /// The requests of one route, in order.
+    #[cfg_attr(not(unix), expect(dead_code, reason = "model work is unix only"))]
+    pub fn queue_claim(&self, reply: Reply) {
+        self.script.lock().expect("lock").claim.push_back(reply);
+    }
+
     pub fn seen(&self, route: &str) -> Vec<Seen> {
         let script = self.script.lock().expect("lock");
         script
@@ -158,11 +157,18 @@ async fn answer(
     let queue = match route {
         "push" => &mut script.push,
         "renew" => &mut script.renew,
+        "claim" => &mut script.claim,
+        "report" => &mut script.report,
         _ => &mut script.enrol,
     };
     let reply = queue.pop_front().unwrap_or_else(|| {
-        if route == "push" {
+        if route == "push" || route == "claim" {
             Reply::no_content()
+        } else if route == "report" {
+            Reply::json(
+                200,
+                r#"{"lease":{"until":"2026-11-20T10:01:30Z"},"stop":null}"#,
+            )
         } else {
             Reply::refuse(RefusalCode::Unavailable)
         }
@@ -174,7 +180,7 @@ async fn answer(
                 status,
                 [
                     (header::CONTENT_TYPE, "application/json"),
-                    // A hub that sets a cookie must never see it come back.
+                    // Lets the tests check that no cookie comes back.
                     (header::SET_COOKIE, "session=abc"),
                 ],
                 text,

@@ -4,6 +4,7 @@
   import type { DeviceCheck } from '$lib/checks/api';
   import WarningBadge from '$lib/devices/actions/WarningBadge.svelte';
   import WebMenu from '$lib/devices/actions/WebMenu.svelte';
+  import CopyAddress from '$lib/devices/address/CopyAddress.svelte';
   import { webInterfacesOf } from '$lib/devices/actions/actions';
   import type { DeviceDetail } from '$lib/devices/api';
   import ScreenSharingButton from '$lib/devices/screen-sharing/ScreenSharingButton.svelte';
@@ -64,7 +65,7 @@
       <StatusBadge status={device.status} deviceId={device.id} />
       <WarningBadge warnings={device.accessWarnings} />
     </span>
-    <span class="mono">{device.host}</span>
+    <CopyAddress host={device.host} />
     {#if line?.ip != null}<span class="mono">{line.ip}</span>{/if}
   {/if}
 {/snippet}
@@ -109,7 +110,7 @@
   {/if}
 {/snippet}
 
-<!-- The device's detail bar (D16, DEV-020): Devices / its OS mark and name, its status and address, one split button
+<!-- The device's detail bar (D16, DEV-020): back to Devices, the OS mark and name, its status and address, one split button
      to connect and Edit, the reason it is not up, and the tabs. -->
 <DetailBar
   back={{ to: '/devices', label: 'Devices' }}
@@ -124,6 +125,9 @@
 
 <style>
   .status {
+    --status-slot-width: auto;
+    --status-label-align: start;
+
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);

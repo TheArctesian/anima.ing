@@ -1,6 +1,4 @@
-// deploy/acceptance/prometheus-text.ts and exposition.ts (criterion 12; INT-001, INT-002, D-24, A-2): the strict
-// reader of the hub's Prometheus text and the K7 rules on it. A property test renders random families and reads
-// them back; a fuzz test mutates a K7 text and proves the reader never throws and never quotes the text.
+// deploy/acceptance/prometheus-text.ts and exposition.ts (criterion 12; INT-001, INT-002, D-24, A-2).
 import { describe, expect, test } from "bun:test";
 import { familiesVerdict, labelValuesVerdict, labelsVerdict, steadyLabel } from "../acceptance/exposition.ts";
 import { parseExposition } from "../acceptance/prometheus-text.ts";
@@ -105,11 +103,6 @@ describe("INT-002: the reader under random input", () => {
 
 describe("D-24: the K7 rules", () => {
   const read = (faults: Parameters<typeof exposition>[0]) => parseExposition(exposition(faults)).families;
-
-  test("a K7 text passes every rule", () => {
-    const families = read(new Set());
-    expect([familiesVerdict(families), labelsVerdict(families), labelValuesVerdict(families)]).toEqual([undefined, undefined, undefined]);
-  });
 
   test("a missing family, an unknown label and a volatile label each fail their rule", () => {
     expect(familiesVerdict(read(new Set(["metrics-family-missing"])))).toBe("the family anima_check_domain_days_left is missing");

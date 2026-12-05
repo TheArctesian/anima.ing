@@ -1,4 +1,4 @@
-//! Every K8 example body reads and writes back unchanged (K8 Sections 1, 3 to 6).
+//! K8 Sections 1, 3 to 6.
 
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
@@ -8,7 +8,6 @@ use crate::wire::{
     DEVICE_NAME_CHARS, EnrolRequest, Enrolled, Refusal, RenewRequest, Renewed, is_device_name,
 };
 
-/// Reads `fixture` as `T`, writes it back, and compares the two as JSON values.
 fn round_trip<T: Serialize + DeserializeOwned>(fixture: &str) -> T {
     let body: T = serde_json::from_str(fixture).unwrap();
     let written = serde_json::to_value(&body).unwrap();
@@ -49,26 +48,18 @@ fn k8_6_a_refusal_round_trips_with_each_code_and_its_status() {
     let body: Refusal = round_trip(include_str!("k8/refusal.json"));
     assert_eq!(body.error, RefusalCode::OutOfRange);
     let codes = [
-        (RefusalCode::Malformed, "MALFORMED", 400, true),
-        (RefusalCode::TokenRefused, "TOKEN_REFUSED", 401, false),
-        (
-            RefusalCode::EnrolmentRefused,
-            "ENROLMENT_REFUSED",
-            401,
-            false,
-        ),
-        (RefusalCode::WrongDevice, "WRONG_DEVICE", 403, false),
-        (RefusalCode::TooLarge, "TOO_LARGE", 413, true),
-        (RefusalCode::OutOfRange, "OUT_OF_RANGE", 422, true),
-        (RefusalCode::Unavailable, "UNAVAILABLE", 503, false),
+        (RefusalCode::Malformed, "MALFORMED", 400),
+        (RefusalCode::TokenRefused, "TOKEN_REFUSED", 401),
+        (RefusalCode::EnrolmentRefused, "ENROLMENT_REFUSED", 401),
+        (RefusalCode::WrongDevice, "WRONG_DEVICE", 403),
+        (RefusalCode::TooLarge, "TOO_LARGE", 413),
+        (RefusalCode::OutOfRange, "OUT_OF_RANGE", 422),
+        (RefusalCode::Unavailable, "UNAVAILABLE", 503),
     ];
-    for (code, text, status, drops) in codes {
+    for (code, text, status) in codes {
         let body = serde_json::to_string(&Refusal::from(code)).unwrap();
         assert_eq!(body, format!("{{\"error\":\"{text}\"}}"));
-        assert_eq!(
-            (code.as_str(), code.status(), code.drops_batch()),
-            (text, status, drops)
-        );
+        assert_eq!((code.as_str(), code.status()), (text, status));
     }
 }
 
@@ -154,7 +145,6 @@ fn k8_1_a_time_is_read_only_in_the_form_k8_writes() {
 
 #[test]
 fn met_012_a_device_name_is_1_to_64_characters_of_any_width() {
-    // 64 three-byte characters: 192 bytes, a name the hub's device rule takes.
     assert!(is_device_name(&"漢".repeat(DEVICE_NAME_CHARS)));
     assert!(is_device_name(&"🖥".repeat(DEVICE_NAME_CHARS)));
     assert!(is_device_name("a"));

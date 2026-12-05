@@ -1,11 +1,16 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import type { CardDevice } from '$lib/devices/api';
   import LogsPanel from '$lib/events/panel/LogsPanel.svelte';
   import { COLLAPSED } from '$lib/events/resize/resize';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import '$lib/events/resize/geometry.css';
+  import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
+  import { comparable } from '$lib/hosted/this-computer';
+  import { watchLocalDisk, type LocalDisk } from '$lib/metrics/mobile/local-disk';
+  import { isApple } from '$lib/platform/mobile';
+  import { capabilities } from '$lib/platform/platform';
   import { press } from '$lib/motion/roles/press';
   import { crossFade } from '$lib/motion/roles/transitions';
   import DeviceGrid from '../card/DeviceGrid.svelte';
@@ -50,12 +55,23 @@
 
   const { query, onQueryChange, onAddDevice, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
   const hub = useHub();
+  // A hosted hub in a browser: the application adds a computer, so the empty list says so (HMD-066).
+  const offersApplication = !capabilities().keyStore && hubIsHosted(hub.address.origin);
   // The clock is fixed for the life of the screen.
   // svelte-ignore state_referenced_locally
   const listing = new Listing(hub, clock);
   const tags = new Tags(hub);
   const sites = new Sites(hub);
   const list = $derived(listing.list);
+  let localDisk = $state<LocalDisk>();
+  const shownDevices = $derived(list?.devices.map((device) =>
+    localDisk !== undefined && device.readings != null && comparable(device.host) === localDisk.host
+      ? { ...device, readings: { ...device.readings, diskPercent: localDisk.percent, diskMount: null, otherDrives: 0 } }
+      : device,
+  ) ?? []);
+  onMount(() => {
+    if (capabilities().runnerReport && isApple(navigator)) return watchLocalDisk(hub, (disk) => (localDisk = disk));
+  });
   /** The session opens from the button, which is still shown; then the list shows VNC on (R-079). */
   const sharing = $derived<CardScreenSharing | undefined>(
     screenSharing === undefined
@@ -107,7 +123,7 @@
 </div>
 {/if}
 
-<LiveNotice message={listing.liveError?.message ?? null} />
+<LiveNotice message={listing.liveError?.message ?? listing.charges.error?.message ?? listing.memory.error?.message ?? null} />
 
 {#if listing.error !== null && list === null}
   <!-- Nothing to show: the failure takes the place of the list, in the look of every other failed load (UI-030). -->
@@ -149,15 +165,19 @@
             >
           {:else}
             <p>No devices yet</p>
+            {#if offersApplication}
+              <!-- HMD-066: a browser may be the first sign-in of an account, and a hosted hub gets its computers from the application. -->
+              <p class="how">Install the Anima.ing application on a computer and sign in there. The computer then shows here.</p>
+            {/if}
             <button type="button" tabindex="0" onclick={onAddDevice} {@attach press()}>Add device</button>
           {/if}
         </div>
       {:else if phoneLayout()}
-        <PhoneRows devices={list.devices} beats={listing.beats} {query} {onConnect} />
+        <PhoneRows devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
-        <DeviceTable devices={list.devices} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} />
+        <DeviceTable devices={shownDevices} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {:else}
-        <DeviceGrid devices={list.devices} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} />
+        <DeviceGrid devices={shownDevices} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {/if}
       {#if !listing.skeleton && list?.hasNextPage === true}
         <div class="more">
@@ -238,6 +258,12 @@
     padding: var(--space-12);
     color: var(--text-secondary);
     font-size: var(--text-lg);
+  }
+
+  .empty .how {
+    max-inline-size: calc(var(--space-16) * 6);
+    font-size: var(--text-md);
+    text-align: center;
   }
 
   .more {

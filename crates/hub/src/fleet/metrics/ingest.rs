@@ -1,19 +1,19 @@
-//! The Anima daemon's side of the hub: enrolment codes, daemon tokens, the `/daemon/v1/` routes
-//! and the stale mark of a daemon that stopped pushing (K8, MET-011 to MET-018, R-092 D-1).
-//!
-//! A code and a token are kept only as the SHA-256 of their random bytes, and each belongs to
-//! one device. Neither reaches a log, an event, an error or any response other than the one
-//! that hands it out (LOG-007). The core takes the time and the new secret as parameters; the
-//! OS random source is read only by the two edges, the routes and the GraphQL mutations.
+//! The Anima daemon's side of the hub (K8, MET-011 to MET-018, R-092 D-1).
+//! Codes and tokens are kept only as SHA-256 and reach no log, event, error or other response (LOG-007).
+//! Only the routes and the GraphQL mutations read the OS random source.
 
 mod admission;
 mod credential;
 mod enrolment;
+#[cfg(unix)]
+mod handoffs;
 mod keys;
+mod managed_code;
 mod push;
 mod refusals;
 mod renewal;
 mod routes;
+mod screen_sharing;
 mod stale;
 mod store;
 #[cfg(test)]
@@ -25,14 +25,22 @@ mod work;
 use chrono::TimeDelta;
 use zeroize::Zeroizing;
 
-pub use enrolment::DaemonEnrolment;
-pub(super) use enrolment::{make_code, revoke};
+#[cfg(test)]
+use enrolment::make_code;
+pub use enrolment::{DaemonEnrolment, enrol_code};
+pub(super) use enrolment::{own_device_code, revoke};
 pub use routes::daemon_router;
 pub use stale::spawn_stale_watch;
 pub(super) use stale::without_fresh_daemon;
-pub(super) use store::daemon_versions;
+pub(super) use store::{daemon_needs, daemon_versions};
 
-use crate::fleet::{agent_usage, devices, events};
+use chrono::{DateTime, Utc};
+use sqlx::PgConnection;
+
+use crate::{
+    fleet::{agent_usage, devices, events},
+    ids::DeviceId,
+};
 
 /// How long an enrolment code works (MET-012).
 const CODE_LIFETIME: TimeDelta = TimeDelta::minutes(15);
@@ -40,17 +48,38 @@ const CODE_LIFETIME: TimeDelta = TimeDelta::minutes(15);
 /// How long a daemon token works, from enrolment or renewal (MET-013).
 const TOKEN_LIFETIME: TimeDelta = TimeDelta::days(365);
 
-/// Why a daemon operation failed. Messages are fixed text: they hold no code, token, body or
-/// SQL (LOG-007).
+/// A need reported this soon after a batch predates the person's approval, so it is not set (R-364).
+const FRESH_BATCH: TimeDelta = TimeDelta::seconds(5);
+
+fn need_gone(device: DeviceId, name: &str) -> events::NewEvent {
+    events::NewEvent {
+        severity: events::Severity::Info,
+        source: events::Source::Metrics,
+        device: Some((device, name.to_owned())),
+        message: format!("The daemon on {name} no longer waits for a person."),
+        actor: events::ActorKind::Hub,
+    }
+}
+
+/// `None` when the device has no daemon token, else whether the need changed (R-364).
+pub(super) async fn set_need(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    need: Option<&str>,
+    now: DateTime<Utc>,
+) -> Result<Option<bool>, sqlx::Error> {
+    store::set_need(conn, device, need, now - FRESH_BATCH).await
+}
+
+/// Messages are fixed text: no code, token, body or SQL (LOG-007).
 #[derive(Debug, thiserror::Error)]
-pub(super) enum Error {
+pub enum Error {
     #[error("database error")]
     Database(#[from] sqlx::Error),
     #[error("the event log cannot be written")]
     Events(#[from] events::Error),
     #[error("the OS random source failed")]
     Random(#[source] getrandom::Error),
-    /// The device was deleted while its daemon enrolled.
     #[error("the device does not exist")]
     NoDevice,
     #[error("the device cannot be read")]
@@ -74,10 +103,7 @@ impl From<devices::Error> for Error {
     }
 }
 
-/// `N` bytes from the OS random source, wiped on drop (R-092 D-1).
-///
-/// # Errors
-/// `Random` when the source fails.
+/// Wiped on drop (R-092 D-1).
 pub(super) fn random<const N: usize>() -> Result<Zeroizing<[u8; N]>, Error> {
     let mut bytes = Zeroizing::new([0_u8; N]);
     getrandom::fill(bytes.as_mut_slice()).map_err(Error::Random)?;

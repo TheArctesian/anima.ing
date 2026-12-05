@@ -1,5 +1,8 @@
-//! The task that reads the session files of the AI agent programs at start and every 15
-//! minutes and hands the changed session days to the pusher (AIS-018, AIS-019, AIS-024).
+//! Counts the session files of the AI agent programs for the pusher (AIS-018, AIS-019,
+//! AIS-022, AIS-024, THR-149).
+
+#[cfg(unix)]
+pub(super) mod runner;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -17,17 +20,16 @@ use crate::readers::agent_sessions::{AgentSessions, user_home};
 use crate::report;
 use crate::sampling::agent_usage::{UsageReport, UsageWatch};
 
-/// The time between two reads of the session files (K8 Section 4).
+/// K8 Section 4.
 const COUNT_EVERY: Duration = Duration::from_mins(15);
 
-/// What the daemon does with the session files: read them, or say why it cannot (AIS-024).
+/// AIS-024.
 pub(super) enum Counting {
     Reading(Box<AgentSessions>),
     Silent(UsageState),
 }
 
-/// Reads the session files only when the daemon runs as a user, and the operator's settings
-/// allow it; settings that cannot be read turn the function off (AIS-008, AIS-024).
+/// Settings that cannot be read turn the function off (AIS-008, AIS-024).
 pub(super) fn counting(home: &Home, env: impl Fn(&str) -> Option<String>) -> Counting {
     let Some(user) = user_home(env) else {
         return Counting::Silent(UsageState::SystemUnit);
@@ -45,9 +47,7 @@ pub(super) fn counting(home: &Home, env: impl Fn(&str) -> Option<String>) -> Cou
     }
 }
 
-/// At start and every 15 minutes: reads the session files on a blocking thread and hands the
-/// changed session days over (AIS-019). A daemon that does not read hands its state over once.
-/// A read stops between two lines when `stopping` is set.
+/// AIS-019.
 pub(super) async fn count(
     counting: Counting,
     events: mpsc::Sender<Event>,
@@ -60,6 +60,7 @@ pub(super) async fn count(
             let silent = UsageReport {
                 state,
                 session_days: Vec::new(),
+                accounts: None,
             };
             events.send(Event::AgentUsage(silent)).await.ok();
             return;
@@ -81,9 +82,19 @@ pub(super) async fn count(
             return;
         };
         sessions = back;
+        #[cfg(unix)]
+        // Turned off, the daemon reports no account, so the hub deletes what it had (THR-149).
+        let accounts = if sessions.sends_accounts() {
+            runner::accounts(|name| std::env::var(name).ok()).await
+        } else {
+            Some(Vec::new())
+        };
+        #[cfg(not(unix))]
+        let accounts = None;
         let report = UsageReport {
             state: UsageState::Reading,
             session_days: watch.changed(read),
+            accounts,
         };
         if events.send(Event::AgentUsage(report)).await.is_err() {
             return;
@@ -133,5 +144,16 @@ mod tests {
             None,
         );
         assert!(matches!(excluded, Counting::Reading(_)));
+    }
+
+    #[test]
+    fn thr_149_a_default_daemon_sends_accounts() {
+        let sends = |settings| match decided(settings, None) {
+            Counting::Reading(sessions) => sessions.sends_accounts(),
+            Counting::Silent(_) => panic!("reading"),
+        };
+        assert!(sends(None), "no settings file");
+        assert!(sends(Some("{}")), "an empty settings file");
+        assert!(!sends(Some(r#"{"sendAccounts":false}"#)), "turned off");
     }
 }

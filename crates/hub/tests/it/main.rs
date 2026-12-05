@@ -4,7 +4,9 @@ mod api_keys;
 mod bearer;
 mod browser;
 mod builds;
+mod catalogue;
 mod checks;
+mod compute;
 mod containers;
 mod contract;
 mod credentials;
@@ -30,6 +32,8 @@ mod metrics;
 mod networks;
 mod notifications;
 mod operator;
+#[path = "os_updates/confirmation.rs"]
+mod os_updates;
 mod places;
 mod projects;
 mod reminders;

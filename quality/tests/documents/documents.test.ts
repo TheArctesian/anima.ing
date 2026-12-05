@@ -7,20 +7,17 @@ import { check } from "./kit.ts";
 
 const REGISTER = "docs/plan/register.md";
 const INDEX = "docs/work-items/README.md";
-/** The record of the mockup `a.html` for the devices screen, with the cells given. */
 function mockupRecord(more: Partial<Cells> = {}): Document {
   const cells: Cells = { Mockup: "[a.html](a.html)", Owner: "owner", Screens: "[devices](../../apps/client/src/routes/devices)", State: "Built", Compared: "`abc1234`", Differences: "", ...more };
   return { path: "docs/mockup/records/a.md", text: recordText(cells) };
 }
 
-/** The index of the mockups with the table that `records` give, and `extra` text after it. */
 function mockupIndex(records: Document[], extra = ""): Document {
   return { path: "docs/mockup/README.md", text: `# Mockups\n\n## Index\n\n${mockupTable(records)}\n${extra}` };
 }
 
 const PLAN_TEXT = "---\nkind: Plan\nstate: Draft\nevidence: none\n---\n\n# Plan\n";
 
-/** The register with the given text outside its generated list, and the list that agrees with `documents`. */
 function registered(text: string, documents: Document[]): Document {
   return { path: REGISTER, text: `${text}\n${registerRows(documents)}` };
 }
@@ -312,5 +309,30 @@ describe("PLN-019 PLN-021 no number placeholder in a screen that a mockup watche
 
   test("a placeholder outside the layout files of a listed screen passes: the merge may number it", () => {
     expect(found(["apps/client/src/routes/devices/list.ts", "apps/client/src/routes/settings/Page.svelte"])).toEqual([]);
+  });
+});
+
+describe("PLN-024 vault paths", () => {
+  test("a vault note named by its title passes, and so does the vault's own link form into this repository", () => {
+    expect(
+      check([
+        {
+          path: "docs/work-plan.md",
+          text: 'the note "Ideas from Mesh VPN" of the business vault; the vault links in the form `[[Product/anima/docs/ideas/x/idea|X]]`',
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  test("a folder path of the vault or the name of its repository fails, with the line", () => {
+    expect(
+      check([
+        { path: "AGENTS.md", text: "one\n(`Market/Competitors/Analysis/Ideas from Mesh VPN.md`) and `Product/Ideas/` in the anima-bis vault" },
+      ]),
+    ).toEqual([
+      "AGENTS.md: vault-path line 2: Market/ (name the vault note by its title)",
+      "AGENTS.md: vault-path line 2: Product/I (name the vault note by its title)",
+      "AGENTS.md: vault-path line 2: anima-bis (name the vault note by its title)",
+    ]);
   });
 });

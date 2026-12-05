@@ -1,0 +1,29 @@
+#!/bin/sh
+# Promote exactly the rehearsed tree, preserving main's first-parent line (B8l, R-201).
+set -eu
+[ "$#" -eq 4 ] || { echo 'Usage: promote-staging MAIN SOURCE TREE VERSION' >&2; exit 2; }
+main=$1 source=$2 tree=$3 version=$4
+here=$(dirname "$0")
+git fetch --no-tags origin main staging
+[ "$(git rev-parse 'origin/main^{commit}')" = "$main" ]
+[ "$(git rev-parse 'origin/staging^{commit}')" = "$source" ]
+plan=$(sh "$here/rehearse-promotion" "$main" "$source")
+expected=$(printf 'main=%s\nsource=%s\ntree=%s\nversion=%s\n' "$main" "$source" "$tree" "$version")
+[ "$plan" = "$expected" ]
+commit=$(git -c user.name='Anima release' -c user.email='release@anima.ing' commit-tree "$tree" \
+    -p "$main" -p "$source" -m "Release: staging into main ($version; B8l, R-201)")
+
+hooks=$(mktemp -d)
+trap 'rm -rf "$hooks"' EXIT
+cat > "$hooks/pre-push" <<'HOOK'
+#!/bin/sh
+# Git gives the old OID advertised for this push. The server also checks that OID.
+set -eu
+read -r local_ref next remote_ref old
+[ "$remote_ref" = refs/heads/main ] && [ "$old" = "$REHEARSED_MAIN" ] && [ "$next" = "$REHEARSED_COMMIT" ] || exit 1
+! read -r extra
+HOOK
+chmod +x "$hooks/pre-push"
+REHEARSED_MAIN=$main REHEARSED_COMMIT=$commit \
+    git -c core.hooksPath="$hooks" push --no-follow-tags origin "$commit:refs/heads/main"
+printf 'Promoted %s as %s (%s).\n' "$source" "$commit" "$version"

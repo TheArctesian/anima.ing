@@ -7,7 +7,6 @@
 // built field by field, so a field renamed in the JSON fails `bun run check`. `phase3.test.ts` checks every
 // list below against its K1 enum and every slice's keys against the K1 fields of its type. Enum values are
 // narrowed at load time with `oneOf`.
-import type { CheckType } from '$lib/hub/generated/graphql';
 import raw from '../../../../../contracts/fixtures/phase3.json';
 
 function oneOf<T extends string>(allowed: readonly T[], value: string): T {
@@ -16,7 +15,7 @@ function oneOf<T extends string>(allowed: readonly T[], value: string): T {
   return found;
 }
 
-export const CHANNEL_KINDS = ['WEBHOOK', 'NTFY', 'EMAIL', 'APPRISE'] as const;
+export const CHANNEL_KINDS = ['WEBHOOK', 'NTFY', 'EMAIL', 'APPRISE', 'MOBILE'] as const;
 export const NOTIFICATION_KINDS = ['DOWN', 'UP', 'STILL_DOWN', 'CERTIFICATE_EXPIRY', 'DOMAIN_EXPIRY', 'TEST', 'REMINDER'] as const;
 export const TOKEN_SCOPES = ['READ', 'WRITE'] as const;
 export const MADE_FOR = ['USER', 'AGENT'] as const;
@@ -111,15 +110,6 @@ export interface NotificationSettings {
   placeholders: string[];
 }
 
-export interface DomainExpiryCheck {
-  id: string;
-  deviceId: string;
-  name: string;
-  type: CheckType;
-  domainDaysLeft: number;
-  config: { domainExpiry: { domain: string; warnDays: number; timeoutMs: number } };
-}
-
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('A channel fixture lacks a field of its kind');
   return value;
@@ -166,15 +156,3 @@ export const retention: readonly RetentionPeriod[] = raw.retention.map((p) => ({
 export const checkDefaults: CheckDefaults = raw.checkDefaults;
 
 export const notificationSettings: NotificationSettings = raw.notificationSettings;
-
-const [rawDomainCheck] = raw.checks;
-if (rawDomainCheck === undefined) throw new Error('phase3.json has no domain expiry check');
-
-export const domainExpiryCheck: DomainExpiryCheck = {
-  id: rawDomainCheck.id,
-  deviceId: rawDomainCheck.deviceId,
-  name: rawDomainCheck.name,
-  type: oneOf(['DOMAIN_EXPIRY'] as const satisfies readonly CheckType[], rawDomainCheck.type),
-  domainDaysLeft: rawDomainCheck.domainDaysLeft,
-  config: { domainExpiry: { ...rawDomainCheck.config.domainExpiry } },
-};

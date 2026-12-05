@@ -1,7 +1,5 @@
-//! `anima link invite <name>`: a single-use invite for a new device (LNK-003). The invite is
-//! the one secret this command exists to show: on standard output, once, or with `--to-file`
-//! in a `0600` file and nowhere else. It never goes on a command line, into a log or into a
-//! note (CMD-014, LOG-007).
+//! The invite shows once, on standard output or in a `0600` file only, and never goes on a command
+//! line, into a log or into a note (LNK-003, CMD-014, LOG-007).
 
 use serde_json::json;
 use zeroize::Zeroizing;
@@ -13,7 +11,8 @@ use crate::one_time_secret::{Secret, ToFile, Works, show_once};
 
 #[derive(Debug, clap::Args)]
 pub struct InviteArgs {
-    /// The new device's name, 1 to 64 visible characters.
+    /// Optional override for the device's own name (up to 64 visible characters).
+    #[arg(default_value = "")]
     name: String,
     #[command(flatten)]
     to_file: ToFile,
@@ -36,9 +35,14 @@ impl InviteArgs {
             .await?
             .create_link_invite;
         let invite = Zeroizing::new(answer.invite);
+        let device = if self.name.is_empty() {
+            "the joining device"
+        } else {
+            &self.name
+        };
         invocation.output.note(&format!(
-            "Invite for the device {}; it expires {}. On the device: anima-link join, then paste it.",
-            self.name, answer.expires_at
+            "Invite for {}; it expires {}. On the device: anima-link join, then paste it.",
+            device, answer.expires_at
         ));
         let public = json!({ "name": self.name, "expiresAt": answer.expires_at });
         let secret = Secret {

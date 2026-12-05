@@ -1,8 +1,6 @@
-//! One link change with its audit entry and event, run to the end in a task of its own: a
-//! client that goes away while the link works still leaves the audit entry of the change the
-//! link made (LOG-005). The value comes back only to the resolver that asked for it.
-//!
-//! The entries name the device, never the invite and never the device's key (LOG-007).
+//! A link change and its audit entry run to the end in a task of their own, so a client that
+//! goes away still leaves the audit entry (LOG-005). The entries name the device, never the
+//! invite and never the device's key (LOG-007).
 
 use std::{future::Future, sync::Arc};
 
@@ -130,7 +128,11 @@ pub(super) fn invite_made(name: &str, made: &MadeInvite) -> TrailEntry {
     let expires_at = made.expires.to_rfc3339_opts(SecondsFormat::Secs, true);
     entry(
         AuditAction::Create,
-        format!("Made a link invite for the device {name}."),
+        if name.is_empty() {
+            "Made a link invite for a device with an automatic name.".into()
+        } else {
+            format!("Made a link invite for the device {name}.")
+        },
         json!({ "device": name, "expiresAt": expires_at }),
     )
 }
@@ -147,6 +149,28 @@ pub(super) fn device_revoked(device: &ListedDevice, revoked: &Revoked) -> TrailE
             "fingerprint": fingerprint,
             "streamsClosed": revoked.streams_closed,
         }),
+    )
+}
+
+/// An install claim for a computer that is on the link already was made (HM-T33); never the
+/// claim.
+pub(super) fn install_claim_made(name: &str) -> TrailEntry {
+    let name = clean(name, super::NAME_CHARS);
+    entry(
+        AuditAction::Create,
+        format!("Made an install claim for the computer {name} of the link."),
+        json!({ "computerInstall": { "device": name } }),
+    )
+}
+
+/// The open invites of the link for a computer were cancelled before its new install code
+/// (HM-T33); never an invite.
+pub(super) fn invites_cancelled(name: &str, count: usize) -> TrailEntry {
+    let name = clean(name, super::NAME_CHARS);
+    entry(
+        AuditAction::Delete,
+        format!("Cancelled {count} open link invite(s) for the device {name}."),
+        json!({ "invitesCancelled": { "device": name, "count": count } }),
     )
 }
 

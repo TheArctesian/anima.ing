@@ -28,15 +28,11 @@ describe('shellCapabilities (WP-42 D-4)', () => {
     expect(shellCapabilities(computer(MAC))).toEqual(DESKTOP_MAC);
   });
 
-  it('R-059, R-079, NAV-007: on Linux the desktop app has no Sharing settings to open and keeps its own title bar', () => {
-    expect(shellCapabilities(computer(LINUX))).toEqual({ ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false });
-  });
-
-  it('WIN2: Windows exposes the native hub, device controls and release builder', () => {
-    expect(shellCapabilities(computer('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'))).toEqual({
-      ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false,
-      builds: true, mcpPermissions: true, commandLine: true, stayAwake: true, localHub: true,
-    });
+  it.each([
+    ['R-059, R-079, NAV-007: on Linux', LINUX],
+    ['R-059, R-079, NAV-007, WIN2: on Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'],
+  ])('%s the desktop app has no Sharing settings to open, keeps its own title bar and has the native hub, device controls and release builder', (_name, agent) => {
+    expect(shellCapabilities(computer(agent))).toEqual({ ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false, framelessWindow: true });
   });
 
   it('RA-002: the shell has no pop-out window command, so pop-out is no on every desktop', () => {
@@ -52,11 +48,15 @@ describe('shellCapabilities (WP-42 D-4)', () => {
   it('MOB-004, MOB-031, M3-4: the mobile app keeps the access token, runs the device link and signs in to the account, and has no desktop-only feature, on an iPhone and on Android', () => {
     expect(shellCapabilities(touch(IPHONE))).toEqual(MOBILE_APPLE);
     expect(shellCapabilities(touch(ANDROID))).toEqual(MOBILE);
-    expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true]]);
+    expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['workspacePreviews', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true]]);
   });
 
   it('MOB-004: an iPad that asks for the desktop site still gets the mobile answers', () => {
     expect(shellCapabilities(touch(MAC))).toEqual(MOBILE_APPLE);
+  });
+
+  it('M4-4, MOT-050: only the app on an iPhone or an iPad plays haptics, not the Android app or a desktop app', () => {
+    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.haptics)).toEqual([true, false, false, false]);
   });
 });
 
@@ -130,11 +130,9 @@ describe('the seam holds (WP-42 D-4)', () => {
     expect(scan("import '$lib/desktop/updater';")).toBe(true);
     expect(scan("import type { UpdaterPort } from '../desktop/updater';")).toBe(false);
     expect(scan("export type { UpdaterPort } from '$lib/desktop/updater';")).toBe(false);
-    // From inside lib/desktop the same folder is reached by './updater'.
     expect(scan("export { desktopUpdater } from './updater';", 'lib/desktop/x.ts')).toBe(true);
     expect(scan("export { desktopUpdater } from './updater.js';", 'lib/desktop/x.ts')).toBe(true);
     expect(scan("export type { UpdaterPort } from './updater';", 'lib/desktop/x.ts')).toBe(false);
-    // './updater' elsewhere is another module; the updater's own file is skipped.
     expect(scan("import { x } from './updater';", 'lib/other/x.ts')).toBe(false);
     expect(scan("import { x } from './updater';", 'lib/desktop/updater.ts')).toBe(false);
   });
@@ -146,7 +144,6 @@ describe('the seam holds (WP-42 D-4)', () => {
   });
 });
 
-/** The module path a specifier names, as `lib/...` without extension; null for a package. */
 function resolveSpecifier(file: string, specifier: string): string | null {
   const target = specifier.startsWith('$lib/')
     ? `lib/${specifier.slice('$lib/'.length)}`
@@ -156,12 +153,11 @@ function resolveSpecifier(file: string, specifier: string): string | null {
   return target?.replace(/\.(?:ts|js)$/, '') ?? null;
 }
 
-/** `text` without its comments; strings are kept whole, so an apostrophe in a comment cannot open one. */
+/** Strings are kept whole, so an apostrophe in a comment cannot open one. */
 function withoutComments(text: string): string {
   return text.replace(/(['"`])(?:\\.|(?!\1)[^\\])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match) => (/^(?:\/\/|\/\*)/.test(match) ? ' ' : match));
 }
 
-/** Whether the file at `path` imports or re-exports values of `lib/desktop/updater` (its own file and type-only forms excepted). */
 function importsUpdaterValues(path: string, text: string): boolean {
   if (/^lib\/desktop\/updater\.(?:ts|js)$/.test(path)) return false;
   const statement = /\b(?:import|export)\s+(?!type\b)(?:[^;'"]*?\bfrom\s+)?['"]([^'"]+)['"]/g;

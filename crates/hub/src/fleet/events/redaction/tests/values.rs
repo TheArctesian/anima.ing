@@ -5,14 +5,12 @@ use serde_json::json;
 use super::PEM;
 use crate::fleet::events::redaction::{redact, redact_text};
 
-/// Asserts that each `(text, expected)` pair is masked as expected.
 fn masks(cases: &[(&str, &str)]) {
     for (text, expected) in cases {
         assert_eq!(redact_text(text), *expected, "{text}");
     }
 }
 
-/// Asserts that each text is kept as it is.
 fn keeps(texts: &[&str]) {
     for text in texts {
         assert_eq!(redact_text(text), *text);
@@ -124,8 +122,7 @@ fn log_007_redaction_masks_secret_key_value_pairs() {
     ]);
 }
 
-/// Any key that names a secret by the JSON-key rules, with `=` or `:` and spaces or quotes
-/// around the separator, including embedded JSON (S2).
+/// The JSON-key rules also apply in text (S2).
 #[test]
 fn log_007_redaction_masks_values_of_text_keys_named_like_secrets() {
     masks(&[
@@ -174,8 +171,35 @@ fn log_007_redaction_masks_values_of_text_keys_named_like_secrets() {
     assert_eq!(redact_text(&long), "password=\"[redacted]\" next");
 }
 
-/// Inputs built to make a scan quadratic finish in linear time (S1). 200 KB each; a
-/// quadratic scan took seconds in a release build, the bound leaves wide room for a debug one.
+/// Thread processor time, so the time of a long text does not grow with the machine's load.
+#[cfg(unix)]
+fn clock() -> std::time::Duration {
+    let time = rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
+    std::time::Duration::new(
+        u64::try_from(time.tv_sec).expect("a time after the start of the thread"),
+        u32::try_from(time.tv_nsec).expect("nanoseconds below one second"),
+    )
+}
+
+/// Wall time on Windows; the test runs alone (`.config/nextest.toml`).
+#[cfg(not(unix))]
+fn clock() -> std::time::Duration {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed()
+}
+
+/// The fastest of three runs: a loaded machine slows a run, never speeds it.
+fn fastest_redaction(text: &str) -> std::time::Duration {
+    (0..3)
+        .map(|_| {
+            let started = clock();
+            let _ = redact_text(text);
+            clock().saturating_sub(started)
+        })
+        .min()
+        .expect("three runs")
+}
+
 #[test]
 fn log_007_redaction_of_pathological_text_takes_linear_time() {
     let units = [
@@ -193,13 +217,14 @@ fn log_007_redaction_of_pathological_text_takes_linear_time() {
         "password=a",
     ];
     for unit in units {
-        let text = unit.repeat(200_000 / unit.len());
-        let started = std::time::Instant::now();
-        let _ = redact_text(&text);
-        let elapsed = started.elapsed();
+        let short = unit.repeat(25_000 / unit.len());
+        let long = unit.repeat(100_000 / unit.len());
+        let (once, four_times) = (fastest_redaction(&short), fastest_redaction(&long));
         assert!(
-            elapsed < std::time::Duration::from_secs(2),
-            "{unit:?}: {elapsed:?}"
+            four_times < once * 8 + std::time::Duration::from_millis(5),
+            "{unit:?}: {once:?} for {} bytes, {four_times:?} for {}",
+            short.len(),
+            long.len()
         );
     }
 }

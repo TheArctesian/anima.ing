@@ -1,5 +1,4 @@
-//! A whole session through the gateway: the hub's handshake on one side, a VNC device on
-//! the other (K4 Sections 3 to 5).
+//! Whole sessions from the hub's handshake to a VNC device (K4 Sections 3 to 5).
 
 mod device;
 mod flow;
@@ -7,6 +6,7 @@ mod hub_side;
 mod program;
 mod rdp;
 mod rdp_faults;
+mod vencrypt;
 
 use std::time::Duration;
 
@@ -23,7 +23,6 @@ fn base64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
-/// Draws the gateway's instructions until the `sync` of a frame, and answers it.
 async fn draw_frame<S>(hub: &mut HubSide<S>, client: &mut Drawn)
 where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
@@ -39,7 +38,6 @@ where
     }
 }
 
-/// Waits until the device has heard `count` messages.
 async fn heard(device: &Device, count: usize) -> Vec<String> {
     for _ in 0..500 {
         if device.heard().len() >= count {
@@ -107,6 +105,67 @@ async fn a_session_draws_the_device_and_carries_input_and_the_clipboard() {
 }
 
 #[tokio::test]
+async fn selecting_each_vnc_display_fits_its_pixels_and_offsets_the_pointer() {
+    let device = Device::start(SignIn::None).await;
+    let (mut hub, _served) = session(Settings::default());
+    hub.open("vnc", values(device.address, &[]))
+        .await
+        .expect("ready");
+    let mut client = Drawn::default();
+    draw_frame(&mut hub, &mut client).await;
+
+    let colors = [[230, 0, 0], [0, 180, 0], [0, 0, 140]];
+    let desktop: Vec<u8> = (0..SIZE.0 * SIZE.1)
+        .flat_map(|pixel| {
+            let (x, y) = (pixel % SIZE.0, pixel / SIZE.0);
+            let index = if x < 32 { 0 } else { 1 + y / 24 };
+            colors[index]
+        })
+        .collect();
+    device
+        .tell
+        .send(Tell::Bytes(rfb::update(&[rfb::raw(ALL, &desktop)])))
+        .await
+        .expect("pixels");
+    draw_frame(&mut hub, &mut client).await;
+
+    let monitors = [(10_u32, 0_u16, 0_u16), (21, 32, 0), (32, 32, 24)];
+    let mut wire = vec![0, 0, 0, 1, 0, 0, 0, 0, 0, 64, 0, 48];
+    wire.extend((-308_i32).to_be_bytes());
+    wire.extend([3, 0, 0, 0]);
+    for (id, x, y) in monitors {
+        wire.extend(id.to_be_bytes());
+        wire.extend(x.to_be_bytes());
+        wire.extend(y.to_be_bytes());
+        wire.extend([0, 32, 0, 24, 0, 0, 0, 0]);
+    }
+    device.tell.send(Tell::Bytes(wire)).await.expect("layout");
+    draw_frame(&mut hub, &mut client).await;
+    assert_eq!(
+        hub.next_of("displays").await.args,
+        ["all", "10", "21", "32"]
+    );
+
+    for (index, (id, x, y)) in monitors.into_iter().enumerate() {
+        hub.send(&Instruction::new("display", [id.to_string()]))
+            .await;
+        draw_frame(&mut hub, &mut client).await;
+        assert_eq!(client.rgb, colors[index].repeat(32 * 24));
+        assert_eq!(hub.next_of("displays").await.args[0], id.to_string());
+        hub.send(&Instruction::new("mouse", ["1", "2", "1"])).await;
+        assert_eq!(
+            heard(&device, index + 1).await.last(),
+            Some(&format!("pointer {} {} 1", x + 1, y + 2))
+        );
+    }
+
+    hub.send(&Instruction::new("display", ["all"])).await;
+    draw_frame(&mut hub, &mut client).await;
+    assert_eq!(client.rgb, desktop);
+    assert_eq!(hub.next_of("displays").await.args[0], "all");
+}
+
+#[tokio::test]
 async fn the_clipboard_switches_hold_in_both_directions() {
     let device = Device::start(SignIn::None).await;
     let (mut hub, _served) = session(Settings::default());
@@ -140,7 +199,6 @@ async fn the_clipboard_switches_hold_in_both_directions() {
         )])))
         .await
         .expect("told");
-    // The next thing the hub gets is the frame, not the device's clipboard.
     let next = hub.next().await.expect("a frame");
     assert_ne!(next.opcode, "clipboard");
 }
@@ -157,6 +215,18 @@ async fn a_refused_sign_in_ends_the_session_as_unauthorized() {
         ["Aborted. See logs.", "769"]
     );
     assert_eq!(served.await.expect("served"), Ended::SignInRefused);
+}
+
+#[tokio::test]
+async fn lvs_008_a_user_name_to_a_password_only_device_ends_the_session_as_forbidden() {
+    let device = Device::start(SignIn::Password { accepted: true }).await;
+    let (mut hub, served) = session(Settings::default());
+    let account = [("username", "ada"), ("password", "secret12")];
+    hub.open("vnc", values(device.address, &account))
+        .await
+        .expect("ready");
+    assert_eq!(hub.next_of("error").await.args[1], "771");
+    assert_eq!(served.await.expect("served"), Ended::UserNameNotUsed);
 }
 
 #[tokio::test]
@@ -180,7 +250,6 @@ async fn a_missing_password_is_asked_for_and_asked_again_after_a_refused_answer(
         .expect("ready");
     assert_eq!(hub.next_of("required").await.args, ["password"]);
 
-    // An empty answer is refused, and the gateway asks again.
     hub.send(&Instruction::new("argv", ["2", "text/plain", "password"]))
         .await;
     hub.send(&Instruction::new("end", ["2"])).await;
@@ -237,7 +306,6 @@ async fn another_protocol_is_refused_or_passed_to_the_other_gateway() {
         .await;
     assert_eq!(refused.expect_err("refused").args[1], "256");
 
-    // The other gateway here answers every byte with `4.args,13.VERSION_1_5_0;` once.
     let other = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("a port");

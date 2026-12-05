@@ -9,12 +9,8 @@ use super::{
 };
 use crate::readings::{Cpu, Interface, Reading};
 
-/// The samples of `current`. `previous` is the reading before it and `elapsed` the time between
-/// the two. With no `previous`, a counter that went back (a reboot, an interface reset) or no
-/// time passed, the Linux CPU share, the network rates and the drive activity are left out (D-4,
-/// MET-028). The macOS CPU share
-/// needs no earlier reading, so it is always given. Disks and interfaces follow
-/// [`MAX_LABELS`](super::MAX_LABELS) and the exclusions of D-5.
+/// With no `previous`, no time passed or a counter that went back, the Linux CPU share, the
+/// network rates and the drive activity are left out (D-4, MET-028).
 #[must_use]
 pub fn samples(previous: Option<&Reading>, current: &Reading, elapsed: Duration) -> Vec<Sample> {
     let mut out = Vec::new();
@@ -50,6 +46,20 @@ pub fn samples(previous: Option<&Reading>, current: &Reading, elapsed: Duration)
         let share = float(used) / float(size) * 100.0;
         out.extend(Sample::new(Kind::DiskPercent, &disk.mount, share));
         out.extend(Sample::new(Kind::DiskBytes, &disk.mount, float(used)));
+    }
+    if let Some(storage) = &current.hub_storage {
+        // The bytes alone: a share would need the total of a file system of the pool (HMD-072).
+        out.extend(Sample::new(
+            Kind::DiskBytes,
+            &storage.folder,
+            float(storage.bytes),
+        ));
+    }
+    for battery in current.batteries.iter().flatten() {
+        let charge = battery
+            .percent
+            .and_then(|value| Sample::new(Kind::BatteryPercent, &battery.name, value));
+        out.extend(charge);
     }
     if let Some(previous) = previous {
         out.extend(network(previous, current, elapsed));
@@ -106,7 +116,6 @@ fn network(previous: &Reading, current: &Reading, elapsed: Duration) -> Vec<Samp
     out
 }
 
-/// The reading of the same interface before (the first, if a name repeats).
 fn earlier<'a>(before: &'a [Interface], now: &Interface) -> Option<&'a Interface> {
     before.iter().find(|one| one.name == now.name)
 }

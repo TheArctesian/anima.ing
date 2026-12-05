@@ -1,23 +1,27 @@
-//! The byte stream both WebSocket clients run over (CMD-003): TCP to the origin's host, and TLS
-//! over it for `https`, by rustls with ring and the web PKI roots. No proxy is used, and the
-//! origin is `https`, or `http` on loopback only (CMD-013).
+//! The byte stream under both WebSocket clients (CMD-003): no proxy, and `http` only on
+//! loopback (CMD-013).
 
 use std::sync::Arc;
 
-use reqwest::Url;
+use super::Origin;
 use rustls::pki_types::ServerName;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
 
-/// A byte stream a socket runs over: TCP, or TLS over TCP.
 pub trait Wire: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> Wire for T {}
 
-/// Connects to the host of `url`, with TLS when its scheme is `https`.
-///
 /// # Errors
 /// The reason the connection or the handshake failed, without the URL.
-pub async fn connect(url: &Url) -> Result<Box<dyn Wire>, String> {
+pub async fn connect(origin: &Origin) -> Result<Box<dyn Wire>, String> {
+    #[cfg(unix)]
+    if let Some(path) = origin.socket_path() {
+        return tokio::net::UnixStream::connect(path)
+            .await
+            .map(|stream| Box::new(stream) as Box<dyn Wire>)
+            .map_err(|error| error.to_string());
+    }
+    let url = origin.graphql();
     let port = url.port_or_known_default().ok_or("no port")?;
     let host = url.host_str().ok_or("no host")?;
     let address = host.trim_start_matches('[').trim_end_matches(']');
@@ -35,7 +39,7 @@ pub async fn connect(url: &Url) -> Result<Box<dyn Wire>, String> {
     Ok(Box::new(tls))
 }
 
-/// rustls with ring and the web PKI roots, HTTP/1.1 only (the upgrade needs it).
+/// HTTP/1.1 only: the WebSocket upgrade needs it.
 fn tls_config() -> Result<Arc<rustls::ClientConfig>, String> {
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),

@@ -10,7 +10,7 @@ The hub groups its domains under parent nouns so `crates/hub/src/` stays within 
 
 | Group | Modules |
 | --- | --- |
-| `crates/hub/src/fleet/` | The device manager: `access`, `agent_usage` (R-135), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces` |
+| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
 
 The leaf modules other than `targets` and the wiring stay at `crates/hub/src/`. A domain path in Rust goes through its group: `crate::fleet::devices`, `anima_hub::fleet::checks`. `quality/hub-modules.json` lists the groups under `groups`; the REPO-004 check reads a module inside a group as a top-level module. Later groups (`engine/`, `vault/`, `life/`, `work/`, Section 6 of `docs/plans/extensions-plan.md`) are added by the task that adds their first code.
 
@@ -33,7 +33,7 @@ The leaf modules other than `targets` and the wiring stay at `crates/hub/src/`. 
 | (Phase 3) `crates/hub/src/fleet/targets.rs` (changed) | Adds `pub async fn resolve_checked(host: &str, port: u16, policy: &AddressPolicy) -> Result<Vec<SocketAddr>, TargetError>` (moved from `checks/probe/resolve.rs`, P3-003). `sessions/target.rs` is deleted (Q2-09); the loopback test switch stays on `AddressPolicy` |
 | `crates/hub/src/scalars.rs` | GraphQL scalars `IpAddr` and `Cidr` (network only, no host bits) for K1 (R-012). `DateTime` is `chrono::DateTime<Utc>` and `JSON` is `async_graphql::Json<T>`. Domains never define their own scalar with a K1 name. |
 
-## Wiring (owned by WP-01: `main.rs`, `schema.rs`)
+## Wiring (owned by WP-01)
 
 There is no shared `AppState` type that domains import (it would create import cycles). `main.rs` builds each dependency once and:
 
@@ -41,6 +41,10 @@ There is no shared `AppState` type that domains import (it would create import c
 - passes them as explicit arguments to background tasks and routers (`checks::spawn_scheduler(pool, bus, clock, ..)`, `sessions::tunnel_router(..)`).
 
 `Db` below is `sqlx::PgPool`; `Clock` is `Arc<dyn clock::Clock>`.
+
+`routing/` composes the HTTP surface and network policy. Its `graphql.rs` serves the schema
+over HTTP and WebSocket. `access` owns the desktop client origins shared by GraphQL and Code
+previews. Artifact routes receive their pool, clock and retained store from `routing/`.
 
 GraphQL composition (`schema.rs`, wiring only, CQ-033):
 
@@ -53,12 +57,12 @@ pub struct Query(access::graphql::Query, devices::graphql::Query, checks::graphq
 
 Each domain exposes `pub mod graphql` with `#[derive(Default)] pub struct Query; pub struct Mutation; pub struct Subscription` (omit the ones it does not need). Resolvers read their dependencies from the GraphQL context data and the `Operator` from the request guard.
 
-(Phase 3) Wiring changes (`main.rs`, `lib.rs`, `schema.rs`, `upkeep.rs`, and new `spawns.rs` and `web_client.rs`):
+(Phase 3) Wiring changes (`main.rs`, `lib.rs`, `schema.rs`, `upkeep.rs`, and new `spawns.rs`):
 
 ```rust
-// web_client.rs (WP-43): wiring only. The static fallback of the router; explicit routes win.
+// routing/web_client.rs (WP-43): the static fallback of the router; explicit routes win.
 pub fn web_client(root: &Path, origin: &PublicOrigin) -> axum::Router;   // headers as K7 "HTTP surface"
-// lib.rs mounts, each logged and behind the NET-002 layer:
+// routing.rs mounts, each logged and behind the NET-002 layer:
 //   /metrics: checks::exposition_router(..) wrapped in access::bearer_layer(.., Scope::Read)
 //   fallback: web_client(..) when ANIMA_WEB_ROOT is set
 // spawns.rs (P3-007): spawn_scheduler, spawn_collector, metrics::spawn_stale_watch, notifications::spawn_dispatcher.
@@ -203,6 +207,7 @@ are private to `events`.
 | `credentials` | — |
 | `access` | `events`, `credentials` (Vault only, for TOTP secrets) |
 | `devices` | `events`, `credentials` (`Vault`, `Secret`, `SshSecret`, `Error`, `has_ssh`, `with_ssh`, `store_ssh`, `clear_ssh`, and in Phase 2 `PasswordKind`, `store_password`, `clear_password`, `with_password`; R-010, R-017, R-026, WP-21) |
+| `os_updates` (OS5-R1) | `access`, `devices`, `credentials`, `events`, `ssh`; private pinned SSH only, no store imports |
 | `maintenance` | `events` (R-029; audit and events for window changes, LOG-005) |
 | `checks` | `devices`, `maintenance`, `events`, `credentials` (`Vault`, `Secret`, `Sealed` only; R-028) |
 | `sessions` | `access`, `devices`, `credentials`, `events` |
@@ -210,8 +215,9 @@ are private to `events`.
 | `checks` (Phase 2, adds) | `sessions` (`link`, `SshLink`, `FixedCommand` only; no cycle: `sessions` does not import `checks`) |
 | `checks` (Phase 3, replaces the Phase 2 row above) | `ssh` (`link`, `SshLink`, `FixedCommand`, `CommandOutput`, `LinkError` only; replaces `sessions`; CR-11), `notifications` (`observe`, `adopt_defaults`, `Observation`, `for_checks` only) |
 | `metrics` (Phase 2, new) | `devices`, `sessions` (link only), `credentials` (`Vault` only), `events` |
-| `metrics` (Phase 3, replaces the row above) | `devices`, `ssh` (`link`, `CommandOutput`, `LinkError` only; replaces `sessions`; CR-11), `credentials` (`Vault` only), `events`, `access` (`Authenticated`, `Operator`, `ClientAddr` only; daemon tokens live in `metrics`, R-092 D-1); crate `daemon-core` (CR-8) |
+| `metrics` (Phase 3, replaces the row above) | `devices`, `ssh` (`link`, `CommandOutput`, `LinkError` only; replaces `sessions`; CR-11), `credentials` (`Vault` only), `events`, `access` (`Authenticated`, `Operator`, `ClientAddr` only, and `operator_only` in `metrics/graphql.rs` for `setDaemonNeed`, R-364; daemon tokens live in `metrics`, R-092 D-1); crate `daemon-core` (CR-8) |
 | `web_interfaces` (Phase 2, new) | `checks` (`http_urls` only), `devices` (CR-5), `events` |
+| `compute` (compute plan L1-4, new; R-343) | `events` (`Trail`; the audit target is the setting `compute.library`), `access` (`Authenticated` only, in `library/graphql.rs`) |
 | `trust` (Phase 3, new) | `devices`, `events` |
 | `ssh` (Phase 3, new) | `devices`, `credentials`, `trust`, `events` |
 | `notifications` (Phase 3, new) | `events`, `credentials` (`Vault`, `Secret`, `Sealed` only) |
@@ -227,7 +233,10 @@ are private to `events`.
 | `links` (engine, new; same ruling; K-E4) | `events` (the trail types) |
 | `agent_usage` (R-135, operator, 2026-11-17; AIS-020; AU-2) | `devices` (`Device`, `list` only) |
 | `containers` (work, new; R-149, operator, 2026-11-18; HOST-001, HOST-010) | `devices` (`Device`, `get`, `Error` only), `ssh` (`link`, `FixedCommand`, `HexDigits`, `CommandOutput`, `LinkError` only), `credentials` (`Vault` only) |
+| `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
+| `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
+| `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
 | `files` (engine, new; R-148; K-E4 Sections 9, 10) | `events` (the trail types, `audit`, `NewAudit`), `extensions` (`Key`, `Sensitivity` only: the data class of the extension of a form, VIS-002), `access` (`identify`, `client_addr`, `Identity`, `Scope` only, and only in `files/routes.rs`: the bearer of `/files/v1`); the leaves `sealing_keys` and `records` |
 | `places` (engine, new; R-148; K-E4 Section 8) | `links` (`retarget`, `retarget_named`, `count`, `Titles`, `Unavailable` only), `events` (the trail types), `records` (leaf) |
 | `locations` (engine, new; R-145; K-E4 Sections 11 to 13) | `places` (`Place`, `list`, `place_of_site` only), `events` (the trail types, `audit`, `NewAudit`, `ActorKind`), `access` (`client_addr` only, and only in `locations/routes.rs`: the address of a post of the OwnTracks path; OD-E24 names this edge, which K-E4 Section 13 does not list); the leaves `sealing_keys` and `records`. (R-261) `sources` (`Intake`, `Page`, `Taken`, `Counts`, `IntakeError` only: the intake of the Dawarich pull) and `extensions` (`INTEGRATIONS` and `Key` only); the crate `provider-dawarich` |
@@ -235,19 +244,28 @@ are private to `events`.
 | `reminders` (engine, new; R-148; K-E6; E0-7 T2 and T3) | `places` (`Place`, `Centre`, `list`, `current`), `locations` (`Sample`, `Seal`, `received`, `inside`, `RULE`), `notifications` (`queue_reminder`, `channels_exist`, `Reminder`, `Error`), `credentials` (`Vault`; `operational::keys`, `OperationalKey`, `VersionState`), `events` (`record`, `after`, `NewEvent`, `EventSummary`, `Bus`, the trail types), `extensions` (`on_keys` only: an extension that is off is not read; K-E6 Section 6 does not list this edge); the leaf `records`. The edge to `sources` of K-E6 Section 6 joins with the health of the accounts |
 | `notifications` (R-148; K-E6 Section 5, adds) | no new edge. New for the engine: `Reminder`, `Queued`, `queue_reminder(conn, vault, channels, (reminder, now)) -> Queued` and `RANDOM_TOPIC_MIN`. The vault opens the topic of an ntfy channel for the rule of REM-008 |
 | `credentials` (operational keys, adds; R-147, R-148; K-E5 Section 2) | `events` (the trail types, `audit`, `NewAudit`, `ClientAddr`, `Operator`); `access` (`Authenticated`, `operator_only`) only in `credentials/graphql.rs`, a graphql edge. A device is a `DeviceId` value only: the consumer rows reference `devices.devices` with a cascading foreign key, so `credentials` imports no `devices` code. `metrics` (its daemon ingest) calls `credentials::operational::{fetch, current_for, record_held}` |
+| `compute` (fleet, adds; compute plan task L1-5; waits for a ruling: R-335) | `devices` (`Device`, `list`, `get`, `Error` only), `events` (the trail types), `metrics` (`hardware`, `Error` only), `jobs` (`machines`, `Machine`, `Error` only: the one switch "takes work", OD-C8, R-165) |
+| `agent_threads` (AnimaOS managed Code) | `access` for human identity and GraphQL guards, `events` for the authenticated actor, `devices` to resolve the enrolled node during live provider login |
+| `code_previews` (AnimaOS managed Code) | `access` for cookie and desktop origin rules, `agent_threads` for browser sessions and workspace-bound preview authorization, `devices` for the authorized node's address |
+| `jobs` (AnimaOS Hosting) | `events` for work records, `devices` for the enrolled-device lock during admission, `credentials` for sealing and releasing the exact Compose inputs |
+| `artifacts` (AnimaOS source builds) | `jobs` for live attempt ownership and completed source-build lookup, `access` for operator authentication, `events` for artifact audits |
+| `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
+| `checkout` (AnimaOS private source builds) | `jobs` for the held attempt, pin and one-use release ledger, `projects` for the locked repository binding, `sources` for account standing, scoped issuance and revocation, `credentials` for sealing deferred revocations, `events` for the authenticated request address |
+| `metrics` (AnimaOS private source builds, adds) | `checkout` for single-use release through the authenticated work route |
 
 (Phase 3) No cycle: `notifications` imports neither `checks` nor `sessions`. `ssh` and `trust` import neither `sessions` nor `checks`.
 
-GraphQL composition edges (R-011). Only the file `<domain>/graphql.rs` may also import these domains' public faces, to resolve K1 fields that join domains. These edges never permit a `store` import and do not count toward cycles. They live in `quality/hub-modules.json` under `graphql`.
+GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `graphql/` may also import these domains' public faces to resolve K1 fields that join domains. These edges never permit a `store` import and do not count toward cycles. They live in `quality/hub-modules.json` under `graphql`.
 
 | Domain `graphql.rs` | May also import | For |
 | --- | --- | --- |
 | `devices` | `access` (R-022), `checks`, `sessions` (replaced in Phase 3 by `trust`, see the Phase 3 row below) | the `Authenticated` guard; `Device.status`, `Device.checks`, `Device.uptime`, `DeviceFilter.status`, `DeviceSort.STATUS`/`UPTIME`, `createDevice(addDefaultCheck)`, `SshSettings.hostKey` |
 
-| `devices` (Phase 2, adds) | `metrics`, `web_interfaces` | `Device.readings`, `Device.metrics`, `Device.gpus`, `Device.webInterfaces`, `Device.webInterfaceSuggestions`; Phase 3: `Device.metricsStale` (MET-018, CR-18), `Device.storage` (MET-029) |
+| `devices` (Phase 2, adds) | `metrics`, `web_interfaces` | `Device.readings`, `Device.metrics`, `Device.gpus`, `Device.webInterfaces`, `Device.webInterfaceSuggestions`; Phase 3: `Device.metricsStale` (MET-018, CR-18), `Device.storage` (MET-029), `Device.batteries` (MET-032); `Device.daemonVersion` (R-122), `Device.daemonNeed` (R-364) |
 | `metrics`, `web_interfaces` (Phase 2) | `access` (R-022) | the `Authenticated` guard on their root fields |
 | `builds` (Phase 3, WP-36) | `access` | the `Authenticated` and `BuilderSignedIn` guards |
 | `vpn` (Phase 3, VP-5) | `access` | the `Authenticated` guard |
+| `compute` (task L1-5; waits for R-335) | `access` | the `Authenticated` guard |
 | `checks`, `maintenance`, `events` | `access` (R-022) | the `Authenticated` guard on their root fields (API-003) |
 | `devices` (Phase 3) | `trust` (replaces `sessions` for these fields) | `SshSettings.hostKey`, `RdpSettings.serverCertificate` |
 | `checks` (Phase 3) | `notifications` | `Check.notifications` |
@@ -260,10 +278,15 @@ GraphQL composition edges (R-011). Only the file `<domain>/graphql.rs` may also 
 | `locations` (R-145; K-E4 Section 13) | `access` | the `Authenticated` guard on `locationSamples`, `locationIngestTokens`, `transferContext`, `recordLocationSamples`, `createLocationIngestToken`, `revokeLocationIngestToken`; `operator_only` on `createLocationIngestToken`, which joins `API_KEY_REFUSED_ROOTS` (it returns a secret) |
 | `sources` (R-261; K-E1 Section 7b, adds) | `access` | `operator_only` on `connectDawarich`, which joins `API_KEY_REFUSED_ROOTS` (it takes a secret) |
 | `containers` (R-149; R-150 adds) | `access` | the `Authenticated` guard on `containers`, `containerLog`, `containerDetail`, `containerStorage`, `containerNetworks`, `containerImageUpdates`, `composeFileCheck` and `composeFromDockerRun`; `containerLog` and `containerDetail` join `API_KEY_REFUSED_ROOTS` (a log, a command or a label can hold a secret) |
+| `containers` (AnimaOS Hosting, adds) | `events`, `jobs` | operator context for queueing, readback of container actions and Compose applies, and matching Docker inventory to completed applies |
+| `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
+| `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry` and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
-`sessions` already depends on `access`. Through these edges a `graphql.rs` uses only `access::Authenticated`; `Operator` and `ClientAddr` come from `events` (R-019).
+| `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
 
-Outside `graphql.rs`, `devices` never imports `checks` (that edge would make a cycle). Device deletion relies on foreign keys and the checks retention job instead (see below).
+`sessions` already depends on `access`. GraphQL adapters use `access` for admission. `Operator` and `ClientAddr` belong to `events` (R-019).
+
+The `devices` edge to `checks` stays in the GraphQL adapter, since a domain dependency would make a cycle. Foreign keys and the checks retention job handle checks on device deletion (see below).
 
 Any other edge is a contract change.
 
@@ -563,19 +586,39 @@ pub async fn stale_daemons(db: &Db, devices: &[DeviceId]) -> Result<HashSet<Devi
 // (operator, 2026-11-15, CAP-020 to CAP-031; ruling number to be assigned)
 pub struct Capabilities { pub device: DeviceId, pub inventory: daemon_core::inventory::Inventory, pub found_at: DateTime<Utc> }
 pub struct CapabilityFilter { pub tool: Option<String>, pub build_target: Option<String> }
-/// The tool inventory each daemon sent, kept when `filter` admits it: `tool` usable, `build_target` installed (CAP-030).
+/// The tool inventory each daemon sent, kept when `filter` admits it: `tool` usable, `build_target` installed (CAP-030),
+/// each with the hardware values its daemon sent, when it sent them (CAP-032; R-165, task L1-1).
 /// Each tool is usable with its version or not usable with a fixed `daemon_core::inventory::Reason` (CAP-024).
 /// metrics::graphql owns Query.capabilities and joins each to its Device (devices::list), by device name.
 pub async fn capabilities(db: &Db, filter: &CapabilityFilter) -> Result<Vec<Capabilities>, Error>;
 /// (R-122) The version of each device's daemon from its last batch; no entry when it sent none.
 pub async fn daemon_versions(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, String>, Error>;
+/// (R-364) What each device's daemon waits for from a person; no entry when nothing.
+/// metrics::graphql owns Mutation.setDaemonNeed (operator_only); the next accepted batch clears it.
+pub async fn daemon_needs(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, DaemonNeed>, Error>;
+/// (MET-032) The batteries each device's daemon last listed, by name; no entry when it has none.
+pub async fn batteries(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, Vec<Battery>>, Error>;
 ```
+
+## agent_threads (TH21)
+
+Folder `crates/hub/src/fleet/agent_threads/`. The domain owns the summary persistence of K8
+Section 4. The metrics push passes the authenticated device and an accepted summary batch to
+`record_announced` with the device row locked. It returns the stored revisions and hub thread IDs.
+The push sends the receipt after commit. The same daemon admission protects transcript uploads.
+K1 exposes the authenticated list, an operator-only snapshot and an operator-only stream.
+The stream replays durable entries by sequence before waiting for newer ones.
 
 ## agent_usage (R-135, operator, 2026-11-17; AIS-018 to AIS-024; AU-2)
 
 ```rust
 /// Stores an accepted `agentUsage` member of a daemon batch in the batch's transaction (K8 Section 4).
-pub async fn record(conn: &mut PgConnection, device: DeviceId, usage: &daemon_core::agent_usage::AgentUsage) -> Result<(), Error>;
+/// With the accounts of the batch (R-313): each replaces the device's report of its source.
+pub async fn record(conn: &mut PgConnection, device: DeviceId, usage: &daemon_core::agent_usage::AgentUsage, now: DateTime<Utc>) -> Result<(), Error>;
+/// The account salt of the hub, made once (K8 Section 8.2; AIS-022, R-313).
+pub async fn accounts::salt(db: &Db) -> Result<[u8; 32], Error>;
+/// Every stored account report; accounts::grouped puts the devices of one key under one account.
+pub async fn accounts::list(db: &Db) -> Result<Vec<Reported>, Error>;
 /// The sums an Ask asks for, the total, and the usage state of each device the filter admits.
 /// agent_usage::graphql owns Query.agentUsage and joins each row to its Device (devices::list).
 pub async fn usage(db: &Db, ask: &Ask) -> Result<Report, Error>;
@@ -588,6 +631,17 @@ pub fn prices::estimate(model: &str, tokens: TokenSums) -> Option<f64>;
 ```rust
 pub async fn for_devices(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, Vec<WebInterface>>, Error>;
 pub async fn suggestions(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, Vec<Suggestion>>, Error>;
+```
+
+## compute (compute plan L1-4; R-343)
+
+The part `compute/library/` keeps the model library (LIBM-001 to LIBM-009, SEL-003). It reads a Hugging Face repository through the trait `Fetch` (the I/O edge, `HuggingFace` in production). No other domain imports it now.
+
+```rust
+pub async fn library::list(db: &Db) -> Result<Vec<Model>, Error>;
+/// A name, an alias or name:tag.
+pub async fn library::get(db: &Db, name: &str) -> Result<Model, Error>;
+pub async fn library::sources(db: &Db) -> Result<Vec<String>, Error>;
 ```
 
 ## notifications (Phase 3, WP-45)
@@ -766,7 +820,12 @@ pub async fn confirmed(db: &Db, owner: &Reference) -> Result<Vec<Proposal>, Erro
 
 ## projects (work, XP-02 first slice; operator, 2026-11-13; ruling number to be assigned)
 
-Folder `crates/hub/src/work/projects/` (group `work/`). Face `projects.rs` exposes `pub fn intake() -> Arc<dyn sources::Intake>` and `pub mod graphql`. No domain imports `projects`; `main.rs` and `schema.rs` wire its intake into the sources registry. Every root field calls `extensions::require_on(db, PROJECTS)` first.
+Folder `crates/hub/src/work/projects/` (group `work/`). Face `projects.rs` exposes `pub fn intake() -> Arc<dyn sources::Intake>` and `pub mod graphql`. `main.rs` and `schema.rs` wire its intake into the sources registry. Every root field calls `extensions::require_on(db, PROJECTS)` first.
+
+For AnimaOS private builds, `checkout` calls the Projects face's
+`locked_checkout_matches` in the release transaction. It verifies the same
+repository, project, GitHub account, external ID and current name, and
+holds the repository row through the audit and release commit.
 
 ### projects: work, code and history (second slice; operator, 2026-11-14; ruling number to be assigned; PRJ-027 to PRJ-035, OD-E14)
 
@@ -786,7 +845,7 @@ Sub-folders of `projects/`, each with its face file: `forge/` (repository row to
 
 ## containers (work; R-149, operator, 2026-11-18; HOST-001, HOST-010)
 
-Folder `crates/hub/src/work/containers/` (group `work/`). Stage 1 of hosted applications: the containers of a device, read-only. The domain has no table and no store: each read opens an SSH link to the device and runs one fixed `docker` command (CHK-012). It writes no event and no log line (LOG-007). No domain imports `containers`; `schema.rs` merges `containers::graphql::Query`.
+Folder `crates/hub/src/work/containers/` (group `work/`). Stage 1 of hosted applications: the containers of a device, read-only. The domain has no table and no store: each read opens an SSH link to the device and runs one fixed `docker` command (CHK-012). It writes no event and no log line (LOG-007). No domain imports `containers`; `schema.rs` merges `containers::graphql::Query`. Stage 2 adds the authenticated `queueContainerAction` and `containerAction` fields. Write scope is required to queue. The `jobs` owner stores and dispatches the action. The container resolver reads the daemon's recent action capability only when the client requests it.
 
 ```rust
 /// What a link needs besides the device.
@@ -842,6 +901,22 @@ Each read is one fixed command line of `docker` words that only read (`container
 
 `ssh` gains for this domain (same ruling): `HexDigits` (1 to 64 hex digits kept as values), `FixedCommand::hex(self, &HexDigits)` and `FixedCommand::number(self, u32)`. Both render from values, so operator text still cannot enter a command.
 
+## catalogue (work; R-299, R-300; HOST-047; task H38)
+
+Folder `crates/hub/src/work/catalogue/` (group `work/`). The catalogue that ships with Anima. The recipes of the crate `catalogue` are built into the hub binary by the build script of that crate; at the first read the hub runs the static test of task H36 on each one and keeps, for the life of the process, only those with no finding. The domain has no table, no store, no event and no log line, and it reaches no machine and no network. No domain imports `catalogue`; `schema.rs` merges `catalogue::graphql::Query` and `catalogue::graphql::Mutation`.
+
+```rust
+/// Each entry that passed the static test, in the order of the identifiers.
+pub fn entries() -> &'static [Listed];
+/// The listed entry with this identifier.
+pub fn entry(id: &str) -> Option<&'static Listed>;
+/// The answer to the install of an entry: NOT_LISTED, ENGINE_SOCKET (R-247) or INSTALL_NOT_BUILT (task H6), and whether
+/// the machine needs "Open to the network" (R-229). It never installs: task H6 is not built.
+pub fn install(listed: Option<&Listed>) -> Install;
+```
+
+A `Listed` holds the entry, the text of its Compose file (with no secret: each secret is a variable that the install makes) and the names of the variables of its example environment file, never a value. `installCatalogueEntry` checks only the form of the device ID; it reads no device row and writes no audit entry, because it changes nothing.
+
 ## guac-protocol crate (WP-08)
 
 ```rust
@@ -856,3 +931,19 @@ pub struct Handshake; impl Handshake {
 }
 ```
 No I/O in this crate. `sessions` owns the sockets.
+
+## routes (work; R-302, R-299; HOST-046; task H21)
+
+Folder `crates/hub/src/work/routes/` (group `work/`). The public names of applications, served on the hub (Section 12 of `docs/proposals/hosted-applications-stage-2.md`). Schema `routes` (range 1060). A route is one name of one application with its target fixed when the name is added (SF-233). It serves only when its name is proven (`proof.rs`: a TXT token bound to the hub and the name, or the public address of a hub that a person hosts), the second consent at the machine is given (OD-HOST-43; nothing sets it yet), the hub's record of the application names its device and its port and no socket of the engine (`application_recorded`; task H6, nothing sets it yet) and it has a valid certificate (`certificates.rs`: the `Issuer` interface, with `NotConfigured` as the only issuer of the hub; `caa.rs` before each order). The proxy is the process `anima-route-proxy` (crate `crates/route-proxy`); it reaches the hub only through `door.rs`, a Unix socket served when `ANIMA_ROUTES_SOCKET` is set, with mode `0660` and only to a peer with the user ID `ANIMA_ROUTES_PROXY_UID`, whose `connect` takes the identifier of an application and never a device or a port (SF-231). A route has a kind and an access (`kinds.rs`, pure; HOST-050, task H40): `web`, `redirect` (one fixed `https://` address, no port), `tcp_stream` and `udp_stream` (a port of the hub in `ANIMA_ROUTES_STREAM_PORTS`, never below 1024; no stream on a hosted hub, OD-HOST-47; UDP never to an address of the link, OD-HOST-48), `public` or `private` (OD-HOST-49); a public stream needs a protocol of the fixed list. The routes of one application go to one device; the proxy dials a route by the application and the name of the route, and `serving.rs` gives it the names and the streams that serve now. `schema.rs` merges `routes::graphql::{Query, Mutation}`.
+
+```rust
+pub async fn list(db: &PgPool, application: Option<ApplicationId>) -> Result<Vec<Route>, Error>;
+pub async fn get(db: &PgPool, id: RouteId) -> Result<Route, Error>;
+pub async fn add((db, settings): (&PgPool, &Settings), conn: &mut PgConnection, new: &NewRoute, now: DateTime<Utc>) -> Result<Added, Error>;
+pub async fn check(conn: &mut PgConnection, (resolver, settings): (&dyn Resolver, &Settings), id: RouteId, now: DateTime<Utc>) -> Result<Route, Error>;
+pub async fn remove(conn: &mut PgConnection, id: RouteId) -> Result<(DeviceId, String), Error>;
+pub async fn order_certificate(ordering: Ordering<'_>, id: RouteId, now: DateTime<Utc>) -> Result<bool, Error>;
+pub async fn served(db: &PgPool, vault: &Vault, now: DateTime<Utc>) -> Result<Vec<Served>, Error>;
+pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Utc>) -> Result<(DeviceId, SocketAddr), Error>;
+pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
+```

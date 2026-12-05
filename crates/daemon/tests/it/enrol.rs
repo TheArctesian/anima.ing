@@ -1,4 +1,4 @@
-//! `anima-daemon enrol` against the fake hub (MET-012, K8 Section 3).
+//! MET-012, K8 Section 3.
 
 use anima_daemon::config::home::Home;
 use anima_daemon::config::origin::Origin;
@@ -152,8 +152,7 @@ async fn met_012_a_device_name_with_control_characters_is_refused_and_nothing_is
     assert!(home.read_config().expect("reads").is_none());
 }
 
-/// T8 S1: a name the hub's device rule takes (64 characters, here 192 bytes) is kept, so the
-/// spent code is never thrown away for its name.
+/// 64 characters, here 192 bytes; a refused name would throw away the spent code.
 #[tokio::test]
 async fn met_012_every_name_the_hub_takes_is_kept() {
     let name = "漢".repeat(64);
@@ -200,4 +199,34 @@ async fn met_012_a_refused_folder_sends_no_request_and_spends_no_code() {
     .expect_err("the folder is refused");
     assert!(matches!(error, EnrolError::Folder(_)));
     assert!(hub.seen("enrol").is_empty(), "the code never left");
+}
+
+#[tokio::test]
+async fn r_322_a_token_store_that_cannot_be_read_sends_no_request_and_spends_no_code() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let hub = FakeHub::start().await;
+    hub.queue_enrol(enrolled(3));
+    let dir = tempfile::tempdir().expect("a folder");
+    let home = Home::at(dir.path().join("daemon"));
+    home.ensure().expect("the folder");
+    let token = home.token_path();
+    std::fs::write(&token, b"{}").expect("a token file");
+    std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o644)).expect("chmod");
+    let store = TokenStore::open(&home);
+    let client = HubClient::new(hub.url.clone(), TIMEOUT).expect("a client");
+    let error = Enrolment {
+        hub: &client,
+        origin: Origin::default_hub(),
+        home: &home,
+        store: &store,
+        now: crate::kit::at(0),
+    }
+    .spend(code())
+    .await
+    .expect_err("the token store is refused");
+    assert!(matches!(error, EnrolError::Unread(_)), "{error}");
+    assert!(
+        hub.seen("enrol").is_empty(),
+        "the store is read before the code leaves"
+    );
 }

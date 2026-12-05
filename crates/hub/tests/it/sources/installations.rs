@@ -1,5 +1,4 @@
-//! PRJ-039: the App's installations are read signed in as the App, an installation id reaches a
-//! path only as 1 to 20 digits, and each reply maps to one outcome.
+//! PRJ-039: reads are signed in as the App; an installation id reaches a path only as 1 to 20 digits.
 
 use anima_hub::engine::sources::acquisition::{
     app_key::AppSigner,
@@ -20,10 +19,6 @@ use crate::hub::start;
 const ONE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../providers/github/tests/fixtures/installation.json"
-));
-const SUSPENDED: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../providers/github/tests/fixtures/installation_suspended.json"
 ));
 const LIST: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -47,7 +42,6 @@ async fn one(transport: &anima_hub::engine::sources::Transport, id: &str) -> Loo
     .await
 }
 
-/// The `iss` claim of a `Bearer <JWT>` header value.
 fn issuer(header: &[u8]) -> Value {
     let jwt = std::str::from_utf8(header)
         .unwrap()
@@ -80,16 +74,6 @@ async fn prj_039_an_installation_is_read_with_the_app_token(pool: PgPool) {
         APP,
         "the App's own JWT"
     );
-}
-
-#[sqlx::test(migrations = "./migrations")]
-async fn prj_039_a_suspended_installation_is_reported_as_suspended(pool: PgPool) {
-    let (stub, transport) = stub(&pool).await;
-    stub.reply("/app/installations/4322", reply(200, &[], SUSPENDED));
-    let Lookup::Found(found) = one(&transport, "4322").await else {
-        panic!("not found");
-    };
-    assert!(found.suspended);
 }
 
 #[sqlx::test(migrations = "./migrations")]

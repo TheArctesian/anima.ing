@@ -1,12 +1,10 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import type { Hub, HubError, HubResult } from '$lib/hub/hub';
-import type { DayRow, DeviceRow, ModelRow, RepositoryRow, UsageDevice, UsageSums } from './api';
+import type { AgentAccount, DayRow, DeviceRow, DeviceSourceRow, ModelRow, RepositoryRow, SessionRow, UsageDevice, UsageSums } from './api';
 
-// Test support: an answer in the hub's shape and a hub that gives it, recording what the page asked for.
-
-const MAC = { id: 'd-mac', name: 'mac-mini' };
-const LINUX = { id: 'd-nas', name: 'nas' };
-const BOX = { id: 'd-box', name: 'gpu-box' };
+const MAC = { id: 'd-mac', name: 'mac-mini', batteries: [] };
+const LINUX = { id: 'd-nas', name: 'nas', batteries: [] };
+const BOX = { id: 'd-box', name: 'gpu-box', batteries: [] };
 
 export const DEVICES: readonly UsageDevice[] = [
   { device: BOX, state: 'TURNED_OFF' },
@@ -16,7 +14,6 @@ export const DEVICES: readonly UsageDevice[] = [
 
 const NONE: UsageSums = { prompts: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, estimatedCostUsd: 0, unpricedTokens: 0, sessions: 0 };
 
-/** The counts of a group; what `change` leaves out is none. */
 export function sums(change: Partial<UsageSums> = {}): UsageSums {
   return { ...NONE, ...change };
 }
@@ -24,7 +21,6 @@ export function sums(change: Partial<UsageSums> = {}): UsageSums {
 const OPUS = { source: 'CLAUDE_CODE', model: 'claude-opus-4' } as const;
 const CODEX = { source: 'CODEX', model: 'gpt-5-codex' } as const;
 
-/** What the hub answers for the choices of the page; the days are 2026-11-11 to 2026-11-17. */
 export interface HubUsage {
   firstDay: string;
   lastDay: string;
@@ -38,6 +34,32 @@ export interface HubUsage {
   everything: UsageSums;
   newest: readonly { repository: string | null; day: string }[];
   repositoriesLeftOut: number;
+  sessions: readonly SessionRow[];
+  sessionsLeftOut: number;
+  accounts: readonly AgentAccount[];
+  shares: readonly DeviceSourceRow[];
+}
+
+export function session(change: Partial<SessionRow> = {}): SessionRow {
+  return {
+    id: 's-1',
+    prompts: 12,
+    toolCalls: 80,
+    inputTokens: 1000,
+    outputTokens: 9000,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    estimatedCostUsd: 0.4,
+    unpricedTokens: 0,
+    device: MAC,
+    source: 'CLAUDE_CODE',
+    model: 'claude-opus-4',
+    repository: 'github.com/acme/anima',
+    startedAt: '2026-11-16T08:00:00Z',
+    lastUseAt: '2026-11-16T09:30:00Z',
+    recent: false,
+    ...change,
+  };
 }
 
 export const ANSWER: HubUsage = {
@@ -69,21 +91,55 @@ export const ANSWER: HubUsage = {
     { repository: null, day: '2026-11-17' },
   ],
   repositoriesLeftOut: 0,
+  sessions: [
+    session({ id: 's-2', startedAt: '2026-11-17T08:30:00Z', lastUseAt: '2026-11-17T09:48:00Z', recent: true }),
+    session({ source: 'CODEX', model: 'gpt-5-codex', repository: 'github.com/acme/blog', estimatedCostUsd: null }),
+  ],
+  sessionsLeftOut: 0,
+  accounts: [
+    {
+      key: '3f9a12c4'.padEnd(64, '0'),
+      shortKey: '3f9a12c4',
+      source: 'CODEX',
+      plan: 'Pro',
+      reportedAt: '2026-11-17T09:40:00Z',
+      devices: [MAC, BOX].map(({ id, name }) => ({ id, name })),
+      limits: [
+        { window: 'five_hour', usedPercent: 35, resetsAt: '2026-11-17T14:00:00Z', reached: false },
+        { window: 'seven_day', usedPercent: 82, resetsAt: '2026-11-20T09:00:00Z', reached: false },
+      ],
+    },
+    {
+      key: 'a71c0e5b'.padEnd(64, '0'),
+      shortKey: 'a71c0e5b',
+      source: 'CLAUDE_CODE',
+      plan: null,
+      reportedAt: '2026-11-17T09:30:00Z',
+      devices: [{ id: MAC.id, name: MAC.name }],
+      limits: [],
+    },
+  ],
+  shares: [
+    { ...sums({ sessions: 3, estimatedCostUsd: 2 }), device: MAC, source: 'CODEX' },
+    { ...sums({ sessions: 2, estimatedCostUsd: 1.1 }), device: BOX, source: 'CODEX' },
+    { ...sums({ sessions: 12, estimatedCostUsd: 9.3 }), device: MAC, source: 'CLAUDE_CODE' },
+  ],
 };
 
-export interface FakeUsageHub extends Pick<Hub, 'request'> {
-  /** The variables of each read, in order. */
+export interface FakeUsageHub extends Pick<Hub, 'request' | 'subscribe'> {
   readonly asked: Record<string, unknown>[];
+  /** Open subscriptions; the page listens for the charge of each battery (MET-032). */
+  listening: number;
   /** What the next read answers instead of the answer. */
   fail: HubError | null;
   answer: HubUsage;
   everyone: readonly UsageDevice[];
 }
 
-/** A hub that answers `AgentUsage` with `answer`, and `everyone` as the devices of the whole fleet. */
 export function fakeUsageHub(answer: HubUsage = ANSWER, everyone: readonly UsageDevice[] = answer.states): FakeUsageHub {
   const hub: FakeUsageHub = {
     asked: [],
+    listening: 0,
     fail: null,
     answer,
     everyone,
@@ -97,9 +153,17 @@ export function fakeUsageHub(answer: HubUsage = ANSWER, everyone: readonly Usage
         devices: { rows: now.devices, devices: now.states },
         repositories: { rowsLeftOut: now.repositoriesLeftOut, rows: now.repositories, total: now.everything },
         newest: { rows: now.newest },
-        everyone: { devices: hub.everyone },
+        everyone: { devices: hub.everyone, accounts: now.accounts },
+        shares: { rows: now.shares },
+        sessions: { sessionsLeftOut: now.sessionsLeftOut, sessions: now.sessions },
       };
       return Promise.resolve({ ok: true, value } as unknown as HubResult<TResult>);
+    },
+    subscribe: () => {
+      hub.listening += 1;
+      return () => {
+        hub.listening -= 1;
+      };
     },
   };
   return hub;

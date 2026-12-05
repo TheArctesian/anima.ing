@@ -83,6 +83,7 @@ Each service writes its log as JSON files, 10 MB each, 10 files.
    | `ANIMA_PERMITTED_NETWORKS` | no | `100.64.0.0/10` | Client networks that may use the hub (NET-001): the VPN range and the site subnets, comma-separated. |
    | `ANIMA_LOG` | no | `info` | Hub log filter. |
    | `ANIMA_PUBLIC_ORIGIN` | no | `https://hub.anima.ing` | The origin clients use. The hub checks the browser cookie's `Origin` against it, and the web client's security headers use it. |
+   | `ANIMA_PREVIEW_ORIGIN` | no | empty (previews off) | Dedicated HTTPS DNS suffix for managed Code previews, for example `https://preview.anima.ing`. Compose uses port 443; omit a port, path and trailing slash. The certificate service orders its wildcard SAN. |
    | `APPRISE_ALLOW_SERVICES` | no | `discord,tgram,slack` | The services Apprise may send to. See "Apprise". |
    | `ANIMA_ACME_SERVER` | no | Let's Encrypt production | Use the staging URL to test. |
    | `ANIMA_RELEASES_ENDPOINT` | no | empty (publishing off) | The R2 S3 API origin, `https://<account>.r2.cloudflarestorage.com`. See "Release publishing". |
@@ -248,6 +249,130 @@ with Docker at every boot; the rules must already be in the boot copy of the fir
   does not stop a `template` parameter in a service URL.
 - **Outside the hub's deny list.** Apprise's own onward traffic is not covered by `ANIMA_PROBE_DENY`.
   The allow list and the attachment reject do not contain it. The host firewall rule (step 7) does.
+
+## Use a released hub image
+
+Each stable release publishes a `hub-<version>` entry on
+[GitHub Releases](https://github.com/TheArctesian/anima.ing/releases). It holds
+the Linux x86-64 Docker archive, its SHA-256 file, and the source tag for the
+same main commit. Use the Compose files at that tag.
+
+On a self-hosted server, back up the database and the hub key and state before
+an upgrade. Download both files and use the revision printed in the release
+notes for `<short>`.
+
+```sh
+sha256sum -c anima-hub-<short>.tar.zst.sha256
+zstd -dc anima-hub-<short>.tar.zst | docker load
+docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' anima-hub:<short>
+```
+
+The inspect command prints the full release commit. Use steps 4 and 5 of
+[Build the hub image on GitHub](#build-the-hub-image-on-github) to select the
+image, run migrations and check the hub. Keep the previous image and backup
+until the upgrade checks pass.
+
+## Hand off a hosted hub release manually
+
+After the stable hub archive publishes, the main release's **Hosted canary
+handoff** prints a `gh workflow run` command when the dispatch token is absent.
+Use that command with your private repository access. The command pins the
+published version, its main commit and the public release run.
+
+Verify the private canary run succeeded before approving `hosted-hub-production`
+on that same public run. After approval, **Hosted fleet handoff** gives the
+command for the remaining hubs. The pool checks the protected approval and the
+successful canary for the exact release before continuing. The private workflow
+run is the deployment result when you use the manual handoff.
+
+## Build the hub image on GitHub
+
+The workflow `hub-image` (`.github/workflows/hub-image.yml`) builds `deploy/hub/Dockerfile` for
+linux/amd64 on a runner of GitHub, so no computer of the operator needs Docker for the build. It
+keeps the build of an `image/*` branch as an Actions artifact for 3 days. The stable release
+uses the same build job and publishes a versioned download. `<sha>` below is the full hash of the commit, `<short>` is its first 9
+characters, and `<host>` is the server. Each change to a server needs the operator's confirmation
+first (VPS-005).
+
+**1. Start the build.** Push a branch `image/<sha>` at the commit to deploy, normally a commit of
+`dev` or `main`. The push starts no gates; that commit passed them on `dev` already.
+
+```sh
+# Run on the Mac.
+git fetch origin
+git push origin <sha>:refs/heads/image/<sha>
+```
+
+Check: the run `hub-image` of that branch is green (`gh run list --workflow hub-image.yml --branch
+image/<sha>`). Its summary gives the commit, the image ID and the SHA-256 of the file.
+Undo: nothing to undo. A branch `image/*` is for this build only; delete it when the image runs.
+
+**2. Download the file and check its hash.**
+
+```sh
+# Run on the Mac, in an empty folder.
+gh run download <run id> --repo TheArctesian/anima.ing --name hub-image
+shasum -a 256 -c anima-hub-<short>.tar.zst.sha256
+```
+
+Check: `shasum` says `OK`, and the value in `anima-hub-<short>.tar.zst.sha256` is the SHA-256 of
+the summary of the run.
+
+**3. Copy the file to the server, check it again, and load it.**
+
+```sh
+# Run on the Mac.
+scp anima-hub-<short>.tar.zst anima-hub-<short>.tar.zst.sha256 <host>:/tmp/
+```
+
+```sh
+# Run on the server.
+cd /tmp && sha256sum -c anima-hub-<short>.tar.zst.sha256
+zstd -dc /tmp/anima-hub-<short>.tar.zst | sudo docker load
+sudo docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' anima-hub:<short>
+```
+
+Check: `sha256sum` says `OK`, `docker load` names `anima-hub:<short>`, and `inspect` gives the
+image ID of the summary and the commit `<sha>`.
+Undo: `sudo docker image rm anima-hub:<short>`. Nothing runs it yet.
+
+**4. Keep the running image as `previous`, then point the hub at the new one.** On the VPS the
+compose file runs `anima-hub:local`. On a host of the shared pool, the pool service chooses the
+image by its own name; follow its runbook for the name and do a snapshot of each hub first.
+
+```sh
+# Run on the server, in /opt/anima/deploy.
+sudo docker tag anima-hub:local anima-hub:previous
+sudo docker tag anima-hub:<short> anima-hub:local
+```
+
+Check: `sudo docker image ls anima-hub` lists `previous` with the old image ID and `local` with
+the new one.
+Undo: `sudo docker tag anima-hub:previous anima-hub:local`.
+
+**5. Start the hub on the new image.**
+
+```sh
+# Run on the server, in /opt/anima/deploy.
+sudo docker compose up -d hub
+```
+
+Check: `sudo docker compose ps hub` says `healthy` within 2 minutes, `sudo docker compose logs
+--tail 50 hub` has no error, and the web client signs in and lists the devices. Then remove the
+files: `rm /tmp/anima-hub-<short>.tar.zst*` on the server, the folder on the Mac, and the branch
+(`git push origin --delete image/<sha>`, a step the operator approves).
+
+**6. Go back.** If a check of step 5 fails:
+
+```sh
+# Run on the server, in /opt/anima/deploy.
+sudo docker tag anima-hub:previous anima-hub:local
+sudo docker compose up -d hub
+```
+
+Check: `sudo docker compose ps hub` says `healthy` and the image ID of `local` is the old one. A new
+image that already ran its database migrations may need the backup of before the change; take one
+first when the commit adds a migration (see "Phase 3 operator changes", step 2).
 
 ## Release publishing (WP-36, R-108, R-117)
 
@@ -478,7 +603,8 @@ overwrites the earlier `previous` tag (the WP-18 image of 2026-11-06), and that 
 restored from here.
 
 **3. Build the hub image on the Mac for amd64, and load it on the VPS.** Use the commit that you
-want to deploy (`<sha>` is its short hash).
+want to deploy (`<sha>` is its short hash). Without Docker on the Mac, build it on GitHub instead
+("Build the hub image on GitHub").
 
 ```sh
 # Run on the Mac, in the repository root.
@@ -1003,3 +1129,37 @@ Undo: remove the device in the app.
   the roles, runs the certificate hook on a fixture certificate with the real container
   limits, and starts the hub without `migrate`. It uses a temporary copy of this folder and
   contacts neither Let's Encrypt nor Cloudflare.
+
+
+## Managed Code preview ingress
+
+Set `ANIMA_PREVIEW_ORIGIN` to a dedicated DNS origin, such as
+`https://preview.anima.ing`. Each grant uses an unpredictable UUID hostname below
+that suffix. Create a wildcard DNS record for `*.preview.anima.ing` resolving to
+the hub's **private VPN address**, reachable by the enrolled clients. Keep DNS
+records unproxied. The hub's existing permitted-network policy remains in force;
+this does not publish the node or its development port on the Internet.
+
+The `certs` container receives the same origin as the hub and orders a certificate
+covering `hub.anima.ing` and `*.preview.anima.ing` through DNS-01. Its existing DNS
+credential must be authorized for the chosen zone. A separate ACME state directory
+per preview suffix ensures enabling or changing previews creates the required SAN
+set instead of reusing a still-valid hub-only certificate. The installer retains
+its atomic PEM replacement. Wait for successful issuance before treating preview
+TLS as available; a running certificate service or an existing hub certificate
+alone does not prove wildcard coverage. Changing deployment configuration and DNS
+is an operator rollout step, not performed by the source migration.
+
+The hub terminates preview HTTPS directly. No additional gateway container, node
+port publishing, or wildcard route to the app is needed. Exact endpoint hosts enter
+the isolated preview proxy; other hosts in the suffix return 404. If an external
+reverse proxy is used, preserve the original Host and WebSocket upgrade, provide
+matching wildcard TLS, and retain the private-network boundary. Do not rewrite
+preview Host to the hub hostname. Compose's certificate automation assumes its
+existing `hub.anima.ing` host and port 443; deployments with other hub names or
+ports must provision matching certificates through their ingress configuration.
+
+With the origin unset, grant creation fails before persisting a preview. Keep the
+origin stable while grants are active. Wildcard resolution, SAN coverage, network
+denial, HTTP streaming, WebSocket upgrades and grant revocation remain on the
+deferred VM/integration qualification list.

@@ -1,4 +1,4 @@
-//! The push loop against the fake hub: every K8 Section 6 answer, the rhythm, the buffer.
+//! K8 Section 6.
 
 use std::time::Duration;
 
@@ -11,6 +11,7 @@ use tokio::net::TcpSocket;
 use crate::fake_hub::{FakeHub, Reply};
 use crate::kit::{at, device, origin, points, pushed_times, rig, token, year};
 
+mod hosted;
 mod version;
 
 fn feed(rig: &mut crate::kit::Rig, first: i64, count: i64) {
@@ -149,7 +150,6 @@ async fn k8_6_a_changed_token_store_ends_the_stop_at_once() {
     hub.queue_push([Reply::refuse(RefusalCode::TokenRefused)]);
     feed(&mut rig, 1, 2);
     rig.pusher.push_due(at(30)).await;
-    // The operator enrols again: another process stores a new token.
     let fresh = Credential {
         token: token(9),
         expires_at: at(0) + year(),
@@ -169,7 +169,6 @@ async fn met_020_a_token_bound_to_another_hub_is_never_adopted_and_never_sent() 
     hub.queue_push([Reply::refuse(RefusalCode::TokenRefused)]);
     feed(&mut rig, 1, 2);
     rig.pusher.push_due(at(30)).await;
-    // The store now holds a token that belongs to another hub.
     let foreign = Credential {
         token: token(9),
         expires_at: at(0) + year(),
@@ -189,7 +188,7 @@ async fn met_020_a_token_bound_to_another_hub_is_never_adopted_and_never_sent() 
 }
 
 #[tokio::test]
-async fn k8_7_after_a_failure_the_wait_is_10_seconds_doubling_to_60_then_the_rhythm_returns() {
+async fn k8_7_after_a_failure_the_wait_is_2_seconds_doubling_to_60_then_the_rhythm_returns() {
     let hub = FakeHub::start().await;
     let mut rig = rig(&hub, 1, year());
     let unavailable = || Reply::refuse(RefusalCode::Unavailable);
@@ -199,13 +198,15 @@ async fn k8_7_after_a_failure_the_wait_is_10_seconds_doubling_to_60_then_the_rhy
         unavailable(),
         unavailable(),
         unavailable(),
+        unavailable(),
+        unavailable(),
     ]);
     feed(&mut rig, 1, 2);
     let mut waits = Vec::new();
-    for round in 0..5 {
+    for round in 0..7 {
         waits.push(seconds(rig.pusher.push_due(at(30 + round * 10)).await));
     }
-    assert_eq!(waits, [10, 20, 40, 60, 60]);
+    assert_eq!(waits, [2, 4, 8, 16, 32, 60, 60]);
     assert_eq!(
         seconds(rig.pusher.push_due(at(200)).await),
         10,
@@ -213,23 +214,22 @@ async fn k8_7_after_a_failure_the_wait_is_10_seconds_doubling_to_60_then_the_rhy
     );
 }
 
-/// T8a N1: the waits after failures move with the pusher's random source, 20 % either way.
 #[tokio::test]
 async fn k8_7_the_wait_after_a_failure_is_spread_by_the_random_source() {
     let hub = FakeHub::start().await;
     let mut rig = crate::kit::spread_rig(&hub, 1, year(), || 0.0);
-    hub.queue_push((0..5).map(|_| Reply::refuse(RefusalCode::Unavailable)));
+    hub.queue_push((0..7).map(|_| Reply::refuse(RefusalCode::Unavailable)));
     feed(&mut rig, 1, 2);
     let mut waits = Vec::new();
-    for round in 0..5 {
-        waits.push(seconds(rig.pusher.push_due(at(30 + round * 10)).await));
+    for round in 0..7 {
+        waits.push(rig.pusher.push_due(at(30 + round * 10)).await.as_millis());
     }
-    assert_eq!(waits, [8, 16, 32, 48, 48]);
+    assert_eq!(waits, [1_600, 3_200, 6_400, 12_800, 25_600, 48_000, 48_000]);
 }
 
 #[tokio::test]
 async fn k8_7_a_network_error_keeps_the_points_and_backs_off() {
-    // Reserve the port while the hub is down. Connections are refused until it listens.
+    // The port is reserved but not listening, so connections are refused.
     let socket = TcpSocket::new_v4().expect("a socket");
     socket.bind(([127, 0, 0, 1], 0).into()).expect("a port");
     let address = socket.local_addr().expect("addr");
@@ -251,8 +251,8 @@ async fn k8_7_a_network_error_keeps_the_points_and_backs_off() {
     for point in points(1, 2) {
         pusher.accept(Event::Point(point));
     }
-    assert_eq!(seconds(pusher.push_due(at(30)).await), 10);
-    assert_eq!(seconds(pusher.push_due(at(40)).await), 20);
+    assert_eq!(seconds(pusher.push_due(at(30)).await), 2);
+    assert_eq!(seconds(pusher.push_due(at(40)).await), 4);
 
     let hub = FakeHub::serve(socket.listen(128).expect("the hub listens"));
     assert_eq!(seconds(pusher.push_due(at(60)).await), 10);
@@ -310,7 +310,6 @@ async fn met_014_a_point_older_than_59_minutes_is_dropped_before_a_send() {
     feed(&mut rig, 1, 2);
     rig.pusher.push_due(at(30)).await;
     feed(&mut rig, 3600, 1);
-    // Ten hours after the first two points, 10 s after the third.
     rig.pusher.push_due(at(36_000)).await;
     let last = hub.seen("push").pop().expect("a push");
     assert_eq!(pushed_times(&last.body), [36_000]);

@@ -1,5 +1,4 @@
-//! `anima mcp` driven over standard input and output with JSON-RPC lines, against the scripted
-//! hub (MCP-001..017).
+//! `anima mcp` over JSON-RPC lines against the scripted hub (MCP-001..017).
 
 mod asking;
 mod calls;
@@ -10,8 +9,10 @@ mod engine_records;
 mod engine_repositories;
 mod engine_sources;
 mod listing;
+mod models;
 mod permissions;
 mod reads;
+mod screen_sharing;
 mod secrets;
 pub mod session;
 mod text;

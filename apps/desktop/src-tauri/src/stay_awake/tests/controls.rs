@@ -15,7 +15,8 @@ fn control(rig: &Rig) -> Control {
 
 #[test]
 fn a_new_control_is_off_and_a_choice_is_kept_for_the_next_run() {
-    let rig = Rig::new(Os::Linux);
+    let rig = Rig::new(Os::Mac);
+    rig.stand_in("pmset", "echo \"Now drawing from 'AC Power'\"");
     let mut first = control(&rig);
     assert_eq!(first.refresh().level, Level::Off);
     first.set_floor(Some(30)).unwrap();
@@ -120,7 +121,6 @@ fn a_start_after_a_failed_run_sets_the_sleep_setting_back() {
 fn a_choice_that_cannot_be_saved_changes_nothing() {
     let rig = Rig::new(Os::Linux);
     let mut control = control(&rig);
-    // A file where the folder must be: the save fails.
     fs::write(rig.folder(), "").unwrap();
     assert_eq!(control.choose(Level::Awake), Err(ControlError::Unsaved));
     assert_eq!(control.refresh().level, Level::Off);
@@ -189,7 +189,6 @@ fn a_computer_that_loses_the_idle_hold_also_ends_the_lid_hold() {
     assert!(!rig.marker().exists());
 }
 
-/// A `pmset` that reports the battery at `percent` and counts its runs in `runs`.
 fn pmset_on_battery(rig: &Rig, percent: u8) -> std::path::PathBuf {
     let runs = rig.dir.path().join("pmset-runs");
     let body = format!(

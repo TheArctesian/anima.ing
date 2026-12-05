@@ -1,5 +1,4 @@
-// Package identity holds what a hub or a device must keep between starts to
-// stay the same hub or device (LNK-001).
+// Package identity holds what a hub or a device keeps between starts to stay the same (LNK-001).
 package identity
 
 import (
@@ -16,28 +15,28 @@ const (
 	deviceFile = "device.json"
 )
 
-// Hub is the saved identity of a hub. The key, the pre-shared key and the
-// relay together give the hub address, so all three are kept.
+// Hub is the saved identity of a hub; its key, pre-shared key and relay give the hub address.
 type Hub struct {
 	Key          tunnel.PrivateKey
 	PresharedKey tunnel.PresharedKey
 	// Relay is zero until the first start has chosen a relay.
 	Relay tunnel.Relay
-	// NextRelay is the relay that the hub will change to. While it is set,
-	// the hub tells its devices the address that it will have (LNK-007).
+	// NextRelay is the relay that the hub will change to; while it is set, devices are told the next address (LNK-007).
 	NextRelay tunnel.Relay
+	// Move is the state of a move that the hub makes by itself (HMD-079).
+	Move Move
 }
 
-// savedHub is the file form of Hub. Only this form holds the secrets as text.
+// savedHub is the file form of Hub, the only form that holds the secrets as text.
 type savedHub struct {
 	Key          string       `json:"key"`
 	PresharedKey string       `json:"presharedKey"`
 	Relay        tunnel.Relay `json:"relay"`
 	NextRelay    tunnel.Relay `json:"nextRelay"`
+	Move         Move         `json:"move,omitzero"`
 }
 
-// LoadHub reads the hub's identity. At the first call it makes the keys and
-// saves them.
+// LoadHub reads the hub's identity; at the first call it makes the keys and saves them.
 func LoadHub(dir *statedir.Dir) (Hub, error) {
 	var saved savedHub
 	err := dir.Read(hubFile, &saved)
@@ -53,14 +52,13 @@ func LoadHub(dir *statedir.Dir) (Hub, error) {
 	if keyErr != nil || pskErr != nil {
 		return Hub{}, fmt.Errorf("%w: %s", statedir.ErrDamaged, hubFile)
 	}
-	return Hub{Key: key, PresharedKey: psk, Relay: saved.Relay, NextRelay: saved.NextRelay}, nil
+	return Hub{Key: key, PresharedKey: psk, Relay: saved.Relay, NextRelay: saved.NextRelay, Move: saved.Move}, nil
 }
 
 // ErrNoNextRelay means that the hub has announced no relay to change to.
 var ErrNoNextRelay = errors.New("identity: no relay is announced")
 
-// Switched returns the identity in which the announced relay is the hub's
-// relay (LNK-007). The hub link starts on it at its next start.
+// Switched returns the identity with the announced relay as the hub's relay (LNK-007).
 func (h Hub) Switched() (Hub, error) {
 	if h.NextRelay.IsZero() {
 		return Hub{}, ErrNoNextRelay
@@ -69,10 +67,9 @@ func (h Hub) Switched() (Hub, error) {
 	return h, nil
 }
 
-// Save writes the hub's identity. A hub calls it when its relay is chosen
-// or changed.
+// Save writes the hub's identity.
 func (h Hub) Save(dir *statedir.Dir) error {
-	return dir.Write(hubFile, savedHub{h.Key.Reveal(), h.PresharedKey.Reveal(), h.Relay, h.NextRelay})
+	return dir.Write(hubFile, savedHub{h.Key.Reveal(), h.PresharedKey.Reveal(), h.Relay, h.NextRelay, h.Move})
 }
 
 // Device is the saved identity of a device.
@@ -80,21 +77,16 @@ type Device struct {
 	Key tunnel.PrivateKey
 	// Hub is the address of the device's hub. It is zero before enrolment.
 	Hub tunnel.Address
-	// HubName is a domain name that holds the hub's address in a TXT
-	// record, or empty (LNK-007). The device asks it when the hub answers at
-	// no address that the device has.
+	// HubName is a domain name whose TXT record holds the hub's address, or empty (LNK-007).
 	HubName string
-	// NextHub is the address that the hub has announced for after its relay
-	// change. The device tries it when Hub does not answer (LNK-007).
+	// NextHub is the hub's announced address after its relay change, tried when Hub does not answer (LNK-007).
 	NextHub tunnel.Address
 	// Expires is when the hub stops permitting Key (LNK-005).
 	Expires time.Time
-	// NextKey is the key that replaces Key. It is set from the moment the
-	// device starts a renewal until the hub has accepted it.
+	// NextKey is the key that replaces Key, set from the start of a renewal until the hub accepts it.
 	NextKey tunnel.PrivateKey
 }
 
-// savedDevice is the file form of Device.
 type savedDevice struct {
 	Key     string    `json:"key"`
 	Hub     string    `json:"hub,omitempty"`
@@ -104,8 +96,17 @@ type savedDevice struct {
 	NextKey string    `json:"nextKey,omitempty"`
 }
 
-// LoadDevice reads the device's identity. At the first call it makes the
-// key and saves it.
+// WithNextHub gives the device with next as the next address of its hub (LNK-007, HMD-082), and whether that
+// changes it. An address of a different hub changes nothing, as a next address can come from anybody.
+func (d Device) WithNextHub(next tunnel.Address) (Device, bool) {
+	if next == d.NextHub || next == d.Hub || !next.SameHub(d.Hub) {
+		return d, false
+	}
+	d.NextHub = next
+	return d, true
+}
+
+// LoadDevice reads the device's identity; at the first call it makes the key and saves it.
 func LoadDevice(dir *statedir.Dir) (Device, error) {
 	var saved savedDevice
 	err := dir.Read(deviceFile, &saved)

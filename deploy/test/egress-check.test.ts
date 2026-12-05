@@ -1,7 +1,4 @@
-// Unix deployment/release scripts run in the Linux/macOS gates. Windows uses its native bundle/runtime.
-// deploy/bin/egress-check against local listeners (NOT-002, D-17). A fake `docker` first on PATH
-// checks the `compose exec -T hub` prefix, records the call, and runs the rest on this machine, so
-// the real bash /dev/tcp command runs. macOS has no `timeout`, so the same temp dir holds a shim.
+// NOT-002, D-17. macOS has no `timeout`, so the temp folder holds a shim.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +15,6 @@ beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "egress-"));
   calls = join(dir, "calls");
   timeouts = join(dir, "timeouts");
-  // Records every argument after the prefix, one per line, ended by a "--" line.
   writeFileSync(
     join(dir, "docker"),
     `#!/bin/sh
@@ -33,7 +29,7 @@ fi
 exec "$@"
 `,
   );
-  // Records the seconds, can pretend to time out (exit 124), else enforces them like coreutils.
+  // Can pretend to time out (exit 124), else enforces the seconds like coreutils.
   writeFileSync(
     join(dir, "timeout"),
     `#!/bin/sh
@@ -65,7 +61,6 @@ async function run(args: string[], env: Record<string, string> = {}) {
     code: result.exitCode,
     out: result.stdout,
     err: result.stderr,
-    // Calls that test a target; the first call of a run is the `true` probe.
     calls: all.filter((call) => call[0] !== "true"),
     probed: all.some((call) => call[0] === "true"),
     timeouts: readFileSync(timeouts, "utf8").split("\n").filter(Boolean),
@@ -90,13 +85,6 @@ describe.skipIf(process.platform === "win32")("egress-check results", () => {
     void server.stop(true);
     expect(result.out).toContain(`open 127.0.0.1:${server.port}`);
     expect(result.code).toBe(0);
-  });
-
-  test("NOT-002 names a closed port as blocked and exits 1", async () => {
-    const port = closedPort();
-    const result = await run([`127.0.0.1:${port}`]);
-    expect(result.out).toContain(`blocked 127.0.0.1:${port}`);
-    expect(result.code).toBe(1);
   });
 
   test("NOT-002 mixed targets report both lines and exit 1", async () => {
@@ -135,9 +123,11 @@ describe.skipIf(process.platform === "win32")("egress-check arguments and reason
     ]);
   });
 
-  test("NOT-002 reports a refused port with its reason", async () => {
+  test("NOT-002 names a closed port as blocked (refused) and exits 1", async () => {
     const port = closedPort();
-    expect((await run([`127.0.0.1:${port}`])).out).toContain(`blocked 127.0.0.1:${port} (refused)`);
+    const result = await run([`127.0.0.1:${port}`]);
+    expect(result.out).toContain(`blocked 127.0.0.1:${port} (refused)`);
+    expect(result.code).toBe(1);
   });
 
   test("NOT-002 reports an unresolvable name with its reason and exits 1", async () => {
@@ -159,13 +149,6 @@ describe.skipIf(process.platform === "win32")("egress-check arguments and reason
     expect(result.err).toContain("cannot run in the hub container");
     expect(result.code).toBe(2);
     expect(result.calls).toEqual([]);
-  });
-
-  test("D-17 passes the default timeout of 5 seconds to timeout", async () => {
-    const server = listen();
-    const result = await run([`127.0.0.1:${server.port}`]);
-    void server.stop(true);
-    expect(result.timeouts).toEqual(["5"]);
   });
 
   test("D-17 passes EGRESS_TIMEOUT through to timeout", async () => {

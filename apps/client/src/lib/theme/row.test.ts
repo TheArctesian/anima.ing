@@ -3,6 +3,11 @@ import { flushSync, mount, unmount } from 'svelte';
 import { choiceOf, type Choice } from '$lib/forms/segmented/choice.fixture';
 import { afterEach, expect, it, vi } from 'vitest';
 import ThemeRow from './ThemeRow.svelte';
+import { reloadSettingsFile } from '$lib/settings/file/bridge';
+import { settingsFileState } from '$lib/settings/file/state.svelte';
+
+const settingsCommand = vi.hoisted(() => vi.fn());
+vi.mock('$lib/desktop/settings/file', () => ({ settingsFileCommand: settingsCommand }));
 
 let app: ReturnType<typeof mount> | undefined;
 
@@ -34,6 +39,9 @@ afterEach(async () => {
   app = undefined;
   document.body.innerHTML = '';
   localStorage.clear();
+  settingsFileState.revision = 0;
+  settingsFileState.problem = '';
+  settingsCommand.mockReset();
   delete document.documentElement.dataset['theme'];
   Reflect.deleteProperty(document, 'startViewTransition');
   vi.restoreAllMocks();
@@ -84,7 +92,6 @@ it('UI-005: the "could not save" message goes once a later choice is saved', () 
   expect(localStorage.getItem('anima.theme')).toBe('system');
 });
 
-/** A browser with view transitions: records each start and keeps the update for the test to run as the next frame. */
 function viewTransitions(): { starts: number; frame: () => void } {
   const pending: (() => void)[] = [];
   const record = { starts: 0, frame: () => { for (const update of pending.splice(0)) update(); } };
@@ -116,4 +123,17 @@ it('5.7.3 theme change, MOT-042: the operator\'s choice cross-fades in a view tr
   expect(document.documentElement.dataset['theme']).toBeUndefined();
   browser.frame();
   expect(document.documentElement.dataset['theme']).toBe('light');
+});
+
+
+it('a successful settings-file reload updates the choice and clears its earlier save error', async () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('quota'); });
+  const target = show();
+  choose(themeSelect(target), 'light');
+  expect(target.querySelector('[role="alert"]')).not.toBeNull();
+  settingsCommand.mockResolvedValue({ path: '/config/anima/settings.json', text: '{"version":1,"appearance":{"theme":"dark"}}' });
+  await reloadSettingsFile();
+  flushSync();
+  expect(themeSelect(target).value).toBe('dark');
+  expect(target.querySelector('[role="alert"]')).toBeNull();
 });

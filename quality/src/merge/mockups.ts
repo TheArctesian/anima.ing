@@ -1,12 +1,8 @@
-/**
- * The records of the mockups at a merge into `dev` (PLN-019). A record that both sides changed
- * keeps the newer comparison; a side whose index still has the table of before the records
- * gives each row that it changed as a record. Then `bun run quality:register` writes the table,
- * and the document gates on the merge commit check the comparison that was kept.
- */
-import { writeFileSync } from "node:fs";
+/** PLN-019: the document gates on the merge commit check the comparison that a merge keeps. */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isGenerated, isRecord, MOCKUPS, recordCells, recordPath, recordText, tableRows } from "../documents/mockup-records.ts";
+import { isGenerated, isRecord, mockupTable, MOCKUPS, recordCells, recordPath, recordText, tableRows, withMockupTable } from "../documents/mockup-records.ts";
 
 const COMMIT = /`([0-9a-f]{7,40})`/;
 
@@ -14,11 +10,7 @@ function comparedAt(record: string): string | undefined {
   return COMMIT.exec(recordCells(record)?.Compared ?? "")?.[1];
 }
 
-/**
- * The record with the newer comparison. `older(a, b)` says if commit `a` is an ancestor of
- * commit `b`. When neither is older, or the commits are the same, `incoming` wins: the gates on
- * the merge commit then say if its screen changed after it.
- */
+/** When neither commit is older, `incoming` wins: the gates on the merge commit then say if its screen changed after it. */
 export function newerRecord(current: string, incoming: string, older: (a: string, b: string) => boolean): string {
   const now = comparedAt(current);
   const next = comparedAt(incoming);
@@ -27,7 +19,6 @@ export function newerRecord(current: string, incoming: string, older: (a: string
   return older(next, now) ? current : incoming;
 }
 
-/** The record of each row that `index` (the table of before the records) changed or added after `base`. */
 export function recordsFromTable(index: string, base: string): Map<string, string> {
   const before = new Set(tableRows(base).map((cells) => JSON.stringify(cells)));
   const records = new Map<string, string>();
@@ -43,12 +34,40 @@ function git(root: string, args: string[]): { ok: boolean; out: string } {
   return { ok: done.exitCode === 0, out: done.stdout.toString() };
 }
 
-/**
- * Settles the mockups of the merge that is in progress in `root`: the conflicted records, the
- * rows of a side whose index has the old table, and the index, which takes the generated form.
- * Returns the paths that it wrote. I/O: git and the files of the worktree.
- */
-export function settleMockups(root: string): string[] {
+export function handWritten(index: string): string {
+  return withMockupTable(index, mockupTable([])) ?? index;
+}
+
+export function mergeIndex(base: string, ours: string, theirs: string): string | undefined {
+  const folder = mkdtempSync(join(tmpdir(), "anima-index-"));
+  try {
+    const files = { ours: join(folder, "ours"), base: join(folder, "base"), theirs: join(folder, "theirs") };
+    writeFileSync(files.ours, handWritten(ours));
+    writeFileSync(files.base, handWritten(base));
+    writeFileSync(files.theirs, handWritten(theirs));
+    const done = Bun.spawnSync(["git", "merge-file", "-p", files.ours, files.base, files.theirs], { stdout: "pipe", stderr: "pipe" });
+    return done.exitCode === 0 ? done.stdout.toString() : undefined;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function settledIndex(base: string | undefined, sides: (string | undefined)[]): string | undefined | "conflict" {
+  const [ours, theirs] = sides;
+  if (ours !== undefined && theirs !== undefined && isGenerated(ours) && isGenerated(theirs)) {
+    if (ours === theirs) return ours;
+    return mergeIndex(base !== undefined && isGenerated(base) ? base : ours, ours, theirs) ?? "conflict";
+  }
+  return sides.find((each) => each !== undefined && isGenerated(each));
+}
+
+export interface Settled {
+  written: string[];
+  conflict?: string;
+}
+
+/** A conflict in the parts of the index that a person writes is the one thing that it does not settle. */
+export function settleMockups(root: string): Settled {
   const show = (spec: string): string | undefined => {
     const done = git(root, ["show", spec]);
     return done.ok ? done.out : undefined;
@@ -66,15 +85,24 @@ export function settleMockups(root: string): string[] {
   }
   const conflicted = git(root, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(isRecord);
   for (const path of conflicted) {
-    const [ours, theirs] = [show(`:2:${path}`), show(`:3:${path}`)];
-    const kept = ours === undefined ? theirs : theirs === undefined ? ours : newerRecord(ours, theirs, older);
+    const kept = keptRecord(show(`:2:${path}`), show(`:3:${path}`), older);
     if (kept !== undefined) written.set(path, kept);
   }
-  const index = [show(`HEAD:${MOCKUPS}`), show(`MERGE_HEAD:${MOCKUPS}`)].find((each) => each !== undefined && isGenerated(each));
-  if (index !== undefined) written.set(MOCKUPS, index);
+  const index = settledIndex(show(`${base}:${MOCKUPS}`), [show(`HEAD:${MOCKUPS}`), show(`MERGE_HEAD:${MOCKUPS}`)]);
+  if (index !== undefined && index !== "conflict") written.set(MOCKUPS, index);
+  writeAll(root, written);
+  if (index !== "conflict") return { written: [...written.keys()] };
+  return { written: [...written.keys()], conflict: `a conflict in the part of ${MOCKUPS} that a person writes` };
+}
+
+function keptRecord(ours: string | undefined, theirs: string | undefined, older: (a: string, b: string) => boolean): string | undefined {
+  if (ours === undefined || theirs === undefined) return ours ?? theirs;
+  return newerRecord(ours, theirs, older);
+}
+
+function writeAll(root: string, written: Map<string, string>): void {
   for (const [path, text] of written) {
     writeFileSync(join(root, path), text);
     git(root, ["add", "--", path]);
   }
-  return [...written.keys()];
 }

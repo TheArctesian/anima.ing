@@ -1,18 +1,27 @@
 //! Hub configuration, parsed from a map of environment variables (no process env, no files).
 
 use std::collections::BTreeMap;
-use std::ffi::OsString;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
+mod artifacts;
+mod environment;
+pub use environment::collect_env;
 mod link;
+pub use artifacts::{ArtifactRegistry, ArtifactStorage};
 mod origin;
+mod previews;
+pub use previews::PreviewOrigins;
+mod own_daemon;
 mod paths;
 use paths::{optional_path, optional_root, optional_socket, remote_drive_path};
 mod releases;
+mod routes;
 
 pub use link::{LINK_DEVICES, dial_socket};
+pub use own_daemon::OwnDaemon;
 pub use releases::Releases;
+pub use routes::Routes;
 
 const LISTEN: &str = "ANIMA_LISTEN";
 const DATABASE_URL_FILE: &str = "ANIMA_DATABASE_URL_FILE";
@@ -59,6 +68,9 @@ pub struct Config {
     /// R-129): the cloud asks this hub for device invites, and no one signs in with a password.
     /// Only with the link's control socket; `None` when unset or empty.
     pub hosted_cloud_key_file: Option<PathBuf>,
+    /// The socket of the hub's own daemon and the file of its code, in the hosted mode only
+    /// (HMD-071, HM-T35). `None` when unset or empty.
+    pub own_daemon: Option<OwnDaemon>,
     /// Networks checks must never probe: the hub's own Docker networks and public address
     /// (R-030). Empty when unset; `main.rs` warns at start.
     pub probe_deny: Vec<ipnet::IpNet>,
@@ -68,6 +80,8 @@ pub struct Config {
     /// The origin clients use, in canonical form (see `origin`). Compared byte-for-byte with a
     /// browser's `Origin` header (D-3).
     pub public_origin: String,
+    /// Dedicated wildcard HTTPS origin for isolated workspace previews; absent disables browser launches.
+    pub preview_origins: Option<PreviewOrigins>,
     /// Whether `ANIMA_PUBLIC_ORIGIN` was given. Without it the origin is the default, which is
     /// right only for a hub that a browser reaches at that address (HMD-070).
     pub public_origin_given: bool,
@@ -81,10 +95,29 @@ pub struct Config {
     /// The folder of the sealed file pieces (K-E4 Section 9, FIL-001). `None`: the hub has no
     /// file store.
     pub files_dir: Option<PathBuf>,
+    pub artifact_storage: Option<ArtifactStorage>,
+    /// The public names of applications (task H21); off by default.
+    pub routes: Routes,
+}
+
+impl Config {
+    /// Whether browsers reach this hub through the gateway of the pool, at the public origin
+    /// that the pool gave it (HMD-061, HMD-069). The default origin is the old shared address of
+    /// every hub, so a hosted hub that was given none takes no browser (review HM-T32).
+    #[must_use]
+    pub const fn gateway_given(&self) -> bool {
+        self.hosted_cloud_key_file.is_some() && self.public_origin_given
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(
+        "private artifacts require a Unix host, a dedicated directory and positive quota and reserve bytes"
+    )]
+    ArtifactStorage,
+    #[error("artifact registry publication requires artifact storage, an origin and a repository")]
+    ArtifactRegistry,
     #[error("{variable} is set but empty")]
     Empty { variable: &'static str },
     #[error("{LISTEN}={value:?} is not a socket address")]
@@ -137,11 +170,39 @@ pub enum Error {
     LinkControlAlone,
     #[error("{} {}", link::HOSTED_CLOUD_KEY_FILE, link::HOSTED_RULE)]
     HostedWithoutLink,
+    /// A hosted hub with no networks to refuse reaches the hubs of other accounts and the host
+    /// of the pool (R-030, R-129).
+    #[error(
+        "{} needs {PROBE_DENY}: a hosted hub refuses the networks of its pool",
+        link::HOSTED_CLOUD_KEY_FILE
+    )]
+    HostedWithoutProbeDeny,
+    #[error("{variable} is not valid")]
+    Routes { variable: &'static str },
+    #[error("{} {}", own_daemon::OWN_DAEMON_SOCKET, own_daemon::OWN_DAEMON_RULE)]
+    OwnDaemonNotHosted,
+    #[error("{} {}", own_daemon::OWN_DAEMON_CODE_FILE, own_daemon::CODE_FILE_RULE)]
+    OwnDaemonCodeAlone,
     #[error("{present} is set but {missing} is not")]
     TlsIncomplete {
         present: &'static str,
         missing: &'static str,
     },
+}
+
+/// Both TLS files or neither: half of the pair is refused.
+const fn tls_pair(cert: bool, key: bool) -> Result<(), Error> {
+    match (cert, key) {
+        (true, false) => Err(Error::TlsIncomplete {
+            present: TLS_CERT_FILE,
+            missing: TLS_KEY_FILE,
+        }),
+        (false, true) => Err(Error::TlsIncomplete {
+            present: TLS_KEY_FILE,
+            missing: TLS_CERT_FILE,
+        }),
+        _ => Ok(()),
+    }
 }
 
 /// Read `name`, falling back to `default`; a variable that is set but empty is an error.
@@ -186,6 +247,18 @@ fn permitted_networks(
 }
 
 /// Comma-separated CIDR networks from `variable`.
+/// The networks that the hub never reaches; empty by default, but never on a hosted hub.
+fn probe_deny(env: &BTreeMap<String, String>, hosted: bool) -> Result<Vec<ipnet::IpNet>, Error> {
+    let denied = match env.get(PROBE_DENY).map(String::as_str) {
+        None | Some("") => Vec::new(),
+        Some(text) => networks(PROBE_DENY, text)?,
+    };
+    if hosted && denied.is_empty() {
+        return Err(Error::HostedWithoutProbeDeny);
+    }
+    Ok(denied)
+}
+
 fn networks(variable: &'static str, text: &str) -> Result<Vec<ipnet::IpNet>, Error> {
     text.split(',')
         .map(|entry| {
@@ -200,31 +273,6 @@ fn networks(variable: &'static str, text: &str) -> Result<Vec<ipnet::IpNet>, Err
             })
         })
         .collect()
-}
-
-/// Collect process variables into a map. A non-unicode `ANIMA_*` name or value is an error;
-/// other non-unicode variables are skipped.
-///
-/// # Errors
-/// Returns [`Error::NotUnicode`] naming the offending `ANIMA_*` variable.
-pub fn collect_env(
-    vars: impl IntoIterator<Item = (OsString, OsString)>,
-) -> Result<BTreeMap<String, String>, Error> {
-    let mut env = BTreeMap::new();
-    for (name, value) in vars {
-        let ours = name.as_encoded_bytes().starts_with(b"ANIMA_");
-        match (name.into_string(), value.into_string()) {
-            (Ok(name), Ok(value)) => {
-                env.insert(name, value);
-            }
-            (name, _) if ours => {
-                let name = name.unwrap_or_else(|raw| raw.to_string_lossy().into_owned());
-                return Err(Error::NotUnicode { name });
-            }
-            _ => {}
-        }
-    }
-    Ok(env)
 }
 
 /// The release settings alone, for the `anima-hub release` commands, which need no other
@@ -244,21 +292,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
     let listen = value(env, LISTEN, "127.0.0.1:8443")?;
     let tls_cert_file = optional_path(env, TLS_CERT_FILE);
     let tls_key_file = optional_path(env, TLS_KEY_FILE);
-    match (&tls_cert_file, &tls_key_file) {
-        (Some(_), None) => {
-            return Err(Error::TlsIncomplete {
-                present: TLS_CERT_FILE,
-                missing: TLS_KEY_FILE,
-            });
-        }
-        (None, Some(_)) => {
-            return Err(Error::TlsIncomplete {
-                present: TLS_KEY_FILE,
-                missing: TLS_CERT_FILE,
-            });
-        }
-        _ => {}
-    }
+    tls_pair(tls_cert_file.is_some(), tls_key_file.is_some())?;
     let listen: SocketAddr = listen.parse().map_err(|source| Error::Listen {
         value: listen.to_owned(),
         source,
@@ -266,6 +300,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
     let link_socket = link::socket(env, listen)?;
     let link_control = link::control(env, link_socket.is_some())?;
     let hosted_cloud_key_file = link::hosted(env, link_control.is_some())?;
+    let probe_deny = probe_deny(env, hosted_cloud_key_file.is_some())?;
     Ok(Config {
         listen,
         database_url_file: value(env, DATABASE_URL_FILE, "/run/secrets/database_url")?.into(),
@@ -282,12 +317,10 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         vpn_broker: optional_socket(env, VPN_BROKER)?,
         permitted_networks: permitted_networks(env, link_socket.is_some())?,
         link_control,
+        own_daemon: own_daemon::own_daemon(env, hosted_cloud_key_file.is_some())?,
         hosted_cloud_key_file,
         link_socket,
-        probe_deny: match env.get(PROBE_DENY).map(String::as_str) {
-            None | Some("") => Vec::new(),
-            Some(text) => networks(PROBE_DENY, text)?,
-        },
+        probe_deny,
         log: value(env, LOG, "info")?.to_owned(),
         tls_cert_file,
         tls_key_file,
@@ -295,16 +328,27 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
             PUBLIC_ORIGIN,
             value(env, PUBLIC_ORIGIN, "https://hub.anima.ing")?,
         )?,
+        preview_origins: match value(env, "ANIMA_PREVIEW_ORIGIN", "")? {
+            "" => None,
+            text => Some(PreviewOrigins::parse(
+                text,
+                value(env, PUBLIC_ORIGIN, "https://hub.anima.ing")?,
+            )?),
+        },
         public_origin_given: env.contains_key(PUBLIC_ORIGIN),
         web_root: optional_root(env, WEB_ROOT)?,
         releases: releases::from_env(env)?,
         data_key_dir: optional_root(env, DATA_KEY_DIR)?,
         files_dir: optional_root(env, FILES_DIR)?,
+        artifact_storage: artifacts::from_env(env)?,
+        routes: routes::from_env(env)?,
     })
 }
 
 #[cfg(test)]
 mod roots_tests;
+#[cfg(test)]
+mod routes_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

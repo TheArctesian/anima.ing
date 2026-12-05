@@ -1,5 +1,3 @@
-//! The roles step against a real server, and against what `deploy/postgres/roles.sql` makes.
-
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -7,11 +5,10 @@ use std::path::Path;
 use sqlx::Connection as _;
 use sqlx::postgres::PgConnection;
 
-use super::{login_statement, prepare};
+use super::prepare;
 use crate::scratch::Database;
 use crate::{Layout, Role, urls};
 
-/// What a role may do and who may connect where, as one text to compare.
 const RIGHTS: &str = "
     select r.rolname, r.rolcanlogin, r.rolsuper, r.rolcreatedb, r.rolcreaterole,
            r.rolbypassrls, r.rolreplication, r.rolinherit,
@@ -26,8 +23,7 @@ const RIGHTS: &str = "
      where d.datname in ('anima', 'postgres', 'template1')
      order by 1;";
 
-/// Signs in with the URL in `role`'s file exactly as the hub does (`connect(url.trim())`) and
-/// runs one statement; `Err` holds the SQLSTATE.
+/// Signs in exactly as the hub does (`connect(url.trim())`); `Err` holds the SQLSTATE.
 fn as_role(layout: &Layout, role: Role, statement: &str) -> Result<(), String> {
     let url = fs::read_to_string(layout.url_file(role)).unwrap();
     tokio::runtime::Builder::new_current_thread()
@@ -110,7 +106,6 @@ fn db_003_the_hub_login_owns_nothing_and_reaches_only_its_database() {
         Ok(())
     );
 
-    // The hub's URL with the `postgres` database in place of its own.
     let elsewhere = fs::read_to_string(layout.url_file(Role::Hub))
         .unwrap()
         .replace("/anima?", "/postgres?");
@@ -179,28 +174,26 @@ fn a_second_run_after_a_crash_gives_logins_that_work() {
 }
 
 #[test]
-fn log_007_a_login_statement_holds_the_verifier_and_never_a_password() {
-    let password = crate::Password::from_bytes(&[5; 24]);
-    let verifier = password.scram_verifier(&[2; 16]);
-
-    let made = login_statement("anima_hub", false, "anima_runtime", &verifier);
-    let changed = login_statement("anima_owner", true, "", &verifier);
-
-    assert_eq!(
-        made,
-        format!(
-            "create role anima_hub login nosuperuser nocreatedb nocreaterole nobypassrls \
-             noreplication in role anima_runtime password '{verifier}'"
+fn db_003_r_016_logins_that_were_there_with_more_rights_become_plain_logins() {
+    let database = Database::new();
+    let _server = database.start();
+    database
+        .sql(
+            "create role anima_runtime nologin; \
+             create role anima_owner login superuser createrole bypassrls; \
+             create role anima_hub login superuser createdb replication in role anima_runtime",
         )
+        .unwrap();
+
+    prepare(&database.layout).unwrap();
+
+    let rights = rights(&database);
+    assert!(rights.contains("anima_owner|t|f|f|f|f|f|t|\n"), "{rights}");
+    assert!(
+        rights.contains("anima_hub|t|f|f|f|f|f|t|anima_runtime\n"),
+        "{rights}"
     );
-    assert_eq!(
-        changed,
-        format!(
-            "alter role anima_owner login nosuperuser nocreatedb nocreaterole nobypassrls \
-             noreplication password '{verifier}'"
-        )
-    );
-    assert!(!made.contains(password.expose()) && !changed.contains(password.expose()));
+    assert_eq!(as_role(&database.layout, Role::Hub, "select 1"), Ok(()));
 }
 
 #[test]

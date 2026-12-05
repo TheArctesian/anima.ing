@@ -36,7 +36,6 @@ interface Page {
   readonly first?: number | null;
 }
 
-/** One page of a Relay-style connection; the fixtures are small, so there is never a next page. */
 export function connection(nodes: readonly unknown[], page: Page = {}): Row {
   const shown = page.first == null ? nodes : nodes.slice(0, page.first);
   return {
@@ -46,7 +45,6 @@ export function connection(nodes: readonly unknown[], page: Page = {}): Row {
   };
 }
 
-/** A fixture row may give `status` and `message`, for the pictures of a device that is not up; each other row is up. */
 function heartbeats(row: Row = {}): Row[] {
   const at = (minute: number): string => `2026-11-06T10:0${String(minute)}:00Z`;
   const status = row.status ?? 'UP';
@@ -77,6 +75,7 @@ const CHANNEL_SETTINGS_TYPES: Record<string, string> = {
   NTFY: 'NtfySettings',
   EMAIL: 'EmailSettings',
   APPRISE: 'AppriseSettings',
+  MOBILE: 'WebhookSettings',
 };
 
 /** A notification channel with its settings typed by kind and its latest delivery, if any (NOT-002). */
@@ -109,6 +108,7 @@ export function deviceView(state: HubState, source: Row): Row {
     status: row.status ?? 'UP',
     metricsStale: false,
     daemonVersion: row.daemonVersion ?? null,
+    daemonNeed: row.daemonNeed ?? null,
     sessionLimit: row.sessionLimit ?? null,
     readings: row.metricsSource === 'SSH' ? { ...READINGS, vramGpu: gpus[0] ?? null } : null,
     gpus,
@@ -129,24 +129,39 @@ export function allDevices(state: HubState): Row[] {
   return state.fixtures.devices.map((row) => deviceView(state, row));
 }
 
-/** A few events so the logs panel has rows; every host is an example host (CON-003). */
-export function eventRows(state: HubState): Row[] {
-  const first = state.fixtures.devices[0];
+type EventLine = readonly [severity: string, source: string, message: string];
+
+function eventsOf(device: Row | undefined, lines: readonly EventLine[], first: number): Row[] {
   const at = (second: number): string => `2026-11-06T09:00:${String(second).padStart(2, '0')}Z`;
-  const rows: [string, string, string][] = [
+  return lines.map(([severity, source, message], index) => ({
+    id: `0190a000-0000-7000-8020-${String(first + index).padStart(12, '0')}`,
+    at: at(first + index - 1),
+    severity,
+    source,
+    deviceId: device?.id ?? null,
+    deviceName: device?.name ?? null,
+    message,
+  }));
+}
+
+/** Every host is an example host (CON-003). */
+export function eventRows(state: HubState): Row[] {
+  return eventsOf(state.fixtures.devices[0], [
     ['INFO', 'CHECK', 'Check recovered'],
     ['WARNING', 'DEVICE', 'Device entered maintenance'],
     ['ERROR', 'ACCESS', 'Sign-in refused'],
-  ];
-  return rows.map(([severity, source, message], index) => ({
-    id: `0190a000-0000-7000-8020-00000000000${String(index + 1)}`,
-    at: at(index),
-    severity,
-    source,
-    deviceId: first?.id ?? null,
-    deviceName: first?.name ?? null,
-    message,
-  }));
+  ], 1);
+}
+
+/** LOG-009. Other devices' events stay out of the whole log, where the specs find each device's link once. */
+export function deviceEventRows(state: HubState, deviceId: string): Row[] {
+  const index = state.fixtures.devices.findIndex((device) => device.id === deviceId);
+  if (index === 0) return eventRows(state);
+  if (index < 0) return [];
+  return eventsOf(state.fixtures.devices[index], [
+    ['WARNING', 'CHECK', 'Check went down'],
+    ['INFO', 'CHECK', 'Check is up again'],
+  ], 10 + index * 2);
 }
 
 export function sessionRows(state: HubState): Row[] {

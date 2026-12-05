@@ -1,6 +1,4 @@
-// The Guacamole tunnel is kept for RDP and VNC, which still use guacd; SSH uses the terminal tunnel, K4 Section 8. The set kept:
-// this folder (`tunnel.ts`, `socket.ts`, `input.ts`, `start.ts`), `../vendor/`, `../fake/` and, in the view,
-// `view/guacamole/` and the size helpers of `view/display.ts`. The SSH path imports none of it.
+// RDP and VNC use guacd through this tunnel; SSH uses the terminal tunnel and imports none of it (K4 Section 8).
 import Guacamole from '../vendor/guacamole.js';
 import { withObservedSocket } from './socket';
 import { refusal, type SocketConstructor, type TunnelPhase, type TunnelRefusal, type TunnelState, type TunnelTicket } from '../state';
@@ -11,40 +9,38 @@ export type { SocketConstructor, TunnelRefusal, TunnelTicket } from '../state';
 /** The 1.5.5 client states as phases: `waiting` lasts until the gateway's first frame (`sync`). */
 export type GuacamolePhase = TunnelPhase | 'waiting';
 
+export interface DisplayChoices {
+  readonly active: string;
+  readonly monitors: readonly string[];
+}
+
 /** What the Guacamole tunnel knows; it holds no token, no URL and no gateway text (SEC-002, LOG-007). */
 export interface GuacamoleState extends Omit<TunnelState, 'phase'> {
   readonly phase: GuacamolePhase;
-  /** The status code of the last gateway `error` instruction; its text is never kept (R-035). */
+  /** The code of the last gateway `error` instruction; its text is never kept (R-035). */
   readonly gatewayError: number | undefined;
-  /**
-   * The parameter names of the last gateway `required` instruction (GW-015), a new array for each one; kept in the
-   * state so that one that arrives before the start has answered is not lost. The caller checks the names.
-   */
+  /** The last gateway `required` names (GW-015), kept so that one that arrives before the start answered is not lost. */
   readonly required?: readonly string[] | undefined;
+  readonly displays?: DisplayChoices;
+  readonly displayPending?: boolean;
 }
 
 export interface TunnelOptions {
-  /** The hub origin, `https://host[:port]` (`hub.address.origin`). */
   readonly origin: string;
   readonly ticket: TunnelTicket;
-  /** The hub sent a Wake-on-LAN packet, so it may take up to `WAKE_OPENING_LIMIT_MS` to open the socket (K4 §1). */
+  /** The hub sent a Wake-on-LAN packet, so opening may take up to `WAKE_OPENING_LIMIT_MS` (K4 §1). */
   readonly waking: boolean;
-  /** Hears every change of the state after `openTunnel` has connected; the first call gives the state then. */
   readonly onchange?: (state: GuacamoleState) => void;
-  /** Hears the final state once, after the WebSocket closed and the client stopped. */
   readonly onend?: (state: GuacamoleState) => void;
-  /** The WebSocket constructor; defaults to the global one (CQ-021). */
   readonly WebSocket?: SocketConstructor;
 }
 
-/**
- * One open tunnel. The view draws `client.getDisplay()` and sends input through `client`. The tunnel owns
- * `client.onstatechange` and `client.onerror`; set any other hook (such as `onclipboard`) on the client directly.
- */
+/** The tunnel owns `client.onstatechange` and `client.onerror`; set any other hook on the client directly. */
 export interface SessionTunnel {
   readonly client: Guacamole.Client;
   state(): GuacamoleState;
-  /** Disconnect from the gateway and close the socket; safe to call more than once. */
+  selectDisplay?(id: string): void;
+  /** Safe to call more than once. */
   close(): void;
 }
 
@@ -54,7 +50,6 @@ export type TunnelOpening =
 
 /** The library's own limit on silence, in ms: it also bounds the opening, from `connect` to the first instruction. */
 const RECEIVE_LIMIT_MS = 15_000;
-/** The hub's opening limit for a start that sent a Wake-on-LAN packet (K4 §1). */
 export const WAKE_OPENING_LIMIT_MS = 120_000;
 
 /** The 1.5.5 client states (private in the library), as phases; 0 IDLE follows a failed `connect`. */
@@ -65,11 +60,39 @@ interface Events {
   readonly onend?: (state: GuacamoleState) => void;
 }
 
-/** A client on a WebSocket tunnel to `url`, with its state tracked; nothing in this scope sees the token. */
+function watchDisplays(
+  tunnel: Guacamole.Tunnel,
+  display: Guacamole.Display,
+  read: () => GuacamoleState,
+  update: (change: Partial<GuacamoleState>) => void,
+) {
+  const instruction = tunnel.oninstruction;
+  tunnel.oninstruction = (opcode, args) => {
+    if (opcode === 'displays') {
+      const [active, ...monitors] = args;
+      if (active === undefined || monitors.length > 64 || monitors.some((id) => !/^\d{1,10}$/.test(id))) return;
+      if (active !== 'all' && !monitors.includes(active)) return;
+      display.flush(() => {
+        update({ displays: { active, monitors }, displayPending: false });
+      });
+    } else {
+      instruction?.(opcode, args);
+    }
+  };
+  return (id: string) => {
+    const state = read();
+    const displays = state.displays;
+    if (displays === undefined || id === displays.active || state.displayPending === true) return;
+    if (id !== 'all' && !displays.monitors.includes(id)) return;
+    update({ displayPending: true });
+    tunnel.sendMessage('display', id);
+  };
+}
+
+/** Nothing in this scope sees the token. */
 function trackedTunnel(url: string, events: Events, waking: boolean) {
   const tunnel = new Guacamole.WebSocketTunnel(url);
-  // The library closes a tunnel that hears nothing for `receiveTimeout`, from `connect` on; a waking device may
-  // take the hub longer than that to open the socket, so the wider limit lasts only until it is open.
+  // A waking device may take the hub longer than `receiveTimeout` to open the socket; the wider limit lasts until it is open.
   tunnel.receiveTimeout = waking ? WAKE_OPENING_LIMIT_MS : RECEIVE_LIMIT_MS;
   const client = new Guacamole.Client(tunnel);
   const initial: GuacamoleState = { phase: 'connecting', opened: false, gatewayError: undefined, closeCode: undefined };
@@ -81,11 +104,11 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     state = { ...state, ...change };
     if (connected) events.onchange?.(state);
   };
-  /** `connect` has returned: report the state it reached, once, if it changed. */
   const release = () => {
     connected = true;
     if (state !== initial) events.onchange?.(state);
   };
+  const selectDisplay = watchDisplays(tunnel, client.getDisplay(), () => state, update);
   client.onstatechange = (clientState) => {
     update({ phase: PHASES[clientState] ?? 'disconnected' });
   };
@@ -107,8 +130,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     // A socket closed after a failed `connect` belongs to a tunnel that was refused, not ended.
     if (!connected) return;
     update({ closeCode: code });
-    // The listener runs before the library handles the close; report the end after it has. It is added to the
-    // tunnel's one socket only, and a WebSocket fires `close` once, so the end is reported once.
+    // The listener runs before the library handles the close, so the end is reported after it.
     queueMicrotask(() => {
       events.onend?.(state);
     });
@@ -116,23 +138,19 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
   const handle: SessionTunnel = {
     client,
     state: () => state,
+    selectDisplay,
     close: () => {
       client.disconnect();
     },
   };
-  // After a `connect` that threw there is no socket, and 1.5.5's `disconnect` would call `close` on null:
-  // marking the tunnel closed first makes it only clear its timers (and stops the client through the hook above).
+  // After a `connect` that threw there is no socket and 1.5.5's `disconnect` would call `close` on null; a closed tunnel only clears its timers.
   const abandon = () => {
     tunnel.setState(Guacamole.Tunnel.State.CLOSED);
   };
   return { handle, socketClosed, abandon, release };
 }
 
-/**
- * Open the session tunnel for `ticket` at the hub `origin` (K4 §2, D-3): a `Guacamole.WebSocketTunnel` to the
- * hub address with https→wss (http→ws) plus `ticket.tunnelPath`, connected with `token=<token>` and nothing
- * else (GW-013). The library adds the connect data as the query string, with subprotocol `guacamole`.
- */
+/** The connect data is `token=<token>` and nothing else (K4 §2, GW-013). */
 export function openTunnel(options: TunnelOptions): TunnelOpening {
   const url = tunnelUrl(options.origin, options.ticket.tunnelPath);
   if (url === undefined) return refusal('bad-address');

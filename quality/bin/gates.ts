@@ -1,16 +1,21 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkAlone } from "../src/gates/alone.ts";
 import { cpus, loadavg } from "node:os";
 import { compileCache } from "../src/gates/cache.ts";
-import { formatGateEvent, gateList, GROUPS, missingRequirement, ofGroups, runGates, type Gate, type Group } from "../src/gates/gates.ts";
-import { changedPaths, readLayout } from "../src/gates/layout.ts";
+import { formatGateEvent, gateList, GROUPS, keptGoing, missingRequirement, ofGroups, runGates, type Gate, type Group } from "../src/gates/gates.ts";
+import { changedGates } from "../src/gates/changed.ts";
+import { devJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../src/gates/jobs.ts";
+import { changedPaths, cratesHolding, readLayout } from "../src/gates/layout.ts";
+import { crateGates, testOwner } from "../src/gates/test-only.ts";
 import { choose, describeChoice, fastGates, isBusy, macOnly } from "../src/gates/tier.ts";
 import { REPO_ROOT } from "../src/repository.ts";
+import { changed } from "../src/merge/carry.ts";
+import { LEFT_OUT, windowsLintArgv } from "../src/gates/windows-lint.ts";
 
-const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole]] [--group rust,go,bun,quality] [--gate name,name]";
-/** The last line of a fast run that left tests out. */
+const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole] | --changed] [--group rust,go,bun,quality] [--gate name,name] [--keep-going]";
 let leftOut: string | undefined;
 
-/** The value of `--name value` in the arguments, when it is there. */
 function option(name: string): string | undefined {
   const at = process.argv.indexOf(name);
   return at === -1 ? undefined : process.argv[at + 1];
@@ -27,7 +32,65 @@ function groupsAsked(): Group[] | undefined {
   return asked as Group[];
 }
 
-/** The gates of the fast tier (`--fast`): chosen by the paths that differ from `FAST_BASE` (default `origin/dev`). */
+/** The crates that the job `base` named because the branch changed only their tests (`--jobs`). */
+const rustCrates = (process.env["GATES_RUST_CRATES"] ?? "").split(",").filter((crate) => crate !== "");
+
+// `--alone`: checks each crate by itself (the job rust-lint on GitHub).
+if (process.argv[2] === "--alone") {
+  if (process.argv.length > 3) {
+    console.error("gates: --alone takes no other argument (usage: bun quality/bin/gates.ts --alone)");
+    process.exit(2);
+  }
+  if (rustCrates.length > 0) {
+    console.log(`alone: the branch changed only tests of ${rustCrates.join(", ")}, which no crate builds alone; nothing to check`);
+    process.exit(0);
+  }
+  const crates = readLayout(REPO_ROOT).crates.map((crate) => crate.name);
+  const run = (argv: string[]) => Bun.spawnSync(argv, { cwd: REPO_ROOT, stdout: "inherit", stderr: "inherit" }).exitCode ?? 1;
+  process.exit(checkAlone(crates, run, (line) => { console.log(line); }));
+}
+
+// `--windows-lint`: Clippy of the workspace for Windows, on Linux (the job windows-lint on GitHub).
+if (process.argv[2] === "--windows-lint") {
+  const argv = windowsLintArgv();
+  console.log(`windows-lint: ${argv.join(" ")}`);
+  for (const { crate, reason } of LEFT_OUT) console.log(`windows-lint: left out ${crate}: ${reason}`);
+  const env = { ...process.env, RUSTC_WRAPPER: "" };
+  process.exit(Bun.spawnSync(argv, { cwd: REPO_ROOT, env, stdout: "inherit", stderr: "inherit" }).exitCode ?? 1);
+}
+
+// `--jobs`: the jobs that the changes against `FAST_BASE` need, as lines for `$GITHUB_OUTPUT`.
+if (process.argv[2] === "--jobs") {
+  const paths = changedPaths(REPO_ROOT, process.env["FAST_BASE"] || "origin/dev");
+  const read = (path: string) => (existsSync(join(REPO_ROOT, path)) ? readFileSync(join(REPO_ROOT, path), "utf8") : undefined);
+  const crates = paths === undefined ? [] : cratesHolding(REPO_ROOT, paths);
+  const changed = new Set(paths);
+  const jobs = paths === undefined ? EACH_JOB : jobsFor(paths, (path) => testOwner(path, crates, read, changed));
+  if (jobs.rustCrates !== undefined) console.error(`jobs: each Rust change is a test of ${jobs.rustCrates.join(", ")}; the Rust jobs take only these crates`);
+  for (const line of jobLines(jobs)) console.log(line);
+  process.exit(0);
+}
+
+// B8l: classify only the finalized merge train tree against its base.
+if (process.argv[2] === "--train-macos") {
+  const name = process.argv[3] ?? "";
+  const base = /^train\/([a-f0-9]{8})-\d{8}t\d{6}$/.exec(name)?.[1];
+  const ancestor = base === undefined ? undefined : Bun.spawnSync(
+    ["git", "merge-base", "--is-ancestor", base, "HEAD"], { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+  );
+  const paths = base !== undefined && ancestor?.exitCode === 0 ? changed(REPO_ROOT, base, "HEAD") : undefined;
+  console.log(trainMacos(paths));
+  process.exit(0);
+}
+
+// `--dev-push <before>`: the jobs of a push to `dev`, as lines for `$GITHUB_OUTPUT`.
+if (process.argv[2] === "--dev-push") {
+  const chosen = devJobs(REPO_ROOT, process.argv[3] ?? "");
+  console.error(`jobs of this push to dev: ${chosen.reason}`);
+  for (const line of jobLines(chosen.jobs, chosen.provedBy)) console.log(line);
+  process.exit(0);
+}
+
 function fastList(full: Gate[]): Gate[] {
   const base = process.env["FAST_BASE"] || "origin/dev";
   const paths = changedPaths(REPO_ROOT, base);
@@ -38,7 +101,7 @@ function fastList(full: Gate[]): Gate[] {
   const layout = readLayout(REPO_ROOT);
   const choice = choose(paths, layout);
   console.log(describeChoice(choice));
-  // R-268: a busy machine leaves the broad tests to the run on GitHub. `FAST_BUSY_LOAD` sets the limit.
+  // R-268: a busy machine leaves the broad tests to the run on GitHub.
   const load = loadavg()[0] ?? 0;
   const limit = Number(process.env["FAST_BUSY_LOAD"]) || cpus().length;
   if (choice.tier !== "code" || process.argv.includes("--whole") || !isBusy(load, limit)) return fastGates(choice, full);
@@ -58,28 +121,50 @@ function fastList(full: Gate[]): Gate[] {
   return light;
 }
 
-const unknown = process.argv.slice(2).filter((each, at, all) => each.startsWith("--") ? !["--fast", "--whole", "--group", "--gate"].includes(each) : !["--group", "--gate"].includes(all[at - 1] ?? ""));
+function changedList(full: Gate[]): Gate[] {
+  const base = process.env["FAST_BASE"] || "origin/dev";
+  const paths = changedPaths(REPO_ROOT, base);
+  if (paths === undefined) {
+    console.log(`changed: ${base} is not a commit here (run \`git fetch origin\`); only the documents gate runs`);
+    return full.filter((gate) => gate.name === "documents");
+  }
+  const layout = readLayout(REPO_ROOT);
+  const choice = choose(paths, layout);
+  const run = changedGates(choice, full, layout, paths);
+  console.log(describeChoice(choice).replace("fast tier", "changed paths"));
+  for (const note of run.notes) console.log(`changed paths: ${note}`);
+  leftOut = "changed paths: this run is not the gate. Push the branch: the workflow `gates` on GitHub runs the full list (R-254)";
+  return run.gates;
+}
+
+const unknown = process.argv.slice(2).filter((each, at, all) => each.startsWith("--") ? !["--fast", "--whole", "--changed", "--group", "--gate", "--keep-going"].includes(each) : !["--group", "--gate"].includes(all[at - 1] ?? ""));
 if (unknown.length > 0) {
   console.error(`gates: unknown argument: ${unknown.join(" ")}\n${USAGE}`);
   process.exit(2);
 }
 
-const baseRef = process.env["BASE_REF"] || "phase-2";
+const baseRef = process.env["BASE_REF"] || "origin/dev";
 const cache = compileCache(process.env, existsSync);
 console.log(cache.note);
 
 const full = gateList(baseRef);
 const groups = groupsAsked();
-const tier = process.argv.includes("--fast") ? fastList(full) : full;
-const grouped = groups === undefined ? tier : ofGroups(tier, groups);
-// `--gate`: a job on GitHub that runs a part of one group, for example only the Rust tests.
+const tier = process.argv.includes("--changed") ? changedList(full) : process.argv.includes("--fast") ? fastList(full) : full;
+const documentsOnly = process.env["GATES_DOCUMENTS_ONLY"] === "true";
+if (documentsOnly) console.log("gates: the branch changed only documents, so only the quality gates run here");
+const grouped = groups === undefined ? tier : ofGroups(tier, documentsOnly ? groups.filter((group) => group === "quality") : groups);
 const named = option("--gate")?.split(",");
-const missingName = named?.find((name) => !full.some((gate) => gate.name === name));
+const missingName = named?.find((name) => ![...full, ...tier].some((gate) => gate.name === name));
 if (missingName !== undefined) {
   console.error(`gates: no such gate: ${missingName}\n${USAGE}`);
   process.exit(2);
 }
-const gates = named === undefined ? grouped : grouped.filter((gate) => named.includes(gate.name));
+const picked = named === undefined ? grouped : grouped.filter((gate) => named.includes(gate.name));
+if (rustCrates.length > 0) console.log(`gates: the branch changed only tests of ${rustCrates.join(", ")}: Clippy and nextest of these crates, no doctest; the train runs each gate`);
+const chosen = rustCrates.length > 0 ? crateGates(picked, rustCrates) : picked;
+const keepGoing = process.argv.includes("--keep-going");
+if (keepGoing) console.log("gates: --keep-going: each gate runs after a failure; the failures are listed at the end. Not for a merge");
+const gates = keepGoing ? keptGoing(chosen) : chosen;
 
 const outcome = runGates(
   gates,
@@ -92,6 +177,7 @@ const outcome = runGates(
   (event) => {
     console.log(formatGateEvent(event));
   },
+  { keepGoing },
 );
 if (leftOut !== undefined) console.log(leftOut);
 process.exit(outcome.exitCode);

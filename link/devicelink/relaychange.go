@@ -4,14 +4,46 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/TheArctesian/anima/link/invites"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
-// failuresBeforeNextHub is how many keepalives in a row must fail before
-// the device tries the address that the hub announced.
 const failuresBeforeNextHub = 3
+
+// ErrOtherHub means that an address is not one of the hub that this device joined.
+var ErrOtherHub = errors.New("devicelink: this is not an address of the hub of this device")
+
+// Offer gives the link an address of its hub that the account holds (HMD-082). The link keeps it as it keeps an
+// address that the hub announced, and moves when the address of now does not answer. A text that is no address,
+// and an address of a different hub, change nothing.
+func (l *Link) Offer(text string) error {
+	address, err := tunnel.ParseAddress(text)
+	if err != nil {
+		return err
+	}
+	if !address.SameHub(l.identity().Hub) {
+		return ErrOtherHub
+	}
+	// Only the keepalive goroutine saves the identity; the newest offer replaces one that waits.
+	select {
+	case <-l.offered:
+	default:
+	}
+	select {
+	case l.offered <- address:
+	default:
+	}
+	return nil
+}
+
+func (l *Link) keepNext(next tunnel.Address) {
+	kept, changed := l.identity().WithNextHub(next)
+	if changed && l.save != nil && l.save(kept) == nil {
+		l.setIdentity(kept)
+	}
+}
 
 // readNotice asks the hub for its next address and keeps it (LNK-007).
 func (l *Link) readNotice(ctx context.Context) {
@@ -33,21 +65,11 @@ func (l *Link) readNotice(ctx context.Context) {
 	if err != nil || json.Unmarshal(line, &notice) != nil || notice.NextHub == "" {
 		return
 	}
-	next, err := tunnel.ParseAddress(notice.NextHub)
-	current := l.identity()
-	if err != nil || next == current.NextHub || next == current.Hub || !next.SameHub(current.Hub) {
-		return
-	}
-	current.NextHub = next
-	if l.save(current) == nil {
-		l.setIdentity(current)
+	if next, err := tunnel.ParseAddress(notice.NextHub); err == nil {
+		l.keepNext(next)
 	}
 }
 
-// followHub looks for the hub after it has stopped answering at its
-// address: first at the address that the hub announced, then at the
-// addresses that the hub's domain name holds. When the hub answers at one,
-// that address becomes the hub's address.
 func (l *Link) followHub(ctx context.Context) {
 	current := l.identity()
 	if l.save == nil {
@@ -69,10 +91,6 @@ func (l *Link) followHub(ctx context.Context) {
 	}
 }
 
-// moveTo makes an address the hub's address if the hub answers there. The
-// address must name the hub that the device joined: the same key and the
-// same pre-shared key, on another relay. An address with another key is
-// refused, wherever it comes from.
 func (l *Link) moveTo(ctx context.Context, address tunnel.Address) bool {
 	current := l.identity()
 	if !address.SameHub(current.Hub) {
@@ -97,10 +115,8 @@ func (l *Link) moveTo(ctx context.Context, address tunnel.Address) bool {
 	return true
 }
 
-// answersAsHub reports whether the hub itself answers through a tunnel. An
-// answer to Register is not enough: the relay can give it, and so can
-// anybody on the relay. A stream needs the tunnel's handshake, which only
-// the holder of the hub's private key and pre-shared key can complete.
+// answersAsHub needs a stream, not a Register answer: anybody on the relay can answer Register,
+// but only the holder of the hub's keys completes the tunnel handshake.
 func answersAsHub(ctx context.Context, device *tunnel.Device) bool {
 	if device.Register(ctx) != nil {
 		return false
@@ -113,19 +129,15 @@ func answersAsHub(ctx context.Context, device *tunnel.Device) bool {
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = stream.SetDeadline(deadline)
 	}
-	// The hub writes one line and closes. A relay cannot make these bytes.
 	_, err = bufio.NewReader(stream).ReadBytes('\n')
 	return err == nil
 }
 
-// hubNameLabel comes before the hub's domain name in the name of the TXT
-// record that holds the hub address.
+// hubNameLabel prefixes the hub's domain name in the TXT record that holds the hub address.
 const hubNameLabel = "_anima-link."
 
-// addressesOfName reads the hub addresses that a domain name holds
-// (LNK-007). A name only finds the hub: the hub still admits only the keys
-// in its list. The address in the record is public, so its pre-shared key
-// protects nothing for a hub with a name.
+// addressesOfName reads the hub addresses that a domain name holds (LNK-007).
+// The record is public, so only the hub's key list, not the pre-shared key, protects a named hub.
 func (l *Link) addressesOfName(ctx context.Context, name string) []tunnel.Address {
 	if name == "" {
 		return nil

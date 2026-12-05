@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -143,7 +144,6 @@ func TestLNK008NoSecretIsInTheLogOrInAControlAnswer(t *testing.T) {
 	hub.stdin.Close()
 	<-hub.exited
 
-	// The address is the answer of address.show and of nothing else.
 	everywhereElse := hub.log.String() + answers + unknown + permitted + listed
 	for _, secret := range append(secretsOf(t, hub.state), address, address[len(address)/2:]) {
 		if strings.Contains(everywhereElse, secret) {
@@ -279,9 +279,6 @@ func TestLNK003TheOperatorCancelsAnInvite(t *testing.T) {
 	if code := run(context.Background(), []string{"join", "-state", stateDir(t)}, stdio{strings.NewReader(invite.Invite), io.Discard, &errs}); code != 1 {
 		t.Errorf("join with a cancelled invite: exit %d", code)
 	}
-	if text, code := hub.ctl(t, "invites.make", `{"name":""}`); code != 1 || !strings.Contains(text, "name") {
-		t.Errorf("an invite with no name: %q, exit %d", text, code)
-	}
 }
 
 func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
@@ -303,7 +300,6 @@ func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
 	}
 }
 
-// checkJoined checks what a join leaves on the device and prints.
 func checkJoined(t *testing.T, state, printed string) {
 	t.Helper()
 	device := loadDevice(t, state)
@@ -312,5 +308,15 @@ func checkJoined(t *testing.T, state, printed string) {
 	}
 	if !strings.Contains(printed, device.Key.Public().Fingerprint()) {
 		t.Error("join did not print the fingerprint of the device's key")
+	}
+}
+
+func TestHMD094TheTwoRelayKeyOptionsAreGivenTogether(t *testing.T) {
+	for _, one := range [][]string{{"-relay-keys", "https://controller.example"}, {"-relay-keys-token-file", "/nowhere/token"}} {
+		var stderr bytes.Buffer
+		args := append([]string{"hub", "-state", stateDir(t), "-target", "127.0.0.1:1"}, one...)
+		if code := run(t.Context(), args, stdio{strings.NewReader(""), io.Discard, &stderr}); code != 1 || !strings.Contains(stderr.String(), "given together") {
+			t.Errorf("run with only %s: code %d, %q", one[0], code, stderr.String())
+		}
 	}
 }

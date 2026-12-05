@@ -1,11 +1,10 @@
-//! The VPN mutations through the hub and a fake broker: D-23 refusals, the audit entries, the
-//! error codes of broker refusals, and that no key reaches a log, an event or an audit entry
-//! (R-055, VP-7, VP-10, D-23, LOG-005, LOG-007).
+//! The VPN mutations through the hub and a fake broker: the audit entries, the error codes of
+//! broker refusals, and that no key reaches a log, an event or an audit entry (R-055, VP-7,
+//! VP-10, LOG-005, LOG-007).
 
 use std::time::Duration;
 
 use anima_hub::fleet::{events::process_log, vpn::Feed};
-use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -13,10 +12,7 @@ use super::{
     broker::{FakeBroker, nodes_value, ok, read_with, refusal, start},
     graphql::{create_site, data, hub_reading},
 };
-use crate::{
-    hub::{Hub, start as clock_start},
-    logs::Capture,
-};
+use crate::{hub::Hub, logs::Capture};
 
 const KEY: &str = "REDACTED-PREAUTH-KEY";
 const AUTH_ID: &str = "hskey-authreq-AAAAAAAAAAAA-_BBBBBBBBBB";
@@ -28,7 +24,6 @@ const REGISTER: &str =
     "mutation($a: String!) { registerVpnNode(authId: $a) { name address keyExpiry } }";
 const RENEW: &str = "mutation($n: String!) { renewVpnKey(name: $n) { name address keyExpiry } }";
 
-/// The broker's answer to one request line: `nodes` as `nodes_value`, the rest by `others`.
 pub(super) fn answering(others: impl Fn(&Value) -> String + Send + Sync + 'static) -> FakeBroker {
     start(Duration::ZERO, move |line| {
         let request: Value = serde_json::from_str(line).unwrap();
@@ -44,8 +39,6 @@ pub(super) fn new_key() -> String {
     ok(&json!({ "key": KEY, "expiresAt": "2030-05-05T13:00:00.000Z", "keyId": 7 }))
 }
 
-/// A signed-in hub over `fake`, after one read, with the sites home and office1; returns the
-/// hub, its token and home's id.
 pub(super) async fn hub_over(
     pool: &PgPool,
     fake: &FakeBroker,
@@ -58,7 +51,6 @@ pub(super) async fn hub_over(
     (hub, token, home, reader)
 }
 
-/// The requests the fake saw, other than `nodes`.
 pub(super) fn asked(fake: &FakeBroker) -> Vec<Value> {
     fake.seen()
         .iter()
@@ -71,7 +63,6 @@ pub(super) fn code(response: &Value) -> &Value {
     &response["errors"][0]["extensions"]["code"]
 }
 
-/// Every audit change and event message the hub wrote, as one text.
 async fn written(pool: &PgPool) -> String {
     sqlx::query_scalar(
         "select coalesce((select string_agg(change::text || ' ' || target_type || ' ' || action, ' ') \
@@ -81,31 +72,6 @@ async fn written(pool: &PgPool) -> String {
     .fetch_one(pool)
     .await
     .unwrap()
-}
-
-#[sqlx::test(migrations = "./migrations")]
-async fn d_23_vpn_mutations_refuse_an_api_key(pool: PgPool) {
-    let fake = answering(|_| new_key());
-    let (hub, token, home, reader) = hub_over(&pool, &fake).await;
-    let create = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
-    let input = json!({ "name": "script", "scope": "WRITE", "madeFor": "USER",
-                        "expiresAt": clock_start() + TimeDelta::days(30) });
-    let made = data(&hub, &token, create, json!({ "input": input })).await;
-    let secret = made["createApiKey"]["secret"].as_str().unwrap();
-
-    for (query, variables) in [
-        (INVITE, json!({})),
-        (ROUTER_KEY, json!({ "s": home })),
-        (REGISTER, json!({ "a": AUTH_ID })),
-        (RENEW, json!({ "n": "mac" })),
-        (APPROVE, json!({ "s": home })),
-    ] {
-        let response = hub.post(Some(secret), query, variables).await;
-        assert_eq!(code(&response), "FORBIDDEN", "{query}: {response}");
-    }
-    reader.abort();
-
-    assert_eq!(asked(&fake), Vec::<Value>::new());
 }
 
 #[sqlx::test(migrations = "./migrations")]

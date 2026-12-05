@@ -1,28 +1,36 @@
-//! Which tools `anima mcp` lists for each token and flag (MCP-002, MCP-003, MCP-009).
+//! MCP-002, MCP-003, MCP-009.
+
+mod doctor;
 
 use serde_json::json;
 
 use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub};
 use crate::kit::fake_hub::{FakeHub, refusal};
 
-const DEVICE_TOOLS: [&str; 17] = [
+const DEVICE_READ_TOOLS: [&str; 23] = [
     "anima_fleet_overview",
     "anima_devices_search",
     "anima_device_get",
     "anima_device_metrics",
     "anima_capability_list",
+    "anima_compute_policy_list",
     "anima_agents_usage",
+    "anima_agents_sessions",
     "anima_container_list",
     "anima_container_storage",
     "anima_container_networks",
     "anima_container_updates",
+    "anima_container_action_status",
+    "anima_application_apply_status",
+    "anima_application_apply_targets",
+    "anima_application_remove_status",
     "anima_compose_check",
     "anima_compose_from_run",
-    "anima_device_create",
-    "anima_site_create",
-    "anima_device_wake",
-    "anima_device_update",
-    "anima_device_delete",
+    "anima_catalogue_list",
+    "anima_catalogue_show",
+    "anima_screen_sharing_get",
+    "anima_secrets_list",
+    "anima_secret_show",
 ];
 
 #[tokio::test]
@@ -106,7 +114,7 @@ async fn mcp_002_toolsets_limit_the_list_and_write_can_be_given_per_set() {
         .start(&hub, LOGIN_TOKEN, &["--toolsets", "devices"])
         .await;
     let names = session.tool_names().await;
-    assert_eq!(names, DEVICE_TOOLS[..12].to_vec());
+    assert_eq!(names, DEVICE_READ_TOOLS);
     session.finish().await;
 
     let (mut session, _) = desk

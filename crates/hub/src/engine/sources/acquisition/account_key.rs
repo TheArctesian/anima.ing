@@ -1,6 +1,5 @@
-//! A key of the account: the base address of the operator's server and the key that the
-//! server gave (K-E1 Section 7b, R-261). The base rule and the sealed layout are pure; `held`
-//! opens the stored key for one request and keeps it in no cache.
+//! A key of the account and the base of the operator's server (K-E1 Section 7b, R-261).
+//! `held` opens the stored key for one request and keeps it in no cache.
 
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -16,33 +15,30 @@ use crate::{
 };
 
 const VERSION: u8 = 1;
-/// The longest key, in characters.
 const MAX_KEY: usize = 512;
-/// The longest base address that the operator gives, in characters.
 const MAX_BASE: usize = 300;
 
-/// Why a base address or a key is refused. Fixed words: never the address or the key.
+/// Fixed words: never the address or the key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
-    #[error("the address is not https://host[:port]")]
+    #[error("the address is not https://host[:port] or http://host[:port]")]
     Base,
     #[error("the key is not 1 to 512 characters with no control character")]
     Key,
 }
 
-/// The origin of the base that `text` names: `https://host[:port]`, the host in lower case and
-/// no default port. Refused with a user, a password, a path other than `/`, a query or a
-/// fragment. `plain_http` permits `http` too: only a transport of the tests sets it.
+/// `https` or `http`; the transport sends plain `http` only to a private or VPN address
+/// (OD-E26).
 ///
 /// # Errors
 /// [`Refusal::Base`].
-pub fn base(text: &str, plain_http: bool) -> Result<Url, Refusal> {
+pub fn base(text: &str) -> Result<Url, Refusal> {
     let text = text.trim();
     let url = Url::parse(text)
         .ok()
         .filter(|_| text.chars().count() <= MAX_BASE)
         .ok_or(Refusal::Base)?;
-    let scheme = url.scheme() == "https" || (plain_http && url.scheme() == "http");
+    let scheme = matches!(url.scheme(), "https" | "http");
     let bare = url.username().is_empty()
         && url.password().is_none()
         && matches!(url.path(), "" | "/")
@@ -54,14 +50,11 @@ pub fn base(text: &str, plain_http: bool) -> Result<Url, Refusal> {
     Url::parse(&url.origin().ascii_serialization()).map_err(|_| Refusal::Base)
 }
 
-/// The text of the base as `sources.accounts.instance_key` holds it: its origin.
 #[must_use]
 pub fn instance_key(base: &Url) -> String {
     base.origin().ascii_serialization()
 }
 
-/// The key as the operator gave it, when it can be a key.
-///
 /// # Errors
 /// [`Refusal::Key`].
 pub fn key(text: &str) -> Result<&str, Refusal> {
@@ -86,7 +79,7 @@ struct Opened {
     api_key: String,
 }
 
-/// The plaintext to seal: `{"v":1,"base","api_key"}`, in a buffer that is wiped on drop.
+/// The plaintext to seal: `{"v":1,"base","api_key"}`.
 ///
 /// # Panics
 /// Never: strings and a number always serialise.
@@ -105,21 +98,18 @@ pub fn to_secret(base: &Url, api_key: &str) -> Secret {
     Secret::new(std::mem::take(&mut *plain))
 }
 
-/// The base and the key of a stored secret, checked against the account: the base must be the
-/// `instance_key`, so a database writer cannot point the key at a different server. `None`
-/// for an unknown layout or a base of a different account.
+/// The base must be the `instance_key`, so a database writer cannot point the key elsewhere.
 #[must_use]
-pub fn from_secret(secret: &Secret, instance_key: &str, plain_http: bool) -> Option<(Url, Secret)> {
+pub fn from_secret(secret: &Secret, instance_key: &str) -> Option<(Url, Secret)> {
     let opened: Opened = serde_json::from_slice(secret.expose()).ok()?;
     let api_key = Zeroizing::new(opened.api_key);
     if opened.v != VERSION || opened.base != instance_key {
         return None;
     }
-    let url = base(&opened.base, plain_http).ok()?;
+    let url = base(&opened.base).ok()?;
     Some((url, Secret::new(api_key.as_bytes().to_vec())))
 }
 
-/// The base and the key of `account`, opened for one request.
 pub(in crate::engine::sources) async fn held(
     scheduling: &Scheduling,
     account: &Account,
@@ -135,8 +125,7 @@ pub(in crate::engine::sources) async fn held(
             credentials::Error::Database(_) => Failure::store(),
             _ => reconnect("The stored key cannot be opened. Connect the account again."),
         })?;
-    let plain = scheduling.transport.sends_plain_http();
-    from_secret(&secret, &account.instance_key, plain).ok_or(reconnect(
+    from_secret(&secret, &account.instance_key).ok_or(reconnect(
         "The stored key does not belong to this account. Connect the account again.",
     ))
 }

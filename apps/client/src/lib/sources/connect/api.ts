@@ -1,7 +1,17 @@
 import { graphql } from '$lib/hub/generated';
 import type { Hub, HubResult, Sink } from '$lib/hub/hub';
 
-// The five documents of the three-press GitHub connection (PRJ-039, PRJ-041). `api.ts` is full, so they live here.
+// The GitHub connection (PRJ-039, PRJ-041).
+
+/** A document of its own: a hub of before the field refuses the whole document (K-E1 Section 7a). */
+const GITHUB_BROWSER_FLOW = graphql(`
+  query GithubBrowserFlow {
+    sources {
+      key
+      connectPageUrl
+    }
+  }
+`);
 
 const GITHUB_CONNECT = graphql(`
   query GithubConnect {
@@ -102,7 +112,7 @@ const GITHUB_CONNECT_CHANGED = graphql(`
 export type ConnectPhase = 'WAITING_FOR_BROWSER' | 'AT_GITHUB' | 'APP_CREATED' | 'CONNECTED' | 'FAILED' | 'CANCELLED';
 export type ConnectFailure = 'EXPIRED' | 'EXCHANGE_REFUSED' | 'GITHUB_UNREACHABLE' | 'REPLY_UNUSABLE' | 'KEY_REFUSED';
 
-/** The attempt the hub holds. It has no key, code, ticket or state (PRJ-041). Text from GitHub is `appSlug` and `ownerLogin`. */
+/** Holds no key, code, ticket or state (PRJ-041). Text from GitHub is `appSlug` and `ownerLogin`. */
 export interface ConnectAttempt {
   readonly id: string;
   readonly phase: ConnectPhase;
@@ -116,16 +126,15 @@ export interface ConnectAttempt {
   readonly appSettingsUrl: string | null;
   readonly failure: ConnectFailure | null;
   readonly message: string | null;
-  /** The new account, from CONNECTED on: only what the state line needs. */
   readonly account: { readonly health: string; readonly pausedBy: string | null } | null;
 }
 
-/** The calls of the connection. The one-time link is returned to the caller once and kept nowhere. */
+/** The one-time link is returned to the caller once and kept nowhere. */
 export interface GithubConnectApi {
+  browserPage(): Promise<string | null>;
   current(): Promise<HubResult<ConnectAttempt | null>>;
-  /** The personal account only: the client sends no organisation. */
   start(): Promise<HubResult<ConnectAttempt>>;
-  /** ONE-TIME: a new link; an earlier one stops working. */
+  /** A new one-time link; an earlier one stops working. */
   link(id: string): Promise<HubResult<string>>;
   cancel(id: string): Promise<HubResult<ConnectAttempt>>;
   watch(sink: Sink<ConnectAttempt>): () => void;
@@ -137,6 +146,11 @@ function mapValue<T, U>(result: HubResult<T>, pick: (value: T) => U): HubResult<
 
 export function githubConnectApi(hub: Pick<Hub, 'request' | 'subscribe'>): GithubConnectApi {
   return {
+    browserPage: async () => {
+      const result = await hub.request(GITHUB_BROWSER_FLOW, {});
+      if (!result.ok) return null;
+      return result.value.sources.find((source) => source.key === 'github')?.connectPageUrl ?? null;
+    },
     current: async () => mapValue(await hub.request(GITHUB_CONNECT, {}), (value) => value.githubConnect),
     start: async () => mapValue(await hub.request(START_GITHUB_CONNECT, { input: {} }), (value) => value.startGithubConnect),
     link: async (id) => mapValue(await hub.request(OPEN_GITHUB_CONNECT, { id }), (value) => value.openGithubConnect.url),

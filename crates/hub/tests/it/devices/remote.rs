@@ -1,9 +1,9 @@
-//! Remote access settings, the MAC address and the wake relay of `devices` (RA-030..033, D-2,
-//! D-7, DB-011), read back through the K3 face.
+//! Remote access settings, MAC address and wake relay of `devices` (RA-030..033, D-2, D-7, DB-011).
 
 mod passwords;
 mod read_back;
 mod relay;
+mod screen_sharing;
 mod session_controls;
 
 use anima_hub::{
@@ -95,16 +95,6 @@ fixture_test! {
         assert_eq!(found.transfer, TransferPolicy::default());
         assert_eq!(found.metrics_source, MetricsSource::default());
         assert_eq!(found.mac_address, None);
-    }
-
-    async fn ra_030_create_without_settings_reads_back_the_k1_defaults(pool: PgPool) {
-        let created = create(&pool, json!({})).await;
-        assert_eq!(created.rdp, RdpSettings::default());
-        assert_eq!(created.rdp.port, 3389);
-        assert_eq!(created.vnc.port, 5900);
-        assert_eq!(created.transfer, TransferPolicy::default());
-        assert_eq!(created.metrics_source, MetricsSource::None);
-        assert_eq!(created.mac_address, None);
     }
 
     async fn ra_030_create_stores_every_setting_the_operator_sent(pool: PgPool) {

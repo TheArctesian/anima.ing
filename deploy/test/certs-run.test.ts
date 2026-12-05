@@ -1,5 +1,4 @@
-// Unix certificate-container scripts are exercised by the Linux/macOS gates.
-// deploy/certs/run.sh with a fake lego and a fake sleep (DNS-002, DNS-003). No network.
+// DNS-002, DNS-003.
 import { afterEach, describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,9 +11,7 @@ afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-// Fake lego: logs its arguments. `run` writes a certificate into the --path folder unless
-// FAKE_LEGO_RUN_EXIT is set. `renew` writes FAKE_LEGO_RENEW_CONTENT as the new chain, does
-// not call the hook (as if the hook had failed) and exits with FAKE_LEGO_RENEW_EXIT.
+// Fake lego: `renew` never calls the hook, as if the hook had failed.
 const FAKE_LEGO = `#!/bin/sh
 echo "$*" >>"$FAKE_LOG/lego.log"
 while [ $# -gt 0 ]; do [ "$1" = --path ] && path=$2; shift; done
@@ -32,7 +29,7 @@ case " $* " in
     ;;
 esac
 `;
-// Fake sleep: logs its argument; the (LIMIT+1)th call fails, which ends run.sh's loop.
+// Fake sleep: the (FAKE_SLEEP_LIMIT+1)th call fails, which ends run.sh's loop.
 const FAKE_SLEEP = `#!/bin/sh
 echo "$1" >>"$FAKE_LOG/sleep.log"
 count=$(wc -l <"$FAKE_LOG/sleep.log")
@@ -116,6 +113,9 @@ describe.skipIf(process.platform === "win32")("run.sh", () => {
     const outcome = await runScript({ chain: "OLDCHAIN\n", env: { FAKE_LEGO_RENEW_CONTENT: "NEWCHAIN", FAKE_SLEEP_LIMIT: "0" } });
     expect(outcome.lego.filter((line) => line.includes(" renew "))).toHaveLength(1);
     expect(outcome.lego[0]).toMatch(/ renew .*--renew-hook .*install\.sh$/);
+    const renew = outcome.lego.find((line) => line.includes(" renew ")) ?? "";
+    expect(renew).toContain("--days 30");
+    expect(renew).toContain("--email ops@example.invalid");
     expect(outcome.sleeps).toEqual(["43200"]);
     expect(outcome.tls).toBe("OLDKEY\nNEWCHAIN\n");
   });
@@ -124,15 +124,6 @@ describe.skipIf(process.platform === "win32")("run.sh", () => {
     const outcome = await runScript({ env: { FAKE_LEGO_RUN_EXIT: "1" } });
     expect(outcome.exitCode).not.toBe(0);
     expect(outcome.sleeps).toEqual(["3600"]);
-  });
-
-  test("DNS-002 checks renewal every 43200 seconds with --days 30 and the hook", async () => {
-    const outcome = await runScript({ chain: "OLDCHAIN\n" });
-    expect(outcome.sleeps[0]).toBe("43200");
-    const renew = outcome.lego.find((line) => line.includes(" renew ")) ?? "";
-    expect(renew).toContain("--days 30");
-    expect(renew).toContain("--email ops@example.invalid");
-    expect(renew).toMatch(/--renew-hook .*install\.sh$/);
   });
 
   test("DNS-002 installs a renewed certificate even when lego's hook failed, and when lego itself failed", async () => {

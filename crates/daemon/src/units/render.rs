@@ -1,11 +1,9 @@
-//! Fills the binary's path into the unit texts (MET-019): the path is checked first, so a
-//! hostile or odd path never reaches a file that systemd or launchd reads.
+//! The binary's path is checked before it goes into a unit text (MET-019).
 
 use std::path::Path;
 
 use super::{LAUNCH_AGENT, SYSTEMD_SYSTEM, SYSTEMD_USER};
 
-/// Which unit file to make.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Unit {
     SystemdUser,
@@ -23,15 +21,13 @@ pub enum RenderError {
     Template,
 }
 
-/// A path to the binary that is safe to write into a unit: absolute, and made only of
-/// characters that systemd (`%`, `$`, quotes, spaces, backslash) and XML never treat as syntax.
+/// Absolute, and made only of characters that systemd and XML never treat as syntax.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Program<'a>(&'a str);
 
 impl<'a> Program<'a> {
     /// # Errors
-    /// [`RenderError::Path`] for a path that is relative, not UTF-8, empty of a name, has a
-    /// `..` part, or holds a character outside `A-Za-z0-9/._+-` (a newline included).
+    /// [`RenderError::Path`] for a path that is not absolute and plain.
     pub(super) fn parse(path: &'a Path) -> Result<Self, RenderError> {
         let text = path.to_str().ok_or(RenderError::Path)?;
         let plain = text
@@ -54,7 +50,6 @@ impl<'a> Program<'a> {
     }
 }
 
-/// What the template names the binary as, and the text around it that must stay.
 struct Slot {
     template: &'static str,
     before: &'static str,
@@ -85,12 +80,21 @@ const fn slot(unit: Unit) -> Slot {
     }
 }
 
-/// The unit text with `program` in place of the template's path.
-///
 /// # Errors
 /// [`RenderError::Template`] when the template does not hold the placeholder exactly once.
 pub(super) fn render(unit: Unit, program: &Program<'_>) -> Result<String, RenderError> {
     fill(&slot(unit), program)
+}
+
+/// Whether the unit text `text` starts `program` where `unit` names its program.
+pub(super) fn starts(unit: Unit, text: &str, program: &Program<'_>) -> bool {
+    let slot = slot(unit);
+    text.contains(&format!(
+        "{}{}{}",
+        slot.before,
+        program.as_str(),
+        slot.after
+    ))
 }
 
 fn fill(slot: &Slot, program: &Program<'_>) -> Result<String, RenderError> {
@@ -130,6 +134,39 @@ mod tests {
             .filter_map(plist::Value::as_string)
             .collect();
         assert_eq!(arguments, ["/opt/anima/bin/anima-daemon", "run"]);
+    }
+
+    #[test]
+    fn met_019_the_launch_agent_asks_the_daemon_for_its_log_file() {
+        use crate::report::log_file::{self, LOG_VARIABLE};
+        let path = program("/opt/anima/bin/anima-daemon").expect("a path");
+        let folder = tempfile::tempdir().expect("a folder");
+        let file = folder.path().join("ing.anima.daemon.plist");
+        std::fs::write(&file, render(Unit::LaunchAgent, &path).expect("renders")).expect("writes");
+        let list = plist::Value::from_file(&file).expect("a property list");
+        let variable = list
+            .as_dictionary()
+            .and_then(|dict| dict.get("EnvironmentVariables"))
+            .and_then(plist::Value::as_dictionary)
+            .and_then(|variables| variables.get(LOG_VARIABLE))
+            .and_then(plist::Value::as_string)
+            .map(str::to_owned);
+        let env = |name: &str| match name {
+            "HOME" => Some("/Users/me".to_owned()),
+            _ if name == LOG_VARIABLE => variable.clone(),
+            _ => None,
+        };
+        assert_eq!(
+            log_file::path(env, true),
+            Some("/Users/me/Library/Logs/Anima/anima-daemon.log".into())
+        );
+        for unit in [Unit::SystemdUser, Unit::SystemdSystem] {
+            let text = render(unit, &path).expect("renders");
+            assert!(
+                !text.contains("StandardError=") && !text.contains("StandardOutput="),
+                "a systemd unit leaves its log to the journal"
+            );
+        }
     }
 
     #[test]

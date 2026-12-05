@@ -1,5 +1,3 @@
-//! A join and the swap of the link's folders, with a stand-in `anima-link`.
-
 use std::{
     fs, io,
     os::unix::fs::{PermissionsExt, symlink},
@@ -17,7 +15,6 @@ use super::runs::{free_port, ready_then_wait, stand_in, until};
 
 const INVITE_LINE: &str = "anima-invite.1.q83vEjRWeJCrze8SNFZ4kA.hub\n";
 
-/// `anima-link join -state DIR` with the invite on standard input.
 fn join_script() -> String {
     format!(
         r#"
@@ -37,7 +34,6 @@ esac
     )
 }
 
-/// A joined link folder with a key file and a saved port.
 fn joined_folder(folder: &Path, port: u16) {
     fs::create_dir_all(folder).unwrap();
     fs::write(folder.join("key"), "").unwrap();
@@ -90,12 +86,26 @@ fn a_join_the_hub_does_not_answer_leaves_the_old_link_alone() {
 }
 
 #[test]
+fn hmd_082_the_address_of_the_account_goes_to_the_link_on_standard_input_only() {
+    let folder = tempfile::tempdir().unwrap();
+    let program = stand_in(
+        folder.path(),
+        r#"[ "$#" = 3 ] && [ "$1 $2" = "hub-address -state" ] || exit 9
+cat > "$3/offered""#,
+    );
+
+    joining::offer(&program, folder.path(), "hub-address-secret\n", &[]).unwrap();
+
+    let offered = fs::read_to_string(folder.path().join("offered")).unwrap();
+    assert_eq!(offered, "hub-address-secret\n");
+}
+
+#[test]
 fn a_swap_that_fails_half_way_puts_the_old_folder_back() {
     let folder = tempfile::tempdir().unwrap();
     let folders = LinkFolders::below(folder.path());
     joined_folder(&folders.device, 41000);
     joined_folder(&folders.next, 42000);
-    // The first rename (device to device.old) works; the second (next to device) fails.
     let next = folders.next.clone();
     let rename = |from: &Path, to: &Path| {
         if from == next {
@@ -121,7 +131,6 @@ fn the_app_start_puts_back_a_folder_left_aside_by_a_stopped_swap() {
 
     assert_eq!(folder::read_port(&folders.device), Some(41000));
     assert!(!old.exists());
-    // With `device` there, an old folder is left for removal, never put over it.
     joined_folder(&old, 43000);
     folders.recover().unwrap();
     assert_eq!(folder::read_port(&folders.device), Some(41000));
@@ -137,7 +146,6 @@ fn a_failed_swap_runs_the_link_before_again_on_its_own_port() {
     joined_folder(&folders.next, new_port);
     let link = folders.device.parent().unwrap().to_path_buf();
     let device = DeviceLink::default();
-    // No rename can happen in a folder its owner may not write.
     fs::set_permissions(&link, fs::Permissions::from_mode(0o500)).unwrap();
 
     let result = replace(&device, program, &folders, new_port);

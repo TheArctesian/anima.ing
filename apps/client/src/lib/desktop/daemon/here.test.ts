@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CloudDevice } from '$lib/desktop/cloud/device';
+import { fakeHub } from '$lib/devices/hub.fixture';
 import type { HubError, HubResult } from '$lib/hub/hub';
-import { forgetDaemonHere, installDaemonHere, type DaemonHereParts, type HubDevice } from './here';
+import { forgetDaemonHere, installDaemonHere, installDaemonOnThisComputer, type DaemonHereParts, type HubDevice } from './here';
+
+const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: () => true }));
+vi.mock('@tauri-apps/api/core', () => tauri);
+vi.mock('@tauri-apps/plugin-log', () => ({ warn: () => Promise.resolve() }));
 
 const ADDRESS = 'fd41:4e49:4d41::7';
-const MAC: CloudDevice = { name: 'stephen-s-macbook-pro', computer: "Stephen's MacBook Pro", os: 'MACOS' };
-const ON_LINK = [
-  { name: 'pop-os', address: 'fd41:4e49:4d41::2' },
-  { name: MAC.name, address: ADDRESS },
-];
 const HUB_DEVICES: readonly HubDevice[] = [
   { id: 'hub', host: 'localhost', metricsSource: 'DAEMON' },
   { id: 'mac', host: 'FD41:4E49:4D41:0:0:0:0:7', metricsSource: 'NONE' },
@@ -20,14 +19,12 @@ const ORIGIN = 'http://127.0.0.1:41001';
 const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
 
-type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
+type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
 
-/** A hosted hub that lists this Mac with no daemon, and a build that carries the daemon. */
 function parts(answers: Answers = {}) {
   return {
     bundled: vi.fn(() => Promise.resolve(answers.bundled ?? true)),
-    device: vi.fn(() => Promise.resolve(answers.device === undefined ? MAC : answers.device)),
-    linkDevices: vi.fn(() => Promise.resolve(answers.linkDevices ?? ok(ON_LINK))),
+    linkAddress: vi.fn(() => Promise.resolve(answers.linkAddress ?? { address: ADDRESS })),
     devices: vi.fn(() => Promise.resolve(answers.devices ?? ok(HUB_DEVICES))),
     enrol: vi.fn<DaemonHereParts['enrol']>(() => Promise.resolve(answers.enrol ?? ok({ code: CODE }))),
     install: vi.fn<DaemonHereParts['install']>(() => Promise.resolve(answers.install ?? { ok: true })),
@@ -39,6 +36,30 @@ function parts(answers: Answers = {}) {
 
 beforeEach(() => {
   forgetDaemonHere();
+  tauri.invoke.mockReset();
+});
+
+describe('daemon startup through Anima Link', () => {
+  it('on startup, enrols the device with this desktop’s Link key even without a hosted-hub mark', async () => {
+    const key = 'this-mac-key';
+    const { hub, requests } = fakeHub({
+      LinkDevices: { linkDevices: [
+        { key: 'other-key', name: 'same-name', address: 'fd41:4e49:4d41::2' },
+        { key, name: 'same-name', address: ADDRESS },
+      ] },
+      DeviceHosts: { devices: { edges: HUB_DEVICES.map((node) => ({ node })), pageInfo: { hasNextPage: false } } },
+      EnrolDaemon: { enrolDaemon: { code: CODE } },
+    });
+    tauri.invoke.mockImplementation((command: string) => {
+      if (command === 'link_status') return Promise.resolve({ joined: true, state: 'up', port: 41001, publicKey: key });
+      return Promise.resolve(command === 'daemon_bundled');
+    });
+    const show = vi.fn();
+    expect(await installDaemonOnThisComputer({ ...hub, address: { ...hub.address, origin: ORIGIN } }, show)).toEqual({ kind: 'installed' });
+    expect(requests.filter(({ operation }) => operation === 'EnrolDaemon')).toEqual([{ operation: 'EnrolDaemon', variables: { deviceId: 'mac' } }]);
+    expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: ORIGIN });
+    expect(show.mock.calls).toEqual([['installing'], [{ kind: 'installed' }]]);
+  });
 });
 
 describe('installDaemonHere (HMD-053, R-240)', () => {
@@ -59,11 +80,12 @@ describe('installDaemonHere (HMD-053, R-240)', () => {
 
   it.each<[string, Answers]>([
     ['a build that carries no daemon', { bundled: false }],
-    ['a shell that cannot read this computer', { device: null }],
-    ['a computer that is not on the link', { linkDevices: ok([ON_LINK[0] as (typeof ON_LINK)[number]]) }],
-    ['a link list that cannot be read', { linkDevices: denied }],
+    ['a shell that cannot read this computer', { linkAddress: 'shell-does-not-read-this-computer' }],
+    ['a computer that is not on the link', { linkAddress: 'not-on-the-link' }],
+    ['a link list that cannot be read', { linkAddress: 'link-list-not-read' }],
     ['a computer that is not a device of the hub yet', { devices: ok([HUB_DEVICES[0] as HubDevice]) }],
     ['a device list that cannot be read', { devices: denied }],
+    ['two device records for the same address', { devices: ok([...HUB_DEVICES, { id: 'duplicate', host: ADDRESS, metricsSource: 'NONE' }]) }],
   ])('makes no code for %s', async (_name, answers) => {
     const hub = parts(answers);
     expect(await installDaemonHere(hub)).toEqual({ kind: 'not-ready' });
@@ -131,7 +153,7 @@ describe('installDaemonHere writes each turn to the log of the app, with fixed w
     expect(lines[1]).toBe('the daemon of this computer: try 2 of 5: the link has no socket for the daemon yet; it looks again in 30 s');
     expect(lines.at(-1)).toBe('the daemon of this computer: try 5 of 5: the link has no socket for the daemon yet');
     const all = lines.join(' ');
-    for (const secret of [CODE, ADDRESS, MAC.name, MAC.computer, ORIGIN]) expect(all).not.toContain(secret);
+    for (const secret of [CODE, ADDRESS, ORIGIN]) expect(all).not.toContain(secret);
   });
 
   it('says installed, and says when the build carries no daemon', async () => {
@@ -142,5 +164,28 @@ describe('installDaemonHere writes each turn to the log of the app, with fixed w
     const bare = parts({ bundled: false });
     await installDaemonHere(bare);
     expect(bare.log.mock.calls).toEqual([['the daemon of this computer: this build carries no daemon']]);
+  });
+});
+
+describe('installDaemonHere when the daemon waits for the person in the Keychain (MET-013)', () => {
+  it('a daemon installed now, or reporting already, that waits in the Keychain needs you, and the log says so', async () => {
+    const waiting = { ...parts(), keychainWaits: vi.fn(() => Promise.resolve(true)) };
+    expect(await installDaemonHere(waiting)).toEqual({ kind: 'needs-you' });
+    expect(waiting.log.mock.calls.at(-1)).toEqual(['the daemon of this computer waits for you to allow it in the Keychain']);
+
+    forgetDaemonHere();
+    const reporting = HUB_DEVICES.map((device) => (device.id === 'mac' ? { ...device, metricsSource: 'DAEMON' as const } : device));
+    const present = { ...parts({ devices: ok(reporting) }), keychainWaits: vi.fn(() => Promise.resolve(true)) };
+    expect(await installDaemonHere(present)).toEqual({ kind: 'needs-you' });
+  });
+
+  it('a daemon that does not wait is installed, and a failure is not asked about', async () => {
+    const free = { ...parts(), keychainWaits: vi.fn(() => Promise.resolve(false)) };
+    expect(await installDaemonHere(free)).toEqual({ kind: 'installed' });
+
+    forgetDaemonHere();
+    const failed = { ...parts({ install: { ok: false, problem: 'copy', message: 'x' } }), keychainWaits: vi.fn(() => Promise.resolve(true)) };
+    expect(await installDaemonHere(failed)).toEqual({ kind: 'failed', step: 'copy' });
+    expect(failed.keychainWaits).not.toHaveBeenCalled();
   });
 });

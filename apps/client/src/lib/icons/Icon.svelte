@@ -1,19 +1,21 @@
 <script lang="ts">
+  import MarkParts from './MarkParts.svelte';
   import { iconShape, type IconName } from './icons';
 
   interface Props {
     name: IconName;
     size?: 'sm' | 'md' | 'lg';
+    monochrome?: boolean;
   }
 
-  let { name, size = 'md' }: Props = $props();
-  const shape = $derived(iconShape(name));
+  const { name, size = 'md', monochrome = false }: Props = $props();
+  const mark = $derived(iconShape(name));
+  const shape = $derived(monochrome ? (mark.monochrome ?? mark) : mark);
 </script>
 
+<!-- A Carbon icon or a mark in the text colour inherits `fill`; a colour mark names its own fill on each part (UI-014). -->
 <svg aria-hidden="true" class="icon icon-{size}" viewBox="0 0 {shape.width} {shape.height}" focusable="false">
-  {#each shape.parts as [tag, attributes], index (index)}
-    <svelte:element this={tag} {...attributes} />
-  {/each}
+  <MarkParts {shape} />
 </svg>
 
 <style>

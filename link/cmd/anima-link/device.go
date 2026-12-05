@@ -1,25 +1,29 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
+	"runtime"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/devicelink"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/ports"
+	"github.com/TheArctesian/anima/link/rdppeer"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
-// deviceStatus is the answer of the device's "status" verb.
 type deviceStatus struct {
-	Role string `json:"role"`
-	// Local is the loopback address that reaches the hub.
+	Role      string           `json:"role"`
 	Local     string           `json:"local"`
 	PublicKey tunnel.DeviceKey `json:"publicKey"`
 	// Path is "direct", "relayed" or "none" (LNK-006).
@@ -29,15 +33,12 @@ type deviceStatus struct {
 	OpenPorts []uint16 `json:"openPorts"`
 }
 
-// openPorts is the answer of the command "ports".
 type openPorts struct {
 	Open []uint16 `json:"open"`
 }
 
-// runPorts shows the list of open ports of the device on a state directory,
-// or turns one port on or off (HMD-049). The device link may run: it reads
-// the list at each request of the hub, so a change needs no restart.
-func runPorts(_ context.Context, args []string, streams stdio) error {
+// runPorts shows or turns the device's open ports (HMD-049).
+func runPorts(ctx context.Context, args []string, streams stdio) error {
 	flags, statePath := stateFlags("ports")
 	if err := flags.Parse(args); err != nil || *statePath == "" || (flags.NArg() != 0 && flags.NArg() != 2) {
 		return errUsage
@@ -51,7 +52,9 @@ func runPorts(_ context.Context, args []string, streams stdio) error {
 		if err != nil || (flags.Arg(0) != "on" && flags.Arg(0) != "off") {
 			return errUsage
 		}
-		if err := ports.Turn(dir, uint16(port), flags.Arg(0) == "on"); err != nil {
+		enabled := flags.Arg(0) == "on"
+		change := portChoice{Port: uint16(port), Enabled: &enabled}
+		if err := turnPort(ctx, *statePath, change); err != nil {
 			return err
 		}
 	}
@@ -67,15 +70,68 @@ func runPorts(_ context.Context, args []string, streams stdio) error {
 	return err
 }
 
-// listenForDaemon makes the socket of the metrics daemon at path; an empty
-// path means no socket. The daemon sends its token there, so the socket is
-// made before the link starts: a path that other users can reach stops the
-// start.
+const portTurnVerb = "ports.turn"
+
+type portChoice struct {
+	Port    uint16 `json:"port"`
+	Enabled *bool  `json:"enabled"`
+}
+
+func turnPort(ctx context.Context, statePath string, change portChoice) error {
+	if !ports.Allowed(change.Port, runtime.GOOS) {
+		return ports.ErrNotAllowed
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	conn, err := statedir.Dial(ctx, statePath, controlSocket)
+	if err == nil {
+		defer conn.Close()
+		if deadline, ok := ctx.Deadline(); ok {
+			_ = conn.SetDeadline(deadline)
+		}
+		return control.Call(conn, portTurnVerb, change, nil)
+	}
+
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	// An offline edit is safe only while this process owns the directory.
+	owned, err := statedir.Open(statePath)
+	if err != nil {
+		return err
+	}
+	defer owned.Close()
+	return ports.Turn(owned, change.Port, *change.Enabled)
+}
+
+func turnVerb(selected *ports.Selection) control.Verb {
+	return func(_ context.Context, args json.RawMessage) (any, error) {
+		var change portChoice
+		if err := control.Arguments(args, &change); err != nil {
+			return nil, err
+		}
+		if change.Enabled == nil || !ports.Allowed(change.Port, runtime.GOOS) {
+			return nil, &control.Error{Code: control.CodeBadRequest, Message: "Choose a supported port and whether to enable it."}
+		}
+		return nil, selected.Turn(change.Port, *change.Enabled)
+	}
+}
+
+// listenForDaemon makes the daemon's token socket before the link starts; an empty path means none.
 func listenForDaemon(path string) (net.Listener, error) {
 	if path == "" {
 		return nil, nil
 	}
 	return statedir.ListenOwned(path)
+}
+
+func bundledRDP(dir *statedir.Dir) func(context.Context) (net.Conn, error) {
+	if !rdppeer.Supported {
+		return nil
+	}
+	return func(ctx context.Context) (net.Conn, error) {
+		return rdppeer.Connect(ctx, dir)
+	}
 }
 
 func runDevice(ctx context.Context, args []string, streams stdio) error {
@@ -101,10 +157,12 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 	if err != nil {
 		return err
 	}
+	selected := ports.Selected(dir)
 	link, err := devicelink.Start(devicelink.Config{
 		Identity: device, Listen: *listen, DaemonSocket: forDaemon,
-		Save:     func(renewed identity.Device) error { return renewed.Save(dir) },
-		OpenPort: func(port uint16) bool { return ports.IsOpen(dir, port) },
+		Save:       func(renewed identity.Device) error { return renewed.Save(dir) },
+		PermitPort: selected.Permit,
+		DialRDP:    bundledRDP(dir),
 	})
 	if err != nil {
 		return err
@@ -121,7 +179,18 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 		go stopWhenClosed(streams.in, stop)
 	}
 	log.Info("the device link is ready", "local", link.LocalAddr().String(), "daemonSocket", *daemonSocket, "key", device.Key.Public())
-	err = control.Serve(ctx, listener, map[string]control.Verb{
+	err = control.Serve(ctx, listener, deviceVerbs(link, dir, device, selected))
+	log.Info("the device link stopped")
+	return err
+}
+
+func deviceVerbs(link *devicelink.Link, dir *statedir.Dir, device identity.Device, selected *ports.Selection) map[string]control.Verb {
+	return map[string]control.Verb{
+		portTurnVerb: turnVerb(selected),
+		offerVerb:    offer(link),
+		"hub.fingerprint": func(context.Context, json.RawMessage) (any, error) {
+			return device.Hub.HubFingerprint(), nil
+		},
 		"status": func(context.Context, json.RawMessage) (any, error) {
 			path := link.Path()
 			open, err := ports.List(dir)
@@ -131,7 +200,77 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 				OpenPorts: append([]uint16{}, open...),
 			}, err
 		},
-	})
-	log.Info("the device link stopped")
-	return err
+	}
+}
+
+const (
+	offerVerb  = "hub.offer"
+	offerLimit = 10 * time.Second
+)
+
+type offeredHub struct {
+	Address string `json:"address"`
+}
+
+// offer is the verb of a running device link for an address of its hub that the account holds (HMD-082).
+func offer(link *devicelink.Link) control.Verb {
+	return func(_ context.Context, args json.RawMessage) (any, error) {
+		var request offeredHub
+		if err := control.Arguments(args, &request); err != nil {
+			return nil, err
+		}
+		err := link.Offer(request.Address)
+		switch {
+		case errors.Is(err, tunnel.ErrBadAddress):
+			return nil, &control.Error{Code: "bad_address", Message: err.Error()}
+		case errors.Is(err, devicelink.ErrOtherHub):
+			return nil, &control.Error{Code: "other_hub", Message: err.Error()}
+		}
+		return nil, err
+	}
+}
+
+// runHubAddress gives the device link of a state directory an address of its hub (HMD-082), whether the link
+// runs or not. It reads the address from stdin: it holds a key, and others can read arguments (LNK-008).
+func runHubAddress(ctx context.Context, args []string, streams stdio) error {
+	flags, statePath := stateFlags("hub-address")
+	if err := flags.Parse(args); err != nil || *statePath == "" || flags.NArg() != 0 {
+		return errUsage
+	}
+	line, _ := bufio.NewReader(streams.in).ReadString('\n')
+	text := strings.TrimSpace(line)
+	ctx, cancel := context.WithTimeout(ctx, offerLimit)
+	defer cancel()
+	conn, err := statedir.Dial(ctx, *statePath, controlSocket)
+	if err != nil {
+		return keepWhileStopped(*statePath, text)
+	}
+	defer conn.Close()
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(deadline)
+	}
+	return control.Call(conn, offerVerb, offeredHub{Address: text}, nil)
+}
+
+func keepWhileStopped(path, text string) error {
+	address, err := tunnel.ParseAddress(text)
+	if err != nil {
+		return err
+	}
+	dir, err := statedir.Open(path)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	device, err := identity.LoadDevice(dir)
+	if err != nil {
+		return err
+	}
+	if !address.SameHub(device.Hub) {
+		return devicelink.ErrOtherHub
+	}
+	if kept, changed := device.WithNextHub(address); changed {
+		return kept.Save(dir)
+	}
+	return nil
 }

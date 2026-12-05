@@ -12,18 +12,16 @@ vi.mock('motion', async (importOriginal) => ({
   animate: (await import('$lib/motion/engine.fixture')).fakeRun,
 }));
 
-/** The desktop shell, faked at the IPC edge: every shell command the panel reaches goes through this `invoke`. */
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn(() => true) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: tauri.invoke, isTauri: tauri.isTauri }));
 
-/** The shell's calls, through a hub that names its VPN login server (ADR-005). */
+/** ADR-005: the hub names its VPN login server. */
 const desktopShell = () => thisComputerShell(fakeHub({ VpnLoginServer: { vpnLoginServer: 'https://hs.anima.ing' } }).hub);
 
 const HERE = '100.64.0.9';
 const MACHINE = { name: 'nas', user: 'ada', os: 'LINUX', vpnAddress: HERE, sshListening: true };
 const INSTALLED = { DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale: false } } };
 
-/** Answers the shell's commands; `daemon_install` as `install` says. */
 function shellAnswers(install: () => Promise<unknown>, bundled = true): void {
   tauri.invoke.mockImplementation((command: string) => {
     if (command === 'this_machine_read') return Promise.resolve(MACHINE);
@@ -42,6 +40,27 @@ beforeEach(() => {
   tauri.isTauri.mockReturnValue(true);
 });
 afterEach(tearDown);
+
+describe('Install daemon through Anima Link', () => {
+  it('installs on the Mac identified by its active Link key', async () => {
+    const origin = 'http://127.0.0.1:41001';
+    const host = 'fd41:4e49:4d41::7';
+    const { hub } = fakeHub({
+      LinkDevices: { linkDevices: [{ key: 'other-key', address: 'fd41:4e49:4d41::8' }, { key: 'mac-key', address: host }] },
+    });
+    tauri.invoke.mockImplementation((command: string) => {
+      if (command === 'link_status') return Promise.resolve({ joined: true, state: 'up', port: 41001, publicKey: 'mac-key' });
+      if (command === 'daemon_bundled') return Promise.resolve(true);
+      if (command === 'daemon_install') return Promise.resolve(null);
+      return Promise.reject(new Error(`unexpected ${command}`));
+    });
+    const shell = thisComputerShell({ ...hub, address: { ...hub.address, origin } });
+    await show({ ...ENROLMENT, ...INSTALLED }, { host: 'FD41:4E49:4D41:0:0:0:0:7', origin, shell });
+    expect(offered()).toBe(true);
+    await click('Install on this computer');
+    expect(installCalls()).toEqual([['daemon_install', { code: CODE, origin }]]);
+  });
+});
 
 describe('Install daemon on this computer, in the desktop app (MET-019, D-10 d)', () => {
   it('MET-019: the code goes from the hub to the shell with the origin, and is never shown or copied', async () => {
@@ -126,11 +145,9 @@ describe('Install daemon: the command panel where the app cannot install (MET-01
   });
 });
 
-const MACHINE_HERE = { ...MACHINE, os: 'LINUX' as const };
 const DEVICE = { id: 'd1', host: HERE };
 const CODE_MADE = { ok: true as const, value: { code: CODE, expiresAt: '2026-11-09T10:15:00Z' } };
 
-/** A promise and the function that settles it. */
 function pending<T>(): { promise: Promise<T>; settle: (value: T) => void } {
   let settle: (value: T) => void = () => undefined;
   const promise = new Promise<T>((resolve) => { settle = resolve; });
@@ -139,7 +156,7 @@ function pending<T>(): { promise: Promise<T>; settle: (value: T) => void } {
 
 function shellOf(overrides: Partial<ThisComputerShell>): ThisComputerShell {
   return {
-    thisMachine: () => Promise.resolve(MACHINE_HERE),
+    ownsHost: () => Promise.resolve(true),
     bundled: () => Promise.resolve(true),
     install: () => Promise.resolve({ ok: true }),
     ...overrides,
@@ -155,12 +172,12 @@ async function offeredInstall(calls: Pick<DaemonCalls, 'enrolDaemon'>, shell: Th
 
 describe('Install daemon on this computer: nothing changes after the panel closes (MET-019, LOG-007)', () => {
   it('MET-019: closed while this computer is read: nothing is offered and the shell is asked no more', async () => {
-    const machine = pending<typeof MACHINE_HERE>();
+    const machine = pending<boolean>();
     const bundled = vi.fn(() => Promise.resolve(true));
-    const here = new ThisComputerInstall({ enrolDaemon: vi.fn() }, shellOf({ thisMachine: () => machine.promise, bundled }), DEVICE, 'https://hub.test');
+    const here = new ThisComputerInstall({ enrolDaemon: vi.fn() }, shellOf({ ownsHost: () => machine.promise, bundled }), DEVICE, 'https://hub.test');
     const checking = here.check();
     here.dispose();
-    machine.settle(MACHINE_HERE);
+    machine.settle(true);
     await checking;
     expect(here.offered).toBe(false);
     expect(bundled).not.toHaveBeenCalled();

@@ -6,7 +6,7 @@ use crate::change::Changes;
 use crate::exchange::{Problem, Request};
 use crate::registration::Registration;
 
-/// The shortest poll interval a declaration may ask for (SRC-021).
+/// The hub polls a source no more often than this (SRC-021).
 pub const MIN_POLL_INTERVAL_SECONDS: u32 = 900;
 
 /// A source as the operator sees it before connecting.
@@ -29,15 +29,7 @@ pub struct Declaration {
     pub changes: Option<Changes>,
 }
 
-impl Declaration {
-    /// Whether the poll interval is allowed (SRC-021).
-    #[must_use]
-    pub const fn poll_interval_is_allowed(&self) -> bool {
-        self.poll_interval_seconds >= MIN_POLL_INTERVAL_SECONDS
-    }
-}
-
-/// How the hub gets a token for the source. More variants arrive by contract change.
+/// How the hub gets a token for the source.
 #[derive(Clone, Copy, Debug)]
 #[non_exhaustive]
 pub enum Acquisition {
@@ -68,7 +60,6 @@ pub enum Minting {
 pub struct AppKey {
     /// The path to `POST` for an installation, below `api_base`.
     pub mint_path: fn(installation: &str) -> String,
-    /// Reads the mint reply.
     pub parse_minted: fn(body: &[u8]) -> Result<Minted, Problem>,
     /// `Some`: the hub can make the App for the operator (PRJ-039).
     pub registration: Option<Registration>,

@@ -1,41 +1,62 @@
-//! `anima-daemon run`: four tasks and the clock. One samples every 2 seconds and hands points
-//! over; one probes the tool inventory at start and every 15 minutes (CAP-027); one reads the
-//! session files of the AI agent programs at start and every 15 minutes (AIS-018); the other
-//! keeps the buffer and pushes every 10 seconds, so a slow hub, probe or read never delays
-//! sampling (MET-014, K8 Section 7). This is the I/O edge: clock, sleep, signals.
+//! `anima-daemon run`: sampling, probing, usage reading and pushing are separate tasks, so a slow one never delays sampling (MET-014, K8 Section 7).
 
 mod agent_usage;
+mod link_wait;
+#[cfg(target_os = "linux")]
+mod managed_code;
+#[cfg(target_os = "linux")]
+mod managed_transcripts;
+#[cfg(unix)]
+pub mod model_work;
+#[cfg(unix)]
+pub mod old_origin;
+#[cfg(target_os = "linux")]
+pub(crate) mod owner_socket;
+mod sampling;
+#[cfg(target_os = "linux")]
+mod source_work;
+#[cfg(unix)]
+pub(crate) mod thread_content;
+#[cfg(unix)]
+pub(crate) mod thread_sync;
+mod token_wait;
+#[cfg(target_os = "linux")]
+mod workspaces;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use chrono::Utc;
 use tokio::sync::mpsc;
-use tokio::time::{Instant, MissedTickBehavior, interval, sleep_until};
+use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
+
+use std::path::PathBuf;
 
 use crate::config::home::{Home, HomeError};
 use crate::hub::{HubClient, HubError, TIMEOUT};
 use crate::keys::{keeper::Keeper, store::KeyStore};
 use crate::push::pacing::RHYTHM;
 use crate::push::{Event, Pusher};
-use crate::readers::{self, Platform, gpu};
+use crate::readers::Platform;
 use crate::report;
-use crate::sampling::Sampler;
-use crate::sampling::drives::DriveWatch;
-use crate::sampling::gpu::Discovery;
-use crate::sampling::inventory::InventoryWatch;
-use crate::token_store::{TokenStore, TokenStoreError};
+#[cfg(target_os = "linux")]
+use crate::screen_sharing::{Host, ScreenSharing};
+use crate::token_store::{Credential, TokenStore, TokenStoreError};
 use agent_usage::{count, counting};
+use link_wait::LinkWatch;
 
-/// The time between samplings (MET-014).
-const SAMPLE_EVERY: Duration = Duration::from_secs(2);
+/// One enrolled hub destination, shared by independent publishing and command tasks.
+#[cfg(unix)]
+#[derive(Clone)]
+pub(crate) struct HubTarget {
+    pub(crate) hub: Arc<HubClient>,
+    pub(crate) device: Uuid,
+    pub(crate) origin: crate::config::origin::Origin,
+    pub(crate) tokens: TokenStore,
+}
 
-/// The time between two probe runs of the tool inventory (CAP-027).
-const PROBE_EVERY: Duration = Duration::from_mins(15);
-
-/// Points waiting to cross from sampling to the pusher: far more than a slow push can build up.
+/// Far more than a slow push can build up.
 const CHANNEL_ROOM: usize = 64;
 
 #[derive(Debug, thiserror::Error)]
@@ -54,32 +75,77 @@ pub enum RunError {
     SamplingStopped,
     #[error("the token was issued by another hub than the configuration names")]
     OriginMismatch,
+    #[cfg(unix)]
+    #[error("{0}")]
+    Move(#[from] old_origin::MoveError),
+    #[error("the socket of anima-link passes its check now; starting again to move to it")]
+    LinkAppeared,
+    /// The token is deleted so that `anima-local-hub` enrols the daemon again at its next start (HMD-046, HM-T35).
+    #[error("the hub refused the token; it is deleted, and the next start of the hub enrols again")]
+    TokenRefused,
+    /// The delete of the token waits for the person in the Keychain (R-322), so the token is still stored.
+    #[error(
+        "the hub refused the token; it is not deleted yet: this computer's daemon needs you to allow it in the Keychain"
+    )]
+    TokenRefusedKept,
 }
 
-/// Samples and pushes until `stop` completes.
+#[derive(Debug, PartialEq, Eq)]
+enum PushEnd {
+    SamplingStopped,
+    TokenRefused,
+}
+
+/// With `hosted_hub` it reads that container, not the machine (HMD-071), and a refused token ends the run (HM-T35).
 ///
 /// # Errors
-/// [`RunError`] when the daemon is not enrolled or its files or client cannot be set up, or
-/// when sampling ends before `stop` (the service manager then restarts the daemon).
-pub async fn run(home: &Home, stop: impl Future<Output = ()>) -> Result<(), RunError> {
-    let (pusher, device) = prepare(home)?;
+/// [`RunError`] when setup fails, sampling ends before `stop`, or with `hosted_hub` the hub refuses the token.
+pub async fn run(
+    home: &Home,
+    hosted_hub: Option<PathBuf>,
+    stop: impl Future<Output = ()>,
+) -> Result<(), RunError> {
+    let mut stop = std::pin::pin!(stop);
+    // A token read that waits for the person in the Keychain does not end the run (R-322).
+    let credential = tokio::select! {
+        read = token_wait::credential(home) => read?,
+        () = &mut stop => {
+            report::stopping();
+            return Ok(());
+        }
+    };
+    let (pusher, device, link) = prepare(home, credential).await?;
     let (sender, receiver) = mpsc::channel(CHANNEL_ROOM);
-    let probing = tokio::spawn(probe(Platform::current(), sender.clone()));
+    let refusal_ends = hosted_hub.is_some();
+    #[cfg(unix)]
+    let model = model_work::begin(home, refusal_ends, device, pusher.runtime_target());
+    let probing = tokio::spawn(sampling::probe(Platform::current(), sender.clone()));
     let stopping = Arc::new(AtomicBool::new(false));
     let usage = tokio::spawn(count(
         counting(home, |name| std::env::var(name).ok()),
         sender.clone(),
         Arc::clone(&stopping),
     ));
-    let mut sampling = tokio::spawn(sample(Platform::current(), sender));
+    let source = sampling::source(hosted_hub);
+    #[cfg(unix)]
+    let publishing = pusher.publish_threads(home.clone(), sender.clone(), |name| {
+        std::env::var(name).ok()
+    });
+    #[cfg(target_os = "linux")]
+    let mut managed = managed_tasks(home, pusher.runtime_target());
+    let mut sampling = tokio::spawn(sampling::sample(source, sender));
     report::running(device);
     let outcome = tokio::select! {
-        () = push(pusher, receiver) => Err(RunError::SamplingStopped),
+        ended = push(pusher, receiver, refusal_ends) => match ended {
+            PushEnd::SamplingStopped => Err(RunError::SamplingStopped),
+            PushEnd::TokenRefused => Err(forget_refused(home)),
+        },
+        () = link_wait::passed(&link) => Err(RunError::LinkAppeared),
         ended = &mut sampling => {
             report::sampling_ended(&ended);
             Err(RunError::SamplingStopped)
         }
-        () = stop => {
+        () = &mut stop => {
             report::stopping();
             Ok(())
         }
@@ -87,120 +153,104 @@ pub async fn run(home: &Home, stop: impl Future<Output = ()>) -> Result<(), RunE
     sampling.abort();
     // Aborting drops a probe that is running, and its child with it (`kill_on_drop`).
     probing.abort();
-    // A read in progress runs on a blocking thread, which an abort does not stop: the flag
-    // ends it between two lines, so the daemon stops at once.
+    // A read on a blocking thread ignores an abort; the flag ends it between two lines.
     stopping.store(true, Ordering::Relaxed);
     usage.abort();
+    #[cfg(unix)]
+    publishing.abort();
+    #[cfg(unix)]
+    model_work::end(model).await;
+    #[cfg(target_os = "linux")]
+    managed.abort_all();
     outcome
 }
 
-/// The pusher for the enrolled device, from the configuration and the token store.
-fn prepare(home: &Home) -> Result<(Pusher, Uuid), RunError> {
+#[cfg(target_os = "linux")]
+fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
+    let mut tasks = tokio::task::JoinSet::new();
+    tasks.spawn(managed_code::run(home.clone(), target.clone()));
+    tasks.spawn(workspaces::run(home.clone(), target.clone()));
+    tasks.spawn(workspaces::handoffs::run(target.clone()));
+    tasks.spawn(source_work::run(home.clone(), target.clone()));
+    tasks.spawn(managed_transcripts::run(home.clone(), target));
+    tasks
+}
+
+#[cfg_attr(
+    windows,
+    expect(
+        clippy::unused_async,
+        reason = "only the move of an old enrolment awaits, and Windows has none"
+    )
+)]
+async fn prepare(
+    home: &Home,
+    credential: Option<Credential>,
+) -> Result<(Pusher, Uuid, LinkWatch), RunError> {
     let config = home.read_config()?.ok_or(RunError::NotEnrolled)?;
     let store = TokenStore::open(home);
-    let credential = store.load()?.ok_or(RunError::NotEnrolled)?;
+    let credential = credential.ok_or(RunError::NotEnrolled)?;
+    #[cfg(unix)]
+    let old_origin::Start {
+        enrolled: old_origin::Enrolled { config, credential },
+        watch: link,
+        socket,
+    } = old_origin::at_start(home, &store, old_origin::Enrolled { config, credential }).await?;
+    #[cfg(windows)]
+    let (link, socket) = ((), home.link_socket());
     if credential.hub != config.hub {
         return Err(RunError::OriginMismatch);
     }
-    let hub = HubClient::reaching(config.hub.reach(), &home.link_socket(), TIMEOUT)?;
-    Ok((
-        Pusher::new(hub, config.device, credential, store)
-            .with_keys(Keeper::open(KeyStore::open(home))),
-        config.device,
-    ))
+    let hub = HubClient::reaching(config.hub.reach(), &socket, TIMEOUT)?;
+    let pusher = Pusher::new(hub, config.device, credential, store)
+        .with_keys(Keeper::open(KeyStore::open(home)))
+        .with_marks(home.clone());
+    #[cfg(target_os = "linux")]
+    let pusher = pusher.with_screen_sharing(ScreenSharing::open(
+        home,
+        Host::of_this_user(|name| std::env::var(name).ok()),
+    ));
+    Ok((pusher, config.device, link))
 }
 
-/// Every 2 seconds: read, make a sample, and send the point each 10-second window closes.
-async fn sample(platform: Platform, events: mpsc::Sender<Event>) {
-    let mac = platform == Platform::Macos;
-    let mut sampler = Sampler::new();
-    let mut drives = DriveWatch::new();
-    let mut watch = Watch::start(discover(mac, &events).await, Instant::now());
-    let mut ticks = interval(SAMPLE_EVERY);
-    ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
-    loop {
-        ticks.tick().await;
-        if watch.due(Instant::now()) {
-            watch.replace(discover(mac, &events).await, Instant::now());
+/// The key cache went with the refusal (R-147); a delete that waits in the Keychain leaves the token stored.
+fn forget_refused(home: &Home) -> RunError {
+    refusal_end(TokenStore::open(home).forget(), || {
+        if let Err(error) = crate::keychain_wait::mark(home, true) {
+            report::keychain_mark_refused(&error);
         }
-        let found = &watch.found;
-        let now = Utc::now();
-        let reading = readers::reading(platform, now).await;
-        if let Some(changed) = drives.changed(reading.drives.as_deref())
-            && events.send(Event::Drives(changed)).await.is_err()
-        {
-            return;
+    })
+}
+
+fn refusal_end(forgot: Result<(), TokenStoreError>, mark: impl FnOnce()) -> RunError {
+    match forgot {
+        Ok(()) => RunError::TokenRefused,
+        Err(TokenStoreError::KeychainWaits) => {
+            report::forget_waits();
+            mark();
+            RunError::TokenRefusedKept
         }
-        let gpus = found
-            .placement
-            .place_all(gpu::read(found.sources, mac).await);
-        if let Some(point) = sampler.take(now, reading, &gpus)
-            && events.send(Event::Point(point)).await.is_err()
-        {
-            return;
-        }
+        Err(error) => error.into(),
     }
 }
 
-/// At start and every 15 minutes: probes the tools and hands the inventory over when it
-/// changed or went 24 hours unannounced (CAP-027). A probe run waits for the one before; a slow
-/// one delays the next.
-async fn probe(platform: Platform, events: mpsc::Sender<Event>) {
-    let mut watch = InventoryWatch::new();
-    let mut ticks = interval(PROBE_EVERY);
-    ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    loop {
-        ticks.tick().await;
-        let read = readers::inventory(platform).await;
-        if let Some(changed) = watch.changed(read, std::time::Instant::now())
-            && events.send(Event::Inventory(changed)).await.is_err()
-        {
-            return;
-        }
-    }
-}
-
-/// The GPUs found last, and when to look again.
-struct Watch {
-    found: Discovery,
-    next: Instant,
-}
-
-impl Watch {
-    fn start(found: Discovery, now: Instant) -> Self {
-        let next = found.next_at(now, None);
-        Self { found, next }
-    }
-
-    fn due(&self, now: Instant) -> bool {
-        now >= self.next
-    }
-
-    /// Keeps `again`, and looks again soon only if it lost GPUs (MET-006).
-    fn replace(&mut self, again: Discovery, now: Instant) {
-        self.next = again.next_at(now, Some(&self.found));
-        self.found = again;
-    }
-}
-
-/// Finds the GPUs and tells the pusher the whole set, `[]` included (K8 Section 4).
-async fn discover(mac: bool, events: &mpsc::Sender<Event>) -> Discovery {
-    let found = Discovery::new(gpu::read(gpu::Sources::ALL, mac).await);
-    events.send(Event::Gpus(found.announce.clone())).await.ok();
-    found
-}
-
-/// Keeps what sampling sends and pushes it every 10 seconds, or after the wait a failure asks.
-async fn push(mut pusher: Pusher, mut events: mpsc::Receiver<Event>) {
+async fn push(
+    mut pusher: Pusher,
+    mut events: mpsc::Receiver<Event>,
+    refusal_ends: bool,
+) -> PushEnd {
     let mut next = Instant::now() + RHYTHM;
     loop {
         tokio::select! {
             event = events.recv() => match event {
                 Some(event) => pusher.accept(event),
-                None => return,
+                None => return PushEnd::SamplingStopped,
             },
             () = sleep_until(next) => {
                 let wait = pusher.push_due(Utc::now()).await;
+                if refusal_ends && pusher.is_stopped() {
+                    return PushEnd::TokenRefused;
+                }
                 while let Ok(event) = events.try_recv() {
                     pusher.accept(event);
                 }
@@ -211,79 +261,4 @@ async fn push(mut pusher: Pusher, mut events: mpsc::Receiver<Event>) {
 }
 
 #[cfg(all(test, target_os = "linux"))]
-mod tests {
-    use chrono::DateTime;
-    use daemon_core::wire::DaemonToken;
-
-    use super::*;
-    use crate::config::Config;
-    use crate::config::origin::Origin;
-    use crate::token_store::Credential;
-
-    fn setup(issued_by: &str) -> (tempfile::TempDir, Home) {
-        enrolled("https://hub.example", issued_by)
-    }
-
-    /// A daemon's folder as an enrolment at `hub` left it, with a token that `issued_by` gave.
-    fn enrolled(hub: &str, issued_by: &str) -> (tempfile::TempDir, Home) {
-        let dir = tempfile::tempdir().expect("a folder");
-        let home = Home::at(dir.path().join("daemon"));
-        let hub = Origin::parse_kept(hub).expect("origin");
-        let config = Config {
-            hub,
-            device: Uuid::from_u128(1),
-            device_name: "pop-os".to_owned(),
-        };
-        home.write_config(&config).expect("config");
-        let credential = Credential {
-            token: DaemonToken::from_random([1; 32]),
-            expires_at: DateTime::UNIX_EPOCH,
-            hub: Origin::parse_kept(issued_by).expect("origin"),
-        };
-        TokenStore::open(&home)
-            .save_new(&credential)
-            .expect("token");
-        (dir, home)
-    }
-
-    /// The first thing sampling sends is the GPU list, `[]` included (K8 Section 4): the hub
-    /// is told the set before any point arrives.
-    #[tokio::test]
-    async fn k8_4_sampling_starts_by_announcing_the_gpus() {
-        let (sender, mut events) = mpsc::channel(CHANNEL_ROOM);
-        let sampling = tokio::spawn(sample(Platform::Linux, sender));
-        let first = tokio::time::timeout(Duration::from_secs(20), events.recv()).await;
-        sampling.abort();
-        assert!(matches!(first, Ok(Some(Event::Gpus(_)))));
-    }
-
-    #[test]
-    fn met_006_a_stable_discovery_is_not_repeated_on_the_next_tick() {
-        let now = Instant::now();
-        let mut watch = Watch::start(Discovery::new(Vec::new()), now);
-        assert!(!watch.due(now + SAMPLE_EVERY), "no GPU: soon, not at once");
-        watch.replace(Discovery::new(Vec::new()), now);
-        assert!(!watch.due(now + SAMPLE_EVERY));
-        assert!(watch.due(now + Duration::from_hours(25)));
-    }
-
-    #[test]
-    fn rol_018_a_daemon_enrolled_at_a_port_of_the_link_starts_after_its_update() {
-        let (_dir, home) = enrolled("http://127.0.0.1:8443", "http://127.0.0.1:8443");
-        assert!(prepare(&home).is_ok(), "the old files still read");
-        let (_dir, home) = enrolled("http://127.0.0.1:8443", "http://127.0.0.1:9000");
-        assert!(matches!(prepare(&home), Err(RunError::OriginMismatch)));
-    }
-
-    #[test]
-    fn met_020_a_token_issued_by_another_hub_is_not_sent_to_the_configured_one() {
-        let (_dir, home) = setup("https://other.example");
-        assert!(matches!(prepare(&home), Err(RunError::OriginMismatch)));
-    }
-
-    #[test]
-    fn met_020_a_token_issued_by_the_configured_hub_is_used() {
-        let (_dir, home) = setup("https://hub.example");
-        assert!(prepare(&home).is_ok());
-    }
-}
+mod tests;

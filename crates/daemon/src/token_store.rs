@@ -1,6 +1,7 @@
-//! Where the daemon keeps its token: the macOS Keychain, or on Linux a private file (MET-013,
-//! K8 Section 2). The record is the `Renewed` body with the hub origin added, so the expiry and
-//! the hub are stored with the token.
+//! Where the daemon keeps its token (MET-013, K8 Section 2): the `Renewed` body with the hub
+//! origin added, so the expiry and the hub are stored with the token.
+
+use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{DaemonToken, Renewed};
@@ -9,9 +10,12 @@ use zeroize::Zeroizing;
 
 use crate::config::home::Home;
 use crate::config::origin::Origin;
+use crate::keychain_wait;
 
 #[cfg(not(target_os = "macos"))]
 mod file;
+#[cfg(target_os = "macos")]
+mod holder_authority;
 #[cfg(target_os = "macos")]
 mod keychain;
 
@@ -24,8 +28,6 @@ use keychain::Backend;
 /// the hub is capped here and the daemon renews on its own schedule.
 pub const MAX_LIFE: TimeDelta = TimeDelta::days(366);
 
-/// The daemon token, when it expires, and the hub it was issued by. Neither `Debug` nor `Clone`,
-/// as the token is not.
 pub struct Credential {
     pub token: DaemonToken,
     pub expires_at: DateTime<Utc>,
@@ -34,13 +36,11 @@ pub struct Credential {
     pub hub: Origin,
 }
 
-/// The hub as the record names it; a record without one does not read.
 #[derive(Deserialize)]
 struct HubField {
     hub: String,
 }
 
-/// The stored record: the `Renewed` body with the hub beside it.
 #[derive(Serialize)]
 struct Record<'a> {
     #[serde(flatten)]
@@ -60,20 +60,31 @@ pub enum TokenStoreError {
     File(#[from] crate::config::private_file::PrivateFileError),
     #[error("the stored token record does not read")]
     Corrupt,
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    #[error("the protected Linux token store is unavailable")]
+    LinuxAuthority,
     #[error("the daemon's folder: {0}")]
     Folder(#[from] crate::config::home::HomeError),
     #[cfg(target_os = "macos")]
     #[error("the Keychain: {0}")]
     Keychain(String),
+    /// macOS asks the person to allow this program the token, and nobody answered in time
+    /// (R-322).
+    #[error(
+        "this computer's daemon needs you to allow it in the Keychain: click Always Allow in the window of macOS"
+    )]
+    KeychainWaits,
 }
 
-/// The daemon's token store for this platform.
+#[derive(Clone)]
 pub struct TokenStore {
     backend: Backend,
+    /// How long a call of the Keychain waits for the person at most (R-322); the file store
+    /// never waits.
+    deadline: Duration,
 }
 
 impl Credential {
-    /// A token the hub just gave: its expiry is capped at `now` plus [`MAX_LIFE`].
     #[must_use]
     pub fn received(
         token: DaemonToken,
@@ -88,8 +99,8 @@ impl Credential {
         }
     }
 
-    /// The credential a stored record holds. The error says only that it does not read: the
-    /// parser's message could quote the token (LOG-007).
+    /// The error says only that the record does not read: the parser's message could quote the
+    /// token (LOG-007).
     ///
     /// # Errors
     /// [`TokenStoreError::Corrupt`] for a record that does not read.
@@ -106,8 +117,8 @@ impl Credential {
         })
     }
 
-    /// The record: the `Renewed` body with the hub origin added. The buffer has room for it
-    /// from the start, so it never moves and its wipe on drop covers the token.
+    /// The buffer has room for the record from the start, so it never moves and its wipe on
+    /// drop covers the token.
     fn render(self) -> Zeroizing<Vec<u8>> {
         let hub = self.hub.as_text();
         let record = Record {
@@ -128,38 +139,121 @@ impl TokenStore {
     pub fn open(home: &Home) -> Self {
         Self {
             backend: Backend::open(home),
+            deadline: keychain_wait::DEADLINE,
         }
     }
 
-    /// The stored credential; `None` when the daemon holds none.
-    ///
+    /// A longer Keychain wait, for a person at the terminal who needs time to answer the window
+    /// of macOS.
+    #[must_use]
+    pub fn waiting(&self, deadline: Duration) -> Self {
+        Self {
+            backend: self.backend.clone(),
+            deadline,
+        }
+    }
+
     /// # Errors
     /// [`TokenStoreError`] when the store cannot be read, is exposed, or does not parse.
     pub fn load(&self) -> Result<Option<Credential>, TokenStoreError> {
-        let Some(bytes) = self.backend.read()? else {
+        let Some(bytes) = self.backend.read(self.deadline)? else {
             return Ok(None);
         };
         Credential::from_record(&bytes).map(Some)
     }
 
-    /// Replaces the stored credential after a renewal. The old one stays when this fails
-    /// (K8 Section 5).
+    #[cfg(target_os = "macos")]
+    pub(crate) fn holder_authority(
+        &self,
+        config: Option<&crate::config::Config>,
+    ) -> Result<Option<Zeroizing<[u8; 32]>>, TokenStoreError> {
+        let Some(bytes) = self.backend.read(self.deadline)? else {
+            return Ok(None);
+        };
+        if !holder_authority::bound(&bytes).ok_or(TokenStoreError::Corrupt)? {
+            return Ok(None);
+        }
+        let config = config.ok_or(TokenStoreError::Corrupt)?;
+        holder_authority::at(&bytes, config, &self.backend.folder()?)
+            .map(Some)
+            .ok_or(TokenStoreError::Corrupt)
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn remote_credential(
+        &self,
+        config: &crate::config::Config,
+    ) -> Result<Option<Credential>, TokenStoreError> {
+        #[cfg(target_os = "macos")]
+        {
+            if !keychain::release_daemon()? {
+                return Ok(None);
+            }
+            let Some(bytes) = self.backend.read(self.deadline)? else {
+                return Ok(None);
+            };
+            if holder_authority::at(&bytes, config, &self.backend.folder()?).is_none() {
+                return Ok(None);
+            }
+            Credential::from_record(&bytes).map(Some)
+        }
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        {
+            if !self.backend.is_protected() {
+                return Ok(None);
+            }
+            let Some((bytes, device, _)) =
+                crate::linux_role::credential().map_err(|_| TokenStoreError::LinuxAuthority)?
+            else {
+                return Ok(None);
+            };
+            let credential = Credential::from_record(&bytes)?;
+            Ok((device == config.device && credential.hub == config.hub).then_some(credential))
+        }
+        #[cfg(not(any(
+            target_os = "macos",
+            all(target_os = "linux", target_pointer_width = "64")
+        )))]
+        {
+            let _ = config;
+            self.load()
+        }
+    }
+
+    /// The old credential stays when this fails (K8 Section 5).
     ///
     /// # Errors
     /// [`TokenStoreError`] when it cannot be written.
     pub fn save(&self, credential: &Credential) -> Result<(), TokenStoreError> {
-        self.write(credential, false)
+        self.write(credential, None)
     }
 
-    /// Stores the credential of a new enrolment; the Keychain item is made afresh.
+    /// The Keychain item is made afresh.
     ///
     /// # Errors
     /// [`TokenStoreError`] when it cannot be written.
-    pub fn save_new(&self, credential: &Credential) -> Result<(), TokenStoreError> {
-        self.write(credential, true)
+    pub fn save_new(
+        &self,
+        credential: &Credential,
+        device: uuid::Uuid,
+    ) -> Result<(), TokenStoreError> {
+        self.write(credential, Some(device))
     }
 
-    fn write(&self, credential: &Credential, fresh: bool) -> Result<(), TokenStoreError> {
+    /// A store that holds none is not an error, so a second call ends the same as the first
+    /// (HMD-056).
+    ///
+    /// # Errors
+    /// [`TokenStoreError`] when it cannot be deleted.
+    pub fn forget(&self) -> Result<(), TokenStoreError> {
+        self.backend.delete(self.deadline)
+    }
+
+    fn write(
+        &self,
+        credential: &Credential,
+        device: Option<uuid::Uuid>,
+    ) -> Result<(), TokenStoreError> {
         let token =
             DaemonToken::parse(credential.token.expose()).ok_or(TokenStoreError::Corrupt)?;
         let copy = Credential {
@@ -167,7 +261,7 @@ impl TokenStore {
             expires_at: credential.expires_at,
             hub: credential.hub.clone(),
         };
-        self.backend.write(&copy.render(), fresh)
+        self.backend.write(&copy.render(), device, self.deadline)
     }
 }
 

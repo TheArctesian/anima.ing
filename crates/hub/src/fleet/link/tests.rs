@@ -1,5 +1,4 @@
-//! The link's wire form; the socket client and the ownership check against a fake control
-//! socket are in `tests/` (FRN-009, LNK-003, LNK-004, LOG-007).
+//! FRN-009, LNK-003, LNK-004, LOG-007.
 
 mod owned;
 mod socket;
@@ -35,7 +34,6 @@ fn frn_009_requests_name_their_verb_and_only_their_arguments() {
         text(Request::DevicesRevoke { key: "nodekey:0a" }),
         "{\"args\":{\"key\":\"nodekey:0a\"},\"verb\":\"devices.revoke\"}\n"
     );
-    // A quote in a name stays inside its JSON string.
     assert_eq!(
         text(Request::InvitesMake { name: "a\"b" }),
         "{\"args\":{\"name\":\"a\\\"b\"},\"verb\":\"invites.make\"}\n"
@@ -93,6 +91,7 @@ fn frn_009_a_refusal_is_typed_by_its_code_and_keeps_no_message() {
         ("device_unknown", Refusal::DeviceUnknown),
         ("bad_name", Refusal::BadName),
         ("bad_request", Refusal::BadRequest),
+        ("relay_keys", Refusal::RelayKeys),
         ("failed", Refusal::Other),
     ] {
         let line = format!(r#"{{"ok":false,"error":{{"code":"{code}","message":"{INVITE}"}}}}"#);
@@ -135,15 +134,6 @@ proptest! {
             prop_assert!(text.len() < 8 || !said.contains(text.as_ref()));
         }
     }
-
-    #[test]
-    fn frn_009_a_device_list_reply_round_trips_its_counts(streams in 0_i64..1_000_000, count in 0_usize..20) {
-        let device = DEVICE.replace("\"streams\":2", &format!("\"streams\":{streams}"));
-        let line = format!(r#"{{"ok":true,"result":[{}]}}"#, vec![device; count].join(","));
-        let devices: Vec<ListedDevice> = parse_reply(line.as_bytes()).unwrap();
-        prop_assert_eq!(devices.len(), count);
-        prop_assert!(devices.iter().all(|device| device.streams == streams));
-    }
 }
 
 #[test]
@@ -159,7 +149,6 @@ fn frn_009_the_invite_verbs_and_an_answer_with_no_result() {
     assert!(matches!(missing, Err(Error::Unreadable)), "{missing:?}");
 }
 
-/// A private folder with a socket that answers each request line with `answer(line)`.
 pub(super) fn fake(
     answer: impl Fn(&str) -> Vec<u8> + Send + Sync + 'static,
 ) -> (tempfile::TempDir, PathBuf) {

@@ -6,5 +6,6 @@ mod cancelled_audit;
 mod graphql;
 mod key_refusal;
 mod mutations;
+#[path = "../../src/fleet/vpn/tests/proxy.rs"]
 mod proxy;
 mod tailnet_site;

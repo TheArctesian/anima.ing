@@ -1,4 +1,6 @@
-//! One call of each read tool T7 left without a test, against the scripted hub (MCP-009).
+//! MCP-009.
+
+mod git;
 
 use serde_json::{Value, json};
 
@@ -8,7 +10,6 @@ use crate::kit::fake_hub::data;
 pub const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 pub const SESSION: &str = "0190a000-0000-7000-8009-000000000001";
 
-/// A K1 `Session` as the session documents select it; ended when `reason` is given.
 pub fn session_row(reason: Option<&str>) -> Value {
     json!({
         "id": SESSION, "deviceId": DEVICE, "deviceName": "web-1", "protocol": "SSH",
@@ -206,7 +207,6 @@ async fn frn_009_link_devices_returns_the_devices_with_their_names_cleaned() {
     session.finish().await;
 }
 
-/// One audit edge with `who` (its actor kind, token kind and key name).
 fn audit_edge(id: u32, who: &Value) -> Value {
     let mut node = json!({
         "id": format!("0190a000-0000-7000-8031-{id:012}"), "at": "2026-11-13T09:00:00Z",
@@ -289,6 +289,19 @@ async fn mcp_017_capability_list_filters_and_gives_device_text_cleaned_and_cappe
         mac["tools"][0].get("hint"),
         None,
         "a usable tool has no hint"
+    );
+    let backends = &mac["hardware"]["backends"];
+    assert_eq!(mac["hardware"]["usableMemorySource"], "DEFAULT_SHARE");
+    assert_eq!(backends[0]["usable"], true);
+    assert_eq!(
+        backends[0].get("hint"),
+        None,
+        "a usable backend has no hint"
+    );
+    let not_there = backends[1]["hint"].as_str().unwrap_or_default();
+    assert!(
+        not_there.starts_with("This backend does not exist"),
+        "{not_there}"
     );
     let version = mac["osVersion"].as_str().unwrap_or_default();
     assert!(

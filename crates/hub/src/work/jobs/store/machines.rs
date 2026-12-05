@@ -1,5 +1,3 @@
-//! What the hub knows of a machine for work, in schema `jobs`.
-
 use chrono::{DateTime, Utc};
 use daemon_core::wire::Switch;
 use sqlx::PgConnection;
@@ -22,7 +20,6 @@ type MachineRow = (
     bool,
 );
 
-/// What the hub knows of the machine, locked; `None` before its first claim.
 pub(in crate::work::jobs) async fn machine_locked(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -51,7 +48,43 @@ pub(in crate::work::jobs) async fn machine_locked(
     .transpose()
 }
 
-/// Writes the state of the machine for work at `now`; the exclusion is not changed.
+type ListedRow = (
+    DeviceId,
+    String,
+    bool,
+    bool,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+    bool,
+);
+
+pub(in crate::work::jobs) async fn machines(
+    db: &sqlx::PgPool,
+) -> Result<std::collections::HashMap<DeviceId, Machine>, Error> {
+    let rows: Vec<ListedRow> = sqlx::query_as(
+        "SELECT device_id, switch, unclean, off_by_operator, off_until, first_on_at, excluded \
+             FROM jobs.machines",
+    )
+    .fetch_all(db)
+    .await?;
+    rows.into_iter()
+        .map(
+            |(device, switch, unclean, off_by_operator, off_until, first_on_at, excluded)| {
+                let machine = Machine {
+                    device,
+                    switch: read_word::<Switch>(&switch)?,
+                    unclean,
+                    off_by_operator,
+                    off_until,
+                    first_on_at,
+                    excluded,
+                };
+                Ok((device, machine))
+            },
+        )
+        .collect()
+}
+
 pub(in crate::work::jobs) async fn save_machine(
     conn: &mut PgConnection,
     machine: &Machine,
@@ -75,8 +108,6 @@ pub(in crate::work::jobs) async fn save_machine(
     Ok(())
 }
 
-/// Records that the machine refused or lost a job at `at`, and returns how many it refused or
-/// lost since `since`. A machine with no row of its own (a device that was removed) counts 0.
 pub(in crate::work::jobs) async fn add_fault(
     conn: &mut PgConnection,
     (device, fault): (DeviceId, Fault),
@@ -100,7 +131,6 @@ pub(in crate::work::jobs) async fn add_fault(
     Ok(usize::try_from(known.map_or(0, |(faults,)| faults)).unwrap_or(usize::MAX))
 }
 
-/// Sets the end of the hour with no work of the machine.
 pub(in crate::work::jobs) async fn set_off_until(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -111,5 +141,24 @@ pub(in crate::work::jobs) async fn set_off_until(
         .bind(until)
         .execute(conn)
         .await?;
+    Ok(())
+}
+
+pub(in crate::work::jobs) async fn set_device_work(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    on: bool,
+    at: DateTime<Utc>,
+) -> Result<(), Error> {
+    sqlx::query(
+        "INSERT INTO jobs.machines (device_id, switch, unclean, off_by_operator, last_claim_at)
+         VALUES ($1, 'off', false, NOT $2, $3)
+         ON CONFLICT (device_id) DO UPDATE SET off_by_operator = NOT $2",
+    )
+    .bind(device)
+    .bind(on)
+    .bind(at)
+    .execute(conn)
+    .await?;
     Ok(())
 }

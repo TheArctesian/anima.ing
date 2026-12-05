@@ -11,12 +11,35 @@ pub enum PasswordKind {
 }
 
 impl PasswordKind {
-    /// The `kind` column value.
     pub(super) const fn as_sql(self) -> &'static str {
         match self {
             Self::Rdp => "rdp_password",
             Self::Vnc => "vnc_password",
         }
+    }
+}
+
+/// Who set a stored password (K1 `VncCredentialSource`; LVS-005).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnteredBy {
+    /// An operator typed it.
+    Operator,
+    /// The daemon of the device set it.
+    Daemon,
+}
+
+impl EnteredBy {
+    pub(super) const fn as_sql(self) -> &'static str {
+        match self {
+            Self::Operator => "operator",
+            Self::Daemon => "daemon",
+        }
+    }
+
+    pub(super) fn from_sql(text: &str) -> Option<Self> {
+        [Self::Operator, Self::Daemon]
+            .into_iter()
+            .find(|by| by.as_sql() == text)
     }
 }
 

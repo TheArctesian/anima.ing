@@ -24,21 +24,28 @@ fn page(sort: &str, first: usize, after: Option<&str>, filter: &str) -> String {
     )
 }
 
-/// Every page of the sort, following `endCursor`, as (names, totals, page sizes).
-async fn walk(pool: &PgPool, sort: &str, first: usize, filter: &str) -> (Vec<String>, Vec<usize>) {
+/// The names of every page in order, each page's size, and each page's `totalCount`.
+async fn walk(
+    pool: &PgPool,
+    sort: &str,
+    first: usize,
+    filter: &str,
+) -> (Vec<String>, Vec<usize>, Vec<Value>) {
     let schema = schema_for(pool);
-    let (mut all, mut sizes, mut after) = (Vec::new(), Vec::new(), None::<String>);
+    let (mut all, mut sizes, mut totals) = (Vec::new(), Vec::new(), Vec::new());
+    let mut after = None::<String>;
     loop {
         let result = data(&schema, &page(sort, first, after.as_deref(), filter)).await;
         let connection = &result["devices"];
         let shown = names(connection);
         sizes.push(shown.len());
+        totals.push(connection["totalCount"].clone());
         all.extend(shown.into_iter().map(str::to_owned));
         for edge in connection["edges"].as_array().unwrap() {
             assert!(edge["cursor"].as_str().unwrap().len() > 3);
         }
         if connection["pageInfo"]["hasNextPage"] != true {
-            return (all, sizes);
+            return (all, sizes, totals);
         }
         after = connection["pageInfo"]["endCursor"]
             .as_str()
@@ -59,19 +66,6 @@ async fn refused_cursor(pool: &PgPool, sort: &str, cursor: &str) -> Value {
 }
 
 fixture_test! {
-    async fn chk_004_status_sort_lists_worst_first_then_by_name(pool: PgPool) {
-        seed_standing(&pool).await;
-        let result = data(&schema_for(&pool), &page("STATUS", 200, None, "{}")).await;
-        assert_eq!(names(&result["devices"]), BY_STATUS);
-        assert_eq!(result["devices"]["totalCount"], 13);
-    }
-
-    async fn chk_011_uptime_sort_lists_lowest_first_with_no_figure_last_then_by_name(pool: PgPool) {
-        seed_standing(&pool).await;
-        let result = data(&schema_for(&pool), &page("UPTIME", 200, None, "{}")).await;
-        assert_eq!(names(&result["devices"]), BY_UPTIME);
-    }
-
     async fn api_006_name_sort_keeps_the_name_order_with_a_status_filter(pool: PgPool) {
         seed_standing(&pool).await;
         let result = data(&schema_for(&pool), &page("NAME", 200, None, "{ status: [UP, DOWN] }")).await;
@@ -81,26 +75,27 @@ fixture_test! {
     async fn api_006_paging_a_status_sort_visits_every_device_once_in_order(pool: PgPool) {
         seed_standing(&pool).await;
         // Pages of 4 split the Unknown block, and the last page is short.
-        let (visited, sizes) = walk(&pool, "STATUS", 4, "{}").await;
+        let (visited, sizes, totals) = walk(&pool, "STATUS", 4, "{}").await;
         assert_eq!(visited, BY_STATUS);
         assert_eq!(sizes, [4, 4, 4, 1]);
-        let (single, _) = walk(&pool, "STATUS", 1, "{}").await;
+        assert_eq!(totals, [13, 13, 13, 13]);
+        let (single, _, _) = walk(&pool, "STATUS", 1, "{}").await;
         assert_eq!(single, BY_STATUS);
     }
 
     async fn api_006_paging_an_uptime_sort_visits_every_device_once_in_order(pool: PgPool) {
         seed_standing(&pool).await;
         // Pages of 5 end on the last device with a figure and inside the block with none.
-        let (visited, sizes) = walk(&pool, "UPTIME", 5, "{}").await;
+        let (visited, sizes, _) = walk(&pool, "UPTIME", 5, "{}").await;
         assert_eq!(visited, BY_UPTIME);
         assert_eq!(sizes, [5, 5, 3]);
-        let (single, _) = walk(&pool, "UPTIME", 1, "{}").await;
+        let (single, _, _) = walk(&pool, "UPTIME", 1, "{}").await;
         assert_eq!(single, BY_UPTIME);
     }
 
     async fn api_006_paging_a_status_sort_under_a_filter_counts_the_filtered_set(pool: PgPool) {
         seed_standing(&pool).await;
-        let (visited, sizes) = walk(&pool, "STATUS", 2, "{ status: [UP, DOWN, UNKNOWN] }").await;
+        let (visited, sizes, _) = walk(&pool, "STATUS", 2, "{ status: [UP, DOWN, UNKNOWN] }").await;
         assert_eq!(visited.len(), 11);
         assert_eq!(&visited[..3], ["pve-01", "truenas", "home-assistant"]);
         assert_eq!(sizes, [2, 2, 2, 2, 2, 1]);
@@ -167,7 +162,6 @@ fixture_test! {
     }
 }
 
-/// Whether the cursor continues the walk under its own sort, with the next page non-empty.
 async fn only_cursor_works(pool: &PgPool, sort: &str, cursor: &str) -> bool {
     let result = data(&schema_for(pool), &page(sort, 2, Some(cursor), "{}")).await;
     !names(&result["devices"]).is_empty()

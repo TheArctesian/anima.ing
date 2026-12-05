@@ -2,16 +2,16 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::{
-    Carried, Pool, SOCKET_PATH_LIMIT, database, gateway, gateway_address, hosted, hub, hub_address,
-    link, migration,
+    Carried, DAEMON, OwnDaemon, Pool, database, gateway, gateway_address, hosted, hub, hub_address,
+    migration,
 };
 use crate::Folders;
 
-fn folders() -> Folders {
+pub(super) fn folders() -> Folders {
     Folders::new(PathBuf::from("/srv/hub root"), PathBuf::from("/srv/s")).unwrap()
 }
 
-fn carried() -> Carried {
+pub(super) fn carried() -> Carried {
     Carried::installed_in(Path::new("/srv/hub root/programs/current"))
 }
 
@@ -79,43 +79,6 @@ fn r_016_the_migration_is_the_owner_and_the_hub_is_the_runtime_login() {
 }
 
 #[test]
-fn f_6_the_link_keeps_its_state_below_the_hub_root_and_sends_to_the_hubs_socket() {
-    let spec = link(&carried(), &folders()).unwrap();
-
-    assert_eq!(
-        spec.program,
-        PathBuf::from("/srv/hub root/programs/current/bin/anima-link")
-    );
-    assert_eq!(
-        spec.args,
-        [
-            "hub",
-            "-state",
-            "/srv/hub root/link",
-            "-target",
-            "/srv/s/link.sock"
-        ]
-    );
-    assert_eq!(spec.env, []);
-}
-
-#[test]
-fn f_6_a_socket_path_that_the_system_cannot_have_is_refused_before_the_link_starts() {
-    // The database's socket fits; the link's control socket, deeper below the root, does not.
-    let root = |length: usize| {
-        let root = PathBuf::from(format!("/{}", "r".repeat(length - 1)));
-        Folders::new(root, PathBuf::from("/srv/s")).unwrap()
-    };
-    let longest = SOCKET_PATH_LIMIT - "/link/control.sock".len();
-
-    let refused = link(&carried(), &root(longest + 1)).unwrap_err();
-
-    assert_eq!(refused.length, SOCKET_PATH_LIMIT + 1);
-    assert!(refused.to_string().contains("control.sock"), "{refused}");
-    assert!(link(&carried(), &root(longest)).is_ok());
-}
-
-#[test]
 fn s5_in_the_link_mode_the_hub_is_told_both_sockets_of_the_link() {
     let spec = hub(
         &carried(),
@@ -157,8 +120,7 @@ fn net_003_the_hub_listens_on_loopback_and_no_network_is_permitted_by_address() 
         value(&spec.env, "ANIMA_FILES_DIR"),
         Some("/srv/hub root/files")
     );
-    // NET-001: the link mode permits this computer and the link's devices; the hub refuses
-    // a list of networks beside the link's socket.
+    // NET-001: the hub refuses a list of networks beside the link's socket.
     for owned_by_s5 in [
         "ANIMA_PUBLIC_ORIGIN",
         "ANIMA_PERMITTED_NETWORKS",
@@ -235,6 +197,7 @@ fn hmd_069_a_run_of_the_pool_gives_the_hub_its_public_origin_and_its_web_client(
         cloud_key_file: None,
         public_origin: Some("https://hub.anima.ing".to_owned()),
         web_root: Some(PathBuf::from("/opt/anima/web")),
+        probe_deny: None,
     };
     let pool = hosted(local, &told);
     assert_eq!(
@@ -242,4 +205,69 @@ fn hmd_069_a_run_of_the_pool_gives_the_hub_its_public_origin_and_its_web_client(
         Some("https://hub.anima.ing")
     );
     assert_eq!(value(&pool.env, "ANIMA_WEB_ROOT"), Some("/opt/anima/web"));
+}
+
+#[test]
+fn r_030_a_hub_of_the_pool_never_reaches_the_networks_that_its_run_denies() {
+    let local = hub(
+        &carried(),
+        &folders(),
+        "127.0.0.1:8443".parse().unwrap(),
+        "127.0.0.1:50123".parse().unwrap(),
+    );
+    let bridge = "10.130.6.0/24,fd42:4b84:1ad:7923::/64,203.0.113.7/32";
+    let told = Pool {
+        cloud_key_file: Some(PathBuf::from("/etc/anima/cloud.key")),
+        probe_deny: Some(bridge.to_owned()),
+        ..Pool::default()
+    };
+    let pool = hosted(local.clone(), &told);
+    assert_eq!(value(&pool.env, "ANIMA_PROBE_DENY"), Some(bridge));
+    assert_eq!(
+        value(&hosted(local, &Pool::default()).env, "ANIMA_PROBE_DENY"),
+        None,
+        "a hub of the desktop keeps the default of the hub"
+    );
+}
+
+#[test]
+fn hmd_071_a_hosted_hub_with_the_daemon_program_has_a_daemon_of_its_own() {
+    let hosted = Pool {
+        cloud_key_file: Some(PathBuf::from("/etc/anima/cloud.key")),
+        ..Pool::default()
+    };
+    let (carried, folders) = (carried(), folders());
+    assert_eq!(
+        OwnDaemon::of(&carried, &folders, &Pool::default(), true),
+        None
+    );
+    assert_eq!(OwnDaemon::of(&carried, &folders, &hosted, false), None);
+    let own = OwnDaemon::of(&carried, &folders, &hosted, true).unwrap();
+
+    let waiting = own.hub_environment(false);
+    assert_eq!(
+        value(&waiting, "ANIMA_OWN_DAEMON_SOCKET"),
+        Some("/srv/s/own-daemon.sock")
+    );
+    assert_eq!(
+        value(&waiting, "ANIMA_OWN_DAEMON_CODE_FILE"),
+        Some("/srv/s/own-daemon.code")
+    );
+    let enrolled = own.hub_environment(true);
+    assert_eq!(value(&enrolled, "ANIMA_OWN_DAEMON_CODE_FILE"), None);
+
+    let enrolment = own.enrolment();
+    assert_eq!(
+        enrolment.args,
+        ["enrol", "-", "--hub", "unix:/srv/s/own-daemon.sock"]
+    );
+    let collection = own.collection();
+    assert_eq!(collection.args, ["run", "--hosted-hub", "/srv/hub root"]);
+    for spec in [enrolment, collection] {
+        assert_eq!(spec.program, carried.program(DAEMON));
+        assert_eq!(
+            spec.env,
+            [("ANIMA_DAEMON_HOME", "/srv/hub root/daemon".into())]
+        );
+    }
 }

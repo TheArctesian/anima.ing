@@ -13,7 +13,7 @@ the one source of truth; [docs/work-plan.md](docs/work-plan.md) is the entry poi
 1. **Get `dev`, in a worktree of your own.** Run `git fetch origin`. Do not work in the
    operator's main checkout and do not change its branch: make a worktree,
    `git worktree add ../<name> origin/dev`, and read the documents there. `dev` is the branch of
-   the daily work (R-198); see "The branches `dev` and `main`". If `origin/dev` does not exist,
+   the daily work (R-198); see "Development and release branches". If `origin/dev` does not exist,
    tell the operator and stop: do not make it, and do not use `main` in its place. A plan that
    is only on a branch of a task is not a plan (PLN-011).
 2. **Find the work.** If the operator named the work, find the plan that owns it in
@@ -63,21 +63,27 @@ A question that only the operator can answer does not stop the session. Write it
 open decisions of the plan, run `bun run quality:register` so that it is in
 [docs/operator-queue.md](docs/operator-queue.md) (PLN-023), tell the operator, and take a different task.
 
-## The branches `dev` and `main`
+## Development and release branches
 
-`main` is what is released: each push to `main` that changes an application is a public, signed
-update of each installed application, with no approval (R-182, R-198;
-[docs/procedures/releases.md](docs/procedures/releases.md), "The release workflow").
+- **`dev`** is the integration branch (R-198). Start short-lived work branches from `origin/dev`.
+  Keep claims, plans and rulings on `dev`. The merge train tests the final merged batch and moves
+  `dev` to the tested result when its required gates pass (R-252).
+- **`staging`** is the nightly qualification branch (B8l). The staging workflow pins a `dev`
+  commit and runs the full Linux and macOS gates. Only that workflow advances `staging` after
+  qualification. It supplies the opt-in desktop nightly, internal TestFlight and Anima OS preview (B8n).
+  The desktop nightly has separate updater keys, feeds and storage. A failed qualification leaves the
+  last qualified staging tree in place.
+- **`main`** serves the signed stable release. A push that changes an application can publish
+  production updates (R-182, R-198). Once the operator enables Sunday promotion, it selects a
+  fully qualified staging tree. Each promotion uses current `main` as its first parent and the
+  pinned candidate as its second parent. The tested tree must match the result, and the first-parent
+  count gives the version (R-201). A manual move of `main` requires explicit release approval.
 
-- Work, claims and merges go to `dev`. An agent does not push to `main`, does not merge into
-  `main` and does not move `main` in any way, unless the operator tells it to release in that
-  conversation.
-- `dev` comes into `main` only by a merge commit whose first parent is the tip of `main`
-  (`git merge --no-ff`), never by a fast-forward and never by force: the version of a release
-  is the number of commits on the first line of `main` (R-201).
-- Where a rule or a document says "on `main`" for the daily work (a plan, a claim, a ruling that
-  must be recorded before work that depends on it), read `dev`.
-- The base of a gates run does not change (`BASE_REF`, default `phase-2`).
+The operator commissions the stages in the [cutover procedure](docs/procedures/releases.md#staged-release-cutover-b8l).
+Until staging promotion is enabled, an approved release can still promote an exact candidate
+from `dev` through the current release procedure. Use the merge train for development work.
+Staging holds full release qualification. An integration pass on `dev` proves only its selected
+checks. The baseline gate still compares with `BASE_REF`, which defaults to `origin/dev`.
 
 ## Before you change code
 
@@ -175,7 +181,7 @@ test (CMD-031) fails when a root field of `contracts/schema.graphql` has no comm
 
 [docs/work-plan.md](docs/work-plan.md) is the entry point to all planning documents. Start there. Its
 parts are in `docs/plan/`: the priority order (`priorities.md`), the register of all plans with their
-state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-023, operator, 2026-11-15 to 2026-11-17).
+state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-024, operator, 2026-11-15 to 2026-11-29).
 
 - Plan first (PLN-013). Before you change code, find the plan that owns the work, read it, and build
   from it. If the plan does not include the work, change the plan first. If no plan owns the work,
@@ -204,6 +210,9 @@ state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-023, operator, 2
 - One entry, one job, one owner (PLN-016). Each planning document is reachable from the work plan, has
   one job, and points to the owner of a fact; it does not copy the fact. One document defines each
   requirement identifier. `bun run quality:documents` checks this (PLN-017).
+- Name a note of the business vault by its title, as plain text, never by a link, a path of the vault or the name of
+  its repository (PLN-024). This repository is public and the vault is private (R-434). `bun run quality:documents`
+  refuses a path of the vault.
 
 ## Numbers and generated files at a merge
 
@@ -233,7 +242,9 @@ state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-023, operator, 2
   the branch, writes the generated files again, assigns the numbers, makes the merge commit and
   runs the document gates on that commit; if they fail, it removes the commit. The mockup check (PLN-019)
   reads commits, so it is wrong on a merge that is not committed: when you merge by hand, commit the merge
-  first, then run `bun run quality:documents`. It pushes only with `--push`, and only to `dev`. A conflict in a different file stops it:
+  first, then run `bun run quality:documents`. It pushes only with `--push`, and only to `dev`. Claims land on `dev` every few minutes, so merge by hand one branch at a time
+  and merge again when the push is refused: `bun quality/bin/merge.ts --each <branch>...` does that ([quality/README.md](quality/README.md),
+  "A merge by hand while other sessions push to `dev`"). A conflict in a different file stops it:
   merge `origin/dev` into the branch and solve it there.
 
 ## Tests
@@ -259,19 +270,44 @@ one list of such checks (PLN-014): a task that waits for a check is not done unt
 
 ## Gates
 
-Run `bun run gates:fast` while you work and before you push. The full list of 21 gates must pass on GitHub before a merge: push your branch, and the workflow `gates` runs it for the branch as merged with `dev` (R-254). When that run passed, the merge train takes the branch: the workflow `merge-to-dev` merges each branch that passed into one commit on `dev`, runs the gates one time for that commit and, when they pass, moves `dev` to it (R-252; [quality/README.md](quality/README.md), "The merge into `dev`"). Nothing merges into `main` by itself. `bun quality/bin/train.ts --plan` prints what the train holds. Do not push your branch again only because `dev` moved, and do not start the gates of your branch again: both make the queue longer. Never push a branch whose name starts with `train/`. If your change touches code that is compiled or tested only on macOS (the Keychain store and the LaunchAgent of the daemon, `link/statedir`, the macOS parts of the desktop shell, `check-mach-o.sh`, `trial-bundle.sh`), run `bun run gates:fast` on a Mac first: GitHub runs Linux. A commit that changes only
-`docs/claims/` or `docs/ideas/`, or a claim with the row of its new task, needs only `bun run quality:documents`, and you can push it to `dev` directly (`git push origin HEAD:dev`): the merge train carries over a `dev` that moved only in documents (R-260). Each other change, also of a document, goes to a branch. `bun run gates` runs the full list on your machine; one run at a time on one computer.
+For long-running builds and tests over SSH, detach the job on the remote host, close its stdin,
+redirect stdout and stderr, and retain its job identity, log and final exit status. Reconnect and
+inspect that job before retrying, so an interrupted connection does not start duplicate work.
+Use a persistent terminal for interactive work when available. Backgrounding local SSH or adding
+`&` alone is insufficient. See [Remote gate runs](quality/README.md#remote-gate-runs).
+This keeps work alive through a disconnect; it does not fix the cause of the disconnect.
+
+Run `bun run gates:fast` while you work and before you push. The GitHub `gates` workflow tests
+work branches as merged with the current `dev` (R-254). After a branch passes, `merge-to-dev`
+can take it into a batch. `bun quality/bin/train.ts --plan` lists ready branches and the reasons
+others wait. Leave the `train/` refs to the conductor. It keeps branch proof when `dev` moves
+and verifies the actual batch against the base it will land on. Use a new push to resolve a
+conflict or correct a failure.
+
+The train records a proposed macOS skip for each batch. Until the operator enables targeted
+checks after full staging qualification, the native train runs the full suite. The first
+allowlist covers documents and client tests. A batch with other paths retains the native Mac
+job. For work compiled or tested only on macOS, run `bun run gates:fast` on a Mac before pushing
+or run the native gates by hand with `gh workflow run gates.yml --ref <branch>` (R-438).
+
+A commit that changes only `docs/claims/` or `docs/ideas/`, or a claim with its new task row,
+needs only `bun run quality:documents` and may go straight to `dev` (`git push origin HEAD:dev`).
+The train can carry a move in documents when the other files match the tested tree (R-260).
+Put all other changes on a work branch. `bun run gates` runs the full local list. Run one full
+gate at a time on one computer.
+
 `rust-toolchain.toml` pins the Rust version for every machine; rustup installs it on the first cargo run. `deploy/hub/Dockerfile` must name the same version (a test compares them). Change both in one commit.
 
 ```sh
 bun run gates
-BASE_REF=my-branch bun run gates   # baseline gate compares against this ref (default: phase-2)
+BASE_REF=my-branch bun run gates   # baseline gate compares against this ref (default: origin/dev)
 bun run gates:fast                 # while you work: only what your changed paths need
 ```
 
 `bun run gates:fast` compares your tree with `origin/dev` (`FAST_BASE` names a different ref). Documents
 only: the documents gate. Code: format, Clippy and the tests of the crates and the bun packages that you
-touched, the six Go gates when `link/` changed, then the five quality gates. A path that no rule knows
+touched, the six Go gates when `link/` changed, the quick deploy tests that read the Rust workspace when a crate
+changed (`deploy-maps`: the release maps and the toolchain pins), then the five quality gates. A path that no rule knows
 runs the full list. It does not test the packages that depend on yours and it runs no doctest: the run
 on GitHub does. Its first line says what it chose and why. On a busy machine (a load above the number of
 processor cores; `FAST_BUSY_LOAD` sets a different limit) it leaves out the tests of whole packages and
@@ -279,11 +315,37 @@ runs only the tests that your change names, and says so in its first and its las
 gate, the run on GitHub is (R-268). It leaves nothing out for a change that only a Mac tests.
 `bun run gates:fast -- --whole` runs each test of the tier.
 
-The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub for each pushed
-branch but `main`, in four jobs at the same time; the job `all` passes when each passed. It holds no
-secret. A push of a branch is tested as merged with the `dev` of that moment; if the two do not merge,
+`bun run gates:changed` runs only the checks of the paths that your branch changed against `origin/dev`
+(`FAST_BASE` names a different ref). Use it when the operator or a ruling says to leave the full gates to
+GitHub, or when many sessions share one computer. It runs the documents gate first, always. Then, for each
+crate and bun package that holds a changed file: format, lint, the check of types and its tests (and the
+build of the client when the client changed). The crates and packages that use a changed one get their lint
+and the check of types, not their tests. The quality gates run last. It never runs the full list: a change of
+a file that each package reads (`Cargo.lock`, `package.json`, `contracts/`) gets the lints of each package and
+the tests of only the packages whose own files changed, and a path that no rule knows gets only the quality
+gates. Its first lines say what it chose and what it left to GitHub. Its run is not the gate: push the branch,
+and the run of the workflow `gates` on GitHub is.
+
+The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in four
+jobs at the same time. The job `passed` passes when each required job passes. For `dev`, a train and
+a run that a person starts, it also runs the tests that only a Mac runs when required (job
+`macos`, on `macos-15`). Full staging qualification always requires that job.
+It holds no secret. The Windows workflow runs on `platform/windows-desktop` and can also be run by
+hand. The conductor excludes that branch from `dev` admission. See [Windows builds and releases](docs/procedures/releases.md#windows-builds-and-releases-win2-win3).
+A push of a branch is tested as merged with the `dev` of that moment; if the two do not merge,
 the run fails: merge `origin/dev` into your branch and solve the conflict there. If `dev` moves after
 your run, nothing runs again for your branch: the train tests it with the `dev` that it lands on.
+The push of a branch runs only the jobs that its changes against `dev` need (`bun quality/bin/gates.ts --jobs`,
+`quality/src/gates/jobs.ts`): only the quality gates for a branch of documents, no Rust job when no changed
+path is read by a Rust build or test, no Go job without `link/`. When each changed Rust path is a test of a crate
+(its `tests/` folder, or a module `tests` or `<x>_tests` that its parent declares under a test `cfg`;
+`quality/src/gates/test-only.ts`), the Rust jobs lint and test only those crates. A train runs the
+full Linux jobs. Full staging qualification runs the Linux jobs and native macOS.
+A push to `dev` (`bun quality/bin/gates.ts --dev-push`) runs only the quality gates when a run on `dev` or on a
+train already passed for its tree, or when it changed only documents on such a tree; each other push to `dev`
+runs each job, so `dev` never holds a tree that no run proved. A push to `dev` does not stop the run of `dev` before it: it waits, and then
+runs only the quality gates when only documents changed on the tree that run proved. The jobs read the compiled Rust dependencies from the caches that the workflow `rust-cache` writes
+under `main`, the one branch whose caches each branch can read; they write no cache.
 
 The gates run in this order and stop at the first failure: `cargo fmt --check`,
 `cargo clippy --all-targets -- -D warnings`, `cargo nextest run --workspace` (with a throwaway PostgreSQL 17, R-009),
@@ -303,6 +365,10 @@ source file that is older than that build, so a worktree with a fault can pass (
 [quality/README.md](quality/README.md), "The build cache"). Two sessions that build at the same time with
 sccache do not wait on each other: each compiles in its own `target/` and both read and write the cache.
 Set `RUSTC_WRAPPER=` (empty) to run without the cache. `sccache --show-stats` shows the hit rate.
+Cargo never removes an old build, so a `target/` grows to tens of GB. After your branch lands in `dev`, run
+`bun run worktrees:sweep`: for each linked worktree whose branch tip is in `origin/dev`, with no process in its
+folder and no uncommitted change, it removes only `target/` and says how much it freed. It never removes a
+worktree, a branch or the `target/` of a branch that is not in `dev`. `bun run worktrees:sweep -- --plan` only lists.
 cargo-nextest must be on `PATH` (`cargo install cargo-nextest --locked`; put `~/.cargo/bin` on `PATH`).
 Go must be on `PATH` (`brew install go`); `link/go.mod` sets the lowest Go version and pins the two lint tools, so
 nothing else is installed for the Go gates.

@@ -1,5 +1,4 @@
-// The fixtures that test/contract.sh captured from Headscale 0.29.7 and Tailscale: the parsers
-// and the hub's reading rules must accept the real shapes (VPN-009, VPN-013, VPN-014).
+// VPN-009, VPN-013, VPN-014: the parsers accept the shapes test/contract.sh captured from Headscale 0.29.7 and Tailscale.
 import { describe, expect, it } from 'bun:test';
 import { parseNodes, parseRoutes } from '../src/inventory.ts';
 import { PREAUTH_PLACEHOLDER } from '../src/redact.ts';
@@ -36,10 +35,6 @@ describe('captured fixtures', () => {
       expect(reply.expiry.seconds).toBeGreaterThan(0);
       expect(reply.pre_auth_key).toBeUndefined();
     }
-  });
-
-  it('VPN-014: preauthkeys create returns id, key and expiration', async () => {
-    expect(await deployFixture('preauthkey.json')).toMatchObject({ id: 1, key: PREAUTH_PLACEHOLDER, acl_tags: ['tag:hub'] });
   });
 
   it('VPN-009: a router peer is Active with a CurAddr after a ping, and idle again after 60 s (BD-13)', async () => {

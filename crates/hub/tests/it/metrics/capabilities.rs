@@ -1,6 +1,4 @@
-//! CAP-020 to CAP-031 through the hub's routes: a pushed batch's `inventory` replaces the
-//! device's tool inventory, its absence (an older daemon) leaves it, and `capabilities` lists it
-//! to a read key, filtered by tool and build target.
+//! The tool inventory and `capabilities` through the hub's routes (CAP-020 to CAP-031).
 
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta, Utc};
@@ -20,7 +18,6 @@ const CAPABILITIES: &str = "query($tool: String, $buildTarget: String) {
 const CREATE_KEY: &str =
     "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
 
-/// A batch of `device` at `at` with one CPU point, and `inventory` when given.
 fn inventory_batch(device: &str, at: DateTime<Utc>, inventory: Option<Value>) -> Value {
     let mut pushed = cpu_batch(device, at, 5.0);
     if let Some(inventory) = inventory {
@@ -36,7 +33,6 @@ fn linux(tools: Value, targets: Value) -> Value {
     inventory
 }
 
-/// A read key's secret, made by the signed-in operator.
 async fn read_key(daemons: &Daemons, now: DateTime<Utc>) -> String {
     let input = json!({ "name": "inventory reader", "scope": "READ", "madeFor": "AGENT",
                         "expiresAt": now + TimeDelta::days(30) });
@@ -266,4 +262,57 @@ async fn win2_native_windows_inventory_is_stored_and_listed(pool: PgPool) {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["os"], "windows");
     assert_eq!(rows[0]["buildTargets"], json!(["x86_64-pc-windows-msvc"]));
+}
+
+const HARDWARE: &str = "{ capabilities { device { name } hardware {
+    systemMemoryBytes unifiedMemoryBytes dedicatedMemoryBytes usableMemoryBytes
+    usableMemorySource freeDiskBytes cpuFeatures backends { name usable reason }
+    powerSource thermalState operatorActive } } }";
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn cap_032_pushed_hardware_values_replace_the_stored_ones_and_are_listed(pool: PgPool) {
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, now).await;
+    let token = daemons.token_for(PVE_01).await;
+    let key = read_key(&daemons, now).await;
+    let at = |step: i64| now - TimeDelta::seconds(40 - 10 * step);
+    let mut pushed = inventory_batch(PVE_01, at(0), Some(linux(json!([]), json!([]))));
+    pushed["hardware"] = json!({
+        "systemMemoryBytes": 68_719_476_736_u64, "dedicatedMemoryBytes": 25_769_803_776_u64,
+        "freeDiskBytes": 549_755_813_888_u64, "cpuFeatures": ["fma", "avx2"],
+        "backends": [{ "name": "cuda" }, { "name": "rocm", "state": "no_device" },
+                     { "name": "opencl" }, { "name": "vulkan", "state": "later" }],
+        "powerSource": "mains", "thermalState": "hot" });
+    assert_eq!(
+        daemons.push(&token, &pushed).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let answer = daemons.graphql(Some(&key), HARDWARE, json!({})).await;
+    assert_eq!(
+        answer["data"]["capabilities"][0]["hardware"],
+        json!({
+            "systemMemoryBytes": 68_719_476_736.0_f64, "unifiedMemoryBytes": null,
+            "dedicatedMemoryBytes": 25_769_803_776.0_f64, "usableMemoryBytes": null,
+            "usableMemorySource": null, "freeDiskBytes": 549_755_813_888.0_f64,
+            "cpuFeatures": ["avx2", "fma"],
+            "backends": [ { "name": "cuda", "usable": true, "reason": null },
+                          { "name": "rocm", "usable": false, "reason": "NO_DEVICE" },
+                          { "name": "vulkan", "usable": false, "reason": "FAILED" } ],
+            "powerSource": "MAINS", "thermalState": null, "operatorActive": null }),
+        "an unknown backend is dropped, an unknown reason is FAILED, an unknown state is null"
+    );
+    let mut older = inventory_batch(PVE_01, at(1), None);
+    older["hardware"] = Value::Null;
+    assert_eq!(daemons.push(&token, &older).await.0, StatusCode::NO_CONTENT);
+    let kept = daemons.graphql(Some(&key), HARDWARE, json!({})).await;
+    assert_eq!(kept, answer, "an absent member leaves the values");
+    let mut broken = inventory_batch(PVE_01, at(2), None);
+    broken["hardware"] = json!({ "systemMemoryBytes": 1, "cpuFeatures": ["AVX"], "backends": [] });
+    assert_eq!(
+        daemons.push(&token, &broken).await.0,
+        StatusCode::BAD_REQUEST
+    );
 }

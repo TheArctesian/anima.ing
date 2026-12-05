@@ -3,7 +3,7 @@ import { AccessTokenError } from '$lib/desktop/token';
 import type { HubResult } from '$lib/hub/hub';
 import { accessApi } from './api';
 import { fakeHub, failure, HUB_ADDRESS, ok } from './access.fixture';
-import { isFirstRun, signInNeeded, startGuard } from './guard';
+import { signInNeeded, startGuard } from './guard';
 import { isSignedOut, routePath } from './routes';
 import { COOKIE_KEPT, COPY_KEPT, signOut, TOKEN_KEPT_AFTER_LOGOUT, TOKEN_KEPT_UNCONFIRMED } from './sign-out';
 
@@ -82,28 +82,21 @@ describe('startGuard on desktop', () => {
 });
 
 describe('the first run (FRN-001, NAV-009)', () => {
-  it('FRN-001: only the desktop app with no saved hub address and no token for the default hub is at its first run', () => {
-    expect(isFirstRun(true, false, null)).toBe(true);
-    expect(isFirstRun(true, false, '')).toBe(true);
-    expect(isFirstRun(true, true, null)).toBe(false);
-    expect(isFirstRun(true, false, 'tok')).toBe(false);
-    expect(isFirstRun(false, false, null)).toBe(false);
-  });
-
   function firstStart(addressSaved: boolean, token: string | null | Error) {
     const goToSignIn = vi.fn();
     const goToWelcome = vi.fn();
     const read = vi.fn(() => (token instanceof Error ? Promise.reject(token) : Promise.resolve(token)));
     const me = vi.fn();
     const run = () => startGuard({ route: '/devices', address: ADDRESS, token: read, desktop: true, me, goToSignIn, firstRun: { addressSaved, goToWelcome } });
-    return { goToSignIn, goToWelcome, run };
+    return { goToSignIn, goToWelcome, read, run };
   }
 
-  it('FRN-001: with no saved address and no token the guard shows the first-run choices, not sign-in', async () => {
-    const c = firstStart(false, null);
+  it.each([null, '', 'legacy-default-hub-token', new AccessTokenError('denied')])('HMD-022: no chosen hub opens account sign-in without reading the default hub token (%j)', async (stored) => {
+    const c = firstStart(false, stored);
     await c.run();
     expect(c.goToWelcome).toHaveBeenCalledOnce();
     expect(c.goToSignIn).not.toHaveBeenCalled();
+    expect(c.read).not.toHaveBeenCalled();
   });
 
   it('NAV-009: an install with a saved address goes to sign-in as before', async () => {
@@ -113,17 +106,26 @@ describe('the first run (FRN-001, NAV-009)', () => {
     expect(c.goToWelcome).not.toHaveBeenCalled();
   });
 
-  it('FRN-001: a token read that rejects is not a first run: with no saved address it still goes to sign-in', async () => {
-    const c = firstStart(false, new AccessTokenError('denied'));
+  it('NAV-009: an unreadable key store for a chosen hub goes to its sign-in', async () => {
+    const c = firstStart(true, new AccessTokenError('denied'));
     await c.run();
     expect(c.goToSignIn).toHaveBeenCalledOnce();
     expect(c.goToWelcome).not.toHaveBeenCalled();
   });
 
-  it('NAV-009: an install with a token for the default hub stays where it is', async () => {
-    const c = firstStart(false, 'tok');
+  it('NAV-009: a chosen hub with a stored token stays where it is', async () => {
+    const c = firstStart(true, 'tok');
     await c.run();
     expect([c.goToSignIn.mock.calls.length, c.goToWelcome.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it('HMD-022: a browser with no saved address never opens account sign-in; it asks the hub who is signed in', async () => {
+    const goToSignIn = vi.fn();
+    const goToWelcome = vi.fn();
+    const me = vi.fn(() => Promise.resolve(ok({ me: { username: 'ann' } })));
+    await startGuard({ route: '/devices', address: ADDRESS, token: vi.fn(), desktop: false, me, goToSignIn, firstRun: { addressSaved: false, goToWelcome } });
+    expect(goToWelcome).not.toHaveBeenCalled();
+    expect(me).toHaveBeenCalledOnce();
   });
 });
 
@@ -318,5 +320,18 @@ describe('signOut in a browser', () => {
   it('CLI-003: a logout call that rejects also keeps the browser where it is', async () => {
     const api = { logout: () => Promise.reject(new Error('boom')) };
     expect(await signOut({ api, address: ADDRESS, desktop: false, clearToken: () => Promise.resolve() })).toBe(COOKIE_KEPT);
+  });
+});
+
+describe('signOut and the command line (R-383)', () => {
+  it('SGN-NEW-adopt: the app signs anima out of the same hub, and a refusal there is not told', async () => {
+    const api = { logout: () => Promise.resolve(ok(true)) };
+    const signOutCommandLine = vi.fn(() => Promise.resolve(false));
+    const clearToken = vi.fn(() => Promise.resolve());
+    expect(await signOut({ api, address: ADDRESS, desktop: true, clearToken, signOutCommandLine })).toBeNull();
+    expect(signOutCommandLine).toHaveBeenCalledWith(ADDRESS);
+    const browser = vi.fn(() => Promise.resolve(true));
+    await signOut({ api, address: ADDRESS, desktop: false, clearToken, signOutCommandLine: browser });
+    expect(browser).not.toHaveBeenCalled();
   });
 });

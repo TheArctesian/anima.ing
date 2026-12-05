@@ -9,7 +9,7 @@ import type { Screen } from './shots';
 import { HUB_ORIGIN } from '../synthetic/access';
 import { expect } from '@playwright/test';
 
-/** Every screen, in the order that numbers its pictures. A screen added in the middle moves the numbers after it. */
+/** The order numbers the pictures; a screen added in the middle renumbers those after it. */
 export const SCREENS: readonly Screen[] = [
   ...SIGN_IN_SCREENS,
   ...DEVICE_LIST_SCREENS,
@@ -26,4 +26,12 @@ export const SCREENS: readonly Screen[] = [
     },
   },
   ...ERROR_SCREENS,
+  {
+    name: 'welcome',
+    signedOut: true,
+    open: async (page) => {
+      await page.goto(`${HUB_ORIGIN}/welcome`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    },
+  },
 ];

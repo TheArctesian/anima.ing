@@ -35,7 +35,13 @@
 
 Anima.ing is a self-hosted device manager for the computers and servers you already have — including the ones AI agents run on. It combines a native macOS, Linux and Windows client, a Rust hub, and a gateway for remote sessions. A command-line tool and an MCP server let you and your coding agents use the same hub.
 
-A signed, notarised release of the macOS client is published at [releases.anima.ing](https://releases.anima.ing); [docs/procedures/releases.md](docs/procedures/releases.md) gives the newest version. A signed Linux build is still to come; until then, you can build from this repository.
+A signed, notarised release of the macOS client is published at [releases.anima.ing](https://releases.anima.ing); [docs/procedures/releases.md](docs/procedures/releases.md) gives the newest version. Linux x86-64 AppImages are published with signed updater metadata. You can also build from this repository.
+
+## Release countdowns
+
+[![Snapshot of the nightly and Sunday release countdowns](https://www.anima.ing/releases/clock.svg)](https://www.anima.ing/releases)
+
+[Open the live countdowns](https://www.anima.ing/releases). GitHub may queue builds after their scheduled start. The Sunday release runs when stable promotion is enabled.
 
 ## Features
 
@@ -76,14 +82,14 @@ Self-hosting is free. The hosted mode is planned to be the default first run: yo
 
 | | Today | Planned |
 | --- | --- | --- |
-| Self-host the hub and client | Yes, build from source | Signed Linux downloads |
+| Self-host the hub and client | Yes, see the installation and build options below | — |
 | Desktop client | macOS 14.2+ (Apple Silicon and Intel), Linux AppImage (x86-64). Linux ARM64 support. Windows 11 x86-64 local trial. | — |
 | Web client | Served by the hub to browsers on the VPN ([guide](docs/procedures/setup/web-client.md)) | iOS |
 | Remote desktops | VNC and RDP through `guacd`; native VNC via `anima-gateway` | Native RDP |
 | Private network | Headscale / WireGuard; `anima-link` by hand | An Anima.ing-operated Tailcat relay; app-started `anima-link` |
 | Hosted mode and Solo | — | Sign in to a hosted hub, free below a usage line; Solo at $19 / month or $199 / year; waitlist only |
 
-The macOS DMG is published at [releases.anima.ing](https://releases.anima.ing) (notarised; the release record in [docs/procedures/releases.md](docs/procedures/releases.md) gives the version and the evidence). A signed Linux build is not published yet, and this repository has no GitHub Releases.
+The macOS DMG is published at [releases.anima.ing](https://releases.anima.ing) (notarised; the release record in [docs/procedures/releases.md](docs/procedures/releases.md) gives the version and the evidence). The [release record](docs/procedures/releases.md#release-record) gives the published Linux versions.
 
 ## Quick start (build from source)
 
@@ -140,6 +146,10 @@ anima ssh <device>
 `anima ssh` needs a login session, not an API key. Use `--help` on any command for its flags. `anima completion <shell>` prints shell completion.
 
 ### Hub
+
+Download the versioned Linux x86-64 hub image and checksum from
+[GitHub Releases](https://github.com/TheArctesian/anima.ing/releases), or build it from source.
+See [the release image procedure](deploy/README.md#use-a-released-hub-image).
 
 The supported way to run the hub is Docker Compose, which starts PostgreSQL 17, the migration job, TLS, `guacd`, and the hub. It expects a Linux host with Docker Engine 28 or later and a WireGuard address for the hub. The full steps, including secrets and the Headscale VPN, are in [deploy/README.md](deploy/README.md) and [docs/procedures/setup/vpn.md](docs/procedures/setup/vpn.md).
 
@@ -337,8 +347,14 @@ Useful workspace scripts: `bun run lint`, `bun run check`, `bun run test`.
 
 Read [AGENTS.md](AGENTS.md) and the design-spec sections for the area you touch before you change code. Cite requirement IDs (for example `CHK-011`) in commits and pull requests. Match the neighbouring code.
 
-This repository is the product. Issues and pull requests are welcome once you have run `bun run gates`.
+This repository is the product. Issues and pull requests are welcome once you have run `bun run gates`. Before we can merge your first pull request, you must agree to the [Contributor Licence Agreement](CLA.md); [CONTRIBUTING.md](CONTRIBUTING.md) tells you how.
 
 ## Licence
 
 Anima.ing is free software under the [GNU Affero General Public License, version 3 or any later version](LICENSE) (`AGPL-3.0-or-later`). If you run a changed version as a network service, you must offer its users the source of that version.
+
+The licence covers the code, not the name. "Anima", "Anima.ing" and the Anima logo are trademarks of Anima.ing LLC; as an additional term under section 7(e) of the licence, no right to use them is granted except as the [trademark policy](TRADEMARKS.md) permits. A fork that you share or host for other people must have a different name.
+
+For a licence under terms other than the AGPL, for example to change Anima without publishing your changes, write to stephen@anima.ing.
+
+Anima is built on many open-source projects. [CREDITS.md](CREDITS.md) thanks them and links to their licence notices.

@@ -1,8 +1,4 @@
-//! K8 Sections 3 and 6, CR-15, CR-21, NET-002: every enrol refusal and every token refusal on
-//! renew reaches the event log as a warning with its code and address, never the code or token;
-//! one with no valid credential at most once a minute per address, one with a valid credential
-//! at most once a minute per device. An address outside the permitted networks reaches neither
-//! route.
+//! Daemon refusals reach the event log, rate-limited, never with the code or token (K8 3, 6; CR-15, CR-21, NET-002).
 
 use axum::http::StatusCode;
 use chrono::TimeDelta;
@@ -10,7 +6,7 @@ use serde_json::json;
 use sqlx::PgPool;
 
 use super::{
-    batches::cpu_batch,
+    batches::{cpu_batch, samples_of, warnings},
     harness::{
         DOCKER_HOST, Daemons, NEIGHBOUR, OUTSIDE, PERMITTED, PVE_01, metrics_events, pushing_now,
         refusal,
@@ -57,7 +53,7 @@ async fn cr_21_refusals_with_a_valid_token_are_written_once_a_minute_per_device(
     let daemons = Daemons::at(&pool, now).await;
     let token = daemons.token_for(PVE_01).await;
     let bearer = format!("Bearer {token}");
-    // From any address and on either route: the device decides, and every answer stays.
+    // The device decides the limit, whatever the address or route; every answer stays.
     for from in [PERMITTED, NEIGHBOUR, PERMITTED] {
         let answer = daemons.renew_raw(Some(&bearer), "[]", from).await;
         assert_eq!(answer, (StatusCode::BAD_REQUEST, refusal("MALFORMED")));
@@ -157,7 +153,6 @@ async fn cr_18_a_token_of_a_device_switched_away_cannot_renew(pool: PgPool) {
     assert_eq!(device_warnings(&pool).await, [refused]);
 }
 
-/// The device name and message of each metrics warning that names a device, oldest first.
 async fn device_warnings(pool: &PgPool) -> Vec<(Option<String>, String)> {
     sqlx::query_as(
         "SELECT device_name, message FROM events.event_log \
@@ -173,21 +168,25 @@ async fn device_warnings(pool: &PgPool) -> Vec<(Option<String>, String)> {
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn net_002_an_address_outside_the_permitted_networks_reaches_no_daemon_route(pool: PgPool) {
-    let daemons = Daemons::new(&pool).await;
-    let token = daemons.token_for(PVE_01).await;
-    let code = daemons.code_for(DOCKER_HOST).await;
-    let body = json!({ "code": code }).to_string();
-    assert_eq!(
-        daemons.enrol_body(body, OUTSIDE).await.0,
-        StatusCode::FORBIDDEN
-    );
-    let bearer = format!("Bearer {token}");
+async fn net_002_a_daemon_request_from_outside_the_permitted_networks_never_reaches_the_route(
+    pool: PgPool,
+) {
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::served(&pool, now).await;
+    let bearer = format!("Bearer {}", daemons.token_for(PVE_01).await);
+    let batch = cpu_batch(PVE_01, now, 5.0).to_string();
+    let enrolment = json!({ "code": daemons.code_for(DOCKER_HOST).await }).to_string();
+
+    let push = daemons
+        .push_raw(Some(&bearer), batch.clone(), OUTSIDE)
+        .await;
+    assert_eq!(push.0, StatusCode::FORBIDDEN, "push");
     let renewal = daemons.renew_raw(Some(&bearer), "{}", OUTSIDE).await;
-    assert_eq!(renewal.0, StatusCode::FORBIDDEN);
-    // Neither request reached the route: the code and the token are untouched.
-    assert_eq!(daemons.enrol(&code).await.0, StatusCode::OK);
-    assert_eq!(daemons.renew(&token).await.0, StatusCode::OK);
+    assert_eq!(renewal.0, StatusCode::FORBIDDEN, "renew");
+    let enrolled = daemons.enrol_body(enrolment.clone(), OUTSIDE).await;
+    assert_eq!(enrolled.0, StatusCode::FORBIDDEN, "enrol");
+    assert_eq!(samples_of(&pool, PVE_01).await, 0);
+    assert!(warnings(&pool).await.is_empty(), "the routes saw nothing");
     let refusals: Vec<String> =
         sqlx::query_scalar("SELECT message FROM events.event_log WHERE source = 'access'")
             .fetch_all(&pool)
@@ -197,4 +196,12 @@ async fn net_002_an_address_outside_the_permitted_networks_reaches_no_daemon_rou
         refusals.iter().any(|message| message.contains(OUTSIDE)),
         "{refusals:?}"
     );
+
+    // The same requests from inside are accepted, so the refusals above were the network's.
+    let push = daemons.push_raw(Some(&bearer), batch, PERMITTED).await;
+    assert_eq!(push.0, StatusCode::NO_CONTENT, "push");
+    let renewal = daemons.renew_raw(Some(&bearer), "{}", PERMITTED).await;
+    assert_eq!(renewal.0, StatusCode::OK, "renew");
+    let enrolled = daemons.enrol_body(enrolment, PERMITTED).await;
+    assert_eq!(enrolled.0, StatusCode::OK, "enrol");
 }

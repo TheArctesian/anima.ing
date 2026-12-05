@@ -1,5 +1,4 @@
-//! The link documents, typed from K1 at build time (CMD-004). `LinkInvite` derives neither
-//! `Debug` nor `Serialize`: its answer holds an invite (CMD-014).
+//! `LinkInvite` derives neither `Debug` nor `Serialize`: its answer holds an invite (CMD-014).
 
 use graphql_client::GraphQLQuery;
 
@@ -16,6 +15,13 @@ pub struct LinkDevices;
 #[derive(GraphQLQuery)]
 #[graphql(schema_path = "schema.graphql", query_path = "src/link/invite.graphql")]
 pub struct LinkInvite;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/link/install.graphql"
+)]
+pub struct LinkInstall;
 
 #[derive(GraphQLQuery)]
 #[graphql(

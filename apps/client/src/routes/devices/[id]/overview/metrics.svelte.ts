@@ -9,26 +9,26 @@ import { mergeLive } from '$lib/metrics/live';
 import { rangeWindow, seriesWindow } from '$lib/metrics/ranges';
 import { hasMetrics } from '$lib/metrics/source/has-metrics';
 import { mergeStorage } from '$lib/metrics/storage/storage';
+import { batteryBar, chargesOfSeries, mergeCharges, NO_CHARGES, type Charges } from '$lib/metrics/battery/battery';
+import { memoryBytesOfSeries, mergeMemoryBytes } from '$lib/metrics/container/container';
 
-/**
- * The metrics the Overview shows for one device and the hub calls behind them (D-5, D-6): the series of the chosen
- * range, the window they are drawn in, the latest readings and the live points of the 1-hour range. The window moves
- * only when data arrives (a load or a sample), never with the clock, so a chart slides once per new point (5.7.3).
- */
+/** The window moves only when data arrives, never with the clock, so a chart slides once per new point (D-5, D-6, 5.7.3). */
 export class DeviceMetrics {
   view = $state.raw<DeviceMetricsView | null>(null);
-  /** The window the chart draws, `null` before the first answer. */
   span = $state.raw<TimeWindow | null>(null);
-  /** The range of the data on screen: it stays the old range while a switch is on its way. */
+  /** Stays the old range while a switch is on its way. */
   get shownRange(): MetricRange | null {
     return this.#shown;
   }
 
-  /** The series count of each chart the last answer for this device drew, `null` before one: the skeleton copies it. */
   chartShape = $state.raw<readonly number[] | null>(null);
 
-  /** The hub's latest readings at load, then the newest a live batch carried; the bars show them. */
   readings = $state.raw<BarReadings | null>(null);
+  /** MET-032. */
+  #charges = $state.raw<Charges>(NO_CHARGES);
+  readonly battery = $derived(batteryBar(this.view?.batteries ?? [], this.#charges));
+  /** HMD-073. */
+  memoryBytes = $state.raw<number | null>(null);
   error = $state.raw<HubError | null>(null);
   liveError = $state.raw<HubError | null>(null);
 
@@ -47,10 +47,7 @@ export class DeviceMetrics {
     this.chartShape = chartShapeOf(deviceId);
   }
 
-  /**
-   * Shows `range`. Only an SSH device has metrics (D-7); any other source sends no request. The 1-hour range then
-   * listens for live points. A newer call drops an older answer; so does `stop`.
-   */
+  /** Only an SSH device has metrics (D-7); a newer call or `stop` drops an older answer. */
   async load(range: MetricRange, source: MetricsSource): Promise<void> {
     this.#generation += 1;
     const mine = this.#generation;
@@ -83,12 +80,13 @@ export class DeviceMetrics {
       this.chartShape = chartShapeOf(this.#deviceId);
     }
     this.readings = result.value?.readings ?? this.readings;
+    this.#charges = chargesOfSeries(result.value?.series ?? []);
+    this.memoryBytes = memoryBytesOfSeries(result.value?.series ?? []);
     this.#shown = range;
     const pointTimes = (result.value?.series ?? []).flatMap((one) => one.points.map((point) => Date.parse(point.at)));
     this.span = seriesWindow(range, at, pointTimes);
   }
 
-  /** Ends the subscription; answers still on their way are dropped. */
   stop(): void {
     this.#generation += 1;
     this.#stopped = true;
@@ -108,11 +106,12 @@ export class DeviceMetrics {
     });
   }
 
-  /** The point joins the series and the window ends at it, so the chart slides by the distance it moved. */
   #add(added: NewMetrics): void {
     const at = Date.parse(added.at);
     if (this.#stopped || Number.isNaN(at)) return;
     this.readings = added.readings;
+    this.#charges = mergeCharges(this.#charges, added.samples);
+    this.memoryBytes = mergeMemoryBytes(this.memoryBytes, added.samples);
     // The Storage rows show the newest values whatever range the charts draw (MET-029).
     if (this.view !== null) this.view = { ...this.view, drives: mergeStorage(this.view.drives, added) };
     // A DAY or WEEK view is an aggregate; a live point joins only the 1-hour one (D-5).

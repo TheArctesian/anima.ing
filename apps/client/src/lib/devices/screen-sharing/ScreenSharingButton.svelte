@@ -6,7 +6,7 @@
   import { press } from '$lib/motion/roles/press';
   import { popover } from '$lib/motion/roles/transitions';
   import { SetupFlow } from './flow';
-  import { isBusy, liveText, type ScreenSharingCalls, type SetupDevice, type SetupState } from './setup';
+  import { isBusy, liveText, setupLabel, type ScreenSharingCalls, type SetupDevice, type SetupState } from './setup';
 
   interface Props {
     device: SetupDevice;
@@ -14,8 +14,9 @@
     /** The device with VNC on; the button is passed so the session tab grows from it (MOT-005). It runs while the button is still shown. */
     onReady: (device: DeviceDetail, button: HTMLElement) => void;
     /**
-     * Cards and rows show "+ VNC", the width of the VNC button the layout is sized for. The header shows the full text
-     * where it has room (wider than 56rem) and "+ VNC" below that, so its reserved rows hold (DEV-021, MOT-007).
+     * The action has one name at each width: "Set up screen sharing", or "Turn on screen sharing" where the daemon sets the password (LVS-001). Where the words do not fit (cards, rows, and a
+     * header 56rem wide or less) the button shows its icons alone, about as wide as the VNC button the layout is sized
+     * for, and the same words in its tooltip and accessible name, as a tight row does (DEV-021, MOT-007).
      */
     compact?: boolean;
   }
@@ -38,6 +39,7 @@
     },
   );
   const busy = $derived(isBusy(stage));
+  const label = $derived(setupLabel(device));
 
   $effect(() => () => {
     flow.dispose();
@@ -89,8 +91,8 @@
     class:quiet-setup={compact}
     tabindex="0"
     bind:this={button}
-    title="Set up screen sharing"
-    aria-label="Set up screen sharing for {device.name}"
+    title={label}
+    aria-label="{label} for {device.name}"
     aria-busy={busy}
     aria-disabled={busy}
     onclick={() => {
@@ -99,7 +101,9 @@
     {@attach press()}
   >
     <Icon name="carbon:add" size="sm" />
-    {#if compact}VNC{:else}<span class="full">Set up screen sharing</span><span class="short">VNC</span>{/if}
+    {#if compact}<Icon name="carbon:screen" size="sm" />{:else}<span class="full">{label}</span><span class="short"
+        ><Icon name="carbon:screen" size="sm" /></span
+      >{/if}
   </button>
   <!-- Always mounted, so a change is announced; failures have their own alert. -->
   <span class="live" role="status">{liveText(stage)}</span>
@@ -116,7 +120,7 @@
             Reopen System Settings
           </button>
         {/if}
-        {#if stage.kind === 'waiting'}
+        {#if stage.kind === 'waiting' || stage.kind === 'asking'}
           <button type="button" class="device-action" tabindex="0" onclick={stop} {@attach press()}>Cancel</button>
         {/if}
       {/if}
@@ -135,7 +139,7 @@
     background: transparent;
   }
 
-  /* Tight, so "+ VNC" is about as wide as the VNC button the card is sized for; the header's full text has the usual padding back. */
+  /* Tight, so the two icons are about as wide as the VNC button the card is sized for; the header's full text has the usual padding back. */
   .setup .dashed {
     gap: 0;
     padding-inline: var(--space-2);
@@ -159,7 +163,7 @@
 
   /* The full text only where the header is wider than 56rem; the header's own container decides (DEV-021). */
   .short {
-    display: inline;
+    display: inline-flex;
   }
 
   .full {

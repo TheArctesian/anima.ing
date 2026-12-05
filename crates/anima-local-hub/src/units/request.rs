@@ -1,6 +1,3 @@
-//! Whose unit, and for which hub: the request of `install`, `update`, `remove`, `start` and
-//! `stop`, and the unit tool steps that each platform needs.
-
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -12,10 +9,15 @@ use super::unit_file::{self, LABEL, Launch, SYSTEMD_UNIT};
 use crate::Folders;
 use crate::members::{Carried, LOCAL_HUB};
 
-/// `launchctl bootstrap` right after `bootout` can fail once.
-const BOOTSTRAP_RETRY: Duration = Duration::from_secs(1);
+/// After `bootout`, launchd answers `bootstrap` with error 5 for some seconds.
+const BOOTSTRAP_RETRIES: &[Duration] = &[
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(3),
+    Duration::from_secs(4),
+    Duration::from_secs(5),
+];
 
-/// Whose unit, and for which hub.
 #[derive(Debug, Clone)]
 pub struct Request<'a> {
     pub platform: Platform,
@@ -74,7 +76,7 @@ impl Request<'_> {
                     &format!("gui/{}", self.uid),
                     &file.to_string_lossy(),
                 ])
-                .retried_after(BOOTSTRAP_RETRY),
+                .retried_after(BOOTSTRAP_RETRIES),
             ],
             #[cfg(windows)]
             Platform::Windows => vec![
@@ -96,7 +98,6 @@ impl Request<'_> {
         }
     }
 
-    /// Succeeds when launchd has the unit loaded.
     pub(super) fn loaded(&self) -> Step {
         Step::launchctl(&["print", &format!("gui/{}/{LABEL}", self.uid)])
     }

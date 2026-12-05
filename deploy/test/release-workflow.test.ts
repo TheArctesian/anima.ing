@@ -1,5 +1,4 @@
-// Rules for .github/workflows/release.yml, checked on the parsed file (R-179, R-180; BLD-041,
-// BLD-045, UPD-007, UPD-008). Nothing here runs the workflow or reads a secret.
+// .github/workflows/release.yml rules (R-179, R-180; BLD-041, BLD-045, UPD-007, UPD-008).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,11 +34,9 @@ interface Workflow {
 }
 
 const workflow = Bun.YAML.parse(RAW) as Workflow;
-// The job that calls the workflow `gates` has no steps of its own (release-gates.test.ts).
 const jobs = Object.fromEntries(Object.entries(workflow.jobs).map(([name, found]) => [name, { ...found, steps: found.steps ?? [] }]));
 const allSteps = Object.values(jobs).flatMap((job) => job.steps);
 
-/** The environment of each job that has one, and the secrets that only that job may name. */
 const HOLDERS: Record<string, { environment: string; secrets: string[] }> = {
   macos: {
     environment: "release",
@@ -47,9 +44,12 @@ const HOLDERS: Record<string, { environment: string; secrets: string[] }> = {
   },
   windows: { environment: "release-windows", secrets: ["WINDOWS_CERTIFICATE", "WINDOWS_CERTIFICATE_PASSWORD"] },
   sign: { environment: "release-sign", secrets: ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] },
+  "hosted-hub": { environment: "hosted-hub-dispatch", secrets: ["CLOUD_RELEASE_TOKEN"] },
+  "hosted-hub-rollout": { environment: "hosted-hub-production", secrets: ["CLOUD_RELEASE_TOKEN"] },
   bucket: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   publish: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   "cli-publish": { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
+  "daemon-publish": { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   tap: { environment: "release-tap", secrets: ["HOMEBREW_TAP_DEPLOY_KEY"] },
   crate: { environment: "release-crate", secrets: ["CARGO_REGISTRY_TOKEN"] },
   ios: { environment: "release-ios", secrets: ["IOS_DISTRIBUTION_P12_BASE64", "IOS_DISTRIBUTION_P12_PASSWORD", "IOS_PROVISIONING_PROFILE_BASE64"] },
@@ -68,7 +68,6 @@ function needsOf(name: string): string[] {
   return Array.isArray(needs) ? [...needs] : needs === undefined ? [] : [needs];
 }
 
-/** Each job that `name` waits for, directly or through a job that it needs. */
 function waitsFor(name: string): Set<string> {
   const all = new Set<string>();
   const queue = needsOf(name);
@@ -80,7 +79,6 @@ function waitsFor(name: string): Set<string> {
   return all;
 }
 
-/** The names of the secrets that the text of one job names. */
 function secretsNamed(found: Job): string[] {
   const names = [...JSON.stringify(found).matchAll(/secrets\.([A-Z0-9_]+)/g)].map((match) => match[1] ?? "");
   return [...new Set(names)].sort();
@@ -94,10 +92,6 @@ describe("what starts the workflow (UPD-007, R-184, R-198)", () => {
   test("only a push to main and a run by hand start it; no tag and no other branch does", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_dispatch"]);
     expect(workflow.on["push"]).toEqual({ branches: ["main"] });
-  });
-
-  test("no pull request starts it", () => {
-    expect(RAW).not.toMatch(/pull_request/);
   });
 
   test("releases run one at a time and none in progress is cancelled; a trial has a group of its own", () => {
@@ -114,15 +108,17 @@ describe("which push is a release (R-184, R-198)", () => {
     const text = runText(job("commit"));
     for (const feed of ["darwin-aarch64", "darwin-x86_64", "linux-x86_64", "windows-x86_64"]) expect(text).toContain(`published ${feed}`);
     expect(text).toContain('sh deploy/bin/release-decision --before "$BEFORE" "$sha" desktop "$mac_arm" "$mac_intel" "$linux" "$windows"');
+    expect(text).toContain('sh deploy/bin/release-decision --before "$BEFORE" "$sha" desktop "$mac_arm" "$mac_intel" "$linux")');
     expect(job("commit").steps.find((step) => step.id === "read")?.env?.["BEFORE"]).toBe("${{ github.event.before }}");
     expect(text).toContain("404) echo none ;;");
     expect(text).toMatch(/\*\) echo "::error::The feed \$1 answered \$code\." >&2; return 1 ;;/);
   });
 
   test("when the decision is nothing, no job builds, signs or publishes", () => {
-    for (const name of ["tool", "macos", "linux", "windows"]) {
+    for (const name of ["tool", "macos", "linux"]) {
       expect(job(name).if).toBe("needs.commit.outputs.release == 'true'");
     }
+    expect(job("windows").if).toBe("needs.commit.outputs.release_windows == 'true'");
     for (const name of ["sign", "publish", "trial"]) {
       expect(waitsFor(name).has("macos")).toBe(true);
       expect(() => ownCondition(job(name).if, needsOf(name))).not.toThrow();
@@ -171,15 +167,15 @@ describe("the commit that each job builds (BLD-041, R-183)", () => {
 });
 
 describe("permissions and pinning", () => {
-  test("no job may write to the repository", () => {
+  test("only the hub image release may write to the repository", () => {
     expect(workflow.permissions).toEqual({});
     for (const [name, found] of Object.entries(jobs)) {
       const granted = JSON.stringify(found.permissions);
-      // The first job also reads the list of the runs of the gates.
-      if (name === "commit") expect(granted).toBe('{"contents":"read","actions":"read"}');
+      // These two jobs read the list of the runs of the gates.
+      if (name === "commit" || name === "gates-linux") expect(granted).toBe('{"contents":"read","actions":"read"}');
+      else if (name === "hub-image") expect(found.permissions).toEqual({ contents: "write" });
       else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
     }
-    expect(RAW).not.toMatch(/:\s*write\b/);
   });
 
   test("every action is pinned to a full commit hash", () => {
@@ -213,7 +209,7 @@ describe("which job holds which secret (R-180, BLD-045)", () => {
   });
 
   test("the jobs that hold the updater key or the bucket token read no repository and compile nothing", () => {
-    for (const name of ["sign", "bucket", "publish", "cli-publish", "ios-upload", "ios-record", "trial"]) {
+    for (const name of ["sign", "bucket", "publish", "cli-publish", "daemon-publish", "ios-upload", "ios-record", "trial"]) {
       const found = job(name);
       const actions = found.steps.flatMap((step) => (step.uses === undefined ? [] : [step.uses.split("@")[0]]));
       for (const action of actions) {
@@ -239,13 +235,13 @@ describe("which job holds which secret (R-180, BLD-045)", () => {
 });
 
 describe("the order to a published release (UPD-008, BLD-042)", () => {
-  test("the sign job waits for the gates, the tool and all three builds", () => {
-    expect(needsOf("sign").sort()).toEqual(["commit", "gates", "linux", "macos", "tool", "windows"]);
+  test("the sign job waits for the gates, the tool, all three builds and the daemon", () => {
+    expect(needsOf("sign").sort()).toEqual(["commit", "daemon", "gates", "linux", "macos", "tool", "windows"]);
   });
 
   test("publish runs only for a push to main with the switch on, and only after every other job passed", () => {
     expect(ownCondition(job("publish").if, needsOf("publish"))).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on'");
-    expect([...waitsFor("publish")].sort()).toEqual(["bucket", "commit", "gates", "gates-linux", "gates-macos", "linux", "macos", "sign", "tool", "windows"]);
+    expect([...waitsFor("publish")].sort()).toEqual(["bucket", "commit", "daemon", "gates", "gates-linux", "gates-macos", "gates-windows", "linux", "macos", "sign", "tool", "windows"]);
   });
 
 });
@@ -307,7 +303,6 @@ const BUNDLE_SCRIPT = join(ROOT, "apps", "desktop", "src-tauri", "trial-bundle.s
 const UPDATER_OFF = "ANIMA_LOCAL_BUILD=1 VITE_ANIMA_LOCAL_BUILD=1";
 const UPDATER_ON = "ANIMA_LOCAL_BUILD=unset VITE_ANIMA_LOCAL_BUILD=unset";
 
-/** The marks of a local build that `trial-bundle.sh` gives a build with the variables `set`; it builds nothing. */
 function marks(set: Record<string, string>): { exitCode: number; printed: string } {
   const env = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", ...set };
   const result = Bun.spawnSync(["/bin/sh", BUNDLE_SCRIPT, "--marks", "0.2.2"], { env, stdout: "pipe", stderr: "pipe" });

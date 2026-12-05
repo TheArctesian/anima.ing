@@ -1,18 +1,35 @@
 //! The daemon's one HTTP client and its calls to the hub (K8 Section 1; K-E5 Section 2.1).
 //!
 //! In the link mode the client sends plain HTTP on the Unix socket of `anima-link`, and to no
-//! TCP port (R-172).
+//! TCP port (R-172). It writes a request only to a connection whose peer passed its check
+//! ([`peer`]).
 //!
 //! The client verifies certificates against the web PKI roots, follows no redirect, ignores
 //! proxy variables, keeps no cookie, and gives up after 10 seconds (MET-020). It logs nothing:
 //! its callers log at their own boundary, and never a code, a token or a body (LOG-007).
 
 pub mod answer;
+#[cfg(target_os = "linux")]
+mod artifact;
 pub mod body;
 pub mod enrolment;
+#[cfg(target_os = "linux")]
+pub(crate) mod handoffs;
+#[cfg(target_os = "linux")]
+pub(crate) mod link_identity;
 pub mod link_socket;
+mod managed_code;
+#[cfg(unix)]
+pub mod peer;
+#[cfg(unix)]
+pub mod remote_code;
+mod turns;
+#[cfg(unix)]
+mod unix;
 #[cfg(windows)]
 mod windows;
+pub mod work;
+mod workspaces;
 
 use std::path::Path;
 use std::time::Duration;
@@ -20,7 +37,7 @@ use std::time::Duration;
 use bytes::Bytes;
 use daemon_core::wire::{
     Batch, DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, FetchedKey, KeyFetch, PushAccepted,
-    RenewRequest, Renewed,
+    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt, VncReport,
 };
 use reqwest::{Client, Url, redirect};
 use zeroize::Zeroizing;
@@ -29,12 +46,18 @@ use crate::config::origin::Reach;
 use answer::{Answer, Cause, answer};
 use body::Body;
 use link_socket::LinkSocketError;
+#[cfg(unix)]
+use peer::{Expected, PeerError};
+#[cfg(unix)]
+use unix::Local;
+#[cfg(windows)]
+use windows::Local;
 
 /// How long one request may take, connection and answer together (K8 Section 7).
 pub const TIMEOUT: Duration = Duration::from_secs(10);
 
-/// The base of each route on the socket of the link. No request goes to this address: the
-/// client connects to the socket, and the text only fills the `Host` header.
+/// The base URL of a client for the socket of the link. No request goes to this address: the
+/// client connects to the socket and sets the loopback `Host` itself.
 const ON_LINK_SOCKET: &str = "http://127.0.0.1/";
 
 #[derive(Debug, thiserror::Error)]
@@ -43,6 +66,9 @@ pub enum HubError {
     Build,
     #[error(transparent)]
     LinkSocket(#[from] LinkSocketError),
+    #[cfg(unix)]
+    #[error(transparent)]
+    Peer(#[from] PeerError),
 }
 
 /// One request: its route, its bearer (none for enrolment), its JSON body and the statuses that
@@ -52,17 +78,29 @@ struct Call<'a> {
     bearer: Option<&'a DaemonToken>,
     body: Zeroizing<Vec<u8>>,
     ok: &'static [u16],
+    response_limit: usize,
 }
 
 /// A client for one hub.
 pub struct HubClient {
     http: Client,
     base: Url,
-    #[cfg(windows)]
-    local: Option<windows::Local>,
+    timeout: Duration,
+    local: Option<Local>,
 }
 
 impl HubClient {
+    #[cfg(target_os = "linux")]
+    pub(crate) fn bound_link(&self, identity: link_identity::LinkIdentity) -> Option<Self> {
+        let local = self.local.as_ref()?.bound(identity);
+        Some(Self {
+            http: self.http.clone(),
+            base: self.base.clone(),
+            timeout: self.timeout,
+            local: Some(local),
+        })
+    }
+
     /// A client for the hub at `base` that gives up on a request after `limit`, connection and
     /// answer together (callers pass [`TIMEOUT`]). Pass an [`Origin`](crate::config::origin::Origin)'s
     /// URL; the rule for what a hub origin is belongs to the origin's parser.
@@ -73,44 +111,65 @@ impl HubClient {
         let http = Client::builder()
             .redirect(redirect::Policy::none())
             .no_proxy()
-            .timeout(limit)
-            .build()
-            .map_err(|_| HubError::Build)?;
+            .timeout(limit);
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        let http = if let Some(pem) = crate::linux_role::hub_ca(&base) {
+            let certificate = reqwest::Certificate::from_pem(pem).map_err(|_| HubError::Build)?;
+            http.tls_built_in_root_certs(false)
+                .add_root_certificate(certificate)
+        } else {
+            http
+        };
+        let http = http.build().map_err(|_| HubError::Build)?;
         Ok(Self {
             http,
             base,
-            #[cfg(windows)]
+            timeout: limit,
             local: None,
         })
     }
 
     /// A client for the hub behind the socket of `anima-link` at `socket` (K8 Section 1). Each
-    /// request connects to the socket and to nothing else.
+    /// request connects to the socket and to nothing else. On Unix it goes only to the peer that
+    /// this daemon expects ([`Expected::of_this_daemon`]); Windows checks the access list of
+    /// the socket.
+    ///
+    /// # Errors
+    /// [`HubError::LinkSocket`] when a different user could listen at the path;
+    /// [`HubError::Peer`] when the user or the signature of this daemon cannot be read.
+    pub fn over_link(socket: &Path, limit: Duration) -> Result<Self, HubError> {
+        #[cfg(unix)]
+        return Self::over_link_to(socket, limit, Expected::of_this_daemon()?);
+        #[cfg(windows)]
+        {
+            link_socket::trusted(socket)?;
+            let mut client = Self::on_link_socket(limit)?;
+            client.local = Some(Local::new(socket.to_path_buf(), limit));
+            Ok(client)
+        }
+    }
+
+    /// As [`HubClient::over_link`], with the peer that a request may go to given as `expected`.
     ///
     /// # Errors
     /// [`HubError::LinkSocket`] when a different user could listen at the path.
-    pub fn over_link(socket: &Path, limit: Duration) -> Result<Self, HubError> {
+    #[cfg(unix)]
+    pub fn over_link_to(
+        socket: &Path,
+        limit: Duration,
+        expected: Expected,
+    ) -> Result<Self, HubError> {
         link_socket::trusted(socket)?;
-        #[cfg(windows)]
-        {
-            let mut client = Self::new(
-                Url::parse(ON_LINK_SOCKET).map_err(|_| HubError::Build)?,
-                limit,
-            )?;
-            client.local = Some(windows::Local::new(socket.to_path_buf(), limit));
-            Ok(client)
-        }
-        #[cfg(unix)]
-        {
-            let http = Client::builder()
-                .redirect(redirect::Policy::none())
-                .timeout(limit)
-                .unix_socket(socket)
-                .build()
-                .map_err(|_| HubError::Build)?;
-            let base = Url::parse(ON_LINK_SOCKET).map_err(|_| HubError::Build)?;
-            Ok(Self { http, base })
-        }
+        let mut client = Self::on_link_socket(limit)?;
+        client.local = Some(Local::new(socket.to_path_buf(), limit, expected));
+        Ok(client)
+    }
+
+    fn on_link_socket(limit: Duration) -> Result<Self, HubError> {
+        Self::new(
+            Url::parse(ON_LINK_SOCKET).map_err(|_| HubError::Build)?,
+            limit,
+        )
     }
 
     /// A client for the hub that `reach` names; `own_socket` is the socket in the daemon's own
@@ -136,6 +195,7 @@ impl HubClient {
             route: "daemon/v1/enrol",
             bearer: None,
             body: json(&EnrolRequest { code }),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
@@ -147,6 +207,7 @@ impl HubClient {
             route: "daemon/v1/push",
             bearer: Some(token),
             body: json(batch),
+            response_limit: body::LIMIT,
             ok: &[204, 200],
         };
         // An `Accepted` that does not read is ignored; the batch is stored either way.
@@ -156,15 +217,44 @@ impl HubClient {
         .await
     }
 
+    /// Publishes a bounded transcript batch (K8 Section 4.2).
+    pub async fn upload_thread(
+        &self,
+        token: &DaemonToken,
+        upload: &ThreadUpload,
+    ) -> Answer<ThreadUploadReceipt> {
+        let call = Call {
+            route: "daemon/v1/threads/entries",
+            bearer: Some(token),
+            body: json(upload),
+            response_limit: body::LIMIT,
+            ok: &[200],
+        };
+        self.post(call, |_, body| read_json(body)).await
+    }
+
     /// `POST /daemon/v1/keys/fetch` (K-E5 Section 2.1).
     pub async fn fetch_key(&self, token: &DaemonToken, asked: &KeyFetch) -> Answer<FetchedKey> {
         let call = Call {
             route: "daemon/v1/keys/fetch",
             bearer: Some(token),
             body: json(asked),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
+    }
+
+    /// `POST /daemon/v1/screen-sharing/vnc` (K8 Section 11): `204` when the hub took the report.
+    pub async fn report_vnc(&self, token: &DaemonToken, report: &VncReport) -> Answer<()> {
+        let call = Call {
+            route: "daemon/v1/screen-sharing/vnc",
+            bearer: Some(token),
+            body: json(report),
+            response_limit: body::LIMIT,
+            ok: &[204],
+        };
+        self.post(call, |_, _| Some(())).await
     }
 
     /// `POST /daemon/v1/renew` with the current token (K8 Section 5).
@@ -173,6 +263,7 @@ impl HubClient {
             route: "daemon/v1/renew",
             bearer: Some(token),
             body: json(&RenewRequest {}),
+            response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
@@ -183,10 +274,28 @@ impl HubClient {
         call: Call<'_>,
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
-        #[cfg(windows)]
-        if let Some(local) = &self.local {
-            return local.post(call, read_ok).await;
-        }
+        let exchange = async {
+            let _turn = match turns::for_call(&call) {
+                Some(turn) => Some(turn.lock_owned().await),
+                None => None,
+            };
+            if let Some(local) = &self.local {
+                return local.post(call, read_ok).await;
+            }
+            let limit = call.response_limit + 1;
+            self.post_http(call, limit, read_ok).await
+        };
+        tokio::time::timeout(self.timeout, exchange)
+            .await
+            .unwrap_or(Answer::Failed(Cause::Timeout))
+    }
+
+    async fn post_http<T>(
+        &self,
+        call: Call<'_>,
+        limit: usize,
+        read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
+    ) -> Answer<T> {
         let Ok(url) = self.base.join(call.route) else {
             return Answer::Failed(Cause::Unreadable);
         };
@@ -207,13 +316,16 @@ impl HubClient {
             Err(error) => return Answer::Failed(cause(&error)),
         };
         let status = response.status().as_u16();
-        let mut bytes = Body::new();
+        let mut bytes = Body::bounded(limit);
         while !bytes.is_full() {
             match response.chunk().await {
                 Ok(Some(chunk)) => bytes.add(&chunk),
                 Ok(None) => break,
                 Err(error) => return Answer::Failed(cause(&error)),
             }
+        }
+        if bytes.is_full() {
+            return Answer::Failed(Cause::Unreadable);
         }
         if call.ok.contains(&status) {
             let read = read_ok(status, bytes.bytes());
@@ -222,6 +334,22 @@ impl HubClient {
         // Not a success status, so the reader of a success is never called.
         answer(status, bytes.bytes(), call.ok[0], |_| None)
     }
+}
+
+/// Whether the program at the socket of the link at `socket` is a peer that `expected` admits.
+/// Nothing is written to it. False when nothing listens there or the check takes longer than
+/// [`TIMEOUT`].
+///
+/// # Errors
+/// [`HubError::LinkSocket`] when a different user could listen at the path.
+#[cfg(unix)]
+pub async fn link_admits(socket: &Path, expected: &Expected) -> Result<bool, HubError> {
+    link_socket::trusted(socket)?;
+    let checking = unix::checked(socket, expected);
+    Ok(matches!(
+        tokio::time::timeout(TIMEOUT, checking).await,
+        Ok(Ok(_))
+    ))
 }
 
 fn cause(error: &reqwest::Error) -> Cause {

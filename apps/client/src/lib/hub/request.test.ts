@@ -9,7 +9,6 @@ const ME = parse('query Me($first: Int) { me { username } }') as TypedDocumentNo
   { first?: number }
 >;
 const CONTACT_AT = new Date('2026-11-04T10:00:00Z');
-/** The `createHub` timeout when none is given. */
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 interface Sent {
@@ -35,7 +34,6 @@ function hubAnswering(answer: (signal?: AbortSignal | null) => Promise<Response>
   return { hub, sent };
 }
 
-/** Every hub a test made; each is closed after the test, so no socket or timer outlives it. */
 const hubs: Hub[] = [];
 
 beforeEach(() => {
@@ -46,7 +44,6 @@ afterEach(async () => {
   await Promise.all(hubs.splice(0).map((hub) => hub.close()));
 });
 
-/** An answer that never arrives; it rejects like fetch does when the request is aborted. */
 function stalled(signal?: AbortSignal | null): Promise<Response> {
   return new Promise((_resolve, reject) => {
     signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')));
@@ -58,6 +55,19 @@ function graphQLAnswer(body: unknown, status = 200): () => Promise<Response> {
 }
 
 describe('Hub.request', () => {
+  it('HMD-059: an answer of the gateway with no session is UNAUTHENTICATED, so each page sends the browser to the sign-in', async () => {
+    const gateway = { error: { code: 'sign_in_needed', message: 'words of the gateway' } };
+    const { hub } = hubAnswering(graphQLAnswer(gateway, 401));
+    const result = await hub.request(ME, {});
+    expect(result).toEqual({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'This browser is signed out. Sign in again.' } });
+  });
+
+  it('HMD-063: a hub that starts behind the gateway is UNAVAILABLE with plain words, never an answer that cannot be read', async () => {
+    const { hub } = hubAnswering(graphQLAnswer({ error: { code: 'hub_not_ready', message: 'x' } }, 503));
+    const result = await hub.request(ME, {});
+    expect(result).toEqual({ ok: false, error: { code: 'UNAVAILABLE', message: 'Your hub is starting. Try again in a few seconds.' } });
+  });
+
   it('CQ-045: posts the document and variables to /graphql with the bearer token', async () => {
     const { hub, sent } = hubAnswering(graphQLAnswer({ data: { me: { username: 'op' } } }));
     const result = await hub.request(ME, { first: 3 });

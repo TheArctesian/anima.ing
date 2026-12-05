@@ -1,37 +1,29 @@
-//! One fixed command `install` runs after the unit file is written, and how it is run (MET-019,
-//! D-10): an absolute program, no shell, no input, a deadline, and a child that is killed by its
-//! own handle when the deadline passes.
+//! One fixed command that `install` runs: an absolute program, no shell, no input and a deadline (MET-019, D-10).
 
 use std::io;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// How long `systemctl` or `launchctl` may take before it is killed.
 pub const STEP_DEADLINE: Duration = Duration::from_secs(30);
 
 /// The only search path a command gets: the caller's own environment is not passed on.
 #[cfg(unix)]
 const PATH: &str = "/usr/sbin:/usr/bin:/sbin:/bin";
 
-/// How often a running command is looked at.
 const POLL: Duration = Duration::from_millis(20);
 
-/// One fixed command to run after the file is written.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Step {
     pub program: &'static str,
     pub args: Vec<String>,
     /// A failure is expected and fine (`launchctl bootout` of a daemon that is not loaded).
     pub may_fail: bool,
-    /// The program may also not start, or run past its deadline, without an error for the
-    /// install. Only the two steps that retire the unit of the old program (R-126) set it.
+    /// Not starting, or running past its deadline, is no install error either (R-126).
     pub may_not_run: bool,
-    /// Variables the command gets besides `PATH`: the session bus for `systemctl --user`.
     pub env: Vec<(&'static str, String)>,
-    /// When the first run fails, wait this long and run it once more (`launchctl bootstrap`
-    /// right after `bootout` can fail with EIO while launchd is still taking the old one out).
-    pub retry_after: Option<Duration>,
+    /// `launchctl bootstrap` right after `bootout` answers EIO for some seconds, so it gets several tries.
+    pub retries: &'static [Duration],
 }
 
 impl Step {
@@ -42,27 +34,32 @@ impl Step {
             may_fail: false,
             may_not_run: false,
             env: Vec::new(),
-            retry_after: None,
+            retries: &[],
         }
+    }
+
+    /// The step with `args` in place of its arguments.
+    #[cfg(target_os = "linux")]
+    pub(super) fn with_args(mut self, args: Vec<String>) -> Self {
+        self.args = args;
+        self
     }
 }
 
-/// Runs `step` with at most `deadline` per run, and once more after its pause when it has one
-/// and the first run fails.
+/// `Ok(false)` is a failure exit.
 ///
 /// # Errors
-/// The I/O error when the program cannot start or cannot be waited on; an error of kind
-/// [`io::ErrorKind::TimedOut`] when it ran past `deadline` (it was then killed). `Ok(false)` is
-/// a failure exit.
+/// The I/O error when the program cannot start or be waited on, or [`io::ErrorKind::TimedOut`] past `deadline`.
 pub fn run_step(step: &Step, deadline: Duration) -> io::Result<bool> {
-    let ok = run_once(step, deadline)?;
-    match step.retry_after {
-        Some(pause) if !ok => {
-            thread::sleep(pause);
-            run_once(step, deadline)
+    let mut ok = run_once(step, deadline)?;
+    for pause in step.retries {
+        if ok {
+            break;
         }
-        _ => Ok(ok),
+        thread::sleep(*pause);
+        ok = run_once(step, deadline)?;
     }
+    Ok(ok)
 }
 
 fn run_once(step: &Step, deadline: Duration) -> io::Result<bool> {
@@ -126,6 +123,8 @@ fn run_once(step: &Step, deadline: Duration) -> io::Result<bool> {
 mod tests {
     use super::*;
 
+    const SHORT: Duration = Duration::from_millis(10);
+
     #[test]
     fn met_019_a_step_that_runs_past_its_deadline_is_killed_and_is_an_error() {
         let step = Step::new("/bin/sleep", &["5"]);
@@ -153,20 +152,39 @@ mod tests {
     }
 
     #[test]
-    fn met_019_a_failed_step_with_a_retry_runs_once_more_after_its_pause() {
+    fn met_019_a_failed_step_runs_again_after_each_pause_until_they_are_spent() {
         let dir = tempfile::tempdir().expect("a folder");
         let count = dir.path().join("count");
         let mut step = Step::new("/bin/sh", &["-c"]);
         step.args
             .push(format!("echo run >> {}; exit 5", count.display()));
         assert!(!run_step(&step, STEP_DEADLINE).expect("ran"));
-        step.retry_after = Some(Duration::from_millis(10));
+        step.retries = &[SHORT; 2];
         assert!(!run_step(&step, STEP_DEADLINE).expect("ran"));
         let runs = std::fs::read_to_string(&count).expect("written");
         assert_eq!(
             runs.lines().count(),
+            4,
+            "once without retries, three times with two"
+        );
+    }
+
+    #[test]
+    fn met_019_a_bootstrap_that_answers_eio_twice_succeeds_at_the_third_try() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let count = dir.path().join("count");
+        let mut step = Step::new("/bin/sh", &["-c"]);
+        step.args.push(format!(
+            "echo run >> {0}; [ $(wc -l < {0}) -ge 3 ] || exit 5",
+            count.display()
+        ));
+        step.retries = &[SHORT; 4];
+        assert!(run_step(&step, STEP_DEADLINE).expect("ran"));
+        let runs = std::fs::read_to_string(&count).expect("written");
+        assert_eq!(
+            runs.lines().count(),
             3,
-            "once without a retry, twice with one"
+            "no run after the one that succeeded"
         );
     }
 }

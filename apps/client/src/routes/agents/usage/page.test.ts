@@ -18,7 +18,6 @@ vi.mock('motion', async (importOriginal) => ({
   animate: (await import('$lib/motion/engine.fixture')).fakeRun,
 }));
 
-/** The origin of a hub that the application reaches through its link. */
 const HUB = 'http://127.0.0.1:41001';
 
 let app: ReturnType<typeof mount> | undefined;
@@ -53,6 +52,14 @@ it('AIS-020: the page reads the use with the choices of its address', async () =
   expect(asked.filter).toMatchObject({ source: 'CODEX', deviceId: 'd-mac', repository: 'github.com/acme/blog' });
   expect(document.querySelector('.figures dd')?.textContent).toBe('17');
   expect(document.querySelector('ol.days')?.getAttribute('aria-label')).toBe('Tokens for each day (UTC)');
+});
+
+it('MET-032: the page listens for the charge of the batteries while it is open, and stops when it closes', async () => {
+  await open('');
+  expect(hub.listening).toBe(1);
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  expect(hub.listening).toBe(0);
 });
 
 it('AIS-020: with no choices in the address the page reads the last 30 days of every device, program and repository', async () => {

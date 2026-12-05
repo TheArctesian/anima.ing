@@ -1,5 +1,5 @@
-//! Windows PostgreSQL lifetime: one owned job for the server tree, and `pg_ctl` for a
-//! normal fast shutdown. Never signal a recycled PID from an unproved stale file.
+//! One owned job holds the server tree; `pg_ctl` does the fast shutdown.
+//! Never signal a recycled PID from an unproved stale file.
 use super::{Limits, Lock, Server, ServerError, Stopped, io_error};
 use crate::{Layout, Program, Tree};
 use std::{
@@ -38,8 +38,7 @@ pub fn stop_left_over(
         false
     };
     if same {
-        // Our job cannot leave a live server behind. Without an owned process handle we
-        // cannot prove that this instance is this cluster, so do not stop another one.
+        // Without an owned process handle, the live process cannot be proved to be this cluster's.
         return Err(ServerError::LeftOverStays);
     }
     fs::remove_file(file).map_err(io_error("remove a stale postmaster.pid"))?;
@@ -64,16 +63,30 @@ impl Server {
             .stderr(Stdio::null())
             .spawn()
             .map_err(io_error("start pg_ctl"))?;
-        let end = Instant::now() + limit + Duration::from_secs(1);
+        let started = Instant::now();
+        let end = started + limit + Duration::from_secs(1);
         loop {
             if let Some(status) = stop.try_wait().map_err(io_error("wait for pg_ctl"))? {
-                if status.success() && self.ended()?.is_some() {
+                if !status.success() {
+                    #[cfg(test)]
+                    eprintln!(
+                        "pg_ctl fast stop exited with {status} after {:?}",
+                        started.elapsed()
+                    );
+                    break;
+                }
+                // pg_ctl can report success after the PID file disappears while PostgreSQL exits.
+                if self.ended()?.is_some() {
                     self.job.take();
                     return Ok(Stopped::Clean);
                 }
-                break;
             }
             if Instant::now() >= end {
+                #[cfg(test)]
+                eprintln!(
+                    "pg_ctl fast stop reached its deadline after {:?}",
+                    started.elapsed()
+                );
                 let _ = stop.kill();
                 let _ = stop.wait();
                 break;

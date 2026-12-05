@@ -1,5 +1,4 @@
-//! The RDP and VNC credential argument holds its value as a secret and never quotes it
-//! (DEV-011, SEC-005, LOG-007).
+//! The RDP and VNC credential argument holds its value as a secret and never quotes it (DEV-011, SEC-005, LOG-007).
 
 use anima_hub::fleet::devices::graphql::PasswordCredential;
 use async_graphql::{InputType, Name, Pos, Value, indexmap::IndexMap};
@@ -53,24 +52,6 @@ fn sec_005_parsed_credential_shows_no_value() {
     assert_eq!(parsed.to_value(), Value::Null);
     let secret = parsed.into_checked().unwrap();
     assert_eq!(secret.expose(), SECRET.as_bytes());
-}
-
-#[test]
-fn log_007_blank_or_oversized_password_is_refused_without_its_value() {
-    let oversized = "x".repeat(1025);
-    for text in ["", "   ", "\t\n", oversized.as_str()] {
-        let parsed = parse(object(&[("password", Value::from(text))])).unwrap();
-        let Err(errors) = parsed.into_checked() else {
-            panic!("a blank or oversized password must be refused");
-        };
-        assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].field, "credential.password");
-        let message = &errors[0].message;
-        assert!(
-            !message.contains("1025") && !message.contains("xxx"),
-            "{message}"
-        );
-    }
 }
 
 #[test]

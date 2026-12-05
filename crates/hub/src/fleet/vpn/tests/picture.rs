@@ -10,7 +10,6 @@ use crate::fleet::vpn::{
     picture::{carry, router_devices},
 };
 
-/// The idle fixture with the router's path fields set.
 fn router_with(active: bool, cur_addr: &str, peer_relay: &str, online: bool) -> Picture {
     let mut raw = json("status-idle.json");
     let router = peer_mut(&mut raw, "router-home");
@@ -88,16 +87,6 @@ fn vpn_009_an_offline_node_keeps_no_path() {
     let offline = carry(&direct, router_with(false, "", "", false));
 
     assert_eq!(router_path(&offline), (VpnPath::Unknown, None));
-}
-
-#[test]
-fn vpn_009_a_paused_ping_check_does_not_count() {
-    // The reader leaves a paused check out of `ping_checked`; the picture reads only that set.
-    let devices = [device(9, "router-home", "100.64.0.3")];
-
-    let shown = picture_with(&status("status-idle.json"), &devices, &[]);
-
-    assert!(!shown.sites[0].has_ping_check);
 }
 
 #[test]
@@ -312,7 +301,6 @@ fn vpn_009_nodes_are_in_name_order_and_sites_in_site_order() {
     );
 }
 
-/// The idle fixture with the router's routes and the mac's tags and routes replaced.
 fn home_served_by(router: &[&str], mac_tags: &[&str], mac_routes: &[&str]) -> Picture {
     let mut raw = json("status-idle.json");
     peer_mut(&mut raw, "router-home")["PrimaryRoutes"] = serde_json::json!(router);

@@ -32,8 +32,11 @@ describe('generated types', () => {
   });
 
   it('API-008: a document with an unknown field fails generation', async () => {
+    // The root sits beside the document: on Windows a document on another drive than the root matches nothing.
+    const root = join(scratch, 'unknown');
+    mkdirSync(root);
     const file = documentFile('unknown.ts', 'query Me { me { nickname } }');
-    await expect(checkTypes({ ...layout, documents: [file] })).rejects.toThrow(/Cannot query field "nickname"/);
+    await expect(checkTypes({ ...layout, clientRoot: root, documents: [file] })).rejects.toThrow(/Cannot query field "nickname"/);
   });
 });
 

@@ -1,18 +1,16 @@
-//! The arguments of `web_view_open`, read whole and checked field by field before any web
-//! view exists. Pure: no I/O.
+//! The arguments of `web_view_open`, checked field by field before any web view exists.
 
 use serde::Deserialize;
 use tauri::Rect;
 
 use super::{
     Fingerprint, WebViewError,
-    address::{Embedding, WebUrl, embedding},
+    address::{Embedding, WebUrl, embedding, require_preview_url},
     bounds::Bounds,
     storage::DeviceId,
     tabs::{Tab, TabId},
 };
 
-/// `{ tabId, deviceId, url, pin, bounds }` as the client sends it; no other field.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Opening {
@@ -20,10 +18,10 @@ pub struct Opening {
     device_id: String,
     url: String,
     pin: Option<String>,
+    preview_endpoint: Option<uuid::Uuid>,
     bounds: Bounds,
 }
 
-/// A checked opening: the tab to reserve and where its web view goes.
 #[derive(Debug, Clone)]
 pub struct NewTab {
     pub id: TabId,
@@ -33,13 +31,11 @@ pub struct NewTab {
 }
 
 impl Opening {
-    /// Reads the command's whole argument object. A wrong shape is `arguments`, whatever
-    /// the field, so no value is echoed back.
+    /// A wrong shape is `arguments`, whatever the field, so no value is echoed back.
     pub fn read(body: &serde_json::Value) -> Result<Self, WebViewError> {
         Self::deserialize(body).map_err(|_| WebViewError::Arguments)
     }
 
-    /// Checks every field and the D-6 rule for `https` given whether the platform `pinning`.
     pub fn check(self, pinning: bool) -> Result<NewTab, WebViewError> {
         let id = TabId::parse(&self.tab_id)?;
         let device = DeviceId::parse(&self.device_id)?;
@@ -49,6 +45,12 @@ impl Opening {
             .as_deref()
             .map(str::parse::<Fingerprint>)
             .transpose()?;
+        if let Some(endpoint) = self.preview_endpoint {
+            require_preview_url(url.as_url(), endpoint, "/.anima/connect")?;
+            if pin.is_some() {
+                return Err(WebViewError::Arguments);
+            }
+        }
         let rect = self.bounds.rect()?;
         let (origin, pin) = match embedding(&url, pin, pinning)? {
             Embedding::Plain => (None, None),
@@ -58,6 +60,7 @@ impl Opening {
             url,
             origin,
             pin,
+            preview_endpoint: self.preview_endpoint,
             popped_out: false,
         };
         Ok(NewTab {

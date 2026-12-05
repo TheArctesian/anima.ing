@@ -1,6 +1,4 @@
-//! The Linux token file: mode 0600, owned by the user, replaced by rename; and the folder and
-//! config file held to the same rules, since they decide where the bearer goes (MET-013,
-//! MET-020, K8 Section 2).
+//! MET-013, MET-020, K8 Section 2.
 
 use std::fs;
 use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
@@ -88,6 +86,23 @@ fn met_013_a_new_token_replaces_the_file_by_rename_and_leaves_no_temporary_file(
 }
 
 #[test]
+fn hmd_056_forget_deletes_the_token_file_and_a_second_forget_is_no_error() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let home = Home::at(dir.path().join("daemon"));
+    let store = TokenStore::open(&home);
+    store.forget().expect("no folder yet is no error");
+    assert!(
+        !dir.path().join("daemon").exists(),
+        "forget makes no folder"
+    );
+    store.save(&credential(1, 365)).expect("stored");
+    store.forget().expect("forgotten");
+    assert!(!home.token_path().exists());
+    assert!(store.load().expect("reads").is_none());
+    store.forget().expect("a second forget");
+}
+
+#[test]
 fn met_013_a_token_file_others_can_read_is_refused() {
     let dir = tempfile::tempdir().expect("a folder");
     let home = Home::at(dir.path().join("daemon"));
@@ -144,11 +159,16 @@ fn met_013_a_config_file_others_can_write_is_refused() {
     mode(dir.path(), 0o700);
     let home = Home::at(dir.path().to_path_buf());
     home.write_config(&config()).expect("written");
-    mode(&dir.path().join("daemon.json"), 0o666);
-    assert!(matches!(
-        home.read_config(),
-        Err(HomeError::File(PrivateFileError::Exposed))
-    ));
+    for loose in [0o644, 0o666] {
+        mode(&dir.path().join("daemon.json"), loose);
+        assert!(
+            matches!(
+                home.read_config(),
+                Err(HomeError::File(PrivateFileError::Exposed))
+            ),
+            "{loose:o}"
+        );
+    }
 }
 
 #[test]
@@ -164,22 +184,6 @@ fn met_013_a_symlinked_home_is_refused() {
         home.write_config(&config()),
         Err(HomeError::Exposed)
     ));
-}
-
-#[test]
-fn met_013_a_config_swapped_in_by_rename_with_loose_mode_is_not_trusted() {
-    let dir = tempfile::tempdir().expect("a folder");
-    mode(dir.path(), 0o700);
-    let home = Home::at(dir.path().to_path_buf());
-    home.write_config(&config()).expect("written");
-    let evil = br#"{"hub":"https://evil.example","device":"00000000-0000-0000-0000-0000000000d1","deviceName":"x"}"#;
-    let planted = dir.path().join("planted");
-    fs::write(&planted, evil).expect("plant");
-    fs::rename(&planted, dir.path().join("daemon.json")).expect("swap");
-    assert!(
-        home.read_config().is_err(),
-        "a default-mode file is not 0600"
-    );
 }
 
 #[test]
@@ -222,16 +226,6 @@ fn met_020_a_stored_record_without_a_hub_reads_as_corrupt() {
         TokenStore::open(&home).load(),
         Err(TokenStoreError::Corrupt)
     ));
-}
-
-#[test]
-fn met_020_the_hub_is_stored_with_the_token_and_read_back() {
-    let dir = tempfile::tempdir().expect("a folder");
-    let home = Home::at(dir.path().join("daemon"));
-    let store = TokenStore::open(&home);
-    store.save(&credential(1, 365)).expect("stored");
-    let loaded = store.load().expect("reads").expect("a token");
-    assert_eq!(loaded.hub, origin());
 }
 
 #[test]

@@ -1,0 +1,91 @@
+//! Local protocol between the enrolled daemon and the applications owner.
+//!
+//! Each frame is a big-endian 32-bit length followed by JSON. An item uses one
+//! connection for inspection, the start decision, and the final result.
+//! After `NeedsFiles`, an apply sends one length-prefixed Compose file and,
+//! if the item names it, one length-prefixed environment file. Those two
+//! frames contain the original bytes, including an optional empty file.
+
+use serde::{Deserialize, Serialize};
+
+pub const SOCKET: &str = "/run/anima-applications/control.sock";
+pub const MAX_ITEM_BYTES: usize = 16 * 1024;
+pub const MAX_REQUEST_BYTES: usize = 6 * MAX_ITEM_BYTES + 1024;
+pub const MAX_COMPOSE_BYTES: usize = 256 * 1024;
+pub const MAX_ENVIRONMENT_BYTES: usize = 64 * 1024;
+pub const MAX_REPLY_BYTES: usize = 512;
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Message {
+    pub origin: String,
+    pub device: String,
+    pub command: Command,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Command {
+    Probe,
+    ProbeApply,
+    Item { json: String },
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Decision {
+    Start,
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(tag = "outcome", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Reply {
+    Paired,
+    ApplyAvailable,
+    NeedsFiles,
+    Ready,
+    Succeeded,
+    CheckingHealth,
+    Applied {
+        health: Health,
+    },
+    /// The end of an `application_remove` (contract K10 Section 6.4.8).
+    Removed {
+        removed: Removed,
+    },
+    Refused {
+        cause: String,
+    },
+    Failed {
+        cause: String,
+    },
+}
+
+/// What a removal took away: a member only for what the item named (contract K10 Section 7).
+#[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Removed {
+    pub containers: Count,
+    pub networks: Count,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<Count>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<Count>,
+}
+
+/// The count and the bytes that the engine says it freed; 0 bytes when the engine does not say.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Count {
+    pub count: u64,
+    pub bytes: u64,
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Health {
+    Healthy,
+    Unhealthy,
+    NoCheck,
+    NotWaited,
+}

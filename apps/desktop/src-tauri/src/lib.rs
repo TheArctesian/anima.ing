@@ -3,6 +3,10 @@
 //! One crate builds the desktop application and the mobile application. A module of a desktop
 //! feature does not compile for a mobile target (MOB-003).
 
+#[cfg(all(desktop, unix))]
+mod agent_runner;
+#[cfg(desktop)]
+mod agent_threads;
 #[cfg(desktop)]
 mod builder;
 #[cfg(desktop)]
@@ -11,6 +15,8 @@ mod cloud;
 #[cfg(desktop)]
 #[cfg_attr(windows, path = "command_line/windows.rs")]
 mod command_line;
+#[cfg(desktop)]
+mod command_line_sign_in;
 #[cfg(desktop)]
 mod daemon;
 #[cfg(desktop)]
@@ -44,8 +50,12 @@ mod os_program;
 mod phone_browser;
 #[cfg(mobile)]
 mod phone_link;
+#[cfg(any(mobile, test))]
+mod phone_resume;
 #[cfg(desktop)]
 mod process_log;
+#[cfg(desktop)]
+mod settings_file;
 #[cfg(desktop)]
 mod stay_awake;
 #[cfg(desktop)]

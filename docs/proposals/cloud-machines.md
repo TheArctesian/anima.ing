@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Not approved. CVM-001 to CVM-024. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017.
+evidence: Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,13 +12,20 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 1. Date: 2026-11-16.
-Status: the header of this document holds the state (PLN-020). History: Draft. The requirements are not yet approved. No ruling.
+Version: 6. Date: 2026-12-03. Version 6 records OD-CVM3: CVM-029 is approved for its metered mode only. Version 5 adds CVM-029: each machine that Anima.ing rents to the person
+is metered under the one cap of the account, or a fixed add-on outside it (R-676), and
+OD-CVM2. Version 4 records R-614 (OD-CVM1): the route of the
+person's own provider account (CVM-025 to CVM-028) is approved as changed, with Hetzner Cloud only
+and `hcloud` on the person's computer only. Version 3 adds the section "The person's own provider
+account" (CVM-025 to CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer
+sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). Version 2 adds the section
+"Supply (checked 2026-11-20)".
+Status: the header of this document holds the state (PLN-020). History: Draft. CVM-025 to CVM-028 are approved as changed (R-614, 2026-12-02) and not built; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
 the operator's own computer is off.
-Identifiers: CVM-001 to CVM-024.
+Identifiers: CVM-001 to CVM-029, OD-CVM1 to OD-CVM3.
 
 ## Problem
 
@@ -39,10 +46,10 @@ example Hetzner Cloud.
 Offer the add-on in two parts:
 
 1. **Monthly machines from Hetzner first.** Hetzner's terms already allow Anima.ing to let a
-   customer use a machine that it rents. A mid-size cloud computer at about $59 a month is
-   the first product.
+   customer use a machine that it rents. A mid-size cloud computer with a
+   monthly price is the first product.
 2. **GPUs by the hour later**, and only after a written reseller agreement. A full-time H100
-   costs a few thousand dollars a month if it stays on, so GPU add-ons must be billed by the
+   costs a large amount each month if it stays on, so GPU add-ons must be billed by the
    hour with automatic shutdown, never as a flat monthly fee.
 
 The rented computer installs the daemon on first boot, joins Headscale, and becomes an
@@ -51,38 +58,14 @@ attention" list or on the failed job. It names what is missing, suggests the ope
 machines first, and is limited to one offer a week for the same cause. It must never pitch
 more machines to a person who is already over the overload warning (AIS-017, withdrawn by R-196; see CVM-008).
 
-## Prices (checked 2026-11-16)
+## Prices
 
-Euro figures in this section use 1.1052 USD per EUR, the ECB reference rate of 13 November
-2026.
-
-### GPU rental, per GPU-hour
-
-RunPod's Secure Cloud (its reliable data centres) is the cheapest source that this draft
-uses for a resale comparison. Community Cloud is cheaper and less reliable; do not use it
-as the cost basis. The RunPod page was updated 12 November 2026:
-[runpod.io/pricing](https://www.runpod.io/pricing).
-
-| GPU | RunPod Secure Cloud | Community Cloud | AWS (about) | Azure / Google |
-| --- | --- | --- | --- | --- |
-| RTX 4090 | $0.89 | $0.34 | — | — |
-| L40S 48 GB | $1.09 | $0.79 | — | — |
-| H100 80 GB | $2.89 (PCIe Secure Cloud) | $1.99 | about $6.88 per GPU-hour | Only in 8-GPU machines, about $11 to $12 per GPU-hour |
-
-An H100 left on all month at $2.89 per hour is about $2,100 before Anima.ing's margin. That
-is why it must not be sold as a monthly plan.
-
-### Suggested Anima.ing prices, about cost plus 30%
-
-| Add-on | Suggested price | How it is shown |
-| --- | --- | --- |
-| RTX 4090 | about $1.15 per hour | Hourly |
-| L40S 48 GB | about $1.45 per hour | Hourly |
-| H100 80 GB | about $3.80 per hour | Hourly, and "about $91 a day if you leave it on". Never as a monthly plan. |
-| Hetzner cloud computer | about $59 a month | Monthly |
-| 10 TB of storage | about $35 a month | Monthly. A Hetzner Storage Box BX31 is €20.80 a month (net), from [hetzner.com/storage/storage-box](https://www.hetzner.com/storage/storage-box/). |
-
-These suggested prices are a starting point for a ruling. They are not published prices.
+The supplier prices, the suggested Anima.ing prices and the margins are in the business plan,
+outside this repository (R-434). The vault notes Cloud Machines Finance and Cloud Computer
+Pricing Model hold them. The suggested prices are a starting point for a ruling. They are not
+published prices. RunPod's Secure Cloud (its reliable data centres) is the cost basis for GPUs.
+Community Cloud is cheaper and less reliable; do not use it as the cost basis. AWS, Azure and
+Google Cloud prices are a comparison only.
 
 ## Providers and resale
 
@@ -92,9 +75,144 @@ These suggested prices are a starting point for a ruling. They are not published
 | RunPod | Resale only with written consent, through its reseller programme | First candidate for GPUs, after that consent |
 | Lambda | Bans reselling | Do not use |
 | Vast.ai | Bans reselling | Do not use |
-| AWS, Azure, Google Cloud | Need a formal partner programme | Later, if a programme is signed; not required for the first version |
+| AWS, Azure, Google Cloud | Need a formal partner programme | Not a supplier (operator, 2026-11-20). Their prices are a comparison only. |
 
 Anima.ing must not start a GPU add-on on a provider that forbids resale.
+
+## Supply (checked 2026-11-20)
+
+The operator said on 2026-11-20 to think about supply first: which supplier has the machines,
+whether its terms allow resale, what it costs, and how many Anima.ing can get. This section
+records what four research passes found on the suppliers' own pages on that day. It adds no
+requirement. It does not change the prices of the section "Prices"; see "What changed" below.
+
+Operator direction of the same day:
+
+- AWS, Azure and Google Cloud are not to be suppliers. Their prices are a comparison only.
+- Mac computers are left out of the offer for now. The findings are kept below.
+
+### Three supply routes
+
+1. **Rent and resell.** No money first, a thin margin, and the terms of the supplier must
+   allow it.
+2. **Run our own software on rented machines.** Databases, sandboxes and application hosting.
+   The margin is here, and the cost is our own operations work.
+3. **Own the hardware.** Found worth it only for Mac computers.
+
+### The supply map
+
+| Product | Supplier | Resale | Cost to Anima.ing | State |
+| --- | --- | --- | --- | --- |
+| Linux, small and always on | Hetzner Cloud CPX22 (2 vCPU, 4 GB) | Allowed by the standard terms | In the business plan | Ready |
+| Linux, larger | Hetzner Cloud CCX33 (8 dedicated vCPU, 32 GB) | Allowed | In the business plan | Ready; stock not confirmed |
+| Linux, for minutes or hours | Hetzner Cloud, by the hour, one hour minimum | Allowed | In the business plan | Ready; a new account has a low machine limit |
+| Sandboxes | Hetzner dedicated servers, divided by the pool service | Allowed | In the business plan | Our own work |
+| PostgreSQL | PostgreSQL with pgBackRest, and Patroni for a standby, on Hetzner | The licence allows a paid hosted service | In the business plan | Our own work |
+| Cache | Valkey on Hetzner | The licence (BSD-3) allows it | A part of a machine | Our own work |
+| Object storage | Hetzner Object Storage | Allowed | In the business plan | Ready; 100 buckets for each account |
+| More disk | Hetzner volumes | Allowed | In the business plan | Ready; Hetzner snapshots do not include volumes |
+| Windows Server | Vultr (a licence fee for each vCPU) or OVHcloud | Needs written permission (Vultr) or the partner programme (OVHcloud) | Machine and licence | Agreement first |
+| GPU | RunPod or Hyperstack | Needs a signed reseller agreement | In the business plan | Agreement first |
+| Mac | Own Mac mini computers in a data centre | They are ours; Apple must be told first | In the business plan | Left out for now |
+
+### Who allows resale
+
+| Kind | Allowed by the standard terms | Only with an agreement | Forbidden |
+| --- | --- | --- | --- |
+| Linux | Hetzner (§7.1 of its terms). DigitalOcean (§4.4, to confirm for whole machines) | Vultr, OVHcloud | Scaleway, Latitude.sh, AWS |
+| GPU | DigitalOcean, Hetzner. Nebius has no ban; ask for it in writing | RunPod, CoreWeave, Hyperstack, GMI Cloud | Lambda, Vast.ai, Crusoe, Voltage Park, TensorDock, Together, SF Compute |
+| Data services | Hetzner Object Storage | Neon, Tigris, Wasabi (platform or partner programmes) | Supabase, Upstash, Redis Cloud, Cloudflare R2 |
+| Mac | — | Scaleway and Flow (no ban found; ask) | MacStadium |
+
+Each supplier makes the reseller responsible for all that its customers do. Prepayment, a
+card check and a spending cap (CVM-009, CVM-010, CVM-014) must be in place before the first sale.
+This cap is part of the one spending cap of the account (OD-OFR5 of [hosted-offering.md](../plans/hosted-offering-plan.md), decided by R-676, 2026-12-03). A machine in the fixed mode of CVM-029 is outside it.
+
+### What changed since version 1
+
+- **Hetzner is the only Linux supplier whose terms plainly allow resale.** Each "Ready" row of
+  the map is on Hetzner. A second Linux supplier needs an agreement.
+- **Hetzner raised prices on 1 April and 15 June 2026**, and its cheapest plans (CX, CAX) show
+  as not available for new orders. The suggested monthly price of a cloud computer must be
+  calculated again from today's figures before it is used.
+- **A new Hetzner account has a machine limit.** Hetzner raises it only after one month and a
+  paid invoice. Ask early.
+- **Hetzner is not a supplier of GPUs by the hour**: a GPU server has a setup fee of about one
+  month.
+- **The margin of plain GPU resale is thin**: the research estimate is in the business plan. It is lower
+  after card fees, idle minutes and fraud. It is not a
+  figure from a supplier.
+- **A small PostgreSQL costs Anima.ing much less than the market price**. This does not include our own engineering and on-call time.
+
+### Software that must not be used for a hosted service
+
+- MinIO community edition: the repository was archived on 2026-04-25 and gets no security
+  corrections. Use Garage or SeaweedFS if Anima.ing runs object storage itself.
+- Dragonfly and Redpanda: their licences forbid a hosted cache or queue service.
+- Redis 7.4 to 7.8: the licence forbids it. Redis 8 allows it under AGPLv3; Valkey is simpler.
+
+### Windows
+
+A supplier can rent Windows Server with its licence. No supplier can supply a licence for
+Windows 10 or 11 as a hosted machine. Anima.ing can offer Windows Server with the desktop,
+not Windows 11. No page says in writing that the licence of a supplier covers the customers of
+a reseller; get that in writing first.
+
+### Mac (left out for now)
+
+- Apple's macOS licence allows the lease of a whole Mac to one customer for at least 24 hours,
+  for developer work only (builds, signing, tests). One Mac cannot be divided between
+  customers. The lessor must tell Apple first, and each customer must accept the macOS licence.
+- To own Mac mini computers in a data centre pays back in about 7 to 13 months against rent.
+- MacStadium forbids resale. Hetzner no longer has Mac computers. Stock is low at small hosts.
+
+### Recommended order of supply
+
+1. Build the first offer from the rows "Ready" and "Our own work": Linux machines, sandboxes,
+   PostgreSQL, cache and object storage, all on Hetzner.
+2. At the same time start three agreements, because each takes weeks: a second Linux supplier
+   (Vultr or OVHcloud), a GPU reseller agreement (RunPod or Hyperstack), and a higher machine
+   limit at Hetzner.
+3. Windows Server follows the second Linux supplier. Mac waits for a decision of the operator.
+
+### Not verified
+
+- No supplier has confirmed resale to Anima.ing in writing. For Hetzner this document relies
+  on its published terms.
+- Whether Hetzner's CCX plans can be ordered today: Hetzner's page and a third-party article
+  disagree.
+- Hetzner's volume price and its default machine limit.
+- The commercial terms of each reseller programme; none is published.
+- How often GPUs are sold out.
+- Scaleway, Vultr (terms), Fluidstack and some other pages refused the research, so some of
+  their figures are from search results.
+- Euro and dollar figures were not converted.
+
+### Sources
+
+- Hetzner: [terms](https://www.hetzner.com/legal/terms-and-conditions/),
+  [cloud prices](https://www.hetzner.com/cloud/regular-performance/),
+  [price change](https://www.hetzner.com/pressroom/standardization-and-price-adjustment-of-our-server-products/),
+  [object storage](https://www.hetzner.com/storage/object-storage/),
+  [GPU servers](https://www.hetzner.com/dedicated-rootserver/matrix-gpu/).
+- Linux: [Vultr use policy](https://www.vultr.com/legal/use-policy/),
+  [Scaleway instance terms](https://www-uploads.scaleway.com/Conditions_Particulieres_Instances_v07042026_1db2d811d7.pdf),
+  [Megaport agreement, used by Latitude.sh](https://www.megaport.com/legal/global-services-agreement/),
+  [DigitalOcean terms](https://www.digitalocean.com/legal/terms-of-service-agreement).
+- Windows: [Microsoft SPLA guidance](https://www.microsoft.com/licensing/guidance/SPLA),
+  [Vultr Windows](https://www.vultr.com/servers/windows/).
+- GPU: [RunPod terms](https://www.runpod.io/legal/terms-of-service),
+  [RunPod prices](https://www.runpod.io/pricing),
+  [Hyperstack prices](https://www.hyperstack.cloud/gpu-pricing),
+  [NexGen Cloud channel programme](https://www.nexgencloud.com/channel-partnerships),
+  [Nebius agreement](https://docs.nebius.com/legal/agreement),
+  [Lambda terms](https://lambda.com/legal/terms-of-service), [Vast.ai terms](https://vast.ai/terms).
+- Data services: [PostgreSQL licence](https://www.postgresql.org/about/licence/),
+  [Redis licences](https://redis.io/legal/licenses/), [Valkey](https://github.com/valkey-io/valkey),
+  [MinIO](https://github.com/minio/minio), [pgBackRest](https://github.com/pgbackrest/pgbackrest),
+  [Tigris partner programme](https://www.tigrisdata.com/docs/partner-integrations/).
+- Mac: [macOS licence](https://www.apple.com/legal/sla/docs/macOS27.pdf),
+  [MacStadium terms](https://docs.macstadium.com/docs/billing-legal).
 
 ## Requirements
 
@@ -105,7 +223,7 @@ Anima.ing must not start a GPU add-on on a provider that forbids resale.
 - **CVM-003.** GPU machines come later, billed by the hour, and only after a written reseller
   agreement with a provider that permits resale.
 - **CVM-004.** A GPU add-on must never be sold as a monthly plan. The client must show a
-  daily cost if the machine stays on, for example "about $91 a day" for an H100 at the
+  daily cost if the machine stays on, for example the cost of a day for an H100 at the
   suggested price.
 - **CVM-005.** When a job cannot run on the machines the customer already has, the "Needs
   attention" list or the failed job may offer a rented computer. The offer must name what is
@@ -168,7 +286,7 @@ The operator wants two options, like a model provider's flat plan next to its pa
   only if the customer has turned that on; otherwise they wait. A running computer is never
   stopped mid-task for passing a limit; the next start waits instead.
 - **CVM-022.** GPUs are never part of the flat subscription. They stay prepaid and hourly
-  (CVM-003, CVM-004, CVM-009), because one H100 left on costs about $2,100 a month.
+  (CVM-003, CVM-004, CVM-009), because one H100 that is left on costs a large amount each month.
 - **CVM-023.** The client must show the customer their use against the subscription's limits,
   in the same gauge style as hosted hubs ([shared-pool-hosting.md](shared-pool-hosting.md)), and
   suggest pay per use when they use little, or the subscription when pay per use would cost more.
@@ -184,6 +302,20 @@ The operator wants two options, like a model provider's flat plan next to its pa
   same sign-in check as other account security changes. The same notice must also go by email or
   push to anyone who has turned on alerts, so a bot or job that was waiting on a start does not
   fail without anyone knowing.
+- **CVM-029.** Decided (R-676, 2026-12-03). The metered mode is approved and is built now, with the one cap of
+  the account; the fixed mode waits until a machine that Anima.ing rents is approved (OD-CVM3). When the person rents a machine from
+  Anima.ing, the person must choose one of two billing modes for that machine:
+  1. **Metered, the default.** The hours of the machine count toward the one cap of the account
+     (OFR-042 of [hosted-offering.md](../plans/hosted-offering-plan.md)). At the end of the grace period the
+     machine stops like other paid use, unless automatic billing is on. Before the machine is made,
+     the client must show which share of the cap one full month of the machine uses.
+  2. **Fixed, always on.** A set monthly price, as its own line on the monthly invoice of the account.
+     The machine is outside the cap and never stops for the cap.
+  The fixed mode is a price for one machine. It is not the flat subscription of CVM-020. A fixed
+  machine must act as follows (OD-CVM2): a failed payment still stops it, and it sleeps with the other
+  paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](../plans/hosted-offering-plan.md));
+  a change of mode takes effect at the start of the next billing month; the warnings at 80% and 100% of
+  the cap show fixed machines apart from the cap.
 
 Risks of the flat subscription:
 
@@ -193,6 +325,69 @@ Risks of the flat subscription:
   subscription must forbid resale of the machines.
 - The concurrency limit needs a hard check in the control plane (CVM-015), not only in the
   client.
+
+## The person's own provider account (approved as changed, R-614)
+
+Source: the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers, a
+bet). CVM-025 to CVM-028 are approved as changed by R-614 (OD-CVM1, 2026-12-02), and they
+are not built. This is a third route beside the two ways to pay: the person rents the machine in
+their own account at a provider, and Anima.ing rents nothing. R-294 (OD-THR26) already puts the own
+account of the person first for a machine that an agent asks for (THR-084 of
+[agent-threads.md](agent-threads.md)); this route is its mechanism. It does not need the control
+plane of CVM-015, which stays for the routes in which Anima.ing rents the machine. ETH-007 and OD-W1
+bring the key of a rented resource through the hub (SCR-006, JOB-010, VLT-007), so this route uses
+only the CLI tool's own context on the person's computer (see "Conflicts that need a ruling").
+
+- **CVM-025.** Approved as changed (R-614, OD-CVM1). A person can add a cloud machine
+  from their own Hetzner Cloud project. The client runs `hcloud` on the person's computer, with a
+  context that the person made in `hcloud` (`hcloud context create`). Anima.ing, the hub and the
+  client keep no token of the project, and no MCP tool takes one (MCP-004). In this version no job
+  runs `hcloud`, because a job would need the hub to open the token (JOB-010, VLT-007). The hub
+  never calls the provider. After the machine joins, it is a device like any other (ETH-007,
+  USE-004). Hetzner is the provider because each "Ready" row of the supply map is Hetzner and AWS,
+  Azure and Google Cloud are not suppliers (operator, 2026-11-20), not because of CVM-002, which is
+  about resale. Each other provider needs its own ruling, and AWS, Azure and Google Cloud are not
+  offered.
+- **CVM-026.** Approved as changed (R-614, OD-CVM1). Before the first machine, the client
+  runs `hcloud server list -o json` on the person's computer. It gives one sentence from a fixed
+  list: "Hetzner refused this token", "This token cannot reach the project", "Hetzner did not
+  answer" or "The check passed. It cannot tell whether the token may create machines." The client
+  shows none of the output of `hcloud`, because it can hold account data, and writes none of it to a
+  log (LOG-007).
+- **CVM-027.** Approved as changed (R-614, OD-CVM1). Just before `hcloud server create`,
+  the client makes an enrolment code of MET-012 for a new device and passes the cloud-init user data
+  through standard input (`--user-data-from-file -`), never as an argument. It always gives
+  `--ssh-key`. The machine is made from a stock image, never from a snapshot of an enrolled machine:
+  a copy of an enrolled machine is refused by MET-049 of the [design
+  specification](../spec/design-spec.md) and must be added as a new device. When the code expires
+  before the machine joins, the client says "The machine did not join in 15 minutes" and offers
+  "Remove machine". A short-lived machine joins the VPN with the ephemeral key of VPN-024. Removal
+  is one action in the client: it asks for the typed name of the machine (the tier `name` of
+  UI-033), runs `hcloud server delete <id>`, and then deletes the device on the hub, which ends its
+  daemon token. The client says: "Hetzner, not Anima, deletes the disk. Snapshots and backups of
+  this machine at Hetzner are not removed." No agent and no MCP tool can confirm the removal.
+- **CVM-028.** Approved (R-614, OD-CVM1). Removal and cost with no holder of the key.
+  Each machine gets the label `anima.ing/device=<device id>` (`--label`), and the client lists and
+  removes only machines with that label. The client shows the size of each machine and its hourly
+  price from its last read, and says: "Anima cannot stop or remove this machine while this computer
+  is off. Hetzner bills it until you remove it." For these machines, the removal of THR-081 when the
+  hub cannot be reached does not apply, and the cap of THR-078 is a limit on the number of labelled
+  machines that the person sets (default 1): the client refuses a new machine at the limit. When an
+  agent asks for a machine and the own account comes first (R-294), the person is always asked, and
+  the client of the person runs `hcloud`; the default of THR-079 (no question inside the allowance)
+  does not apply, because an own account has no allowance.
+
+Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
+machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
+the key as one plain sentence (`internal/machinepool/manager.go@2ef7f95:754-850`, for example
+lines 814 and 845). Its licence is Apache-2.0. This is an idea, with no copy: Omnara keeps the key
+of the account, and CVM-025 does not. Checked 2026-12-02 (R-614): `hcloud` v1.70.2 (MIT), read offline: `server create` takes
+`--user-data-from-file -`, `--label` and `--ssh-key`; `server delete` asks nothing; no command reads the
+rights of a token. Fleet's Hetzner guide (MIT) shows cloud-init done at about 95 seconds
+(`articles/deploy-fleet-on-hetzner-cloud.md@99425786:687`). Not verified: the error texts and exit codes
+of `hcloud`, whether the scopes of a token can be read, whether `server delete` removes snapshots,
+backups, volumes and addresses, whether Hetzner sets a root password with no SSH key, and whether the
+terms of Hetzner allow a third-party client to do this.
 
 ## Conflicts that need a ruling
 
@@ -205,6 +400,17 @@ Risks of the flat subscription:
   network should not count (CVM-018), but the wording should say so.
 - **MET-012:** Enrolment codes expire after 15 minutes and work only once. A slow GPU start
   can miss that window (CVM-016).
+- **ETH-007 and the own account (decided, R-614):** ETH-007 and OD-W1 bring the key of a
+  rented resource through the hub (SCR-006, JOB-010, VLT-007). CVM-025 keeps no key, so it uses only
+  the CLI tool's own context on the person's computer, and no job runs it.
+
+## Open decisions
+
+| Number | Decision | Recommendation | State |
+| --- | --- | --- | --- |
+| OD-CVM1 | Does this proposal take the route of the person's own provider account (CVM-025 to CVM-027)? CVM-015 says that "Anima.ing's own control plane, not the customer's hub, creates, starts, stops and destroys rented machines"; in this route, the CLI tool of the provider does it on the person's computer or in a job. | Yes, with one provider first: Hetzner Cloud and its CLI tool `hcloud`, because CVM-002 names Hetzner first. The route follows ETH-007 as written and needs no control plane. CVM-015 stays for the routes in which Anima.ing rents the machine. | **Decided (R-614, operator, 2026-12-02: "d"):** yes, as changed. R-294 (OD-THR26) already put the own account first for agent machines; this sets the mechanism. Hetzner Cloud only, `hcloud` on the person's computer only, no job and no key kept; a check with fixed sentences and no output shown; the enrolment code through standard input, `--ssh-key`, a stock image; removal with the typed name, then the device deleted; a label on each machine and a limit on their number; the client says that nothing removes a machine while the computer is off; an agent request always asks. SF-196 stays open. The state said, 2026-11-28: Open |
+| OD-CVM2 | How does a machine in the fixed mode of CVM-029 act (1) when a payment fails, (2) when the person changes its mode, and (3) in the warnings at 80% and 100% of the cap? | Proposed in a side chat: (1) a failed payment still stops it: it sleeps with the other paid use and keeps its disk until the delete on day 30 (OD-OFR9 of [hosted-offering.md](../plans/hosted-offering-plan.md)); (2) a change of mode takes effect at the start of the next billing month; (3) the warnings show fixed machines apart from the cap. | Decided (R-676, 2026-12-03): as recommended. The operator answered "A: all three". |
+| OD-CVM3 | CVM-029 is in this Draft. Is it built now, before a machine that Anima.ing rents is approved (CVM-015)? (A) It waits, and is built with the rented machine. (B) A ruling approves CVM-029, and both modes are built now. (C) A ruling approves CVM-029, and only the metered mode is built now, with the one cap of the account; the fixed mode waits. (D) The whole proposal is approved now. | A: Anima.ing cannot rent a machine yet, and the route of CVM-025 to CVM-028 bills nothing. | Decided (R-676, 2026-12-03): C. The operator answered "C: metered only" (4:07 PM PT). |
 
 ## Needs
 

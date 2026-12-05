@@ -1,6 +1,4 @@
-//! R-147, K-E5 Section 2.1: a daemon fetches the operational keys granted to its device with its
-//! token, reports what it holds with each push and hears the current versions; the three
-//! refusals of a fetch are one answer, and a removed device gets nothing.
+//! A daemon's fetch of its operational keys (R-147, K-E5 Section 2.1): its refusals are one answer.
 
 use axum::{
     body::Body,
@@ -47,7 +45,6 @@ async fn grant(daemons: &Daemons, name: &str, device: &str) {
     );
 }
 
-/// `POST /daemon/v1/keys/fetch` of `name` for `device` with `token`.
 async fn fetch(
     daemons: &Daemons,
     token: &str,
@@ -121,6 +118,63 @@ async fn r_147_no_grant_no_key_and_no_active_version_get_the_same_answer(pool: P
     let refused = (StatusCode::UNAUTHORIZED, refusal("TOKEN_REFUSED"));
     let junk = "anima_daemon_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     assert_eq!(fetch(&daemons, junk, (PVE_01, "revoked")).await, refused);
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn l1_9_the_daemon_wire_cannot_read_a_managed_model_key(pool: PgPool) {
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, now).await;
+    let token = daemons.token_for(PVE_01).await;
+    create(&daemons, "legacy-fixture").await;
+    sqlx::query(
+        "UPDATE credentials.operational_keys SET name = 'model-key' WHERE name = 'legacy-fixture'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    grant(&daemons, "model-key", PVE_01).await;
+    assert_eq!(
+        fetch(&daemons, &token, (PVE_01, "model-key")).await.0,
+        StatusCode::OK
+    );
+    sqlx::query(
+        "UPDATE credentials.operational_keys SET name = 'legacy-fixture' WHERE name = 'model-key'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let rotated = daemons
+        .operate("mutation { rotateModelKey { version } }", json!({}))
+        .await;
+    assert_eq!(rotated["data"]["rotateModelKey"]["version"], 1);
+    let seeded = sqlx::query(
+        "INSERT INTO credentials.operational_key_consumers
+         (key_id, device_id, workload, granted_at, granted_by)
+         SELECT id, $1::text::uuid, 'fixture', created_at, created_by
+         FROM credentials.operational_keys WHERE name = 'model-key'",
+    )
+    .bind(PVE_01)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(seeded.rows_affected(), 1);
+
+    let (status, text) = fetch(&daemons, &token, (PVE_01, "model-key")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(text, refusal("NO_KEY"));
+    let mut with_keys = cpu_batch(PVE_01, now, 10.0);
+    with_keys["keys"] = json!({ "held": [] });
+    let (status, text) = daemons.push(&token, &with_keys).await;
+    assert_eq!(status, StatusCode::OK);
+    let accepted: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(
+        accepted,
+        json!({ "keys": { "current": [{ "name": "legacy-fixture", "version": 1 }] } })
+    );
 }
 
 #[sqlx::test(

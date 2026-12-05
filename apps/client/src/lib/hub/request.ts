@@ -1,22 +1,22 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import type { HubAddress } from './address';
+import { gatewayCode, gatewayError, hubDidNotAnswer } from './gateway/gateway';
 import { isGraphQLResponse, MALFORMED, noAnswer, parseResponse, TOKEN_UNREADABLE, type HubResult } from './error';
 import type { StatusSignal } from './status/status';
 
 /**
- * Reads the operator's access token for one hub, or `null` before login. The token is read per call, never stored here.
- * The hub passes its own address, so a provider cannot be bound to a different hub than the one it is sent to (CLI-002, CLI-003).
+ * The token is read per call, never stored here; the address binds a provider to the hub it is sent to (CLI-002, CLI-003).
  */
 export type TokenProvider = (address: HubAddress) => Promise<string | null>;
 
-/** What one HTTP GraphQL call needs; every part is injected so that tests need no network (CQ-021). */
+/** Every part is injected so that tests need no network (CQ-021). */
 interface HttpTransport {
   readonly address: HubAddress;
   readonly fetch: typeof fetch;
   readonly token: TokenProvider;
   readonly signal: (signal: StatusSignal) => void;
-  /** How long to wait for a complete answer before the hub counts as unreachable (NET-004). */
+  /** The wait for a complete answer before the hub counts as unreachable (NET-004). */
   readonly timeoutMs: number;
 }
 
@@ -39,7 +39,6 @@ function headersFor(token: string | null): Record<string, string> {
   return headers;
 }
 
-/** The answer text, or `undefined` when no complete answer arrived within the timeout. */
 async function answerText(transport: HttpTransport, token: string | null, body: string): Promise<string | undefined> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), transport.timeoutMs);
@@ -59,15 +58,11 @@ function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    // Not JSON: the caller reports `malformed`.
     return undefined;
   }
 }
 
-/**
- * POST `document` with `variables` to the hub (HTTP status is ignored; the GraphQL body decides).
- * Always resolves, with a typed result for every hub, network and token outcome.
- */
+/** The HTTP status is ignored and the GraphQL body decides; always resolves with a typed result. */
 export async function sendRequest<TResult, TVariables>(
   transport: HttpTransport,
   document: TypedDocumentNode<TResult, TVariables>,
@@ -81,6 +76,12 @@ export async function sendRequest<TResult, TVariables>(
     return { ok: false, error: noAnswer(transport.address.origin) };
   }
   const body = parseJson(text);
+  // The gateway of the hosted hubs answered in place of the hub (HMD-059): its code decides.
+  const refusal = gatewayCode(body);
+  if (refusal !== null) {
+    transport.signal(hubDidNotAnswer(refusal) ? 'failed' : 'answered');
+    return { ok: false, error: gatewayError(refusal) };
+  }
   if (!isGraphQLResponse(body)) return { ok: false, error: MALFORMED };
   transport.signal('answered');
   const result = parseResponse(body);

@@ -1,6 +1,4 @@
-//! `anima link devices`, `invite` and `revoke` against the scripted hub: the device list, the
-//! invite shown once and nowhere else, and the confirmed revocation (FRN-009, LNK-003, LNK-004,
-//! CMD-014, LOG-007).
+//! `anima link devices`, `invite` and `revoke` (FRN-009, LNK-003, LNK-004, CMD-014, LOG-007).
 
 use serde_json::{Value, json};
 
@@ -97,6 +95,26 @@ async fn cmd_014_an_invite_written_with_to_file_never_reaches_stdout_or_stderr()
     assert_eq!(run.code, 0, "{run:?}");
     run.assert_never_shows(INVITE);
     assert_eq!(std::fs::read_to_string(&path).expect("the file"), INVITE);
+}
+
+#[tokio::test]
+async fn hm_t33_link_install_prints_only_the_install_code_with_the_claim_and_the_invite() {
+    let claim = "C".repeat(43);
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "LinkInstall",
+        data(json!({ "createComputerInstall": {
+            "invite": INVITE, "claim": claim, "expiresAt": "2030-05-06T12:00:00+00:00",
+        }})),
+    );
+    let run = signed_in()
+        .run(&["link", "install", "build-1", "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert_eq!(run.stdout, format!("anima-install.1.{claim}.{INVITE}\n"));
+    assert!(run.stderr.contains("2030-05-06T12:00:00"), "{}", run.stderr);
+    assert!(!run.stderr.contains(&claim), "{}", run.stderr);
+    assert_eq!(hub.seen()[0].variables, json!({ "name": "build-1" }));
 }
 
 #[tokio::test]

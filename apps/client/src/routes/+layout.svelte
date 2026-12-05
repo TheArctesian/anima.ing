@@ -2,21 +2,25 @@
   import { page } from '$app/state';
   import { tick, untrack, type Snippet } from 'svelte';
   import '../styles/global.css';
-  import { forgetListener, tokenFor } from '$lib/access/listener/check';
+  import { tokenFor } from '$lib/access/listener/check';
+  import { watchAccessConnection } from '$lib/access/listener/lifecycle.svelte';
   import { guardStart, showsSignedOutPage, startAt } from '$lib/access/navigation';
   import { provideDesktopBuilder } from '$lib/builds/desktop.svelte';
   import { providePublishing, ReleasePublishing } from '$lib/builds/publishing.svelte';
   import { extensionsApi } from '$lib/extensions/api';
   import { ExtensionsStore, provideExtensions } from '$lib/extensions/store.svelte';
+  import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
+  import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { installDaemonOnThisComputer } from '$lib/desktop/daemon/here';
+  import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { daemonHere, stateAfter } from '$lib/desktop/daemon/state.svelte';
-  import { hubIsHosted } from '$lib/hosted/mark';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
-  import { watchAndroidMetrics } from '$lib/metrics/mobile/report';
+  import { watchMobileMetrics } from '$lib/metrics/mobile/report';
   import { crossFade } from '$lib/motion/roles/transitions';
   import { shiftShell } from '$lib/nav/banner-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
+  import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
   import { storedCollapsed, storeCollapsed } from '$lib/nav/collapse/collapse';
   import { watchIconOnly } from '$lib/nav/collapse/icon-only';
   import { releaseWidth } from '$lib/nav/collapse/resize';
@@ -24,7 +28,7 @@
   import { createClock } from '$lib/nav/clock.svelte';
   import Nav from '$lib/nav/Nav.svelte';
   import { followVisualTop } from '$lib/nav/phone/visual-top';
-  import { isAndroid } from '$lib/platform/mobile';
+  import { isAndroid, isMobile } from '$lib/platform/mobile';
   import { capabilities } from '$lib/platform/platform';
   import { sessionsApi } from '$lib/sessions/api';
   import { restoredScroll, type CoveredScroll } from '$lib/sessions/covered';
@@ -38,6 +42,7 @@
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
   import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
+  import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
 
   const { children }: { children: Snippet } = $props();
 
@@ -48,48 +53,53 @@
   applyMotion(document.documentElement, storedMotion(localStorage));
   // On a Mac the window draws under its title bar; the bar keeps room for the window buttons.
   if (capabilities().overlayTitleBar) document.documentElement.dataset['titlebar'] = 'overlay';
+  if (capabilities().framelessWindow) document.documentElement.dataset['titlebar'] = 'frameless';
   if (isAndroid(navigator)) document.documentElement.dataset['os'] = 'android';
   $effect(() => followVisualTop(document.documentElement, window.visualViewport));
-  // The bar shows icons only below the compact breakpoint or when the operator collapses it; set before the first
-  // render so the width never changes after load.
+  // Set before the first render so the bar's width never changes after load.
   let nav = $state({ iconOnly: false, compact: false });
-  const startsCollapsed = storedCollapsed(localStorage);
-  let collapsed = $state(startsCollapsed);
-  const iconOnlyWatch = watchIconOnly(document.documentElement, window, startsCollapsed, (now) => {
+  const folding = new BarFolding(storedCollapsed(localStorage), () => page.url.pathname, (next) => storeCollapsed(localStorage, next));
+  const collapsed = $derived(folding.collapsed);
+  let shownCollapsed = untrack(() => collapsed);
+  const iconOnlyWatch = watchIconOnly(document.documentElement, window, shownCollapsed, (now) => {
     nav = now;
   });
   $effect(() => iconOnlyWatch.stop);
 
-  /** Collapses or expands the bar: its width changes at once and the page glides to its new edge (NAV-006, MOT-006). */
-  function setCollapsed(next: boolean) {
-    const root = document.documentElement;
-    const changed = next !== collapsed;
-    collapsed = next;
-    storeCollapsed(localStorage, next);
-    shiftShell(root, () => {
-      releaseWidth(root);
-      iconOnlyWatch.collapse(next);
-    });
-    const bar = document.getElementById('main-nav');
-    if (changed && !next && bar !== null) void fadeInWords(bar);
-  }
-
-  // Decided once, from the page the browser loaded: the operator shell, or a fixed refusal on an origin that cannot be
-  // a hub (E-2). Every route but sign-in needs sign-in, so the shell's start guard runs on all of them (API-003, R-111).
-  const start = startAt(page.url);
-  const shell = start.kind === 'shell' ? startShell(start.address) : null;
-  const android = capabilities().deviceLink && isAndroid(navigator);
-  const signedOut = $derived(showsSignedOutPage(page.url));
+  /** The bar's width changes at once and the page glides to its new edge (NAV-006, MOT-006). */
   $effect(() => {
-    if (shell !== null && android && !signedOut) return watchAndroidMetrics(shell.hub.address.origin);
+    const next = collapsed;
+    untrack(() => {
+      if (next === shownCollapsed) return;
+      shownCollapsed = next;
+      const root = document.documentElement;
+      shiftShell(root, () => {
+        releaseWidth(root);
+        iconOnlyWatch.collapse(next);
+      });
+      const bar = document.getElementById('main-nav');
+      if (!next && bar !== null) void fadeInWords(bar);
+    });
   });
 
-  /** The hub the shell talks to, provided to every page, with its token read behind the listener check (F-10). */
+  /** On Code the fold is for the visit (OD-THR60). */
+  function setCollapsed(next: boolean) {
+    folding.toggle(next);
+  }
+
+  // Decided once from the loaded page (E-2). Every route but sign-in needs sign-in, so the start guard runs on all of
+  // them (API-003, R-111).
+  const start = startAt(page.url);
+  const shell = start.kind === 'shell' ? startShell(start.address) : null;
+  const reportsMetrics = capabilities().deviceLink && isMobile(navigator);
+  const signedOut = $derived(showsSignedOutPage(page.url));
+  $effect(() => {
+    if (shell !== null && reportsMetrics && !signedOut) return watchMobileMetrics(shell.hub);
+  });
+
   function startHub(address: HubAddress) {
-    // The hub address is the stored setting on desktop and the serving origin in a browser (CLI-002, E-2); the token is
-    // read from the desktop key store per call, and is none in a browser, where the cookie travels by itself (CLI-003).
-    // On this computer's hub address the token is read only once a program of this user is found listening there (F-10).
-    // The socket reconnects by itself after a dead hub, so its reader asks the shell before every connection (MF-1).
+    // The token comes from the desktop key store per call; a browser sends the cookie instead (CLI-002, CLI-003, E-2).
+    // On this computer's hub address it is read only once a program of this user listens there (F-10, MF-1).
     const desktop = capabilities().keyStore;
     // Only the app on a computer keeps a copy of recent answers for when the hub does not answer (FND-007).
     const recent = capabilities().recentCopy ? desktopRecentCopy() : undefined;
@@ -100,25 +110,22 @@
       ...(recent === undefined ? {} : { recent }),
     });
     provideHub(hub);
-    // On a hosted hub the daemon of this computer is installed with no question (HMD-053). It waits for the sign-in.
-    if (capabilities().thisMachine && hubIsHosted(address.origin)) {
+    // Install the daemon when this desktop is a device of the hub it reaches through Anima Link.
+    if (capabilities().thisMachine) {
       void installDaemonOnThisComputer(hub, (did) => {
         daemonHere.current = did === 'installing' ? { kind: 'installing' } : stateAfter(did);
       });
     }
-    // A hub that stops answering may come back as another program on the same port: once the connection is not live,
-    // the next request checks again (M-C, MF-1).
-    $effect(() => {
-      if (hub.status.current.connection !== 'connected') untrack(() => forgetListener(address.origin));
-    });
+    // The daemon has no token while it waits in the Keychain, so the app tells each hub (R-322).
+    if (capabilities().thisMachine) $effect(() => watchDaemonNeedHere(hub, () => !showsSignedOutPage(page.url)));
+    watchAccessConnection(hub);
     return hub;
   }
 
-  /** The operator shell's parts: the hub and its start guard, the clock, updates, the builder and the session strip. */
   function startShell(address: HubAddress) {
     const hub = startHub(address);
     guardStart(page.url, hub);
-    // Which extensions are on decides the bar's entries and Settings (EXT-002); read once signed in.
+    // Which extensions are on decides the bar's entries and Settings (EXT-002).
     const extensions = new ExtensionsStore(extensionsApi(hub));
     provideExtensions(extensions);
     $effect(() => {
@@ -126,9 +133,10 @@
     });
     const clock = createClock(DATA_AGE_REFRESH_MS);
     provideDesktopUpdates();
+    provideCommandLineAdoption();
     // A computer enrolled as a builder builds while the app runs (BLD-026).
     provideDesktopBuilder(hub);
-    // Builds show only for a hub that can publish a release (PRO-038); read once signed in.
+    // Builds show only for a hub that can publish a release (PRO-038).
     const publishing = new ReleasePublishing(hub);
     providePublishing(publishing);
     $effect(() => {
@@ -141,8 +149,6 @@
       start: (deviceId) => sessionStart(api, deviceId, hub.address.origin),
       end: (sessionId) => api.endSession(sessionId),
     };
-    // WP-16 passes its pop-out window port as the second argument when `capabilities().popOut` is yes (WP-42 D-4,
-    // WP-14 H-2); no platform says yes yet, so none is offered.
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
@@ -153,9 +159,7 @@
       });
     });
 
-    // A covered page has no height, so the document loses its scroll position: read it before the session covers the
-    // page and give it back when the same page shows again (WP-14 E-2). A nav click is a navigation, so it drops the
-    // saved position and keeps the scroll the router gives it (see `navigate`).
+    // A covered page has no height, so the document loses its scroll position; it comes back with the page (WP-14 E-2).
     let covered: CoveredScroll | null = null;
     $effect.pre(() => {
       const covering = sessions.active !== null;
@@ -178,13 +182,7 @@
       sessions.deselect();
     }
 
-    $effect(() => () => {
-      // close() rejects only when a pending connect failed; the status already shows that.
-      hub.close().catch((reason: unknown) => {
-        // Fixed text and the error name only: the message is decided by the transport (LOG-007).
-        console.warn('Hub connection attempt failed while closing:', reason instanceof Error ? reason.name : 'unknown');
-      });
-    });
+
 
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
@@ -194,10 +192,12 @@
   <!-- Before sign-in the window shows the page alone: no bar, no sessions, no hub status (NAV-009). -->
   <div class="bare">
     <div class="drag" data-tauri-drag-region></div>
+    <WindowStrip bare />
     <main>{@render children()}</main>
   </div>
 {:else if shell !== null}
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
+  <CommandLineSync />
   <div class="shell">
     <Nav
       pathname={page.url.pathname}
@@ -213,8 +213,9 @@
       }}
       oncollapse={setCollapsed}
     />
-    <!-- On a Mac the strip above the page moves the window, as the title bar it replaces did. -->
+    <!-- On a Mac the strip above the page moves the window. -->
     <div class="drag" data-tauri-drag-region></div>
+    <WindowStrip />
     <main data-shifts-with-banner>
       <SessionTabs />
       <div class="stage">
@@ -304,7 +305,6 @@
     }
   }
 
-  /* Sign-in fills the window edge to edge; the gutter is the shell's pages' alone. */
   .bare > main {
     padding: 0;
   }
@@ -323,14 +323,13 @@
     z-index: var(--layer-nav);
   }
 
-  /* With no bar the strip spans the window; the window buttons are drawn over it. */
   :global(:root[data-titlebar='overlay']) .bare .drag {
     inset-inline-start: 0;
   }
 
   /* Below the compact breakpoint the unreachable strip takes the top of the window; the page starts below it. */
   :global(:root[data-nav='icons'][data-hub-banner]) main {
-    padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size));
+    padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size) + var(--titlebar-block-size));
   }
 
   /* One column that may shrink below its content, so neither the pages nor a session widen the document (UI-009). */
@@ -347,9 +346,7 @@
     min-inline-size: 0;
   }
 
-  /* On a very wide window the pages keep the page measure (`content-page`) in the middle of the room beside the bar,
-     with the same room at each side, so a row does not spread over the window. A session keeps the full width. The
-     room is part of the gutter, so a detail bar still runs to the edges. */
+  /* A very wide window centres the page measure beside the bar; the room is gutter, so a detail bar runs to the edges. */
   .pages {
     --page-room: max(0px, calc((100vw - var(--nav-inline-size) - var(--page-gutter) * 2 - var(--content-page)) / 2));
     padding-inline: var(--page-room);

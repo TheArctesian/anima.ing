@@ -48,6 +48,7 @@ jobs:
       (github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch != 'dev' &&
+        github.event.workflow_run.head_branch != 'staging' &&
       !startsWith(github.event.workflow_run.head_branch, 'train/')) ||
       (github.event.workflow_run.event == 'workflow_dispatch' &&
       startsWith(github.event.workflow_run.head_branch, 'train/'))))

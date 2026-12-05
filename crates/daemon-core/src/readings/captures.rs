@@ -1,5 +1,4 @@
-//! Output captured from a Linux 6.x host and a macOS 15 host. The GPU outputs say in their own
-//! comments which are captured and which are built from the documented format.
+//! Output captured from a Linux 6.x host and a macOS 15 host, unless an item says it is constructed.
 
 pub const PROC_STAT: &[u8] = b"cpu  4705 356 584 3699 23 23 0 0 0 0\n\
 cpu0 1393 87 149 982 5 12 0 0 0 0\n\
@@ -66,6 +65,23 @@ devfs                  215       215         0   100%    /dev\n\
 /dev/disk3s5     500000000 250000000 200000000    56%    /System/Volumes/Data\n\
 map auto_home            0         0         0   100%    /System/Volumes/Data/home\n";
 
+pub const DF_MACOS_APFS: &[u8] =
+    b"Filesystem     1024-blocks      Used Available Capacity  Mounted on\n\
+/dev/disk3s1s1  1948404040   13484216   89763340    14%    /\n\
+devfs                  206        206          0   100%    /dev\n\
+/dev/disk3s6    1948404040   14680344   89763340    15%    /System/Volumes/VM\n\
+/dev/disk3s2    1948404040   11438788   89763340    12%    /System/Volumes/Preboot\n\
+/dev/disk1s2        563200       6164     543544     2%    /System/Volumes/xarts\n\
+/dev/disk1s1        563200       6096     543544     2%    /System/Volumes/iSCPreboot\n\
+/dev/disk3s5    1948404040 1816109752   89763340    96%    /System/Volumes/Data\n\
+map auto_home            0          0          0   100%    /System/Volumes/Data/home\n\
+/dev/disk3s7    1948404040     581284   89763340     1%    /nix\n\
+/Applications/Audible.app/Wrapper 1948404040 918595276 999850472 48% /private/var/folders/pv/abc/X/D97CCA3F\n\
+/dev/disk3s3    1948404040    1969820   89763340     3%    /Volumes/Recovery\n\
+/dev/disk7s1      18124800   17586672     491796    98%    /private/var/run/com.apple.security.cryptexd/mnt/runtime\n\
+/dev/disk4s1     976762584  488381292  488381292    50%    /Volumes/Archive\n\
+//user@nas/share 3907029168 1953514584 1953514584    50%    /Volumes/share\n";
+
 pub const NETSTAT: &[u8] = b"Name       Mtu   Network       Address            Ipkts Ierrs     Ibytes    Opkts Oerrs     Obytes  Coll\n\
 lo0        16384 <Link#1>                        100000     0   50000000   100000     0   50000000     0\n\
 lo0        16384 127           127.0.0.1         100000     -   50000000   100000     -   50000000     -\n\
@@ -87,8 +103,7 @@ Load Avg: 1.23, 1.45, 1.67\n\
 CPU usage: 5.26% user, 10.52% sys, 84.22% idle\n\
 SharedLibs: 600M resident, 100M data, 50M linkedit.\n";
 
-/// Captured on pop-os (the operator's Linux machine, one RTX A5000) on 2026-11-07 with the
-/// design spec §6.6 `nvidia-smi` command, unedited.
+/// Captured on pop-os (one RTX A5000) on 2026-11-07 with the design spec §6.6 `nvidia-smi` command, unedited.
 pub const NVIDIA_SMI: &[u8] = b"0, NVIDIA RTX A5000, 12, 735, 24564, 61, 30.52\n";
 
 /// Constructed from the documented format: two GPUs, one with a comma in its name.
@@ -117,15 +132,13 @@ pub const INTEL_GPU_TOP_ARRAY: &[u8] = b"[\n\
 \"Video/0\": {\"busy\": 33.25, \"unit\": \"%\"}}\n\
 }\n]\n";
 
-/// Constructed from the documented format (older `intel_gpu_top -J`): objects separated by
-/// commas, no brackets, the last one cut off.
+/// Constructed from the documented format (older `intel_gpu_top -J`): no brackets, the last object cut off.
 pub const INTEL_GPU_TOP_STREAM_CUT: &[u8] =
     b"{\"engines\": {\"Render/3D/0\": {\"busy\": 10.0}}},\n\
 {\"engines\": {\"Render/3D/0\": {\"busy\": 60.0}}},\n\
 {\"engines\": {\"Render/3D/0\": {\"bus";
 
-/// Constructed from the documented format: two accelerators, as `ioreg -r -d 1 -c
-/// IOAccelerator` prints them (properties trimmed to the ones read and a few neighbours).
+/// Constructed from the documented format of `ioreg -r -d 1 -c IOAccelerator`, properties trimmed.
 pub const IOREG_ACCELERATOR: &[u8] = b"+-o AGXAcceleratorG14X  <class AGXAcceleratorG14X, id 0x100000436, registered, matched, active, busy 0 (0 ms), retain 28>\n\
   {\n\
     \"IOClass\" = \"AGXAcceleratorG14X\"\n\
@@ -141,10 +154,7 @@ pub const IOREG_ACCELERATOR: &[u8] = b"+-o AGXAcceleratorG14X  <class AGXAcceler
   }\n\
 \n";
 
-/// Constructed from the operator's `lsblk` on pop-os (2026-11-12) in the form of util-linux 2.39
-/// `lsblk -J -b -o NAME,TYPE,SIZE,ROTA,TRAN,MOUNTPOINTS`: a 22 TB and an 8 TB disk with one
-/// unmounted partition each, compressed swap, an unmounted `NVMe` drive, and the system `NVMe` drive
-/// with `/` on LVM in a LUKS container and swap in another (MET-027).
+/// Constructed from the operator's `lsblk` on pop-os (2026-11-12) in the form of util-linux 2.39 (MET-027).
 pub const LSBLK_POP_OS: &[u8] = br#"{
    "blockdevices": [
       {"name":"sda", "type":"disk", "size":24000277250048, "rota":true, "tran":"sata", "mountpoints":[null],
@@ -187,8 +197,7 @@ pub const LSBLK_POP_OS: &[u8] = br#"{
    ]
 }"#;
 
-/// Constructed from the documented format of util-linux before 2.33, `-o ...,MOUNTPOINT`:
-/// every value a string, one mount point per device.
+/// Constructed from the documented format of util-linux before 2.33: every value a string, one mount point.
 pub const LSBLK_OLD: &[u8] = br#"{
    "blockdevices": [
       {"name": "sda", "type": "disk", "size": "500107862016", "rota": "1", "tran": "sata", "mountpoint": null,
@@ -201,10 +210,47 @@ pub const LSBLK_OLD: &[u8] = br#"{
    ]
 }"#;
 
-/// Constructed from the documented format of `/proc/diskstats` (kernel 5.5 and later, 20
-/// columns): two drives, a partition, a device-mapper volume and a loop device.
+/// Constructed from the documented format of `/proc/diskstats` (kernel 5.5 and later, 20 columns).
 pub const PROC_DISKSTATS: &[u8] = b"   7       0 loop0 52 0 2180 11 0 0 0 0 0 40 11 0 0 0 0 0 0\n\
  259       0 nvme1n1 120000 3000 9000000 40000 80000 9000 6000000 70000 0 50000 110000 0 0 0 0 900 300\n\
  259       1 nvme1n1p1 300 0 20000 100 2 0 16 1 0 120 101 0 0 0 0 0 0\n\
    8       0 sda 4000 10 800000 30000 100 5 20000 4000 0 21000 34000 0 0 0 0 0 0\n\
  253       0 dm-0 110000 0 8800000 39000 89000 0 6000000 90000 0 52000 129000 0 0 0 0 0 0\n";
+
+/// Bazzite (Fedora Atomic): `/` is a read-only composefs image, the files are on btrfs `/var`.
+pub const DF_BAZZITE: &[u8] =
+    b"Filesystem         1-blocks          Used     Available Capacity Mounted on\n\
+composefs           45297664      45297664             0     100% /\n\
+/dev/nvme0n1p3 2000398934016 1046574276608  949362020352      53% /sysroot\n\
+/dev/nvme0n1p3 2000398934016 1046574276608  949362020352      53% /var\n\
+/dev/nvme0n1p2     950206464     521043968     429162496      55% /boot\n";
+
+pub const PROC_MOUNTS_BAZZITE: &[u8] =
+    b"composefs / overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower 0 0\n\
+/dev/nvme0n1p3 /sysroot btrfs ro,relatime,seclabel,compress=zstd:1,ssd,subvol=/root 0 0\n\
+/dev/nvme0n1p3 /var btrfs rw,relatime,seclabel,compress=zstd:1,ssd,subvol=/var 0 0\n\
+/dev/nvme0n1p2 /boot ext4 rw,relatime,seclabel 0 0\n\
+/dev/sdb1 /mnt/Backup\\040Drive ext4 ro,relatime 0 0\n\
+/dev/sdc1 /mnt/remounted ext4 ro,relatime 0 0\n\
+/dev/sdc1 /mnt/remounted ext4 rw,relatime 0 0\n";
+
+/// Two mounted disk images (an installer and an unnamed one) beside the APFS system.
+pub const DF_MACOS_IMAGES: &[u8] =
+    b"Filesystem     1024-blocks      Used Available Capacity  Mounted on\n\
+/dev/disk3s1s1   971350180  11284156  53252424    18%    /\n\
+/dev/disk3s5     971350180 883437936  53252424    95%    /System/Volumes/Data\n\
+/dev/disk8s1        527360    481408     45952    92%    /Volumes/Anima.ing\n\
+/dev/disk11s1       628736    628736         0   100%    /Volumes/163F0416-FFAB-4D8E-A4AB-D7D69613ED03\n";
+
+pub const MOUNT_MACOS: &[u8] = b"/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n\
+devfs on /dev (devfs, local, nobrowse)\n\
+/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect, root data)\n\
+/dev/disk8s1 on /Volumes/Anima.ing (apfs, local, nodev, nosuid, read-only, journaled, noowners, quarantine, mounted by okita)\n\
+/dev/disk11s1 on /Volumes/163F0416-FFAB-4D8E-A4AB-D7D69613ED03 (apfs, local, nodev, nosuid, read-only, journaled, noowners, nobrowse)\n";
+
+/// The mount table that goes with [`DF_LINUX`]: each disk can be written.
+pub const PROC_MOUNTS_POP_OS: &[u8] = b"sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0\n\
+udev /dev devtmpfs rw,nosuid,relatime 0 0\n\
+/dev/nvme0n1p2 / ext4 rw,relatime,errors=remount-ro 0 0\n\
+/dev/nvme0n1p1 /boot/efi vfat rw,relatime 0 0\n\
+/dev/sdb1 /mnt/Backup\\040Drive ext4 rw,relatime 0 0\n";

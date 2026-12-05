@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { desktopMcpShell, McpShellError, permissionsFrom } from './shell';
+import { desktopMcpShell, McpShellError } from './shell';
 import { FIXTURE_TOOLS, HUB } from '$lib/mcp/mcp.fixture';
 
 const shell = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -14,10 +14,10 @@ const answer = { hub: HUB, summary: 'Tool sets on: devices.', tools: FIXTURE_TOO
 describe('desktopMcpShell', () => {
   it('MCP-018: reads and writes through the two shell commands, naming the hub origin and nothing else', async () => {
     shell.invoke.mockResolvedValue(answer);
-    await desktopMcpShell.read(HUB);
+    expect(await desktopMcpShell.read(HUB)).toEqual(answer);
     expect(shell.invoke).toHaveBeenLastCalledWith('mcp_permissions_read', { hubOrigin: HUB });
     const change = { type: 'reset' } as const;
-    await desktopMcpShell.write(HUB, change);
+    expect(await desktopMcpShell.write(HUB, change)).toEqual(answer);
     expect(shell.invoke).toHaveBeenLastCalledWith('mcp_permissions_write', { hubOrigin: HUB, change });
   });
 
@@ -31,10 +31,11 @@ describe('desktopMcpShell', () => {
     await expect(desktopMcpShell.read(HUB)).rejects.toMatchObject({ problem: 'failed' });
   });
 
-  it('MCP-018: an answer that is not permissions is a failure, not a blank panel', async () => {
-    shell.invoke.mockResolvedValue({ hub: HUB, summary: '', tools: [{ tool: 'x' }] });
+  it.each([
+    ['a malformed tools row', { hub: HUB, summary: '', tools: [{ tool: 'x' }] }],
+    ['no answer', null],
+  ])('MCP-018: an answer that is not permissions (%s) is a failure, not a blank panel', async (_name, bad) => {
+    shell.invoke.mockResolvedValue(bad);
     await expect(desktopMcpShell.read(HUB)).rejects.toMatchObject({ problem: 'failed' });
-    expect(permissionsFrom(null)).toBeNull();
-    expect(permissionsFrom(answer)).toEqual(answer);
   });
 });

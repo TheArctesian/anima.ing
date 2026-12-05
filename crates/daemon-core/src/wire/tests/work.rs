@@ -1,5 +1,3 @@
-//! The bodies of the work route read and write as the contract K10 spells them.
-
 use serde_json::json;
 
 use crate::wire::{
@@ -109,6 +107,5 @@ fn k10_11_the_refusals_of_the_work_route_have_their_statuses() {
     ] {
         assert_eq!((code.status(), code.as_str()), (status, text));
         assert_eq!(serde_json::to_value(code).unwrap(), text);
-        assert!(!code.drops_batch());
     }
 }

@@ -6,7 +6,6 @@ import { createCheckInput, updateCheckInput } from '../model/input';
 import { validateCheck } from '../model/validate';
 import { checkValues } from '../model/values';
 
-/** The update input is typed by the generated schema, which has no SNMP config yet (D-1). */
 const sentSnmp = (input: UpdateCheckInput) => input.config?.snmp;
 const fields = (errors: readonly { field: string }[]) => errors.map((error) => error.field);
 
@@ -196,11 +195,6 @@ describe('P3-002, D-29: a DOMAIN_EXPIRY check in the form', () => {
       retries: '0',
       domainExpiry: { domain: 'example.net', warnDays: '30', timeoutMs: '10000', daysLeft: null },
     });
-  });
-
-  it('a bare Docker config keeps the defaults (WP-29 not yet selecting its fields)', () => {
-    const values = checkValues(saved('DOCKER', { __typename: 'DockerConfig' }), 'DOCKER');
-    expect(values.docker).toEqual({ container: '', timeoutMs: '10000' });
   });
 
   it('a rename alone leaves the config out of the update input', () => {

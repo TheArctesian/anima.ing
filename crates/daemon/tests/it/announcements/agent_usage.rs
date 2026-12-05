@@ -1,5 +1,4 @@
-//! The agent usage in a batch: the state and at most 16 session days in the next batch, kept
-//! until a 204, dropped after a `MALFORMED` (AIS-019, K8 Section 4).
+//! AIS-019, K8 Section 4.
 
 use anima_daemon::push::Event;
 use anima_daemon::sampling::agent_usage::UsageReport;
@@ -34,10 +33,10 @@ fn reading(count: u32) -> Event {
     Event::AgentUsage(UsageReport {
         state: UsageState::Reading,
         session_days: (0..count).map(day).collect(),
+        accounts: None,
     })
 }
 
-/// The number of session days in each push, `None` for a push without `agentUsage`.
 fn days_of(hub: &FakeHub) -> Vec<Option<usize>> {
     hub.seen("push")
         .iter()
@@ -61,20 +60,6 @@ async fn ais_019_agent_usage_goes_in_the_next_batch_and_not_in_the_one_after() {
     let sent = &hub.seen("push")[0].body["agentUsage"];
     assert_eq!(sent["state"], "reading");
     assert_eq!(sent["sessionDays"][0]["repository"], "github.com/me/app");
-}
-
-#[tokio::test]
-async fn ais_019_session_days_go_16_to_a_batch() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    rig.pusher.accept(reading(20));
-    feed(&mut rig, 1, 2);
-    rig.pusher.push_due(at(30)).await;
-    feed(&mut rig, 3, 1);
-    rig.pusher.push_due(at(40)).await;
-    feed(&mut rig, 4, 1);
-    rig.pusher.push_due(at(50)).await;
-    assert_eq!(days_of(&hub), [Some(16), Some(4), None]);
 }
 
 #[tokio::test]

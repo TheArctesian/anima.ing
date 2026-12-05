@@ -1,5 +1,5 @@
-//! All SQL on `metrics.daemons` and `metrics.enrolments` (K2 0710, 0712, 0716, 0717, 0718). Lookups are by hash
-//! only; the time is a parameter, and a value is usable until, not at, its expiry.
+//! The only SQL on `metrics.daemons` and `metrics.enrolments` (K2 0710, 0712, 0716, 0717, 0718,
+//! 0722); lookups are by hash only.
 
 use daemon_core::wire::{CodeHash, TokenHash};
 use std::collections::HashMap;
@@ -38,9 +38,7 @@ pub(super) async fn insert_code(
     Ok(())
 }
 
-/// Marks the code used at `now` in one statement, committed on its own, and returns its device;
-/// `None` for a code that is unknown, used or expired. Two uses at once cannot both pass: the
-/// second waits for the first's row lock and then finds it used (MET-012).
+/// Two uses at once cannot both pass: the second waits for the row lock, then finds it used (MET-012).
 pub(super) async fn use_code(
     db: &PgPool,
     code: CodeHash,
@@ -56,32 +54,37 @@ pub(super) async fn use_code(
     .await
 }
 
-/// Makes `token` the device's only token, with no renewed one beside it. The stale timer
-/// starts again, and the version is forgotten: the new daemon has sent no batch yet (MET-018,
-/// R-122).
+/// Staleness, version and need are cleared: the new daemon has sent no batch yet (MET-018, R-122,
+/// R-364). Returns whether the replaced daemon waited for a person.
 pub(super) async fn replace_token(
     conn: &mut PgConnection,
     device: DeviceId,
     token: TokenHash,
     expires_at: DateTime<Utc>,
-) -> Result<(), sqlx::Error> {
+) -> Result<bool, sqlx::Error> {
+    let needed: Option<bool> = sqlx::query_scalar(
+        "SELECT need IS NOT NULL FROM metrics.daemons WHERE device_id = $1 FOR UPDATE",
+    )
+    .bind(device)
+    .fetch_optional(&mut *conn)
+    .await?;
     sqlx::query(
         "INSERT INTO metrics.daemons (device_id, token_sha256, expires_at) VALUES ($1, $2, $3) \
          ON CONFLICT (device_id) DO UPDATE SET token_sha256 = excluded.token_sha256, \
              expires_at = excluded.expires_at, next_token_sha256 = NULL, next_expires_at = NULL, \
-             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL",
+             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL, need = NULL",
     )
     .bind(device)
     .bind(token.to_bytes().as_slice())
     .bind(expires_at)
-    .execute(conn)
+    .execute(&mut *conn)
     .await?;
-    Ok(())
+    crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
+    Ok(needed.unwrap_or(false))
 }
 
-/// The device whose usable token is `token` at `now`. A renewed token is promoted on its first
-/// use, which ends the token it replaced (MET-013). The promotion runs first: a second first use
-/// at the same moment waits for the row, finds no renewed token, and then finds it current.
+/// A renewed token is promoted on first use, ending the one it replaced (MET-013). The promotion
+/// runs first, so a concurrent first use waits for the row and then finds the token current.
 pub(super) async fn holder(
     db: &PgPool,
     token: TokenHash,
@@ -109,9 +112,7 @@ pub(super) async fn holder(
     .await
 }
 
-/// Stores `next` as the renewed token of the device whose current, usable token is `current`,
-/// replacing an unused renewed token (K8 Section 5); `None` when `current` is no longer that,
-/// because the token was revoked or replaced by a new enrolment meanwhile.
+/// Replaces an unused renewed token (K8 Section 5); `None` when `current` was revoked or replaced.
 pub(super) async fn set_next(
     db: &PgPool,
     current: TokenHash,
@@ -145,8 +146,7 @@ pub(super) async fn code_kept(
     .await
 }
 
-/// Deletes the device's token and all its codes, used ones too, so an exchange whose code was
-/// redeemed before the revoke finds it gone; whether the device had a token.
+/// Deletes used codes too, so an exchange whose code was redeemed before the revoke finds it gone.
 pub(super) async fn revoke(conn: &mut PgConnection, device: DeviceId) -> Result<bool, sqlx::Error> {
     let deleted = sqlx::query("DELETE FROM metrics.daemons WHERE device_id = $1")
         .bind(device)
@@ -154,28 +154,36 @@ pub(super) async fn revoke(conn: &mut PgConnection, device: DeviceId) -> Result<
         .await?;
     sqlx::query("DELETE FROM metrics.enrolments WHERE device_id = $1")
         .bind(device)
-        .execute(conn)
+        .execute(&mut *conn)
         .await?;
+    crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     Ok(deleted.rows_affected() > 0)
 }
 
-/// Records a batch accepted at `now` from the device whose usable token is still `token`, in
-/// the caller's transaction, and clears its stale mark; the time of the last batch never moves
-/// back, should a batch that started earlier commit later; whether it was marked stale. `None`
-/// when the token was revoked or replaced since it was checked (MET-013, MET-018).
-pub(super) async fn take_batch(
+/// Whether the batch's daemon was marked stale, and whether it waited for a person (R-364).
+pub(super) struct Taken {
+    pub(super) was_stale: bool,
+    pub(super) needed: bool,
+}
+
+pub(super) async fn lock_token(
     conn: &mut PgConnection,
     device: DeviceId,
     token: TokenHash,
     now: DateTime<Utc>,
-) -> Result<Option<bool>, sqlx::Error> {
+) -> Result<bool, sqlx::Error> {
+    Ok(lock_token_until(conn, device, token, now).await?.is_some())
+}
+
+pub(super) async fn lock_token_until(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    token: TokenHash,
+    now: DateTime<Utc>,
+) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
     sqlx::query_scalar(
-        "WITH old AS ( \
-            SELECT device_id, stale_at FROM metrics.daemons \
-            WHERE device_id = $1 AND token_sha256 = $2 AND expires_at > $3 FOR UPDATE) \
-         UPDATE metrics.daemons a \
-         SET last_batch_at = GREATEST(a.last_batch_at, $3), stale_at = NULL FROM old \
-         WHERE a.device_id = old.device_id RETURNING old.stale_at IS NOT NULL",
+        "SELECT expires_at FROM metrics.daemons
+         WHERE device_id = $1 AND token_sha256 = $2 AND expires_at > $3 FOR UPDATE",
     )
     .bind(device)
     .bind(token.to_bytes().as_slice())
@@ -184,9 +192,33 @@ pub(super) async fn take_batch(
     .await
 }
 
-/// Records `version`, the daemon version of the batch accepted at `at`, in the caller's
-/// transaction after [`take_batch`]; `None` is a daemon older than R-122. A batch that started
-/// earlier and commits after a newer one leaves the newer one's version (R-122).
+/// Clears the stale mark and the need (R-364); `None` when the token was revoked or replaced
+/// since it was checked (MET-013, MET-018).
+pub(super) async fn take_batch(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    token: TokenHash,
+    now: DateTime<Utc>,
+) -> Result<Option<Taken>, sqlx::Error> {
+    let row: Option<(bool, bool)> = sqlx::query_as(
+        "WITH old AS ( \
+            SELECT device_id, stale_at, need FROM metrics.daemons \
+            WHERE device_id = $1 AND token_sha256 = $2 AND expires_at > $3 FOR UPDATE) \
+         UPDATE metrics.daemons a \
+         SET last_batch_at = GREATEST(a.last_batch_at, $3), stale_at = NULL, need = NULL \
+         FROM old \
+         WHERE a.device_id = old.device_id \
+         RETURNING old.stale_at IS NOT NULL, old.need IS NOT NULL",
+    )
+    .bind(device)
+    .bind(token.to_bytes().as_slice())
+    .bind(now)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(|(was_stale, needed)| Taken { was_stale, needed }))
+}
+
+/// `None` is a daemon older than R-122; an earlier batch that commits later keeps the newer version.
 pub(super) async fn record_version(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -220,6 +252,46 @@ pub(in crate::fleet::metrics) async fn daemon_versions(
     Ok(rows.into_iter().collect())
 }
 
+/// A need is not set once a batch came after `batch_after`: that daemon holds its token (R-364).
+/// `None` when the device has no daemon token, else whether the need changed.
+pub(super) async fn set_need(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    need: Option<&str>,
+    batch_after: DateTime<Utc>,
+) -> Result<Option<bool>, sqlx::Error> {
+    sqlx::query_scalar(
+        "WITH old AS ( \
+            SELECT device_id, need, last_batch_at FROM metrics.daemons \
+            WHERE device_id = $1 FOR UPDATE) \
+         UPDATE metrics.daemons a \
+         SET need = CASE WHEN $2::text IS NOT NULL AND old.last_batch_at > $3 \
+             THEN old.need ELSE $2::text END \
+         FROM old \
+         WHERE a.device_id = old.device_id RETURNING a.need IS DISTINCT FROM old.need",
+    )
+    .bind(device)
+    .bind(need)
+    .bind(batch_after)
+    .fetch_optional(conn)
+    .await
+}
+
+/// The need of the daemon of each of `devices` that has one (R-364).
+pub(in crate::fleet::metrics) async fn daemon_needs(
+    db: &PgPool,
+    devices: &[DeviceId],
+) -> Result<HashMap<DeviceId, String>, sqlx::Error> {
+    let rows: Vec<(DeviceId, String)> = sqlx::query_as(
+        "SELECT device_id, need FROM metrics.daemons \
+         WHERE device_id = ANY($1) AND need IS NOT NULL",
+    )
+    .bind(devices)
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 /// The devices whose daemon has sent a batch, none since before `cutoff`, and is not marked
 /// stale yet (MET-018).
 pub(super) async fn overdue(
@@ -235,8 +307,6 @@ pub(super) async fn overdue(
     .await
 }
 
-/// Marks the device's daemon stale at `now` in the caller's transaction, unless a batch came at
-/// or after `cutoff` or it is marked already; whether this marked it.
 pub(super) async fn mark_stale(
     conn: &mut PgConnection,
     device: DeviceId,

@@ -1,6 +1,3 @@
-// Rules for .github/workflows/gates.yml, checked on the parsed file: the gates on GitHub hold no
-// secret, can write nothing, give a pull request of a fork nothing, and run the list of
-// quality/src/gates/gates.ts. Nothing here runs the workflow.
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +8,7 @@ const ROOT = join(import.meta.dir, "..", "..");
 const RAW = readFileSync(join(ROOT, ".github", "workflows", "gates.yml"), "utf8");
 
 interface Step {
+  id?: string;
   name?: string;
   uses?: string;
   run?: string;
@@ -35,14 +33,16 @@ interface Workflow {
 const workflow = Bun.YAML.parse(RAW) as Workflow;
 const jobs = Object.entries(workflow.jobs).map(([name, job]) => [name, { ...job, steps: job.steps ?? [] }] as const);
 const steps = jobs.flatMap(([, job]) => job.steps);
-const gateJobs = jobs.filter(([name]) => name !== "passed" && name !== "base" && name !== "windows");
+// The Mac job runs deploy/bin/macos-tests in addition to the shared list.
+const gateJobs = jobs.filter(([name]) => !["passed", "base", "macos"].includes(name));
 
-/** The gates that the `run` scripts of the workflow select, in the way `quality/bin/gates.ts` selects them. */
+/** Mirrors the gate selection of `quality/bin/gates.ts`. */
 function gatesThatRun(): string[] {
   const full = gateList("x");
   return steps.flatMap((step) => {
     const command = /quality\/bin\/gates\.ts(.*)/.exec(step.run ?? "")?.[1];
-    if (command === undefined) return [];
+    // These modes run no gate of the list.
+    if (command === undefined || /^\s*--(alone|jobs|dev-push|train-macos|windows-lint)\b/.test(command)) return [];
     const groups = /--group (\S+)/.exec(command)?.[1]?.split(",");
     const named = /--gate (\S+)/.exec(command)?.[1]?.split(",");
     return full
@@ -65,7 +65,9 @@ describe("the gates workflow (gates.yml)", () => {
     for (const [name, job] of jobs) {
       expect(job.environment, name).toBeUndefined();
       expect(Object.values(job.permissions ?? {}).filter((value) => value !== "read"), name).toEqual([]);
-      expect(Object.keys(job.permissions ?? {}).filter((key) => key !== "contents"), name).toEqual([]);
+      // Only the job base reads the runs of the gates, to find the trees of dev that already passed.
+      const readable = name === "base" ? ["contents", "actions"] : ["contents"];
+      expect(Object.keys(job.permissions ?? {}).filter((key) => !readable.includes(key)), name).toEqual([]);
     }
     for (const step of steps.filter((each) => each.uses?.startsWith("actions/checkout@"))) {
       expect(step.with?.["persist-credentials"]).toBe(false);
@@ -74,10 +76,11 @@ describe("the gates workflow (gates.yml)", () => {
 
   test("PRO-044 no pull request starts it, and no job runs on a self-hosted runner", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call", "workflow_dispatch"]);
-    expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "train/**"] });
+    // A branch image/* only starts the hub image (hub-image.yml) at a commit that passed already.
+    expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "staging", "train/**", "image/**", "platform/windows-desktop"] });
     for (const [name, job] of jobs) {
-      if (name === "windows") expect(job.uses).toBe("./.github/workflows/windows-trial.yml");
-      else expect(job["runs-on"], name).toBe("ubuntu-24.04");
+      expect(job.uses, name).toBeUndefined();
+      expect(job["runs-on"], name).toBe(name === "macos" ? "macos-15" : "ubuntu-24.04");
     }
   });
 
@@ -90,6 +93,9 @@ describe("the gates workflow (gates.yml)", () => {
 
   test("R-252 each job of the gates tests the branch as merged with the dev that the job `base` read", () => {
     expect(workflow.jobs["base"]?.steps.some((step) => step.with?.["name"] === "tested-base")).toBe(true);
+    // The file stays out of the checkout: `--jobs` counts an untracked file as a change of the branch.
+    expect(workflow.jobs["base"]?.steps.find((step) => step.with?.["name"] === "tested-base")?.with?.["path"]).toBe("${{ runner.temp }}/tested-base");
+    expect(workflow.jobs["base"]?.steps.find((step) => step.id === "dev")?.run).toContain('> "$RUNNER_TEMP/tested-base"');
     for (const [name, job] of gateJobs) {
       expect(job.needs, name).toEqual("base" as unknown as string[]);
       const merge = job.steps.find((step) => step.run?.includes("gates-merge.sh"));
@@ -103,16 +109,118 @@ describe("the gates workflow (gates.yml)", () => {
     }
   });
 
-  test("the job `passed` waits for each job and fails when one did not pass", () => {
-    const passed = workflow.jobs["passed"];
-    expect(passed?.needs?.sort()).toEqual(["base", "windows", ...gateJobs.map(([name]) => name)].sort());
-    expect(passed?.if).toBe("always()");
+  test("the jobs of the gates read the Rust cache and never write it: only the workflow rust-cache does", () => {
+    for (const step of steps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) {
+      expect(step.with?.["save-if"]).toBe(false);
+    }
+  });
+});
+
+
+describe("the gates workflow: each crate alone", () => {
+  test("the job rust-lint checks each crate alone, as the release builds `anima` and the application", () => {
+    const lint = workflow.jobs["rust-lint"]?.steps.map((step) => step.run ?? "") ?? [];
+    const merged = lint.findIndex((run) => run.includes("gates-merge.sh"));
+    const alone = lint.findIndex((run) => run.includes("quality/bin/gates.ts --alone"));
+    expect(merged).toBeGreaterThan(-1);
+    expect(alone).toBeGreaterThan(merged);
+  });
+});
+
+describe("the gates workflow: the tests that only a Mac runs", () => {
+  const job = workflow.jobs["macos"];
+
+  test("it runs deploy/bin/macos-tests on the common native gate after the merge step", () => {
+    expect(job?.needs).toEqual("base" as unknown as string[]);
+    const runs = job?.steps.map((step) => step.run ?? "") ?? [];
+    const merged = runs.findIndex((run) => run.includes("gates-merge.sh"));
+    expect(job?.steps.find((step) => step.run?.includes("gates-merge.sh"))?.env?.["DEV_SHA"]).toBe("${{ needs.base.outputs.dev_sha }}");
+    expect(job?.steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["ref"]).toBe("${{ inputs.ref }}");
+    expect(merged).toBeGreaterThan(-1);
+    expect(runs.findIndex((run) => run.includes("sh deploy/bin/macos-tests"))).toBeGreaterThan(merged);
+  });
+});
+
+test("the job `passed` waits for each job and fails when one did not pass", () => {
+  const passed = workflow.jobs["passed"];
+  expect(passed?.needs?.sort()).toEqual(["base", "macos", ...gateJobs.map(([name]) => name)].sort());
+  expect(passed?.if).toBe("always()");
+  expect(steps.some((step) => step.run?.includes("--windows-lint"))).toBe(false);
+});
+
+test.skipIf(process.platform === "win32")("the train rejects failed native checks and accepts only the allowed skips", () => {
+  const script = workflow.jobs["passed"]?.steps[0]?.run ?? "exit 9";
+  const gate = (rust: string, results: object, macos = "false"): number =>
+    Bun.spawnSync(["sh", "-c", script], {
+      env: { ...process.env, RUST_NEEDED: rust, MACOS_NEEDED: macos, RESULTS: JSON.stringify(results) },
+      stdout: "pipe", stderr: "pipe",
+    }).exitCode;
+  expect(gate("true", { macos: { result: "success" }, "rust-test": { result: "success" } })).toBe(0);
+  expect(gate("false", { macos: { result: "skipped" }, "rust-test": { result: "skipped" }, "rust-lint": { result: "skipped" } })).toBe(0);
+  for (const result of ["failure", "cancelled"]) {
+    expect(gate("true", { macos: { result }, "rust-test": { result: "success" } })).not.toBe(0);
+  }
+  expect(gate("true", { "rust-test": { result: "skipped" } })).not.toBe(0);
+  expect(gate("false", { bun: { result: "skipped" } })).not.toBe(0);
+  expect(gate("true", { macos: { result: "skipped" }, "rust-test": { result: "success" } }, "true")).not.toBe(0);
+  expect(gate("true", { "rust-test": { result: "success" } }, "true")).not.toBe(0);
+  expect(gate("true", { macos: { result: "skipped" } }, "")).not.toBe(0);
+});
+
+describe("the gates workflow: a branch that changed only tests", () => {
+  test("each step of the Rust jobs that runs the gates takes the crates that the job `base` named", () => {
+    const base = workflow.jobs["base"] as unknown as { outputs?: Record<string, string> };
+    expect(base.outputs?.["rust_crates"]).toBe("${{ steps.jobs.outputs.rust_crates }}");
+    for (const name of ["rust-lint", "rust-test"]) {
+      const runs = workflow.jobs[name]?.steps.filter((step) => step.run?.includes("quality/bin/gates.ts")) ?? [];
+      expect(runs.length, name).toBeGreaterThan(0);
+      for (const step of runs) expect(step.env?.["GATES_RUST_CRATES"], `${name}: ${step.name ?? ""}`).toBe("${{ needs.base.outputs.rust_crates }}");
+    }
+  });
+});
+
+describe("the gates workflow: a push to dev", () => {
+  const script = workflow.jobs["base"]?.steps.find((step) => step.id === "jobs")?.run ?? "exit 9";
+  const FALLBACK = "rust=true\ngo=true\ndocuments_only=false\n";
+
+  /** Runs the step under bash, as GitHub does, with a stub `bun` that logs its arguments and FAST_BASE. */
+  function choose(env: { EVENT: string; REF_NAME: string; CALLED_REF: string; DEV_SHA: string }, bunExit = 0) {
+    const dir = mkdtempSync(join(tmpdir(), "gates-jobs-"));
+    try {
+      const log = join(dir, "bun.log");
+      const output = join(dir, "output");
+      writeFileSync(output, "");
+      writeFileSync(join(dir, "bun"), `#!/bin/sh\nprintf '%s|%s\\n' "$FAST_BASE" "$*" >> '${log}'\necho chosen=yes\nexit ${bunExit}\n`, { mode: 0o755 });
+      const result = Bun.spawnSync(["bash", "-c", script], {
+        env: { ...process.env, ...env, PATH: `${dir}:${process.env["PATH"] ?? ""}`, BEFORE: "b4f0re", GITHUB_OUTPUT: output, FAST_BASE: "" },
+        stderr: "pipe",
+      });
+      return { exit: result.exitCode, bun: existsSync(log) ? readFileSync(log, "utf8") : "", output: readFileSync(output, "utf8") };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  test("only a push to dev itself, not a branch, a train or a call, chooses its jobs by the trees that passed", () => {
+    const none = { CALLED_REF: "", DEV_SHA: "" };
+    expect(choose({ EVENT: "push", REF_NAME: "dev", ...none })).toEqual({ exit: 0, bun: "|quality/bin/gates.ts --dev-push b4f0re\n", output: "chosen=yes\n" });
+    expect(choose({ EVENT: "push", REF_NAME: "feature", ...none })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "workflow_dispatch", REF_NAME: "dev", ...none })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "push", REF_NAME: "dev", CALLED_REF: "refs/heads/x", DEV_SHA: "" })).toEqual({ exit: 0, bun: "", output: FALLBACK });
+    expect(choose({ EVENT: "push", REF_NAME: "feature", CALLED_REF: "", DEV_SHA: "abc" })).toEqual({ exit: 0, bun: "abc|quality/bin/gates.ts --jobs\n", output: "chosen=yes\n" });
+    expect(choose({ EVENT: "push", REF_NAME: "dev", ...none }, 1).exit).not.toBe(0);
   });
 
-  test("a workflow that calls the gates reads the cache and does not write it", () => {
-    for (const step of steps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) {
-      expect(step.with?.["save-if"]).toBe("${{ inputs.ref == '' }}");
-    }
+  test("a push to dev waits for the run of dev before it; each other branch stops its older run", () => {
+    const concurrency = (Bun.YAML.parse(RAW) as { concurrency: { group: string; "cancel-in-progress": string } }).concurrency;
+    expect(concurrency.group).toBe("gates-${{ github.workflow }}-${{ inputs.ref || github.ref }}");
+    // The same ref as the group, both of its spellings: the push of dev, and a call or dispatch that names it.
+    expect(concurrency["cancel-in-progress"]).toBe("${{ (inputs.ref || github.ref) != 'refs/heads/dev' && (inputs.ref || github.ref) != 'dev' }}");
+  });
+
+  test("the Mac job and the aggregate verdict read the same required flag", () => {
+    expect(workflow.jobs["macos"]?.if).toBe("needs.base.outputs.macos_required == 'true'");
+    expect(workflow.jobs["passed"]?.steps[0]?.env?.["MACOS_NEEDED"]).toBe("${{ needs.base.outputs.macos_required }}");
   });
 });
 
@@ -138,7 +246,8 @@ describe("the workflow that merges into dev (merge-to-dev.yml; R-252)", () => {
   });
 
   test("the end of the gates of a train starts it too, with each conclusion, so that a failed train is split", () => {
-    expect(merge?.if).toContain("(github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.head_branch, 'train/'))");
+    expect(merge?.if).toContain("github.event.workflow_run.event == 'workflow_dispatch'");
+    expect(merge?.if).toContain("startsWith(github.event.workflow_run.head_branch, 'train/')");
     expect(merge?.if).toContain("!startsWith(github.event.workflow_run.head_branch, 'train/')");
   });
 
@@ -159,8 +268,8 @@ describe("the workflow that merges into dev (merge-to-dev.yml; R-252)", () => {
   });
 });
 
-describe("while a train is on the way, nothing else wakes it: the script stays, then starts the workflow again", () => {
-  /** Runs the script with stand-ins for bun, gh, git and sleep; `trains` says, for each step, if a train exists after it. */
+describe.skipIf(process.platform === "win32")("while a train is on the way, nothing else wakes it: the script stays, then starts the workflow again", () => {
+  /** `trains` says, for each step, if a train exists after it. */
   function steps(trains: boolean[], seconds: number, rule = '{"mergeWithoutCheck": true, "fullGates": "github"}'): string[] {
     const dir = mkdtempSync(join(tmpdir(), "merge-to-dev-"));
     mkdirSync(join(dir, "bin"));
@@ -198,5 +307,36 @@ describe("while a train is on the way, nothing else wakes it: the script stays, 
 
   test("the rule of dev is off: no step and no start", () => {
     expect(steps([true], 600, '{"mergeWithoutCheck": false, "fullGates": "github"}')).toEqual([]);
+  });
+});
+
+describe("the workflow rust-cache (rust-cache.yml)", () => {
+  const cacheRaw = readFileSync(join(ROOT, ".github", "workflows", "rust-cache.yml"), "utf8");
+  const cache = Bun.YAML.parse(cacheRaw) as { on: Record<string, unknown>; jobs: Record<string, Job> };
+  const cacheSteps = Object.values(cache.jobs).flatMap((job) => job.steps ?? []);
+  const keysOf = (all: Step[]) => all.filter((step) => step.uses?.startsWith("Swatinem/rust-cache@")).map((step) => step.with?.["shared-key"]);
+
+  test("it writes the caches only on main, the one branch whose caches each branch can read", () => {
+    for (const step of cacheSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) {
+      expect(step.with?.["save-if"]).toBe("${{ github.ref == 'refs/heads/main' }}");
+    }
+    expect(Object.keys(cache.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
+  });
+
+  test("it warms the keys of the Rust jobs of the gates, from the tree of dev", () => {
+    expect(keysOf(cacheSteps).sort()).toEqual(["gates-lint", "gates-test", "windows-gates"]);
+    const windows = Bun.YAML.parse(readFileSync(join(ROOT, ".github", "workflows", "windows-trial.yml"), "utf8")) as { jobs: Record<string, Job> };
+    const windowsSteps = Object.values(windows.jobs).flatMap((job) => job.steps ?? []);
+    for (const step of windowsSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) expect(step.with?.["save-if"]).toBe(false);
+    for (const key of keysOf(cacheSteps)) expect([...keysOf(steps), ...keysOf(windowsSteps)]).toContain(key);
+    for (const step of cacheSteps.filter((each) => each.uses?.startsWith("actions/checkout@"))) expect(step.with?.["ref"]).toBe("dev");
+  });
+
+  test("it holds no secret, writes nothing but the cache, and pins each action", () => {
+    expect(cacheRaw).not.toMatch(/secrets\.|:\s*write\b/);
+    for (const step of cacheSteps) {
+      if (step.uses !== undefined) expect(step.uses).toMatch(/@[0-9a-f]{40}\b/);
+      expect(step.run ?? "").not.toContain("${{");
+    }
   });
 });

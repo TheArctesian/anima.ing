@@ -15,9 +15,10 @@ desktop out docs/
 desktop out quality/
 desktop out deploy/
 desktop out crates/rdp-test-device/
-# The bundle does not carry the applications program yet; task H33 of the hosted applications
-# plan adds it and removes this line.
-desktop out crates/anima-applications/
+desktop out crates/anima-osd/
+desktop out crates/anima-os-session/
+desktop out crates/anima-os-update/
+desktop out crates/anima-os-install/
 desktop out AGENTS.md
 desktop out CLAUDE.md
 desktop out README.md
@@ -40,17 +41,31 @@ cli out link/
 cli out design/
 cli out contracts/
 cli out crates/anima-applications/
+cli out crates/anima-applications-wire/
+cli out crates/anima-os-execution/
+cli out crates/anima-os-maintenance/
+cli out crates/anima-osd/
+cli out crates/anima-os-session/
+cli out crates/anima-os-storage/
+cli out crates/anima-os-update/
+cli out crates/anima-os-install/
 cli out crates/anima-database/
 cli out crates/anima-gateway/
 cli out crates/anima-local-hub/
+cli out crates/catalogue/
 cli out crates/compose-rules/
+cli out crates/oci-artifact/
 cli out crates/daemon/
-cli out crates/daemon-core/
+cli out crates/model-launcher/
 cli out crates/guac-protocol/
 cli out crates/hub/
+cli out crates/model-relay/
+cli out crates/route-proxy/
 cli out crates/providers/
+cli out crates/anima-rdp-host/
 cli out crates/rdp-test-device/
 cli out crates/redaction/
+cli out crates/release-record/
 cli out crates/theme/
 cli out crates/updater-signature/
 cli out AGENTS.md
@@ -67,6 +82,7 @@ cli in deploy/bin/windows-bundle.ps1
 cli in deploy/bin/windows-command.ts
 cli in deploy/windows/
 cli in deploy/bin/cli-formula
+cli in deploy/bin/cli-archive
 cli in deploy/bin/crate-version
 
 # The iOS application (TestFlight; task B8i). It is the client in the phone shell, with the
@@ -76,17 +92,31 @@ ios out docs/
 ios out quality/
 ios out deploy/
 ios out crates/anima-applications/
+ios out crates/anima-applications-wire/
+ios out crates/anima-os-execution/
+ios out crates/anima-os-maintenance/
+ios out crates/anima-osd/
+ios out crates/anima-os-session/
+ios out crates/anima-os-storage/
+ios out crates/anima-os-update/
+ios out crates/anima-os-install/
 ios out crates/anima-database/
 ios out crates/anima-gateway/
 ios out crates/anima-local-hub/
+ios out crates/catalogue/
 ios out crates/compose-rules/
+ios out crates/oci-artifact/
 ios out crates/daemon/
-ios out crates/daemon-core/
+ios out crates/model-launcher/
+ios in crates/daemon-core/
 ios out crates/guac-protocol/
 ios out crates/hub/
+ios out crates/model-relay/
+ios out crates/route-proxy/
 ios out crates/providers/
 ios out crates/rdp-test-device/
 ios out crates/redaction/
+ios out crates/release-record/
 ios out crates/theme/
 ios out crates/updater-signature/
 ios out AGENTS.md

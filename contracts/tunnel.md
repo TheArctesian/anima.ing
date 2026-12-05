@@ -1,6 +1,6 @@
 # K4 — Remote access tunnel
 
-Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new.
+Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126.
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -29,6 +29,10 @@ Sections 1, 5 and 6 apply to both tunnels.
 (Phase 3) `startSession` adds: when `devices.session_limit` is set and the device has that many live sessions,
 it refuses with CONFLICT ("This device has reached its session limit."). It counts under a transaction advisory
 lock on the device, so two starts cannot both pass. File tunnels do not count (RA-036).
+
+`startSession` accepts `viewOnly: true` for RDP and VNC. The hub binds it to the
+ticket and records it in the start audit. SSH refuses this mode. Changing modes
+requires a new authorized start and ticket.
 
 ## 2. Tunnel request (Guacamole, RDP and VNC)
 
@@ -71,7 +75,7 @@ The hub, not the client, does the handshake with the `guac-protocol` `Handshake`
 | `username`, `domain` | settings | `username` when set |
 | `password` | `load_password(Rdp)` | `load_password(Vnc)` |
 | `security`, `ignore-cert` | `security`: settings; ANY is sent as the TLS mode the hub's certificate read negotiated (`tls`, `nla` or `nla-ext`), so guacd never falls back to standard RDP security when a pin is required (CR-2); `ignore-cert`: settings | — |
-| `cert-fingerprints` | the accepted `sha256` fingerprint (D-5) | — |
+| `cert-fingerprints` | the accepted `sha256` fingerprint (D-5) | native gateway: the independently accepted VNC leaf fingerprint, when configured (P3b extension below) |
 | `resize-method` | `display-update` or `reconnect` | — |
 | `disable-audio`, `enable-audio-input` | not `audioOut`, `microphone` | — |
 | `enable-drive`, `drive-path`, `create-drive-path` | `sharedDrive`, `<ANIMA_GUACD_DRIVE_ROOT>/<device_id>`, `true` (RA-021) | — |
@@ -97,6 +101,12 @@ Phase 1 SSH argument values:
 (Phase 3) guacd's own recording stays off: `recording-path`, `recording-name`, `create-recording-path`,
 `typescript-path` and `recording-include-keys` are always empty (GW-013, RA-008).
 
+### Native VNC certificate transport (AnimaOS P3b)
+
+The native gateway advertises `cert-fingerprints` for VNC in the same `sha256:AA:BB:…` encoding as RDP. A nonempty value requires VeNCrypt 0.2 X509Plain (subtype 262). It never falls back to VNC password, anonymous TLS or unencrypted Plain. The gateway completes TLS, verifies the leaf fingerprint and only then prompts for or sends Plain credentials. The encrypted connection carries subsequent framebuffer and input traffic. An empty value retains existing legacy VNC selection and does not enable VeNCrypt; malformed fingerprints are refused.
+
+The pin must come from independently accepted VNC trust for this device and endpoint; an RDP certificate is not a VNC pin. The browser cannot supply it. The hub now discovers VNC X509Plain certificates without account bytes, keeps VNC observations separate even at the same endpoint, and stores explicit `acceptVncServerCertificate` approvals independently of RDP. `VncSettings.serverCertificate` returns that approval. `anima device trust accept-certificate --protocol vnc` selects this mutation; the default remains RDP. Session preflight, argument projection and graphical-client integration remain pending. Do not advertise enrolled AnimaOS VNC readiness from this gateway change alone.
+
 ## 4. Relay (Guacamole, RDP and VNC)
 
 After `ready`, the hub sends to the client, in this order:
@@ -117,25 +127,36 @@ From the client, the hub:
     - `file` (3), `get` (2) and `put` (4) only when `sharedDrive` is on: `file` and `put` need `upload`, `get` of a file needs `download`;
 - closes the tunnel with close code 1002 (`PROTOCOL_ERROR`) if an instruction does not decode (GW-011) or is not allow-listed.
 
+A view-only session retains the display, frame acknowledgements and authentication
+prompts. The relay drops keyboard, pointer, touch, display-resize and clipboard
+writes. Clipboard reads, microphone input and the shared drive are disabled
+for that session. The hub requests view-only mode in the gateway handshake
+where supported. The relay enforces the same limits for either gateway.
+
 The hub sends a `nop` to the client when the gateway has sent nothing for 5 seconds. If the client sends nothing for 15 seconds (no ping, no input), the hub ends the session with `TIMEOUT`.
 
 ## 5. End of session
 
 The Guacamole tunnel's causes; Section 8.6 gives the terminal tunnel's causes for the same reasons and codes.
 
+Once `deleteDevice` commits, the hub withdraws unused session tickets for that device and
+signals its SSH, RDP and VNC tunnels to close as `OPERATOR`. The session end audit names the
+operator who removed the device. Historical sessions keep their device names and identifiers.
+
 | Cause | WebSocket close code sent to client | `endReason` |
 | --- | --- | --- |
-| Client closes, or `endSession` mutation | 1000 | `OPERATOR` |
+| Client closes, or `endSession` or `deleteDevice` mutation | 1000 | `OPERATOR` |
 | Gateway sends `disconnect`, or the remote host closes | 1000 after relaying `disconnect` | `REMOTE_CLOSED` |
 | Gateway sends `error` with status 0x0300–0x03FF (upstream) | 1011 after relaying `error` | `GATEWAY_ERROR` |
-| Gateway `error` with status 0x0301 / 0x0303 (unauthorized / forbidden) | 1011 after relaying `error` | `AUTH_FAILED` |
+| Gateway `error` with status 0x0301 / 0x0303 (unauthorized / forbidden), but not 0x0303 on a VNC session | 1011 after relaying `error` | `AUTH_FAILED` |
+| Gateway `error` with status 0x0303 on a VNC session: the server offers only a password and the operator gave a user name (LVS-008) | 1011 after relaying `error` | `VNC_USER_NAME_NOT_USED` |
 | Host key mismatch | 4001 after the hub sends `error` `"Host key changed"` `0x0303` | `HOST_KEY_MISMATCH` |
 | (Phase 2) RDP server certificate differs from the accepted one | 4003 after the hub sends `error` `"Certificate changed"` `0x0303` | `SERVER_CERTIFICATE_MISMATCH` |
 | Client sends an instruction that does not decode (GW-011) | 1002 | `PROTOCOL_ERROR` |
 | Idle timeout | 4002 | `TIMEOUT` |
 | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
 
-On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on the session row; publishes an `events::Signal::Event` (`Source::Session`, severity Info; Error for `HOST_KEY_MISMATCH` and `SERVER_CERTIFICATE_MISMATCH`; Warning for `AUTH_FAILED`, `GATEWAY_ERROR` and `PROTOCOL_ERROR`; R-032, R-034); writes the audit entry `session.end`. The hub never records session content (RA-008).
+On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on the session row; publishes an `events::Signal::Event` (`Source::Session`, severity Info; Error for `HOST_KEY_MISMATCH` and `SERVER_CERTIFICATE_MISMATCH`; Warning for `AUTH_FAILED`, `VNC_USER_NAME_NOT_USED`, `GATEWAY_ERROR` and `PROTOCOL_ERROR`; R-032, R-034); writes the audit entry `session.end`. The hub never records session content (RA-008).
 
 ## 6. Host keys (SEC-006, SEC-007)
 
@@ -245,7 +266,7 @@ The reasons, events and audit are those of Section 5. The first cause wins. When
 
 | Cause | Close code | `endReason` |
 | --- | --- | --- |
-| Client closes, or `endSession` mutation | 1000 | `OPERATOR` |
+| Client closes, or `endSession` or `deleteDevice` mutation | 1000 | `OPERATOR` |
 | The shell exits, or the device closes the channel or sends an SSH disconnect | 1000 | `REMOTE_CLOSED` |
 | The hub's SSH connection fails after the opening (a TCP drop with no SSH disconnect, a transport or protocol error, lost keep-alives), the PTY or shell request is refused, or a write to the device stalls (Section 8.5) | 1011 | `GATEWAY_ERROR` |
 | The device refuses the credential, none is stored, or the stored key does not decode | 1011 | `AUTH_FAILED` |
@@ -255,6 +276,8 @@ The reasons, events and audit are those of Section 5. The first cause wins. When
 | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
 
 On every end the hub closes the SSH channel and connection and the WebSocket, and writes the row, event and audit entry as in Section 5. Event messages are fixed sentences; none holds device text, an address, a value or session content (LOG-007, RA-008).
+
+R-432 (operator, 2026-11-22, first-hand) approves this change of behaviour; the exact sentences come with tasks TH128 and TH126 of [agent-threads.md](../docs/proposals/agent-threads.md) Section 6.10, and may be looked at before the merge. For a holder-backed SSH session on an enrolled machine that runs the holder: the client closing, a drop of the WebSocket, or a Detach does not end the session and does not close the held program. The end reason `OPERATOR` and the close of the held program occur when the operator stops the session (`endSession`, the Stop control, or `anima attach stop`), or when the holder itself ends. A plain SSH device with no daemon keeps the table above: the client leaving ends the shell, close code 1000, `OPERATOR`, and the hub closes the SSH channel and connection. This ruling does not change Section 9.
 
 ### 8.7 What the client terminal may do
 

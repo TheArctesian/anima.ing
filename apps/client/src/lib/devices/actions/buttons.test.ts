@@ -6,6 +6,7 @@ import { device } from '../screen/screen.fixture.svelte';
 import { endTransitionsAtOnce } from '../transitions.fixture';
 import DeviceCard from '../card/DeviceCard.svelte';
 import DeviceTable from '../card/DeviceTable.svelte';
+import { WARNING_MEANING, warningLines } from './actions';
 
 endTransitionsAtOnce();
 
@@ -138,7 +139,7 @@ const closed = (): Promise<void> =>
     expect(document.querySelector('.panel')).toBeNull();
   });
 
-describe('Web menu closing (WEB-003)', () => {
+describe('Web menu closing on scroll (WEB-003)', () => {
   it('WEB-003: a scroll that moves the button closes the open menu, so it never floats away from its button', async () => {
     const button = openMenu();
     vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 120, 40, 20));
@@ -147,13 +148,41 @@ describe('Web menu closing (WEB-003)', () => {
     await closed();
   });
 
+  it('MOT-002: a scroll that moves the button up closes the open menu', async () => {
+    const button = openMenu();
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -50, 40, 20));
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    await closed();
+  });
+
+  it('MOT-002: a scroll that moves the button sideways closes the open menu', async () => {
+    const button = openMenu();
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 0, 40, 20));
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    await closed();
+  });
+
+  it('WEB-011: a sub-pixel drift within the tolerance keeps the menu open', () => {
+    const button = openMenu();
+    // 2 px on both axes: sub-pixel layout settling up to the anchor tolerance is not a move.
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(2, 2, 40, 20));
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('.panel')).not.toBeNull();
+  });
+
   it('WEB-003: a scroll that leaves the button where it was keeps the menu open', () => {
     openMenu();
     document.body.dispatchEvent(new Event('scroll'));
     flushSync();
     expect(document.querySelector('.panel')).not.toBeNull();
   });
+});
 
+describe('Web menu closing on resize or press (WEB-003)', () => {
   it('WEB-003: a resize that changes the width closes the open menu', async () => {
     openMenu();
     vi.stubGlobal('innerWidth', window.innerWidth + 200);
@@ -194,15 +223,21 @@ describe('Web menu closing (WEB-003)', () => {
 });
 
 describe('warning badge (RA-020, D-6)', () => {
-  it('RA-020: a card with warnings shows the word Warning and lists each warning in the tooltip', () => {
+  const badgeButton = () => document.querySelector<HTMLButtonElement>('button:has(.badge)');
+
+  it('RA-020: a card with warnings shows the word Warning, says what it means and lists each warning in its tip', () => {
     showCard({ accessWarnings: ['RDP_SECURITY', 'UNENCRYPTED_VNC'] });
     const badge = document.querySelector<HTMLElement>('.badge');
     expect(badge?.textContent.replace(/\p{Co}/gu, '').trim()).toBe('Warning');
-    // Below bp-compact the word is visually hidden but stays in its own element, so the badge keeps its name (RA-020, UI-003).
+    // Below bp-compact the word is visually hidden but stays in its own element (RA-020, UI-003).
     expect(badge?.querySelector('.label')?.textContent).toBe('Warning');
-    expect(badge?.title.split('\n')).toHaveLength(2);
-    expect(badge?.title).toContain('RDP');
-    expect(badge?.title).toContain('VNC');
+    const lines = warningLines(['RDP_SECURITY', 'UNENCRYPTED_VNC']);
+    expect(badgeButton()?.getAttribute('aria-label')).toBe(`Warning: ${WARNING_MEANING} ${lines.join(' ')}`);
+    badgeButton()?.click();
+    flushSync();
+    const tip = document.querySelector('[role="status"]');
+    expect(tip?.textContent).toContain(WARNING_MEANING);
+    expect([...(tip?.querySelectorAll('li') ?? [])].map((line) => line.textContent)).toEqual(lines);
   });
 
   it('RA-020: a card without warnings shows no badge, and a table row with warnings shows one', () => {
@@ -214,6 +249,6 @@ describe('warning badge (RA-020, D-6)', () => {
       props: { devices: [device('a', { accessWarnings: ['IGNORED_CERTIFICATE'] })], beats: new Map(), onConnect: vi.fn() },
     });
     flushSync();
-    expect(document.querySelector('tbody .badge')?.getAttribute('title')).toContain('certificate');
+    expect(document.querySelector('tbody button:has(.badge)')?.getAttribute('aria-label')).toBe(`Warning: ${WARNING_MEANING} ${warningLines(['IGNORED_CERTIFICATE'])[0] ?? ''}`);
   });
 });

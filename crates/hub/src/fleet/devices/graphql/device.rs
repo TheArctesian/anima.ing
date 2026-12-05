@@ -1,5 +1,4 @@
-//! `Device` as the GraphQL type K1 describes, with the fields that join the checks domain
-//! (R-011): `status`, `checks`, `uptime` and the resolved `ip`; and the remote access fields
+//! `Device` (K1), with the fields that join the checks domain (R-011) and remote access
 //! (RA-020, RA-030..033).
 
 use std::sync::Arc;
@@ -11,10 +10,11 @@ use sqlx::PgPool;
 use super::{
     error::to_graphql,
     remote::{DeviceRdp, DeviceVnc},
+    screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
     standing::{
-        ChecksOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf, StaleOf, StatusOf,
-        SuggestionsOf, UptimeOf, WebInterfacesOf,
+        BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
+        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf,
     },
 };
 use crate::{
@@ -23,12 +23,13 @@ use crate::{
     fleet::{
         checks::{Check, UptimeWindow},
         devices::{
-            Distribution, Error, MetricsSource, Missing, OperatingSystem, SitesById,
-            TransferPolicy,
+            Distribution, Error, MetricsSource, Missing, OperatingSystem, ScreenSharingSetup,
+            SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
-        metrics::{self, Gpu, MetricRange, MetricSeries, Readings, Storage},
+        metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
+        trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
         web_interfaces::{Suggestion, WebInterface},
     },
     scalars::IpAddr,
@@ -77,7 +78,7 @@ impl Device {
         self.os
     }
 
-    /// The Linux distribution's os-release ID, read over SSH; null until read or when not Linux (DEV-016).
+    /// The detected Linux distribution or appliance ID; null until detected or when not Linux (DEV-016).
     async fn distribution(&self) -> Option<&str> {
         if self.os == OperatingSystem::Linux {
             self.distribution.as_ref().map(Distribution::as_str)
@@ -175,6 +176,16 @@ impl Device {
         Ok(gpus.unwrap_or_default())
     }
 
+    /// The batteries that power the device, by name, as its daemon last listed them; empty for
+    /// a device with none (MET-032).
+    async fn batteries(&self, ctx: &Context<'_>) -> Result<Vec<Battery>> {
+        let batteries = schema_dependency::<DataLoader<BatteriesOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)?;
+        Ok(batteries.unwrap_or_default())
+    }
+
     async fn ssh(&self) -> DeviceSsh {
         DeviceSsh {
             device: self.id,
@@ -192,6 +203,14 @@ impl Device {
     }
 
     /// Lower-case `aa:bb:cc:dd:ee:ff` (RA-031).
+    /// The last screen-sharing setup the operator asked for; null when never asked (LVS-001).
+    async fn screen_sharing_setup(&self, ctx: &Context<'_>) -> Result<Option<ScreenSharingSetup>> {
+        schema_dependency::<DataLoader<ScreenSharingSetupOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(to_graphql)
+    }
+
     async fn mac_address(&self) -> Option<String> {
         self.mac_address.map(|mac| mac.to_string())
     }
@@ -226,6 +245,18 @@ impl Device {
             .map_err(internal)
     }
 
+    /// What the device's daemon waits for from a person at the device, when the source is
+    /// DAEMON; null when it needs nothing known and for any other source (R-364).
+    async fn daemon_need(&self, ctx: &Context<'_>) -> Result<Option<DaemonNeed>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        schema_dependency::<DataLoader<DaemonNeedOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)
+    }
+
     /// Most sessions open at once; null is no limit (RA-036).
     async fn session_limit(&self) -> Option<i32> {
         self.session_limit.map(|limit| i32::from(limit.get()))
@@ -236,8 +267,14 @@ impl Device {
     }
 
     /// The weak settings the client marks with a badge, from the saved settings (RA-020).
-    async fn access_warnings(&self) -> Vec<AccessWarning> {
-        access_warnings(&self.rdp, &self.vnc)
+    async fn access_warnings(&self, ctx: &Context<'_>) -> Result<Vec<AccessWarning>> {
+        let pinned = self.vnc.enabled
+            && schema_dependency::<DataLoader<ServerCertificatesByDevice>>(ctx)?
+                .load_one(VncCertificateKey(self.id))
+                .await
+                .map_err(internal)?
+                .is_some();
+        Ok(access_warnings(&self.rdp, &self.vnc, pinned))
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

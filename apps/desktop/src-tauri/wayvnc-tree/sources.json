@@ -1,0 +1,5 @@
+{
+  "wayvnc": {"version":"0.10.2","commit":"bb837459c75fd3c267d48af170ac7ed2566f67e5","sha256":"29ea0f2292b8802cd3398521c26aadf5cea2d4950f212c3760fc1aab8273e559"},
+  "neatvnc": {"version":"1.0.4","commit":"ffce32d6d04e702d5d8055e28e038c7f68a0caf4","sha256":"2f7a7c1ed1c669ff8ed22e14d45098c1e342f37165d47d9e43bdd0ac34a14f59"},
+  "aml": {"version":"1.0.0","commit":"685035c9830aa89df02a43df89b644690bd885f5","sha256":"5b3cd50f05ca9e6b015edf60d03eea8e1a94b50ddee9ad7cdb0481b5624256cc"}
+}

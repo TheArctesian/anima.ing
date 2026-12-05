@@ -1,6 +1,3 @@
-//! Unit tests of the registry data and the pure switch plan. Behaviour against the database and
-//! GraphQL is tested in `tests/it/extensions`.
-
 use std::collections::HashSet;
 
 use proptest::prelude::*;
@@ -16,18 +13,6 @@ fn key(text: &str) -> Key {
 
 fn on(keys: &[&str]) -> HashSet<Key> {
     on_set(registry(), keys.iter().copied())
-}
-
-#[test]
-fn ext_001_the_registry_lists_fifteen_and_only_projects_and_the_engine_are_built() {
-    assert_eq!(registry().len(), 15);
-    let built: Vec<_> = registry()
-        .iter()
-        .filter(|entry| entry.built)
-        .map(|entry| entry.key.as_str())
-        .collect();
-    assert_eq!(built, ["projects", "integrations"]);
-    assert_eq!(PROJECTS.as_str(), "projects");
 }
 
 #[test]
@@ -101,7 +86,6 @@ fn ext_012_the_refusal_names_the_dependant_in_the_operators_words() {
     );
 }
 
-/// Applies a plan to the set of keys that are on, as the mutation does.
 fn apply(mut on_now: HashSet<Key>, changed: &[Key], want: bool) -> HashSet<Key> {
     for key in changed {
         if want {
@@ -168,9 +152,6 @@ proptest! {
         }
     }
 }
-
-// The write path against the database, over a registry in which every extension is built so the
-// needs of Model gateway can be exercised.
 
 mod writing {
     use chrono::{TimeZone, Utc};

@@ -3,7 +3,6 @@ import { ending, isEndReason, recordedEnding, type SessionEndReason, type Tunnel
 
 const opened = (closeCode: number | undefined, gatewayError?: number): TunnelClose => ({ closeCode, gatewayError, opened: true });
 
-/** The K4 §5 table, plus the codes the client sees when it closed first after a gateway `error`. */
 const table: readonly [string, TunnelClose, SessionEndReason | undefined, string][] = [
   ['1000', opened(1000), 'REMOTE_CLOSED', 'The device closed the session.'],
   ['1001', opened(1001), 'HUB_SHUTDOWN', 'The hub shut down.'],
@@ -32,9 +31,7 @@ describe('ending (K4 §5, D-4, RA-007)', () => {
   }
 
   it('D-4: the recorded endReason wins over the provisional one', () => {
-    // 1000 alone reads as the device; the hub recorded that the operator ended it elsewhere.
     expect(recordedEnding(ending(opened(1000)), 'OPERATOR')).toEqual({ reason: 'OPERATOR', opened: true, text: 'You ended the session.' });
-    // The client closed first on 0x0303, so it guessed AUTH_FAILED; the hub knows it was the host key.
     expect(recordedEnding(ending(opened(1000, 0x0303)), 'HOST_KEY_MISMATCH').reason).toBe('HOST_KEY_MISMATCH');
   });
 
@@ -101,5 +98,29 @@ describe('the terminal tunnel\'s end message (K4 §8.4, §8.6)', () => {
 
   it.each(['NOPE', '', 7, null, undefined, 'toString', '__proto__'])('%j is not a reason', (value) => {
     expect(isEndReason(value)).toBe(false);
+  });
+});
+
+describe('ending texts of Linux screen sharing (LVS-008, LVS-009)', () => {
+  const LINUX_VNC = { protocol: 'VNC', os: 'LINUX' } as const;
+
+  it('LVS-008: VNC_USER_NAME_NOT_USED says to clear the user name, not "Gateway error"', () => {
+    expect(recordedEnding(ending(opened(1000, 0x0303)), 'VNC_USER_NAME_NOT_USED').text).toBe(
+      'This VNC server does not use a user name. Clear the user name, or use Turn on screen sharing again.',
+    );
+    expect(isEndReason('VNC_USER_NAME_NOT_USED')).toBe(true);
+  });
+
+  it('LVS-009: a refused password on a Linux VNC session says to make a new one', () => {
+    const text = 'The computer refused the VNC password. Use Turn on screen sharing again to make a new one.';
+    expect(ending(opened(1011, 0x0301), LINUX_VNC).text).toBe(text);
+    expect(recordedEnding(ending(opened(1000), LINUX_VNC), 'AUTH_FAILED', LINUX_VNC).text).toBe(text);
+  });
+
+  it('LVS-009: a refused sign-in elsewhere keeps the general text', () => {
+    const general = 'The device refused the sign-in, or no credential is stored.';
+    expect(ending(opened(1011, 0x0301), { protocol: 'VNC', os: 'MACOS' }).text).toBe(general);
+    expect(ending(opened(1011, 0x0301), { protocol: 'RDP', os: 'LINUX' }).text).toBe(general);
+    expect(ending(opened(1011, 0x0301), { protocol: 'VNC' }).text).toBe(general);
   });
 });

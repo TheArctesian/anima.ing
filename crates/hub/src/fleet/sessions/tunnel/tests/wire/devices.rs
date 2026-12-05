@@ -1,15 +1,17 @@
-//! The device as the opening finds it (K4 Sections 2 and 3, R-032): each protocol turned
-//! off after the start, the accepted certificate gone, a host that does not resolve, and the
-//! checked address, values, drive and audio guacd gets for RDP and VNC.
+//! The device as the opening finds it (K4 Sections 2 and 3, R-032).
 
 use std::collections::HashMap;
 
+use async_graphql::{EmptySubscription, Request, Schema, Variables};
+use chrono::TimeDelta;
+use serde_json::json;
 use sqlx::PgPool;
 use tokio_tungstenite::tungstenite::http::StatusCode;
 
 use super::{
     bench::{
-        DRIVE_ROOT, LOOPBACK, PASSWORD, Setup, VNC_PASSWORD, docker_host, enter_again, move_host,
+        DRIVE_ROOT, LOOPBACK, PASSWORD, Setup, VNC_PASSWORD, address, docker_host, enter_again,
+        move_host, now, operator, request,
     },
     ended_once,
     fake_guacd::{FakeGuacd, RDP_ARGS, Script, VNC_ARGS, connect_values, fake_guacd},
@@ -17,7 +19,86 @@ use super::{
     records::ended,
     socket::{open, open_with},
 };
-use crate::fleet::{credentials::PasswordKind, sessions::Protocol};
+use crate::{
+    fleet::{
+        access::Identity,
+        credentials::PasswordKind,
+        sessions::{Protocol, start},
+    },
+    schema::Mutation,
+};
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn dev_015_deleting_a_device_closes_its_tunnel_and_withdraws_its_pending_ticket(
+    pool: PgPool,
+) {
+    let (_guacd, bench, mut client) = super::session(&pool, Setup::default()).await;
+    let pending = start(
+        &pool,
+        &bench.route.clock,
+        &bench.live,
+        &operator(),
+        address(LOOPBACK),
+        request(Protocol::Rdp),
+    )
+    .await
+    .unwrap();
+    let pending_url = format!("ws://{}/tunnel?token={}", bench.served, pending.token());
+    let schema = Schema::build(
+        crate::fleet::sessions::graphql::Query,
+        Mutation::default(),
+        EmptySubscription,
+    )
+    .data(pool.clone())
+    .data(bench.live.clone())
+    .data(bench.route.bus.clone())
+    .data(bench.route.clock.clone())
+    .finish();
+    let delete = Request::new("mutation($id: ID!) { deleteDevice(id: $id) }")
+        .variables(Variables::from_json(
+            json!({"id": docker_host().to_string()}),
+        ))
+        .data(address("10.10.0.80"));
+    let delete = Identity::for_tests(operator(), now() + TimeDelta::hours(1)).attach(delete);
+
+    let reply = schema.execute(delete).await;
+    assert!(reply.errors.is_empty(), "{:?}", reply.errors);
+    assert_eq!(
+        reply.data.into_json().unwrap()["deleteDevice"],
+        docker_host().to_string()
+    );
+    assert_eq!(
+        open_with(&pending_url, true).await.err(),
+        Some(StatusCode::FORBIDDEN)
+    );
+    assert_eq!(client.close_code().await, Some(1000));
+    for session in [bench.session, pending.session] {
+        let ended = ended(&pool, session).await;
+        assert_eq!(ended.reason, "operator");
+        assert_eq!(
+            ended.audits,
+            [(
+                "operator".into(),
+                "10.10.0.80".into(),
+                json!({"reason": "operator"})
+            )]
+        );
+        let events: Vec<_> = ended
+            .events
+            .iter()
+            .filter(|event| event.1 == "session")
+            .collect();
+        assert_eq!(
+            events.len(),
+            1,
+            "only the opened tunnel writes a session event"
+        );
+        assert_eq!(events[0].3, "The operator closed the RDP session.");
+    }
+}
 
 async fn serving(args: &'static [u8]) -> FakeGuacd {
     fake_guacd(Script::Serve {
@@ -27,8 +108,6 @@ async fn serving(args: &'static [u8]) -> FakeGuacd {
     .await
 }
 
-/// After `change` to the started session's device, opening the tunnel is 503
-/// `GATEWAY_ERROR` with `message`, and guacd is never reached.
 async fn refused_after(pool: &PgPool, protocol: Protocol, change: &str, message: &str) {
     let mut guacd = serving(RDP_ARGS).await;
     let bench = super::bench(pool, &guacd.address, Setup::protocol(protocol)).await;
@@ -70,7 +149,7 @@ async fn k4_2_vnc_turned_off_after_start_is_503_gateway_error(pool: PgPool) {
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_an_rdp_session_without_an_accepted_certificate_is_503(pool: PgPool) {
-    // A changed device record: deleting the device would cascade the certificate too.
+    // Deleting the device would cascade the certificate too.
     let gone = "delete from trust.server_certificates where device_id = $1";
     let message = "The device has no accepted server certificate. Test the connection and \
                    accept its certificate.";
@@ -98,8 +177,6 @@ async fn r_032_a_host_that_does_not_resolve_is_503_gateway_error(pool: PgPool) {
     assert!(guacd.selected.try_recv().is_err(), "guacd is never reached");
 }
 
-/// Starts the bench's session, applies `changes` (each bound to `docker-host`), opens it,
-/// then returns what guacd was sent.
 async fn handshake_of(
     pool: &PgPool,
     setup: Setup,
@@ -232,7 +309,7 @@ async fn r_032_an_ipv4_mapped_host_reaches_guacd_as_the_ipv4_address_it_is(pool:
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_standard_rdp_security_opens_without_a_certificate(pool: PgPool) {
-    // No TLS, so no certificate to pin: the tunnel opens and guacd gets no fingerprint.
+    // No TLS, so no certificate to pin.
     let changes = [
         "update devices.rdp_settings set security = 'rdp' where device_id = $1",
         "delete from trust.server_certificates where device_id = $1",

@@ -1,8 +1,7 @@
-//! The command line: `anima-daemon enrol <code|-> [--hub <origin>]`, `anima-daemon run`,
-//! `anima-daemon install [--system]` (MET-012, MET-019), and `anima-daemon key read <name>` and
-//! `anima-daemon key forget` (K-E5 Section 2.1).
+//! The command line (MET-012, MET-019, HMD-055, HMD-056, K-E5 Section 2.1).
 
 use std::io::{BufRead, Read as _};
+use std::path::PathBuf;
 
 use daemon_core::wire::{EnrolmentCode, is_key_name};
 use zeroize::Zeroizing;
@@ -10,26 +9,75 @@ use zeroize::Zeroizing;
 use crate::config::origin::{Origin, OriginError};
 use crate::units::plan::Target;
 
-pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]\n       anima-daemon run\n       anima-daemon install [--system]\n       anima-daemon key read <name>\n       anima-daemon key forget";
+pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
+       anima-daemon run [--hosted-hub <data folder>]
+       anima-daemon install [--system]
+       anima-daemon uninstall
+       anima-daemon stop
+       anima-daemon work <on | off>
+       anima-daemon applications <on | off>
+       anima-daemon key read <name>
+       anima-daemon key forget
+       anima-daemon threads
+       anima-daemon source-artifact
+       anima-daemon holder <folder> [<bytes kept for each thread>]
+       anima-daemon --version";
 
-/// Printed when the code is on the command line, where `ps` and the shell history show it.
-pub const ARGV_WARNING: &str = "warning: a code on the command line shows in process lists and shell history; next time run `anima-daemon enrol -` and paste the code at the hidden prompt";
-
-/// What the operator asked for.
-pub enum Command {
-    /// Exchange an enrolment code for a token and store both (K8 Section 3).
-    Enrol { code: CodeSource, hub: Origin },
-    /// Sample and push until stopped (K8 Sections 4 to 7).
-    Run,
-    /// Write the unit that starts `run` at login or boot, and start it (MET-019, D-10).
-    Install { target: Target },
-    /// Write the cached value of one operational key to standard output (K-E5 Section 2.1).
-    KeyRead { name: String },
-    /// Delete the whole key cache, as when the daemon leaves the machine.
-    KeyForget,
+/// The desktop app reads this line to compare versions (R-122, HMD-055), so its form does not
+/// change.
+#[must_use]
+pub fn version_line() -> String {
+    format!("anima-daemon {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// Where the enrolment code comes from: the command line, or standard input for `-`.
+pub const ARGV_WARNING: &str = "warning: a code on the command line shows in process lists and shell history; next time run `anima-daemon enrol -` and paste the code at the hidden prompt";
+
+pub enum Command {
+    Enrol {
+        code: CodeSource,
+        hub: Origin,
+    },
+    /// `hosted_hub` is the data folder of the hosted hub whose container runs this daemon
+    /// (HMD-071).
+    Run {
+        hosted_hub: Option<PathBuf>,
+    },
+    Install {
+        target: Target,
+    },
+    Uninstall,
+    Stop,
+    /// The switch at the machine (USE-004).
+    Work {
+        on: bool,
+    },
+    /// The setting "Manage applications" of the administrator (task H32).
+    Applications {
+        on: bool,
+    },
+    KeyRead {
+        name: String,
+    },
+    KeyForget,
+    Threads,
+    /// Internal transient login pipe, launched only inside a managed workspace.
+    #[cfg(target_os = "linux")]
+    WorkspaceAuthCodex,
+    #[cfg(target_os = "linux")]
+    SourceArtifact,
+    #[cfg(target_os = "linux")]
+    WorkspaceAuthClaude,
+    HolderPublicRoot(PathBuf),
+    /// Started by the daemon, not the operator (THR-113).
+    Holder {
+        folder: std::path::PathBuf,
+        limit: usize,
+        channel: bool,
+    },
+    /// Prints [`version_line`]: no home, no token and no network.
+    Version,
+}
+
 pub enum CodeSource {
     Given(EnrolmentCode),
     Stdin,
@@ -47,19 +95,85 @@ pub enum CliError {
     NotAKeyName,
 }
 
-/// Reads the arguments after the program name.
-///
 /// # Errors
-/// [`CliError`] for a command, option or code that does not read. No error holds the code.
+/// [`CliError`] when the arguments do not read; no error holds the code.
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError> {
     let mut args = args.into_iter();
     match args.next().as_deref() {
-        Some("run") if args.next().is_none() => Ok(Command::Run),
+        Some("run") => run(args),
+        Some("uninstall") if args.next().is_none() => Ok(Command::Uninstall),
+        Some("stop") if args.next().is_none() => Ok(Command::Stop),
+        Some("work") => work(args).map(|on| Command::Work { on }),
+        Some("applications") => work(args).map(|on| Command::Applications { on }),
         Some("enrol") => enrol(args),
         Some("install") => install(args),
         Some("key") => key(args),
+        Some("holder") => holder(args),
+        Some("holder-public-root") => match (args.next(), args.next()) {
+            (Some(dir), None) if std::path::Path::new(&dir).is_absolute() => {
+                Ok(Command::HolderPublicRoot(dir.into()))
+            }
+            _ => Err(CliError::Usage),
+        },
+        Some("threads") if args.next().is_none() => Ok(Command::Threads),
+        #[cfg(target_os = "linux")]
+        Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),
+        #[cfg(target_os = "linux")]
+        Some("source-artifact") if args.next().is_none() => Ok(Command::SourceArtifact),
+        #[cfg(target_os = "linux")]
+        Some("workspace-auth-codex") if args.next().is_none() => Ok(Command::WorkspaceAuthCodex),
+        Some("--version") if args.next().is_none() => Ok(Command::Version),
         _ => Err(CliError::Usage),
     }
+}
+
+/// A limit of 0 means the default.
+fn holder(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
+    let folder = args
+        .next()
+        .filter(|folder| std::path::Path::new(folder).is_absolute());
+    let value = args.next();
+    let channel = value.as_deref() == Some("--channel");
+    let limit = match value {
+        _ if channel => Some(0),
+        None => Some(0),
+        Some(bytes) => bytes.parse().ok(),
+    };
+    match (folder, limit, args.next()) {
+        (Some(folder), Some(limit), None) => Ok(Command::Holder {
+            folder: folder.into(),
+            limit,
+            channel,
+        }),
+        _ => Err(CliError::Usage),
+    }
+}
+
+fn run(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
+    let hosted_hub = match (args.next().as_deref(), args.next()) {
+        (None, _) => None,
+        (Some("--hosted-hub"), Some(folder)) if folder.starts_with('/') => {
+            Some(PathBuf::from(folder))
+        }
+        _ => return Err(CliError::Usage),
+    };
+    if args.next().is_some() {
+        return Err(CliError::Usage);
+    }
+    Ok(Command::Run { hosted_hub })
+}
+
+/// `on` or `off`, and nothing after it.
+fn work(mut args: impl Iterator<Item = String>) -> Result<bool, CliError> {
+    let on = match args.next().as_deref() {
+        Some("on") => true,
+        Some("off") => false,
+        _ => return Err(CliError::Usage),
+    };
+    if args.next().is_some() {
+        return Err(CliError::Usage);
+    }
+    Ok(on)
 }
 
 fn key(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
@@ -116,16 +230,10 @@ fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
 /// The most bytes read for a code from standard input: a code is under 40.
 const CODE_INPUT_LIMIT: usize = 256;
 
-/// The enrolment code on the first line of `input`: at most 256 bytes are read, and the line
-/// may end in LF or CRLF.
-///
 /// # Errors
-/// [`CliError::NotACode`] for an empty line, a line that is not a code (a code split by a
-/// newline leaves only its first part), or 256 bytes with no newline. The error holds none of
-/// the input.
+/// [`CliError::NotACode`] when the first line is not a code; the error holds none of the input.
 ///
-/// The code also stays in the `StdinLock`'s own buffer, which is not wiped (LOG-007); the
-/// process is short-lived, and only reads the one line.
+/// The `StdinLock`'s own buffer is not wiped (LOG-007); the process is short-lived.
 pub fn read_code(mut input: impl BufRead) -> Result<EnrolmentCode, CliError> {
     // The buffer has room for every byte that can come, so it never moves and is wiped whole.
     let mut line = Zeroizing::new(String::with_capacity(CODE_INPUT_LIMIT + 1));
@@ -137,8 +245,6 @@ pub fn read_code(mut input: impl BufRead) -> Result<EnrolmentCode, CliError> {
     code_from_line(&line)
 }
 
-/// The code in `line`, which may end in one LF or CRLF (a terminal read gives none).
-///
 /// # Errors
 /// [`CliError::NotACode`] when the rest is not a code.
 pub fn code_from_line(line: &str) -> Result<EnrolmentCode, CliError> {
@@ -148,168 +254,4 @@ pub fn code_from_line(line: &str) -> Result<EnrolmentCode, CliError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const CODE: &str = "anima_enrol_AAAAAAAAAAAAAAAAAAAAAA";
-
-    fn args(text: &str) -> Vec<String> {
-        text.split_whitespace().map(str::to_owned).collect()
-    }
-
-    #[test]
-    fn r_147_key_read_takes_one_key_name_and_forget_none() {
-        let Ok(Command::KeyRead { name }) = parse(args("key read cloudflare.dns")) else {
-            panic!("key read with a name reads");
-        };
-        assert_eq!(name, "cloudflare.dns");
-        assert!(matches!(parse(args("key forget")), Ok(Command::KeyForget)));
-        assert!(matches!(
-            parse(args("key read Bad/Name")),
-            Err(CliError::NotAKeyName)
-        ));
-        for line in [
-            "key",
-            "key read",
-            "key read a b",
-            "key forget now",
-            "key list",
-        ] {
-            assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
-        }
-    }
-
-    #[test]
-    fn met_019_run_takes_no_arguments() {
-        assert!(matches!(parse(args("run")), Ok(Command::Run)));
-        assert!(matches!(parse(args("run now")), Err(CliError::Usage)));
-        assert!(matches!(parse(args("")), Err(CliError::Usage)));
-    }
-
-    #[test]
-    fn met_019_the_enrol_hint_never_puts_the_code_on_a_command_line() {
-        assert!(!ARGV_WARNING.contains("<code>"), "{ARGV_WARNING}");
-        assert!(!ARGV_WARNING.contains("printf"), "{ARGV_WARNING}");
-        assert!(
-            ARGV_WARNING.contains("`anima-daemon enrol -` and paste the code at the hidden prompt")
-        );
-    }
-
-    #[test]
-    fn met_019_install_is_for_the_user_unless_system_is_given() {
-        assert!(matches!(
-            parse(args("install")),
-            Ok(Command::Install {
-                target: Target::User
-            })
-        ));
-        assert!(matches!(
-            parse(args("install --system")),
-            Ok(Command::Install {
-                target: Target::System
-            })
-        ));
-        for line in ["install --user", "install --system now", "install system"] {
-            assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
-        }
-    }
-
-    #[test]
-    fn met_012_enrol_defaults_the_hub_and_reads_a_code_or_stdin() {
-        let Ok(Command::Enrol { code, hub }) = parse(args(&format!("enrol {CODE}"))) else {
-            panic!("enrol with a code reads");
-        };
-        assert!(matches!(code, CodeSource::Given(_)));
-        assert_eq!(hub, Origin::default_hub());
-        assert!(matches!(
-            parse(args("enrol -")),
-            Ok(Command::Enrol {
-                code: CodeSource::Stdin,
-                ..
-            })
-        ));
-    }
-
-    #[test]
-    fn met_020_enrol_takes_an_https_hub_in_either_spelling_and_refuses_http() {
-        for line in [
-            "enrol - --hub https://hub.example",
-            "enrol --hub=https://hub.example -",
-        ] {
-            let Ok(Command::Enrol { hub, .. }) = parse(args(line)) else {
-                panic!("{line}");
-            };
-            assert_eq!(hub.as_text(), "https://hub.example");
-        }
-        assert!(matches!(
-            parse(args("enrol - --hub http://hub.example")),
-            Err(CliError::Hub(OriginError::Scheme))
-        ));
-        let origin = if cfg!(windows) {
-            "unix:C:/Users/me/Anima/link.sock"
-        } else {
-            "unix:/home/me/.config/anima-daemon/link.sock"
-        };
-        let line = format!("enrol - --hub {origin}");
-        let Ok(Command::Enrol { hub, .. }) = parse(args(&line)) else {
-            panic!("the socket of anima-link is a hub origin");
-        };
-        assert_eq!(hub.as_text(), origin);
-        assert!(matches!(
-            parse(args("enrol - --hub http://127.0.0.1:8443")),
-            Err(CliError::Hub(OriginError::LinkPort))
-        ));
-    }
-
-    #[test]
-    fn met_012_a_bad_code_is_refused_without_echoing_it() {
-        let Err(error) = parse(args("enrol anima_enrol_short")) else {
-            panic!("a short code is refused");
-        };
-        assert_eq!(error, CliError::NotACode);
-        assert!(!error.to_string().contains("short"));
-    }
-
-    fn read(input: &[u8]) -> Result<EnrolmentCode, CliError> {
-        read_code(input)
-    }
-
-    #[test]
-    fn met_012_a_code_on_standard_input_ends_at_its_line_feed_or_carriage_return_and_line_feed() {
-        for input in [
-            format!("{CODE}\n"),
-            format!("{CODE}\r\n"),
-            CODE.to_owned(),
-            format!("{CODE}\nmore"),
-        ] {
-            assert!(read(input.as_bytes()).is_ok(), "{input:?}");
-        }
-    }
-
-    #[test]
-    fn met_012_an_empty_a_split_or_a_padded_line_is_not_a_code() {
-        let (head, tail) = CODE.split_at(10);
-        for input in [
-            String::new(),
-            "\n".to_owned(),
-            "\r\n".to_owned(),
-            format!("{head}\n{tail}\n"),
-            format!(" {CODE}\n"),
-            format!("{CODE}\r\r\n"),
-        ] {
-            assert_eq!(
-                read(input.as_bytes()).err(),
-                Some(CliError::NotACode),
-                "{input:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn met_012_at_most_256_bytes_are_read_and_300_without_a_newline_are_not_a_code() {
-        let long = vec![b'A'; 300];
-        let mut input = std::io::Cursor::new(long);
-        assert_eq!(read_code(&mut input).err(), Some(CliError::NotACode));
-        assert_eq!(input.position(), 256, "the rest was never read");
-    }
-}
+mod tests;

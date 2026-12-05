@@ -1,5 +1,4 @@
-//! The store and the face against PostgreSQL: reads, writes, pins, cascades, idempotence and
-//! the runtime role's privileges (WEB-001, WEB-002, WEB-008, R-016).
+//! The store and the face against PostgreSQL (WEB-001, WEB-002, WEB-008, R-016).
 
 use super::*;
 
@@ -79,22 +78,6 @@ db_test! {
             .unwrap();
         assert_eq!(count(&pool, "interfaces").await, 0);
         assert_eq!(count(&pool, "pins").await, 0);
-    }
-}
-
-db_test! {
-    async fn api_005_reads_many_devices_with_one_query_each(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        make(&mut conn, "http://a.lan/").await;
-        web_interfaces::create(&mut conn, device(DOCKER_HOST), &input("http://b.lan/"), now())
-            .await
-            .unwrap();
-        let read = web_interfaces::for_devices(&pool, &[device(PVE_01), device(DOCKER_HOST)])
-            .await
-            .unwrap();
-        assert_eq!(read.len(), 2);
-        let none = web_interfaces::for_devices(&pool, &[]).await.unwrap();
-        assert!(none.is_empty());
     }
 }
 

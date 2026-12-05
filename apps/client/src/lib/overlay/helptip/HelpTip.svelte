@@ -6,31 +6,29 @@
   import { placeInside } from './placement';
 
   interface Props {
-    /** What the tip is about, for the button's name: "About <label>". */
     label: string;
-    /** The tip: short text, a fingerprint, a list. Errors do not go here (UI-028). */
+    /** Errors do not go here (UI-028). */
     children: Snippet;
+    /** Replaces the information icon; drawn only, not spoken. */
+    face?: Snippet;
   }
 
   /*
-   * Never place a HelpTip over a live remote display (MAT-008). While it is open it covers the panes, so native web
-   * views hide (WEB-005). WCAG 1.4.13: Escape dismisses it, the pointer can move onto it, and it stays until the
-   * operator moves away, presses Escape or clicks elsewhere.
+   * A HelpTip never sits over a live remote display (MAT-008); while open it covers the panes (WEB-005).
+   * WCAG 1.4.13: Escape dismisses it, the pointer can move onto it, and it stays until dismissed.
    */
-  const { label, children }: Props = $props();
+  const { label, children, face }: Props = $props();
   const id = $props.id();
   let root: HTMLElement | undefined;
   let button = $state<HTMLButtonElement>();
   let pinned = $state(false);
   let hovered = $state(false);
   let focused = $state(false);
-  /** Escape or a second click closed it; it stays closed until the operator comes back. */
   let dismissed = $state(false);
   const open = $derived(!dismissed && (pinned || hovered || focused));
 
   coverWhile(() => open);
 
-  /** Click or Enter pins the tip open; the next one closes it. */
   function toggle(): void {
     dismissed = pinned;
     pinned = !pinned;
@@ -52,7 +50,6 @@
     dismissed = false;
   }
 
-  /** Focus moving to something else inside the tip keeps it open; moving away closes it. */
   function onfocusout(event: FocusEvent): void {
     if (event.relatedTarget instanceof Node && root?.contains(event.relatedTarget)) return;
     focused = false;
@@ -73,7 +70,6 @@
     focused = false;
   }
 
-  /** The tip reacts to the pointer and to focus anywhere inside it, so the listeners sit on its root, not on a control. */
   function watch(element: HTMLElement): () => void {
     element.addEventListener('pointerenter', onpointerenter);
     element.addEventListener('pointerleave', onpointerleave);
@@ -87,7 +83,6 @@
     };
   }
 
-  /** Keeps the panel under the button, inside the window, through scroll and resize. */
   function place(panel: HTMLElement): () => void {
     const reposition = () => {
       if (button === undefined) return;
@@ -111,8 +106,8 @@
 
 <span class="helptip" bind:this={root} {@attach watch}>
   <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
-  <button type="button" tabindex="0" bind:this={button} aria-label="About {label}" aria-expanded={open} aria-controls="{id}-tip" onclick={toggle}>
-    <Icon name="carbon:information" size="sm" />
+  <button type="button" tabindex="0" class:face={face !== undefined} bind:this={button} aria-label={face === undefined ? `About ${label}` : label} aria-expanded={open} aria-controls="{id}-tip" onclick={toggle}>
+    {#if face === undefined}<Icon name="carbon:information" size="sm" />{:else}{@render face()}{/if}
   </button>
   {#if open}
     <div class="anchor" transition:popover={{ from: button }} {@attach place}>
@@ -146,6 +141,13 @@
   button:hover,
   button[aria-expanded='true'] {
     color: var(--text);
+  }
+
+  button.face,
+  button.face:hover,
+  button.face[aria-expanded='true'] {
+    inline-size: auto;
+    color: inherit;
   }
 
   button:focus-visible {

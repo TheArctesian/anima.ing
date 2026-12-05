@@ -46,8 +46,7 @@ impl Local {
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
         let uri: hyper::Uri = Uri::new(&self.socket, &format!("/{}", call.route)).into();
-        // The socket connector encodes its path in the URI authority. It is not the
-        // HTTP host: the hub's link-mode guard requires a loopback Host on every request.
+        // The URI authority holds the socket path; the hub's link-mode guard needs a loopback Host.
         let mut request = Request::post(uri)
             .header(HOST, "127.0.0.1")
             .header(CONTENT_TYPE, "application/json");
@@ -62,7 +61,7 @@ impl Local {
         };
         let status = response.status().as_u16();
         let mut incoming = response.into_body();
-        let mut bytes = Body::new();
+        let mut bytes = Body::bounded(call.response_limit + 1);
         while !bytes.is_full() {
             match incoming.frame().await {
                 Some(Ok(frame)) => {
@@ -73,6 +72,9 @@ impl Local {
                 Some(Err(_)) => return Answer::Failed(Cause::Network),
                 None => break,
             }
+        }
+        if bytes.is_full() {
+            return Answer::Failed(Cause::Unreadable);
         }
         if call.ok.contains(&status) {
             return read_ok(status, bytes.bytes())
@@ -136,6 +138,7 @@ mod tests {
             route: "daemon/v1/push",
             bearer: None,
             body: Zeroizing::new(Vec::new()),
+            response_limit: crate::hub::body::LIMIT,
             ok: &[204],
         };
         assert!(matches!(

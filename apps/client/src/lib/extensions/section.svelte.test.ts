@@ -77,12 +77,12 @@ it('EXT-001: each extension is a row with its switch, off by default, and a chan
 
 it('EXT-002: the bar shows Projects only while Projects is on, and no longer after it is set off', async () => {
   await open();
-  expect(navHrefs()).toEqual(['/devices', '/agents/usage', '/extensions', '/settings']);
+  expect(navHrefs()).toEqual(['/devices', '/hosting', '/agents/usage', '/extensions', '/settings']);
   await flip('projects');
-  expect(navHrefs()).toEqual(['/devices', '/agents/usage', '/projects', '/extensions', '/settings']);
+  expect(navHrefs()).toEqual(['/devices', '/hosting', '/agents/usage', '/projects', '/extensions', '/settings']);
   await flip('projects');
   expect(hub.sent).toEqual(['projects:true', 'projects:false']);
-  expect(navHrefs()).toEqual(['/devices', '/agents/usage', '/extensions', '/settings']);
+  expect(navHrefs()).toEqual(['/devices', '/hosting', '/agents/usage', '/extensions', '/settings']);
 });
 
 it('EXT-011: the "also sets Secrets on" sentence shows before anything is sent, and the change waits for the yes', async () => {
@@ -116,7 +116,16 @@ it('EXT-012: a needed extension has a disabled switch that names the extension t
 it('EXT-001, R-223: an extension that is not built has no live switch, and says "Coming soon" and what it will do', async () => {
   await open();
   expect(switchOf('map')).toBeNull();
-  expect(document.querySelector('#extension-map-hint')?.textContent).toBe('Coming soon. It will show where you were, the places that you use, and where your sites and belongings are.');
+  const row = document.querySelector('#extension-map-hint')?.closest('li');
+  expect(row?.querySelector('.tag')?.textContent).toBe('Coming soon');
+  expect(document.querySelector('#extension-map-hint')?.textContent).toBe('It will show where you were, the places that you use, and where your sites and belongings are.');
+});
+
+it('EXT-001: the count line says how many extensions are on and how many are not built, and follows a switch', async () => {
+  await open();
+  expect(document.querySelector('p.count')?.textContent).toBe('1 on, 1 coming');
+  await flip('projects');
+  expect(document.querySelector('p.count')?.textContent).toBe('2 on, 1 coming');
 });
 
 it('EXT-012: a refused change puts the switch back and shows the hub words', async () => {
@@ -127,5 +136,5 @@ it('EXT-012: a refused change puts the switch back and shows the hub words', asy
   expect(isOn('projects')).toBe(false);
   const alerts = [...document.querySelectorAll('[role="alert"]')].map((each) => each.textContent).filter((text) => text !== '');
   expect(alerts).toEqual([hub.refuse.message]);
-  expect(navHrefs()).toEqual(['/devices', '/agents/usage', '/extensions', '/settings']);
+  expect(navHrefs()).toEqual(['/devices', '/hosting', '/agents/usage', '/extensions', '/settings']);
 });

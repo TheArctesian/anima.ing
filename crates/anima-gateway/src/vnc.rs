@@ -1,24 +1,23 @@
-//! The VNC client (RFB 3.8, RFC 6143): the sign-in to a device, the device's updates drawn
-//! into the screen copy, and the client's messages.
+//! The VNC client (RFB 3.8, RFC 6143).
 //!
-//! The device is not trusted. Every length it sends is checked against a limit before the
-//! gateway waits for the bytes or makes room for them, and no bytes from a device can make
-//! this code panic.
+//! The device is not trusted: each length it sends is checked against a limit before use, and no bytes from a device can make this code panic.
 
 mod auth;
 mod drawing;
+mod layout;
 mod messages;
 pub mod requests;
 mod sign_in;
+mod vencrypt;
 mod zrle;
+pub(crate) use vencrypt::{plain_sign_in, secure};
 
 use crate::screen::Screen;
+pub use layout::Monitor;
 use messages::{Body, Start};
 pub use sign_in::{Account, Method, Offered, SignInError, offered, sign_in};
 
-/// One update may send this many times the screen's pixels: a device has no reason to
-/// send a pixel more often, and without a limit one message could keep the gateway busy
-/// for a long time.
+/// One update may send this many times the screen's pixels, so one message cannot keep the gateway busy.
 const MOST_SCREENS_IN_AN_UPDATE: usize = 2;
 /// Above this many bytes of room, the unread buffer is given back once it is nearly empty.
 const LARGE_BUFFER: usize = 1 << 20;
@@ -36,6 +35,8 @@ pub enum Malformed {
     TooManyPixels,
     #[error("a rectangle outside the screen")]
     OutsideScreen,
+    #[error("a pointer shape larger than the screen")]
+    LargePointer,
     #[error("more bytes for a rectangle than its pixels need")]
     TooManyBytes,
     #[error("a ZRLE tile that does not decode")]
@@ -49,27 +50,45 @@ pub enum Malformed {
 /// What a device did, after the screen copy has taken it in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
-    /// An update arrived; the screen copy may have changed.
     Updated,
-    /// The device's screen has a new size and is black until the device sends it again:
-    /// the next request must ask for all of the screen.
+    /// The device's screen has a new size and is black: the next request asks for all of it.
     Resized,
-    /// The device's clipboard has this text.
+    Displays {
+        monitors: Vec<Monitor>,
+        resized: bool,
+    },
     Clipboard(String),
     Bell,
 }
 
-/// An update whose rectangles are still arriving.
 struct Update {
     rects_left: usize,
-    /// The pixels its rectangles may still send.
     pixels_left: usize,
-    /// It has changed the screen size; it may do so once.
     resized: bool,
 }
 
-/// The device's side of an open session: the bytes not yet read as messages, and the
-/// state the encodings keep between updates.
+impl Update {
+    fn account_for(&mut self, rect: &messages::Rect<'_>) -> Result<(), Malformed> {
+        let pixels = rect.area.width * rect.area.height;
+        if matches!(rect.body, Body::Layout(_) | Body::NewSize) {
+            // The rest of the limit holds the new screen at least once, and at most its own limit.
+            if std::mem::replace(&mut self.resized, true) {
+                return Err(Malformed::BadSize);
+            }
+            self.pixels_left = self
+                .pixels_left
+                .min(pixels * MOST_SCREENS_IN_AN_UPDATE)
+                .max(pixels);
+        } else {
+            self.pixels_left = self
+                .pixels_left
+                .checked_sub(pixels)
+                .ok_or(Malformed::TooManyPixels)?;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Default)]
 pub struct Device {
     /// At most one rectangle or clipboard text, and the read that completed it.
@@ -103,8 +122,6 @@ impl Device {
         Ok(events)
     }
 
-    /// Reads what is at `from` in the unread bytes: a rectangle of the update in progress,
-    /// or the start of a message. Gives its length; `None` when it is not all there yet.
     fn read_one(
         &mut self,
         from: usize,
@@ -145,25 +162,20 @@ impl Device {
         let Some((rect, length)) = messages::rect(unread, size)? else {
             return Ok(None);
         };
-        let pixels = rect.area.width * rect.area.height;
-        if rect.body == Body::NewSize {
-            // One new size in an update. What is left of the limit must at least hold the new
-            // screen once, and is never more than the limit of the new screen.
-            if std::mem::replace(&mut update.resized, true) {
-                return Err(Malformed::BadSize);
-            }
-            update.pixels_left = update
-                .pixels_left
-                .min(pixels * MOST_SCREENS_IN_AN_UPDATE)
-                .max(pixels);
-        } else {
-            update.pixels_left = update
-                .pixels_left
-                .checked_sub(pixels)
-                .ok_or(Malformed::TooManyPixels)?;
-        }
-        if self.inflaters.draw(&[rect], screen)? {
+        update.account_for(&rect)?;
+        let layout = match &rect.body {
+            Body::Layout(monitors) => Some(monitors.clone()),
+            _ => None,
+        };
+        let resized = self.inflaters.draw(&[rect], screen)?;
+        if resized && layout.is_none() {
             events.push(Event::Resized);
+        }
+        if let Some(monitors) = layout {
+            events.push(Event::Displays {
+                monitors,
+                resized: size != (screen.width(), screen.height()),
+            });
         }
         update.rects_left -= 1;
         if update.rects_left == 0 {

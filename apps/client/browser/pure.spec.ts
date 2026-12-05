@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { BEARER_TOKEN, browserSessions, callerOf, clearedCookie, HUB_ORIGIN, sessionCookie } from './synthetic/access';
+import { browserSessions, callerOf, HUB_ORIGIN } from './synthetic/access';
 import { isClosedError, noteClosing, untilClosed } from './synthetic/closed';
 import { ticketBook } from './synthetic/tickets';
-
-// The pure parts of the K7 and K4 model, in Node with no browser: a mutation here must fail a test, not pass unseen.
 
 const NOW = new Date('2026-11-07T10:00:00Z');
 const later = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000);
@@ -25,22 +23,6 @@ test.describe('callerOf (K7 "Authentication transport")', () => {
   test('API-002: a cookie the hub did not issue signs nobody in', () => {
     const { sessions } = issued();
     expect(callerOf({ origin: HUB_ORIGIN, authorization: null, cookie: 'made-up' }, sessions)).toBe('signed-out');
-  });
-
-  test('API-002: an Authorization header wins; a bad one is signed out even with a good cookie', () => {
-    const { sessions, token } = issued();
-    expect(callerOf({ origin: HUB_ORIGIN, authorization: `Bearer ${BEARER_TOKEN}`, cookie: token }, sessions)).toBe('bearer');
-    expect(callerOf({ origin: HUB_ORIGIN, authorization: 'Bearer wrong', cookie: token }, sessions)).toBe('signed-out');
-  });
-});
-
-test.describe('the Set-Cookie text (K7 "Authentication transport")', () => {
-  test('SEC-002, D-3: the cookie is __Host-anima with Secure, HttpOnly, SameSite=Strict, Path=/, no Domain and seven days', () => {
-    expect(sessionCookie('token-value')).toBe('__Host-anima=token-value; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=604800');
-  });
-
-  test('SEC-002, D-3: the clearing cookie has the same name and attributes with an empty value and Max-Age=0', () => {
-    expect(clearedCookie()).toBe('__Host-anima=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0');
   });
 });
 

@@ -3,7 +3,7 @@
 //!
 //! Every word is static text written here: no device field, tag or other operator text can
 //! reach a command line. Each command only reads (`cat` of `/proc` files and of `/etc/os-release`,
-//! `df`, `lsblk` (MET-027), `sysctl -n`, `vm_stat`, `netstat`, `top` in logging mode, `uname -s` for a device whose
+//! `df`, `lsblk` (MET-027), `mount` with no argument (macOS), `sysctl -n`, `vm_stat`, `netstat`, `top` in logging mode, `uname -s` for a device whose
 //! operating system is detected (DEV-025), and the GPU queries of spec 6.6: `nvidia-smi`
 //! queries, `grep` of `amdgpu` sysfs files, `intel_gpu_top` for 2 seconds, `ioreg`); none
 //! writes, starts a service or takes input.
@@ -12,7 +12,11 @@ use std::time::Duration;
 
 use daemon_core::readings::drives::{LSBLK_ARGS, LSBLK_OLD_ARGS};
 
-use crate::fleet::{devices::OperatingSystem, metrics::GpuVendor, ssh::FixedCommand};
+use crate::fleet::{
+    devices::OperatingSystem,
+    metrics::{Appliance, GpuVendor},
+    ssh::FixedCommand,
+};
 
 /// The limit of a command that prints a file or a table at once.
 const QUICK: Duration = Duration::from_secs(5);
@@ -35,6 +39,8 @@ pub(super) enum Source {
     Uptime,
     /// Linux `cat /proc/loadavg`.
     Loadavg,
+    /// Linux `cat /proc/mounts`: the read-only file systems, which are not disks.
+    Mounts,
     /// Linux `df -P -B1`: blocks of 1 byte.
     DiskBytes,
     /// Linux `cat /proc/diskstats`: the I/O counters of each block device (MET-028).
@@ -47,10 +53,14 @@ pub(super) enum Source {
     DrivesOld,
     /// Linux `cat /etc/os-release`: the distribution, not a metric (DEV-016).
     OsRelease,
+    /// A read-only file test that identifies an appliance edition (DEV-016).
+    Appliance(Appliance),
     /// macOS `sysctl -n hw.memsize hw.pagesize vm.loadavg kern.boottime`.
     Sysctl,
     /// macOS `vm_stat`.
     VmStat,
+    /// macOS `mount`: the read-only file systems, which are not disks.
+    MountList,
     /// macOS `df -P -k`: blocks of 1024 bytes.
     DiskKilobytes,
     /// macOS `netstat -ib -n`.
@@ -61,12 +71,18 @@ pub(super) enum Source {
 
 impl Source {
     /// Whether the collection goes on when this command cannot run: the distribution is not a
-    /// metric (DEV-016), and a device without `lsblk` or `/proc/diskstats` still has the rest
-    /// (MET-027, MET-028).
+    /// metric (DEV-016), and a device without `lsblk`, `/proc/diskstats` or a mount table still
+    /// has the rest (MET-027, MET-028).
     pub(super) fn is_optional(self) -> bool {
         matches!(
             self,
-            Self::OsRelease | Self::Diskstats | Self::Drives | Self::DrivesOld
+            Self::OsRelease
+                | Self::Appliance(_)
+                | Self::Diskstats
+                | Self::Drives
+                | Self::DrivesOld
+                | Self::Mounts
+                | Self::MountList
         )
     }
 }
@@ -85,7 +101,7 @@ pub(super) fn commands(os: OperatingSystem) -> Vec<Command> {
     match os {
         OperatingSystem::Linux => linux(),
         OperatingSystem::Macos => macos(),
-        OperatingSystem::Windows | OperatingSystem::Other => Vec::new(),
+        OperatingSystem::Windows | OperatingSystem::Ipados | OperatingSystem::Other => Vec::new(),
     }
 }
 
@@ -111,6 +127,7 @@ fn linux() -> Vec<Command> {
             Source::Loadavg,
             FixedCommand::new("cat").arg("/proc/loadavg"),
         ),
+        quick(Source::Mounts, FixedCommand::new("cat").arg("/proc/mounts")),
         quick(
             Source::DiskBytes,
             FixedCommand::new("df").arg("-P").arg("-B1"),
@@ -126,6 +143,14 @@ fn linux() -> Vec<Command> {
             FixedCommand::new("cat").arg("/etc/os-release"),
         ),
     ]
+    .into_iter()
+    .chain(Appliance::ALL.map(|appliance| {
+        quick(
+            Source::Appliance(appliance),
+            FixedCommand::new("test").arg("-f").arg(appliance.marker()),
+        )
+    }))
+    .collect()
 }
 
 fn macos() -> Vec<Command> {
@@ -145,6 +170,7 @@ fn macos() -> Vec<Command> {
     vec![
         quick(Source::Sysctl, sysctl),
         quick(Source::VmStat, FixedCommand::new("vm_stat")),
+        quick(Source::MountList, FixedCommand::new("mount")),
         quick(
             Source::DiskKilobytes,
             FixedCommand::new("df").arg("-P").arg("-k"),
@@ -196,7 +222,7 @@ pub(super) fn gpu_commands(os: OperatingSystem) -> Vec<GpuCommand> {
             gpu(GpuVendor::Intel, intel_gpu_top(), INTEL),
         ],
         OperatingSystem::Macos => vec![gpu(GpuVendor::Apple, ioreg(), QUICK)],
-        OperatingSystem::Windows | OperatingSystem::Other => Vec::new(),
+        OperatingSystem::Windows | OperatingSystem::Ipados | OperatingSystem::Other => Vec::new(),
     }
 }
 
@@ -210,8 +236,8 @@ fn nvidia_smi() -> FixedCommand {
         .arg("--format=csv,noheader,nounits")
 }
 
-/// The three `amdgpu` files of every card, each line `<path>:<value>` (`-H`), so each card's
-/// values stay apart. Three plain globs: the device's shell may be `dash`, which has no brace
+/// The `amdgpu` counters and optional UMA carveout setting, each line `<path>:<value>`
+/// (`-H`), so each card's values stay apart. Plain globs: `dash` has no brace
 /// expansion. A glob that matches nothing makes `grep` exit 2 with the other files printed.
 fn amd_sysfs() -> FixedCommand {
     FixedCommand::new("grep")
@@ -220,6 +246,7 @@ fn amd_sysfs() -> FixedCommand {
         .arg("/sys/class/drm/card*/device/gpu_busy_percent")
         .arg("/sys/class/drm/card*/device/mem_info_vram_used")
         .arg("/sys/class/drm/card*/device/mem_info_vram_total")
+        .arg("/sys/class/drm/card*/device/uma/carveout")
 }
 
 /// `intel_gpu_top -J` sampling every 500 ms, interrupted after 2 seconds and killed 1 second

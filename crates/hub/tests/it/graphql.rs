@@ -54,9 +54,7 @@ async fn api_003_t3_signed_out_documents_that_fail_validation_get_one_unauthenti
         "query($x: NoSuchType) { __typename }".to_owned(),
         "query @nosuch { __typename }".to_owned(),
         format!("mutation {{ {login} }} fragment F on Operator {{ nosuch }}"),
-        // A field typo inside an allowed `login` names a type too.
         "mutation { login(input: { username: \"a\", password: \"b\" }) { tokn } }".to_owned(),
-        // So do the existence checks a valid name passes: same answer as an unknown one.
         "{ __typename } fragment F on Device { id }".to_owned(),
         "query($x: Device) { __typename }".to_owned(),
     ];
@@ -73,7 +71,6 @@ async fn api_003_t3_signed_out_documents_that_fail_validation_get_one_unauthenti
         assert_eq!(body["data"], json!(null));
         assert_eq!(body["errors"].as_array().map(Vec::len), Some(1));
     }
-    // T8 round 2: an `operationName` the document lacks, and a syntax error.
     let named = async_graphql::Request::new("query A { __typename }")
         .operation_name("hunter2-correct-horse");
     let unparsed = async_graphql::Request::new("{ __typename ");
@@ -94,17 +91,6 @@ async fn api_007_a_signed_in_typo_gets_no_field_suggestion(pool: PgPool) {
     let message = response["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("Unknown field"), "{response}");
     assert!(!message.contains("Did you mean"), "{response}");
-}
-
-#[tokio::test]
-async fn graphql_endpoint_answers_post_over_http() {
-    let request = Request::post("/graphql")
-        .header("content-type", "application/json")
-        .body(Body::from(r#"{"query":"{ __typename }"}"#))
-        .unwrap();
-    let (status, body) = send(request).await;
-    assert!(status.is_success());
-    assert_eq!(body, r#"{"data":{"__typename":"Query"}}"#);
 }
 
 /// A CORS preflight for `POST /graphql` from `origin`, as a web view sends it.

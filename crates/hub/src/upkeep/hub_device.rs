@@ -1,24 +1,20 @@
-//! A hosted hub is a device of its own list (HMD-045, R-137): at the start it makes sure that
-//! its device and the check `Hub running` exist, reports the check as Up, and then reports it
-//! again at each half of the check's interval, so the device is Up while the hub runs.
+//! A hosted hub is a device of its own list (HMD-045, R-137, HMD-046, HMD-071, HM-T35).
 
-use std::{sync::Arc, time::Duration};
+use std::{path::Path, sync::Arc, time::Duration};
 
 use anima_hub::{
     clock::Clock,
     config::Config,
-    fleet::{checks, devices, events::Bus},
-    ids::CheckId,
+    fleet::{checks, devices, events::Bus, metrics},
+    ids::{CheckId, DeviceId},
 };
 use sqlx::PgPool;
 
 use super::job_failed;
 
 const JOB: &str = "hub_device";
-/// The wait before the next report when the check is gone or a report failed.
 const RETRY: Duration = Duration::from_secs(30);
 
-/// What the reports of the hub's own check need.
 pub struct Alive {
     db: PgPool,
     bus: Bus,
@@ -26,16 +22,13 @@ pub struct Alive {
     check: CheckId,
 }
 
-/// The wait before the next report: half of the interval in which the check waits for one, so
-/// one late report does not make the check Down. [`RETRY`] when there is no interval.
+/// Half of the check's interval, so one late report does not make the check Down.
 pub(super) fn next_report(interval: Option<Duration>) -> Duration {
     interval.map_or(RETRY, |interval| interval / 2)
 }
 
-/// In the hosted mode, adds the hub's device and its check when they are not there, and
-/// reports the check once, before the scheduler can find it due. `None` for a hub that is not
-/// hosted. A failure is logged by its fault word and does not stop the start: the hub serves
-/// without its own row, and the next start tries again.
+/// Reports the check once, before the scheduler can find it due. A failure does not stop the
+/// start: the hub serves without its own row, and the next start tries again.
 pub async fn start(
     config: &Config,
     db: &PgPool,
@@ -43,13 +36,27 @@ pub async fn start(
     clock: &Arc<dyn Clock>,
 ) -> Option<Alive> {
     config.hosted_cloud_key_file.as_ref()?;
-    let check = match ensure(db, bus, clock.as_ref()).await {
-        Ok(check) => check,
+    let (device, check) = match ensure(db, bus, clock.as_ref()).await {
+        Ok(made) => made,
         Err(fault) => {
             job_failed(JOB, fault);
             return None;
         }
     };
+    if let Some(distribution) = own_distribution(Path::new("/")).await
+        && devices::record_distribution(db, device, &distribution)
+            .await
+            .is_err()
+    {
+        job_failed(JOB, "distribution");
+    }
+    let code_file = config
+        .own_daemon
+        .as_ref()
+        .and_then(|own| own.code_file.as_deref());
+    if let Some(file) = code_file {
+        write_own_code(db, device, clock.as_ref(), file).await;
+    }
     let alive = Alive {
         db: db.clone(),
         bus: bus.clone(),
@@ -60,8 +67,54 @@ pub async fn start(
     Some(alive)
 }
 
-/// The device and its check, added in one transaction or not at all.
-async fn ensure(db: &PgPool, bus: &Bus, clock: &dyn Clock) -> Result<CheckId, &'static str> {
+/// In the order of os-release(5).
+const OS_RELEASE: [&str; 2] = ["etc/os-release", "usr/lib/os-release"];
+
+pub(super) async fn own_distribution(root: &Path) -> Option<devices::Distribution> {
+    let mut distribution = None;
+    for file in OS_RELEASE {
+        if let Ok(text) = tokio::fs::read(root.join(file)).await {
+            distribution = metrics::distribution_of(&text);
+            break;
+        }
+    }
+    for (marker, detected) in metrics::appliance_markers(distribution.as_ref()) {
+        if tokio::fs::metadata(root.join(marker.trim_start_matches('/')))
+            .await
+            .is_ok_and(|kind| kind.is_file())
+        {
+            return Some(detected);
+        }
+    }
+    distribution
+}
+
+/// The code goes only to `file`, mode 0600, and reaches no log (LOG-007).
+async fn write_own_code(db: &PgPool, device: DeviceId, clock: &dyn Clock, file: &Path) {
+    let Ok(code) = metrics::own_daemon_code(db, device, clock.now()).await else {
+        return job_failed(JOB, "own_daemon_code");
+    };
+    let line = zeroize::Zeroizing::new(format!("{}\n", code.expose()));
+    let _ = tokio::fs::remove_file(file).await;
+    let mut options = tokio::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let written = match options.open(file).await {
+        Ok(mut opened) => tokio::io::AsyncWriteExt::write_all(&mut opened, line.as_bytes()).await,
+        Err(error) => Err(error),
+    };
+    if written.is_err() {
+        let _ = tokio::fs::remove_file(file).await;
+        job_failed(JOB, "own_daemon_code_file");
+    }
+}
+
+async fn ensure(
+    db: &PgPool,
+    bus: &Bus,
+    clock: &dyn Clock,
+) -> Result<(DeviceId, CheckId), &'static str> {
     let mut tx = db.begin().await.map_err(|_| "database")?;
     let (device, added) = devices::ensure_hub_device(&mut tx, bus, clock.now())
         .await
@@ -76,11 +129,10 @@ async fn ensure(db: &PgPool, bus: &Bus, clock: &dyn Clock) -> Result<CheckId, &'
     if added {
         tracing::info!(job = JOB, "the hub added itself to its devices");
     }
-    Ok(check)
+    Ok((device.id, check))
 }
 
 impl Alive {
-    /// Reports the check as Up now and returns the wait before the next report.
     async fn report(&self) -> Duration {
         let now = self.clock.now();
         let up = checks::OwnReport::Up;
@@ -92,7 +144,6 @@ impl Alive {
         next_report(interval)
     }
 
-    /// Reports the check for as long as the hub runs.
     pub async fn keep_reporting(self) {
         loop {
             let wait = self.report().await;

@@ -1,6 +1,5 @@
-//! What the API reads: pages of projects, the repositories, resources and signs of a set of
-//! projects in one query each (R-014), and one repository with its account for a live read.
-//! I/O only.
+//! The repositories, resources and signs of a set of projects are read in one query each
+//! (R-014).
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -15,7 +14,6 @@ pub(in crate::work::projects) struct ProjectRow {
     pub id: ProjectId,
     pub slug: String,
     pub name: String,
-    /// The name in lower case: the first part of the page order.
     pub sort_name: String,
     pub rank: Option<i64>,
 }
@@ -70,7 +68,7 @@ const BROWSE_FROM: &str = "FROM projects.projects p
        SELECT 1 FROM projects.repositories kept WHERE kept.project_id = p.id AND kept.left_out_at IS NULL
     ))";
 
-/// Up to `limit` matching projects after `after`. Unknown metadata sorts last.
+/// Unknown metadata sorts last.
 pub(in crate::work::projects) async fn page(
     db: &PgPool,
     (left_out, browse): (bool, &ProjectBrowse),
@@ -91,6 +89,8 @@ pub(in crate::work::projects) async fn page(
             AND ($6::text IS NULL OR r.primary_language = $6)
             AND ($7::integer IS NULL OR r.size_kib >= $7)
             AND ($8::integer IS NULL OR r.size_kib <= $8)
+            AND ($10::uuid IS NULL OR p.group_id = $10)
+            AND (NOT $11 OR p.group_id IS NULL)
          )
          SELECT id, slug, name, sort_name,
                 CASE WHEN $5 <> 'name' THEN rank END AS rank
@@ -108,6 +108,8 @@ pub(in crate::work::projects) async fn page(
     .bind(browse.min_size_kib)
     .bind(browse.max_size_kib)
     .bind(after.and_then(|a| a.rank))
+    .bind(browse.group_id())
+    .bind(browse.ungrouped.unwrap_or(false))
     .fetch_all(db)
     .await
 }
@@ -125,7 +127,6 @@ pub(in crate::work::projects) async fn languages(
     .await
 }
 
-/// The project with this slug.
 pub(in crate::work::projects) async fn by_slug(
     db: &PgPool,
     slug: &str,
@@ -138,7 +139,6 @@ pub(in crate::work::projects) async fn by_slug(
     .await
 }
 
-/// The project with this id.
 pub(in crate::work::projects) async fn by_id(
     db: &PgPool,
     id: ProjectId,
@@ -151,7 +151,6 @@ pub(in crate::work::projects) async fn by_id(
     .await
 }
 
-/// The repositories of `projects`, each project's first one first.
 pub(in crate::work::projects) async fn repositories(
     db: &PgPool,
     projects: &[ProjectId],
@@ -168,7 +167,6 @@ pub(in crate::work::projects) async fn repositories(
     .await
 }
 
-/// The resources of `projects`.
 pub(in crate::work::projects) async fn resources(
     db: &PgPool,
     projects: &[ProjectId],
@@ -182,7 +180,6 @@ pub(in crate::work::projects) async fn resources(
     .await
 }
 
-/// The signs of the repositories of `projects` that are not left out, each once.
 pub(in crate::work::projects) async fn evidence(
     db: &PgPool,
     projects: &[ProjectId],
@@ -198,10 +195,12 @@ pub(in crate::work::projects) async fn evidence(
     .await
 }
 
-/// What a live read needs of one repository: its name, the account that reads it and the
-/// operator's choices.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub(in crate::work::projects) struct ReachRow {
+    pub project_id: ProjectId,
+    /// Missing for an archived repository.
+    pub active_source_private: Option<bool>,
+    pub external_id: String,
     pub full_name: String,
     pub html_url: String,
     pub default_branch: Option<String>,
@@ -210,17 +209,75 @@ pub(in crate::work::projects) struct ReachRow {
     pub gone: bool,
 }
 
-/// The repository with this id, with its account.
 pub(in crate::work::projects) async fn reach(
     db: &PgPool,
     id: RepositoryId,
 ) -> Result<Option<ReachRow>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT full_name, html_url, default_branch, account_id, \
+        "SELECT project_id, CASE WHEN NOT archived THEN private END AS active_source_private, \
+         external_id, full_name, html_url, default_branch, account_id, \
          left_out_at IS NOT NULL AS left_out, gone_at IS NOT NULL AS gone \
          FROM projects.repositories WHERE id = $1",
     )
     .bind(id)
     .fetch_optional(db)
+    .await
+}
+
+pub(in crate::work::projects) async fn lock_project(
+    conn: &mut sqlx::PgConnection,
+    project: ProjectId,
+) -> Result<bool, sqlx::Error> {
+    let id: Option<ProjectId> =
+        sqlx::query_scalar("SELECT id FROM projects.projects WHERE id=$1 FOR SHARE")
+            .bind(project)
+            .fetch_optional(conn)
+            .await?;
+    Ok(id.is_some())
+}
+
+pub(in crate::work) async fn locked_checkout_matches(
+    conn: &mut sqlx::PgConnection,
+    (repository, project): (RepositoryId, ProjectId),
+    (account, external_id): (SourceAccountId, std::num::NonZeroU64),
+    name: &str,
+) -> Result<bool, sqlx::Error> {
+    let found: Option<RepositoryId> = sqlx::query_scalar(
+        "SELECT id FROM projects.repositories
+         WHERE id=$1 AND project_id=$2 AND account_id=$3 AND external_id=$4
+           AND forge='github' AND lower(full_name)=lower($5)
+           AND private AND NOT archived AND left_out_at IS NULL AND gone_at IS NULL
+         FOR SHARE",
+    )
+    .bind(repository)
+    .bind(project)
+    .bind(account)
+    .bind(external_id.to_string())
+    .bind(name)
+    .fetch_optional(conn)
+    .await?;
+    Ok(found.is_some())
+}
+
+#[derive(sqlx::FromRow)]
+pub(in crate::work) struct CheckoutIdentity {
+    pub project: ProjectId,
+    pub account: SourceAccountId,
+    pub external_id: String,
+}
+
+pub(in crate::work) async fn checkout_identity(
+    conn: &mut sqlx::PgConnection,
+    repository: RepositoryId,
+    name: &str,
+) -> Result<Option<CheckoutIdentity>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT project_id AS project,account_id AS account,external_id FROM projects.repositories
+         WHERE id=$1 AND lower(full_name)=lower($2) AND forge='github' AND private
+           AND account_id IS NOT NULL AND NOT archived AND left_out_at IS NULL AND gone_at IS NULL",
+    )
+    .bind(repository)
+    .bind(name)
+    .fetch_optional(conn)
     .await
 }

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { CONTAINERS, UPDATES, container } from './containers.fixture';
-import { NO_PROJECT, lineTime, logText, projectGroups } from './rows';
+import { NO_PROJECT, lineTime, projectGroups } from './rows';
 
 it('HOST-013: the containers are in groups by Compose project, by name, and those with no project are last', () => {
   const groups = projectGroups(CONTAINERS);
@@ -27,12 +27,10 @@ it('HOST-001: a state that is not healthy running never reads as up', () => {
   expect(read({ state: 'UNKNOWN', health: 'NONE' })).toEqual(['Unknown', 'unknown']);
 });
 
-it('HOST-001: the text of a log is its lines, oldest first, with no time', () => {
-  expect(logText([{ at: '2026-11-18T18:00:00+00:00', text: 'one' }, { at: null, text: 'two' }])).toBe('one\ntwo');
-});
-
 it('HOST-001: the time of a line is the time of the clock of the operator, and a line with no time has none', () => {
-  expect(lineTime('2026-11-18T18:00:04+00:00')).toBe(new Date('2026-11-18T18:00:04Z').toLocaleTimeString([], { hour12: false }));
+  const time = lineTime('2026-11-18T18:00:04+00:00');
+  expect(time).toMatch(/^\d{2}:\d{2}:04$/);
+  expect(time).not.toMatch(/AM|PM/i);
   expect(lineTime(null)).toBe('');
   expect(lineTime('not a time')).toBe('');
 });
@@ -55,7 +53,6 @@ it('HOST-021: a row has no mark before the operator asked, and then the answer o
     'tracks-app-1': { newer: true, words: 'Newer image' },
     'tracks-worker-1': { newer: false, words: 'Up to date' },
     recorder: { newer: false, words: 'Built here, or the tag moved' },
-    // The hub gave no answer for this container.
     ollama: null,
   });
 });

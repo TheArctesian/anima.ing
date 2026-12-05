@@ -1,6 +1,5 @@
-//! `connect` values for RDP and VNC from the device, the password, the accepted certificate
-//! and the drive root, answered to guacd 1.6.0's recorded `args` (K4 Section 3, GW-012,
-//! GW-013, RA-021, RA-033, SEC-007).
+//! `connect` values answered to guacd 1.6.0's recorded `args` (K4 Section 3, GW-012, GW-013,
+//! RA-021, RA-033, SEC-007).
 
 mod drive;
 mod switches;
@@ -14,6 +13,7 @@ use chrono::DateTime;
 use guac_protocol::{ConnectParams, Decoder, Display, Handshake, HandshakeStep, Instruction};
 
 use super::super::arguments::{BadConnectValue, Sources, audio, connect_values, time_zone};
+use super::super::policy::Policy;
 use super::device;
 use crate::fleet::credentials::Secret;
 use crate::fleet::devices::Device;
@@ -22,7 +22,6 @@ use crate::fleet::{
     trust::ServerCertificate,
 };
 
-/// guacd 1.6.0's replies to `select,rdp` and `select,vnc`.
 const RDP_ARGS: &[u8] = include_bytes!("fixtures/guacd-1.6.0-rdp-args.guac");
 const VNC_ARGS: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-args.guac");
 
@@ -47,7 +46,6 @@ fn certificate() -> ServerCertificate {
     }
 }
 
-/// The `connect` values for `device` over `desktop` with the password and certificate.
 fn values_for(desktop: Desktop, device: &Device) -> guac_protocol::ArgValues {
     let password = Secret::from(PASSWORD.to_owned());
     let certificate = certificate();
@@ -59,7 +57,7 @@ fn values_for(desktop: Desktop, device: &Device) -> guac_protocol::ArgValues {
         certificate: Some(&certificate),
         drive_root: DRIVE_ROOT,
     };
-    connect_values(desktop, &sources).unwrap()
+    connect_values(Policy::of(desktop, sources.device, false), &sources).unwrap()
 }
 
 fn params(desktop: Desktop, device: &Device, zone: Option<&str>) -> ConnectParams {
@@ -72,7 +70,6 @@ fn params(desktop: Desktop, device: &Device, zone: Option<&str>) -> ConnectParam
     }
 }
 
-/// The fixture for `desktop`.
 const fn fixture(desktop: Desktop) -> &'static [u8] {
     match desktop {
         Desktop::Rdp => RDP_ARGS,
@@ -80,7 +77,6 @@ const fn fixture(desktop: Desktop) -> &'static [u8] {
     }
 }
 
-/// What the handshake sends after the fixture's `args`, and the `args` names.
 fn reply(desktop: Desktop, params: ConnectParams) -> (Vec<String>, Vec<Instruction>) {
     let args = Decoder::new().feed(fixture(desktop)).unwrap().remove(0);
     let names = args.args[1..].to_vec();
@@ -92,7 +88,6 @@ fn reply(desktop: Desktop, params: ConnectParams) -> (Vec<String>, Vec<Instructi
     }
 }
 
-/// The `connect` value of each name: one value per name, each at its name's index.
 fn connect_by_name(names: &[String], sent: &[Instruction]) -> HashMap<String, String> {
     let connect = sent.last().unwrap();
     assert_eq!(connect.opcode, "connect");
@@ -105,7 +100,6 @@ fn connect_by_name(names: &[String], sent: &[Instruction]) -> HashMap<String, St
         .collect()
 }
 
-/// The values the handshake sends for `device` over `desktop`.
 fn connect_for(desktop: Desktop, device: &Device) -> HashMap<String, String> {
     let (names, sent) = reply(desktop, params(desktop, device, Some("Europe/Berlin")));
     connect_by_name(&names, &sent)
@@ -182,7 +176,6 @@ fn gw_013_paths_recordings_sftp_wake_and_trust_on_first_use_stay_empty() {
     }
 }
 
-/// The `connect` values the handshake sends for `values` over `desktop`.
 fn connect_by_name_of(
     desktop: Desktop,
     device: &Device,
@@ -246,7 +239,6 @@ fn k4_time_zone_is_the_clients_when_zone_shaped_else_utc() {
     assert_eq!(time_zone(None), "UTC");
 }
 
-/// Hostile and random zone text, including argument names and wire syntax.
 fn client_zone(inputs: &mut Inputs) -> String {
     const HOSTILE: [&str; 8] = [
         "hostname",
@@ -298,7 +290,9 @@ fn log_007_a_password_that_is_not_text_is_refused_without_its_bytes() {
         certificate: None,
         drive_root: DRIVE_ROOT,
     };
-    let error = connect_values(Desktop::Vnc, &sources).err().unwrap();
+    let error = connect_values(Policy::of(Desktop::Vnc, sources.device, false), &sources)
+        .err()
+        .unwrap();
     assert_eq!(
         error,
         BadConnectValue::NotText {

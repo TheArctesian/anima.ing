@@ -38,8 +38,9 @@
  * The name takes the free width; each other column has its own width, so a long name and its address are whole where
  * the window has room (row H of the site language plan).
  */
+/* The status widens with the table, so the reason of a problem and how long it has lasted are whole on a wide window. */
 .device-rows .c-status {
-  inline-size: calc(var(--space-16) * 2.5);
+  inline-size: clamp(calc(var(--space-16) * 2.5), calc(100cqi - var(--space-16) * 14), calc(var(--space-16) * 3.5));
 }
 
 .device-rows .c-uptime {
@@ -53,22 +54,22 @@
   font-size: var(--text-sm);
 }
 
-.device-rows .c-beats {
-  /* The history widens only after the name has room: its head is on one line from about 7rem. */
-  inline-size: clamp(var(--space-16), calc(100cqi - var(--space-16) * 13 - var(--space-2)), calc(var(--space-16) * 2));
+/*
+ * One slot of one width for each metric: CPU, memory, disk, and the memory of a GPU and the battery when a device of
+ * the list has one (MET-008, MET-032). The table sets the number of slots; each slot holds an icon and a word over a value.
+ */
+.device-rows {
+  --usage-slot: calc(var(--space-16) + var(--space-2));
+  --usage-width: calc(var(--usage-slot) * var(--usage-slots, 3) + var(--space-3) * (var(--usage-slots, 3) - 1) + var(--space-4));
 }
 
-/* Three slots of one width for CPU, memory and disk; the words of the head stand over the values of each row. */
 .device-rows .c-detail {
-  --usage-slot: calc(var(--space-16) - var(--space-2));
-
-  inline-size: calc(var(--usage-slot) * 3 + var(--space-3) * 2 + var(--space-4));
+  inline-size: var(--usage-width);
 }
 
-.device-rows .usage-heads {
-  display: grid;
-  grid-template-columns: repeat(3, var(--usage-slot));
-  gap: var(--space-3);
+/* The history widens only after the name has room, and gives the name the room that more slots take. */
+.device-rows .c-beats {
+  inline-size: clamp(var(--space-16), calc(100cqi - var(--usage-width) - var(--space-16) * 10), calc(var(--space-16) * 2));
 }
 
 .device-rows .no-usage {
@@ -104,7 +105,7 @@
   justify-content: end;
 }
 
-.device-rows .c-meta {
+.device-rows .narrow-uptime {
   display: none;
 }
 
@@ -222,11 +223,12 @@
   gap: var(--space-2);
 }
 
-.device-rows .addresses {
-  padding-inline-start: calc(var(--icon-md) + var(--space-2));
+.device-rows .identity {
+  min-inline-size: 0;
 }
 
 .device-rows .c-name a {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text);
@@ -263,7 +265,7 @@
   .device-rows .c-status,
   .device-rows .c-uptime,
   .device-rows .c-beats,
-  .device-rows .addresses {
+  .device-rows .addresses .ip {
     display: none;
   }
 
@@ -274,7 +276,7 @@
 
   .device-rows .device {
     display: grid;
-    grid-template: 'name detail connect' auto 'meta detail connect' auto / minmax(0, 1fr) minmax(0, 1.2fr) calc(var(--control-md) * 3 + var(--space-4));
+    grid-template: 'name detail connect' auto / minmax(0, 1fr) minmax(0, 1.2fr) calc(var(--control-md) * 3 + var(--space-4));
     align-items: center;
     gap: 0 var(--space-5);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
@@ -345,11 +347,8 @@
     flex-wrap: wrap;
   }
 
-  .device-rows .c-meta {
-    grid-area: meta;
-    display: flex;
-    gap: var(--space-2);
-    padding-inline-start: calc(var(--icon-md) + var(--space-2));
+  .device-rows .narrow-uptime {
+    display: inline;
     color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
@@ -358,7 +357,7 @@
 /* On a phone the right column goes. */
 @media (max-width: 767.98px) {
   .device-rows .device {
-    grid-template: 'name connect' auto 'meta connect' auto / minmax(0, 1fr) calc(var(--control-md) * 3 + var(--space-4));
+    grid-template: 'name connect' auto / minmax(0, 1fr) calc(var(--control-md) * 3 + var(--space-4));
     gap: 0 var(--space-3);
   }
 

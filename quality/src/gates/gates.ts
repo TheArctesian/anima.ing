@@ -1,17 +1,14 @@
 import { delimiter, join } from "node:path";
 
-/** An executable a gate needs on `PATH`, how to install it, and the folder that install puts it in. */
 export interface Requirement {
   executable: string;
   install: string;
   folder: string;
 }
 
-/** The part of the repository a gate checks. A job on GitHub runs one or more groups (`--group`). */
 export type Group = "rust" | "go" | "bun" | "quality";
 export const GROUPS: readonly Group[] = ["rust", "go", "bun", "quality"];
 
-/** One local gate: a name, its group, the argv that runs it from the repository root, and what it needs on `PATH`. */
 export interface Gate {
   name: string;
   group: Group;
@@ -19,19 +16,25 @@ export interface Gate {
   requires?: Requirement[];
 }
 
-/** What happened while running gates, in order. `code` is the exit code (1 when killed by a signal). */
+/** `code` is 1 when a signal killed the gate. */
 export type GateEvent =
   | { kind: "start"; position: number; total: number; gate: Gate }
   | { kind: "pass"; position: number; total: number; gate: Gate; seconds: number }
   | { kind: "fail"; position: number; total: number; gate: Gate; code: number; message?: string }
-  | { kind: "done"; passed: number; total: number; stoppedAt?: Gate };
+  | { kind: "done"; passed: number; total: number; stoppedAt?: Gate; failed?: Gate[] };
 
 export interface GateOutcome {
   exitCode: number;
   stoppedAt?: Gate;
+  failed?: Gate[];
 }
 
-/** Runs one gate to completion and returns its exit code. Throws when it cannot start. */
+/** `keepGoing` is for a proof run only. */
+export interface GateRun {
+  now?: () => number;
+  keepGoing?: boolean;
+}
+
 export type RunProcess = (gate: Gate) => number;
 export type ReportGateEvent = (event: GateEvent) => void;
 
@@ -43,18 +46,13 @@ const NEXTEST: Requirement = {
 const GO: Requirement = { executable: "go", install: "brew install go", folder: "/opt/homebrew/bin, or /usr/local/go/bin" };
 const GOFMT: Requirement = { ...GO, executable: "gofmt" };
 
-/** The Go module of the link (LNK). `go -C` runs each command in it. */
 const GO_MODULE = "link";
 
 function goGate(name: string, ...args: string[]): Gate {
   return { name, group: "go", argv: ["go", "-C", GO_MODULE, ...args], requires: [GO] };
 }
 
-/**
- * The twenty gates in the order they run (CQ-010, CQ-011). Gates 3 to 5 together run every test
- * `cargo test` runs (R-112): nextest the libtest tests, then the doctests, then the one non-libtest target.
- * Gates 6 to 11 are the Go gates of the `link/` module; its lint tools are pinned in `link/go.mod`.
- */
+/** CQ-010, CQ-011. Gates 3 to 5 together run every test that `cargo test` runs (R-112). */
 export function gateList(baseRef: string): Gate[] {
   return [
     { name: "fmt", group: "rust", argv: ["cargo", "fmt", "--check"] },
@@ -89,47 +87,60 @@ export function gateList(baseRef: string): Gate[] {
   ];
 }
 
-/** The gates of `groups`, in the order of the list. A job on GitHub runs a part of the list this way. */
 export function ofGroups(gates: Gate[], groups: readonly Group[]): Gate[] {
   return gates.filter((gate) => groups.includes(gate.group));
 }
 
-/** Run gates in order and stop at the first failure. A runner that throws is a failure, never a skip (CQ-024). */
-export function runGates(
-  gates: Gate[],
-  run: RunProcess,
-  report: ReportGateEvent,
-  now: () => number = Date.now,
-): GateOutcome {
+/** A runner that throws is a failure, never a skip (CQ-024). */
+function runOne(gate: Gate, run: RunProcess): { code: number; message?: string } {
+  try {
+    return { code: run(gate) };
+  } catch (error) {
+    return { code: 1, message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export function runGates(gates: Gate[], run: RunProcess, report: ReportGateEvent, { now = Date.now, keepGoing = false }: GateRun = {}): GateOutcome {
   const total = gates.length;
+  const failed: Gate[] = [];
+  let exitCode = 0;
   for (const [index, gate] of gates.entries()) {
     const position = index + 1;
     report({ kind: "start", position, total, gate });
     const began = now();
-    let code: number;
-    try {
-      code = run(gate);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      report({ kind: "fail", position, total, gate, code: 1, message });
-      report({ kind: "done", passed: index, total, stoppedAt: gate });
-      return { exitCode: 1, stoppedAt: gate };
+    const { code, message } = runOne(gate, run);
+    if (code === 0) {
+      report({ kind: "pass", position, total, gate, seconds: (now() - began) / 1000 });
+      continue;
     }
-    if (code !== 0) {
-      report({ kind: "fail", position, total, gate, code });
+    report(message === undefined ? { kind: "fail", position, total, gate, code } : { kind: "fail", position, total, gate, code, message });
+    if (!keepGoing) {
       report({ kind: "done", passed: index, total, stoppedAt: gate });
       return { exitCode: code, stoppedAt: gate };
     }
-    report({ kind: "pass", position, total, gate, seconds: (now() - began) / 1000 });
+    failed.push(gate);
+    if (exitCode === 0) exitCode = code;
   }
-  report({ kind: "done", passed: total, total });
-  return { exitCode: 0 };
+  if (failed.length === 0) {
+    report({ kind: "done", passed: total, total });
+    return { exitCode: 0 };
+  }
+  report({ kind: "done", passed: total - failed.length, total, failed });
+  return { exitCode, failed };
 }
 
-/**
- * Why `gate` cannot run: the first required executable missing from every `PATH` folder.
- * A missing tool fails its gate, never skips it (CQ-024).
- */
+export function keptGoing(gates: Gate[]): Gate[] {
+  return gates.map((gate) => {
+    if (gate.name === "clippy") {
+      const at = gate.argv.indexOf("--");
+      return { ...gate, argv: [...gate.argv.slice(0, at), "--keep-going", ...gate.argv.slice(at)] };
+    }
+    if (gate.name === "rust-test" || gate.name === "doctest" || gate.name === "pinning") return { ...gate, argv: [...gate.argv, "--no-fail-fast"] };
+    return gate;
+  });
+}
+
+/** A missing tool fails its gate, never skips it (CQ-024). */
 export function missingRequirement(gate: Gate, pathEnv: string, exists: (path: string) => boolean): string | undefined {
   const dirs = pathEnv.split(delimiter).filter((dir) => dir !== "");
   const missing = (gate.requires ?? []).find((need) => !dirs.some((dir) => exists(join(dir, process.platform === "win32" ? `${need.executable}.exe` : need.executable))));
@@ -146,8 +157,8 @@ export function formatGateEvent(event: GateEvent): string {
     case "fail":
       return `[${event.position}/${event.total}] ${event.gate.name}: FAIL (exit ${event.code})${event.message ? ` ${event.message}` : ""}`;
     case "done":
-      return event.stoppedAt
-        ? `gates: stopped at ${event.stoppedAt.name}`
-        : `gates: ${event.passed}/${event.total} pass`;
+      if (event.stoppedAt) return `gates: stopped at ${event.stoppedAt.name}`;
+      if (event.failed) return `gates: ${event.passed}/${event.total} pass; failed: ${event.failed.map((gate) => gate.name).join(", ")}`;
+      return `gates: ${event.passed}/${event.total} pass`;
   }
 }

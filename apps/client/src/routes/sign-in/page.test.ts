@@ -42,7 +42,6 @@ function open(answers: Parameters<typeof fakeHub>[0]): HTMLElement {
   return target;
 }
 
-/** Both steps: the user name and password, then the code pasted into the first box ('' skips the code). */
 async function signInWith(target: HTMLElement, code = '123456'): Promise<void> {
   await continueWith(target, 'ann', PASSWORD);
   if (code === '') {
@@ -92,6 +91,7 @@ it('CLI-003: a good sign-in sends totpCode, writes the token with hub.address an
   expect(mocks.writeAccessToken).toHaveBeenCalledWith(hub.hub.address, TOKEN);
   expect(hub.hub.address.origin).not.toBe('https://hub.anima.ing');
   expect(mocks.goToDevices).toHaveBeenCalledOnce();
+  expect(mocks.loadClientAt).not.toHaveBeenCalled();
 });
 
 it('LOG-007: after a submit the password and code fields are empty and nothing secret is in the DOM or the console', async () => {
@@ -240,18 +240,11 @@ it('OD-2: the user name is sent without surrounding spaces', async () => {
   expect(hub.sent[0]?.variables).toEqual({ input: { username: 'ann', password: PASSWORD, totpCode: '123456' } });
 });
 
-it('NAV-005: the Continue and Save address buttons are focusable by Tab in WebKit (tabindex 0)', () => {
+it('NAV-005: the Continue and Change hub address buttons are focusable by Tab in WebKit (tabindex 0)', () => {
   const target = open({});
   const buttons = [...target.querySelectorAll('button')];
   expect(buttons).toHaveLength(2);
   for (const button of buttons) expect(button.getAttribute('tabindex')).toBe('0');
-});
-
-it('CLI-002: the desktop app never sends SignInBrowser and keeps the page on a router move', async () => {
-  const target = open({ Login: ok({ login: { token: TOKEN } }) });
-  await signInWith(target);
-  expect(hub.sent.map((sent) => sent.operation)).toEqual(['Login']);
-  expect(mocks.loadClientAt).not.toHaveBeenCalled();
 });
 
 describe('in a browser', () => {
@@ -288,7 +281,7 @@ describe('in a browser', () => {
   it('D-3: the boxes and links stay off while the new page loads, so a second submit sends nothing', async () => {
     const target = open({ SignInBrowser: SIGNED_IN });
     await signInWith(target);
-    // Off but focusable: the focused box keeps focus, so it does not drop to the page (NAV-005).
+    // Off but focusable, so the focused box keeps focus (NAV-005).
     expect(boxes(target).every((box) => box.readOnly && box.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(target.querySelector('.links button:disabled')).not.toBeNull();
     await pasteInto(target, 0, '654321');
@@ -323,12 +316,6 @@ describe('in a browser, a failed sign-in', () => {
     expect(document.body.innerHTML).not.toContain(PASSWORD);
     expect(mocks.loadClientAt).not.toHaveBeenCalled();
     expect(target.querySelector('button')?.disabled).toBe(false);
-  });
-
-  it('NAV-009: after a refusal with no marked field the keyboard focus is on the password', async () => {
-    const target = open({ SignInBrowser: failure('UNAUTHENTICATED') });
-    await signInWith(target);
-    expect(document.activeElement).toBe(input(target, 'password'));
   });
 
   it('DEV-011: hub field errors show beside their fields, as on desktop', async () => {

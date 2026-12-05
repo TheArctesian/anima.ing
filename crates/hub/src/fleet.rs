@@ -1,11 +1,12 @@
-//! The device manager: the domains that watch and reach the operator's devices, and the
-//! operator access, credentials and events they share (REPO-E-001, OD-E5). Each domain keeps
-//! the shape of Section 13 of the spec; K3 lists what one may use from another.
+//! The device-manager domains (REPO-E-001, OD-E5); K3 lists what one domain may use from another.
 
 pub mod access;
+pub mod agent_threads;
 pub mod agent_usage;
 pub mod builds;
 pub mod checks;
+pub(crate) mod code_previews;
+pub mod compute;
 pub mod credentials;
 pub mod devices;
 pub mod events;
@@ -13,6 +14,7 @@ pub mod link;
 pub mod maintenance;
 pub mod metrics;
 pub mod notifications;
+pub mod os_updates;
 pub mod retention;
 pub mod rollout;
 pub mod sessions;

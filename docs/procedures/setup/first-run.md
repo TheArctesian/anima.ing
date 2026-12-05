@@ -14,27 +14,32 @@ Related guides: [local-hub.md](local-hub.md) (the program that runs the hub),
 
 ## 1. The first start
 
-When no hub is chosen, the app shows "Welcome to Anima.ing" and three choices (FRN-001).
+An app with a key store opens "Welcome to Anima.ing" when it has no saved hub address (FRN-001,
+[HMD-022](../../proposals/hosted-mode.md#64-first-run)). A browser normally opens the sign-in page
+of the hub that served it. On the welcome screen, "Sign in" is the primary choice.
+"Sign in" and "Sign up" open the same Anima.ing account page in an app that supports account sign-in
+and the device link. If either capability is missing, both choices are off and the screen says
+"Needs the Anima.ing app." The welcome screen also shows "Scan enrollment QR" when the device link
+is available.
+
+Select "Join a hub" to see the ways to reach your own hub.
 
 | Choice | What it does |
 | --- | --- |
-| Sign in | Uses the hub that Anima.ing hosts for you. **This is not yet available.** The choice is grey and says "Not yet available." |
-| Join a hub | Connects this computer to a hub with an invite from it. See Section 3. |
+| Join with an invite | Links this device to a hub with an invite. See Section 3 for the desktop steps. The choice needs an app that supports the device link. A browser shows "Needs the Anima.ing app." |
+| Use a hub address | Opens the address form in an app that supports the device link. In a browser, the choice is "Sign in to this hub". To use a different hub in a browser, open its address there. |
 | Create a hub on this computer | This computer runs the hub, its database and its link. Other devices join it. See Section 2. |
 
-Under "Sign in" there is a link, "Use a hub address". Use it only when you have a hub of your own on
-a server. This guide does not cover that hub.
-
-- "Join a hub" and "Create a hub on this computer" work in the desktop app only. A browser shows
-  "Only the desktop app can join a hub." and "Only the desktop app can run a hub."
-- "Create a hub on this computer" is grey with "This build does not carry the hub programs." when
-  the build has no hub programs. A debug build (`bun tauri dev`) has none. See
-  [local-hub.md](local-hub.md), Section 6, for `ANIMA_DEV_PROGRAMS` and `ANIMA_DEV_TREE`.
+"Create a hub on this computer" is off with "Desktop app only." when the app cannot run a local
+hub. On a desktop that can run one, the choice stays off with "This build does not carry the hub
+programs." until the app confirms that the programs are present. A debug build (`bun tauri dev`)
+carries no programs. See [local-hub.md](local-hub.md), Section 6, for `ANIMA_DEV_PROGRAMS` and
+`ANIMA_DEV_TREE`.
 
 ## 2. Create a hub on this computer
 
-Choose "Create a hub on this computer". The page shows six steps ("Step 1 of 6" and so on). Each
-step needs the one before it.
+Select "Join a hub", then "Create a hub on this computer". The page shows six steps ("Step 1 of 6"
+and so on). Each step needs the one before it.
 
 ### 2.1 Step 1: Install the hub
 
@@ -143,14 +148,13 @@ Use this on a second computer. The hub must run, and its link must be up.
 1. On the hub computer, open Settings, "Devices on the link". Select "Invite a device". Or use
    `anima link invite <name>` (Section 4).
 2. Copy the invite text. It starts with `anima-invite.1.`.
-3. On the new computer, choose "Join a hub".
+3. On the new computer, select "Join a hub", then "Join with an invite".
 4. Paste the invite into the field.
-5. Select "Join". The screen says "Joining. This can take a minute."
-6. Read the screen "This device joined the hub". It shows the key of this device.
+5. Select "Join hub". The screen shows "Joining the hub".
+6. Read the device key fingerprint in the link step.
 7. Compare that key with the device list on the hub. If the hub does not list the key, the invite
    did not come from your hub. Select "Leave this hub" in Settings, then ask for a new invite.
-8. Select "Continue to sign in". Sign in with the user name, the password and a code of the
-   operator account.
+8. When the "Sign in" button appears, select it. Sign in to the hub with your account.
 
 Rules for an invite:
 
@@ -202,7 +206,7 @@ and `revoke`.
 | Command | What it does |
 | --- | --- |
 | `anima link devices` | Lists the devices: name, fingerprint, address, path, expiry, streams and key. Add `--json` for the full list. |
-| `anima link invite <name>` | Makes an invite. It shows the invite once, on standard output. Use `--to-file <path>` to write it to a file (mode 0600) instead. |
+| `anima link invite [name]` | Makes an invite. Omit the name to use the joining device’s name. It shows the invite once, on standard output. Use `--to-file <path>` to write it to a file (mode 0600) instead. |
 | `anima link revoke <key>` | Revokes the device with that key, after a confirmation (or with `--yes`). It prints how many streams closed. |
 
 Use the key from `anima link devices`. If the hub has no link, each command gets `UNAVAILABLE`.

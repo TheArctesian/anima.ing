@@ -1,6 +1,4 @@
-//! `anima audit list` with who did each change: the actor kind, the token kind and the key name,
-//! and the `--actor` filter (LOG-012, LOG-018, LOG-020). The command line never declares an
-//! AI agent itself (LOG-016).
+//! `anima audit list` and `anima audit verify` (LOG-012, LOG-016, LOG-018, LOG-020).
 
 use serde_json::{Value, json};
 
@@ -13,7 +11,6 @@ fn signed_in() -> Anima {
     Anima::new().with("ANIMA_TOKEN", TOKEN)
 }
 
-/// An audit node by `operator` with `who` (actor kind, token kind, key name).
 fn node(id: u32, operator: &str, who: [Value; 3]) -> Value {
     let [actor, token, key] = who;
     json!({ "cursor": format!("a{id}"), "node": {
@@ -65,6 +62,10 @@ async fn log_020_audit_list_shows_the_actor_token_and_key_and_not_recorded_for_o
         agent.contains("AGENT") && agent.contains("API_KEY") && agent.contains("claude"),
         "{agent}"
     );
+    assert!(
+        agent.contains("create") && agent.contains("10.10.0.9"),
+        "the action and the client address: {agent}"
+    );
     assert!(row(&run.stdout, "Anima").contains("HUB"));
     assert!(row(&run.stdout, "old-ada").contains("Not recorded"));
     assert!(
@@ -93,7 +94,6 @@ async fn log_020_audit_list_actor_filters_on_the_hub_and_keeps_it_for_the_next_p
     assert_eq!(wrong.code, 2, "{wrong:?}");
 }
 
-/// An audit node of a change the hub sent to GitHub, with `record` as its change record.
 fn sent(id: u32, operator: &str, record: &Value) -> Value {
     let mut entry = node(id, operator, [json!("USER"), json!("LOGIN"), Value::Null]);
     entry["node"]["targetType"] = json!("repository");
@@ -142,9 +142,19 @@ async fn prj_028_audit_list_names_what_a_change_sent_to_github_did_and_to_what()
         other.contains("create") && other.contains("site 0190a000-0000-7000-8011-000000000001"),
         "{other}"
     );
+
+    let run = signed_in()
+        .run(&["audit", "list", "--json", "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert_eq!(
+        run.json()["edges"][1]["node"]["change"],
+        json!({ "function": "merge_pull_request", "repository": "acme/shop",
+            "target": "pull#12", "outcome": "refused", "refusal": "conflict" }),
+        "--json keeps the change record as the hub sent it"
+    );
 }
 
-/// A K1 `AuditChainCheck`: whole with five links, or broken at link 3 by a changed entry.
 fn chain_check(broken: bool) -> Value {
     let fault = broken.then(|| {
         json!({ "kind": "CHANGED", "seq": 3,

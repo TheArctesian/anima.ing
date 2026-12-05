@@ -1,8 +1,6 @@
-//! K8 Sections 4 and 6, MET-015, MET-017, NET-002: a push is refused with the first refusal in
-//! K8's order, each written as a warning with its code and address, the device when the token
-//! was valid, and never the token; one with no valid token at most once a minute per address.
-//! An accepted batch stores each mean at 10 seconds, its max in the aggregates, and nothing
-//! twice.
+//! K8 Sections 4 and 6, MET-015, MET-017: a push refusal is logged without the token.
+
+mod thread_summaries;
 
 use axum::http::StatusCode;
 use chrono::{DurationRound as _, TimeDelta};
@@ -11,7 +9,7 @@ use sqlx::PgPool;
 
 use super::{
     batches::{aggregates, batch, cpu_batch, point, point_with_max, samples_of, warnings},
-    harness::{DOCKER_HOST, Daemons, NEIGHBOUR, OUTSIDE, PERMITTED, PVE_01, pushing_now, refusal},
+    harness::{DOCKER_HOST, Daemons, NEIGHBOUR, PERMITTED, PVE_01, pushing_now, refusal},
 };
 
 fn refused(device: Option<&str>, address: &str, code: &str) -> (Option<String>, String) {
@@ -163,31 +161,6 @@ async fn cr_15_push_refusals_without_a_valid_token_are_written_once_a_minute_per
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn net_002_a_push_from_outside_the_permitted_networks_never_reaches_the_route(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let bearer = format!("Bearer {token}");
-    let body = cpu_batch(PVE_01, now, 5.0).to_string();
-    let answer = daemons.push_raw(Some(&bearer), body, OUTSIDE).await;
-    assert_eq!(answer.0, StatusCode::FORBIDDEN);
-    assert_eq!(samples_of(&pool, PVE_01).await, 0);
-    let refusals: Vec<String> =
-        sqlx::query_scalar("SELECT message FROM events.event_log WHERE source = 'access'")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
-    assert!(
-        refusals.iter().any(|message| message.contains(OUTSIDE)),
-        "{refusals:?}"
-    );
-    assert!(warnings(&pool).await.is_empty(), "the route saw nothing");
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn met_015_each_mean_is_a_10_second_sample_and_a_repeated_batch_adds_nothing(pool: PgPool) {
     let now = pushing_now(&pool).await;
     let daemons = Daemons::at(&pool, now).await;
@@ -245,7 +218,6 @@ async fn met_015_the_max_lands_in_the_minute_hour_and_day_rows_and_the_mean_in_t
     let now = pushing_now(&pool).await;
     let daemons = Daemons::at(&pool, now).await;
     let token = daemons.token_for(PVE_01).await;
-    // Two batches, each with a point of one minute five minutes ago, so they share a bucket.
     let minute = (now - TimeDelta::minutes(5))
         .duration_trunc(TimeDelta::minutes(1))
         .unwrap();

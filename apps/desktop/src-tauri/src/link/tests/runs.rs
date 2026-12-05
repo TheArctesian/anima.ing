@@ -1,5 +1,3 @@
-//! The device link child, run as a stand-in script.
-
 use std::{
     fs,
     net::{Ipv4Addr, TcpListener},
@@ -38,6 +36,7 @@ fn launch(program: PathBuf, folder: &Path, port: u16) -> Launch {
         folder: folder.to_path_buf(),
         port,
         env: Vec::new(),
+        daemon_socket: None,
         restart_after: Duration::from_millis(100),
     }
 }
@@ -53,9 +52,6 @@ pub fn until(device: &DeviceLink, wanted: impl Fn(&DeviceState) -> bool) -> Devi
     }
 }
 
-/// `anima-link device` as the shell starts it: `device -state DIR -listen ADDR
-/// -stop-with-stdin`. It logs the ready line, waits for the end of its standard input, then
-/// writes `closed` in its state folder and ends, as `-stop-with-stdin` does.
 pub fn ready_then_wait() -> String {
     format!(
         r#"
@@ -93,7 +89,6 @@ fn the_device_link_comes_up_on_its_port_and_ends_gracefully_when_stopped() {
         "the child was killed, not stopped"
     );
     assert_eq!(device.state().phase, Phase::Stopped);
-    // The child saw the end of its standard input, ended by itself and is gone.
     assert!(folder.path().join("closed").exists());
     let gone = nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid), None).is_err();
     assert!(gone);
@@ -163,4 +158,30 @@ fn repeated_early_exits_stop_automatic_restarts_until_explicitly_started_again()
     assert_eq!(down.reason, Some(Reason::RepeatedFailure));
     assert_eq!(starts(), 6);
     device.stop();
+}
+
+/// R-317: the link the app runs makes the daemon socket, as the unit does.
+#[test]
+fn the_link_that_the_app_runs_gets_the_socket_for_the_daemon() {
+    let folder = tempfile::tempdir().unwrap();
+    let body = format!("echo \"$7 $8\" > \"$3/socket\"\n{}", ready_then_wait());
+    let program = stand_in(folder.path(), &body);
+    let port = free_port();
+    let socket = folder.path().join("daemon/link.sock");
+    let device = DeviceLink::default();
+
+    device.start(Launch {
+        daemon_socket: Some(socket.clone()),
+        ..launch(program, folder.path(), port)
+    });
+    let up = until(&device, |state| state.phase == Phase::Up);
+    device.stop();
+
+    assert!(up.serves(port), "{up:?}");
+    assert_eq!(
+        fs::read_to_string(folder.path().join("socket"))
+            .unwrap()
+            .trim(),
+        format!("-daemon-socket {}", socket.display())
+    );
 }

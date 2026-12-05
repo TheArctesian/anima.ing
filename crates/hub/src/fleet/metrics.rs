@@ -1,14 +1,6 @@
-//! Resource metrics of a device: CPU, memory, disk, network, uptime and load, read from the
-//! output of fixed read-only commands run over SSH (spec 6.6, HUB-004, MET-001, MET-002), and
-//! the device's GPUs with their usage (MET-006).
+//! Resource metrics of a device (spec 6.6, HUB-004, MET-001, MET-002, MET-006).
 //!
-//! The pure part: [`daemon_core::readings`] turns command output into a [`Reading`], and
-//! [`samples`] turns two readings and the time between them into [`Sample`]s. The device is
-//! not trusted, so no reader panics and none fails on a bad line. [`spawn_collector`] runs the
-//! commands every 30 seconds and publishes each collection on the [`Feed`]. A device may push
-//! its metrics from the Anima daemon instead ([`daemon_router`], K8); [`spawn_stale_watch`] marks
-//! a daemon that stopped pushing (MET-018). [`storage`] shows a device's storage drive by drive
-//! (MET-026). [`capabilities`] gives the tool inventory each daemon sent (CAP-020 to CAP-031).
+//! The device is not trusted, so no reader panics and none fails on a bad line.
 
 mod capabilities;
 mod collector;
@@ -32,18 +24,28 @@ use chrono::{DateTime, Days, TimeDelta, Utc};
 use sqlx::PgPool;
 
 pub use capabilities::{Capabilities, CapabilityFilter, DeviceCapabilities};
+pub(crate) use collector::os_release::Appliance;
 pub use collector::{Collecting, spawn_collector};
 pub use daemon_core::{
     points::{MAX_LABELS, Sample, samples},
     readings::{Cpu, Disk, Interface, Load, Memory, Reading},
 };
 pub use feed::Feed;
-pub use ingest::{daemon_router, spawn_stale_watch};
+pub use ingest::{
+    DaemonEnrolment, Error as DaemonError, daemon_router, enrol_code, spawn_stale_watch,
+};
 pub use model::{
-    Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange, MetricSample, MetricSeries, MetricsAdded,
-    Readings,
+    Battery, BatteryState, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange,
+    MetricSample, MetricSeries, MetricsAdded, Readings,
 };
 pub use retention::{Retention, Trimmed};
+pub(crate) async fn hardware_for(
+    conn: &mut sqlx::PgConnection,
+    device: DeviceId,
+) -> Result<Option<daemon_core::hardware::Hardware>, Error> {
+    store::hardware_for(conn, device).await
+}
+
 pub use storage::{DriveKind, Mount, Storage, StorageDrive};
 
 use crate::ids::DeviceId;
@@ -59,17 +61,14 @@ const DAYS_AHEAD: i32 = 7;
 pub enum Error {
     #[error("database error")]
     Database(#[from] sqlx::Error),
-    /// The device was deleted before its samples were written.
     #[error("the device does not exist")]
     NoDevice,
-    /// A stored row holds a kind or vendor this version does not know.
     #[error("a stored metric row cannot be read")]
     Unreadable,
 }
 
-/// Writes the `samples` of one collection of `device` taken at `at`: the series they belong to
-/// (created on first use), the samples, and the minute, hour and day aggregates, together
-/// (DB-008). A sample already stored for its series and time is left as it is.
+/// Writes one collection with its series and aggregates together (DB-008); a sample already
+/// stored for its series and time is left as it is.
 ///
 /// # Errors
 /// `NoDevice` when the device does not exist; `Database` when a query fails or `at` is outside
@@ -86,9 +85,8 @@ pub async fn record_collection(
     store::record(db, device, at, samples).await
 }
 
-/// The current readings of each of `devices` that has a sample taken in the last 2 minutes
-/// before `now`, with the mount of the fullest disk and the count of the device's other drives
-/// (MET-004, MET-030, D-8). A device without one has no entry.
+/// The current readings of each of `devices` with a sample in [`READING_WINDOW`] before `now`
+/// (MET-004, MET-030, D-8); a device without one has no entry.
 ///
 /// # Errors
 /// `Database` when a query fails; `Unreadable` for a stored kind this version does not know.
@@ -104,8 +102,8 @@ pub async fn readings(
     Ok(readings)
 }
 
-/// The storage of `device` drive by drive, with the samples of the last 2 minutes before `now`
-/// (MET-026, MET-029, D-8). A device whose drives the hub does not know lists its mounts.
+/// The storage of `device` drive by drive (MET-026, MET-029, D-8); a device whose drives the hub
+/// does not know lists its mounts.
 ///
 /// # Errors
 /// `Database` when a query fails; `Unreadable` for a stored kind or drive kind this version
@@ -118,8 +116,7 @@ pub async fn storage(db: &PgPool, device: DeviceId, now: DateTime<Utc>) -> Resul
     Ok(storage::storage(&drives.unwrap_or_default(), &latest))
 }
 
-/// The series of `device` over `range` ending at `now`, with their points oldest first (MET-003,
-/// D-7). A series without a point in the range is left out.
+/// Points are oldest first; a series without a point in the range is left out (MET-003, D-7).
 ///
 /// # Errors
 /// `Database` when the query fails; `Unreadable` for a stored kind this version does not know.
@@ -132,7 +129,7 @@ pub async fn series(
     store::chart(db, device, range::window(range, now)).await
 }
 
-/// The GPUs stored for each of `devices`, by index; a device with none has no entry (MET-006).
+/// A device with no GPU has no entry (MET-006).
 ///
 /// # Errors
 /// `Database` when the query fails; `Unreadable` for a stored vendor this version does not know.
@@ -140,8 +137,18 @@ pub async fn gpus(db: &PgPool, devices: &[DeviceId]) -> Result<HashMap<DeviceId,
     store::gpus(db, devices).await
 }
 
-/// The tool inventory of each device whose daemon sent one and that `filter` admits, in no set
-/// order (CAP-030).
+/// A device with no battery has no entry (MET-032).
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a stored state this version does not know.
+pub async fn batteries(
+    db: &PgPool,
+    devices: &[DeviceId],
+) -> Result<HashMap<DeviceId, Vec<Battery>>, Error> {
+    store::batteries(db, devices).await
+}
+
+/// The tool inventories that `filter` admits, in no set order (CAP-030, CAP-032).
 ///
 /// # Errors
 /// `Database` when the query fails; `Unreadable` for a stored architecture or system this
@@ -152,12 +159,25 @@ pub async fn capabilities(
 ) -> Result<Vec<Capabilities>, Error> {
     let mut found = store::inventories(db).await?;
     found.retain(|stored| filter.admits(&stored.inventory));
+    let mut hardware = store::hardware(db).await?;
+    for stored in &mut found {
+        stored.hardware = hardware.remove(&stored.device);
+    }
     Ok(found)
 }
 
-/// Of `devices`, those whose daemon's metrics are stale: its token was revoked, it has sent no
-/// batch yet, or it was marked stale after 30 seconds with none (MET-018). Ask only for the
-/// devices whose metrics source is `daemon`; for any other the answer means nothing.
+/// The hardware values each daemon sent, with when the hub stored them (CAP-001 to CAP-005).
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a stored row this version does not read.
+pub async fn hardware(
+    db: &PgPool,
+) -> Result<HashMap<DeviceId, (daemon_core::hardware::Hardware, DateTime<Utc>)>, Error> {
+    store::hardware(db).await
+}
+
+/// Of `devices`, those whose daemon's metrics are stale (MET-018). The answer means something
+/// only for a device whose metrics source is `daemon`.
 ///
 /// # Errors
 /// `Database` when the query fails.
@@ -165,8 +185,8 @@ pub async fn stale_daemons(db: &PgPool, devices: &[DeviceId]) -> Result<HashSet<
     Ok(ingest::without_fresh_daemon(db, devices).await?)
 }
 
-/// The version of the daemon of each of `devices`, from its last batch; a device whose daemon
-/// sent none (older than R-122), or that has no daemon, has no entry (R-122, ROL-051).
+/// The daemon version from each device's last batch; a device without one has no entry (R-122,
+/// ROL-051).
 ///
 /// # Errors
 /// `Database` when the query fails.
@@ -177,20 +197,77 @@ pub async fn daemon_versions(
     Ok(ingest::daemon_versions(db, devices).await?)
 }
 
+/// What each daemon waits for from a person at the device; a device without a need has no entry
+/// (R-364).
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a stored need this version does not know.
+#[expect(
+    clippy::zero_sized_map_values,
+    reason = "DaemonNeed has one kind today; the map keeps the kind for the kinds that K1 adds"
+)]
+pub async fn daemon_needs(
+    db: &PgPool,
+    devices: &[DeviceId],
+) -> Result<HashMap<DeviceId, DaemonNeed>, Error> {
+    ingest::daemon_needs(db, devices)
+        .await?
+        .into_iter()
+        .map(|(device, text)| {
+            DaemonNeed::from_stored(&text)
+                .map(|need| (device, need))
+                .ok_or(Error::Unreadable)
+        })
+        .collect()
+}
+
+/// The distribution an `os-release` file names (DEV-016, HMD-046).
+#[must_use]
+pub fn distribution_of(os_release: &[u8]) -> Option<crate::fleet::devices::Distribution> {
+    collector::os_release::distribution(os_release)
+}
+
+/// Appliance markers to check on the hub's own filesystem (DEV-016, HMD-046).
+pub fn appliance_markers(
+    distribution: Option<&crate::fleet::devices::Distribution>,
+) -> impl Iterator<Item = (&'static str, crate::fleet::devices::Distribution)> {
+    Appliance::ALL
+        .into_iter()
+        .filter(move |appliance| appliance.applies_to(distribution))
+        .filter_map(|appliance| Some((appliance.marker(), appliance.distribution()?)))
+}
+
+/// HMD-071.
+#[derive(Debug, thiserror::Error)]
+#[error("the enrolment code of the hub's own daemon cannot be made")]
+pub struct OwnCodeError(#[source] ingest::Error);
+
+/// A one-use enrolment code for the hosted hub's own daemon; earlier unused codes of the device
+/// stop working (HMD-071, HM-T35).
+///
+/// # Errors
+/// [`OwnCodeError`] when the random source or the database fails, or the device is gone.
+pub async fn own_daemon_code(
+    db: &PgPool,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<daemon_core::wire::EnrolmentCode, OwnCodeError> {
+    let bytes = ingest::random::<{ daemon_core::wire::CODE_BYTES }>().map_err(OwnCodeError)?;
+    ingest::own_device_code(db, device, *bytes, now)
+        .await
+        .map_err(OwnCodeError)
+}
+
 /// Creates the sample partitions of today (UTC) and the next 7 days (DB-004).
 ///
 /// # Errors
-/// `Database` when a query fails, for instance when `now` is later than the database clock by
-/// more than the partition window allows.
+/// `Database` when a query fails or `now` is past the database clock's partition window.
 pub async fn create_partitions_ahead(db: &PgPool, now: DateTime<Utc>) -> Result<(), Error> {
     store::create_days_ahead(db, retention::start_of_day(now), DAYS_AHEAD).await
 }
 
-/// The daily retention run: drops sample partitions past `retention.samples` (DB-005), deletes
-/// aggregate rows past their periods (DB-009), the samples of deleted series (DEV-015) and the
-/// series that went idle (D-5).
-/// `now` is held to the database clock, so a caller cannot ask for more to go than the
-/// database's own time allows (CQ-021).
+/// The daily retention run (DB-005, DB-009, DEV-015, D-5). `now` is held to the database clock,
+/// so a caller cannot ask for more to go than the database's own time allows (CQ-021).
 ///
 /// # Errors
 /// `Database` when a query fails, or when the database refuses to drop a partition still
@@ -228,9 +305,8 @@ impl Error {
     }
 }
 
-/// The daily job: creates the partitions ahead, then drops what retention allows (DB-004,
-/// DB-005, D-5, D-25). Samples are kept `samples_keep` (the operator's period); the aggregates
-/// stay at their fixed periods (DB-009). Run by `upkeep.rs` with the other retention jobs.
+/// Samples are kept `samples_keep`; the aggregates stay at their fixed periods (DB-004, DB-005,
+/// DB-009, D-5, D-25).
 ///
 /// # Errors
 /// What [`create_partitions_ahead`] or [`drop_expired_partitions`] returns.

@@ -1,8 +1,8 @@
-// Package tunnel is the encrypted transport of the link. It is the only
-// package that imports the Tailcat library (docs/plans/one-click/one-click-plan.md, S1).
+// Package tunnel is the encrypted transport of the link, and the only package that imports Tailcat (one-click plan S1).
 package tunnel
 
 import (
+	"crypto/hkdf"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -13,8 +13,7 @@ import (
 	"tailscale.com/types/key"
 )
 
-// ErrBadKey means that a text is not a key. The error never holds the text,
-// because the text can be a damaged secret (LNK-008).
+// ErrBadKey means that a text is not a key. It omits the text, which can be a damaged secret (LNK-008).
 var ErrBadKey = errors.New("tunnel: the text is not a key")
 
 // PrivateKey is the secret identity of a hub or a device.
@@ -26,9 +25,7 @@ type PrivateKey struct {
 // NewPrivateKey makes a new identity.
 func NewPrivateKey() PrivateKey { return PrivateKey{node: key.NewNode()} }
 
-// PrivateKeyFromSeed makes the key that 32 secret bytes give. Two sides that
-// have the same bytes get the same key: an invite code gives a temporary key
-// in this way (LNK-003).
+// PrivateKeyFromSeed makes the key that 32 secret bytes give; an invite code gives a temporary key so (LNK-003).
 func PrivateKeyFromSeed(seed [32]byte) PrivateKey {
 	// The form of a Curve25519 private key.
 	seed[0] &= 248
@@ -58,11 +55,23 @@ func (k PrivateKey) Reveal() string {
 // IsZero reports whether the key was never set.
 func (k PrivateKey) IsZero() bool { return k.node.IsZero() }
 
+// checkKeyLabel separates the check key from each other use of the secret of a hub.
+const checkKeyLabel = "anima link relay check key v1"
+
+// CheckKey is the key that a hub uses for the start check of its relay. It follows one way from the private
+// key, so it is the same at each start and a relay can know it before the check connects (HMD-095).
+func (k PrivateKey) CheckKey() PrivateKey {
+	seed, err := hkdf.Key(sha256.New, []byte(k.Reveal()), nil, checkKeyLabel, 32)
+	if err != nil {
+		panic("tunnel: HKDF with SHA-256 gives 32 bytes")
+	}
+	return PrivateKeyFromSeed([32]byte(seed))
+}
+
 // Public returns the key that a hub puts in its list of permitted devices.
 func (k PrivateKey) Public() DeviceKey { return DeviceKey{k.node.Public()} }
 
-// DeviceKey is the public key of a hub or a device. It is not a secret, but
-// it prints and logs as its fingerprint (LNK-008). Its JSON form is the key.
+// DeviceKey is the public key of a hub or a device. It prints and logs as its fingerprint (LNK-008).
 type DeviceKey struct{ node key.NodePublic }
 
 // IsZero reports whether the key was never set.
@@ -134,19 +143,25 @@ func ParseAddress(text string) (Address, error) {
 	return Address{text: tailcat.Addr(text)}, nil
 }
 
-// Reveal gives the address as text: for the state file, and for the operator
-// who gives it to a device.
+// Reveal gives the address as text, for the state file and for the operator.
 func (a Address) Reveal() string { return string(a.text) }
 
 // IsZero reports whether the address was never set.
 func (a Address) IsZero() bool { return a.text == "" }
 
-// SameHub reports whether two addresses name one hub: the same public key,
-// the same path-discovery key and the same pre-shared key. Only the relay
-// can differ. A device moves to
-// a new address only when this holds: a new address can come from DNS,
-// which anybody can answer, and an address with another key is another
-// hub (LNK-007).
+// HubFingerprint identifies the authenticated hub across relay changes.
+// It uses the full public-key digest and contains no part of the pre-shared key.
+func (a Address) HubFingerprint() string {
+	address, err := tailcat.ParseAddr(a.text)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(address.ServerPublic.AppendTo(nil))
+	return hex.EncodeToString(sum[:])
+}
+
+// SameHub reports whether two addresses differ only in relay. A device moves only to such an address,
+// because a new address can come from DNS, which anybody can answer (LNK-007).
 func (a Address) SameHub(b Address) bool {
 	one, errOne := tailcat.ParseAddr(a.text)
 	other, errOther := tailcat.ParseAddr(b.text)

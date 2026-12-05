@@ -1,7 +1,5 @@
-//! The Settings part "Coding agents" (MCP-039): the entry `anima` in each coding agent on this
-//! computer, read and changed through the library of `anima mcp install`. This module adds the
-//! caller check, the installed `anima`, and the error codes, nothing else. The `anima` program is
-//! not started, and no token is read.
+//! This module adds the caller check, the installed `anima` and the error codes (MCP-039).
+//! It starts no `anima` program and reads no token.
 
 use anima_cli::mcp::install::setup::{Action, Here, check_command};
 use anima_cli::mcp::install::{Asked, Row, change, listing};
@@ -11,13 +9,7 @@ use tauri_plugin_log::log;
 
 use crate::command_line;
 
-/// Why the agents were not read or changed. Carries no path and no file text (LOG-007).
-///
-/// - `caller`: not the main web view (WEB-007).
-/// - `no_command_line`: the command line tool is not installed, so no entry can name it.
-/// - `command`: the installed `anima` is not a fixed program that only this user can replace.
-/// - `user`: the home folder does not belong to the user that runs the application.
-/// - `failed`: anything else.
+/// Carries no path and no file text (LOG-007).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum AgentsError {
     #[error("only the main window may ask")]
@@ -55,8 +47,6 @@ impl Serialize for AgentsError {
     }
 }
 
-/// What the page asks: the action (uninstall or install), the agents by id (all when empty), and
-/// whether an entry that starts a different program may be taken out (MCP-036).
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Wanted {
@@ -67,7 +57,8 @@ pub struct Wanted {
     force: bool,
 }
 
-/// Runs `job` with this computer and the installed `anima`, off the async runtime.
+static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 async fn with<R: Runtime>(
     webview: Webview<R>,
     job: impl FnOnce(&Here, &anima_cli::mcp::install::setup::Checked) -> Vec<Row> + Send + 'static,
@@ -79,6 +70,13 @@ async fn with<R: Runtime>(
     let done = tauri::async_runtime::spawn_blocking(move || {
         let here = Here::for_this_user(installed.home, installed.path).ok_or(AgentsError::User)?;
         let anima = check_command(&installed.anima, here.user).map_err(|_| AgentsError::Command)?;
+        if let Some(runs) = &installed.runs {
+            check_command(runs, here.user).map_err(|_| AgentsError::Command)?;
+        }
+        // One read or change at a time: two changes of one agent's own program could race.
+        let _one = ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         Ok(job(&here, &anima))
     })
     .await
@@ -100,8 +98,7 @@ const fn action(uninstall: bool) -> Action {
     }
 }
 
-/// Each coding agent with its state and what `uninstall` or the install would touch (MCP-027,
-/// MCP-029). It changes nothing.
+/// Changes nothing (MCP-027, MCP-029).
 #[tauri::command]
 pub async fn mcp_agents_read<R: Runtime>(
     webview: Webview<R>,
@@ -113,13 +110,17 @@ pub async fn mcp_agents_read<R: Runtime>(
     .await
 }
 
-/// Sets the agents up, or takes the entry out, and answers with each agent as it is afterwards
-/// (MCP-028, MCP-036). One refused agent does not stop the others; its row says why.
+/// One refused agent does not stop the others; its row says why (MCP-028, MCP-036).
 #[tauri::command]
 pub async fn mcp_agents_change<R: Runtime>(
     webview: Webview<R>,
     wanted: Wanted,
 ) -> Result<Vec<Row>, AgentsError> {
+    // The page names each listed agent; "all" and "force" are for the command line (MCP-029,
+    // MCP-036).
+    if wanted.agents.is_empty() || wanted.force {
+        return Err(AgentsError::Failed);
+    }
     let result = with(webview, move |here, anima| {
         change(
             here,
@@ -139,4 +140,26 @@ pub async fn mcp_agents_change<R: Runtime>(
         );
     }
     result
+}
+
+/// Checks the installed MCP server; never launches an agent or returns child output (MI7).
+#[tauri::command]
+pub async fn mcp_agents_check<R: Runtime>(
+    webview: Webview<R>,
+) -> Result<anima_cli::mcp::doctor::Report, AgentsError> {
+    crate::web_view::caller(webview.label()).map_err(|_| AgentsError::Caller)?;
+    let installed = command_line::installed()
+        .await
+        .ok_or(AgentsError::NoCommandLine)?;
+    let program = tauri::async_runtime::spawn_blocking(move || {
+        let here = Here::for_this_user(installed.home, installed.path).ok_or(AgentsError::User)?;
+        check_command(&installed.anima, here.user).map_err(|_| AgentsError::Command)?;
+        if let Some(runs) = &installed.runs {
+            check_command(runs, here.user).map_err(|_| AgentsError::Command)?;
+        }
+        Ok::<_, AgentsError>(installed.anima)
+    })
+    .await
+    .map_err(|_| AgentsError::Failed)??;
+    Ok(anima_cli::mcp::doctor::check(&program, None).await)
 }

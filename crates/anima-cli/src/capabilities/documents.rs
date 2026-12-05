@@ -1,5 +1,3 @@
-//! The capability document, typed from K1 at build time (CMD-004).
-
 use graphql_client::GraphQLQuery;
 
 use crate::hub::scalars::DateTime;
@@ -12,3 +10,12 @@ use crate::hub::scalars::DateTime;
     variables_derives = "Debug"
 )]
 pub struct CapabilityList;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/capabilities/legacy.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct LegacyCapabilityList;

@@ -1,21 +1,27 @@
-//! Programs used by MCP setup: discovery and replacement-safe executable paths.
+use super::super::access::Others;
+#[cfg(windows)]
+use super::super::access::Writer;
+#[cfg(unix)]
+use super::super::access::{Groups, replaceable};
 use super::Here;
 #[cfg(unix)]
-use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+use super::script;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt as _;
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
 /// Why `anima` cannot be the program of an entry (MCP-033).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CommandError {
     #[error("the path of anima is not an absolute path of plain text")]
     NotAbsolute,
     #[error("the path of anima is not a program that can be run")]
     NotAProgram,
-    #[error("a different user can replace the anima program or its folder")]
-    Replaceable,
+    #[error("a different user can replace the anima program or its folder: {0}")]
+    Replaceable(Others),
 }
 
 /// The path of `anima` after [`check_command`] accepted it: the only value an entry is made of.
@@ -27,26 +33,6 @@ impl Checked {
     pub fn path(&self) -> &Path {
         &self.0
     }
-}
-
-/// Whether a different user can replace what is at `path`: the thing itself or a folder above it,
-/// up to the root. The system's own folders (owned by root) count as fixed.
-#[cfg(unix)]
-fn replaceable(path: &Path, user: u32) -> bool {
-    path.ancestors().any(|part| {
-        fs::symlink_metadata(part).map_or(true, |metadata| {
-            let mode = metadata.permissions().mode();
-            let owned = metadata.uid() == user || metadata.uid() == 0;
-            // A link has no mode of its own; the folder that holds it decides who replaces it. A
-            // folder with the sticky bit (as /tmp) lets only the owner of an entry replace it.
-            let sticky = metadata.is_dir() && mode & 0o1000 != 0;
-            let open = !metadata.file_type().is_symlink()
-                && !sticky
-                && (mode & 0o002 != 0
-                    || (mode & 0o020 != 0 && metadata.gid() != user && metadata.gid() != 0));
-            !owned || open
-        })
-    })
 }
 
 /// Checks that `anima` is a fixed program that only this user or the system can replace, and
@@ -68,20 +54,54 @@ pub fn check_command(anima: &Path, user: u32) -> Result<Checked, CommandError> {
     {
         return Err(CommandError::NotAbsolute);
     }
-    // The program may be a link that an installer made (INS-002): the link and what it points at
-    // are both checked, each with every folder above it.
     let program = fs::metadata(anima).map_err(|_| CommandError::NotAProgram)?;
     if !runnable(anima, &program) {
         return Err(CommandError::NotAProgram);
     }
-    let real = fs::canonicalize(anima).map_err(|_| CommandError::NotAProgram)?;
-    if replaceable(anima, user) || replaceable(&real, user) {
-        return Err(CommandError::Replaceable);
+    // The program may be a link that an installer made (INS-002): each link and folder is checked.
+    #[cfg(unix)]
+    let others = replaceable(anima, user, &Groups::system());
+    #[cfg(windows)]
+    let others = {
+        let real = fs::canonicalize(anima).map_err(|_| CommandError::NotAProgram)?;
+        replaceable(anima, user).or_else(|| replaceable(&real, user))
+    };
+    match others {
+        Some(others) => Err(CommandError::Replaceable(others)),
+        None => Ok(Checked(anima.to_path_buf())),
     }
-    Ok(Checked(anima.to_path_buf()))
 }
 
-/// The first program named `name` in the folders of `PATH`, as an absolute path.
+/// An agent's own program on `PATH`. It runs only when no different user can replace it, a link
+/// to it, a folder above, or the interpreter of a script (MCP-033).
+pub(super) enum Found {
+    Fixed(PathBuf),
+    Replaceable { program: PathBuf, others: Others },
+    Missing,
+}
+
+/// The first program named `name` on `PATH`, if it is one that may be run (MCP-035).
+pub(super) fn fixed_program(here: &Here, name: &str) -> Found {
+    let Some(path) = program(here, name) else {
+        return Found::Missing;
+    };
+    #[cfg(unix)]
+    let others =
+        replaceable(&path, here.user, &here.groups).or_else(|| script::interpreter(here, &path));
+    #[cfg(windows)]
+    let others = {
+        let real = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+        replaceable(&path, here.user).or_else(|| replaceable(&real, here.user))
+    };
+    match others {
+        Some(others) => Found::Replaceable {
+            program: path,
+            others,
+        },
+        None => Found::Fixed(path),
+    }
+}
+
 pub(super) fn program(here: &Here, name: &str) -> Option<PathBuf> {
     here.path
         .iter()
@@ -98,11 +118,15 @@ pub(super) fn program(here: &Here, name: &str) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
-fn replaceable(path: &Path, _: u32) -> bool {
+fn replaceable(path: &Path, _: u32) -> Option<Others> {
     path.ancestors()
-        .any(|part| !anima_windows::files::secure(part, false).unwrap_or(false))
+        .find(|part| !anima_windows::files::secure(part, false).unwrap_or(false))
+        .map(|part| Others {
+            path: part.to_path_buf(),
+            writer: Writer::AccessList,
+        })
 }
-fn runnable(path: &Path, metadata: &fs::Metadata) -> bool {
+pub(super) fn runnable(path: &Path, metadata: &fs::Metadata) -> bool {
     #[cfg(unix)]
     {
         let _ = path;

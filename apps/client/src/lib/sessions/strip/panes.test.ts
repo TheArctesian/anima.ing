@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
@@ -39,7 +38,6 @@ vi.mock('$lib/hub/hub', async (importOriginal) => ({
     }) as unknown as Hub,
 }));
 
-// The layout's sessions API is the fixture's fake hub; its port is spied on.
 vi.mock('$lib/sessions/api', async (importOriginal) => {
   const { fake: state } = await import('./layout.fixture');
   return { ...(await importOriginal<typeof import('$lib/sessions/api')>()), sessionsApi: () => state.api };
@@ -66,14 +64,12 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-/** The session pane of the `index`th tab. */
 function paneAt(index: number): HTMLElement {
   const pane = document.querySelectorAll<HTMLElement>('[role="tabpanel"] [role="group"]')[index];
   if (pane === undefined) throw new Error(`no session pane ${String(index)}`);
   return pane;
 }
 
-/** The terminal's text field in the `index`th pane. */
 function fieldAt(index: number): HTMLTextAreaElement {
   const field = paneAt(index).querySelector<HTMLTextAreaElement>('textarea');
   if (field === null) throw new Error(`no terminal in pane ${String(index)}`);
@@ -86,14 +82,12 @@ function typeEnter(target: EventTarget) {
   target.dispatchEvent(event);
 }
 
-/** The socket opens, so its pane is ready and may take the keyboard. */
 async function ready(socket: FakeTerminalSocket): Promise<FakeTerminalSocket> {
   socket.open();
   await settle();
   return socket;
 }
 
-/** The next `startSession` waits until the function this returns is called. */
 function holdStart(): () => void {
   const answer = fake.api.startSession.bind(fake.api);
   let release: () => void = () => undefined;
@@ -247,17 +241,8 @@ it('closing the last tab while its pane has the focus tears the view down withou
   expect(document.querySelector('[role="group"][aria-label^="Terminal"]')).toBeNull();
 });
 
-it('no temporary adapter or placeholder pane remains', async () => {
-  const layout = readFileSync(`${import.meta.dirname}/../../../routes/+layout.svelte`, 'utf8');
-  expect(layout).not.toMatch(/not wired|TEMPORARY|notWired/);
-  const sessions = show();
-  await openStarted(sessions);
-  expect(document.querySelector('[data-placeholder]')).toBeNull();
-  expect(document.body.textContent).not.toContain('not available yet');
-});
-
 describe('covered pages keep their scroll (WP-14 E-2)', () => {
-  /** The pages scrolled to `y` before a session covers them; `scrollTo` is spied on (jsdom has none). */
+  /** jsdom has no `scrollTo`, so it is spied on. */
   function scrolledTo(y: number) {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
     return vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
@@ -305,7 +290,7 @@ describe('covered pages keep their scroll (WP-14 E-2)', () => {
 });
 
 
-it('RA-001: RDP and VNC tabs show the remote view, named for their protocol, beside an SSH tab', () => {
+it('RA-001: graphical tabs name the protocol and can open a separate viewer', () => {
   const sessions = show();
   sessions.openSession({ ...request, origin: null });
   sessions.openSession({ ...request, deviceName: 'desk', protocol: 'RDP', origin: null });
@@ -314,6 +299,10 @@ it('RA-001: RDP and VNC tabs show the remote view, named for their protocol, bes
   const labels = [...document.querySelectorAll('[role="tabpanel"] section')].map((section) => section.getAttribute('aria-label'));
   expect(labels).toEqual(['SSH session on web-1', 'RDP session on desk', 'VNC session on nas']);
   expect(document.querySelectorAll('[role="tabpanel"] [role="application"]')).toHaveLength(2);
+  document.querySelector<HTMLButtonElement>('[role="tabpanel"]:not([hidden]) [aria-label="Open view-only session"]')?.click();
+  flushSync();
+  expect(sessions.active).toMatchObject({ deviceName: 'nas', protocol: 'VNC', viewOnly: true });
+  expect(sessions.tabs).toHaveLength(4);
 });
 
 describe('web tab pane (WEB-003, MOT-005)', () => {

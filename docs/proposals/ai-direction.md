@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: R-196 (2026-11-18) supersedes OD-AI5 (Herdr is hosted as it is). Version 1 (2026-11-17). R-131 to R-134 decide four points of the direction. R-135 approves step 1 (AIS-018 to AIS-024, in the extensions plan) for build. No other step is approved. It defines no requirement; its open decisions are OD-AI1 to OD-AI7.
+evidence: R-389 (2026-11-23) amends R-196: Herdr is not hosted, Code replaces it. R-196 (2026-11-18) supersedes OD-AI5 (Herdr is hosted as it is). Version 1 (2026-11-17). R-131 to R-134 decide four points of the direction. R-135 approves step 1 (AIS-018 to AIS-024, in the extensions plan) for build. No other step is approved. It defines no requirement; its open decisions are OD-AI1 to OD-AI7.
 ---
 
 # Proposal: the direction of the AI functions
@@ -39,7 +39,7 @@ The AI functions are three jobs.
 | Job | What the operator gets | Parts | Owner |
 | --- | --- | --- | --- |
 | 1. Agents and usage | See and control each AI agent on each machine, and see the use of each account | The record of sessions and the counts | [extensions-plan.md](../plans/extensions-plan.md) Section 4.12 (AIS-001 to AIS-008) |
-| | | Panes that stay alive, with a state and an alert | The same, Section 4.12.1 (AIS-009 to AIS-017); withdrawn by R-196: Anima.ing hosts Herdr instead |
+| | | Panes that stay alive, with a state and an alert | The same, Section 4.12.1 (AIS-009 to AIS-017); withdrawn by R-196. Anima.ing does not host Herdr instead (R-389): Code of [agent-threads.md](agent-threads.md) is in their place |
 | | | Bots on the subscriptions of the operator | [bots.md](bots.md) |
 | | | A run as a job on a selected machine | [agent-runs.md](agent-runs.md), [jobs.md](jobs.md) |
 | 2. One model address | One address on each computer for each model that the operator can use | Models on the machines of the operator | [compute-plan.md](../plans/compute-plan.md) |
@@ -64,8 +64,10 @@ for an AI agent to each function. They are built.
   parked. This is direction, not a ruling.
 - The beachhead is the person who runs AI coding agents on more than one machine (operator,
   2026-11-16, business vault).
-- Anima does not sell tokens. The operator uses the subscriptions and the keys that the operator
-  already has.
+- Hosted plans include model access through the Anima.ing gateway (R-676, OD-OFR3 of
+  [hosted-offering.md](../plans/hosted-offering-plan.md), 2026-12-03). On a self-hosted hub, the person's own
+  subscriptions and keys stay the default. Before this line, Anima did not sell tokens. Hosted AI
+  waits for the provider's permission (OFR-076).
 - Anima must not read, keep or move the login of a vendor program ([bots.md](bots.md)), and must
   not read the usage limit of an account ([agent-runs.md](agent-runs.md); CAP-025).
 - The operator installs Anima and no second program.
@@ -99,11 +101,11 @@ Each step gives a function that the operator can use. No step is approved.
 
 | Number | Question | Recommendation |
 | --- | --- | --- |
-| OD-AI1 | Does one document own the model address, the list of models and the record of use? | Yes. The model gateway owns the address on each computer, the list and the record. The compute plan owns the machines: runtimes, pulls, placement. The router of the compute plan and the hub routes of the model gateway are removed. |
+| OD-AI1 | Does one document own the model address, the list of models and the record of use? | Decided (R-465, operator, 2026-11-23): yes, as proposed. |
 | OD-AI2 | Does the first usage function send counts only, read by `anima-daemon`, before the vault exists? | Decided (R-133, operator, 2026-11-17: "Yes, counts only"). The requirements are AIS-018 to AIS-024 in Section 4.12.0 of the extensions plan. The text of sessions (AIS-004, AIS-005) waits for the vault and the collector. |
 | OD-AI3 | Does the usage page show the quota that is left on an account? | Decided: no (R-135 approves AIS-022). It shows tokens and an estimate of the cost at the public price of the model. |
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in [agent-runs.md](agent-runs.md) and comes later. The daemon gets one new function, the session server, with its own ruling. |
-| OD-AI5 | Does Anima write its own session server, or embed Herdr? | Superseded (R-196, OD-AXT2 of [agent-tools-as-extensions.md](agent-tools-as-extensions.md)): host Herdr as it is. AIS-009 to AIS-017 are withdrawn. |
+| OD-AI5 | Does Anima write its own session server, or embed Herdr? | Superseded (R-196, OD-AXT2 of [agent-tools-as-extensions.md](agent-tools-as-extensions.md)): host Herdr as it is. AIS-009 to AIS-017 are withdrawn. Amended (R-389): Herdr is not hosted; Code replaces it. The answer to this question is now "neither". |
 | OD-AI6 | Does the automatic choice of a model wait? | Yes. The operator or the caller names the model. The rule "cheapest model" of a bot waits for its own decision. |
 | OD-AI7 | Does job 1 get its own row in Section 4 of the work plan, before row 4.5? | Yes: one row "AI agents: usage and panes", tier 2b, before the model service. Row 4.5 keeps its number. |
 

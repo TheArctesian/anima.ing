@@ -7,18 +7,20 @@
   import SettingsForm from './settings/SettingsForm.svelte';
   import { D21_PLACEHOLDERS } from './template/template';
 
-  // The Settings page draws the section and its heading (F-10); this is what goes under the heading. The channels and
-  // the settings load apart, so one failing leaves the other working (F-3).
+  // The channels and the settings load apart, so one failing leaves the other working (F-3).
   interface Props {
-    /** The clock of the loading thresholds; tests pass their own. */
     clock?: LoadingClock;
+    /** Called with true once the channels and the settings both have an answer. */
+    onSettled?: (settled: boolean) => void;
   }
 
-  const { clock }: Props = $props();
+  const { clock, onSettled = () => undefined }: Props = $props();
   const api = notificationsApi(useHub());
   /** `null` while loading or after a failed load. */
   let settings = $state<NotificationSettings | null>(null);
   let settingsFailed = $state(false);
+  let channelsSettled = $state(false);
+  $effect(() => onSettled(channelsSettled && (settings !== null || settingsFailed)));
 
   async function loadSettings(): Promise<void> {
     const result = await api.settings();
@@ -30,6 +32,9 @@
 
   $effect(() => {
     void loadSettings();
+    const refresh = () => { void loadSettings(); };
+    window.addEventListener('anima-hub-settings-applied', refresh);
+    return () => window.removeEventListener('anima-hub-settings-applied', refresh);
   });
 
   async function save(input: NotificationSettingsInput): Promise<HubResult<NotificationSettings>> {
@@ -44,8 +49,8 @@
   defaultTemplate={settings?.template ?? { title: '', body: '' }}
   placeholders={settings?.placeholders ?? D21_PLACEHOLDERS}
   {clock}
+  onSettled={(settled) => (channelsSettled = settled)}
 />
-<!-- A heading row, inset and ruled like the setting rows around it (SET-001). -->
 <h3>Expiry and default template</h3>
 <SettingsForm {settings} loadFailed={settingsFailed} onRetry={loadSettings} {save} />
 

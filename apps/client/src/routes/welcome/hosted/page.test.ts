@@ -11,7 +11,6 @@ vi.mock('$app/paths', () => ({ resolve: (path: string) => path, asset: (path: st
 vi.mock('$lib/access/navigation', () => ({ loadClientAt: mocks.loadClientAt }));
 
 let app: ReturnType<typeof mount> | undefined;
-/** Each wait of the page is held here until the test lets it go, so the test sees each step. */
 let held: (() => void)[] = [];
 
 async function settle(): Promise<void> {
@@ -31,7 +30,6 @@ async function open(plan: StandInPlan = {}): Promise<{ target: HTMLElement; acco
   return { target, account };
 }
 
-/** Lets each held wait go, then settles. */
 async function release(): Promise<void> {
   const waiting = held;
   held = [];
@@ -65,15 +63,16 @@ afterEach(async () => {
   if (app !== undefined) await unmount(app);
   app = undefined;
   document.body.innerHTML = '';
+  vi.unstubAllGlobals();
 });
 
 it('HMD-023: shows the code to compare while it waits for the sign-in in the browser', async () => {
   const { target } = await open();
   expect(view(target)).toEqual({
     title: 'Continue in your browser',
-    line: 'Check that the browser shows this code.',
+    line: 'Check that the browser shows this code. Return to Anima.ing after approval.',
     code: 'WDJB-MJHT',
-    buttons: ['Open the page'],
+    buttons: ['Copy link', 'Open the page'],
     back: '/welcome',
   });
   expect(document.activeElement?.textContent).toBe('Continue in your browser');
@@ -114,14 +113,20 @@ it('the start step says that it gets a code', async () => {
   expect(view(target)).toMatchObject({ title: 'Starting', line: 'Getting a code.', buttons: [], back: '/welcome' });
 });
 
-it('a browser that did not open says so, and "Open the page" tries again', async () => {
+it('a browser that did not open offers the sign-in link and lets the person retry', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, clipboard: { writeText } });
   const { target, account } = await open({ fail: { at: 'open', problem: 'refused' } });
-  expect(view(target).line).toBe('The browser did not open. Open the page, then check the code.');
+  expect(view(target).line).toContain('The browser did not open.');
+  expect(target.textContent).toContain('https://cloud.anima.ing/activate?code=WDJB-MJHT');
+  press(target, 'Copy link');
+  await settle();
+  expect(writeText).toHaveBeenCalledWith('https://cloud.anima.ing/activate?code=WDJB-MJHT');
   const opened = vi.spyOn(account, 'openPage');
   press(target, 'Open the page');
   await settle();
   expect(opened).toHaveBeenCalledWith('https://cloud.anima.ing/activate?code=WDJB-MJHT');
-  expect(view(target).line).toBe('Check that the browser shows this code.');
+  expect(view(target).line).toBe('Check that the browser shows this code. Return to Anima.ing after approval.');
 });
 
 const failures: [StandInPlan['fail'] & object, string, string, string][] = [

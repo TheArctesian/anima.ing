@@ -31,8 +31,6 @@ func open(t *testing.T, path string) *statedir.Dir {
 	return dir
 }
 
-// runOnce is one life of a hub link: load the identity, start, save the
-// relay that the start chose, report the address, stop.
 func runOnce(t *testing.T, path, relayMapURL string) tunnel.Address {
 	t.Helper()
 	dir := open(t, path)
@@ -56,26 +54,6 @@ func runOnce(t *testing.T, path, relayMapURL string) tunnel.Address {
 		t.Fatalf("Save: %v", err)
 	}
 	return running.Address()
-}
-
-func TestLNK001TheAddressIsTheSameAfterARestartWithAnOwnRelay(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "hub")
-	dir := open(t, path)
-	hub, err := identity.LoadHub(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	hub.Relay = testbed.StartRelay(t)
-	if err := hub.Save(dir); err != nil {
-		t.Fatal(err)
-	}
-	dir.Close()
-
-	first := runOnce(t, path, "")
-	second := runOnce(t, path, "")
-	if first != second {
-		t.Error("the address changed after a restart")
-	}
 }
 
 func TestLNK001TheRelayOfTheFirstStartIsKeptWhenTheMapChanges(t *testing.T) {

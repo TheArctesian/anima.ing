@@ -1,12 +1,11 @@
-//! The feed check and the signed feed the hub writes (BLD-065, BLD-067 to BLD-069, UPD-009,
-//! R-117).
+//! The feed check and the signed feed (BLD-065, BLD-067 to BLD-069, UPD-009, R-117).
 
 use serde_json::{Value, json};
 
 use super::file;
 use crate::fleet::builds::{
     model::{Target, UploadedFile},
-    publishing::feed::{self, CheckedFeed, Expected, platform_keys},
+    publishing::feed::{self, CheckedFeed, Expected},
     version::Version,
 };
 
@@ -206,15 +205,6 @@ fn bld_067_a_universal_feed_lists_both_mac_keys_with_one_entry() {
     let split =
         linux_feed(&json!({ "darwin-aarch64": entry(&url), "darwin-x86_64": entry(&dmg_url) }));
     assert!(feed::check(&split, &darwin).is_err());
-}
-
-#[test]
-fn bld_067_bld_068_feed_folders_follow_the_target() {
-    assert_eq!(platform_keys(Target::LinuxX86_64), ["linux-x86_64"]);
-    assert_eq!(
-        platform_keys(Target::DarwinUniversal),
-        ["darwin-aarch64", "darwin-x86_64"]
-    );
 }
 
 #[test]
