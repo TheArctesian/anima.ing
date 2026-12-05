@@ -48,7 +48,7 @@
   const searching = $derived(view.search.trim() !== '');
   const hits = $derived(searching ? view.order : []);
   /** Nothing in Pinned, Active, Working or Snoozed: the words of the empty list show, and Settled stays below them. */
-  const quiet = $derived(view.parts.pinned.length + view.parts.active.length + view.parts.working.length + view.parts.snoozed.length === 0);
+  const quiet = $derived(view.branches.pinned.length + view.branches.active.length + view.branches.working.length + view.branches.snoozed.length === 0);
   /** Where focus goes back when a menu closes: the row it opened on. */
   let returnTo: HTMLElement | null = null;
   // A new query starts at its first result (09 finding 11).
@@ -187,14 +187,15 @@
         <SearchResults {hits} now={view.moment} chosen={store.chosen} at={hit} onOpen={openHit} settled={(id) => view.shelfOf(id) === 'settled'} />
       {:else}
         <!-- With threads in Settled and no filter, the shelves alone show, as in T3 Code (08 inbox 2). -->
-        {#if quiet && (view.parts.settled.length === 0 || filteredNames.length > 0)}
+        {#if quiet && (view.branches.settled.length === 0 || filteredNames.length > 0)}
           <div class="empty">
-            <p>{emptyWords(filteredNames, view.parts.settled.length > 0)}</p>
+            <p>{emptyWords(filteredNames, view.branches.settled.length > 0)}</p>
             {#if filteredNames.length > 0}<button type="button" onclick={() => (view.projects = new Set())}>Show all projects</button>{/if}
           </div>
         {/if}
         <InboxList
-          parts={view.parts}
+          parts={view.branches}
+          onToggleBranch={(id) => view.toggleBranch(id)}
           now={view.moment}
           chosen={store.chosen}
           selected={view.selection.ids}

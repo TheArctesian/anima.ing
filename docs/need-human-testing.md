@@ -52,13 +52,17 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
+| HT-285 | The relay that a real link uses, in the command and in the client (HM-T48 to HM-T51, HMD-083, HMD-087) | A hub with the link and one device; for step 3 the setup of HT-234 | Open |
 | HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
+| HT-265 | The relay of Anima.ing admits only known keys (HM-T64) | The two relay nodes and the relay controller on the pool server, a paid test hub, two devices, and the operator | Open |
+| HT-266 | The relay counts the bytes of each hub (HM-T66) | HT-265 passed, two paid test hubs, a device on a network that blocks UDP | Open |
+| HT-267 | The relay slows a hub above its allowance (HM-T67) | HT-266 passed, the decided rate, and a test setting with a small allowance | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
-| HT-230 | Manage applications on and off on a Linux machine with the system Docker engine (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install`, and the administrator password | Open |
+| HT-230 | Manage applications on and off on a Linux machine with the system Docker engine, from the terminal and from the desktop application (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install` with task H33 (`dev` after both merges), and the administrator password | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
@@ -72,6 +76,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
+| HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
@@ -196,6 +202,39 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
 | HT-235 | A check and a web interface entry for an installed application (HOST-008, H17) | A Linux machine with the daemon, the applications program, Docker and SSH set up in Anima | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
+| HT-281 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
+| HT-282 | The root key of the storage gateway can be put back (OFR-029) | HT-281 passed, the copy of the root key that is kept offline | Open |
+| HT-280 | The storage gateway applies the mode of an account, its limits, and the delete (OFR-026, OFR-030) | HT-281 passed, two test accounts | Open |
+| HT-279 | The storage gateway measures the stored use of each account each day (OFR-027, STO-015) | HT-281 passed, two days | Open |
+| HT-276 | The pool service with the server for paid hubs, also with the link down (private pool plan AC-OF23, ACL-065) | A deploy of the pool service with the paid remote, the server for paid hubs, the WireGuard link (AC-OF22) and the operator on both servers | Open |
+| HT-274 | A paid hub made as a virtual machine (private pool plan AC-OF24, ACL-066) | A deploy of the pool service with the paid make, HT-276 done, a test account, and the operator on both servers | Open |
+| HT-272 | The way from the front door to a paid hub (private pool plan AC-OF25, ACL-067) | HT-276 done, the network of the bridge of the paid server (steps 1 and 2), a test account, a browser, and the operator on both servers | Open |
+| HT-275 | The move of a hub between the pool server and the paid server (private pool plan AC-OF26, ACL-068) | HT-274 and HT-272 passed, both images of one public commit, a test account with a test hub, a joined test device, a browser, and the operator on both servers | Open |
+| HT-269 | The daily backups of paid hubs and the restore drill (private pool plan AC-OF4, ACL-069; OFR-016 to OFR-018) | HT-281 passed, HT-276 and HT-274 done, a test account with a test hub on a paid plan, a second host with Incus and `age`, and the operator | Open |
+| HT-271 | The download of a hub that sleeps for a failed payment (private pool plan AC-OF28, ACL-070) | HT-269 and HT-280 passed, AC-D78 decided as B (this entry fits B only), AC-D79 decided, a public address of the storage, a test account with a test hub on a paid plan, a second computer with `age`, and the operator | Open |
+| HT-277 | A hub sleeps when Stripe's retries end, and wakes at the payment (OFR-056) | The setup of HT-241, a Stripe test clock | Open |
+| HT-278 | Signed requests from the account site to the pool service | The production settings of the account site and of the pool service | Open |
+| HT-283 | Leaving the old waitlist, and the retention of the logs of the site (OFR-067) | The account site, its store, the Vercel dashboard | Open |
+| HT-268 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
+| HT-270 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-268 passed, the invoice run of the pool service against the Stripe sandbox | Open |
+| HT-273 | The delete of an account that pays for the hub of another person (OFR-030) | HT-268 passed, a test pool service that lists the hubs that are paid for others | Open |
+| HT-300 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
+| HT-301 | The root key of the storage gateway can be put back (OFR-029) | HT-300 passed, the copy of the root key that is kept offline | Open |
+| HT-299 | The storage gateway applies the mode of an account, its limits, and the delete (OFR-026, OFR-030) | HT-300 passed, two test accounts | Open |
+| HT-298 | The storage gateway measures the stored use of each account each day (OFR-027, STO-015) | HT-300 passed, two days | Open |
+| HT-295 | The pool service with the server for paid hubs, also with the link down (private pool plan AC-OF23, ACL-065) | A deploy of the pool service with the paid remote, the server for paid hubs, the WireGuard link (AC-OF22) and the operator on both servers | Open |
+| HT-292 | A paid hub made as a virtual machine (private pool plan AC-OF24, ACL-066) | A deploy of the pool service with the paid make, HT-295 done, a test account, and the operator on both servers | Open |
+| HT-290 | The way from the front door to a paid hub (private pool plan AC-OF25, ACL-067) | HT-295 done, the network of the bridge of the paid server (steps 1 and 2), a test account, a browser, and the operator on both servers | Open |
+| HT-293 | The move of a hub between the pool server and the paid server (private pool plan AC-OF26, ACL-068) | HT-292 and HT-290 passed, both images of one public commit, a test account with a test hub, a joined test device, a browser, and the operator on both servers | Open |
+| HT-287 | The daily backups of paid hubs and the restore drill (private pool plan AC-OF4, ACL-069; OFR-016 to OFR-018) | HT-300 passed, HT-295 and HT-292 done, a test account with a test hub on a paid plan, a second host with Incus and `age`, and the operator | Open |
+| HT-289 | The download of a hub that sleeps for a failed payment (private pool plan AC-OF28, ACL-070) | HT-287 and HT-299 passed, AC-D78 decided as B (this entry fits B only), AC-D79 decided, a public address of the storage, a test account with a test hub on a paid plan, a second computer with `age`, and the operator | Open |
+| HT-296 | A hub sleeps when Stripe's retries end, and wakes at the payment (OFR-056) | The setup of HT-241, a Stripe test clock | Open |
+| HT-297 | Signed requests from the account site to the pool service | The production settings of the account site and of the pool service | Open |
+| HT-302 | Leaving the old waitlist, and the retention of the logs of the site (OFR-067) | The account site, its store, the Vercel dashboard | Open |
+| HT-286 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
+| HT-288 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-286 passed, the invoice run of the pool service against the Stripe sandbox | Open |
+| HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
+| HT-291 | The delete of an account that pays for the hub of another person (OFR-030) | HT-286 passed, a test pool service that lists the hubs that are paid for others | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -455,6 +494,7 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
+### HT-230: Manage applications on and off on Linux, in the terminal and in the app (H32)
 ### HT-260: The AppImage carries the programs of Manage applications (H33)
 
 - State: Open.
@@ -484,7 +524,7 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
   the accepted user, and starts the unit. `off` stops the unit and removes it, the two programs, the settings and
   the record of the pair of a hub. The tests check the commands as text and the refusals; no test ran `sudo`,
   systemd or Docker.
-- Not covered: an engine of a user (a rootless Docker), a Mac, and the screen of the desktop application.
+- Not covered: an engine of a user (a rootless Docker), and a Mac. No test ran `pkexec` or the window of the system.
 - The person must not be in the group `docker`: the applications program refuses a daemon that has the Docker right
   (R-226). After step 3, `docker` commands of that person need `sudo`.
 
@@ -508,6 +548,15 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
    and `sudo docker ps` still shows the containers of step 6.
 9. Run `on` again as in step 4. Expected: it succeeds, and the hub can queue work again (the pair was removed at
    `off`).
+10. Run `target/release/anima-daemon applications off` and answer `y`. Start the desktop application of a build that
+    holds tasks H32 and H33, open Devices, choose this computer, open Settings and go to Hosting. Expected: the row
+    "Manage applications" with its switch off.
+11. Turn the switch on. Expected: the window of the system asks for the password one time. Give it. Expected: the
+    switch is on, and `systemctl status anima-applications.service` shows the unit active.
+12. Turn the switch off and close the password window with Cancel. Expected: the switch stays on, with "Nothing
+    changed: the password was not given."
+13. Turn the switch off and give the password. Expected: the switch is off, and the unit is gone.
+14. Open Settings of a different device. Expected: Hosting says where to set it, with no switch.
 
 ### What a check on the hosted hub needs
 
@@ -3647,7 +3696,7 @@ invoices. The words say that the hub sleeps and that its data can be downloaded;
 function stays off until it is.
 
 Use the setup of HT-241 with the switch of the warnings on, and Scaleway set up (HT-240). Make
-each test customer as in step 1 of HT-242, with a test clock whose time is as many days in the past as the
+each test customer as in step 1 of HT-277, with a test clock whose time is as many days in the past as the
 debt of the step must be old.
 
 1. One day after the failed charge, call the daily job of the local site with its secret. One email arrives, "A
@@ -3742,6 +3791,536 @@ the test machine is on no invoice. Delete it at the end all the same: it uses th
 7. `incus stop <r>:hub-httest`, `incus start <r>:hub-httest`, then step 3 again. Expected: both
    succeed.
 8. `incus delete <r>:hub-httest --force`. Expected: step 1 no longer lists it.
+
+## HT-281 — The storage gateway keeps objects at the supplier, sealed, in the folder of the account
+
+Status: Open. Requirement: OFR-023, OFR-024, OFR-029, OFR-088 (private pool plan, AC-OF5, ACL-075).
+
+The storage gateway is built in the private pool service. Its tests use a supplier in memory, and a second gateway in
+the place of the supplier, over HTTP on one computer. No test reached Hetzner Object Storage. The gateway listens on
+`127.0.0.1:8793` (the S3 face) and `127.0.0.1:8794` (the face for the pool) by default. The relay nodes use 8791 and
+8792.
+
+1. In the Hetzner console, make one bucket for Anima.ing storage and one S3 key. Give the key to the gateway only.
+2. Make the root key of the gateway. Keep a copy offline before the first object is put (HT-282).
+3. Start the gateway on the pool server with the settings of the README of the private pool service. Its log says that
+   it listens. Its face for the pool answers on the loopback address only: from another computer, the port does not
+   answer.
+4. On the face for the pool, make a key with read and write access for a test account and the bucket `files`. The
+   answer gives the secret one time. Ask for the keys of the account again: no secret is in the answer.
+5. Set an S3 client to the address of the gateway, in path style, with this key. Put a small file and a large file.
+   Read both again. They are the same as the files that you put.
+6. In the Hetzner console, find the two objects. Their names start with `a/`, then 32 hexadecimal characters, then
+   `/files/`. No name has the account. Download one object from the console. Its content does not show the text of the
+   file, and it starts with the letters `AGS`.
+7. Read a part of the large file with a range. The part is correct.
+8. Change one character of the secret in the S3 client. Each request is refused.
+9. Make a second key for another test account. With it, list and read the bucket `files`. The objects of the first
+   account do not show, and a read of one of them is refused.
+
+The result is good when all nine steps give the result that they say.
+
+## HT-282 — The root key of the storage gateway can be put back
+
+Status: Open. Requirement: OFR-029 (private pool plan, AC-OF5).
+
+Without the root key, no object and no key of the gateway opens again. This check proves that the copy that is kept
+offline is the correct key.
+
+1. Stop the gateway. Set the root key from the offline copy, not from the server. Start the gateway.
+2. Read the files of HT-281 again with the same key. They are the same.
+3. Stop the gateway and set a wrong root key. The gateway does not start, and its log names a key file that does not
+   open. Set the correct key again.
+
+## HT-280 — The storage gateway applies the mode of an account, its limits, and the delete
+
+Status: Open. Requirement: OFR-026, OFR-030, OD-OFR9, OD-STO9 (private pool plan, AC-OF5, ACL-076).
+
+The tests use a supplier in memory. No test reached Hetzner Object Storage.
+
+1. On the face for the pool, set the first test account to `read-only`. A put is refused with `AccountReadOnly`. A
+   read and a delete work. Set it to `open` again.
+2. Set a small number of reads for the account. Read until a read is refused with `ReadLimitExceeded`. A put still
+   works. Remove the number again.
+3. Make a presigned link with the key of step 4 of HT-281. Open it in a browser. It is refused. Make a key
+   with links on, then a link with it. The browser downloads the file.
+4. Set the second test account to `closed`. Each request of its key is refused with `AccountClosed`. Delete its
+   storage on the face for the pool. In the Hetzner console, its folder is empty, and the objects of the first account
+   are there. Its keys are refused.
+
+## HT-279 — The storage gateway measures the stored use of each account each day
+
+Status: Open. Requirement: OFR-027, STO-015 (private pool plan, AC-OF5, ACL-077).
+
+The tests use a supplier in memory and a fixed clock. No daily measure ran over real days.
+
+1. With the files of HT-281 in place, wait until the next day (UTC) and 10 minutes more.
+2. On the face for the pool, read the stored use of the first account for this month. It has one record for each day,
+   with the number of objects that you put. The record of today agrees with the files in the bucket.
+3. Delete one file. On the next day, the record has one object less.
+
+## HT-276 — The pool service with the server for paid hubs, also with the link down
+
+Status: Open. Requirement: private pool plan, AC-OF23, ACL-065.
+
+With the setting `ANIMA_CLOUD_PAID_REMOTE`, the private pool service lists the pool server and that remote. It sends
+each command of a hub to the server of the hub. While the remote does not answer, the listing is marked
+`"partial": true` and the actions that need all hubs answer 502 (AC-D61). The tests use fakes only. Not covered: the
+make of a paid hub (HT-274), the way from the door to it (HT-272), the move of a hub
+(HT-275), and the firewall rules of the new server.
+
+`<r>` is the name of the remote. `<link>` is the address of the paid server inside the link. `<interface>` is the
+interface of the link. `<unit>` is the name of the unit and of the account of the pool service. `<env file>` is its
+environment file. Do not write a token or a key in the result. Each request has the token of the site, and a signature
+when the signing key is set.
+
+1. On the paid server, install Incus from the packages of the system. Make a storage pool with quotas of
+   `<pool size>`, as on the pool server. Put the root disk of the profile `default` in it. Run
+   `incus config set core.https_address <link>:8443`. Expected: `ss -ltn` shows that port on `<link>` only, and the
+   port does not answer on the public address from outside.
+2. On the paid server, run `incus config trust add <unit>`. It prints a one-time token.
+3. On the pool server, run `sudo -u <unit> incus remote add <r> <token>`. Then run
+   `sudo -u <unit> incus list <r>: --format json`. Expected: `[]`.
+4. Run `time sudo -u <unit> incus list <r>: --format json` three times. Write down the times. The service gives this
+   listing 10 seconds.
+5. Add `ANIMA_CLOUD_PAID_REMOTE=<r>` to `<env file>`, then run `systemctl restart <unit>`. Expected: the list of hubs
+   (`GET /v1/hubs`) has the same hubs as before and no `partial`, and the service logs no warning.
+6. Make the test machine of HT-251, steps 2 and 3. Expected: `GET /v1/hubs/httest` answers it. A sleep and then a wake
+   through the service succeed, and `incus list <r>:` shows Stopped and then Running.
+7. On the paid server, stop the link with `systemctl stop wg-quick@<interface>`. Keep a way in by SSH from outside the
+   link. Expected, within a minute: `GET /v1/hubs` has `"partial": true` and no `httest`. `GET /v1/hubs/httest` and a
+   make answer 502 `isolation_tool_failed`. A free hub of the pool server can be put to sleep and woken. Write down how
+   long each answer takes.
+8. With the link still down, run the invoice command of the pool service with `--period <this month> --dry-run` and the
+   environment of the service. Expected: it says that the server for paid hubs did not answer.
+9. Wait 3 minutes. Expected: the usage log has no `deleted` line for `httest`.
+10. Start the link again. Expected: `GET /v1/hubs` has `httest` and no `partial`, and the usage log has no new `made`
+    line for it.
+11. Delete `httest` through the service. Expected: success, `incus list <r>:` does not have it, and the usage log has
+    one `deleted` line.
+
+## HT-274 — A paid hub made as a virtual machine
+
+Status: Open. Requirement: private pool plan, AC-OF24, ACL-066.
+
+With `ANIMA_CLOUD_PAID_MAKES=on`, the private pool service makes a new hub on a paid plan as a virtual machine on the
+paid server. It tells the hub the addresses that it never reaches and its origin, writes its cloud key and starts the
+hub again. It is switched off. No image was made and no machine started. A hub on the paid server gets no relay token
+and no relay address: an instance key does not tell a virtual machine (AC-OF24). Not covered: the way from the front
+door to the machine (HT-272), the move of a hub (HT-275), a release of the image on machines (AC-OF27),
+and the disk figure of a machine.
+
+Set `ANIMA_CLOUD_PAID_MAKES` back to nothing at the end, until HT-272 passes. Use a test account only, and
+delete the test hub. `<addresses>` are the public addresses of both servers and their addresses in the link. `<r>`,
+`<unit>` and `<env file>` are as in HT-276. Do not write a token, a key or the content of
+`/etc/anima/cloud.key` in the result.
+
+1. On the paid server, as root, go to a folder with `make-image.sh`, `build.sh`, `anima-hub.service`, `probe-deny.sh`,
+   `anima-hub-vm.conf` and `anima-hub-forward.service`. Run `sh make-image.sh <commit> vm`. Expected:
+   `made the image anima-hub-vm-<8 characters>`. Write down the time and the size of the image.
+2. Do steps 1 and 2 of HT-272 first. Then, on the pool server, add to `<env file>`:
+   `ANIMA_CLOUD_PAID_IMAGE=anima-hub-vm-<8 characters>`, `ANIMA_CLOUD_PAID_HOST_ADDRESSES=<addresses>` (it also holds
+   `<subnet>`), `ANIMA_CLOUD_PAID_SUBNET`, `ANIMA_CLOUD_PAID_POOL_ADDRESS` and `ANIMA_CLOUD_PAID_MAKES=on`. Restart the
+   service. Expected: it starts.
+3. Make a test hub on the plan `solo` through the service. Expected: success. Write down the time.
+   `incus list <r>:` shows a virtual machine `hub-<id>`, and the pool server has no instance of that name.
+4. Run `incus exec <r>:hub-<id> -- sh -c 'cat /etc/anima/hub.env; systemctl is-active anima-hub; ls -l /etc/anima'`.
+   Expected: the addresses and, when each hub has an address, the origin; `active`; `cloud.key` owned by `anima`.
+   `hub.env` has no relay token and no relay address.
+5. In the machine, run `journalctl -u anima-hub -n 50`. Expected: the hub started, with no refusal of the address list.
+6. In the machine, run `df -h /`, `nproc` and `free -m`. Expected: the disk, the processors and the memory are those
+   of the size.
+7. Ask for an access to the hub through the service, and join a test device with it. Expected: the invite comes back.
+   Write down how long the ask takes. This hub has no relay token, so a relay node does not carry it. Do not check
+   the path of the device here.
+8. From inside the hub (a check or a terminal of the joined device), try to reach one of `<addresses>` and the address
+   of another test hub on the bridge. Expected: refused.
+9. Sleep the hub, then wake it. Expected: both succeed, and `anima-hub` is active again with the same data.
+10. Wait 10 minutes with the hub idle, then read the usage of the account. Expected: processor use near zero, not near
+    100 percent, and a memory figure. Write both down, and write the memory of an idle machine seen from the paid
+    server against an idle container of the same size.
+11. Delete the test hub through the service. Expected: `incus list <r>:` does not have it.
+
+## HT-272 — The way from the front door to a paid hub
+
+Status: Open. Requirement: private pool plan, AC-OF25, ACL-067.
+
+A new paid machine gets a fixed address on the bridge of the paid server, and a socket there that takes the pool server
+only and passes to the hub. The program `forward` of the pool service listens at the socket path of the front door for
+each paid hub and passes each connection over the link. The tests use fakes and a listener on the loopback address
+only. Nothing is installed. Not covered: the move of a hub (HT-275).
+
+`<subnet>` is the network of the bridge. `<bridge address>` is its first address with the prefix. `<dhcp range>` is a
+range outside `<subnet>` or at an end that hubs do not reach. `<pool link>` is the address of the pool server in the
+link. `<bridge>` and `<interface>` are the names of the bridge and of the link. `<r>`, `<unit>` and `<env file>` are
+as in HT-276. Use a test account and delete the test hub. Do not write a token or a key in the result.
+
+1. On the paid server, make a managed bridge `<bridge>` with `ipv4.address=<bridge address>`, `ipv4.dhcp=true`,
+   `ipv4.dhcp.ranges=<dhcp range>` and `ipv6.address=none`. Make it the network of the profile `default` (device
+   `eth0`). If `<dhcp range>` cannot be outside `<subnet>`, make the bridge larger and give `<subnet>` as a part of it.
+2. Set the route and the firewall. The link carries `<subnet>` to the paid server (`AllowedIPs` on the pool server, and
+   forwarding on the paid server). On the paid server, the firewall lets port 8443 into `<subnet>` from `<pool link>`
+   only. It forwards nothing from `<bridge>` to `<bridge>`. It lets no machine reach the paid server or `<pool link>`
+   with a connection that the machine starts. Expected: a machine can still reach the internet.
+3. On the pool server, make a file `forward.env` beside `<env file>` (mode 0640, owner root) with `ANIMA_CLOUD_PAID_REMOTE=<r>`
+   and `ANIMA_CLOUD_DOOR_GROUP=<gid>`. Install `deploy/anima-forward.service`, then run
+   `systemctl enable --now anima-forward`. Expected: `active`, and `journalctl -u anima-forward` shows no warning.
+4. Make the test hub as in steps 2 and 3 of HT-274. Expected: `incus config show <r>:hub-<id> --expanded` has
+   `ipv4.address` of `<subnet>` on `eth0` with the three `security.` keys, and the machine has that address.
+5. In the machine, run `systemctl status anima-hub-forward.socket` and `ss -ltn`. Expected: the socket is active on
+   `<address>:8443`. The hub itself listens on `127.0.0.1:8443` only.
+6. On the pool server, within 10 seconds of the make, run `ls -l /run/anima-door/hub-<id>.sock`. Expected:
+   `srw-rw---- <unit> anima-door`. Then run
+   `sudo -u anima-door curl -sS -o /dev/null -w '%{http_code}\n' --max-time 10 --unix-socket /run/anima-door/hub-<id>.sock -H 'Host: <the host the hub was told>' http://hub/health`.
+   Expected: `200`. The same command with `sudo -u nobody` is refused.
+7. From another machine on the bridge, and from the paid server itself, run
+   `curl --max-time 5 http://<address>:8443/health`. Expected: no answer.
+8. Sign in at the front door in a browser as the test account. Expected: the page of the hub loads and signs in. Write
+   down how long the first page takes, and the same for a free hub of the pool server.
+9. Leave a page open that holds a connection of another protocol (a terminal of a device) for 30 minutes. Expected: it
+   stays open and answers.
+10. With the page open, run `systemctl restart anima-forward`. Expected: the connection ends. After at most 10 seconds
+    the page works again with no new sign-in.
+11. Sleep the hub. Expected: the socket file stays, and the page of the door is the one of a hub that sleeps. Wake it.
+    Expected: the page works again, and the machine has the same address.
+12. Stop the link (as in step 7 of HT-276). Load the page. Expected: after about 5 seconds the door says
+    that the hub did not answer. Write down the page. A free hub works. Start the link. Expected: the page works again
+    with nothing else done.
+13. Delete the test hub. Expected: within 10 seconds `/run/anima-door/` has no socket of it.
+
+## HT-275 — The move of a hub between the pool server and the paid server
+
+Status: Open. Requirement: private pool plan, AC-OF26, ACL-068.
+
+With `ANIMA_CLOUD_PAID_MOVES=on`, the private pool service moves a hub to the server of its plan. It makes the new
+instance, copies the data with the own copy tool of the hub, and renames the old instance only after the new hub
+answers. A hub that moves to the paid server takes no relay token and no relay address. It is switched off. The tests
+use two fake servers only. No move ran on a server. Not covered: the release of the hub image on paid hubs (AC-OF27),
+and what the site tells the person before a move (AC-D62).
+
+Use a test account and test hubs only. Do not write a token, a key or the content of `/etc/anima/cloud.key` in the
+result. The pool server needs the pool image and the paid server needs the machine image, both of the same public
+commit as the test hub (`cat /opt/anima/VERSION` in the hub). Set `ANIMA_CLOUD_PAID_MOVES` back to nothing at the end,
+until each step has passed. `<r>`, `<unit>` and `<env file>` are as in HT-276.
+
+1. Make a test hub on the plan `free` of `<memory>` and `<disk>`. Join a test device. Make a check, a few events and a
+   browser sign-in. Put `<test data>` of data in it. Write down what the hub shows: devices, checks and the last
+   events.
+2. Add `ANIMA_CLOUD_PAID_MOVES=on` to `<env file>` and restart the service. Expected: it starts. No hub of another
+   account moves unless its plan and its server do not fit. Check `GET /v1/hubs` first and write down which hubs would
+   move.
+3. Leave the page of the hub open. Change the plan of the test hub to `solo`. Expected: the answer comes at once. Within
+   a minute the hub reads as `making` and the page says that the hub is starting. A sleep of it answers 409
+   `hub_is_making`.
+4. Write down the time until the hub reads as running again, and the output of `journalctl -u <unit>` for the move.
+   Expected: it says that the hub has moved, with no warning.
+5. Check the result. `incus list <r>:` has `hub-<id>`. The pool server has a stopped `moved-<time>-<id>` and no
+   `hub-<id>`. The address, the sign-in, the devices, the checks, the events and the keys are the same as in step 1.
+   The device connects again with no new invite. The usage log has one `replanned` line and nothing for the move.
+6. In the new hub, run `ls /var/lib/anima`. Expected: no `move-copy` folder. In the stopped old hub (do not start it)
+   there is none either.
+7. Change the plan back to `free`. Expected: the same as steps 3 to 5, in the other direction. The new container has
+   the door device, `/run/anima-door/hub-<id>.sock` exists and the browser reaches the hub. This checks that the socket
+   of the forwarder does not block the socket of the container.
+8. Put the hub to sleep, then change the plan to `solo`. Expected: it moves and is asleep after. A wake works, and the
+   page loads. Do the same back to `free`.
+9. Test a broken move. On the pool server, make the two images differ: set `ANIMA_CLOUD_PAID_IMAGE` to an image of
+   another commit and restart. Then change the plan to `solo`. Expected: the old hub runs as before with its data, no
+   machine is left on the paid server, and `incus config get hub-<id> user.anima.move_failures` says `1`. The move is
+   tried again after an hour, three times in all. Set the right image again and remove the key with
+   `incus config unset hub-<id> user.anima.move_failures`. Expected: within a minute it moves.
+10. Test a stopped service. Start a move, and while it copies the data, run `systemctl stop <unit>`. Wait a minute,
+    then start it. Expected: within a few minutes the old hub runs again as before, no second instance is left, and the
+    failure count is 1.
+11. Stop the link during a move (step 7 of HT-276). Expected: the move fails or waits. After the link is
+    back, the hub is whole on one server within a few minutes. Write down what the log says.
+12. Measure the time of steps 4 and 7 for a hub with `<test data>`. The commands that carry the data give up after 1
+    hour.
+13. Test the way back from a kept copy. Stop the service. Delete `hub-<id>` where it is now. On the server of the kept
+    copy, run `incus config set moved-<time>-<id> user.anima.move_failures=3`, then
+    `incus move moved-<time>-<id> hub-<id>`. Start the service. Expected: within a minute the old instance runs with
+    the data of the time of the move, with its door when it is on the pool server, and does not move again. Remove the
+    key when the test ends.
+14. Delete the test hub through the service. Expected: within a minute no `moved-...` instance of it is on either
+    server, and no state volume of it is left (`incus storage volume list hubs`).
+15. After a move that is left alone, check on day 8 that the kept copy and its volume are gone.
+16. After the next release of the hub image on the pool server, check that `release-pool.py` accepts a hub that moved.
+    Note that a paid hub cannot move back until both images are of its commit (AC-D70).
+
+## HT-269 — The daily backups of paid hubs and the restore drill
+
+Status: Open. Requirement: private pool plan, AC-OF4, ACL-069; OFR-016 to OFR-018.
+
+With `ANIMA_CLOUD_BACKUPS=on`, the private pool service takes one paid hub with no backup on this day (UTC) once a
+minute. It copies the running database, adds `vault.key` and `data-keys/`, encrypts them with `age` in the hub, and puts
+the file into the storage of the account. The newest 7 stay. The command `backup-fetch` of the pool service and
+`deploy/restore/restore-hub.sh` restore a backup on another host, in an instance with no network. The service reaches
+the storage gateway at `127.0.0.1:8793` and `127.0.0.1:8794` by default. It is switched off. The tests use fakes only:
+no real `age`, hub, supplier or restore. Not covered: the download for the owner (HT-271), putting a lost hub
+back into service, and the files of `files/`.
+
+Use a test account and test hubs. Do not write a token, a key, the restore key or the content of a backup in the
+result. `<hub>` is the instance of the test hub (with `<r>:` in front on the paid server). `<id>` is the id of the hub.
+`<program>` is the program of the pool service, `<unit>` its unit, `<env file>` its environment file and
+`<state folder>` its state folder. `<r>` is as in HT-276.
+
+1. Run `apt install age` on the pool server. Build the pool image and the machine image (step 1 of HT-274) and
+   set them in the service. Give the new pool image to the pool hubs with the release of the hub image. Make a new test
+   hub on the paid server (a release on machines is not built, AC-OF27). Expected: `incus exec <hub> -- age --version`
+   prints a version in each.
+2. On a computer that is not the pool server, run `age-keygen -o restore.key`. Keep the file offline with a second
+   copy. Only the line that starts with `age1` goes to the server. Without this file no backup can be read.
+3. Before the switch, run `GET /v1/hubs`. Write down each hub on a paid plan. Each of them gets a backup after the
+   switch.
+4. Add `ANIMA_CLOUD_BACKUPS=on`, `ANIMA_CLOUD_BACKUP_RECIPIENT=<the age1 line>` and
+   `ANIMA_CLOUD_STORAGE_TOKEN=<the token of the gateway>` to `<env file>`, and restart the service. The settings of the
+   backups use the ports 8793 and 8794 of the gateway. Expected: it starts.
+5. Prepare a test hub on the plan `solo`. Join a test device, add a check of a page whose requests you can see, add a
+   notification channel that reaches only you, and put `<test data>` of data in it. Write down what the hub shows.
+6. Expected within a few minutes: `journalctl -u <unit>` says "the hub was backed up", and
+   `incus config get <hub> user.anima.backed_up` gives a time of today. The hub did not stop: the device stayed
+   connected and the page worked. Write down how long it took and the size of the object, `<size>`.
+7. With a key of the test account, check the bucket `backups`. It has `<id>/<date>.tar.age` and
+   `<id>/keys/age1....age`. The backup starts with `age-encryption.org/v1`, and
+   `age --decrypt --identity restore.key` on it fails (it is encrypted to the key of the hub). The face of the gateway
+   for the pool lists no key left from the run. In the hub, `/var/lib/anima/backup` is gone. On the pool server,
+   `<state folder>/backups/spool` is empty, and `keys/<account>/` has `<id>.pub` and `<id>.key.age`, mode 0600.
+8. Do the same for a test hub that is a container of the pool server and one that is a machine of the paid server.
+   Write down both times.
+9. Wait 10 minutes. A free hub, a paid hub that sleeps and a hub that is suspended for a failed payment have no new
+   object and no `user.anima.backed_up` of today.
+10. Stop the storage gateway, then run `incus config unset <hub> user.anima.backed_up`. Expected within a minute: a
+    warning that the hub was not backed up, and `user.anima.backup_failed` is set. No second try follows in the next 10
+    minutes. Start the gateway and unset `user.anima.backup_failed`. Expected: the backup is made.
+11. Only 7 stay. With a key of the account that writes, put 7 small files named `<id>/<an old date>.tar.age`, then
+    unset `user.anima.backed_up`. Expected after the backup: 7 backups, the newest, with the one of today.
+12. Set the account to `read-only` in the gateway (HT-280), then unset `user.anima.backed_up`. Expected:
+    the backup fails and the old ones stay (AC-D74). Set the account to `open` again.
+13. Do the drill on a different host with Incus, `age`, `restore.key` and the pool image of the commit of the test hub
+    (`cat /opt/anima/VERSION` in the hub). On the pool server, run
+    `<program> backup-fetch --account cus_... --hub <id> --to <folder>` with the environment of the service. Copy the
+    folder to the host and run `deploy/restore/restore-hub.sh <image> restore.key key-....age backup-....tar.age` (set
+    `ANIMA_RESTORE_POOL` if the storage pool of that host is not `default`). Expected: "restored into restore-drill in
+    `<n>` seconds". Record the date and the time that it took (OFR-018).
+14. Run `incus config show restore-drill --expanded`. It has no network device, and
+    `incus exec restore-drill -- ip -o link` shows only `lo`. Expected: the page of the check of step 5 got no request
+    from the copy, and no notification arrived.
+15. Check that the data of step 5 is in the copy (the devices and the checks). No tool for this check is built. Write
+    down how you checked.
+16. Run `incus delete --force restore-drill`, and delete the fetched folder.
+17. At the next release of the hub image on the pool server, check that `release-pool.py` accepts a hub that was backed
+    up.
+18. Delete the test hub. Its backups stay until the account is deleted (AC-D73). If a step failed, remove
+    `ANIMA_CLOUD_BACKUPS` and restart.
+
+## HT-271 — The download of a hub that sleeps for a failed payment
+
+Status: Open. Requirement: private pool plan, AC-OF28, ACL-070.
+
+With `ANIMA_CLOUD_DOWNLOAD=on`, the private pool service gives the site, for a suspended hub, a link of 15 minutes to
+its newest daily backup. Once for each suspension, it gives the key that opens the backup. To make the link, the
+service asks the storage gateway for a key with links on. A systemd unit that holds the restore key opens the sealed
+key. The service does not read that key. It is switched off. The tests use fakes, and the link with the gateway code on
+one computer. systemd never loaded the unit files. No real `age` ran. Not covered: the page of the site, the restore
+command of a self-hosted hub, the emails of a failed payment and the delete of day 30.
+
+This entry fits AC-D78 decided as B only, which the plan does not recommend: the check puts the restore key on the pool
+server. With AC-D78 decided as A, the entry is written again after that build. Step 1 fits AC-D79 decided as A (a
+public name of its own with TLS on the pool server). AC-D79 is open: with a different answer, step 1 is written again.
+
+Use a test account and test hubs. Do not write a token, a key, a link or the content of a backup in the result. `<hub>`
+is the instance of the test hub (with `<r>:` in front on the paid server). `<id>` is the id of the hub. `<files>` is the
+public address of the storage. `<unit>` and `<env file>` are as in HT-269. The requests to the pool service
+have the token of the site, and a signature when the signing key is set.
+
+1. Give the S3 face of the storage gateway (default port 8793) its public address with TLS (AC-D79). The proxy keeps
+   the `Host` header. Expected from another computer: `<files>` answers with an error of the gateway, and the face for
+   the pool (default port 8794, set by `ANIMA_CLOUD_STORAGE_ADMIN`) cannot be reached.
+2. As root, run `install -d -m 0700 /etc/anima-release`. Put `restore.key` there, owner root, mode 0600.
+3. Copy `deploy/anima-key-release.socket` and `deploy/anima-key-release@.service` to `/etc/systemd/system/`. Run
+   `systemctl daemon-reload`, then `systemctl enable --now anima-key-release.socket`. Expected:
+   `systemd-analyze verify /etc/systemd/system/anima-key-release.socket` prints no error, and the socket listens with
+   owner root, group `<unit>`, mode 0660.
+4. Test the unit alone with the sealed key of the test hub:
+   `sudo -u <unit> sh -c 'nc -N -U /run/anima-key-release.sock < <state folder>/backups/keys/<account>/<id>.key.age | age-keygen -y'`.
+   `<state folder>` is the state folder of the pool service. Expected: it prints only the public key, the same line as
+   in `<id>.pub`. The account `nobody` is refused. `journalctl -u 'anima-key-release@*' | grep -c AGE-SECRET-KEY`
+   prints 0.
+5. Add `ANIMA_CLOUD_DOWNLOAD=on`, `ANIMA_CLOUD_STORAGE_PUBLIC_URL=<files>` and
+   `ANIMA_CLOUD_STORAGE_TOKEN=<the token of the gateway>` to `<env file>`, and restart the service. Expected: it
+   starts.
+6. Take a test hub on a paid plan that has a backup of today and `<test data>` of data. Suspend it
+   (`POST /v1/hubs/<id>/suspend` with its account) and set the account to `read-only` in the gateway.
+7. Send `POST /v1/hubs/<id>/download` with `{ "account": "cus_..." }`. Expected: 200 with `url`, `made`, `bytes` and
+   `expires_at`, and the header `cache-control: no-store`. On another computer the URL gives a file of `<size>`. Its
+   first line is `age-encryption.org/v1`. After 15 minutes the URL is refused. The link works while the account is `read-only`.
+8. Ask for the link two times. Expected: the first URL is refused at once, and the second works.
+9. Send `POST /v1/hubs/<id>/download/key`. Expected: 200 with `key`. Keep it in a file on the other computer only. Ask
+   again. Expected: 409 `key_already_released`. `incus config get <hub> user.anima.key_released` gives a time.
+10. On the other computer, run `age --decrypt --identity <the key file> <backup file> | tar -t`. Expected:
+    `database.dump`, `vault.key`, `data-keys/` and `VERSION`. Then delete the key file and the backup file.
+11. Test a hub that is not suspended. Expected: both routes answer 409 `hub_not_suspended`. Test another account.
+    Expected: 409 `account_mismatch`.
+12. Resume the hub and suspend it again. Expected: the key is given one more time.
+13. Resume and suspend again, then run `systemctl stop anima-key-release.socket` and ask for the key. Expected: 502
+    `key_release_failed`, and `user.anima.key_released` is empty. Start the socket and ask again. Expected: 200.
+14. Do steps 6 to 10 again with a test hub that is a machine of the paid server.
+15. Read `journalctl -u <unit>`, the log of the gateway and the log of the proxy of step 1. Expected: none holds
+    `AGE-SECRET-KEY` or `X-Amz-Signature`. A proxy that logs addresses with their query must not do so.
+16. If a step failed, remove `ANIMA_CLOUD_DOWNLOAD`, restart the service, run
+    `systemctl disable --now anima-key-release.socket`, and delete `/etc/anima-release/restore.key`. Delete the test
+    hubs.
+
+## HT-277 — A hub sleeps when Stripe's retries end
+
+Status: Open. Requirement: OFR-056 (private site plan, HUB-OF3).
+
+The site suspends the paid hubs of an account when Stripe will not try the invoice again, not at the first failed
+charge. It resumes them at the payment. It is built and switched off. The tests use fakes. It is not checked what
+Stripe shows on a one-off invoice after its last retry, and the suspend of the pool service did not run.
+
+Use the setup of HT-241, with the switch of this function on too. In the sandbox, turn on the retries of one-off
+invoices, 8 tries in 2 weeks, and let Stripe leave the invoice open after the last try.
+
+1. Make a customer on a Stripe test clock whose time is 20 days in the past. Point a new test account of the local
+   site at that customer in the test store, before the account makes its hub. Add the card 4242 4242 4242 4242, make
+   the hub and move it to Solo. Then make 4000 0000 0000 0341 the default card of the customer in Stripe. Make a
+   one-off invoice that charges the card automatically, and finalize it. The first charge fails. The hub still runs,
+   and the account page warns of the failed payment.
+2. Advance the clock day by day to the last retry. After each step, read the invoice in Stripe and note "next payment
+   attempt". Expected: it has a date until the last try and is empty after it.
+3. After the last try, once the invoice is 14 days old, call the daily job of the local site with its secret. The test
+   pool shows the paid hub as suspended for payment. The application does not wake it, and the account page says that
+   the hub sleeps and how to wake it.
+4. Pay the invoice with the card 4242 4242 4242 4242. The hub is resumed, and the application can open it.
+5. If step 2 shows a different thing (an empty "next payment attempt" after the first try, or a date after the last
+   one), write it here. The function must not be turned on.
+
+## HT-278 — Signed requests from the account site to the pool service
+
+Status: Open. Private site plan, HUB-OF14.
+
+The account site signs each request to the pool service. The tests check two fixed signatures of the pool service. No
+signed request reached a running pool service.
+
+1. After the site is deployed with the signing, put the signing key in the production settings of the site with the
+   script of the site, and deploy. The account page still shows the usage of your hub.
+2. Then set the same key on the pool service, and restart it. The account page still shows the usage, and the
+   application still opens the hub.
+3. Send one request to the pool service with the token and no signature. It is refused.
+4. If step 2 fails, take the key off the pool service first, then write what you saw.
+
+## HT-283 — Leaving the old waitlist, and the retention of the logs of the site
+
+Status: Open. Requirement: OFR-067 (private site plan, HUB-OF17, HUB-D22).
+
+The site has a page that deletes an entry of the old waitlist. It is built and switched off. The tests use a fake
+store. The page did not run against the real one. The retention of the logs was read in the documents of Vercel
+(runtime logs: 1 hour on Hobby, 1 day on Pro), not in the account.
+
+1. In the Vercel dashboard, read the plan of the site. Open the settings of the team for Observability Plus and log
+   drains. Expected: neither is on, so no log of the site is kept longer than 7 days. Write the plan and what you see.
+2. After the switch of the leave page is on, add an entry of your own to the waitlist of a test store, in the form of
+   the old entries. Open `/waitlist/leave` and give its email address. The page says that it is not on the list any
+   more, and the entry is gone from the store.
+3. Do step 2 with a phone number written with spaces. The result is the same.
+4. Give an address that was never on the list. The page says the same words, and no other entry is gone.
+
+## HT-268 — The delete of an account, its undo and the delete after 7 days
+
+Status: Open. Requirement: OFR-030 (private site plan, HUB-OF16, HUB-D23 to HUB-D25).
+
+A person deletes their account. The hubs stop at once, an email gives a link that undoes it for 7 days, and the daily
+job then deletes everything but the records of billing. It is built and switched off. It needs the account delete of
+the pool service. The tests use fakes of the store, the pool service, Stripe, the sign-in service and email. The calls
+of the site ran once against the own routes of the pool service, with a fake in place of its virtual machines. None
+ran on a pool server.
+
+Use the setup of HT-241 with the switch of the delete of an account on, a pool service that has the account delete,
+Scaleway set up (HT-240), and test accounts that may be lost.
+
+1. More than ten minutes after you signed in, open "Delete account" and confirm. The page asks you to sign in again,
+   and nothing changes.
+2. Sign in again, tick the box and confirm. The account page says that the account is being deleted and from which
+   day. The test pool shows the hubs stopped. One email arrives with a link.
+3. With the application signed in to that account, open the hub. It is refused, and no hub wakes. In the browser, the
+   door of the hub sends you to the account page. For a door that was open before the delete, note whether the hub can
+   still be woken from it.
+4. Open the link of the email in a window with no sign-in. Nothing changes until you press "Keep my account". Press
+   it. The account page is as before, and the hub opens again. The link then does nothing.
+5. Delete again, on an account that moved to Solo this month. Set the day of the request in the test store 7 days
+   back, then call the daily job. The test pool shows the hubs deleted. Stripe shows one credit note with a refund.
+   The sign-in service shows no user for the account or for its connected sign-in method. The Stripe customer and the
+   invoices are still there.
+6. Sign in with the same email address. You get a new, empty account.
+7. Delete one more account with the mail key removed. The page says that the account was not deleted, and its hub
+   still opens.
+
+## HT-270 — The Stripe customer of a deleted account
+
+Status: Open. Requirement: OFR-030 (private site plan, HUB-OF16).
+
+After the delete of an account, the Stripe customer is kept until the invoice for the use before the delete is paid or
+void. The daily job then deletes it. It is built and switched off with the delete of an account. The tests use fakes of
+Stripe and of the pool service. No customer was deleted in Stripe, and the use of a deleted account was not read from a
+pool service.
+
+Use the setup of HT-268, with the invoice command of the test pool service set to the Stripe sandbox. The
+job looks from the 3rd of the month after the delete was asked. Wait for that day, or set the time in the hash
+`closed_customers` of the test store to a date in an earlier month.
+
+1. Delete an account that ran a paid hub for some hours in a month that has ended. Before the invoice run, set its time
+   in `closed_customers` back and call the daily job. The job answers 500, and the customer is still in Stripe.
+2. Run the invoice command of the test pool service for that month. One invoice appears on the customer of the deleted
+   account, and it is charged to the saved card.
+3. Call the daily job again. Stripe shows the customer as deleted. The paid invoice is still readable.
+4. Delete a second account whose card then fails (4000 0000 0000 0341). Run the invoice command and the daily job. The
+   invoice is open, and the customer is kept. Void the invoice in Stripe and call the job. The customer is deleted.
+5. Delete an account that had only a free hub. Call the job with its time set back. The customer is deleted, and no
+   invoice was made.
+6. Use a Stripe key that may not delete customers and call the job for one more account. The job answers 500, and its
+   log says that a customer was not deleted, with no customer id in it.
+
+## HT-273 — The delete of an account that pays for the hub of another person
+## HT-294 — The server for paid hubs does not answer
+
+Status: Open. Private site plan, HUB-D26.
+
+While the server for paid hubs of the pool service does not answer, the usage answer of the pool service says that it
+is partial. The site then treats the answer as a failure. It is built and switched off. The server for paid hubs of the
+pool service is built and switched off too, and it is not deployed. The tests make up the answers of the pool service;
+no request reached a pool service with such a server.
+
+1. In the settings of the project in Vercel, read how long a function of the site may run. Expected: more than 30
+   seconds.
+2. With the switch on and a test pool service whose paid server runs, take a test account with one paid hub. The
+   account page shows its usage.
+3. Stop the paid server. The account page says that the usage of the hub is not available now. The application shows
+   an error, and never that the account has no hub or that a hub can be made.
+4. With the same account in a failed payment, call the daily job. It sends no warning and deletes no hub.
+5. With the paid server still stopped, take an account whose hub is on the free server. Its hub opens and wakes. Write
+   down how long a wake takes.
+6. With the paid server stopped, cancel the paid plan of an account with a paid hub. The page says that the hub could
+   not be moved. Stripe shows no credit note and no refund, and the account is still on the paid plan.
+7. Start the paid server. The account page shows the usage again, and the next daily job sends the warning.
+
+## HT-291 — The delete of an account that pays for the hub of another person
+
+Status: Open. Requirement: OFR-030 (private site plan, HUB-OF16, HUB-D27).
+
+An account that pays for the hub of another person cannot be deleted while it pays. The site makes each such hub free
+first. It is built and switched off with the delete of an account. The tests use a fake pool service. Nothing ran
+against the real one, and no page of the site can make one account pay for another.
+
+Use the setup of HT-268 with a pool service that lists those hubs. Make one test account pay for the
+paid hub of a second one with the own request of the pool service for a change of plan, which only you can send.
+
+1. Delete the paying account. The delete goes ahead. The hub of the second account is now on the free plan, opens, and
+   has its data. The paying account is billed for it only until that moment.
+2. Keep the account with the link of the email. The hub of the second account stays free.
+3. Give the second account another hub in the test pool service, make the first pay for one again, and delete the
+   first. The page says that the account was not deleted and to write to support. Its own hubs still run.
+4. Write what the owner of the second hub saw at each step: whether anything told them of the change.
 
 ## Not built yet
 
@@ -4265,6 +4844,54 @@ copy of the setup that you can lose.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
 
+## HT-264 — Remove of an application in Hosting
+
+**State.** Open.
+
+**What was built.** Task H59 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h59-remove-ui` (`apps/client/src/lib/hosting/removal/`): Remove at the end of the row of each Compose project
+in Hosting, Applications. The dialog says what goes and what stays, names the volumes that Compose made for the
+project, asks for the name, then follows the removal of task H6. Mockup Frames 11 and 12 of hosting/index.html.
+
+**What the tests did not cover.** The tests render the dialog with fake answers of the hub. No test opened it in the
+desktop application, against a real hub and machine, or with a screen reader.
+
+**Steps.**
+
+1. Do steps 1 and 4 of HT-263 to have a managed application with a volume, with the setting
+   "The hub may delete volumes" off. Open Hosting, Applications.
+2. Select Remove on the row of the application. Read the dialog.
+3. Type the name with a different case. Then type it exactly.
+4. Select "Also delete its volumes and their data". Select Remove.
+5. Close the dialog. Turn the setting on. Do steps 2 to 4 again.
+6. Select Remove on the row of a Compose project that Anima did not install.
+7. Do step 2 again with only the keyboard, and press Escape.
+
+**Expected.**
+
+1. The application has the label Managed.
+2. The title names the application and the machine. Goes lists its containers by name and the networks. Stays names its
+   volumes by name, with their data, and the images.
+3. Remove stays off until the name is exact.
+4. The volume line moves to Goes in the colour of danger. The dialog says Queued, then the machine refuses it and the
+   text names the setting "The hub may delete volumes".
+5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
+6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
+7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-285 — The relay that a real link uses, in the command and in the client
+
+Status: Open. Requirement: HMD-083, HMD-087.
+
+The tests read a fake control socket and test relays, and the screen was compared with the answers of
+a test hub. No test showed the relay of the public map as a real link reports it.
+
+1. On a hub with the link, run `anima link relay`. It names the relay with `(shared)` and at least
+   one node, and `Next` is `none`.
+2. In the client, open Settings, then "Devices on the link". "Relay" reads "Shared public relay",
+   "Nodes" gives the nodes of step 1 and "Device paths" counts the paths that the device rows show.
+   The relay rows have no control.
+3. With the setup of HT-234, start the hub link with `-relay <NEW_RELAY>` and open the section again.
+   "Next relay" shows a move with its start. After the switch, "Relay" reads "Your own relay".
 ## HT-256 — A device that missed a move takes the new address of its hub
 
 Status: Open. Requirement: HMD-082.
@@ -4281,6 +4908,61 @@ Use the setup of HT-234. Turn one device off before the move and leave it off un
 3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
    quotes and press Enter. The command ends with no output.
 4. Within 2 minutes the device reaches the hub, with no new invite.
+
+## HT-265 — The relay of Anima.ing admits only known keys
+
+Status: Open. Requirement: HMD-093 to HMD-096.
+
+The relay controller and the limits are built in the private pool service. Its tests use a registry of the test, and
+checks on one computer ran the relay program on loopback. No test ran two nodes with public names, the units, the
+folder rights or the firewall limits on a server.
+
+No hub gets the relay before this check passes. Set up the pool server as the document of the private repository says.
+Set the option that gives each new hub a token last, after steps 1 to 6.
+
+1. Give one paid test hub its token by hand and restart it. The log of the relay controller says that a report of this
+   hub is taken. Join a device on a network that blocks UDP. The device reaches the hub.
+2. On a computer that no hub knows, start a hub link of your own with the relay of Anima.ing and no token. The relay
+   refuses it, and no device can join it.
+3. Stop the relay controller. Disconnect the device from its network and connect it again. It does not reach the hub.
+4. Start the relay controller. Within 2 minutes the device reaches the hub again, with no new invite.
+5. Remove the device on the hub. Within 2 minutes of its next connection it does not reach the hub.
+6. From one computer, open more connections to one node than its limit permits. The node refuses the ones above the
+   limit, and the device of step 1, on another address, is not affected.
+7. Make a new paid test hub. It reports with no step by hand.
+
+## HT-266 — The relay counts the bytes of each hub
+
+Status: Open. Requirement: OFR-015, HMD-094.
+
+The count is built in the private pool service, with a change of `derper`. Tests and a check on loopback gave exact
+sums. No test counted the traffic of a real hub over two real nodes, and the build script of the changed `derper` did
+not run from start to end.
+
+1. Build `derper` on the pool server with the script of the private repository. It ends with no error.
+2. With two paid test hubs and a device on a network that blocks UDP, read the sums of this month. Write them down.
+3. Move a file of 100 MB between the device and the first hub. Wait 1 minute and read the sums again. The sum of the
+   first hub rose by a little more than 100 MB (the headers of the link count too). Write the number. The sum of the
+   second hub did not change.
+4. Restart the relay controller, then one node. Wait 1 minute. No sum is lower than before.
+5. Move the file again while the device is on the other node (stop its first node). The sum of the first hub rises by
+   about the same number as in step 3.
+
+## HT-267 — The relay slows a hub above its allowance
+
+Status: Open. Requirement: OFR-015, HMD-075.
+
+The slowing is built in the private pool service. A check on loopback with one node showed the set rate on the same
+connections. No test slowed a real hub, or ran two nodes.
+
+1. On the pool server, set the smallest allowance that the service takes and the decided rate, as the document of the
+   private repository says. Restart the relay controller.
+2. With a paid test hub and a device on a network that blocks UDP, open a terminal of the hub. Move files until the
+   month's sum of the hub is above the test allowance.
+3. Within 1 minute a new move of a file runs at about the decided rate. The terminal stays connected and answers.
+4. A second hub below the allowance moves a file at full speed.
+5. Remove the test settings, set the decided ones and restart the relay controller. Within 1 minute the first hub is at
+   full speed again, with the same connections.
 
 ## Deferred
 
@@ -6180,6 +6862,8 @@ To check W2, start a thread in a worktree as in HT-169. Use the command prefix `
 4. Put a note in the worktree and add its name to `.gitignore`. Run `remove` and confirm.
    Expected: the active worktree path goes away. The command prints the saved ref and the recovery directory. The ignored note is in the recovery directory and is absent from the saved Git ref. Run `remove` again with the same thread and repository. It returns the same original and recovery paths.
 
+To check the W4 pull request opener, use a disposable GitHub or GitLab repository with a default branch already on the forge. Start a registered worktree thread, review and commit changes on its feature branch via W2. In desktop Code, open Details → Version Control → Open pull request page before pushing. Expect guidance to push through Anima and no browser launch. In the same thread and worktree, run `push` with the W2 command prefix. Choose Open pull request page again. Expect the system browser to show the forge form with the repository, default branch and pushed feature branch. No submission is needed to check this action.
+
 For the remaining checks, use the page when W4 is available. The remote query and the hook and LFS notices also require the separate remote step in Section 6.0.2 of [agent-threads.md](proposals/agent-threads.md).
 
 1. In a repository with a `pre-commit` hook, commit from a thread in Accept edits, then from a thread in Full access.
@@ -7716,3 +8400,18 @@ has seen the columns with real machines.
    Expected: each row keeps the name, the status and the meters; the numbers and Last read are not shown.
 
 Result: Open.
+
+## HT-284 — Split a dev train before the remaining jobs finish
+
+Status: Open. Requirement: R-252 (task B8q of projects-and-builds-plan.md).
+
+The conductor reads the jobs of an active train run. The tests cover the verdict.
+They do not exercise cancellation with the GitHub Actions token.
+
+1. After B8q lands, open the next train run of two or more branches where a required job
+   fails while another job is still running. Note the failed job and its time.
+2. Open the running `merge-to-dev` workflow. Expected: the conductor names the failed
+   job, retires the train ref and requests cancellation of the failed run. The next
+   train starts with the first half whose tips have not moved.
+3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
+   The next train can advance it after all of its required jobs pass.

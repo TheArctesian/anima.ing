@@ -17,6 +17,7 @@ const TAILS: Readonly<Record<RunState, Tail>> = {
 /** A driven thread as a row of the list: its state is what its program reports, not a reading of a file. */
 export function liveRow(thread: LiveThread): ThreadRow {
   const row = thread.row;
+  const ready = row.lineage != null && row.state === 'idle' && row.lastTurn == null && thread.asks.length === 0;
   return {
     id: row.id,
     program: row.program,
@@ -26,7 +27,8 @@ export function liveRow(thread: LiveThread): ThreadRow {
     model: row.model,
     started: row.started,
     last: thread.last,
-    tail: thread.asks.length > 0 ? 'asks' : TAILS[row.state],
+    tail: thread.asks.length > 0 ? 'asks' : ready ? 'nothing' : TAILS[row.state],
+    ...(ready ? { sideChatReady: true } : {}),
   };
 }
 

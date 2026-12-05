@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 mod owner;
+mod queue_projection;
 pub(super) use owner::bind as bind_owner;
 
 #[derive(Clone, Copy)]
@@ -30,6 +31,7 @@ use crate::threads::tree::identity::Process;
 #[derive(Clone, Debug)]
 pub struct Client {
     frames: mpsc::Sender<String>,
+    agent: bool,
     waiting: Arc<AtomicUsize>,
     let_go: Arc<tokio::sync::Notify>,
     closed: Arc<Mutex<bool>>,
@@ -63,7 +65,11 @@ pub const CLIENT_BYTES: usize = 64 * 1024 * 1024;
 /// Sends `reply` to `client`; false when the client is gone or does not read.
 #[must_use = "a client that is not told is let go"]
 pub fn tell(client: &Client, reply: &Reply) -> bool {
-    let Ok(mut text) = serde_json::to_string(reply) else {
+    let projected = client
+        .agent
+        .then(|| queue_projection::without_queue(reply))
+        .flatten();
+    let Ok(mut text) = serde_json::to_string(projected.as_ref().unwrap_or(reply)) else {
         tracing::warn!("a frame for a client did not write");
         return true;
     };
@@ -107,6 +113,7 @@ pub(super) fn internal_caller() -> (Caller, mpsc::Receiver<String>) {
     let (frames, receiver) = mpsc::channel(1);
     let client = Client {
         frames,
+        agent: false,
         waiting: Arc::new(AtomicUsize::new(0)),
         let_go: Arc::new(tokio::sync::Notify::new()),
         closed: Arc::new(Mutex::new(false)),
@@ -187,6 +194,7 @@ async fn serve(
     let closed = Arc::new(Mutex::new(false));
     let client = Client {
         frames,
+        agent,
         waiting: Arc::clone(&queued_bytes),
         let_go: Arc::clone(&let_go),
         closed: Arc::clone(&closed),
@@ -254,6 +262,9 @@ async fn write_frames(
     }
     *closed.lock().unwrap_or_else(PoisonError::into_inner) = true;
 }
+
+#[cfg(test)]
+mod queue_tests;
 
 #[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
 mod tests;

@@ -27,14 +27,29 @@ pub const SYSTEMD_SYSTEM: &str = include_str!("../units/anima-daemon.system.unit
 
 pub const LAUNCH_AGENT: &str = include_str!("../units/ing.anima.daemon.plist");
 
-/// `anima-daemon applications on` or `off` (task H32), with the result or the error on
-/// standard error: Linux only, where the applications program runs.
-pub fn turn_applications(on: bool) -> std::process::ExitCode {
+/// `anima-daemon applications` (task H32): Linux only, where the applications program runs.
+/// In the terminal the result or the error is on standard error; for the desktop application,
+/// one word is on standard output.
+pub fn turn_applications(ask: crate::cli::Applications) -> std::process::ExitCode {
     #[cfg(target_os = "linux")]
-    let result = applications::offer::turn_and_say(on);
+    let result = {
+        use crate::cli::Applications;
+        use applications::offer;
+        match ask {
+            Applications::Turn { on, dialog: false } => offer::turn_and_say(on),
+            Applications::Turn { on, dialog: true } => {
+                println!("{}", offer::turn_and_answer(on));
+                Ok(())
+            }
+            Applications::State => {
+                println!("{}", if offer::is_on() { "on" } else { "off" });
+                Ok(())
+            }
+        }
+    };
     #[cfg(not(target_os = "linux"))]
     let result: Result<(), &str> = {
-        let _ = on;
+        let _ = ask;
         Err("`anima-daemon applications` is built for Linux only")
     };
     match result {

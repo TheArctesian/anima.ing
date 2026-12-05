@@ -428,6 +428,104 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .ask b { font-weight: 500; }
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
+
+/* Inline approval context (THR-216). */
+.v2.approval-detail { box-sizing: border-box; width: min(100%, calc(var(--space-16) * 10)); padding: var(--space-4); }
+.v2 .approval-fragment { display: grid; flex: 1; min-width: 0; gap: var(--space-2); padding-inline-start: var(--space-6); }
+.v2 .approval-fragment .kv { margin: 0; gap: var(--space-1) var(--space-2); }
+.v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
+.v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.v2 .approval-fragment .btn.ghost { justify-self: start; }
+.v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
+
+/* The local Code terminal drawer (TH49). */
+.v2.worktree-terminal { display: grid; width: min(100%, 72rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.worktree-terminal .terminal-frame { display: flex; flex-direction: column; min-inline-size: 0; padding: var(--space-4); }
+.worktree-terminal .terminal-frame + .terminal-frame { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.worktree-terminal .terminal-band { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.worktree-terminal h2 { margin: 0; font-size: var(--t-sm); font-weight: 500; }
+.worktree-terminal .terminal-conversation { min-block-size: var(--space-16); padding: var(--space-4) 0; color: var(--text-secondary); }
+.worktree-terminal .terminal-composer { margin-block-end: var(--space-2); padding: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-secondary); }
+.worktree-terminal .terminal-drawer { min-block-size: var(--space-16); padding-block-start: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
+.worktree-terminal pre { margin-block: var(--space-2) 0; min-block-size: var(--space-16); padding: var(--space-2); background: var(--surface-sunken); color: var(--text); }
+@media (max-width: 48rem) {
+  .v2.worktree-terminal { grid-template-columns: minmax(0, 1fr); }
+  .worktree-terminal .terminal-frame + .terminal-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
+
+/* The Changes dock beside the chat canvas, with its own scroll area. */
+.w4 .thread { flex: 1; }
+.w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
+.w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.w4 .change-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+.w4 .patch-find { display: flex; flex: 1 1 100%; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-overlay); }
+.w4 .patch-find input { flex: 1; min-inline-size: 0; border: 0; background: transparent; }
+.w4 .patch-find .btn { border: 0; background: transparent; }
+.w4 .out mark { color: var(--surface-base); background: var(--status-warning); }
+.w4 select { background: var(--surface-raised); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
+#changes-viewed .changes { inline-size: min(100%, 34rem); }
+.w4 .viewed-file { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
+.w4 .viewed-file > button { flex: 1; min-inline-size: 0; border: 0; }
+.w4 .viewed-file > label { white-space: nowrap; }
+.w4 .change-file { display: block; inline-size: 100%; text-align: start; padding: var(--space-2) var(--space-3); border: 0; border-block: var(--border-thin) solid var(--border-subtle); background: none; color: var(--text); }
+@media (max-width: 46rem) {
+  .w4 .workarea { grid-template-columns: minmax(0, 1fr); }
+  .w4 .changes { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
+
+/* Local Code lineage and a read-only Side Chat (TH80, TH81). */
+.v2.side-fork { display: grid; width: min(100%, 80rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.side-fork .fork-frame { display: grid; min-inline-size: 0; align-content: start; gap: var(--space-3); padding: var(--space-4); }
+.side-fork .fork-frame + .fork-frame { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+.side-fork .fork-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.side-fork .fork-band h2 { margin: 0; font-size: var(--t-sm); font-weight: 500; }
+.side-fork .fork-body { display: grid; grid-template-columns: minmax(8rem, 35%) minmax(0, 1fr); gap: var(--space-3); }
+.side-fork .fork-child { margin-inline-start: var(--space-4); }
+.side-fork .fork-action { width: max-content; margin-block-end: var(--space-2); }
+.side-fork .fork-conversation { display: grid; min-inline-size: 0; min-block-size: 13rem; align-content: start; gap: var(--space-2); }
+.side-fork .fork-conversation .you { justify-self: end; }
+.side-fork .fork-empty { margin: var(--space-6) 0; color: var(--text-secondary); text-align: center; }
+.side-fork .fork-composer { display: grid; gap: var(--space-2); margin-block-start: auto; }
+.side-fork .fork-composer textarea { min-inline-size: 0; padding: var(--space-2); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text); font: inherit; }
+.side-fork .fork-composer .btn { justify-self: end; }
+@media (max-width: 56rem) {
+  .v2.side-fork { grid-template-columns: minmax(0, 1fr); }
+  .side-fork .fork-frame + .fork-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
+
+.find-sample .timeline { position: relative; min-height: 13rem; }
+.find-sample .search-box {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  width: min(17.5rem, calc(100% - 1.5rem));
+}
+.find-sample .search-row {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem;
+  border: 1px solid #a2b1cc;
+  border-radius: .5rem;
+  background: #1d2025;
+  color: #d4d6db;
+}
+.find-sample .search-row input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding-left: .35rem;
+}
+.find-sample .search-box small {
+  display: block;
+  margin-top: .25rem;
+  padding: .25rem .45rem;
+  background: #252a30;
+}
+.find-sample mark { background: #da907c; color: #191b1f; }
 </style>
 </head>
 <body>
@@ -470,6 +568,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="facts"><span>Claude Code</span><span><span class="st deg">Your turn</span></span><span>This Mac</span><span class="mono">anima.ing</span><span class="mono">fix/sign-in-test</span><span>claude-opus-5-5</span><span>Started 10:02</span></div>
       </div>
       <div class="timeline">
+        <p class="sec">12 earlier entries are not shown.</p>
+        <button class="btn sm" type="button" style="align-self: flex-start">Load earlier turns</button>
         <div class="you">The sign-in test fails about one time in five on Linux. Find out why and fix it.<span class="at">10:02</span></div>
         <div class="reason"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>Reasoning, 14 s</div>
         <div class="calls">
@@ -615,7 +715,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 3. Stage 1b, dark, 1280 px, as built on the branch <code>threads/client</code> (task TH14). NOT APPROVED as a frame. A thread that the runner of this computer drives: the page header has "New thread" (the program, the folder, the mode of approvals with full access first, the model, the effort and the first prompt). When the project files of the folder make Claude Code run commands with no question (hooks, MCP servers, allow rules), the first press of Start shows them in a box, and the thread starts at the next press (THR-046). The thread shows a request of the program in the timeline, with "Allow once", "Allow for this thread" when the program offered a rule, and "Decline"; its text is drawn as text. The composer shows the model and the mode of the thread; Enter sends and Shift+Enter makes a new line; Stop ends the turn and each process below it; "End the program" ends the program. The model, the effort and the mode are chosen when the thread starts, not in the composer. The person lists a thread (TH46, freed overnight by R-320, human check pending): above the open thread, "Pin", "Archive", "Rename" and "Remove"; a pinned thread is in a group "Pinned" under "Needs you"; "Archived (n)" in the page header shows only the archived threads. "Remove" asks first, says that the session files stay on disk, and is off while the thread runs, with the line "The program of this thread still runs: end the program first to remove it." The row is above the header of the thread, not in a menu of the row of the list as in T3 Code, because the application has no menu of a row yet. Rename and Remove open a dialog, which is not drawn. Use Code on a node in the Code bar to choose a workspace on an enrolled AnimaOS node. The local runner notice offers to stop threads only while its runner is linked.</figcaption>
+<figcaption>Frame 3. Stage 1b, dark, 1280 px, as built on the branch <code>threads/client</code> (task TH14). NOT APPROVED as a frame. A thread that the runner of this computer drives: the page header has "New thread" (the program, the folder, the mode of approvals with full access first, the model, the effort and the first prompt). When the project files of the folder make Claude Code run commands with no question (hooks, MCP servers, allow rules), the first press of Start shows them in a box, and the thread starts at the next press (THR-046). The thread shows a request of the program in the timeline, with "Allow once", "Allow for this thread" when the program offered a rule, and "Decline"; its text is drawn as text. The composer shows the model and the mode of the thread; Enter sends and Shift+Enter makes a new line; Stop ends the turn and each process below it; "End the program" ends the program. The model, the effort and the mode are chosen when the thread starts, not in the composer. The person lists a thread (TH46, freed overnight by R-320, human check pending): above the open thread, "Pin", "Archive", "Rename" and "Remove"; a pinned thread is in a group "Pinned" under "Needs you"; "Archived (n)" in the page header shows only the archived threads. "Remove" asks first, says that the session files stay on disk, and is off while the thread runs, with the line "The program of this thread still runs: end the program first to remove it." The row is above the header of the thread, not in a menu of the row of the list as in T3 Code, because the application has no menu of a row yet. Rename and Remove open a dialog, which is not drawn. Use Code on a node in the Code bar to choose a workspace on an enrolled AnimaOS node. The local runner notice offers to stop threads only while its runner is linked. An active assistant reply reveals new text over a 150 ms window. The initial and finished reply show all available text, and reduced motion shows each arrival whole. The static frame shows the complete reply.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1060px;">
@@ -720,6 +820,28 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <p>Permissions: Ask or Full access. Change permissions by starting a new thread.</p>
 </section>
 <figure>
+  <div class="v2" data-theme="dark">
+    <div class="composer">
+      <p class="sec">Check the message that may have been sent before resuming.</p>
+      <ol>
+        <li><strong>May have been sent</strong><p>Check the changed paths.</p></li>
+        <li>Summarize the result.</li>
+      </ol>
+    </div>
+    <div class="composer">
+      <details>
+        <summary>Retained queue (2)</summary>
+        <ol>
+          <li><strong>May have been sent</strong><p>Check the changed paths.</p></li>
+          <li>Summarize the result.</li>
+        </ol>
+      </details>
+      <p class="sec">The program was closed.</p>
+    </div>
+  </div>
+  <figcaption>Queue recovery (TH109, THR-196). The live composer shows an uncertain prompt in order with the remaining queue. A stopped thread keeps the messages in a disclosure above the closed-program status.</figcaption>
+</figure>
+<figure>
 <div class="v2 inbox-detail" data-theme="dark">
   <div class="inbox-card">
     <div class="inbox-project"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h4l1.5 1.5h5.5v6h-11z"/></svg><span>device-dashboard-integration</span></div>
@@ -732,6 +854,280 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </div>
 <figcaption>Frame 6. The desktop Code inbox card on hover or keyboard focus (TH61). The project gives way to the action group on the first line. The title uses the second line. At rest, the status or age uses the same room. Settle moves the thread to the Settled shelf. More actions offers “End the program” while the program is running.</figcaption>
+</figure>
+
+<figure id="approval-context">
+<div class="v2 approval-detail" data-theme="dark">
+  <section class="approval-fragment" aria-label="File change approval">
+    <code class="mono">example.txt</code>
+    <dl class="kv">
+      <dt>Folder</dt><dd>/work/example</dd>
+      <dt>Tool</dt><dd>Edit</dd>
+    </dl>
+    <span class="note">Claude Code</span>
+    <span class="note">Patch</span>
+    <pre id="approval-patch" tabindex="0" aria-label="Patch">--- a/example.txt
++++ b/example.txt
+@@ -1,11 +1,11 @@
+-Old option
++New option
++cfg⟦U+202E⟧txt
+ Context line 1
+ Context line 2
+ Context line 3
+ Context line 4
+ Context line 5
+ Context line 6
+ Context line 7
+ Context line 8
+ Final line</pre>
+    <button class="btn sm ghost" type="button" aria-expanded="true" aria-controls="approval-patch">Show less</button>
+    <div class="answers">
+      <span class="waiting">Waiting for approval</span>
+      <button class="btn sm" type="button">Decline</button>
+      <button class="btn sm primary" type="button">Approve</button>
+      <button class="btn sm ghost" type="button" aria-label="More approval options">…</button>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 7. An expanded file approval (TC3, THR-216, R-553). The patch scrolls inside its detail area. A hidden mark is rendered as its Unicode code point. Approve and Decline sit below it. When a command, input or patch exceeds 12 lines or 600 characters, the row first shows a preview with Show more.</figcaption>
+</figure>
+
+<figure id="worktree-terminal">
+<div class="v2 worktree-terminal" data-theme="dark">
+  <section class="terminal-frame" aria-label="Drawer open before starting the terminal">
+    <header class="terminal-band"><h2>Check terminal output</h2><button type="button" class="btn sm ghost" aria-label="Toggle terminal drawer" aria-pressed="true">Terminal drawer</button></header>
+    <p class="terminal-conversation">Send a message to start the conversation.</p>
+    <div class="terminal-composer">Ask anything</div>
+    <div class="terminal-drawer"><div class="terminal-band"><h2>Terminal</h2><button type="button" class="btn sm">Open terminal</button></div></div>
+  </section>
+  <section class="terminal-frame" aria-label="Terminal running">
+    <header class="terminal-band"><h2>Check terminal output</h2><button type="button" class="btn sm ghost" aria-label="Toggle terminal drawer" aria-pressed="true">Terminal drawer</button></header>
+    <p class="terminal-conversation">Send a message to start the conversation.</p>
+    <div class="terminal-composer">Ask anything</div>
+    <div class="terminal-drawer">
+      <div class="terminal-band"><h2>Terminal</h2><button type="button" class="btn sm">Close terminal</button></div>
+      <pre class="mono">Worktree shell ready
+$ </pre>
+    </div>
+  </section>
+</div>
+<figcaption>Local worktree terminal (TH49). The drawer opens below the composer. Open terminal starts or reattaches to the worktree’s shell. The header toggle hides the drawer and leaves the shell running. Close terminal ends the shell.</figcaption>
+</figure>
+
+<figure id="changes-workspace">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Fix the flaky sign-in test</h2><button class="btn sm" type="button" aria-label="Toggle changes" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/></svg></button></div>
+    </div>
+    <div class="workarea">
+      <div>
+        <div class="timeline">
+          <div class="you">Find out why sign-in sometimes fails on Linux.</div>
+          <p>The sign-in test now waits for Continue to become enabled.</p>
+        </div>
+        <div class="composer"><span class="sec">Ask for a change</span></div>
+      </div>
+      <section class="changes" aria-label="Changes">
+        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
+          <div class="patch-find" role="search" aria-label="Find in changes"><input type="search" aria-label="Find in changes" value="continueButton"><span class="sec">1/1</span><button class="btn sm" type="button" aria-label="Previous match">↑</button><button class="btn sm" type="button" aria-label="Next match">↓</button><button class="btn sm" type="button" aria-label="Close find">×</button></div>
+        </div>
+        <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
+        <pre class="out"><span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span></pre>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
+</figure>
+<figure id="changes-viewed">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Changes Viewed marks">
+    <div class="change-bar"><select aria-label="Show changes of"><option>Uncommitted</option><option selected>Changes</option><option>Turn 1</option></select></div>
+    <div class="viewed-file"><button class="change-file" type="button" aria-expanded="false"><code>sign-in.test.ts</code></button><label><input type="checkbox" aria-label="Viewed sign-in.test.ts" checked> Viewed</label></div>
+    <div class="viewed-file"><button class="change-file" type="button" aria-expanded="false"><code>test-helpers.ts</code></button><label><input type="checkbox" aria-label="Viewed test-helpers.ts" aria-description="This file changed since you marked it Viewed."> Viewed</label><span class="sec" title="This file changed since you marked it Viewed.">Changed</span></div>
+  </section>
+</div>
+<figcaption>Viewed marks in Code Changes (TH43, THR-219). A mark belongs to the file in the selected thread or turn diff. A changed patch has an unchecked mark and a Changed label.</figcaption>
+</figure>
+<figure id="changes-comments">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Changes with review comments">
+    <div class="change-bar"><select aria-label="Show changes of"><option selected>Changes</option><option>Turn 1</option></select></div>
+    <div class="composer">
+      <h2>Review comments</h2>
+      <p><code>sign-in.test.ts</code>, new line 1</p>
+      <p>Keep this assertion before clicking Continue.</p>
+      <button class="btn sm" type="button">Remove draft</button>
+      <label>Message with the review <textarea rows="2"></textarea></label>
+      <button class="btn sm" type="button">Send review</button>
+      <p class="sec">Round 1 · May have been sent</p>
+    </div>
+    <pre class="out"><span class="add"><button class="btn sm" type="button" aria-label="Comment on new line 1 of sign-in.test.ts">1</button> + await expect(continueButton).toBeEnabled();</span></pre>
+  </section>
+</div>
+<figcaption>Review comments in Code Changes (TH43, THR-100, THR-219). The person adds a local draft to an exact line and sends the drafts with one message.</figcaption>
+</figure>
+<figure id="workspace-files-preview">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Fix the flaky sign-in test</h2><button class="btn sm" type="button" aria-label="Toggle files" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h3l2 2h5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg></button></div>
+    </div>
+    <div class="workarea">
+      <div>
+        <div class="timeline">
+          <div class="you">Find out why sign-in sometimes fails on Linux.</div>
+          <p>The sign-in test now waits for Continue to become enabled.</p>
+        </div>
+        <div class="composer"><span class="sec">Ask for a change</span></div>
+      </div>
+      <section class="changes" aria-label="Workspace files">
+        <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button></div>
+        <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
+        <pre class="out"><code>await expect(continueButton).toBeEnabled();
+await continueButton.click();</code></pre>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text. Back returns to the list, and the narrow dock stacks below the composer.</figcaption>
+</figure>
+
+<figure id="side-chat-lineage">
+<div class="v2 side-fork" data-theme="dark">
+  <section class="fork-frame" aria-label="Source conversation">
+    <header class="fork-band"><span class="sec">sample</span><span aria-hidden="true">/</span><h2>Check the sign-in flow</h2></header>
+    <div class="fork-body">
+      <aside aria-label="Threads"><div class="trow on"><span>Check the sign-in flow</span></div><div class="trow"><span>Legacy Codex conversation</span></div></aside>
+      <div class="fork-conversation">
+        <p class="you">Review the first completed turn.</p>
+        <div class="reply">Run the existing tests first.</div>
+        <button class="btn sm fork-action" type="button" aria-label="Side Chat from this turn">Side Chat</button>
+      </div>
+    </div>
+  </section>
+  <section class="fork-frame" aria-label="Opened Side Chat">
+    <header class="fork-band"><span class="sec">sample</span><span aria-hidden="true">/</span><button class="btn sm ghost" type="button" aria-label="Open parent thread: Check the sign-in flow">Check the sign-in flow</button><span aria-hidden="true">/</span><h2>Read-only test review</h2></header>
+    <div class="fork-body">
+      <aside aria-label="Threads">
+        <div class="trow"><span>⌄ Check the sign-in flow</span></div>
+        <div class="trow on fork-child"><span>Read-only test review</span><span class="sec">Ready</span></div>
+        <div class="trow"><span>Legacy Codex conversation</span></div>
+      </aside>
+      <div class="fork-conversation">
+        <p class="fork-empty">Send a message to start the conversation.</p>
+        <div class="fork-composer">
+          <span class="sec">Read-only Side Chat</span>
+          <textarea rows="2" aria-label="Message" placeholder="Ask anything"></textarea>
+          <button class="btn sm" type="button" aria-disabled="true">5.6 Sol</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
+</figure>
+
+<figure id="find-in-thread">
+<div class="v2 w4 find-sample" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead">
+      <div class="row1"><h2>Searchable conversation</h2><button class="btn sm" type="button" aria-label="Find in thread" aria-pressed="true">Find</button></div>
+    </div>
+    <div class="timeline">
+      <div class="search-box">
+        <div class="search-row" role="search" aria-label="Find in thread">
+          <input type="search" aria-label="Find in thread" value="MARKER (ONE)" readonly>
+          <span>1/2</span>
+          <button class="btn sm ghost" type="button" aria-label="Previous match">⌃</button>
+          <button class="btn sm ghost" type="button" aria-label="Next match">⌄</button>
+          <button class="btn sm ghost" type="button" aria-label="Close find">×</button>
+        </div>
+        <small>Searches visible text in loaded turns.</small>
+      </div>
+      <p>Earlier build log</p>
+      <p><mark>Marker (one)</mark></p>
+    </div>
+  </section>
+</div>
+<figcaption>Find in thread (TH49). The search box opens at the end of the transcript. Enter advances, Shift+Enter goes back, and Escape closes it. The selected match is highlighted. The search covers visible text in loaded turns.</figcaption>
+</figure>
+<figure id="open-pull-request-page">
+<div class="v2 side-fork" data-theme="dark">
+  <aside aria-label="Thread details" style="inline-size:16rem; padding:var(--space-3); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+    <section aria-label="Version Control">
+      <b>Version Control</b>
+      <p><code>anima/sign-in</code></p>
+      <button class="btn sm" type="button">Open pull request page</button>
+      <p class="sec" role="alert">Push this thread’s branch with the Anima CLI before opening its pull request page.</p>
+    </section>
+  </aside>
+</div>
+<figcaption>Opening a pull request page from a local worktree (TH45, TC7 W4). Version Control shows the action. The runner verifies the current branch and its Anima push receipt before the system browser opens the forge page. This specimen shows the refusal before a verified push.</figcaption>
+</figure>
+<figure id="thread-usage">
+<div class="v2 side-fork" data-theme="dark">
+  <section class="fork-frame" aria-label="Thread details specimen">
+    <header class="fork-band"><span class="sec">sample</span><span aria-hidden="true">/</span><h2>Check the sign-in flow</h2><button class="btn sm" type="button" aria-pressed="true">Thread details</button></header>
+    <div class="fork-body">
+      <aside aria-label="Threads"><div class="trow on"><span>⌄ Check the sign-in flow</span></div><div class="trow fork-child"><span>Read-only test review</span></div></aside>
+      <div class="fork-conversation" style="display:flex; gap:var(--space-4); align-items:flex-start">
+        <div class="reply" style="flex:1">The sign-in test waits for Continue to become enabled.</div>
+        <aside aria-label="Thread details" style="inline-size:16rem; padding:var(--space-3); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+          <section aria-label="Side chats"><b>Side chats</b><p class="sec">Read-only test review</p></section>
+          <section aria-label="Thread usage">
+            <b>Thread usage</b>
+            <dl style="font-size:var(--t-sm)">
+              <div style="display:flex; justify-content:space-between; gap:var(--space-2)"><dt>This thread</dt><dd style="margin:0">1,042 tokens</dd></div>
+              <div style="display:flex; justify-content:space-between; gap:var(--space-2)"><dt>With visible child threads</dt><dd style="margin:0">1,042 tokens</dd></div>
+            </dl>
+            <p class="sec" style="font-size:var(--t-sm)">Measured on 1 of 2 visible threads.<br>Cost estimate unavailable.</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </section>
+  <section class="fork-frame" aria-label="Local Claude Code usage specimen" style="margin-block-start:var(--space-4)">
+    <header class="fork-band"><span class="sec">sample</span><span aria-hidden="true">/</span><h2>Claude fixes the flaky sign-in test</h2><button class="btn sm" type="button" aria-pressed="true">Thread details</button></header>
+    <div class="fork-body">
+      <aside aria-label="Threads"><div class="trow on"><span>Claude fixes the flaky sign-in test</span></div></aside>
+      <div class="fork-conversation" style="display:flex; gap:var(--space-4); align-items:flex-start">
+        <div class="reply" style="flex:1">The fixture now waits for Continue to become enabled.</div>
+        <aside aria-label="Thread details" style="inline-size:16rem; padding:var(--space-3); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+          <section aria-label="Thread usage">
+            <b>Thread usage</b>
+            <dl style="font-size:var(--t-sm)">
+              <div style="display:flex; justify-content:space-between; gap:var(--space-2)"><dt>This thread</dt><dd style="margin:0">793 tokens</dd></div>
+            </dl>
+            <p class="sec" style="font-size:var(--t-sm)">Claude list-price estimate for this thread USD&nbsp;0.000954</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<figcaption>Thread usage in Code Details (TH85). The root has a verified provider total and the side chat has no verified total of its own. The number for the visible branch stays the same as the root, and the coverage line shows that one thread is missing. A verified local Claude root displays Claude’s list-price estimate for that thread in the cost line.</figcaption>
+</figure>
+
+<figure id="retained-codex-history">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="thead"><div class="row1"><h2>Review the package install</h2></div></div>
+    <div class="timeline">
+      <p class="sec">No more earlier turns are available from the local runner.</p>
+      <details open>
+        <summary>View local Claude Code session file</summary>
+        <p class="sec">Completed turns from the local session file. This view is separate from the live conversation.</p>
+        <p>Review the package install notes.</p>
+        <p>The installation step now names the supported package manager.</p>
+      </details>
+    </div>
+  </section>
+</div>
+<figcaption>The bounded, read-only session excerpt for Claude Code or Codex appears after local runner history ends (THR-218). The live conversation and its omitted count stay separate.</figcaption>
 </figure>
 </body>
 </html>
