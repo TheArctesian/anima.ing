@@ -70,6 +70,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-205 | Clone a Code project from Git URL (TH60B, TC9) | Matching desktop, daemon and CLI on macOS or Linux, and a disposable anonymous HTTPS Git repository | Open |
 | HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
+| HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
@@ -4185,6 +4186,44 @@ State: Open. Requirements MRDP-001 to MRDP-005, R-451.
 6. Start an RDP session again. Choose Stop Remote Desktop in the Anima menu bar. The RDP session ends, the hub cannot reach the RDP port and VNC still works.
 7. Retry with another application listening on port 3389. Anima reports that its host cannot start and Link never routes RDP to the other application. Use a Developer ID-signed desktop bundle. An ad hoc build cannot open the Link route.
 
+## HT-262 — Remove a managed Compose application
+
+**State.** Open.
+
+**What was built.** Task H6 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h6-remove`: the work type `application_remove` (K10 Section 6.4.8) goes from the hub queue
+(`queueApplicationRemove`, an operator login only) to the daemon and the applications program. The program
+removes the containers and networks of the project of the application, and the volumes and the images when the
+removal names them. It reports the count of each (K10 Section 7). The hub forgets the machine of the
+application when the removal is done. The command is `anima containers remove <application> [--volumes] [--images]`;
+`anima containers remove-status <id>` and the MCP tool `anima_application_remove_status` read the result.
+
+**What the tests did not cover.** The tests check the plan of the removal, the counts, the report and the
+queue with given facts. No test started Docker or Compose on a real machine, and no test reached a daemon.
+
+**Steps.**
+
+1. Deploy a disposable test application with a named volume on the VM, as in HT-191. Note its application ID.
+2. Run `anima containers remove <application ID>`. Note the removal ID. Run
+   `anima containers remove-status <removal ID>` until the state is final.
+3. On the VM, run `docker ps -a`, `docker network ls` and `docker volume ls`.
+4. Deploy the application again, and write a file into its volume. Make sure that the device setting
+   "The hub may delete volumes" is off. Run `anima containers remove <application ID> --volumes`.
+5. Turn that setting on. Run `anima containers remove <application ID> --volumes --images` again.
+6. Run `anima containers remove <application ID>` a third time.
+7. Run `anima containers remove <application ID>` with an API key in place of the login.
+
+**Expected.**
+
+1. The apply is healthy.
+2. The state becomes `done`. The result shows the containers and the networks that were removed, and no
+   line for volumes or images.
+3. No container or network of the application stays. Its volume stays. Unrelated containers keep running.
+4. The removal is refused with the reason `not_at_machine`, and the command tells you what to do. The volume and the file stay.
+5. The state becomes `done`. The volume, the bind folders and the pulled image of the application are gone.
+   An image that a different container uses stays.
+6. The hub refuses it: Anima did not install this application (it no longer has a machine).
+7. The hub refuses the API key.
 ## HT-233 — A relay of two nodes on two servers
 
 Status: Open. Requirement: HMD-077, HMD-078.

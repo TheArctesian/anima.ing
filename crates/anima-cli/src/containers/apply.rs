@@ -20,6 +20,8 @@ use super::{
     },
 };
 
+pub mod removal;
+
 const LARGEST_ENVIRONMENT: usize = 64 * 1024;
 
 #[derive(Debug, clap::Subcommand)]
@@ -30,6 +32,10 @@ pub enum Command {
     ApplyStatus(Status),
     /// List devices that currently accept Compose applies.
     ApplyTargets,
+    /// Remove an application that Anima installed, as the signed-in operator (needs a login).
+    Remove(removal::Remove),
+    /// Show the state of an application removal and what it took away.
+    RemoveStatus(removal::Status),
 }
 
 impl Command {
@@ -38,6 +44,8 @@ impl Command {
             Self::Apply(args) => args.run(invocation).await,
             Self::ApplyStatus(args) => args.run(invocation).await,
             Self::ApplyTargets => targets(invocation).await,
+            Self::Remove(args) => args.run(invocation).await,
+            Self::RemoveStatus(args) => args.run(invocation).await,
         }
     }
 }
