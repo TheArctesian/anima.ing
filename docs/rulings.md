@@ -6441,3 +6441,37 @@ must upload (AXT-100). (e) This ruling names the tasks AX53 to AX62. They wait f
 
 It does not decide: the marks of AXT-092 (a path for each device) and AXT-093 (a path when SSH is off), or the approval
 of the agent exception.
+
+## R-NEW-hermesinstall — The Hermes Agent recipe runs the script of the vendor in two fixed steps
+
+Operator, 2026-12-04, 6:46 PM PT (2026-12-05T02:46Z), first-hand in the chat of the orchestrating session, which
+records it (AXT-023 and task AX11 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); BOT-059,
+BOT-061, BOT-062, BOT-063 and BOT-077 of [bots.md](proposals/bots.md); the record of AX0; row 4.21 of
+[priorities.md](plan/priorities.md); R-NEW-hermesrun; R-NEW-axtapprove). The question: what form has the install of
+Hermes Agent against BOT-061, before AX11? The facts given with it: BOT-061 asks for fixed steps, each a program and an
+argument list, built from no text of the hub, the operator or an AI agent; BOT-062 puts a package of the machine first
+and the script of the vendor second; the vendor supports no install from PyPI or Homebrew, so the script is the one
+method; AX0 ran it as `bash install.sh --non-interactive --skip-browser --skip-computer-use`, a fixed program with fixed
+arguments; the script then clones the repository of the vendor, downloads uv, Python, Node.js and ripgrep into
+`~/.hermes/tools` and adds `~/.local/bin` to `PATH` in `.bashrc` and `.profile`, and the daemon cannot check those
+downloads; the recipes of Claude Code, Codex, Cursor CLI, Pi and OpenCode in bots.md have the same form; as a user that
+is not root, the script can call `sudo` for `libatomic`, which BOT-063 bans, and on a machine where the user has `sudo`
+with no password the script would get root with no question. The options: A (recommended by the orchestrating
+session), two fixed steps (the download of `install.sh` from the fixed address of the vendor to a file, checked and
+recorded as BOT-062 says, then `bash` with that file, the arguments of AX0 and the stable channel, as the operator's
+user), a review screen that names what the script downloads and the change of `.bashrc` and `.profile`, and a check in
+AX11 before the run that stops the install when the script would call `sudo`, with a test; B, no install recipe for
+Hermes Agent: "Add an agent" shows the install line of the vendor, the operator runs it by hand, and the daemon only
+finds `hermes` and its version. The operator wrote: "A for the install"
+
+It decides: (a) The Hermes Agent recipe is two fixed steps. The daemon downloads `install.sh` from the fixed address of
+the vendor to a file, and checks and records it as BOT-062 says. Then it runs `bash` with that file and the fixed
+arguments `--non-interactive`, `--skip-browser` and `--skip-computer-use`, on the stable release channel of the vendor
+(AXT-029), as the operator's user. This form meets BOT-061. (b) What the script downloads after it starts (the
+repository of the vendor, uv, Python, Node.js and ripgrep) is the install of the vendor, and the daemon does not check
+it. The review screen (BOT-059) must name these downloads and the change of `.bashrc` and `.profile`. (c) AX11 adds a
+check before the run that stops the install when the script would call `sudo` (BOT-063), and a test that proves the
+stop. (d) AX11 waits for no answer of the operator; it waits for BI0 to BI4 of bots.md and for row 4.7.
+
+It does not decide: how the check finds that the script would call `sudo` (AX11), the argument that selects the stable
+channel (AX11 reads it from the script of the vendor), or a checksum of the script that the catalogue pins.
