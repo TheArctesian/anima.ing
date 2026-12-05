@@ -96,7 +96,8 @@
     background: var(--surface-base);
   }
 
-  .chat :global([data-code-band]) {
+  .chat :global([data-code-band]),
+  .modes :global([data-code-page] .inbox [data-code-band]) {
     padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space));
   }
 

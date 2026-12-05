@@ -206,7 +206,7 @@
   <span class="corner"><InboxToggle open={shown} key={mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
-    <InboxHeader {narrow} {mac} {visits} {step} {onnodes} hasModeSwitch={onModeSwitch !== undefined} />
+    <InboxHeader {narrow} {mac} {visits} {step} {onnodes}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
     <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={() => (narrow ? (sheetOpen = true) : (inboxOpen = true))} bind:field />
     {#if !narrow && inboxOpen}
       <InboxRail
@@ -283,7 +283,7 @@
 
   /* 12 + 28 + 12 px: the band's words start after the toggle in the corner; T3's brand is 14 px, weight 500. */
   .inbox :global([data-code-band]) {
-    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space, 0px));
+    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm));
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
   }
@@ -303,6 +303,10 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  .name {
+    color: var(--code-quiet-text);
   }
 
   /* Below 768 px the list is a sheet over the page, all but 12 px of its width, over a scrim (T3 Code's mobile sidebar). */
