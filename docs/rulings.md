@@ -6311,3 +6311,26 @@ tools". The grant for each device (AXT-005) and the other approved requirements 
 It does not decide: whether the switch "Agent tools" (AXT-004) is built while Hermes Agent is the only tool; whether
 Hermes Agent counts among the extensions of the gate of EXT-009; the data class and the other fields of the new row,
 which AX2 writes.
+
+## R-NEW-toolrows — There is no switch "Agent tools"; each tool is a row of its own in the registry
+
+Operator, 2026-12-04, 6:34 PM PT (2026-12-05T02:34Z), first-hand in the chat of the orchestrating session, which
+records it (AXT-004 and OD-AXT8 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); the registry
+K-E7, [registry.md](../contracts/extensions/registry.md); the note at EXT-009 of
+[extensions-plan.md](plans/extensions-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-196; R-NEW-hermesrow;
+CON-001; PLN-021). The question, which R-NEW-hermesrow left: is the switch "Agent tools" (AXT-004, OD-AXT8) still built,
+now that Hermes Agent, the only tool of version 1, has a switch of its own? The facts given with it: the later entries
+of Section 6.5.1 (for example Unsloth Studio) are not in version 1. The options: A (recommended by the orchestrating
+session), keep AXT-004 in the requirements but do not build the switch while Hermes Agent is the only tool, and decide
+the shape for later tools when a second tool is planned; B, withdraw the switch "Agent tools", and give each later tool
+a row of its own in K-E7, each by a ruling (CON-001). The operator wrote: "B for the switch"
+
+This is against the recommendation.
+
+It decides: (a) The switch "Agent tools" is withdrawn. OD-AXT8 of R-196 is reversed for each tool, not only for Hermes
+Agent. (b) Each tool extension is a row of its own in the registry of extensions (K-E7), with its own switch in
+Settings, Extensions, off by default (EXT-001). AXT-004 is amended to say so. (c) Each new row of a tool is a change of
+K-E7 and needs a ruling (CON-001). (d) The note at EXT-009 of the extensions plan changes in the commit of this ruling.
+
+It does not decide: which later tools come, the data class of each row (AXT-004 gives class C as a start), or whether a
+tool counts among the extensions of the gate of EXT-009.
