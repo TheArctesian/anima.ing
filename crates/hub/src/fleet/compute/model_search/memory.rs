@@ -74,12 +74,13 @@ impl Memory {
         let of_caller = self
             .searches
             .iter()
-            .filter(|(_, who)| who == caller)
+            .filter(|(_, who, _)| who == caller)
             .count();
-        if self.searches.len() >= SEARCHES_A_MINUTE || of_caller >= SEARCHES_A_MINUTE_FOR_ONE {
+        let read: usize = self.searches.iter().map(|(_, _, n)| n).sum();
+        if read + reads > READS_A_MINUTE || of_caller >= SEARCHES_A_MINUTE_FOR_ONE {
             return false;
         }
-        self.searches.push_back((now, caller.to_owned()));
+        self.searches.push_back((now, caller.to_owned(), reads));
         true
     }
 

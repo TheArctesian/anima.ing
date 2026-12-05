@@ -124,7 +124,7 @@ impl Query {
         };
         super::search(
             pool(ctx)?,
-            &source,
+            source,
             &MEMORY,
             request,
             &caller(ctx)?,

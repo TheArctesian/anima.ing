@@ -109,7 +109,10 @@ impl ModelCommand {
             | Self::Alias(_)
             | Self::Key(_)
             | Self::Source(_)
-            | Self::Fit(_) => unreachable!("run gives the commands of the library"),
+            | Self::Fit(_)
+            | Self::Search(_)
+            | Self::Featured(_)
+            | Self::Community(_) => unreachable!("run gives the commands of the library"),
         }
     }
 }
