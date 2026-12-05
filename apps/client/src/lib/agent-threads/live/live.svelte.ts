@@ -13,6 +13,10 @@ export const REPLAY_MS = 2_000;
 export const REPLAY_GAP_MS = 500;
 export const STOPPED_KEPT = 50;
 
+function runnerWords(reason: unknown): string {
+  return reason instanceof Error ? reason.message : 'The thread runner did not answer.';
+}
+
 export type CallResult =
   | { readonly ok: true; readonly outcome: Outcome }
   /** `answered`: the copies of a program that answered when the chosen one did not (TH97). */
@@ -35,6 +39,8 @@ export class LiveThreads {
   seenOpen: ((id: string) => void) | null = null;
   daemonWords: (() => Promise<string | null>) | null = null;
   private quietUntil = 0;
+  private linkGeneration = 0;
+  private listingChanges = 0;
 
   constructor(
     private readonly shell: RunnerShell,
@@ -44,25 +50,54 @@ export class LiveThreads {
   ) {}
 
   async begin(): Promise<() => void> {
+    let active = true;
+    let refreshing: Promise<void> | undefined;
+    const refresh = (): Promise<void> => {
+      const generation = this.linkGeneration;
+      return this.refreshInbox(() => active && generation === this.linkGeneration);
+    };
     try {
       const stop = await this.shell.watch(
         (update) => {
-          this.take(update);
+          if (active) this.take(update);
         },
         (linked) => {
+          if (!active || linked === this.linked) return;
           this.linked = linked;
-          if (linked) this.quietUntil = this.now().getTime() + REPLAY_MS;
-          if (linked) void this.readDaemon();
+          this.linkGeneration += 1;
+          if (!linked) return;
+          this.quietUntil = this.now().getTime() + REPLAY_MS;
+          this.problem = null;
+          void this.readDaemon();
+          refreshing = refresh();
         },
       );
       void this.readDaemon();
-      await this.readRows();
-      await this.readListings();
-      return stop;
+      await (refreshing ?? refresh());
+      return () => {
+        if (!active) return;
+        active = false;
+        this.linkGeneration += 1;
+        stop();
+      };
     } catch (reason) {
+      active = false;
       this.linked = false;
-      this.problem = reason instanceof Error ? reason.message : 'The thread runner did not answer.';
+      this.problem = runnerWords(reason);
       return () => undefined;
+    }
+  }
+
+  private async refreshInbox(current: () => boolean): Promise<void> {
+    try {
+      await this.readRows(current);
+      if (!current()) return;
+      this.problem = null;
+      await this.readListings();
+    } catch (reason) {
+      if (!current()) return;
+      if (this.linked === null) this.linked = false;
+      this.problem = runnerWords(reason);
     }
   }
 
@@ -78,9 +113,9 @@ export class LiveThreads {
     if (listed?.outcome === 'threads') this.holder = listed.holder ?? null;
   }
 
-  async readRows(): Promise<void> {
+  async readRows(current?: () => boolean): Promise<void> {
     const listed = await this.shell.call({ call: 'list' });
-    if (listed.outcome !== 'threads') return;
+    if (current?.() === false || listed.outcome !== 'threads') return;
     this.holder = listed.holder ?? null;
     const at = this.now();
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- built here, then set whole as the new state
@@ -98,9 +133,13 @@ export class LiveThreads {
   }
 
   async readListings(): Promise<void> {
+    if (this.listingChanges > 0) return;
+    const generation = this.linkGeneration;
+    const before = this.listings;
     const read = await this.shell.call({ call: 'listings' }).catch(() => null);
+    if (generation !== this.linkGeneration || before !== this.listings || this.listingChanges > 0 || read?.outcome !== 'listings') return;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- built here, then set whole as the new state
-    if (read?.outcome === 'listings') this.listings = new Map(read.listings.map((listing) => [listing.thread, listing]));
+    this.listings = new Map(read.listings.map((listing) => [listing.thread, listing]));
   }
 
   /** Changes how the person lists a thread (TH46): the row moves at once and goes back when the runner refuses. */
@@ -108,7 +147,10 @@ export class LiveThreads {
     const before = this.listings.get(thread);
     const next = foreseen(before, thread, change, this.now());
     if (next !== null) this.#setListing(thread, next);
-    const result = await this.call({ call: 'change_listing', thread, change });
+    this.listingChanges += 1;
+    const result = await this.call({ call: 'change_listing', thread, change }).finally(() => {
+      this.listingChanges -= 1;
+    });
     if (!result.ok || result.outcome.outcome !== 'listings') {
       if (next !== null && this.listings.get(thread) === next) this.#setListing(thread, before);
       return result;
@@ -163,7 +205,7 @@ export class LiveThreads {
       if (reason instanceof RunnerShellError && reason.problem === 'outcome_unknown') {
         return { ok: false, words: reason.message, delivery: 'unknown' };
       }
-      return { ok: false, words: reason instanceof Error ? reason.message : 'The thread runner did not answer.' };
+      return { ok: false, words: runnerWords(reason) };
     }
     if (outcome.outcome !== 'refused') return { ok: true, outcome };
     if (outcome.why === 'over_limit' && action.call === 'start') this.overLimit = action;

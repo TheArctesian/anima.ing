@@ -1066,15 +1066,22 @@ await continueButton.click();</code></pre>
 
 <figure id="local-preview-fallback">
 <div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Terminal link confirmation">
+    <div class="change-bar"><strong>Open this link?</strong></div>
+    <p><code>http://localhost:4321/</code></p>
+    <button class="btn sm" type="button">Cancel</button>
+    <button class="btn sm" type="button">Use port in preview</button>
+    <button class="btn sm" type="button">Open link</button>
+  </section>
   <section class="changes" aria-label="Local preview">
     <div class="change-bar"><strong>Local preview</strong></div>
-    <p>Open a local dev server in your system browser.</p>
     <label>Port <input type="text" inputmode="numeric" value="4321"></label>
+    <p>Port filled from a link in this thread’s terminal.</p>
     <p><code>http://127.0.0.1:4321/</code></p>
     <button class="btn sm" type="button">Open in browser</button>
   </section>
 </div>
-<figcaption>The registered desktop thread’s Local preview pane opens the person’s chosen numeric loopback port in the system browser.</figcaption>
+<figcaption>A link selected in the registered worktree terminal can fill the local preview port. Open in browser is a separate action.</figcaption>
 </figure>
 
 <figure id="visual-reply-inspector">

@@ -128,3 +128,20 @@ it('preserves the latest file and pauses on returning to the file list', async (
   await vi.waitFor(() => { expect(document.body.textContent).toContain('Content of next.ts'); });
   expect(files.slice(-2)).toEqual(['after-pause.ts', 'next.ts']);
 });
+
+it('jumps to the latest completed file operation when tools finish out of order', async () => {
+  const { files, send, tool } = await openFiles();
+  const slower = tool('Read', ROOT + '/slower.ts', { done: false });
+  const follow = button('Follow Claude Code');
+  follow.click();
+  tool('Edit', ROOT + '/quicker.ts');
+  await vi.waitFor(() => { expect(files).toEqual(['quicker.ts']); });
+
+  follow.click();
+  send({ kind: 'tool_output', id: slower, output: 'complete', failed: false });
+  await tick();
+  expect(files).toEqual(['quicker.ts']);
+  button('Jump to live').click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('Content of slower.ts'); });
+  expect(files).toEqual(['quicker.ts', 'slower.ts']);
+});
