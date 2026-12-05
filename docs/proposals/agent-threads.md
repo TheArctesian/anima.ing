@@ -2010,6 +2010,8 @@ Stages 1 to 4 hold each function marked must or should in Section 3.3. Stage 5 h
 
 TH68 adds named local terminal sessions to the person-only runner protocol. An explicit Open resolves the registered worktree and checks its folder identity before starting an interactive shell. A named request carries both thread and session IDs. An older runner rejects the new frame, and the default terminal keeps its existing frame. Lists and terminal I/O use the in-memory binding. The named terminal checks its worktree registration off the runner loop, shares a bounded set of outstanding probes with other terminals, and ends when it loses the registration or cannot verify it in time. The next UI slice can offer an explicit New terminal action and reconnect to a listed session. Project scripts will need their own launch and confirmation.
 
+The R-351 (c) security read of the named-session change at `902fb3b7d` on 2026-12-05 covered the protocol, current-root binding, bounded background probes and the existing explicit Open path. It found no High finding. The daemon test exercises concurrent terminals, cross-thread refusal, the existing default terminal and closure on a replaced worktree folder.
+
 | Task | Work | State |
 | --- | --- | --- |
 | TH60 | Projects: new, clone, publish; threads with no project; icons | Not started |
