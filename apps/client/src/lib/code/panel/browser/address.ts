@@ -28,3 +28,12 @@ export function addressOf(typed: string): Address {
   if (!SCHEME.test(text) && !LOCAL.test(text) && !url.hostname.includes('.')) return REFUSED;
   return { ok: true, url: url.href };
 }
+
+export function localPreviewAddress(port: string): string | null {
+  return /^[1-9][0-9]{0,4}$/.test(port) && Number(port) <= 65535 ? `http://127.0.0.1:${port}/` : null;
+}
+
+export function localPreviewPort(link: string): string | undefined {
+  const port = /^http:\/\/(?:127\.0\.0\.1|localhost):([0-9]+)\/?$/i.exec(link)?.[1];
+  return port !== undefined && localPreviewAddress(port) !== null ? port : undefined;
+}

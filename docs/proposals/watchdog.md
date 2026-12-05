@@ -1,17 +1,17 @@
 ---
 kind: Proposal, with a task table
-state: Direction decided
-evidence: R-162 (operator, 2026-11-18: "A: approve, tier 3") approves the direction and decides OD-WDG-1 to OD-WDG-13 as recommended; tier 3, after jobs (Section 4, row 4.19). The requirements WDG-001 to WDG-041 are not approved one by one, and no ruling names a task. Version 1 (2026-11-16). Task G1, a prototype, is In progress: launchd, Docker and systemd are measured; the right of WDG-040 is open ([research/watchdog/g1-supervisors.md](../research/watchdog/g1-supervisors.md)). The other tasks of its "Tasks" are Not started.
+state: Approved
+evidence: R-744 (operator, 2026-12-04, first-hand: "A for WDG") approves WDG-001 to WDG-041, the exception of MET-002 and the change of K8, and names the tasks G1 to G8; G2 to G8 start after jobs (row 4.7). R-162 (operator, 2026-11-18: "A: approve, tier 3") approves the direction and decides OD-WDG-1 to OD-WDG-13 as recommended; tier 3, after jobs (Section 4, row 4.19). The requirements WDG-001 to WDG-041 are not approved one by one, and no ruling names a task. Version 1 (2026-11-16). Task G1, a prototype, is In progress: launchd, Docker and systemd are measured; the right of WDG-040 is open ([research/watchdog/g1-supervisors.md](../research/watchdog/g1-supervisors.md)). The other tasks of its "Tasks" are Not started.
 ---
 
 # Proposal: the watchdog (keep the important programs of a machine running)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 1. Date: 2026-11-16.
+Version: 2. Date: 2026-12-04.
 From: the operator's request of 2026-11-16 for two proposals: a watchdog, and the update of the
 daemon and the hub ([daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md)).
-Status: the header of this document holds the state (PLN-020). History: Draft until 2026-11-18. R-162 (operator, 2026-11-18: "A: approve, tier 3") approves the direction, with the recommendations for OD-WDG-1 to OD-WDG-13, and gives tier 3, after jobs. It stays a proposal: the requirements are not approved one by one (PLN-018). No ruling names a task, so nothing is built from it (PLN-007); stage 2 needs the work route.
+Status: the header of this document holds the state (PLN-020). History: Draft until 2026-11-18. R-162 (operator, 2026-11-18: "A: approve, tier 3") approves the direction, with the recommendations for OD-WDG-1 to OD-WDG-13, and gives tier 3, after jobs. It stays a proposal: the requirements are not approved one by one (PLN-018). No ruling names a task, so nothing is built from it (PLN-007); stage 2 needs the work route. Version 2 (2026-12-04): R-744 approves WDG-001 to WDG-041 and names the tasks G1 to G8. The state is Approved.
 Map: [work-plan.md](../work-plan.md), categories See and Use, decision OD-W22.
 Identifiers: WDG-001 to WDG-041.
 
@@ -232,7 +232,7 @@ machine, and the command to add one.
 | --- | --- | --- |
 | A ruling number for OD-W10, which changes R-115 | R-160 (2026-11-18) is the ruling for OD-W10 ([jobs.md](jobs.md), "Needs"). It does not change MET-002 for a restart | The watchdog changes a device. Without the ruling, MET-002 and R-115 forbid it. |
 | The work route (tasks W1, W4 and W5 of [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md)) | Not started | Stage 2 needs it. Stage 1 does not. |
-| A change to K8, which is frozen (CON-001) | Not asked | The reports of WDG-031 need an optional member of the push, or `/daemon/v2/`. |
+| A change to K8, which is frozen (CON-001) | Approved (R-744); task G2 writes it | The reports of WDG-031 need an optional member of the push, or `/daemon/v2/`. |
 | The update of the daemon ([daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md)) | Proposal | Without it, each machine gets the watchdog only when a person builds and installs the daemon by hand. |
 | Signed releases: the first release (task R7), and a daemon artefact for each target | See the release record in [releases.md](../procedures/releases.md). The builder makes only the desktop application. | A machine with no desktop application has no published daemon to install. |
 | The isolation design and the security review of the work route (tasks W2 and S) | Not started | The right of WDG-040 is a security subject. It needs the security reviewer. |
@@ -272,12 +272,12 @@ The tier of this proposal is decision OD-W22 of the work plan.
 
 ## Tasks
 
-G1 is in progress. The other tasks are not started. The states obey PLN-007.
+G1 is in progress. The other tasks are not started. The states obey PLN-007. R-744 (2026-12-04) names the tasks G1 to G8: G1 goes on now, and G2 to G8 start after the jobs of row 4.7 of [priorities.md](../plan/priorities.md).
 
 | Task | Content | Needs | State | Commits |
 | --- | --- | --- | --- | --- |
 | G1 | A prototype on one Linux machine and one Mac: the signs of "stopped by a person" for each supervisor (WDG-025), the states to wait for (WDG-023), and the right of WDG-040. A record with measured results. | — | In progress. launchd, Docker and systemd (user manager) are measured: [g1-supervisors.md](../research/watchdog/g1-supervisors.md). Open: the right of WDG-040, which needs root on the operator's Linux machine. | — |
-| G2 | The contract: the report of WDG-031, the list of WDG-005, the check type `watch`. | A ruling for OD-W10 and for K8 | Not started | — |
+| G2 | The contract: the report of WDG-031, the list of WDG-005, the check type `watch`. | Met: R-160 (OD-W10) and R-744 (K8, CON-001); jobs (row 4.7) first | Not started | — |
 | G3 | The pure rules in `daemon-core`: probe count, delays, limit, the states (WDG-010 to WDG-017). | G2 | Not started | — |
 | G4 | The daemon: read the supervisors, restart through them, the second unit, `anima-daemon watch`. | G1, G3 | Not started | — |
 | G5 | The hub: store the watches and the reports, the check type, the events. Hub API, then `anima`, then MCP. | G2 | Not started | — |

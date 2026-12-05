@@ -5818,6 +5818,1240 @@ machine allows the hub to delete volumes.
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
 
+## R-745 — The acceptance run of Phase 3 is the nine checks that stay, on the hosted hub
+
+Operator, 2026-12-04, 5:30 PM PT (2026-12-05T01:30Z), first-hand in the chat of the orchestrating session, which
+records it (OD-W25; WP-53; R-130; R-144; R-169; PLN-014; PLN-021; row 4.1 of [priorities.md](plan/priorities.md)). The
+question: what is the acceptance run of Phase 3 (WP-53) on a hosted hub, now that R-169 defers P-1 to P-6, P-14 and
+P-16? The options: A (recommended by the orchestrating session), the run is the nine checks that stay, P-7 to P-13,
+P-15 and P-17, done on the hosted hub, and the eight deferred checks stay Deferred; B, the run waits for the self-host
+path; C, a ruling accepts Phase 3 with no run and names the deferred checks. The operator wrote: "A for OD-W25"
+
+It decides: (a) WP-53 is the checks P-7 to P-13, P-15 and P-17 of [need-human-testing.md](need-human-testing.md),
+with the steps for a hosted hub that R-169 gave, done on the hosted hub. (b) P-1 to P-6, P-14 and P-16 stay Deferred
+(PLN-014). They are not part of WP-53, and they are checks of the self-host path again if a hub on a server of the
+operator comes back. (c) When the nine checks pass, WP-53 is done, and R-144 ends as it says.
+
+It does not decide: the steps of each check, which R-169 gave. P-13 needs a daemon on the hosted hub (HM-D16), which
+is not verified. It starts no code.
+
+## R-735 — The design specification takes the approved changes of the extensions (SPEC)
+
+Operator, 2026-12-04, 5:42 PM PT (2026-12-05T01:42Z), first-hand in the chat of the orchestrating session, which
+records it ([SPEC](work-items/extensions/SPEC.md); row 4.3 of [priorities.md](plan/priorities.md); Section 1.2 of
+[extensions-plan.md](plans/extensions-plan.md); operator checkpoint 3; R-465; PLN-016). The question: does the
+operator approve the changes of the design specification for the extensions (SPEC)? The facts given with it, from
+`dev` on 2026-12-04: SITE-006 already names the webhook receiver; NAV-001 and NAV-003 already have the Extensions
+item; Section 13 already has the group `fleet/`; R-465 removed the routes of the model gateway, so SEC-008 needs no
+change for them (OD-E33 is open). Six changes are not in the specification: 1.1, the 5.3 table, 5.4, 6.9, 7 and 13.
+Settings > Integrations (E0-2) and the groups of the hub folders (E0-1) are built. The options: A (recommended by
+the orchestrating session), approve the six changes, close SPEC for the rows that are made or replaced, and an agent
+writes the text into the specification on a branch for the train, as the code is built; B, approve the changes
+except 1.1 and 5.4; C, keep SPEC open until E0 is complete. The operator wrote: "A for SPEC"
+
+It decides: (a) These changes of Section 1.2 of the extensions plan are approved: 1.1, a fourth function, a private
+record of the life and work of the operator; 5.3, the extension pages in the table of the navigation bar (Section 3.3
+of the plan); 5.4, the Purpose line "find a problem, get into a device, or find a fact about their own life"; 6.9,
+the join with extension 5 (Section 4.5 of the plan) and the model use counts on the Prometheus endpoint (MGW-013); 7,
+an Integrations section of the Settings page (Section 4.5 of the plan); 13, the new domains and the collector
+(Section 6 of the plan). (b) The row of SITE-006 is made. The row of SEC-008 is replaced by R-465 and is not
+approved; OD-E33 owns what comes in its place. The row of 1.4 changes nothing. (c) An agent writes the text of (a)
+into [design-spec.md](spec/design-spec.md), as the code is built, on a branch that the train merges. SPEC is done
+when that text is on `dev`.
+
+It does not decide: OD-E33, or the text of each requirement, which the documents gate checks. It starts no code.
+
+## R-734 — The design specification takes the approved changes of compute (SPEC-C)
+
+Operator, 2026-12-04, 5:47 PM PT (2026-12-05T01:47Z), first-hand in the chat of the orchestrating session, which
+records it ([SPEC-C](work-items/compute/SPEC-C.md); row 4.3 of [priorities.md](plan/priorities.md); Section 1.4 of
+[compute-plan.md](plans/compute-plan.md); operator checkpoint 3; R-165; R-465; R-538; PLAN-RETIRE-PHASES). The
+question: does the operator approve the changes of the design specification for compute (SPEC-C)? The facts given
+with it, from `dev` on 2026-12-04: MET-002 already has the exception of the model work (task L1-3); NET-005 and
+VPN-004 need no change (OD-C7 and OD-C11, R-165); the row of Section 9 is out of date, because PLAN-RETIRE-PHASES
+replaced the delivery phases with the priority order; four changes are not in the specification: 1.1, 3.1, 5.3 and
+13. The compute domain (`fleet/compute`), `model-launcher` and the model commands are built; the program of the model
+address (L1-11), the client pages and Level 2 are not. The options: A (recommended by the orchestrating session),
+approve the four changes, close SPEC-C for the rows that are made, need no change or are out of date, and write the
+text as the code is built, with Chat as a mode of the Code page and Models and Compute as later pages; B, as A, but
+1.1 adds no new function; C, keep SPEC-C open until Level 1 is complete. The operator wrote: "A for SPEC-C"
+
+It decides: (a) These changes of Section 1.4 of the compute plan are approved: 1.1, a function, a private model
+service on the devices of the operator; 3.1, the model work of `anima-daemon` and the model address on each computer;
+5.3, the Models and Compute pages, and Chat as a mode of the Code page (R-538), as later delivery; 13, the compute
+domain, the model work of the daemon and, in Level 2, the block adapters. (b) The row of 6.6 (MET-002) is made. The
+rows of 4.1 (NET-005) and 4.2 (VPN-004) change nothing. The row of 9 is withdrawn. (c) The text is written into
+[design-spec.md](spec/design-spec.md) as the code is built, in the same branch as this ruling. SPEC-C is done when
+that text is on `dev`.
+
+It does not decide: the text of each requirement of the compute plan, or OD-C27 and the other open decisions of the
+compute plan. It starts no code.
+
+## R-742 — The user documentation is approved: UDOC-001 to UDOC-050 and the tasks UD0 to UD19
+
+Operator, 2026-12-04, 5:51 PM PT (2026-12-05T01:51Z), first-hand in the chat of the orchestrating session, which
+records it (task UD20 of [user-documentation.md](proposals/user-documentation.md); row 4.22 of
+[priorities.md](plan/priorities.md); R-207; R-208; HM-D2 and R-676; HMD-018; PLN-007). The question: does the operator
+approve the requirements of the user documentation (UDOC-001 to UDOC-050, task UD20)? The facts given with it: no
+ruling approved them; UDOC-050 (R-208) says that the free hosted hub is good for about 5 machines, but HM-D2 (R-676,
+2026-12-03) set the usage line at 10 devices with 14 days of history, and above that line the hub asks the person to
+pay and slows down (HMD-018); task UD4 checks the cookie of UDOC-005; `www.anima.ing/pricing` gives HTTP 404, so the
+docs show no price (UDOC-020); the requirements alone start no task (PLN-007). The options: A (recommended by the
+orchestrating session), approve UDOC-001 to UDOC-050 and name the tasks UD0 to UD19, with UDOC-050 at the number of
+HM-D2; B, as A, with UDOC-050 at about 5 machines; C, approve the requirements only; D, keep UD20 open. The operator
+wrote: "A for UD20"
+
+It decides: (a) UDOC-001 to UDOC-050 are approved. (b) UDOC-050 takes the usage line of HM-D2 in place of the number
+of R-208: the pages say that the free hosted hub is good for about 10 devices, and that above that line the hub asks
+the person to pay and slows down, and does not delete data (HMD-018). The pages take each number from the hosted-mode
+rules, and change when those rules change. (c) This ruling names the tasks UD0 to UD19 of Section 10. They start in
+their order and waves. UD16 is work in `anima-site`. UD18 needs the operator to connect the Vercel project and the
+`docs` record (DNS-008, VPS-005). UD19 is a human check. (d) The rule of UDOC-043 for `AGENTS.md` is approved; task
+UD17 writes it.
+
+It does not decide: the text of each page, or a price. The other [NEEDS CLARIFICATION] markers are checks inside the
+tasks (UD0, UD1, UD4). If the script of Vercel Web Analytics writes a cookie (UDOC-005), the operator decides again.
+
+## R-704 — Anima measures the clock offset of each machine and warns; it never sets a clock (OD-E16)
+
+Operator, 2026-12-04, 5:54 PM PT (2026-12-05T01:54Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E16 and TML-011 of [extensions-plan.md](plans/extensions-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md); MET-002; CQ-021; contract K8; CON-001). The question: how does Anima handle the
+skew between the clocks of different machines? The facts given with it: TML-011 already says that the timeline must not
+claim an exact order between the clocks of different machines and must not change old entries; the hub has one source of
+time (CQ-021); nothing measures or shows the skew of a machine; contract K8 refuses a batch of metrics with a point more
+than 60 seconds after the clock of the hub (`OUT_OF_RANGE`) and drops it, with only a line in the event log. The options:
+A (recommended by the orchestrating session), measure and warn and never set: the daemon sends the time of each push,
+the hub keeps the offset of each machine, above 60 seconds the device shows "Clock is N seconds off" and the timeline
+marks the entries of that machine as not sure, and Anima changes no clock and no old entry; B, rely on the time service
+of the operating system, with no measure and no warning; C, the daemon sets the clock of its machine from the hub. The
+operator wrote: "A for OD-E16"
+
+It decides: (a) The daemon sends the time of each push in the batch (a change of K8, which this ruling permits under
+CON-001). The hub compares it with its own clock and keeps the last offset of each device. (b) When the offset of a
+device is more than 60 seconds, the device shows "Clock is N seconds off", and the refusal `OUT_OF_RANGE` names the clock
+of the device as the cause. (c) While the offset is more than 60 seconds, the timeline adapters write the uncertainty note
+of TML-009 on the entries from the clock of that machine. (d) Anima never changes the clock of a machine and never changes
+an old entry (MET-002, TML-011). TML-013 of the extensions plan holds the rule; task T10 of E0-4 builds it, in the order of
+CMD-030.
+
+It does not decide: the time service of a machine, which stays the task of its operating system, or a limit that the
+operator can change.
+
+## R-731 — A record reference is valid inside one hub, and a link to a deleted record stays and shows "Not found" (OD-E17)
+
+Operator, 2026-12-04, 5:56 PM PT (2026-12-05T01:56Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E17, RLK-002, RLK-005 and RLK-006 of [extensions-plan.md](plans/extensions-plan.md); contract K-E4; row
+4.4 of [priorities.md](plan/priorities.md); CON-001). The question: how do record references work across machines, and
+what does a link do when its target is deleted? The facts given with it: each record is in one hub today; a hub that
+moves between servers, is restored from a backup or has a standby is a copy of the same database, so each `id` stays
+the same; no built function links records across two hubs; a link whose target is deleted stays with its label, and no
+domain deletes links; when the link is read, a deleted target looks the same as a target that is not made yet (RLK-002).
+The options: A (recommended by the orchestrating session), a reference is valid inside one hub, a move, a restore or a
+standby keeps each `id`, there are no references between different hubs in this version, and a link to a deleted target
+stays with its label and shows "Not found", and the operator can remove it; B, as A, but the links of a deleted record are
+deleted too; C, global references `hub:kind:id`. The operator wrote: "A for OD-E17"
+
+It decides: (a) A record reference `kind:id` is valid inside one hub. A move, a restore or a standby of a hub keeps each
+`id`, so a reference does not change. This version has no reference between two different hubs. (b) When a target is
+deleted, its links stay with their target references and labels. No domain deletes links. The shared component of RLK-003
+(task T7 of E0-4) shows the label of a target that does not resolve with "Not found", and the operator can remove the
+link. "Not found" does not tell a deleted target from one that is not made yet. (c) Contract K-E4 takes (a) and (b) in its
+Sections 2 and 7 (CON-001).
+
+It does not decide: a reference between two hubs, which needs a ruling of its own when a function needs it, or the data
+class of a label (K-E5).
+
+## R-717 — The hub is the source of the hardware of each compute node (OD-C1)
+
+Operator, 2026-12-04, 5:58 PM PT (2026-12-05T01:58Z), first-hand in the chat of the orchestrating session, which
+records it (OD-C1 and Section 15.1 of [compute-plan.md](plans/compute-plan.md); task L1-1; CMP-002; R-165; PLN-016; row
+4.5 of [priorities.md](plan/priorities.md)). The question: does the operator confirm the hardware that the hub reports?
+The facts given with it: task L1-1 is merged, and the hub showed, with `anima capability list` on 2026-12-04, six machines
+with a daemon (Section 15.1 of the plan has the reading); pop-os reports 24 GiB of GPU memory, while the table of
+2026-11-18 named an A6000 (48 GB); the daemon reports no chip variant, no GPU model and no "always on", and each of the six
+is at the site "Link"; the switch "takes work" of each machine already sets which machine serves models (CMP-002, R-165).
+The options: A (recommended by the orchestrating session), confirm, make the hub the source of the hardware values, keep
+the reading of 2026-12-04 in Section 15.1 with the note of the A6000 corrected, and leave to the switch of each machine
+which one serves models; B, confirm the values but list only the three machines of 2026-11-18; C, keep OD-C1 open until
+the operator types the models, the sites and "always on". The operator wrote: "A for OD-C1"
+
+It decides: (a) OD-C1 is answered by the hub: `anima capability list`, its MCP tool and the hub are the source of the
+hardware of each machine, and the plan does not copy the values (PLN-016). (b) Section 15.1 keeps the reading of
+2026-12-04 as a record. The note of 2026-11-18 that pop-os has an A6000 is replaced by what its daemon reports: 24 GiB of
+GPU memory, with no model name. (c) Which machine serves models stays with the switch "takes work" of each machine
+(CMP-002). (d) L1-6 and L1-8 no longer wait for OD-C1.
+
+It does not decide: a runtime or a model for a machine (L1-8), or the "always on" of a machine.
+
+## R-744 — The watchdog requirements are approved, and the tasks G1 to G8 are named
+
+Operator, 2026-12-04, 6:00 PM PT (2026-12-05T02:00Z), first-hand in the chat of the orchestrating session, which
+records it ([watchdog.md](proposals/watchdog.md); row 4.19 of [priorities.md](plan/priorities.md); R-162; R-160;
+R-209; R-467; R-638; MET-002; contract K8; CON-001; PLN-007). The question: does the operator approve the requirements
+of the watchdog (WDG-001 to WDG-041)? The facts given with it: R-162 approved only the direction, tier 3 after jobs, and
+decided OD-WDG-1 to OD-WDG-13; since then R-160 decided OD-W10, the design W2 is accepted (R-467), the contract K10 is
+accepted (R-209), and R-638 took the watchdog out of ROL-056; the prototype G1 is in progress, and the right of WDG-040
+needs the security review; the approval adds to MET-002 an exception for the restart of a watched program (WDG-026) and
+changes K8 for the reports of WDG-031 (CON-001); stage 2 (G7) needs the work route (W4, W5). The options: A (recommended
+by the orchestrating session), approve WDG-001 to WDG-041 with the change of MET-002 and of K8, and name the tasks G1 to
+G8, with G1 going on now and G2 to G8 after jobs (row 4.7); B, approve the requirements only; C, keep it open until jobs
+are done. The operator wrote: "A for WDG"
+
+It decides: (a) WDG-001 to WDG-041 are approved. (b) MET-002 takes one more exception: the daemon can restart a program
+that the operator marked to watch (WDG-026). The text of the specification changes in the commit of task G4. (c) K8
+takes the reports of WDG-031 (CON-001); task G2 writes the change. (d) This ruling names the tasks G1 to G8 of the
+proposal. G1 goes on now. G2 to G8 start after the jobs of row 4.7, as R-162 placed the watchdog; G7 also needs the work
+route (W4, W5), and G8 is the security review, which also decides the right of WDG-040.
+
+It does not decide: the right of WDG-040 itself, which the security review of G8 gives.
+
+## R-740 — The terminal screen keeps its data live with three subscriptions and two re-reads
+
+Operator, 2026-12-04, 6:03 PM PT (2026-12-05T02:03Z), first-hand in the chat of the orchestrating session, which
+records it (OD-TUI6 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11.7; TUI-021; row 4.20 of
+[priorities.md](plan/priorities.md); R-168; PLN-007). The question: how does `anima tui` keep its data live? The facts
+given with it: R-168 kept OD-TUI6 open until TU1 gives the numbers, and TU1 is done (`5dbacd3be`,
+[spike](research/terminal-ui/spike.md)); with 50 devices on a loopback hub, the way of TUI-021 makes 10 requests and
+about 17 KB each minute for one screen, with 3 sockets, and this is a lower bound because the devices had no checks
+and almost no events; the hub caps 64 open connections for each client address, not for each token, and a hub behind
+a proxy or the gateway was not tested; the hub has subscriptions for the status of devices, for events and for
+sessions, but none for the results of checks; a new or deleted device sends no subscription message. The options: A
+(recommended by the orchestrating session and by the plan), three subscriptions (`deviceStatusChanged`, `eventAdded`,
+`sessionChanged`), a re-read of the lists of devices and sessions every 60 seconds and of the checks and events of the
+selected device every 15 seconds; B, no subscriptions and a re-read of all data every few seconds (at 5 seconds, about
+48 requests and 190 KB each minute, calculated from the sizes of TU1 and not measured); C, a fourth subscription for
+the results of checks, which the hub does not have. The operator wrote: "A for OD-TUI6"
+
+It decides: (a) OD-TUI6 is decided as A. (b) TUI-021 keeps its three subscriptions, and its two intervals are fixed:
+60 seconds for the lists of devices and sessions, and 15 seconds (and at each change of the selection) for the checks
+and events of the selected device. The mark [NEEDS CLARIFICATION] of TUI-021 is removed.
+
+It does not decide: OD-TUI7 (the limit on the growth of the standalone file), the approval of the requirements
+TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which stay as R-168 put them.
+
+## R-741 — The terminal screen may make the standalone file grow by at most 2,000,000 bytes
+
+Operator, 2026-12-04, 6:08 PM PT (2026-12-05T02:08Z), first-hand in the chat of the orchestrating session, which
+records it (OD-TUI7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11.7; TUI-070; row 4.20 of
+[priorities.md](plan/priorities.md); R-168; R-151; PLN-007). The question: how much growth of the standalone `anima`
+file does the operator accept for the terminal screen? The facts given with it: TU1 (`5dbacd3be`,
+[spike](research/terminal-ui/spike.md)) measured the stripped file before and after `ratatui` 0.30 at 29,625,904 and
+30,531,128 bytes, a growth of 905,224 bytes (3.1%), with 39 more packages in the tree; this is a lower bound, because
+the spike drew one block, one paragraph and one table, and the tasks TU2 to TU9 add the code of the screens; TUI-070
+says that the work stops if the growth is more than the limit; the mark in TUI-070 named "OD-TUI9", which does not
+exist. The options: A (recommended by the orchestrating session), a limit of 2,000,000 bytes (about 6.8%) of the
+stripped file, measured again by TU10, with a stop and a question if it is more; B, a limit of 1,000,000 bytes (about
+3.4%), which leaves about 95 KB for the code of the screens; C, no limit, and TU10 only writes the size. The operator
+wrote: "A for OD-TUI7"
+
+It decides: (a) OD-TUI7 is decided as A. (b) The growth that the screen adds to the stripped standalone `anima` file
+must be at most 2,000,000 bytes (TUI-070). The mark [NEEDS CLARIFICATION] of TUI-070 is removed, and its wrong number
+"OD-TUI9" goes with it. (c) TU10 measures the growth again, the way TU1 did (a release build with the screen and one
+without it, on the same base). If the growth is more than the limit, the builder stops and asks the operator.
+
+It does not decide: the approval of the requirements TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which
+stay as R-168 put them.
+
+## R-739 — The requirements of the terminal screen are approved, and the tasks TU2 to TU10 are named
+
+Operator, 2026-12-04, 6:10 PM PT (2026-12-05T02:10Z), first-hand in the chat of the orchestrating session, which
+records it ([cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11; row 4.20 of [priorities.md](plan/priorities.md);
+R-168; R-151; R-740; R-741; PLN-007). The question: does the operator approve the requirements of
+`anima tui` (TUI-001 to TUI-083, 34 requirements)? The facts given with it: version 1 is a read-only full-screen view
+of the hub (devices with live status, the checks and last events of the selected device, all events, open sessions,
+filter, sort, help, and the key `t` that hands the terminal to `anima ssh`), with no change to the hub, no terminal
+pane, no mouse, and macOS and Linux only; R-168 and the two rulings before this one decided each open decision of
+Section 11; five marks [NEEDS CLARIFICATION] stay: TU1 answered two (TUI-022: the hub caps 64 connections for each
+client address, not for each token; the event stream of `crossterm` works on the `current_thread` runtime, and the
+hand-off was not tested), two are first guesses (TUI-024: at most 1,000 devices; TUI-031: a window of at least 80 by
+24), and one is for later (TUI-042: a terminal pane needs its own proposal); R-168 lets TU2 to TU10 start only after
+R8d, and R8b to R8d are not started and wait for OD-24 and OD-26. The options: A (recommended by the orchestrating
+session), approve all 34 as written, remove the two marks that TU1 answered, keep 1,000 devices and 80 by 24 as the
+rule, keep TUI-042 for later, and name TU2 to TU10, which start when R8d is Done; B, approve all but the two first
+guesses, which come back as two questions after TU5; C, keep the requirements not approved until R8d is Done. The
+operator wrote: "A for the approval"
+
+It decides: (a) TUI-001 to TUI-083 are approved, and Section 11 of the plan is Approved. (b) The marks of TUI-022 and
+of the draw loop (Section 11.6) are removed with the answers of TU1; the hand-off (TUI-040) stays a test of TU9.
+(c) The limits of TUI-024 (1,000 devices, 500 events, 200 sessions) and of TUI-031 (80 by 24) are the rule. A task
+that finds one of them wrong asks the operator; a change needs a ruling. (d) TUI-042 stays out of version 1, and a
+terminal pane needs its own proposal and approval. (e) This ruling names the tasks TU2 to TU10 of Section 11.8. They
+start when R8d is Done (R-168, OD-TUI1).
+
+It does not decide: OD-24 and OD-26, or any task of R8a to R8d.
+
+## R-721 — Task AX0 may install and run Hermes Agent in a throwaway container; AX1 waits for it
+
+Operator, 2026-12-04, 6:13 PM PT (2026-12-05T02:13Z), first-hand in the chat of the orchestrating session, which
+records it (tasks AX0 and AX1 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10;
+row 4.21 of [priorities.md](plan/priorities.md); R-196; R-389; BOT-061; AXT-007; AXT-011; AXT-020; PLN-007). The
+question: does the operator approve AXT-001 to AXT-045 now (task AX1)? The facts given with it: the record of AX0
+(`5dbacd3be`, [ax0-panes.md](research/agent-tools/ax0-panes.md)) measured the `sshd` rows, but Hermes Agent was not
+installed, because the permission check of the coding agent refused the step that downloads and runs the script of
+the vendor, so each row of Hermes Agent is not tested, and the record says that the next run needs the approval of the
+operator to install it in a throwaway container; the documents of the vendor (read 2026-12-03, not measured) give the
+MIT licence, the release v0.23.6, `hermes dashboard` on `127.0.0.1:9119`, `hermes --tui`, and a guard on `Host` and
+`Origin`; two of these facts already conflict with the requirements: the install is a downloaded script that `bash`
+runs, which does not fit a recipe of a program and its arguments (BOT-061), and the pages give no stop command for the
+dashboard, which AXT-007 needs. The options: A (recommended by the orchestrating session), approve the run of AX0: an
+agent installs Hermes Agent v0.23.6 with the script of the vendor in a throwaway Linux container on the operator's
+computer, with no model key and no account, measures the rows of Hermes Agent, deletes the container, and AX1 comes
+back to the operator with the results; B, approve AXT-001 to AXT-045 now and let AX0 run later; C, keep both open with
+no run. The operator wrote: "A for AX1"
+
+It decides: (a) The run of AX0 is approved: one agent may download the install script of Hermes Agent from the site of
+the vendor and run it, only inside a throwaway Linux container on the operator's computer, with no model key, no
+account and no sign-in, and must delete the container at the end. (b) The run measures the rows of Hermes Agent in
+the record of AX0 that need no desktop build (the install, the start, the stop, the loopback bind, the `Host` and
+`Origin` guard, a WebSocket through a test relay, the frame headers, `--tui`) and writes them in that record. The row
+of the Tauri child web view stays not tested until a desktop build. (c) AX1, the approval of AXT-001 to AXT-045, stays
+open and comes back to the operator with the results.
+
+It does not decide: the approval of AXT-001 to AXT-045, the form of the install recipe (BOT-061), or the stop command
+of AXT-007.
+
+## R-713 — The files of a shared project folder are the one exception to "No MCP tool returns file content"
+
+Operator, 2026-12-04, 6:15 PM PT (2026-12-05T02:15Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT25 and AXT-070 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 6.9;
+Section 7 "Tools" of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-280;
+R-120; MCP-008; PLN-021). The question: does the rule "No MCP tool returns file content" (operator, 2026-11-14) get
+one exception for the files of a shared project folder, with the read tools `allow`? The facts given with it: R-120
+makes each read tool `allow` by default; R-280 decided that the folder is a directory that the hub syncs and that a
+hosted hub also serves MCP over HTTP (AXT-071), so a remote assistant can call the tools; the folder does not sync
+`.git/`, `.env` and `.env.*`, `*.pem`, `*.key`, `id_*` and `node_modules/` by default (AXT-058); `codeFile` of the
+Projects slice keeps the rule; with OD-AXT28 the content is given in a named field, cleaned and cut, and the server
+says that it is data; the design review gives secret safety 6 of 10, because a secret that a person writes in a normal
+file of the folder reaches the assistant. The options: A (recommended by the orchestrating session and by the
+proposal), an exception for the files of the folder only, with the read tools `allow`; B, no exception and no read
+tool, so that agents read the synced directory or the mount; C, the exception with the read tools `ask` by default.
+The operator wrote: "A for OD-AXT25"
+
+It decides: (a) OD-AXT25 is decided as A. (b) The rule "No MCP tool returns file content" gets one exception: the
+files of a shared project folder (AXT-070). The read tools of the folder are `allow` by default (R-120); write, move and
+delete are change tools, and delete is destructive. (c) `Query.codeFile` and every other MCP tool keep the rule.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT26 to OD-AXT30, or the limits of AXT-069
+(OD-AXT28). The exception is built only when a ruling approves AXT-070.
+
+## R-715 — Folder tokens follow JOB-010 and MCP-004, and no MCP tool makes one
+
+Operator, 2026-12-04, 6:18 PM PT (2026-12-05T02:18Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT26, AXT-062 and AXT-063 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md)
+Section 6.9.2; JOB-010 of [jobs.md](proposals/jobs.md); MCP-004 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21
+of [priorities.md](plan/priorities.md); R-280; PLN-021). The question: do folder tokens follow JOB-010 and MCP-004:
+minted on the hub, given over the relay as a secret for one job, deleted at the end, and never in a prompt, a URL or an
+MCP result? The facts given with it: a folder token gives read, or read and write, access to one folder or one path in
+it for 5 minutes to 12 hours (1 hour by default), the operator can revoke it, and the audit log records each mint, use
+and revoke with no token value (AXT-062); JOB-010 releases a project secret to one machine for one job and the machine
+deletes it when the job ends; MCP-004 says that no tool takes or returns a secret; until 2026-12-04 the row of OD-AXT26
+was marked "Decided (R-435)" by a mistake of the commit `ee953f775`, and no ruling decided it. The options: A
+(recommended by the orchestrating session and by the proposal), yes, as AXT-063 says, with a token made by a person or
+a job definition and never by an agent, and MCP tools that only list and revoke tokens; B, an MCP tool may also mint a
+short-lived token and return it, so that an agent can give access to a helper. The operator wrote: "A for OD-AXT26"
+
+It decides: (a) OD-AXT26 is decided as A. (b) The hub mints each folder token. It gives the token to a machine for one
+job over the relay as a secret, and the machine deletes it when the job ends (JOB-010). (c) A token must never be in a
+prompt, an argument, a URL, a log or an MCP result (MCP-004, CMD-014, LOG-007). No MCP tool makes a token; an MCP tool
+can list the tokens and revoke one (AXT-063).
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT27 to OD-AXT30.
+
+## R-710 — Short-lived file links go only through the gateway or the relay, with no public link
+
+Operator, 2026-12-04, 6:19 PM PT (2026-12-05T02:19Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT27 and AXT-076 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.5; row 4.21 of [priorities.md](plan/priorities.md); SEC-008; NET-003; HMD-011; RA-035; R-111; PLN-021). The
+question: how do the short-lived file links of wave 2 work? The facts given with it: a link gives one file of the
+folder for 60 to 3,600 seconds, with range downloads; SEC-008 keeps the hub off the public internet, with one exception
+for the public path of the observability extensions; HMD-011 gives a hosted hub no public port other than the relay;
+RA-035, which R-111 defers, allows no share links and no viewers without an operator account; a folder token follows
+JOB-010 and MCP-004 (R-715). The options: A (recommended by the orchestrating session and by the
+proposal), links only through the gateway or the relay, to a signed-in caller or a valid folder token, and no public
+link; B, no file links; C, public signed links, which need a change of SEC-008, HMD-011 and RA-035. The operator wrote:
+"A for OD-AXT27"
+
+It decides: (a) OD-AXT27 is decided as A. (b) A short-lived file link goes only through the gateway or the relay, to a
+signed-in caller or a valid folder token (AXT-076). There is no public link, and SEC-008, HMD-011 and RA-035 do not
+change.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT28 to OD-AXT30, or the sharing of a folder
+with a person who is not the operator (Section 6.9.6, later).
+
+## R-711 — MCP-008 also covers the content of a folder file and the line of a search hit
+
+Operator, 2026-12-04, 6:22 PM PT (2026-12-05T02:22Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT28 and AXT-069 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.4; MCP-008 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md);
+R-713; PLN-021). The question: does MCP-008 also cover the content of a file and the line of a search hit,
+in named fields with a limit? The facts given with it: MCP-008 makes text from a device or a check data, in named
+fields with a length limit, and the server instructions tell the agent not to obey it; R-713 lets the read
+tools of a shared project folder return file content; AXT-069 gives the content in the field `content` and the line in
+the field `line`, cleaned and cut by `mcp/untrusted.rs`, as for the text from GitHub, with the proposed limits 64,000
+and 500 characters marked [NEEDS CLARIFICATION]; a binary file gives only its name, size and revision; a longer file is
+cut, and the read of a range (AXT-074) is in wave 2. The options: A (recommended by the orchestrating session), yes,
+with the limits 64,000 and 500 characters fixed now; B, yes, with the limits left for task AX21; C, no, the content is
+given whole with no named field, no cleaning and no limit. The operator wrote: "A for OD-AXT28"
+
+It decides: (a) OD-AXT28 is decided as A. (b) MCP-008 also applies to the content of a file and to the line of a
+search hit of a shared project folder. They are given in the named fields `content` and `line`, cleaned and cut by
+`mcp/untrusted.rs`, and the server instructions get one line for the text of a folder. (c) The limits are 64,000
+characters for `content` and 500 characters for `line`. The mark [NEEDS CLARIFICATION] of AXT-069 is removed.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT29 and OD-AXT30. The change is built only
+when a ruling approves AXT-069.
+
+## R-736 — The shared project folder syncs with Syncthing, hosted as it is
+
+Operator, 2026-12-04, 6:26 PM PT (2026-12-05T02:26Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT29 and AXT-056 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.1; the record [ax20-folder-sync.md](research/agent-tools/ax20-folder-sync.md); row 4.21 of
+[priorities.md](plan/priorities.md); R-243; R-249; R-280; PLN-021). The question: which sync engine does the shared
+project folder use? The facts given with it: the record of AX20 (2026-12-03, Syncthing 2.1.7, macOS and Linux
+containers on one Mac; Windows, a real VPN and the real link not tested) found that the star works on macOS and Linux,
+with a device that has no sync listener, and that a file of one device reaches the other through the peer of the hub;
+it also found five points for the configuration: an empty list of listen addresses listens on all addresses and starts
+a relay; the lines of AXT-058 have gaps (a `.git` file, upper-case names on Linux, the width of `id_*`); a delete on the
+disk of the hub peer does not go to the trash; with no password, the loopback interface gives the configuration and
+the API key to a local process, and on Linux to another user; on macOS a person with GUI access can ask for an upgrade.
+The options: A (recommended by the orchestrating session and by the proposal), Syncthing (MPL-2.0), the official
+release, hosted as it is through the host of this document, with its configuration written by Anima.ing; B, a sync
+that Anima.ing writes in the daemon. The operator wrote: "A for OD-AXT29"
+
+It decides: (a) OD-AXT29 is decided as A. (b) The sync engine of the shared project folder is Syncthing, the official
+release, hosted as it is (AXT-056). It runs as a separate process beside the hub and on each device, and Anima.ing
+writes its configuration. (c) The five points of the record of AX20 go to the tasks that the record names (AX21, AX22,
+AX24) as design input; this ruling does not decide how each is fixed.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT30, or the open marks of AXT-058.
+
+## R-714 — The copy of record of a shared project folder is on the hub
+
+Operator, 2026-12-04, 6:27 PM PT (2026-12-05T02:27Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT30 and AXT-055 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.1; row 4.21 of [priorities.md](plan/priorities.md); R-280; R-713; R-736; PLN-021). The
+question: where is the copy of record of a shared project folder? The facts given with it: the search of the hub reads
+its copy (AXT-067), and the read tools of R-713 read it, also through the MCP server over HTTP of a hosted
+hub (AXT-071); with the copy on the hub, the search, the MCP reads and a cloud job work when each device is off; the
+copy uses the disk of the hub, and the number and size of the folders on a hosted hub is an open mark of AXT-054 for
+task AX21; with the copy on one device that the operator names, the hub only routes, and the search and the MCP reads
+work only while that device is on. The options: A (recommended by the orchestrating session and by the proposal), on
+the hub, with a Syncthing peer beside the hub; B, on one enrolled device that the operator names, with the hub only
+routing. The operator wrote: "A for OD-AXT30"
+
+It decides: (a) OD-AXT30 is decided as A. (b) The copy of record of each shared project folder is on the hub, with a
+Syncthing peer beside the hub (AXT-055, AXT-057). (c) With this ruling, each open decision of Section 6.9 (OD-AXT22 to
+OD-AXT30) is decided.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or the limits of a folder on a hosted hub
+(AXT-054).
+
+## R-703 — The requirements AXT-001 to AXT-045 of the agent tools host are approved
+
+Operator, 2026-12-04, 6:29 PM PT (2026-12-05T02:29Z), first-hand in the chat of the orchestrating session, which
+records it (task AX1 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; row 4.21 of
+[priorities.md](plan/priorities.md); R-196; R-389; R-514; R-721; BOT-061; PLN-007). The question: does the
+operator approve AXT-001 to AXT-045, now that AX0 has run Hermes Agent? The facts given with it: the requirements are
+the extension host (manifests that Anima.ing writes and ships, a grant for each device, a tool on loopback of its
+device, a pane through the SSH channel of the hub in a Tauri child web view on the desktop, the terminal kind through
+the SSH terminal, and the rules of support for the projects), with Hermes Agent as the first entry; AXT-024 and AXT-045
+are withdrawn records (R-389). The run of AX0 (Hermes Agent v0.23.6, MIT, a throwaway container, no key and no account;
+`6eb3c822e` on `research/ax0-hermes-run`) found: the install works with the script of the vendor (69,661 bytes, with
+`--non-interactive`), which clones the repository of the vendor and downloads uv, Python, Node.js and ripgrep; the
+dashboard starts with no key on `127.0.0.1:9119` only; `hermes dashboard --stop` exists and stops each Hermes web server
+of the machine; the dashboard sends no `X-Frame-Options` and no CSP; `hermes --tui` works and asks once about metrics;
+a WebSocket through a relay works when the relay writes `Host` and `Origin` as `127.0.0.1:9119`; the guard refuses a
+different host but not a different port, and accepts each `Origin` that is not http or https (`tauri://localhost`,
+`null`); the session token is in the HTML of `/`, so a local process that reads the page can use the API (AXT-013); the
+page loads fonts from `fonts.googleapis.com`. The form of the install against BOT-061 stays open, and four marks
+(AXT-011, AXT-026, AXT-042, AXT-044) belong to later tasks. The options: A (recommended by the orchestrating session),
+approve AXT-001 to AXT-045 with the results of the run written in, the form of the install asked before AX11, the four
+marks left to their tasks, and the tasks AX2 to AX16 named; B, approve the host only and keep AXT-020 to AXT-023 until
+the form of the install is decided; C, keep AX1 open. The operator wrote: "A for AX1"
+
+It decides: (a) AXT-001 to AXT-045 are approved; AXT-024 and AXT-045 stay withdrawn records (R-389). (b) The results of
+AX0 are written into the proposal: the mark of AXT-023 is answered; the stop command of Hermes Agent is
+`hermes dashboard --stop`, which works for each machine and not for each instance (AXT-007); the marks of AXT-020 and
+AXT-045 about T3 Code are closed, because R-389 withdrew T3 Code. (c) The form of the install of Hermes Agent against
+BOT-061 (a downloaded script that downloads more) comes back to the operator before task AX11. (d) The marks of
+AXT-011 (the design of the listener, chosen in AX8), AXT-026, AXT-042 and AXT-044 stay with their tasks. (e) This
+ruling names the tasks AX2 to AX16. AX2 (documents only) may start now (OD-AXT11); AX3 to AX16 wait for row 4.7, as R-196
+placed them.
+
+It does not decide: the form of the install recipe, the approval of AXT-046 to AXT-053, AXT-054 to AXT-078, AXT-079 to
+AXT-089 or AXT-090 to AXT-102, or OD-AXT32 to OD-AXT36, OD-AXT44 and OD-AXT45.
+
+## R-718 — Hermes Agent proposes a hand-over to Code, and the operator starts the thread with one click
+
+Operator, 2026-12-04, 6:31 PM PT (2026-12-05T02:31Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT35 and AXT-089 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.11; [agent-threads.md](proposals/agent-threads.md); row 4.21 of [priorities.md](plan/priorities.md); R-389; AXT-012;
+AXT-021; CHAT-041; MCP-006; LOG-007; PLN-021). The question: how does Hermes Agent hand a coding task over to Code? The
+facts given with it: R-389 makes Hermes Agent the assistant for tasks that are not coding, which "can pass it through",
+and Code owns each coding thread and each tool that starts one; only the operator opens a pane, and an AI agent does not
+start a tool (AXT-012, MCP-006); a tool that acts on a machine needs the click of the operator for each call (CHAT-041,
+AXT-021); no log holds the text of a task (LOG-007); the proposal recommended to decide after the record AX49, which
+has not started, and to use the click until then; no fact about how Hermes Agent passes a task is verified. The
+options: A (recommended by the orchestrating session), Hermes Agent proposes the hand-over and the operator starts the
+thread of Code with one click, after the client shows the task, the machine and the text, and AX49 and AX50 then find
+and write the way; B, Hermes Agent starts the thread of Code itself through a tool of Anima, which needs exceptions to
+MCP-006, AXT-012 and the click rule; C, no hand-over in the first version of the Hermes Agent entry. The operator
+wrote: "A for OD-AXT35"
+
+It decides: (a) OD-AXT35 is decided as A. (b) Hermes Agent can propose a hand-over of a coding task to Code. The
+thread of Code starts only with one click of the operator, after the client shows the task, the machine and the text
+that goes with it (AXT-089). No tool lets Hermes Agent or another AI agent start a thread of Code. (c) AX49 records what
+Hermes Agent and Code give for a hand-over, and AX50 writes the requirements on this basis; agent-threads.md stays the
+owner of the thread.
+
+It does not decide: the approval of AXT-089, the machine of the thread, or OD-AXT36.
+
+## R-720 — Hermes Agent is a row of its own in the registry of extensions
+
+Operator, 2026-12-04, 6:32 PM PT (2026-12-05T02:32Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT36, AXT-004 and Section 6.5.2 of
+[agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); the registry K-E7,
+[registry.md](../contracts/extensions/registry.md); EXT-009 of [extensions-plan.md](plans/extensions-plan.md); row
+4.21 of [priorities.md](plan/priorities.md); R-196; R-389; R-703; CON-001; PLN-021). The question, from the
+words of the operator in R-389 ("the hermes plugin set up in the configs"): is Hermes Agent a row of its own in the
+registry of extensions (K-E7), or a manifest under the one switch "Agent tools" that R-196 decided (OD-AXT8)? The facts
+given with it: K-E7 lists fifteen entries, and none is "Agent tools" or a tool; a change of K-E7 needs a ruling
+(CON-001); R-196 (OD-AXT8) decided one new switch "Agent tools", off by default and not one of the extensions of EXT-009
+(AXT-004); the operator turns on each tool for each device (AXT-005); "Add an agent" shows Hermes Agent first (AXT-021).
+The options: A (recommended by the orchestrating session and by the proposal), a manifest under the switch "Agent
+tools"; B, a row of its own in K-E7, with its own switch on the page Extensions, which changes K-E7 and reverses OD-AXT8
+for one tool. The operator wrote: "B for OD-AXT36"
+
+This is against the recommendation. One fact of the question was not right: it said that EXT-009 then counts 16.
+EXT-009 counts 19 extensions since R-241; the table of K-E7 has fifteen rows and gets a sixteenth.
+
+It decides: (a) OD-AXT36 is decided as B. (b) Hermes Agent is a row of its own in the registry of extensions (K-E7),
+with its own switch on the page Extensions, off by default (EXT-001). This changes K-E7 (CON-001); task AX2 writes the
+row in the contract, and AX4 builds it. (c) OD-AXT8 is reversed for Hermes Agent: it is not under the switch "Agent
+tools". The grant for each device (AXT-005) and the other approved requirements stay as they are for Hermes Agent.
+
+It does not decide: whether the switch "Agent tools" (AXT-004) is built while Hermes Agent is the only tool; whether
+Hermes Agent counts among the extensions of the gate of EXT-009; the data class and the other fields of the new row,
+which AX2 writes.
+
+## R-738 — There is no switch "Agent tools"; each tool is a row of its own in the registry
+
+Operator, 2026-12-04, 6:34 PM PT (2026-12-05T02:34Z), first-hand in the chat of the orchestrating session, which
+records it (AXT-004 and OD-AXT8 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); the registry
+K-E7, [registry.md](../contracts/extensions/registry.md); the note at EXT-009 of
+[extensions-plan.md](plans/extensions-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-196; R-720;
+CON-001; PLN-021). The question, which R-720 left: is the switch "Agent tools" (AXT-004, OD-AXT8) still built,
+now that Hermes Agent, the only tool of version 1, has a switch of its own? The facts given with it: the later entries
+of Section 6.5.1 (for example Unsloth Studio) are not in version 1. The options: A (recommended by the orchestrating
+session), keep AXT-004 in the requirements but do not build the switch while Hermes Agent is the only tool, and decide
+the shape for later tools when a second tool is planned; B, withdraw the switch "Agent tools", and give each later tool
+a row of its own in K-E7, each by a ruling (CON-001). The operator wrote: "B for the switch"
+
+This is against the recommendation.
+
+It decides: (a) The switch "Agent tools" is withdrawn. OD-AXT8 of R-196 is reversed for each tool, not only for Hermes
+Agent. (b) Each tool extension is a row of its own in the registry of extensions (K-E7), with its own switch in
+Settings, Extensions, off by default (EXT-001). AXT-004 is amended to say so. (c) Each new row of a tool is a change of
+K-E7 and needs a ruling (CON-001). (d) The note at EXT-009 of the extensions plan changes in the commit of this ruling.
+
+It does not decide: which later tools come, the data class of each row (AXT-004 gives class C as a start), or whether a
+tool counts among the extensions of the gate of EXT-009.
+
+## R-695 — A granted agent may only upload into the inbox of one named device
+
+Operator, 2026-12-04, 6:36 PM PT (2026-12-05T02:36Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT44 and AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.12; the review [ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); MCP-006 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-435; PLN-021). The
+question: what may an agent with a grant transfer, and on which devices? The facts given with it: R-435 (OD-AXT42)
+lets an agent with a grant start a file transfer after a security review, as a narrow exception to MCP-006 and
+AXT-012; the review AX63 says "Do not build AX64 from AXT-096 as it is written": no caller can be a named agent (F1),
+the files tunnel takes any path, also `..` and a link (F2), an agent on a computer where `anima` is signed in with a
+login token can run `anima files put` today, outside the exception (F3), "no bytes in the tool" does not bound the
+source (F4), and the audit entry does not name the agent or the grant (F6); the proposal recommended upload to and
+download from the inbox, and the review recommends upload only. The options: A (recommended by the orchestrating
+session and by the review), upload into the inbox of one named device only, one grant for one agent and one device,
+with an end time and a revoke, no grant for all agents or all devices, a source that is a regular file in the inbox or
+in the working folder of the thread of that agent, the tool `ask` by default, and no download and no `anima cp` for an
+agent; B, upload to and download from the inbox of named devices; C, upload, download and `anima cp`, all inbox-only.
+The operator wrote: "A for OD-AXT44"
+
+It decides: (a) OD-AXT44 is decided as A. (b) An agent with a grant may only upload one file into the inbox of
+AXT-092 on the one device that the grant names. It must not download, and it must not start `anima cp`. (c) One grant
+names one agent and one device, has an end time, and the operator can revoke it. There is no grant for all agents or
+for all devices. (d) The source must be a regular file in the inbox or in the working folder of the thread of that
+agent, with links resolved and checked (F4). (e) The tool is `ask` by default.
+
+It does not decide: the identity of a named agent (F1), the bound of the inbox (F2), the audit entry (F6), OD-AXT45, or
+the approval of AXT-090 to AXT-102. AX64 stays on hold until those are done, as the review says.
+
+## R-696 — An agent upload: at most 100 MiB for each file and 500 MiB for each grant in 24 hours
+
+Operator, 2026-12-04, 6:37 PM PT (2026-12-05T02:37Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT45 and AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.12; the review [ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); RA-038; row 4.21
+of [priorities.md](plan/priorities.md); R-435; R-695; PLN-021). The question: what is the size limit of a
+transfer that an agent starts? The facts given with it: after R-695 this is an upload of an agent into the
+inbox of one device; today no limit exists, the upload message holds a size with no upper bound, and the check of the
+free space (RA-038) is not built (F5 of AX63); the transfers of the operator get no extra limit in any option; the
+proposal recommended 20 MiB, and the review recommends 100 MiB for each file and 500 MiB for each grant in 24 hours, as
+a judgement and not a measurement. The options: A (recommended by the orchestrating session and by the review), 100 MiB
+for each file and 500 MiB for each grant in 24 hours, with a check of the free space before the first byte; B, 20 MiB
+for each file with no limit for each day; C, no extra limit. The operator wrote: "A for OD-AXT45"
+
+It decides: (a) OD-AXT45 is decided as A. (b) An upload that an agent starts must be at most 100 MiB for each file, and
+at most 500 MiB for each grant in 24 hours. (c) The hub checks the free space of the device before the first byte
+(RA-038). (d) The transfers of the operator get no extra limit.
+
+It does not decide: the approval of AXT-090 to AXT-102 (task AX52), or the findings F1, F2 and F6 of AX63, which keep
+AX64 on hold.
+
+## R-712 — Wave 1 of the shared project folder (AXT-054 to AXT-072) is approved
+
+Operator, 2026-12-04, 6:39 PM PT (2026-12-05T02:39Z), first-hand in the chat of the orchestrating session, which
+records it (task AX21 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; Section
+6.9; row 4.21 of [priorities.md](plan/priorities.md); R-280; R-434; R-713; R-715;
+R-710; R-711; R-736; R-714; PLN-007). The question: does the operator approve
+AXT-054 to AXT-078? The facts given with it: OD-AXT22 to OD-AXT30 are decided; wave 1 (AXT-054 to AXT-072) holds the
+folders that the hub owns, Syncthing in a star, the ignore list, conflict copies and checked writes, folder tokens,
+protected instruction files, search on the copy of the hub, `anima folder`, the MCP tools, MCP over HTTP on a hosted
+hub, and the page "Folders"; wave 2 (AXT-073 to AXT-078) holds the mount, the ranges, the merges, the links, the trash
+and the starter folder, and its tasks already wait for the security review AX31 of wave 1; seven marks stay: AXT-054
+(the number and the size of folders on a hosted hub, which are terms of the hosted offering and stay out of this
+repository, R-434), AXT-057 (the port of the link, AX24), AXT-058 (the removal of a default pattern, AX24 with the gaps
+that AX20 found), AXT-065 (the list of protected instruction files, AX23), AXT-071 (the tool sets and the OAuth server,
+AX29 and OD-ARC3), AXT-073 (AX32) and AXT-077 (AX37). The options: A (recommended by the orchestrating session),
+approve wave 1, give each mark to its task and the hosted limits to the private hosted plan, approve wave 2 after AX31,
+and name AX22 to AX31, with AX22 (documents only) free to start and the others after the host (AX3) and row 4.7; B,
+approve both waves now; C, keep AX21 open until the host is built. The operator wrote: "A for AX21"
+
+It decides: (a) AXT-054 to AXT-072 (wave 1) are approved. (b) Each open mark of wave 1 goes to the task that the
+question named: AXT-057 and AXT-058 to AX24, AXT-065 to AX23, AXT-071 to AX29 and OD-ARC3. (c) The number of folders
+and the size limit of a folder on a hosted hub (AXT-054) are set in the private hosted plan; this repository holds no
+size (R-434). (d) AXT-073 to AXT-078 (wave 2) are not approved. The operator approves them after the security review
+AX31. (e) This ruling names the tasks AX22 to AX31. AX22 (documents only) may start now; AX23 to AX31 wait for the host
+(AX3) and row 4.7.
+
+It does not decide: the approval of wave 2, or the answer of any mark that it gives to a task.
+
+## R-708 — The remote file drop (AXT-090 to AXT-102) is approved for the operator, without the agent exception
+
+Operator, 2026-12-04, 6:42 PM PT (2026-12-05T02:42Z), first-hand in the chat of the orchestrating session, which
+records it (task AX52 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; Section
+6.12; the records [ax51-remote-files.md](research/agent-tools/ax51-remote-files.md) and
+[ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); K4 Section 9; RA-038; MCP-006 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-435;
+R-695; R-696; CON-001; PLN-007). The question: does the operator approve AXT-090 to
+AXT-102? The facts given with it: R-435 decided the direction, and OD-AXT44 and OD-AXT45 are decided; the record AX51
+(a Mac and Linux) found that `anima files` put, get, the refusals and the audit entries work; that RA-038 is not built
+(a killed SSH session leaves a part file at the target name, and no free-space check exists); that `..` and a symbolic
+link land outside a folder, and that the files tunnel has no message that makes a folder, so the inbox needs a change of
+K4 Section 9; and that no dependable check of `SAME_MACHINE` exists, so the rule is to upload when it is not known; the
+review AX63 says that the exception for a named agent in AXT-096 cannot be built as it is written (F1, F2). The options:
+A (recommended by the orchestrating session), approve AXT-090 to AXT-102 for the path of the operator, keep the agent
+exception of AXT-096 not approved until F1 and the other conditions of AX63 are met, allow one change of K4 Section 9 (a
+message that makes the inbox folder; CON-001; AX53 writes it), follow the rule "upload when it is not known" for
+`SAME_MACHINE`, and name AX53 to AX62, which wait for row 4.7; B, approve all thirteen with the agent exception; C, keep
+AX52 open. The operator wrote: "A for AX52"
+
+It decides: (a) AXT-090 to AXT-102 are approved for the transfers of the operator. (b) The exception of AXT-096 for an
+agent with a grant (OD-AXT42, as R-695 and R-696 scope it) is not approved. The operator
+approves it after F1 (the identity of a named agent), F2 (the bound of the inbox), F4 and F6 of AX63 are met. (c) K4
+Section 9 gets one more message: the files tunnel can make the inbox folder of AXT-092 (CON-001). AX53 writes the text,
+and nothing else of K4 changes. (d) When the client or the command line cannot tell if the device is this computer, it
+must upload (AXT-100). (e) This ruling names the tasks AX53 to AX62. They wait for row 4.7, as R-196 placed row 4.21.
+
+It does not decide: the marks of AXT-092 (a path for each device) and AXT-093 (a path when SSH is off), or the approval
+of the agent exception.
+
+## R-719 — The Hermes Agent recipe runs the script of the vendor in two fixed steps
+
+Operator, 2026-12-04, 6:46 PM PT (2026-12-05T02:46Z), first-hand in the chat of the orchestrating session, which
+records it (AXT-023 and task AX11 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); BOT-059,
+BOT-061, BOT-062, BOT-063 and BOT-077 of [bots.md](proposals/bots.md); the record of AX0; row 4.21 of
+[priorities.md](plan/priorities.md); R-721; R-703). The question: what form has the install of
+Hermes Agent against BOT-061, before AX11? The facts given with it: BOT-061 asks for fixed steps, each a program and an
+argument list, built from no text of the hub, the operator or an AI agent; BOT-062 puts a package of the machine first
+and the script of the vendor second; the vendor supports no install from PyPI or Homebrew, so the script is the one
+method; AX0 ran it as `bash install.sh --non-interactive --skip-browser --skip-computer-use`, a fixed program with fixed
+arguments; the script then clones the repository of the vendor, downloads uv, Python, Node.js and ripgrep into
+`~/.hermes/tools` and adds `~/.local/bin` to `PATH` in `.bashrc` and `.profile`, and the daemon cannot check those
+downloads; the recipes of Claude Code, Codex, Cursor CLI, Pi and OpenCode in bots.md have the same form; as a user that
+is not root, the script can call `sudo` for `libatomic`, which BOT-063 bans, and on a machine where the user has `sudo`
+with no password the script would get root with no question. The options: A (recommended by the orchestrating
+session), two fixed steps (the download of `install.sh` from the fixed address of the vendor to a file, checked and
+recorded as BOT-062 says, then `bash` with that file, the arguments of AX0 and the stable channel, as the operator's
+user), a review screen that names what the script downloads and the change of `.bashrc` and `.profile`, and a check in
+AX11 before the run that stops the install when the script would call `sudo`, with a test; B, no install recipe for
+Hermes Agent: "Add an agent" shows the install line of the vendor, the operator runs it by hand, and the daemon only
+finds `hermes` and its version. The operator wrote: "A for the install"
+
+It decides: (a) The Hermes Agent recipe is two fixed steps. The daemon downloads `install.sh` from the fixed address of
+the vendor to a file, and checks and records it as BOT-062 says. Then it runs `bash` with that file and the fixed
+arguments `--non-interactive`, `--skip-browser` and `--skip-computer-use`, on the stable release channel of the vendor
+(AXT-029), as the operator's user. This form meets BOT-061. (b) What the script downloads after it starts (the
+repository of the vendor, uv, Python, Node.js and ripgrep) is the install of the vendor, and the daemon does not check
+it. The review screen (BOT-059) must name these downloads and the change of `.bashrc` and `.profile`. (c) AX11 adds a
+check before the run that stops the install when the script would call `sudo` (BOT-063), and a test that proves the
+stop. (d) AX11 waits for no answer of the operator; it waits for BI0 to BI4 of bots.md and for row 4.7.
+
+It does not decide: how the check finds that the script would call `sudo` (AX11), the argument that selects the stable
+channel (AX11 reads it from the script of the vendor), or a checksum of the script that the catalogue pins.
+
+## R-709 — Dub runs with local parts only; if OB0 fails, short links run Shlink
+
+Operator, 2026-12-04, 7:24 PM PT (2026-12-05T03:24Z), first-hand in the chat of the orchestrating session, which
+records it (OD-OBS24, OBS-045 and task OB0 of [extensions-plan.md](plans/extensions-plan.md) Section 4.17; row 4.23 of
+[priorities.md](plan/priorities.md); R-242, OD-OBS17; OD-OBS20). The question: does Anima.ing run Dub only with local
+replacements for the hosted services that Dub names? The facts given with it, read on 2026-12-04: the self-hosting
+guide of Dub needs accounts at Vercel (hosting), PlanetScale (MySQL), Upstash (Redis and QStash), Tinybird (analytics),
+GitHub (sign-in) and R2 or S3 (uploaded files), and says that Docker is not supported; the local-development guide of
+Dub gives a MySQL container with a PlanetScale simulator and a Tinybird container, for development only, and no local
+replacement for Redis or QStash; so a Dub with only local parts is a setup that the vendor does not support, and each
+release of Dub can break it while OD-OBS20 updates the stack automatically; the hosted services need accounts at third
+parties and run on AWS or Google Cloud; Shlink (MIT, active) is a self-hosted short-link server with an official Docker
+image, on SQLite, PostgreSQL, MySQL, MariaDB or SQL Server, that counts visits, and the location of a visit needs a
+MaxMind key, which is an account. The options: A (recommended by the orchestrating session), Dub with local parts only
+and no account at a third party, OB0 tests it, and if OB0 fails short links run Shlink in place of Dub, managed by the
+hub in the same way (OBS-045), with no new question and with the location of visits off; B, Dub with local parts only,
+and if OB0 fails the question comes back to the operator; C, Shlink now in place of Dub (a change of OD-OBS17). The
+operator wrote: "A for OD-OBS24"
+
+It decides: (a) Anima.ing runs Dub only with local parts on the operator's machines, with no account at a third party.
+(b) OB0 tests Dub in that form. (c) If OB0 fails, short links run Shlink in place of Dub, as a stack that the hub
+manages as it manages PostHog (OBS-045), with no new question to the operator. OD-OBS17 then holds for Shlink: Anima.ing
+writes no engine of its own. (d) With Shlink, the location of visits stays off, because it needs a MaxMind key.
+
+It does not decide: the approval of OBS-001 to OBS-066 (OB1), the rest of OD-OBS25, or what counts as a failure of OB0
+beyond a part that has no local replacement or a Dub that does not start without Vercel (OB0 writes it in its record).
+
+## R-726 — The phone application reaches a hosted hub through the link; the gateway comes later as a second path
+
+Operator, 2026-12-04, 7:28 PM PT (2026-12-05T03:28Z), first-hand in the chat of the orchestrating session, which
+records it (OD-M9 of [mobile-plan.md](plans/mobile-plan.md) Section 3; OD-M3; HT-025; MOB-036; IOS-001 to IOS-004;
+HMD-037 and HM-D12 of [hosted-mode.md](proposals/hosted-mode.md); [hosted-web-hub.md](proposals/hosted-web-hub.md);
+R-239; row 4.14 of [priorities.md](plan/priorities.md)). The question: does the phone application get to a hosted hub
+through the link in the application, through the gateway of the web hub at `hub.anima.ing`, or through both? The facts
+given with it: OD-M3 decided the link; the link is built in the phone application and waits only for the check HT-025
+on real phones; it makes the phone a device of the link, which the later phone functions need (IOS-001 to IOS-004), and
+it fits HMD-037 (after "Sign in", one answer of the cloud gives all that the application needs to join the hub); on iOS
+the link stops in the background (MOB-036); the front door of the web hub is now built in the private hosted
+repository, is not installed on the pool server, and lets in only the operator's account until its review; the side
+of the account site is built and is off until a setting names the gateway; the gateway serves a browser with a cookie
+session, which is not the session of the application; R-239 says no second factor at first. The question also said
+that a phone has no key store yet (M5-1). That was wrong: row 4.14 says that M5-1 is built and that its acceptance on a
+device is open. The options: A (recommended by the orchestrating session), the link now, and the gateway later only as
+a second path for a phone whose link fails HT-025 or that a network stops, a phone with no application uses the web hub
+in its browser, and the facts of the row about the gateway are corrected; B, both paths now, the link first and the
+gateway in a web view when the link cannot connect; C, the gateway only, in a web view (a change of OD-M3). The
+operator wrote: "A for OD-M9"
+
+It decides: (a) The phone application reaches a hosted hub through the link in the application. (b) The gateway of the
+web hub is a second path for the application later, only for a phone whose link fails HT-025 or that a network stops;
+it is not built into the application now. (c) A phone with no application uses the web hub in its browser, with no
+work in the mobile plan. (d) The facts of OD-M9 about the gateway, the second factor and the key store are corrected in
+the row.
+
+It does not decide: how the application finds that the link cannot connect, the form of the second path when it comes
+(a web view or the browser), or the result of HT-025.
+
+## R-702 — Guideline 4.8: Apple is a third method on the account page that the iPhone application shows
+
+Operator, 2026-12-04, 7:31 PM PT (2026-12-05T03:31Z), first-hand in the chat of the orchestrating session, which
+records it (part (a) of OD-M10 of [mobile-plan.md](plans/mobile-plan.md) Section 3; task M3-5; MOB-043; M5-2; HMD-032
+to HMD-035; row 4.14 of [priorities.md](plan/priorities.md)). The question: does Guideline 4.8 of the App Store review
+apply to the iPhone application, and how is it met? The facts given with it: the page of the guidelines (last updated
+2026-10-16, read on 2026-12-04 through a summary, so the words are not exact) says that an application that uses a
+third-party or social sign-in for the primary account must also offer an equivalent sign-in that collects only the
+name and the email address, lets the person keep the email address private, and does not collect for advertising
+without consent; it does not name Sign in with Apple, and any sign-in with these three features qualifies; the account
+page offers Google and GitHub, so the exception for an application that uses only its own account system does not
+apply; the application shows the account page of WorkOS in the web authentication session of iOS (M3-5), so a method
+that is on in WorkOS appears in the application with no new code; the application got the capability "Sign in with
+Apple" on 2026-11-18 (M5-2); not verified: if the Apple method is on in WorkOS for the production client, if App Review
+accepts Apple on a web page in place of a native button, and if WorkOS accepts the token of a native Apple sign-in. The
+options: A (recommended by the orchestrating session), the rule applies, Apple is a third method on the same account
+page of WorkOS beside Google and GitHub, the application shows it through M3-5 and no native code of Sign in with Apple
+is written, and the operator confirms in WorkOS that the Apple method is on for the production client; B, the rule
+applies and the application gets a native Sign in with Apple button beside the account page; C, the iPhone application
+offers only the sign-in with an email address, so that the exception applies. The operator wrote: "A for OD-M10 (a)"
+
+It decides: (a) Guideline 4.8 applies to the iPhone application. (b) It is met by Apple as a third method on the account
+page of WorkOS, beside Google and GitHub, which the application shows through M3-5. (c) The application gets no native
+code of Sign in with Apple. (d) The operator confirms in WorkOS that the Apple method is on for the production client;
+an agent does not change WorkOS.
+
+It does not decide: part (b) of OD-M10 (the deletion of the account in the application), or what to do if App Review
+asks for a native button.
+
+## R-701 — "Delete account" in the iPhone application opens the delete page of the account site
+
+Operator, 2026-12-04, 7:35 PM PT (2026-12-05T03:35Z), first-hand in the chat of the orchestrating session, which
+records it (part (b) of OD-M10 of [mobile-plan.md](plans/mobile-plan.md) Section 3; task M3-5; R-702; AC-OF21
+of the private hosted plan; row 4.14 of [priorities.md](plan/priorities.md)). The question: how does the iPhone
+application meet Guideline 5.1.1(v) of the App Store review? The facts given with it: the page of Apple on the deletion
+of an account says that an application that lets a person make an account must let the person start the deletion in the
+application; that the application may send the person to a website to end it, with a link straight to the page that
+deletes; that a deletion that takes time is accepted when the person is told how long it takes and gets a confirmation
+when it is done; that deactivation alone is not enough, and the record of the account and its personal data must go;
+and that an application with Sign in with Apple should revoke the Apple tokens of the person; the rule applies, because
+the account page that the application shows (M3-5) has "Sign up"; the account site has a deletion at `/account/delete`
+that stops the hubs at once, gives 7 days to undo and names the day on the page and in an email, and then deletes the
+hubs with their data and then the user at WorkOS; three gaps: no email when the deletion is done, the storage of the
+account is not deleted yet (AC-OF21), and it is not verified if WorkOS revokes the Apple tokens when it deletes a user.
+The options: A (recommended by the orchestrating session), "Delete account" in Settings opens `/account/delete` in the
+web authentication session of iOS, and before a build for testers outside the team of the operator goes to App Review
+the site sends an email when the deletion is done, AC-OF21 deletes the storage of the account, and the task reads in the
+documents of WorkOS if the Apple tokens are revoked; B, the application deletes the account itself through a new route
+of the cloud that starts the same deletion of 7 days; C, the application offers no sign-up, so that the rule does not
+apply. The operator wrote: "A for OD-M10 (b)"
+
+It decides: (a) Guideline 5.1.1(v) applies to the iPhone application. (b) Settings of the application gets "Delete
+account", which opens `/account/delete` of the account site in the web authentication session of iOS, as M3-5 does
+(task M3-11). (c) Before a build for testers outside the team of the operator goes to App Review: the account site sends
+an email when the deletion is done; AC-OF21 deletes the storage of the account; and the task reads in the documents of
+WorkOS if the deletion of a user revokes the Apple tokens, and says so in its record. (d) The application gets no
+deletion of its own and no new route of the cloud.
+
+It does not decide: the words of the row and of the email, or what to do if WorkOS does not revoke the Apple tokens.
+
+## R-729 — The preview of a dev server reaches a loopback port through the SSH channel of the tool panes
+
+Operator, 2026-12-04, 7:40 PM PT (2026-12-05T03:40Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT32 and AXT-080 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.10; R-281; OD-AXT6 and R-196; AXT-009; R-250; HMD-048 and HMD-049 of [hosted-mode.md](proposals/hosted-mode.md); K8;
+CON-001; the record of AX0; row 4.21 of [priorities.md](plan/priorities.md)). The question: which path reaches the
+loopback port of a dev server on a device? The facts given with it: R-281 decided the preview pane and the forward of a
+port, and AXT-079 to AXT-089 are not approved; the tool panes already use one SSH `direct-tcpip` channel that the hub
+opens over port 22, which the link already carries on a hub on the VPN and on a hosted hub (OD-AXT6, R-196); R-250
+point 1 keeps that channel for a hub on the VPN; AX0 measured that `direct-tcpip` to loopback works with OpenSSH on
+macOS and on Linux and is refused when `AllowTcpForwarding no` is set, and did not test Windows; a device with SSH off
+in Anima.ing gets no preview, and a path for it on a hosted hub comes from the design of R-250 point 2, which is not
+made; a tunnel through the daemon would work with SSH off, but K8 has no stream from the hub to the daemon, so it needs a
+change of the contract (CON-001) and a second tunnel to secure. The options: A (recommended by the orchestrating
+session), one SSH `direct-tcpip` channel for each connection of a preview, to `127.0.0.1` or `[::1]` of the device, as
+the tool panes do (AXT-080 as written), with a message and no other path when SSH is off, and a path for a device with
+SSH off on a hosted hub later from the design of R-250; B, a new tunnel through the daemon that works with SSH off. The
+operator wrote: "A for OD-AXT32"
+
+It decides: (a) A preview and a forward reach the loopback port of the device through one SSH `direct-tcpip` channel
+for each TCP connection, which the hub opens, as AXT-080 says. (b) HMD-049 and K8 do not change for the preview, and the
+device opens no new port. (c) When SSH of the device is not set up in Anima.ing, the client says so and offers no other
+path. (d) A path for a device with SSH off on a hosted hub waits for the design of R-250 point 2.
+
+It does not decide: OD-AXT33 (which ports), OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, or a
+path on Windows.
+
+## R-730 — Any loopback port except the ports of Anima.ing can be previewed
+
+Operator, 2026-12-04, 7:41 PM PT (2026-12-05T03:41Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT33 and AXT-079 to AXT-087 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md)
+Section 6.10; R-281; R-729; AXT-013; row 4.21 of [priorities.md](plan/priorities.md)). The question: which
+ports can be previewed? The facts given with it: only the operator opens a preview or a forward, with a login or a
+browser token (AXT-079), and an API key, an MCP tool and an AI agent cannot (AXT-087); the reach is the reach of the SSH
+terminal that Anima.ing already gives the operator, which can reach each port on the loopback address of the device; a
+local dashboard with no sign-in is open to the pane and the forward of the operator (AXT-013), and a forward opens a
+listener on `127.0.0.1` of the computer of the operator that each program on that computer can reach, as SSH `-L` does
+(AXT-084); a switch "Port preview" for each device and one for the hub are on by default for a device with SSH set up,
+and a switch that goes off closes each open preview and forward (AXT-086); the ports of Anima.ing are always refused
+(the daemon, the link, the Syncthing interface and the port of each catalogue tool), and the target is always the
+loopback address (AXT-081); how a port is tied to an agent session is not designed (AXT-082, AX39). The options: A
+(recommended by the orchestrating session), any loopback port from 1 to 65535 except the ports of Anima.ing, with the
+switches of AXT-086 (AXT-081 as written), and the device page lists the ports that listen with Open and Forward; B, only
+ports that an agent session or a job declared; C, only ports on a list that the operator sets for each device. The
+operator wrote: "A for OD-AXT33"
+
+It decides: (a) Any TCP port from 1 to 65535 on the loopback address of a device can be previewed or forwarded, except
+the ports of Anima.ing that AXT-081 names, which the hub refuses. (b) The switches of AXT-086 stay as written: on by
+default for a device with SSH set up in Anima.ing. (c) The device page lists the ports that listen, with Open and
+Forward (AXT-082). (d) The sheet of a forward says that each program on the computer of the operator can reach it
+(AXT-084), and the warning of AXT-013 applies to a preview.
+
+It does not decide: OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, the switch at the machine
+that AXT-086 marks, or how a port is tied to an agent session (AX39).
+
+## R-728 — The preview pane uses the real `localhost` origin of the dev server
+
+Operator, 2026-12-04, 7:42 PM PT (2026-12-05T03:42Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT34 and AXT-083 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 6.10;
+AXT-010; AXT-011; AXT-084; task AX39; R-281; R-729; R-730; row 4.21 of
+[priorities.md](plan/priorities.md)). The question: which origin does the preview pane use? The facts given with it: a
+dev server usually expects the address on which it started, for example `http://localhost:3000`, and its cookies, CORS
+lists, sign-in return addresses and live-reload WebSockets are often set for that address; with the real origin the pane
+loads `http://localhost:<port>` and a proxy of that one web view sends those requests through the tunnel; it must fail
+closed and never reach the `localhost` of the computer of the operator (AXT-083), and it has its own data store for each
+pair of device and port; WKWebView, WebView2 and WebKitGTK each have a way to set a proxy for a web view or its data
+store, but none is measured (AX39); the random-port listener of AXT-011 needs no proxy and has no risk of failing open,
+but the relay must write `Host` and `Origin` again (AX0), and the page still sees the wrong address; the forward already
+uses the same port number on the computer of the operator when it is free (AXT-084). The options: A (recommended by the
+orchestrating session), the real origin through a proxy for each web view that fails closed (AXT-083 as written), and a
+platform on which AX39 finds that the proxy does not work uses the listener of AXT-011; B, the listener of AXT-011 only,
+as the tool panes do. The operator wrote: "A for OD-AXT34"
+
+It decides: (a) The preview pane loads the real origin `http://localhost:<port>` of the device, through a proxy of that
+one web view that sends the requests for that origin only to the tunnel of the pane, as AXT-083 says. (b) The pane fails
+closed: when the tunnel is down, it shows an error and never reaches the `localhost` of the computer of the operator.
+(c) On a platform where AX39 finds that a proxy for each web view does not work, the pane uses the listener of AXT-011.
+
+It does not decide: the approval of AXT-079 to AXT-088 (AX40), or the result of AX39 on each platform.
+
+## R-725 — The requirements OBS-001 to OBS-066 of the observability suite are approved
+
+Operator, 2026-12-04, 7:45 PM PT (2026-12-05T03:45Z), first-hand in the chat of the orchestrating session, which
+records it (task OB1 of [extensions-plan.md](plans/extensions-plan.md) Section 4.17; R-241; R-242; R-248; R-249; R-250;
+R-709; R-144 and OD-OBS13; row 4.23 of [priorities.md](plan/priorities.md); PLN-007). The question: does the
+operator approve OBS-001 to OBS-066? The facts given with it: 50 requirements between OBS-001 and OBS-066 for four
+extensions that are off by default and built together (status pages, error tracking, product analytics on a
+self-hosted PostHog, and short links with Dub, or Shlink if OB0 fails), served on a public path of the hub, with a
+security review (OB17) before other people use them; OD-OBS1 to OD-OBS24 are decided, and the rest of OD-OBS25 (the
+actor of an automatic update) waits for the general rule of R-249; 13 marks are open: four name decisions that are made
+(OD-OBS16, OD-OBS21, OD-OBS22, OD-OBS23); three wait for the measures of OB0 (error tracking on the free features of a
+self-hosted PostHog, OBS-020; a way back after a migration, OBS-052; the limits, OBS-062); three have a recommendation
+(OBS-024, a list in Anima.ing so that MCP can read it; OBS-050, a copy on the same machine kept until the next update
+passes; OBS-051, all containers Up and the HTTP check Up within 10 minutes); one is a check of OB2 (OBS-003), one waits
+for the draft of cloud machines (OBS-032, OB14 only), and one is the actor of OD-OBS25 (OBS-053); R-144 holds each task
+until the acceptance run WP-53 (OD-OBS13). The options: A (recommended by the orchestrating session), approve now, close
+the four marks by their rulings, take the three recommendations, leave the other marks with their tasks, a measure of
+OB0 that fails brings its question back, and R-144 still holds each task until WP-53; B, OB0 runs first as a record on a
+test machine that the operator chooses, and the approval follows with its results; C, keep OB1 open until WP-53 is done.
+The operator wrote: "A for the approval"
+
+It decides: (a) OBS-001 to OBS-066 are approved. (b) The marks that name OD-OBS16, OD-OBS21, OD-OBS22 and OD-OBS23 are
+closed by R-242, R-248, R-250 and R-249. (c) OBS-024: the Errors page shows a list in Anima.ing. OBS-050: until the copy
+of stage 3 (HOST-042) exists, the copy before an automatic update stays on the same machine and is kept until the next
+update passes. OBS-051: an update passes when all its containers are Up and its HTTP check is Up within 10 minutes. (d)
+The marks of OBS-003 (OB2), OBS-020, OBS-052 and OBS-062 (OB0), OBS-032 (OB14 and the draft of cloud machines) and
+OBS-053 (the rest of OD-OBS25) stay with their tasks; a measure of OB0 that fails brings its question back to the
+operator. (e) R-144 still holds each task of Section 4.17 until WP-53 (OD-OBS13); R-249 still holds automatic updates
+(OBS-034, OB19).
+
+It does not decide: the rest of OD-OBS25, the results of OB0, or the approval of the draft of cloud machines.
+
+## R-700 — The spare-computer OS stays under row 4.16
+
+Operator, 2026-12-04, 7:54 PM PT (2026-12-05T03:54Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS2 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; row 4.16 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-AOS2, keep the proposal under row 4.16 or give
+it a priority row of its own? The facts given with it: the proposal is a Draft; `priorities.md` already lists it under
+row 4.16 as a second install path, as it does the Orchard proposal; the sentence of `priorities.md` that said that its
+tasks OS0 to OS8 are not approved or started is wrong: R-276 authorizes the first feasibility slice, the status of the
+proposal names the OS1 recovery experiment and the preview slices of the installer and the console of OS2 and OS3 as
+authorized, and `dev` holds an `os/` folder and seven `anima-os-*` crates. The options: A (recommended by the
+orchestrating session), it stays under row 4.16 as a second install path, its tier does not change, no work is
+authorized ahead of the existing tasks of row 4.16, and the wrong sentence is corrected; B, a new priority row of its
+own, with its tier and position in a later question. The operator wrote: "A for OD-AOS2"
+
+It decides: (a) The spare-computer OS proposal stays under row 4.16 as a second install path. (b) Its tier does not
+change, and no work is authorized ahead of the existing tasks of row 4.16. (c) The sentence of `priorities.md` is
+corrected: rulings authorize named slices only (R-276, R-277, R-274 and the rulings after it), and no release is
+authorized.
+
+It does not decide: the adoption of the proposal, OD-AOS4, OD-AOS6 or OD-AOS7, or any task after the authorized slices.
+
+## R-698 — The machines that test the spare-computer OS wait for OS7
+
+Operator, 2026-12-04, 7:55 PM PT (2026-12-05T03:55Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS4 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; R-276; R-657). The question:
+which option for OD-AOS4, which named PCs, Intel Macs and ARM boards test the OS? The facts given with it: only the
+operator knows the hardware; AOS-047 (the list of supported hardware) is built after OD-AOS4 names the machines, and
+OS7 (the qualification of hardware) uses them; both are not started; R-276 does not permit an install on a physical
+disk, and the previews run only in virtual machines; the documents do not list the spare machines of the operator. The
+options: A (recommended by the orchestrating session), it waits: OD-AOS4 waits for OS7, the operator names the
+machines when the qualification of hardware is authorized, and it leaves the queue until then; B, the operator lists
+the machines now (model and year, family, UEFI or BIOS, TPM), and they become the test set of OS7 and the first rows of
+the list of AOS-047. The operator wrote: "A for OD-AOS4"
+
+It decides: (a) OD-AOS4 is not a decision now: it waits for OS7. (b) The operator names the machines when the
+qualification of hardware is authorized. (c) AOS-047 still waits for that list.
+
+It does not decide: when OS7 is authorized, an install on a physical disk, or the hardware that is supported.
+
+## R-697 — The supported host configuration of the spare-computer OS
+
+Operator, 2026-12-04, 7:58 PM PT (2026-12-05T03:58Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS6 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; Decision 16 of its Appendix A;
+its Section 12.2). The question: which option for OD-AOS6, what custom host configuration is a supported input of the
+OS? The facts given with it: Decision 16 (A + B + C) keeps custom host packages and services in scope through a
+controlled configuration path, with a read-only root; a supported input is one that is kept through updates, tested and
+recoverable; Section 12.2 says that NixOS configuration text gives no limit on permissions, because a module can change
+boot, trust or update settings; the proposal says that the decision must not narrow Decision 16 silently; OS4 waits
+for it and is not started or authorized; no customization code is built. The options: A (recommended by the
+orchestrating session), the first supported input is a declared list of host packages from the pinned NixOS release and
+of host services (for each: the name, the package, the command, the ports, the data folders, and if it is critical to
+the host), and modules that Anima reviews; another NixOS module is not a supported input until Anima defines its
+allowed options, its permission limits and its update tests; B, any NixOS module of the owner is a supported input
+from the first version, with the update, validation and recovery checks; C, only the curated profiles of Anima, which
+narrows Decision 16. The operator wrote: "A for OD-AOS6"
+
+It decides: (a) The first supported input of custom host configuration is a declared list of host packages from the
+pinned NixOS release and of host services, with the fields of option A for each service. (b) Modules that Anima reviews
+are also supported. (c) Another NixOS module is not a supported input until its allowed options, its permission limits
+and its update tests are defined. (d) Decision 16 stays as decided: custom packages and services stay in scope.
+
+It does not decide: the schema of the declared lists, the review of a module, who may approve a host change, OD-AOS7, or
+the authorization of OS4.
+
+## R-699 — Work on an OS machine that loses the hub follows K10
+
+Operator, 2026-12-04, 7:59 PM PT (2026-12-05T03:59Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS7 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; Decisions 8, 19 and 21 of its
+Appendix A; Sections 7 and 9 of [work-route.md](../contracts/work-route.md)). The question: which option for OD-AOS7,
+how does work on an OS machine that cannot reach the hub agree with the rules of K10? The facts given with it: Decision
+8 lets jobs and agents that run continue without the hub; Decisions 19 and 21 keep and back up the job outputs that are
+not marked as disposable; K10 already keeps applications running, lets a GitHub runner continue until its orphan time,
+lets a container step finish and lets agent threads continue; a `build` ends after 90 seconds with no accepted report,
+and the hub can then give it to a second machine, so that two machines never run one build; Section 9 of K10 deletes
+the work folders at the completion and at a restart of the daemon; OS4 acceptance waits for the answer, and OS4 is not
+started or authorized. The options: A (recommended by the orchestrating session), K10 stays as it is, Decision 8
+changes for a build, and the kept outputs are a later K10 change with its own ruling, before OS4 acceptance needs it;
+B, Decisions 8, 19 and 21 stay in full, and the owner of the work route writes a K10 change for each work type (a
+build continues offline and the hub refuses a late result by its attempt number) and kept datasets, with a ruling of
+CON-001, and OS4 acceptance waits for it. The operator wrote: "A for OD-AOS7"
+
+It decides: (a) K10 does not change for work on a machine of the spare-computer OS. (b) Decision 8 holds for
+applications, GitHub runners, container steps and agent threads, as K10 already does. (c) For a `build`, Decision 8
+changes: a build on an OS machine that loses the hub ends after 90 seconds, and the hub may run it again on another
+machine. (d) The kept outputs of a job (an export into a kept dataset, Decisions 19 and 21) are a later change of K10
+with its own ruling, made before OS4 acceptance needs it.
+
+It does not decide: the text of that later change of K10, the authorization of OS4 or F4, or the rules of a hub that
+is not an OS machine.
+
+## R-733 — A rollout step waits for a busy machine
+
+Operator, 2026-12-04, 8:00 PM PT (2026-12-05T04:00Z), first-hand in the chat of the orchestrating session, which
+records it (OD-ROL-17 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-028; ROL-039; task
+U5; row 4.18 of [priorities.md](plan/priorities.md)). The question: which option for OD-ROL-17, does a step of a
+rollout wait for a machine that is connected and busy? The facts given with it: a busy machine (it runs a job, a build
+or a job of a GitHub runner) does not start its update (ROL-028); ROL-039 lets a step go on without a machine only when
+that machine is not connected; U5 built the step so that it waits, and it is on `main` in
+`crates/hub/src/fleet/rollout/`; a different answer changes one line of `progress.rs`. The options: A (recommended by
+the orchestrating session), as built, the step waits with no time limit, the client shows that machine as the one that
+the rollout waits for, and the operator can hold it, so that it leaves the step; B, a time limit (for example 6 hours,
+the largest job limit of K10), after which the step goes on without the busy machine, which updates when it is free.
+The operator wrote: "A for OD-ROL-17"
+
+It decides: (a) A step of a rollout waits with no time limit for a machine that is connected and busy. (b) The client
+shows that machine as the one that the rollout waits for. (c) The operator can hold the machine, and a held machine
+leaves the step. (d) The code of U5 does not change.
+
+It does not decide: the screens of U6, the rules for a machine that is not connected (ROL-039), or a stop of the work
+of a busy machine.
+
+## R-694 — More agent programs come to Code through ACP first
+
+Operator, 2026-12-04, 8:02 PM PT (2026-12-05T04:02Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR68 and TH119 of [agent-threads.md](proposals/agent-threads.md); R-416; R-286; row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR68, how does Anima Code add the other agent
+programs that T3 Code supports? The facts given with it: R-416 adds them (TH119): `opencode`, Cursor, Antigravity,
+`pi`, Grok, Kiro and others, and each agent that speaks the Agent Client Protocol (ACP); the Grok slice of TH119 is on
+`dev` (c07e8fe11, 2026-11-23, Section 4.4.1): a driver written for Grok that speaks ACP to it; its separate security
+review and the check of the operator with a real account are open; each new program runs with the rights of the person
+on the machine, so each one gets its own security review in each option. The options: A (recommended by the
+orchestrating session), ACP first: the ACP code of the Grok driver becomes one driver for each program that speaks ACP,
+then a native driver for the programs that the operator uses most; B, a native driver for each program, one at a time,
+in the order that the operator uses them, as Grok was done; C, later, after Claude Code and Codex are solid, with Grok
+as built. The operator wrote: "A for OD-THR68"
+
+It decides: (a) The ACP transport of the Grok driver becomes one driver for each program that speaks ACP. (b) Native
+drivers come after it, for the programs that the operator uses most. (c) Each new program has its own separate security
+review, with no High finding open before it merges (TH119). (d) The functions that ACP does not carry (the list of
+models, the limits of an account, the session files) are missing or added for each program, and the record of
+capabilities of THR-214 (R-557) shows what each program can do.
+
+It does not decide: the order of the native drivers, the programs that the operator uses most, the security review of
+the Grok driver, or the check with a real account.
+
+## R-724 — An API key holds a device lease only with a named key permission
+
+Operator, 2026-12-04, 8:06 PM PT (2026-12-05T04:06Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR83 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439; R-335; INT-003; THR-167;
+TH133; TH140; L1-5b of [compute-plan.md](plans/compute-plan.md); the exception of R-439 in
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.24 of [priorities.md](plan/priorities.md)). The question: which option
+for OD-THR83, may an API key hold a device lease? The facts given with it: under R-439 a coding agent leases one test
+device at a time (an iOS simulator, an Android emulator, or a test phone that the operator enrolled) and drives it
+through one MCP tool; the holder is the caller's hub token; an API key of INT-003 can last up to one year; nothing of
+the leasing is built (TH131 to TH150 are not started), and TH140 expected a refusal of an API key; under R-335 a key
+can hold a named permission that only the operator grants, and L1-5b builds the first one (`device-policy`) on a branch
+that is on the merge train. The options: A (recommended by the orchestrating session), no, only a login or browser
+token holds a lease, and INT-003 stays; B, a named key permission `device-lease`, off by default, that only the
+operator grants to a key, in the way of R-335 for `device-policy`; C, any write key may hold a lease, as a named
+exception to INT-003. The operator wrote: "B for OD-THR83"
+
+It decides, against the recommendation: (a) An API key holds a device lease only with the key permission
+`DEVICE_LEASE` (`anima key create --permission device-lease`), a second value of the list `permissions` of L1-5b. (b)
+The permission is off by default; only a login or browser token grants it, on a write key, as R-335 does for
+`DEVICE_POLICY`. (c) A key without it is refused, and the MCP tool of the lease is listed for a key only when it has the
+permission. (d) The audit identity of a holder stays the token (THR-167), and the audit entry of the creation of a key
+lists its permissions (L1-5b). (e) The K1 text of the permission is written with TH133 under CON-001.
+
+It does not decide: OD-THR84 to OD-THR86, the expiry of a key with the permission, or the start of any task of the
+leasing.
+
+## R-727 — A returned test phone loses what the lease added, with no factory reset
+
+Operator, 2026-12-04, 8:07 PM PT (2026-12-05T04:07Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR84 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR80; THR-170;
+THR-185; THR-187; TH149; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR84,
+what does the wipe of a returned test phone remove? The facts given with it: under R-439 a person enrols a phone of
+their own as a test phone; a phone goes back to the pool only after its reclaim reports it clean and the person
+confirms the wipe in the panel; the notice of the enrolment says that the apps and data that a lease adds are removed
+on return; nothing of it is built. The options: A (recommended by the orchestrating session), each app that the lease
+installed is removed with its data, and the files that the lease pushed; the report lists each one, and the person
+confirms; no factory reset; B, a full factory reset of the phone, which needs device management on an iPhone and erases
+the data and the accounts of the person. The operator wrote: "A for OD-THR84"
+
+It decides: (a) The wipe of a returned test phone removes each app that the lease installed, with its data, and the
+files that the lease pushed. (b) The report of the reclaim lists each item, and the person confirms it before the phone
+goes back to the pool (THR-187). (c) No factory reset. A setting that the lease changed can stay on the phone. (d) A
+removal that fails leaves the phone "Needs attention" (THR-170).
+
+It does not decide: OD-THR85 or OD-THR86, the list of settings that a lease may change, or the start of TH149.
+
+## R-722 — A device lease ends at a longest age of 4 hours
+
+Operator, 2026-12-04, 8:09 PM PT (2026-12-05T04:09Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR85 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR79; THR-168;
+THR-170; THR-174; TH138; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR85,
+does a device lease have a longest age, also while it is renewed? The facts given with it: in R-439 the operator chose
+leases of 15 minutes, renewed each 2 minutes, against the recommendation of 5 minutes with a longest age of 4 hours;
+R-439 left the longest age open as OD-THR85; without a longest age an agent that keeps renewing (for example one in a
+loop) holds the device with no end; with one, the lease ends at that age and the device is reclaimed, also when the
+holder still renews; nothing of it is built. The options: A (recommended by the orchestrating session), yes, 4 hours
+by default, which the operator can change; at that age the lease ends, the device is reclaimed, and the audit has the
+end; B, no longest age. The operator wrote: "A for OD-THR85"
+
+It decides: (a) A device lease ends 4 hours after its grant, also while its holder renews it. (b) The operator can
+change the age. (c) The end by the longest age goes to `device_reclaim` (THR-170) and has an audit entry (THR-174).
+(d) The TTL of 15 minutes and the renew of each 2 minutes of R-439 stay.
+
+It does not decide: OD-THR86, where the operator changes the age, or a limit for each agent.
+
+## R-723 — Later, a grant for one agent can hold a device lease
+
+Operator, 2026-12-04, 8:11 PM PT (2026-12-05T04:11Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR86 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR78; THR-167;
+AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); R-695;
+R-708; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR86, may a
+grant for one named agent later hold a lease, in place of the whole hub token? The facts given with it: the holder is
+the caller's hub token (R-439), so two agents that use one token share one lease and see the same device, and the
+panel says so; an AXT-096 grant names one agent; the row says it is not needed for the first version; OD-AXT44 is
+decided (R-695); the agent exception of AXT-096 is not approved: R-708 approved AXT-090 to
+AXT-102 without it, and it waits for F1, F2, F4 and F6 of the review AX63; nothing of it is built. The options: A
+(recommended by the orchestrating session), yes, later and optional: once the agent exception of AXT-096 is approved, a
+grant that names one agent can make that agent the holder of its own lease, and without such a grant the token stays
+the holder; B, no, the token stays the only holder. The operator wrote: "A for OD-THR86"
+
+It decides: (a) Later, and as an option, a grant of AXT-096 that names one agent can make that agent the holder of its
+own lease. (b) It applies only after the agent exception of AXT-096 is approved. (c) Without such a grant the hub
+token stays the holder (R-439, THR-167). (d) Nothing changes for the first version.
+
+It does not decide: the approval of the agent exception of AXT-096, the findings of AX63, or a task for it.
+
+## R-732 — The token-file read for the reset credits of Claude stays as an accepted risk
+
+Operator, 2026-12-04, 8:14 PM PT (2026-12-05T04:14Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR114 and OD-THR64 of [agent-threads.md](proposals/agent-threads.md), Section 4.19; R-353; THR-149;
+THR-230; TH160; BOT-020, BOT-021 and BOT-023 of [bots.md](proposals/bots.md); row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR114, does OD-THR64 stay? The facts given
+with it: in R-353 the operator chose "Copy it" against the recommendation: where the system is not macOS, Code reads the
+sign-in token of Claude Code from its file and calls Anthropic with it, under the name of the Claude program, to show
+and use reset credits, as T3 Code does, and the operator was told that Anthropic may not permit it and that the risk is
+the operator's; the public terms of Anthropic, as read on 2026-11-29 and not read again, say that developers "may not
+collect, store, or intermediate Claude.ai credentials or session tokens", and that Anthropic may act without prior
+notice; the account at risk is the Claude account of each person who uses the function; the Marketing Bot relayed a
+keep on 2026-11-29, which is not a ruling, and the row recommended yes; nothing of it is built; on macOS the function
+does not exist in either option; the session said that it is not legal advice. The options: A (recommended by the
+orchestrating session), no: Code does not read the token file, and reset credits are not shown or used on any system;
+B, yes: OD-THR64 stays as an accepted risk, with the reset-credits tooltip and the confirmation text of Section 4.19, the
+token stays on the device and goes to no log and no hub, and a separate security read comes before the merge. The
+operator wrote: "B for OD-THR114"
+
+It decides, against the recommendation of the orchestrating session: (a) OD-THR64 (R-353) stays as an accepted risk.
+(b) The reset credits ship with the tooltip of THR-230 and the confirmation text of Section 4.19 (TH160). (c) The token
+is used at the machine only and goes to no log, no hub and no other machine; the code has a separate security read
+before it merges. (d) BOT-020, BOT-021 and BOT-023 of bots.md name this one exception.
+
+It does not decide: OD-THR115 to OD-THR117, the start of the task that builds reset credits, or any other use of a token
+of a vendor.
+
+## R-707 — The in-app ChatGPT sign-in for Codex stays as an accepted risk
+
+Operator, 2026-12-04, 8:16 PM to 8:17 PM PT (2026-12-05T04:16Z to 04:17Z), first-hand in the chat of the orchestrating
+session, which records it (OD-THR115 and OD-THR62 of [agent-threads.md](proposals/agent-threads.md), Section 4.19;
+R-353; R-351; THR-149; THR-231; TH161; OD-THR117; BOT-020 of [bots.md](proposals/bots.md); row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR115, does OD-THR62 stay? The facts given
+with it: in R-353 the operator chose "T3 Code's way only": Code runs its own ChatGPT sign-in for Codex, and the tokens
+stay in a file at the machine, not on the hub; it is not built, and the sign-in call is listed in the code with no
+caller; the page of OpenAI on `codex app-server` says that its authentication "has never been permitted for commercial
+or hosted services" and names the "Sign in with ChatGPT" partner programme for those uses, which was not read;
+Anima.ing is a commercial product with a hosted offering; the Marketing Bot relayed a keep, which is not a ruling, and
+the row recommended yes; a supported route exists: the person runs `codex login` on the machine, and the client can
+show that command (BOT-020); the session said that it is not legal advice. The options: A (recommended by the
+orchestrating session), no in-app sign-in: Code shows the `codex login` command for the person to run on the machine;
+B, yes: OD-THR62 stays as an accepted risk, with the in-app sign-in tooltip and the confirmation text of Section 4.19,
+and it is still to measure whether OpenAI accepts the sign-in from an application that is not named T3 Code. The
+operator wrote first "A for OD-THR115", then, before the session recorded it: "Not B", "Meaning I want B", "not NA",
+"not A". The answer is B.
+
+It decides, against the recommendation of the orchestrating session: (a) OD-THR62 (R-353) stays as an accepted risk:
+Code may run the in-app ChatGPT sign-in for Codex, as T3 Code has it, with the tokens in a file at the machine that
+only the user can read, and no store on the hub. (b) It ships with the tooltip of THR-231 and the confirmation text of
+Section 4.19 (TH161). (c) Before it ships, a measure records whether OpenAI accepts the sign-in from an application that
+is not named T3 Code; if it does not, the person runs `codex login`. (d) BOT-020 of bots.md names this exception.
+
+It does not decide: OD-THR116 or OD-THR117 (a sign-in from a client on a different device), a public line about tokens,
+or the start of the task that builds the sign-in.
+
+## R-737 — The terms confirmation of an agent is in the device's agent list
+
+Operator, 2026-12-04, 8:19 PM PT (2026-12-05T04:19Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR116 of [agent-threads.md](proposals/agent-threads.md) Section 4.19; THR-233 to THR-235; BOT-024 and
+BOT-038 of [bots.md](proposals/bots.md); row 4.24 of [priorities.md](plan/priorities.md)). The question: which option
+for OD-THR116, where does the one-time terms confirmation of an agent appear? The facts given with it: BOT-038 requires
+that a person confirms, one time for each agent on each device, the terms of the vendor, and the audit log records it;
+the draft text of BOT-024 puts it in the device's agent list, and BOT-024 is not approved; the Marketing Bot relayed
+"the device's agent list only" on 2026-11-29, which is not a ruling, and the row recommended yes. The options: A
+(recommended by the orchestrating session), the device's agent list only; the first thread of an agent on a device
+with no confirmation opens the same dialog, with the same text and the same audit entry; no prompt at later thread
+starts; B, a prompt at each thread start in addition to the list. The operator wrote: "A for OD-THR116"
+
+It decides: (a) The one-time terms confirmation of BOT-038 appears in the device's agent list (BOT-024) only. (b) When a
+person starts the first thread of an agent on a device with no confirmation, the same dialog opens, with the same text
+and the same audit entry (THR-233 to THR-235). (c) Later thread starts show no prompt. (d) The dialog returns when the
+terms row of that agent changes.
+
+It does not decide: OD-THR117, the approval of BOT-024 or BOT-038, or the start of a task.
+
+## R-706 — The tokens of a Codex sign-in from another device may pass the hub in transit
+
+Operator, 2026-12-04, 8:29 PM PT (2026-12-05T04:29Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR117 of [agent-threads.md](proposals/agent-threads.md), Sections 4.19.2 and 4.19.6; R-707;
+OD-THR62; THR-149; THR-231; TH161; BOT-020 of [bots.md](proposals/bots.md); LOG-007; row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR117, may ChatGPT tokens pass the hub when
+Codex is signed in from another device? The facts given with it: R-707 keeps the in-app ChatGPT sign-in,
+with the tokens in a file at the machine; when a person signs Codex in on a machine from a client on a different
+device, T3 Code moves the whole sign-in, with its tokens, through its client, and in Anima that client reaches the
+machine through the hub, so the tokens would cross the hub, also a hub that Anima.ing hosts; what is built is a
+device-code flow: a short-lived code passes the hub in memory and is not stored, the person finishes on the page of
+OpenAI, and Codex keeps the tokens on the machine; BOT-020 says that the hub must not carry a login. The options: A
+(recommended by the orchestrating session), no: tokens stay on the target machine, and only a short-lived device code
+passes the hub; B, yes: tokens may pass the hub in transit, not stored, as T3 Code moves them through its client. The
+operator wrote: "B for OD-THR117"
+
+A fact of the question is corrected here. The question said that with B a public line that sign-in tokens are never
+stored on the servers of Anima.ing cannot be used. With B the hub does not store the tokens, so that line can stay true
+if the hub keeps them in memory only; a line that sign-in tokens never pass the servers of Anima.ing cannot be used.
+
+It decides, against the recommendation: (a) When a person signs Codex in on a machine from a client on a different
+device, the tokens may pass the hub in transit, as T3 Code moves them through its client. (b) The hub keeps them in
+memory only, for the transfer: it does not store them, write them to a log, an event, a backup or a copy, or give them
+to an MCP tool or an API key (LOG-007, MCP-004). (c) The tokens are kept only on the target machine, in a file that only
+the user can read (R-707). (d) BOT-020 of bots.md names this exception.
+
+It does not decide: the text of a public line about tokens, the design of the transfer (its route of the daemon
+interface and its security review), or a hosted hub's notice about it.
 ## R-685 — The texts of HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written
 
 Operator, 2026-12-04, 5:14 PM PT (2026-12-05T01:14Z), typed in the chat of the orchestrating session, which relayed
@@ -5894,6 +7128,84 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
+## R-743 — Extraction uses no model of a different provider (OD-E4)
+
+Operator, 2026-12-04, 8:52 PM PT (2026-12-05T04:52Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E4 and VIS-001 to VIS-003 of [extensions-plan.md](plans/extensions-plan.md), Sections 2, 7 and 9;
+the work items OD-E4 and XP-12; task L1-14 of [compute-plan.md](plans/compute-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-E4, may a hosted vision model read photos for
+the extensions? The facts given with it: each extraction result is a proposal that the operator confirms (VIS-001);
+Wardrobe reads clothes and care labels, Library reads book spines; Class A (identity documents) stays on the device
+(VIS-002); Class B and C may use a hosted model only if the operator permits it for that extension (VIS-003); nothing
+is built now, the extensions wait for E0-7, the path of a request for a cloud model is open (OD-E33), and a vision
+model on a computer of the operator is task L1-14, not started. The options: A (recommended by the orchestrating
+session), a hosted vision model only for Wardrobe and Library photos (Class C), with a switch for each extension that
+is off until the operator turns it on, and no hosted model for Class B; B, no hosted model: the extraction runs on the
+devices of the operator only, in the client or with a vision model on a computer of the operator (L1-14). The operator
+wrote: "B or if there are vison enabled models that we offer or that the person is hosting we should use them"
+
+It decides, against the recommendation: (a) The extraction of Class B and C data uses no model of a different
+provider, and Anima keeps no key of a model provider for it. (b) When the person runs a vision model on a computer of
+the person (Level 1, task L1-14), the extraction uses it. (c) When Anima.ing offers a vision model, the extraction uses
+it. (d) With neither, the extraction runs on the client. (e) VIS-003 says this; VIS-001 and VIS-002 do not change, so
+Class A stays on the client.
+
+It does not decide: whether Anima.ing offers a vision model and where such a model runs (the hosted AI of
+[hosted-offering-plan.md](plans/hosted-offering-plan.md), OFR-031 to OFR-041, waits for OD-OFR4); which model is
+used when both exist; a switch for each extension that turns this use off; the path of the request (OD-E33).
+
+## R-716 — Health reads Garmin through the Garmin bridge (OD-E7)
+
+Operator, 2026-12-04, 9:39 PM PT (2026-12-05T05:39Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E7 and GAR-001 to GAR-010 of [extensions-plan.md](plans/extensions-plan.md), Sections 4.9.1 and 7; the
+work item XP-08; row 4.4 of [priorities.md](plan/priorities.md)). The question: which option for OD-E7, how does the
+Health extension get the Garmin data of the operator? The facts given with it: Garmin gives its official Health API
+only to approved business partners; the plan proposes the Garmin bridge of Section 4.9.1, a small Python container
+beside the hub with the open-source library `python-garminconnect`; the operator signs in once with the Garmin email,
+the password and an MFA code, the hub passes them to the bridge and forgets them, and keeps only the tokens; the bridge
+only reads (GAR-003) and polls each 60 minutes or more; nothing is built now, XP-08 is not started and waits for the
+engine. The options: A (recommended by the orchestrating session), the Garmin bridge of Section 4.9.1, with the upload
+of FIT files and of the Garmin export as the fallback, and the operator accepts that Garmin may block it; B, no bridge:
+the operator uploads FIT files and the Garmin export by hand. The operator wrote: "A for OD-E7"
+
+It decides: (a) The Health extension reads Garmin data through the Garmin bridge of Section 4.9.1, with
+`python-garminconnect`. (b) The upload of FIT files and of the Garmin export stays as the fallback. (c) The operator
+accepts the risk that Garmin changes its login or blocks the access of the account, because the library is not
+official.
+
+It does not decide: the start of XP-08, which waits for the engine and its launch brief (ENG-012); a change of
+GAR-001 to GAR-010; the version of the library (GAR-008).
+
+## R-705 — The hub keeps a route for cloud models only (OD-E33)
+
+Operator, 2026-12-04, 9:49 PM PT (2026-12-05T05:49Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E33, MGW-001 to MGW-018 and RTR-002 of [extensions-plan.md](plans/extensions-plan.md), Sections 1.2,
+4.15 and 7; R-131; R-465; RTR-004; RTR-037; CMP-013, task L1-9 and CH14 of [compute-plan.md](plans/compute-plan.md);
+OFR-033 and OF2 of [hosted-offering-plan.md](plans/hosted-offering-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-E33, how does a request for a cloud model reach
+its provider, when the hub keeps the provider key? The facts given with it: the model gateway lets the programs of the
+operator, such as Claude Code, use cloud models (Anthropic, OpenAI, OpenRouter) and subscriptions in passthrough
+(MGW-008); R-131 says that the hub carries no model request and R-465 removed the routes of the gateway on the hub,
+while MGW-003 and MGW-005 keep the provider key on the hub; until a decision, no task builds the cloud part of the
+gateway, and CH14 waits; the model key of L1-9 is built on its branch: the hub keeps it in the key vault and gives it
+to each signed-in computer; the model address on a computer (L1-11) is not started; the hub of the operator is the one
+that Anima.ing hosts. The options: A (recommended by the orchestrating session), the model address on the computer
+sends the request to the provider with a provider key that the hub gives to each signed-in computer, and no prompt
+passes the hub; B, a narrow exception to R-131: the hub keeps one route that sends a request for a cloud model to its
+provider and never to a compute node, and the keys stay on the hub only. The operator wrote: "B for OD-E33"
+
+It decides, against the recommendation: (a) A narrow exception to R-131, for cloud models only: the hub keeps a route
+of the model gateway that sends a request for a cloud model, or a subscription in passthrough (MGW-008), to its
+provider. (b) The route never sends a request to a compute node. A request for a local model still goes from the
+computer of the caller to the node and does not pass the hub (R-131). (c) The provider keys stay on the hub: the hub
+adds the key (MGW-003) and does not give it to a caller or to a computer (MGW-005). (d) The hub keeps the list of
+models and the record of use (RTR-037). (e) The prompts and the answers of cloud models pass the hub, also a hub that
+Anima.ing hosts; LOG-007 and RTR-037 keep them out of each log and record. (f) RTR-002 and CMP-013 name this exception.
+
+It does not decide: the text of MGW-001 to MGW-018 for the route (one route, or one for each form of API) and the
+network that it listens on (SEC-008); how a program reaches the route (through the model address of its computer,
+R-131 and OD-E11, or directly); the approval and the start of the tasks of the model gateway (XP-15) and of CH14; a
+notice that a hosted hub carries the prompts of cloud models; the hosted AI of the hosted offering (OD-OFR4).
 ## R-691 — The history of the work of an application and the notice of a failed install or update change K1 (option A)
 
 Operator, 2026-12-04, first-hand in the orchestrating session, on the question of the H20 decision note, which gave the

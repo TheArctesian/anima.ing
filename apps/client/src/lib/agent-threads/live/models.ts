@@ -1,11 +1,19 @@
 import type { Program } from '../thread';
 
+export interface ModelSpeed {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+}
+
 /** A model the program named at the start of its newest thread (TH104); `id` is what a start or a `set` names. */
 export interface ProgramModel {
   readonly id: string;
   readonly label: string;
   readonly efforts: readonly string[];
   readonly defaultEffort: string | null;
+  readonly legacy?: true;
+  readonly speeds?: readonly ModelSpeed[];
 }
 
 export type ModelLists = Partial<Readonly<Record<Program, readonly ProgramModel[]>>>;
@@ -23,12 +31,32 @@ export type ModelStatuses = Partial<Readonly<Record<Program, ProgramModelStatus>
 const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const LIST_STATES: readonly string[] = ['listed', 'asking', 'failed', 'missing', 'not_asked'];
 
+function speedsFrom(value: unknown): readonly ModelSpeed[] {
+  if (!Array.isArray(value)) return [];
+  const speeds = new Map<string, ModelSpeed>();
+  for (const tier of (value as unknown[]).slice(0, 32)) {
+    if (typeof tier !== 'object' || tier === null) continue;
+    const { id, name, description } = tier as Record<string, unknown>;
+    if (typeof id !== 'string' || !/^[a-z\d_.-]{1,64}$/i.test(id) || typeof name !== 'string' || name.trim() === '') continue;
+    speeds.set(id, { id, label: name, ...(typeof description === 'string' ? { description } : {}) });
+  }
+  return [...speeds.values()];
+}
+
 function modelFrom(value: unknown): ProgramModel | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { value: id, name, efforts, default_effort: defaultEffort } = value as Record<string, unknown>;
+  const { value: id, name, efforts, default_effort: defaultEffort, legacy, speeds } = value as Record<string, unknown>;
   if (typeof id !== 'string' || typeof name !== 'string') return null;
   const named = Array.isArray(efforts) ? efforts.filter((each): each is string => typeof each === 'string') : [];
-  return { id, label: name, efforts: named, defaultEffort: typeof defaultEffort === 'string' ? defaultEffort : null };
+  const tiers = speedsFrom(speeds);
+  return {
+    id,
+    label: name,
+    efforts: named,
+    defaultEffort: typeof defaultEffort === 'string' ? defaultEffort : null,
+    ...(legacy === true ? { legacy: true } : {}),
+    ...(tiers.length === 0 ? {} : { speeds: tiers }),
+  };
 }
 
 export function modelListsFrom(value: unknown): ModelLists | null {

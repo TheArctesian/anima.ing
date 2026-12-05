@@ -3,6 +3,7 @@
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { menuKey, movedActive } from './keys';
   import { mentionEntries } from './lists/entries';
+  import { providerMenu } from './lists/provider-commands.svelte';
   import { emptyWords, FILE_SEARCH_DELAY_MS, FILE_SEARCH_LIMIT, keptInPlace, listLabel, optionId, type ListState } from './menu';
   import type { FoundPath, MentionEntry, MentionSources } from './sources';
   import type { Trigger } from './trigger';
@@ -33,11 +34,12 @@
   let keyed = $state(false);
 
   const pathQuery = $derived(trigger.kind === 'path' ? trigger.query.trim() : undefined);
-  const entries = $derived(mentionEntries(trigger, sources, trigger.kind === 'path' ? (found?.paths ?? []) : []));
+  const provider = providerMenu(() => trigger, () => sources);
+  const entries = $derived(mentionEntries(trigger, provider.sources, trigger.kind === 'path' ? (found?.paths ?? []) : []));
   const current = $derived(Math.min(Math.max(active, 0), entries.length - 1));
   const listState = $derived.by((): ListState => {
     if (trigger.kind === 'path') return search === 'idle' ? 'empty' : search === 'running' ? 'loading' : 'failed';
-    return trigger.kind !== 'pull-request' && sources.scanning === true ? 'loading' : 'empty';
+    return provider.status ?? (trigger.kind !== 'pull-request' && sources.scanning === true ? 'loading' : 'empty');
   });
   // A runner with no search of the workspace: the list says so and asks nothing.
   const noSearch = $derived(trigger.kind === 'path' && sources.search?.can === false ? sources.search.reason : null);

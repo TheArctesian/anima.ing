@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { KeyRule } from './keymap';
   import Kbd from '../../kit/Kbd.svelte';
   import { keyTable } from './table';
   import { keyRules, thisKeySet, type KeySet } from './web';
@@ -6,10 +7,11 @@
   interface Props {
     /** The platform and the client whose keys are written; this client's, when absent. */
     keys?: KeySet;
+    rules?: readonly KeyRule[];
   }
 
-  const { keys = thisKeySet() }: Props = $props();
-  const groups = $derived(keyTable(keys.mac, keyRules(keys)));
+  const { keys = thisKeySet(), rules }: Props = $props();
+  const groups = $derived(keyTable(keys.mac, rules ?? keyRules(keys)));
 </script>
 
 <!-- The table of keys of the Code section: T3 Code's defaults, or the web keys in a browser, one table for each group, as T3 Code's Keybindings page lists them. -->
@@ -46,33 +48,33 @@
   table {
     inline-size: 100%;
     border-collapse: collapse;
-    font-size: var(--code-text-body);
+    font-size: var(--code-text-body, var(--text-md));
   }
 
   caption {
     padding-block-end: var(--space-2);
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
+    color: var(--code-quiet-text, var(--text-secondary));
+    font-size: var(--code-text-meta, var(--text-sm));
     font-weight: var(--weight-medium);
     text-align: start;
   }
 
   thead th {
     padding: var(--space-1) var(--space-2);
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
+    color: var(--code-quiet-text, var(--text-secondary));
+    font-size: var(--code-text-meta, var(--text-sm));
     font-weight: var(--weight-medium);
     text-align: start;
   }
 
   tbody tr {
-    border-block-start: var(--border-thin) solid var(--code-line);
+    border-block-start: var(--border-thin) solid var(--code-line, var(--border-subtle));
   }
 
   tbody th,
   td {
     padding: var(--space-1) var(--space-2);
-    block-size: var(--code-control-dense);
+    block-size: var(--code-control-dense, var(--control-sm));
     font-weight: var(--weight-regular);
     text-align: start;
     vertical-align: middle;
@@ -89,7 +91,7 @@
   }
 
   .where {
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
+    color: var(--code-quiet-text, var(--text-secondary));
+    font-size: var(--code-text-meta, var(--text-sm));
   }
 </style>

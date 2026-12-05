@@ -34,7 +34,7 @@
     sidePane?: Snippet<[ContextSources]> | undefined;
     sideThread?: string | undefined;
     previewPane?: Snippet | undefined;
-    onPreview?: ((thread: string) => void) | undefined;
+    onPreview?: ((thread: string, port?: string) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
     onContext: AddDraftContext;
     onSideContext?: ((child: string, ...args: Parameters<AddDraftContext>) => boolean) | undefined;
@@ -99,6 +99,12 @@
   function addTerminalContext(...args: Parameters<AddDraftContext>): boolean {
     if (terminalTarget === undefined) return onContext(...args);
     return terminalTarget === sideThread && onSideContext?.(terminalTarget, ...args) === true;
+  }
+
+  function previewTerminalPort(owner: string, port: string): void {
+    if (owner !== terminalThread || !terminalOn) return;
+    terminalTarget = undefined;
+    onPreview?.(owner, port);
   }
 
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
@@ -173,7 +179,7 @@
 
 {#snippet drawer()}
   {#if terminalThread !== null}
-    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} />{/key}
+    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} />{/key}
   {/if}
 {/snippet}
 
