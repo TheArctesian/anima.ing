@@ -6821,6 +6821,8 @@ To check W2, start a thread in a worktree as in HT-169. Use the command prefix `
 4. Put a note in the worktree and add its name to `.gitignore`. Run `remove` and confirm.
    Expected: the active worktree path goes away. The command prints the saved ref and the recovery directory. The ignored note is in the recovery directory and is absent from the saved Git ref. Run `remove` again with the same thread and repository. It returns the same original and recovery paths.
 
+To check the W4 pull request opener, use a disposable GitHub or GitLab repository with a default branch already on the forge. Start a registered worktree thread, review and commit changes on its feature branch via W2. In desktop Code, open Details → Version Control → Open pull request page before pushing. Expect guidance to push through Anima and no browser launch. In the same thread and worktree, run `push` with the W2 command prefix. Choose Open pull request page again. Expect the system browser to show the forge form with the repository, default branch and pushed feature branch. No submission is needed to check this action.
+
 For the remaining checks, use the page when W4 is available. The remote query and the hook and LFS notices also require the separate remote step in Section 6.0.2 of [agent-threads.md](proposals/agent-threads.md).
 
 1. In a repository with a `pre-commit` hook, commit from a thread in Accept edits, then from a thread in Full access.
