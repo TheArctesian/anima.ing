@@ -7,9 +7,9 @@
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
-  import { liveLabel, nextTabStop, startedTime } from './live';
+  import { liveLabel, nextTabStop } from './live';
+  import SessionRow from './row/SessionRow.svelte';
   import { watchLiveSessions } from './live.svelte';
-  import { STOP_REFUSED } from './stopping.svelte';
 
   interface Props {
     hub: Hub;
@@ -31,8 +31,6 @@
   $effect(live.start);
   const track = reorderMotion(() => live.sessions.map((session) => session.id).join('\n'));
 
-  /** SSH is a terminal; RDP and VNC are a screen. */
-  const protocolIcon = (protocol: string): 'carbon:terminal' | 'carbon:screen' => (protocol === 'SSH' ? 'carbon:terminal' : 'carbon:screen');
 
   function toggle(): void {
     open = !open;
@@ -170,32 +168,7 @@
       {#each live.sessions as session, index (session.id)}
         {@const failure = live.stopFailure(session.id)}
         <div class="row" transition:listRow={{ index }} {@attach track(session.id)}>
-          <span class="kind" aria-hidden="true"><Icon name={protocolIcon(session.protocol)} /></span>
-          <div class="facts">
-            <strong>{session.deviceName}</strong>
-            <!-- The failure takes the place of the details line; the sizer holds its size in every row, so a refused
-                 Stop moves nothing (MOT-007). -->
-            <span class="slot">
-              <span class="failure sizer" aria-hidden="true"><Icon name="carbon:warning-alt" />{STOP_REFUSED}</span>
-              <span class="meta" class:covered={failure !== null}>{session.protocol} · {session.operatorName} · {session.clientAddr} · {startedTime(session)}</span>
-              {#if failure !== null}
-                <span class="failure" role="alert"><Icon name="carbon:warning-alt" />{failure}</span>
-              {/if}
-            </span>
-          </div>
-          <button
-            type="button"
-            class="stop"
-            tabindex="0"
-            aria-label="Stop session on {session.deviceName}"
-            data-stop={session.id}
-            aria-busy={live.isStopping(session.id)}
-            aria-disabled={live.isStopping(session.id)}
-            onclick={() => void stop(session.id)}
-            {@attach press()}
-          >
-            {live.isStopping(session.id) ? 'Stopping' : 'Stop'}
-          </button>
+          <SessionRow {session} {failure} stopping={live.isStopping(session.id)} onstop={() => void stop(session.id)} />
         </div>
       {:else}
         {#if live.loadFailure === null}
@@ -243,8 +216,7 @@
     background: var(--surface-hover);
   }
 
-  .control:focus-visible,
-  .stop:focus-visible {
+  .control:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: var(--border-focus);
   }
@@ -346,76 +318,9 @@
     background: var(--surface-hover);
   }
 
-  /* The kind of session at a glance: a terminal or a screen on a tile. */
-  .kind {
-    display: inline-grid;
-    place-items: center;
-    inline-size: var(--control-md);
-    block-size: var(--control-md);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    color: var(--text-secondary);
-  }
-
-  .facts {
-    display: flex;
-    flex-direction: column;
-    gap: var(--border-focus);
-    min-inline-size: 0;
-  }
-
-  .facts strong {
-    overflow: hidden;
-    font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .meta {
-    overflow: hidden;
-    color: var(--text-tertiary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .covered {
-    visibility: hidden;
-  }
-
-  .slot {
-    display: grid;
-  }
-
-  .slot > * {
-    grid-area: 1 / 1;
-  }
-
-  .sizer {
-    visibility: hidden;
-  }
-
   .panel:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: calc(var(--border-focus) * -1);
-  }
-
-  .stop {
-    flex: none;
-    box-sizing: border-box;
-    min-block-size: var(--control-sm);
-    /* Fits "Stopping" as well as "Stop", so busy resizes nothing (MOT-007). */
-    min-inline-size: calc(var(--space-16) * 1.5);
-    padding: 0 var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-  }
-
-  .stop:hover:not([aria-disabled='true']) {
-    border-color: var(--border-strong);
-    color: var(--text);
   }
 
   .note {
