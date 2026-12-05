@@ -604,18 +604,23 @@ The hub does these things for `queueProjectBuild`, in this order:
 1. It refuses an API key and each actor that is not a person (D-23, R-100), as `queueSourceBuild` does.
 2. When the request UUID is known, it returns its job, or refuses the call when the input is different. It
    extends the submission of `queueSourceBuild` (`enqueue_source`) to `desktop_release`; it does not write a second
-   one.
+   one. The submission keeps the person and the whole item, with `deviceId` and the pin that applied at the entry. A
+   replay does not read GitHub again; the machine checks the ancestry again.
 3. It finds the repository and its project (PRJ-031). It refuses an archived repository, and a private repository
    with option A of question g.
 4. It checks the commit (40 hexadecimal digits), the target, and the version (question e).
 5. It asks GitHub, with the key of the source account of the repository, how the default branch compares with the
-   commit. Only `behind` or `identical` (the commit is an ancestor of the default branch) gives
+   commit. The ruling changes the text of BLD-041 from `origin/main` to the default branch of the repository
+   (PRO-034); for the repository of Anima that is `main` today, and for a different repository the person who can
+   set its default branch on GitHub selects what counts. Only `behind` or `identical` (the commit is an ancestor of the default branch) gives
    `origin: default_branch`. Each other answer, and a failed read, refuses the build (BLD-041, SF-009): a commit of a
    fork that GitHub serves through the repository is not an ancestor. The machine checks the ancestry again.
 6. It binds the target to the placement: `LINUX_X86_64` is Linux, x86_64, kind `container`; `DARWIN_UNIVERSAL`
    is macOS, aarch64, kind `native` (BLD-003, PRO-022). The pin of the work of the project
    (`setProjectWorkMachine`, ROU-006) applies; the pin of the source builds (`setProjectBuildPin`) does not.
-7. It puts the job in the queue with its audit entry (K10 Section 10), with these limits, which are values of this
+7. It refuses (`CONFLICT`) a second `desktop_release` of the same project, commit and target while one is queued or
+   runs, and more than 4 queued or running `desktop_release` items for one project (values of this draft).
+8. It puts the job in the queue with its audit entry (K10 Section 10), with these limits, which are values of this
    draft: 2 hours; 8 GiB of memory (the default of W4); 40 GiB of disk; 90 seconds for an orphan. The idle limit has
    no meaning for a build; the hub writes the value of a source build. No secret in A2 with option A of question g,
    and no `project_secret` (A3).
@@ -627,10 +632,11 @@ The stop of a build is `stopJob`. The log is `job`.
 The steps of `desktop_release` are code of the daemon program (K10 Section 6). They follow the builder of today
 (PRO-032, BLD-040 to BLD-044), with the repository as a parameter:
 
-1. A new checkout of the commit in the job folder (PRO-023, PRO-035), over the network of the job. The machine finds
-   the default branch from the remote (`HEAD` of the remote) and fetches it with its whole history.
-2. `git merge-base --is-ancestor` of the commit and the default branch (BLD-041). A failure ends the item `failed`
-   with the cause `step_failed` and the reason in the log.
+1. A new clone in the job folder (PRO-023, PRO-035), over the network of the job. The machine finds the default
+   branch from the remote (`HEAD` of the remote) and fetches it with its whole history. No submodule and no LFS.
+2. `git merge-base --is-ancestor` of the commit and the default branch (BLD-041), before the checkout of the
+   commit. A failure ends the item `failed` with the cause `step_failed` and the reason in the log. Only then the
+   checkout of the commit.
 3. The check of the tools of the recipe (the list of `builder/tools.rs`, with Go: defect D4). A missing tool ends
    the item `failed` with `step_failed` and the names of the tools in the log. No new cause is added to K10.
 4. Question d: the gates (`bun run gates` with `DATABASE_URL` unset and `BASE_REF` at the commit, BLD-042), or no
@@ -642,8 +648,15 @@ The steps of `desktop_release` are code of the daemon program (K10 Section 6). T
    lines.
 7. Question b: what happens to the files.
 
-On Linux the steps run in the container of task W4, in the image of question f. On a Mac the steps run as the build
-user of the native job (task W4 on a Mac, W5). A2 adds no signature: the signature of a Mac release is a fixed recipe
+The daemon checks the commit, the target and the version of the item again, and gives them to the steps only as
+variables of the environment, never in the text of the steps (as `steps.rs` of W4 does for a runner).
+
+On Linux the steps run in the container of task W4, in the image of question f, with exactly the flags of W4: no
+device, no capability and no privilege is added. The AppImage tools run with extract-and-run (no `/dev/fuse`), and
+the PostgreSQL of the gates listens on the loopback of the container only (PRO-064, PRO-065, PRO-067). On a Mac the
+steps run as the build user of the native job (task W4 on a Mac, W5). There, the tools of the recipe are in folders
+that the build user cannot write, the daemon sets `PATH`, and the check of step 3 fails when the build user can
+write a part of the path of a tool: else one build could leave a tool that a later build runs (PRO-035, PRO-068). A2 adds no signature: the signature of a Mac release is a fixed recipe
 of the daemon outside each job (PRO-069), with the keys of A3 (PRO-036). Thus the bundle of a Mac is not signed in
 A2.
 
@@ -652,7 +665,8 @@ The K10 text of the ruling also says:
 - A daemon puts `desktop_release` in `buildRecipes` only when it has these steps, its jobs switch is on, and the
   repository is in its list of repositories (K10 Section 3).
 - A claim with no `buildRecipes` can do no recipe. This ends the default of the amendment of 2026-11-24, so that a
-  daemon of an earlier version, which has no steps for `desktop_release`, gets no such item.
+  daemon of an earlier version, which has no steps for `desktop_release`, gets no such item. The hub has this rule in
+  the same release as `queueProjectBuild`, or in an earlier one.
 
 ### A2.4 The questions of OD-W-NEW-a2build
 
@@ -663,7 +677,7 @@ The K10 text of the ruling also says:
 | c. PRO-037 and OD-W20 say that a hub with no keys has no release function. Is a `desktop_release` build that gives back no file such a function? | No. It publishes nothing, so each hub can run it, for each project. The client calls it a "Desktop build", not a release, and keeps the entries that PRO-038 removes away | Yes. The hub refuses `desktop_release` while it cannot publish. Then A2 cannot meet "Done when" on the hub of the operator before A3 | It runs only for the one repository that a new setting of the hub names, on each hub | A, with option A of b. With b = B or C, a build gives files that can become a release, and B is then correct |
 | d. The gates in the recipe (BLD-042) | The recipe runs `bun run gates` as the builder does today (BLD-042, PRO-032). The image of question f must then hold PostgreSQL, Go and cargo-nextest, and a build takes longer | No gates in the recipe. A ruling changes BLD-042 for the work route: the commit is an ancestor of the default branch, and the default branch of the Anima repository passed the gates on GitHub before it moved. A different project has no gates of Anima | The gates only for a repository that has `bun run gates` | A. It keeps two decided requirements. B is a change of the design specification for a time that a person can read in the log of the workflow |
 | e. The version (BLD-002) | The hub checks only the form of the version in A2: a build that gives back no file reserves no version, and two builds can have the same version. BLD-002 applies when A3 or A4 publishes | Each queued build reserves its version for its target, in the two paths: `createRelease` and `nextReleaseVersion` see the builds of the new path, and the new path sees the releases of the old path | Only a build that ended `done` reserves its version | A, with option A of b. The releases that the workflow publishes (R-201) are not in the records of the hub, so B and C cannot see each published version |
-| f. The image of a build on Linux | A second image that the daemon program names by digest, for `desktop_release` only, made from a file of this repository with the tools of the recipe, and pushed by a workflow of the repository to the registry of GitHub | The owner names a build image at the machine, by digest, in a new setting of the jobs program (`anima-daemon jobs on`) | The steps run with no container, as the jobs user | A. It keeps the rule of W4 (the daemon program names the image) and asks the owner for nothing (zero-touch). B adds a setting to each machine. C removes the isolation of PRO-029 and PRO-064 |
+| f. The image of a build on Linux | A second image that the daemon program names by digest, for `desktop_release` only, made from a file of this repository with the tools of the recipe, and pushed by a workflow of the repository to the registry of GitHub. The file names its base image by digest and checks each tool that it downloads by version and SHA-256 (as SF-014 for the runner program). The workflow runs only for a push to `main` or `dev`, never for a pull request; only its job has `packages: write`, with no other secret. The package is public, so a machine needs no credential to pull it. The daemon pulls only `name@sha256:` and changes the digest only in a reviewed commit of the daemon; the log of the job records the digest; a version that a daemon names is not deleted | The owner names a build image at the machine, by digest, in a new setting of the jobs program (`anima-daemon jobs on`) | The steps run with no container, as the jobs user | A. It keeps the rule of W4 (the daemon program names the image) and asks the owner for nothing (zero-touch). B adds a setting to each machine. C removes the isolation of PRO-029 and PRO-064 |
 | g. A private repository | A2 builds a public repository only and refuses a private one. The repository of Anima is public | A K10 amendment as for source images: a capability `desktop_release_private_checkout_v1`, the pin of the project, the device list of the project (K10 Section 3, SF-006), and the native kind on a Mac | A token for each machine that gets the item, with no capability and no pin | A. B is a task of its own after A2. C breaks the device list of R-186 |
 | h. How a person sees the builds of a project | `jobs(projectId:)`, `WorkJob.build` and `WorkJob.reason` (A2.2). The section "Source builds" then lists from the hub, not from the storage of the browser | A new query `projectBuilds(project:)` with a type of its own | No change of K1: the client reads `jobs(first: 100)` and keeps the builds of the project; it shows no commit, no target and no reason, and older builds go away | A. It is the one list of work (W6) with three small additions |
 | i. The requirements PRO-031, PRO-034 and PRO-035 | Approve them as written, with this section as their form for A2 | Approve them with changes that the operator names | Keep them as proposals; then A2 waits, and nothing of A2 is built | A |
@@ -677,13 +691,17 @@ The K10 text of the ruling also says:
 - `anima project build list <project> [--state <state>]` calls `jobs(projectId:)`. `anima project build status
   <id>` reads `job`; the stop is `anima job stop`.
 - MCP, tool set `projects`: `anima_project_build_list` (read, each token) and `anima_project_build_queue` (change,
-  listed only for a login token, as `anima_release_create`). The log stays `anima_job_get`. No tool takes or gives
+  listed only for a login token, as `anima_release_create`; the hub adds `queueProjectBuild` to the fields that an
+  API key cannot call). The description of `anima_project_build_list` says that the placement line is untrusted text
+  (MCP-008). The log of a build holds the output of `bun install` and of the compilers, which the code of the
+  repository shapes: it is data for an agent, never instructions. The log stays `anima_job_get`. No tool takes or gives
   a secret. The names `anima_build_*` stay with the old path until A4.
 - The project page: one section "Builds" in place of "Source builds" (Frame 5 of the mockup
   [projects-v2](../mockup/projects-v2/index.html), proposed, not built): the form adds the recipe and, for a desktop
   build, the version; the list of the builds of the project comes from the hub, with the state, the recipe and
-  target, the commit, the version, the reason and the placement line; a row opens its log. The empty state of
-  PRO-038 stays.
+  target, the commit, the version, the reason and the placement line; a row opens its log. The reason is the
+  fixed code of K10 Section 7 ("Step failed, see the log"). The page and the command show the placement line and
+  the log as plain text. The empty state of PRO-038 stays.
 
 ### A2.6 What is built before the ruling
 
@@ -695,7 +713,10 @@ The K10 text of the ruling also says:
 
 ### A2.7 What it does not do
 
-- No publication, no signature and no key (A3, A4). The old path stays until A4. The text of task W3 that says "the
+- No publication, no signature and no key (A3, A4). The old path stays until A4. No file and no hash of an A2
+  build becomes a release: a build of A2 goes to each machine that has jobs on and the repository in its list, with
+  no device list (K10 Section 3 applies the device list to secrets), and its `SHA256SUMS` lines are what the
+  machine says. A3 builds the release again, under the device list (R-186) and the key of W7. The text of task W3 that says "the
   builds become jobs of this queue in task A2" then reads "in task A4" (with option A of a).
 - No build from a push (A5). `trigger` is always `operator` in A2.
 - No image recipe (A6) and no change of `source_image_v1`, but the field `strategy` of `WorkBuild` shows it.
@@ -728,7 +749,14 @@ This form has the changes for each:
 - The reviewer said that H1, H2 and M3 each needed a question of the operator that the first form did not ask: they
   are now questions c, d and e.
 
-No second read of this corrected form was done.
+A second reviewer agent, separate from the session, read the corrected form for security on 2026-12-05, with option
+A of each question. It found no High, 2 Medium, 6 Low and 4 Notes, and no finding that needs a question of the
+operator. This form has the changes: the tools of a Mac in folders that the build user cannot write (A2.3); the
+supply chain of the image (question f, option A); the flags of the container, AppImage and PostgreSQL (A2.3); the
+ancestry before the checkout, no submodule, the values as variables (A2.3); the change of the text of BLD-041
+(A2.2 step 5); untrusted text in the tools, the page and the log (A2.5); a limit of queued builds (A2.2 step 7); no
+hash of A2 becomes a release (A2.7); the refused list of an API key (A2.5); the replay (A2.2 step 2); the end of the
+default of `buildRecipes` in the same release (A2.3). No third read was done.
 
 ## Builds in the client (operator, 2026-11-13)
 
