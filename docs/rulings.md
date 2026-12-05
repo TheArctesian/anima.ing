@@ -5811,3 +5811,21 @@ HMD-075 and HMD-087 are approved as written. (c) Nothing is preselected.
 
 It does not decide: the screen of the question, which has no mockup yet; the tasks that build HMD-099; the texts of
 the registration of a self-hosted hub (HM-D38). It adds no task.
+
+## R-NEW-hubaddresscall — The account gets a hosted hub's address by a call of its own
+
+Operator, 2026-12-04, 5:21 PM PT (2026-12-05T01:21Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D42, HMD-082 of
+[hosted-mode.md](proposals/hosted-mode.md); [hosted-access.md](../contracts/hosted-access.md); HM-T52; CON-001;
+LNK-008; LOG-007; PLN-021). The question gave three options: B (recommended), a call of its own, the mutation
+`hostedLinkAddress(cloudKey)`, with the proposed text under HMD-082, so that a hub with an older image fails only that
+call; A, a member `address` on the invite answer; C, the hub sends its address to the account, which then stores the
+pre-shared key. The operator wrote: "B for HM-D42"
+
+It decides: HM-D42 is B. (a) The contract text under HMD-082 is approved as written. (b)
+[hosted-access.md](../contracts/hosted-access.md) becomes version 0.2 with the new Section 4. (c)
+`contracts/schema.graphql` takes the mutation `hostedLinkAddress` with the description of that text, in the commit
+that builds it.
+
+It does not decide: the changes in the private repositories that call the mutation; a deploy; the phone applications
+of HM-T52.
