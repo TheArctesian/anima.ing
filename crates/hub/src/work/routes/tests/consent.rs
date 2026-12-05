@@ -77,7 +77,7 @@ db_test! {
         };
         claim(&pool, &[port(3001), other], Utc::now()).await;
         assert!(!routes::get(&pool, route.id).await.unwrap().machine_consent);
-        assert!(audited(&pool).await.is_empty());
+        assert_eq!(audited(&pool).await.len(), 0);
     }
 }
 
@@ -90,7 +90,7 @@ db_test! {
         let stored = routes::get(&pool, route.id).await.unwrap();
         assert!(!stored.consented(now), "the age is read before the lapse is written");
         let mut tx = pool.begin().await.unwrap();
-        consent::lapse(&mut tx, &Bus::new(16), (CLIENT, now)).await.unwrap();
+        consent::lapse(&mut tx, &Bus::new(16), now).await.unwrap();
         tx.commit().await.unwrap();
         assert!(!routes::get(&pool, route.id).await.unwrap().machine_consent);
         assert_eq!(audited(&pool).await, [true, false]);
@@ -107,6 +107,6 @@ db_test! {
         claim(&pool, &[], Utc::now()).await;
         let stored = routes::get(&pool, private.id).await.unwrap();
         assert_ne!(stored.waits(Utc::now()), Some(Waits::MachineConsent));
-        assert!(audited(&pool).await.is_empty());
+        assert_eq!(audited(&pool).await.len(), 0);
     }
 }

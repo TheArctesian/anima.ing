@@ -72,10 +72,15 @@ pub async fn at_claim(
         .execute(&mut *conn)
         .await?;
         if given != route.machine_consent {
-            write(conn, bus, (&route, given), (client, now)).await?;
+            let state = if given {
+                Consent::Given
+            } else {
+                Consent::Withdrawn
+            };
+            write(conn, bus, (&route, state), (client, now)).await?;
         }
     }
-    lapse(conn, bus, (client, now)).await
+    lapse(conn, bus, now).await
 }
 
 /// Takes the consent from each public route whose last renewal is [`CONSENT_LASTS`] old or more,
@@ -83,11 +88,7 @@ pub async fn at_claim(
 ///
 /// # Errors
 /// `Database`.
-pub async fn lapse(
-    conn: &mut PgConnection,
-    bus: &Bus,
-    (client, now): (ClientAddr, DateTime<Utc>),
-) -> Result<(), Error> {
+pub async fn lapse(conn: &mut PgConnection, bus: &Bus, now: DateTime<Utc>) -> Result<(), Error> {
     let routes: Vec<Public> = sqlx::query_as(&format!(
         "{SELECT} AND r.machine_consent \
          AND (r.machine_consent_at IS NULL OR r.machine_consent_at <= $1) FOR UPDATE OF r"
@@ -100,9 +101,19 @@ pub async fn lapse(
             .bind(route.id)
             .execute(&mut *conn)
             .await?;
-        write(conn, bus, (&route, false), (client, now)).await?;
+        write(conn, bus, (&route, Consent::Lost), (HUB, now)).await?;
     }
     Ok(())
+}
+
+/// The hub writes a lapse itself; no claim of a device does.
+const HUB: ClientAddr = ClientAddr(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST));
+
+#[derive(Clone, Copy)]
+enum Consent {
+    Given,
+    Withdrawn,
+    Lost,
 }
 
 const SELECT: &str = "SELECT r.id, r.name, r.application_id, r.device_id, d.name AS device_name, \
@@ -113,10 +124,15 @@ const SELECT: &str = "SELECT r.id, r.name, r.application_id, r.device_id, d.name
 async fn write(
     conn: &mut PgConnection,
     bus: &Bus,
-    (route, given): (&Public, bool),
+    (route, consent): (&Public, Consent),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<(), Error> {
-    let state = if given { "given" } else { "withdrawn" };
+    let given = matches!(consent, Consent::Given);
+    let state = match consent {
+        Consent::Given => "given",
+        Consent::Withdrawn => "withdrawn",
+        Consent::Lost => "lost: no claim renewed it",
+    };
     let entry = TrailEntry {
         source: Source::Device,
         severity: Severity::Info,

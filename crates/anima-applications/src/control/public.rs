@@ -87,9 +87,20 @@ pub(crate) fn check(form: &Value, port: u16, engine: &str) -> Result<(), NotPubl
     }
 }
 
+/// A mount holds the engine when its source is the engine socket, a folder above it, or any
+/// socket file. A mount not in the long form (an object) is read as holding it (fail closed).
 fn is_engine(mount: &Value, engine: &str) -> bool {
-    mount
-        .get("source")
-        .and_then(Value::as_str)
-        .is_some_and(|source| source == engine || source.ends_with("docker.sock"))
+    if !mount.is_object() {
+        return true;
+    }
+    let Some(source) = mount.get("source").and_then(Value::as_str) else {
+        return false;
+    };
+    let source = source.trim_end_matches('/');
+    let above = source.is_empty() || engine.starts_with(&format!("{source}/"));
+    source == engine
+        || above
+        || std::path::Path::new(source)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("sock"))
 }

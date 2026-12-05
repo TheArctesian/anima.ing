@@ -49,18 +49,28 @@ async fn one<H: Hub>(
         transport: Transport::Tcp,
     };
     if let Ok(app) = proxy.hub().connect(dial).await {
-        let times = proxy.timeouts();
-        let mut app = Idle::new(app, times.idle);
-        let mut client = Idle::new(&mut client, times.idle).writes_within(times.write);
-        tokio::select! {
-            moved = copy_bidirectional(&mut client, &mut app) => {
-                if let Ok((bytes_in, bytes_out)) = moved {
-                    proxy.moved(&stream.name, bytes_in, bytes_out);
-                }
-            }
-            () = proxy.stream_withdrawn(stream) => {}
-        }
+        carry(proxy, &mut client, app, stream).await;
     }
     proxy.release(&stream.name);
     tracing::info!(name = %stream.name, "a connection of a stream ended");
+}
+
+/// Carries the bytes both ways until either side ends or the route is withdrawn.
+async fn carry<H: Hub>(
+    proxy: &Proxy<H>,
+    client: &mut TcpStream,
+    app: H::Stream,
+    stream: &StreamRoute,
+) {
+    let times = proxy.timeouts();
+    let mut app = Idle::new(app, times.idle);
+    let mut client = Idle::new(client, times.idle).writes_within(times.write);
+    tokio::select! {
+        moved = copy_bidirectional(&mut client, &mut app) => {
+            if let Ok((bytes_in, bytes_out)) = moved {
+                proxy.moved(&stream.name, bytes_in, bytes_out);
+            }
+        }
+        () = proxy.stream_withdrawn(stream) => {}
+    }
 }

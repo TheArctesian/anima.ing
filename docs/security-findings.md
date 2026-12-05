@@ -260,6 +260,11 @@ that owns the area.
 | SF-330 | A change of a route asks for no new second factor. Low | The routing of the domains of applications on the hub (task H21, code) | Accepted by the operator (2026-11-22, relayed; R-384: a Full access agent adds a route with no approval, one rule for each caller). The rule of `bb0bce295` that only a browser token adds a public route goes; the consent at the machine (OD-HOST-43) stays |
 | SF-391 | The consent at the machine is the one guard left for a public route, and nothing sets it yet. Low | The routing of the domains of applications on the hub (task H21, code) | Open |
 | SF-392 | On a hosted hub a route is added with no second factor. Medium | The routing of the domains of applications on the hub (task H21, code) | Accepted by the operator (R-430; option B, 2026-11-23) |
+| SF-NEW-consentabsent | A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium | The consent at the machine of a public route (task H21, SF-391, code) | Open |
+| SF-NEW-consentlapseactor | The audit entry of a lapse named the address of the device whose claim ran it. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
+| SF-NEW-consentengine | The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
+| SF-NEW-consentwriter | Two runs of the settings writer at one time can lose one change. Low | The consent at the machine of a public route (task H21, SF-391, code) | Open |
+| SF-NEW-consentrace | A table read between the check of a connection and its watch was missed. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
 | SF-331 | The target of a route came from the person, not from the record of the application. Medium | The routing of the domains of applications on the hub (task H21, code) | Open (built in `274463241`) |
 | SF-332 | The proxy opened a tunnel for each `Upgrade: websocket` without the answer 101. Medium | The routing of the domains of applications on the hub (task H21, code) | Open (built in `274463241`) |
 | SF-327 | No time limit and no cap before the name of a connection was known. Medium | The routing of the domains of applications on the hub (task H21, code) | Open (built in `68c9a7ab5`) |
@@ -2518,7 +2523,7 @@ Mitigation now: Nothing sets the consent, so no route serves (the three serving 
 
 The fix to make: The setter gets its own security review by a separate reviewer before it is merged. It is not reachable by an API key, a builder token or a tool of `anima mcp`, and the consent is given at the machine, not at the hub.
 
-State: Open. Found by a separate reviewer on 2026-11-22.
+State: Open. Found by a separate reviewer on 2026-11-22. The setter is built on the branch `hosted/routes-machine-consent` (K10 0.7, R-NEW-routepublic): only the administrator sets "Public ports" with the settings writer, and only a claim of the device sets the consent of its own routes. A separate reviewer read it on 2026-12-05 and found no High finding (SF-NEW-consentabsent to SF-NEW-consentrace). It stays Open until the branch is merged.
 
 ### SF-392: On a hosted hub a route is added with no second factor. Medium
 
@@ -5171,6 +5176,66 @@ State: Open. Found by the review of task H12 (2026-12-04).
 | D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
 | D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
 
+
+## The security review of the setter of the consent at the machine (task H21, SF-391, 2026-12-05)
+
+Scope: commit `1802d8e4c` on the branch `hosted/routes-machine-consent`: the setting "Public ports" of the applications program and its settings writer, the command `PublicPorts` of the socket, the claim member `publicPorts` of the daemon, the hub (`work/routes/consent.rs`, migration 1063) and the close of open connections in the route proxy. Read by a reviewer separate from the writer. Only two writers of `machine_consent` exist, both reached only from `jobs::claim_in` with an authenticated device, and each is filtered on that device. No High finding.
+
+### SF-NEW-consentabsent: A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium
+
+Requirements: K10 Section 4 (version 0.7); R-NEW-routepublic.
+
+What it is: K10 reads a missing member as an empty list. The code reads it as "no change", because the claims of models and threads do not carry it. The daemon sends the member only in a hosting claim, and it sends a hosting claim only when it offers work.
+
+Where: `crates/daemon-core/src/wire/work/claim.rs`, `crates/daemon/src/runtime/source_work/claiming.rs`.
+
+Effect, and who can cause it: The administrator runs `--not-public` or turns "Manage applications" off; the route serves until the consent is 10 minutes old. It fails closed after that (`Route::waits`).
+
+The fix to make: The operator chooses: write "no member, no change; lost after 10 minutes" in K10, or the daemon sends a hosting claim at each poll when it is paired. The question is OD-NEW-routeabsent in [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+State: Open. Found by a separate reviewer on 2026-12-05.
+
+### SF-NEW-consentlapseactor: The audit entry of a lapse named the address of the device whose claim ran it. Low
+
+What it is: `lapse` runs for all devices inside any claim. Its entries carried the address of the claiming device, also for a route of a different device.
+
+Where: `crates/hub/src/work/routes/consent.rs`.
+
+The fix: A lapse is written with the address of the hub and the message "lost: no claim renewed it".
+
+State: Corrected on the branch `hosted/routes-machine-consent`. Found by a separate reviewer on 2026-12-05.
+
+### SF-NEW-consentengine: The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low
+
+What it is: The report refused only a long mount whose source was the engine socket or ended with `docker.sock`. The hub's record of the application (SF-331) is a second barrier.
+
+Where: `crates/anima-applications/src/control/public.rs` (`is_engine`).
+
+The fix: A mount in the short form is read as holding the engine; a source that is the socket, a folder above it, or any `.sock` file holds it.
+
+State: Corrected on the branch `hosted/routes-machine-consent`. Found by a separate reviewer on 2026-12-05.
+
+### SF-NEW-consentwriter: Two runs of the settings writer at one time can lose one change. Low
+
+What it is: `set_public` reads, changes and writes the settings file with no lock. The write is atomic and refuses links.
+
+Where: `crates/anima-applications/src/settings/setup.rs`.
+
+Effect, and who can cause it: Only the administrator runs the writer. A lost change is visible in the settings, and a lost `--not-public` leaves a port public that the administrator withdrew.
+
+The fix to make: A lock on the settings folder around the read and the write.
+
+State: Open. Found by a separate reviewer on 2026-12-05.
+
+### SF-NEW-consentrace: A table read between the check of a connection and its watch was missed. Low
+
+What it is: The watch of a connection started after the route was checked, so a withdrawal in that time closed the connection one table read late. UDP flows end when their listener stops; no test covers that.
+
+Where: `crates/route-proxy/src/withdrawal.rs`.
+
+The fix: The watch checks the route once when it starts, after the first table read.
+
+State: Corrected on the branch `hosted/routes-machine-consent`; the UDP test is not written. Found by a separate reviewer on 2026-12-05.
 
 ## Closed
 

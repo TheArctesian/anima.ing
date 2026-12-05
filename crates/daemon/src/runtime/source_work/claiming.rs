@@ -3,7 +3,9 @@
 use std::{sync::Arc, time::Duration};
 
 use chrono::Utc;
-use daemon_core::wire::{Claim, Free, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{
+    Claim, Free, PublicPort, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType,
+};
 use serde_json::Value;
 
 use crate::{
@@ -12,6 +14,16 @@ use crate::{
 };
 
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
+
+/// Adds what the applications program offers and its public ports to the claim.
+fn add_hosting(claim: &mut Claim, supported: &[WorkType], public: Option<Vec<PublicPort>>) {
+    claim.public_ports = public;
+    if !supported.is_empty() {
+        claim.applications = Switch::On;
+        claim.types.extend(supported);
+        claim.kinds.push(WorkKind::Host);
+    }
+}
 
 pub(super) async fn poll(
     source: Option<&mut Coordinator>,
@@ -54,12 +66,7 @@ pub(super) async fn poll(
         claim.switch = Switch::On;
     }
     claim.holds.extend(host_holds);
-    claim.public_ports = public;
-    if !supported.is_empty() {
-        claim.applications = Switch::On;
-        claim.types.extend(&supported);
-        claim.kinds.push(WorkKind::Host);
-    }
+    add_hosting(&mut claim, &supported, public);
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
@@ -95,7 +102,7 @@ async fn host_available(hosting: Option<&Hosting>) -> Vec<WorkType> {
 
 /// `Some` only when this daemon has a current pair with the applications program: the claim
 /// then carries the consent at the machine, an empty list included (K10 Section 4).
-async fn host_public(hosting: Option<&Hosting>) -> Option<Vec<daemon_core::wire::PublicPort>> {
+async fn host_public(hosting: Option<&Hosting>) -> Option<Vec<PublicPort>> {
     Some(hosting?.public_ports().await)
 }
 

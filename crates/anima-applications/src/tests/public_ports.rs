@@ -29,7 +29,7 @@ fn file(public: &str) -> String {
 
 #[test]
 fn k10_6_4_2_a_file_before_version_0_7_has_no_public_port() {
-    assert!(read(&file("")).unwrap().public_ports.is_empty());
+    assert_eq!(read(&file("")).unwrap().public_ports, []);
 }
 
 #[test]
@@ -94,10 +94,27 @@ fn k10_6_4_2_an_entry_counts_only_for_a_port_that_the_final_form_publishes() {
 #[test]
 fn k10_6_4_2_an_application_that_holds_the_socket_of_the_engine_is_never_reported() {
     let engine = "/run/docker.sock";
-    for source in [engine, "/var/run/docker.sock"] {
+    for source in [
+        engine,
+        "/var/run/docker.sock",
+        "/run/podman/podman.sock",
+        "/run",
+        "/run/",
+        "/",
+    ] {
         assert_eq!(
             check(&form(8080, source), 8080, engine),
             Err(NotPublic::HoldsEngine)
         );
     }
+}
+
+#[test]
+fn k10_6_4_2_a_mount_in_the_short_form_is_read_as_holding_the_engine() {
+    let mut form = form(8080, "/srv/a");
+    form["services"]["web"]["volumes"] = json!(["/run/docker.sock:/x"]);
+    assert_eq!(
+        check(&form, 8080, "/run/docker.sock"),
+        Err(NotPublic::HoldsEngine)
+    );
 }
