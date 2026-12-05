@@ -62,7 +62,8 @@ pub(in crate::work::jobs) async fn next(
 ) -> Result<Option<Job>, Error> {
     let sql = format!(
         "{SELECT_JOB}queued WHERE kind = 'host' AND state = 'queued' AND machine_id = $1
-         AND created_at > $2 AND ($3 OR (parameters->>'action' = 'stop') IS TRUE)
+         AND created_at > $2
+         AND ($3 OR (work_type = 'container_action' AND parameters->>'action' = 'stop'))
          AND work_type = ANY($4)
          AND (work_type NOT IN ('application_apply', 'application_remove') OR NOT EXISTS (
             SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
@@ -70,7 +71,13 @@ pub(in crate::work::jobs) async fn next(
                AND active.parameters->>'application' = queued.parameters->>'application'
                AND active.state IN ('claimed', 'preparing', 'running', 'finishing')
          ))
-         ORDER BY (parameters->>'action' = 'stop') IS TRUE DESC, (host_api_key IS NOT NULL),
+         AND (work_type <> 'adopted_apply' OR NOT EXISTS (
+            SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
+               AND active.work_type = 'adopted_apply'
+               AND active.parameters->>'project' = queued.parameters->>'project'
+               AND active.state IN ('claimed', 'preparing', 'running', 'finishing')
+         ))
+         ORDER BY (work_type = 'container_action' AND parameters->>'action' = 'stop') DESC, (host_api_key IS NOT NULL),
            created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED"
     );
     let types: Vec<_> = claim.types.iter().map(|kind| kind.as_str()).collect();

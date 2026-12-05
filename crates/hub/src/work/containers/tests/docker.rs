@@ -24,6 +24,9 @@ fn host_001_the_list_gives_name_image_state_status_ports_and_compose_project() {
     let app = Container {
         actions_available: false,
         managed_application_id: None,
+        compose_adopted: None,
+        adopted_working_dir: None,
+        adopted_files: Vec::new(),
         id: ID.to_owned(),
         name: "dawarich_app".to_owned(),
         image: "freikin/dawarich:latest".to_owned(),

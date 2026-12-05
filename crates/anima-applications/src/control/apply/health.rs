@@ -34,6 +34,33 @@ pub(super) fn report(
     Reply::Applied { health }
 }
 
+/// The wait for health of an adopted project, for the services that its containers in the
+/// recorded folder have after the command (K10 Section 6.4.7).
+pub(in crate::control) fn adopted(
+    (paths, stream): (&Paths, &mut UnixStream),
+    (project, folder): (&str, &str),
+    deadline: Instant,
+    authorized: impl Fn() -> bool,
+) -> Reply {
+    if wire::send(stream, &Reply::CheckingHealth).is_err() {
+        return Reply::Applied {
+            health: Health::NotWaited,
+        };
+    }
+    let mut services: Vec<String> = observe::containers(paths, project, deadline)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|container| container.folder == folder)
+        .map(|container| container.service)
+        .collect();
+    services.sort();
+    services.dedup();
+    let health = wait(paths, (project, folder, &services), deadline, || {
+        authorized() && wire::connected(stream)
+    });
+    Reply::Applied { health }
+}
+
 fn services(prepared: &Prepared) -> Vec<String> {
     prepared
         .checked

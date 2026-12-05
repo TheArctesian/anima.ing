@@ -54,6 +54,11 @@ export interface ApplicationRow {
    */
   readonly folder: string | null;
   readonly files: readonly string[];
+  /** HOST-031: whether the machine reports the project adopted at the machine; null when it is not known or not a project. */
+  readonly adopted: boolean | null;
+  /** HOST-031: the folder and the files that the machine recorded at the adoption; null and empty when not adopted. */
+  readonly adoptedFolder: string | null;
+  readonly adoptedFiles: readonly string[];
 }
 
 /** The rows of one machine (HSE-002): its header, then its rows, or one short row when nothing is installed. */
@@ -126,6 +131,7 @@ function applicationRows(place: Place, view: View): readonly ApplicationRow[] {
           containers: group.rows,
           folder: members.find((container) => container.composeWorkingDir != null)?.composeWorkingDir ?? null,
           files: members.find((container) => container.composeFiles.length > 0)?.composeFiles ?? [],
+          ...adoptionOf(members),
         },
       ];
     }
@@ -143,8 +149,20 @@ function applicationRows(place: Place, view: View): readonly ApplicationRow[] {
       containers: [row],
       folder: null,
       files: [],
+      adopted: null,
+      adoptedFolder: null,
+      adoptedFiles: [],
     }));
   });
+}
+
+/** HOST-031: what the machine reports of the adoption of a project, from the first of its containers that says it. */
+function adoptionOf(members: readonly Container[]): Pick<ApplicationRow, 'adopted' | 'adoptedFolder' | 'adoptedFiles'> {
+  return {
+    adopted: members.find((container) => container.composeAdopted != null)?.composeAdopted ?? null,
+    adoptedFolder: members.find((container) => container.composeAdoptedWorkingDir != null)?.composeAdoptedWorkingDir ?? null,
+    adoptedFiles: members.find((container) => container.composeAdoptedFiles.length > 0)?.composeAdoptedFiles ?? [],
+  };
 }
 
 function shown(row: ApplicationRow, show: Show): boolean {

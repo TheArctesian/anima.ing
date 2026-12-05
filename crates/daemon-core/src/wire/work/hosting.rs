@@ -55,6 +55,41 @@ pub struct ApplicationRemove {
     pub images: bool,
 }
 
+/// What `adopted_apply` does to the project. There is no `down` (K10 Section 6.4.7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AdoptedVerb {
+    Up,
+    Stop,
+    Restart,
+}
+
+/// K10 Section 6.4.7: an adopted project, run at the machine from its recorded paths.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdoptedApply {
+    pub project: String,
+    pub action: AdoptedVerb,
+    pub pull: bool,
+}
+
+impl AdoptedApply {
+    /// The rules of the hub (R-NEW-h16adopt): `pull` only with `up`, and never a project of Anima.
+    /// The machine decides whether the project is adopted.
+    #[must_use]
+    pub fn permitted(&self) -> bool {
+        let sound = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
+        (!self.pull || self.action == AdoptedVerb::Up)
+            && !self.project.starts_with("anima-")
+            && (1..=63).contains(&self.project.len())
+            && self.project.bytes().next().is_some_and(sound)
+            && self
+                .project
+                .bytes()
+                .all(|byte| sound(byte) || b"-_".contains(&byte))
+    }
+}
+
 /// What a removal took away (K10 Section 7): a member only for what the item named.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

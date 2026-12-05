@@ -1215,6 +1215,35 @@ type ApplicationApplyTarget {
   name: String!
 }
 
+"What an adopted_apply does to a Compose project that the owner adopted at the machine. There is no down (K10 Section 6.4.7)."
+enum AdoptedAction {
+  UP
+  STOP
+  RESTART
+}
+
+input AdoptedApplyInput {
+  deviceId: ID!
+  "A Compose project name; never one that starts with anima-."
+  project: String!
+  action: AdoptedAction!
+  "Gets the newest images (R-232). Allowed only with UP."
+  pull: Boolean! = false
+}
+
+"One queued adopted_apply. The machine refuses a project that its owner did not adopt (not_adopted)."
+type AdoptedApplyRequest {
+  id: ID!
+  deviceId: ID!
+  project: String!
+  action: AdoptedAction!
+  pull: Boolean!
+  state: String!
+  reason: String
+  "healthy, unhealthy, no_check or not_waited, when the item ended."
+  health: String
+}
+
 input ApplicationRemoveInput {
   applicationId: ID!
   "Also delete the named volumes and the bind folders of the application. The machine refuses it unless its setting \"The hub may delete volumes\" is on."
@@ -1293,6 +1322,12 @@ type Container {
   composeFiles: [String!]!
   "The one state of the Compose project of the container (HOST-019); null when it has none. Each container of a project has the same value."
   composeProjectState: ComposeProjectState
+  "Whether the machine reports the Compose project as adopted at the machine (K10 Section 7, \"The adopted list\"); null when it is not known. Text from the machine."
+  composeAdopted: Boolean
+  "The folder recorded at the adoption, a path on the device; null when the project is not adopted. Text from the machine; it can name an account of the machine."
+  composeAdoptedWorkingDir: String
+  "The Compose files recorded at the adoption, paths on the device; empty when the project is not adopted. Text from the machine."
+  composeAdoptedFiles: [String!]!
 }
 
 "The health check that Docker runs in a container."
@@ -4720,6 +4755,8 @@ type Query {
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The status of one adopted_apply. Null for an unknown ID."
+  adoptedApply(id: ID!): AdoptedApplyRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -5039,6 +5076,8 @@ type Mutation {
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
+  "Queue an up, stop or restart of a Compose project adopted at the machine. A login, a browser session or the anima command only; never an API key and no MCP tool (R-NEW-h16adopt, K10 Section 6.4.12). VALIDATION for pull without UP or a project that starts with anima-."
+  queueAdoptedApply(input: AdoptedApplyInput!): AdoptedApplyRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."

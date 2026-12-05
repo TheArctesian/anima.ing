@@ -76,6 +76,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-NEW-adoptedproject | Start, stop, restart and update of a Compose project adopted at the machine (H16, HOST-031, R-211) | The client, hub, daemon and applications program from a build of `hosted/h16-adopted`, a disposable machine with Docker and two Compose projects that Anima did not install | Open |
 | HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
@@ -4877,6 +4878,64 @@ desktop application, against a real hub and machine, or with a screen reader.
 5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
 6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
 7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-NEW-adoptedproject — Start, stop and update of a Compose project adopted at the machine
+
+**State.** Open.
+
+**What was built.** Task H16 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-031, R-211),
+branch `hosted/h16-adopted`: the client (`apps/client/src/lib/hosting/adopted/`), the hub (the mutation
+`queueAdoptedApply`, the query `adoptedApply` and the fields `composeAdopted`, `composeAdoptedWorkingDir` and
+`composeAdoptedFiles` of a container), the commands `anima containers adopted` and `adopted-status`, the read tool `anima_adopted_apply_status`, the daemon (the adopted list in a claim, and the run of `adopted_apply` with the wait for health) and the applications program (the work
+`adopted_apply`, K10 Section 6.4.7). In Hosting, Applications, an open Compose project that Anima did not install shows
+"Adopted at the machine" with the recorded folder and files and the actions Start, Stop, Restart and Update, or
+"Adopt it at the machine" with no action. Start and Update first show the two sentences of K10 Section 6.4.7. Mockup
+Frames 13 and 14 of hosting/index.html.
+
+**The step at the machine.** The administrator of the machine adopts a project by a record in `adoptedProjects` of the
+settings file of the applications program (`{ "name", "folder", "files" }`, `crates/anima-applications/src/settings.rs`).
+`anima-hosting-settings --enable` writes that list empty; no command or screen at the machine adds a project to it yet.
+Until one is built, the administrator writes the record into the settings file by hand, as root.
+
+**What the tests did not cover.** The tests give fake answers of the hub to the client. No test used a real machine with
+Docker and an adopted project, the adopted list reaching the hub in a claim, a real up, stop, restart or update, the wait
+for the health of the stack, or the refusal `not_adopted` from a real machine.
+
+**Steps.**
+
+1. On a disposable machine with "Manage applications" on, start two Compose projects by hand, `paper` and `other`, each
+   with a service that has a health check. As root, add `{ "name": "paper", "folder": "<its folder>", "files":
+   ["<its compose file>"] }` to `adoptedProjects` in the settings file. Restart the daemon.
+2. In the desktop application, open Hosting, Applications, and open the row of `paper`.
+3. Select Stop.
+4. Select Start. Read the dialog, then select Start paper.
+5. Select Restart.
+6. Select Update, then Update paper.
+7. Open the row of `other`.
+8. On the machine, remove the record of `paper` from `adoptedProjects` and restart the daemon. Before the list reads
+   again, select Restart on `paper`.
+9. Turn "Manage applications" off on the machine. Select Restart on `paper`.
+10. Turn "Manage applications" on again and add the record of `paper` again. On a computer with the `anima` command and
+    a login, run `anima containers projects <machine>`, then `anima containers adopted <machine> paper restart`, then
+    `anima containers adopted-status <the request ID>`. Then run `anima containers adopted <machine> paper stop --pull`.
+
+**Expected.**
+
+1. The daemon starts with no error about the settings file.
+2. The row has "Adopted at the machine", the folder and the file that step 1 recorded, and Start, Stop, Restart and
+   Update. The row has no label Managed.
+3. The line says Queued, then "Stopped." The containers of `paper` stop on the machine.
+4. The dialog shows the two sentences of K10 Section 6.4.7. Nothing is queued before Start paper. The line then says
+   "Started." and the health of the stack. The containers run.
+5. The line says "Restarted. The stack is healthy." after the health check passes.
+6. The machine gets the newest images of the stack and starts them. The line says "Updated." and the health.
+7. The row says "Adopt it at the machine" with one line, and has no action.
+8. The line says that the machine did not adopt the project, and "Adopt it at the machine" shows. Nothing changes on the
+   machine.
+9. The line says that "Manage applications" is off on this machine. Nothing changes on the machine.
+10. The column ADOPTED says `yes` for `paper` and `no` for `other`. The restart is queued, and the status shows the
+    state `done` and the health. The command with `--pull` and `stop` stops with "--pull is permitted only with up." and
+    queues nothing.
+
 ## HT-285 — The relay that a real link uses, in the command and in the client
 
 Status: Open. Requirement: HMD-083, HMD-087.

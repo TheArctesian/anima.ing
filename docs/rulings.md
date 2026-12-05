@@ -5815,3 +5815,23 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-h16adopt — Adopted Compose projects: the K1 queue and status, and the adopted marker in K10 version 0.6
+
+Operator, 2026-12-04, first-hand in the orchestrating session local_ebd4ebe8, as the answer to the question of the
+decision note of task H16, which that session relayed to the session of task H16 to record (CON-001; PLN-021; task
+H16 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-031; R-211). The question gave three
+options: A, the K1 queue and status only; B, A and an adopted marker that the machine reports; C, the adoption from
+the hub. The operator chose option B, "A + marker".
+
+It decides: (a) K1 takes the enum `AdoptedAction` (`UP`, `STOP`, `RESTART`), the input `AdoptedApplyInput {deviceId,
+project, action, pull}`, the type `AdoptedApplyRequest`, the mutation `queueAdoptedApply` and the query
+`adoptedApply(id)`. (b) Only a login, a browser session or the token of the `anima` command can queue an
+`adopted_apply`: never an API key and no MCP tool (`operator_only` and the D-23 deny list). Each read credential can
+read `adoptedApply`. (c) The hub refuses `pull` without `UP`, and each project whose name starts with `anima-`, before
+it queues the item. (d) The applications program reports its list of adopted projects (the name, the folder and the
+files) to the hub in the report of the machine, which is contract K10 version 0.6 (Section 7, "The adopted list"), and
+K1 shows `Container.composeAdopted` and the recorded paths. (e) A separate reviewer reads the change of K10 (R-251).
+
+It does not decide: the adoption from the hub (option C, which contradicts R-211), a change of a file of an adopted
+project, or the human check of task H16.

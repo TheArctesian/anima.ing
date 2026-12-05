@@ -97,6 +97,17 @@ impl Mutation {
         super::removal::queue(ctx, input).await
     }
 
+    /// Queue an up, stop or restart of a Compose project adopted at the machine. A login, a
+    /// browser session or the `anima` command only (R-NEW-h16adopt).
+    #[graphql(guard = "Authenticated")]
+    async fn queue_adopted_apply(
+        &self,
+        ctx: &Context<'_>,
+        input: super::adopted::AdoptedApplyInput,
+    ) -> Result<super::adopted::AdoptedApplyRequest> {
+        super::adopted::queue(ctx, input).await
+    }
+
     /// Queue a start, stop or restart by full Docker ID on one named device.
     #[graphql(guard = "Authenticated")]
     async fn queue_container_action(

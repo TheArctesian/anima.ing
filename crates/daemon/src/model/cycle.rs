@@ -126,6 +126,7 @@ impl Node {
             },
             holds: Vec::new(),
             unclean: false,
+            adopted: None,
         }
     }
 

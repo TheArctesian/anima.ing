@@ -38,7 +38,7 @@ pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
-pub use hosting::{enqueue_application_remove, enqueue_container_action};
+pub use hosting::{enqueue_adopted_apply, enqueue_application_remove, enqueue_container_action};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -83,6 +83,26 @@ pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Er
 /// Storage failure.
 pub async fn application_remove(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationRemove).await
+}
+
+/// One `adopted_apply` by its ID.
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a row this version does not read.
+pub async fn adopted_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::AdoptedApply).await
+}
+
+/// The list of adopted projects that the device last reported (K10 Section 7); `None` when it
+/// sent none.
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a row this version does not read.
+pub async fn adopted_list(
+    db: &PgPool,
+    device: crate::ids::DeviceId,
+) -> Result<Option<daemon_core::wire::AdoptedList>, Error> {
+    store::adopted::of(db, device).await
 }
 
 /// Completed managed applications of this device among the observed IDs.

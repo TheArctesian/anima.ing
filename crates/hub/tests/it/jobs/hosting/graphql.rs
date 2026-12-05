@@ -48,7 +48,7 @@ async fn container_action_api_requires_write_and_exposes_its_queued_state_to_rea
     assert_eq!(&status["data"]["containerAction"], queued);
 }
 
-async fn api_key(work: &Work, scope: &str) -> String {
+pub(super) async fn api_key(work: &Work, scope: &str) -> String {
     let request = "mutation($input:ApiKeyInput!){ createApiKey(input:$input){ secret } }";
     let variables = json!({"input":{
         "name":format!("container-{}", scope.to_ascii_lowercase()), "scope":scope, "madeFor":"USER",

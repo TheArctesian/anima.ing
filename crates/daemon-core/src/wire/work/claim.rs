@@ -94,4 +94,7 @@ pub struct Claim {
     pub holds: Vec<Held>,
     #[serde(default)]
     pub unclean: bool,
+    /// The adopted projects of the machine (K10 version 0.6, Section 7, "The adopted list").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adopted: Option<anima_applications_wire::AdoptedList>,
 }

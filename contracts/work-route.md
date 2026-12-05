@@ -2,7 +2,7 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
-Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
+Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). Version 0.6 (2026-12-04) adds the list of adopted projects that a machine reports in a claim (Section 7, "The adopted list"; Sections 2 and 4 name it) and changes nothing else (R-NEW-h16adopt). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
 
 Requirements: USE-001 to USE-009 and JOB-010, JOB-011 of [jobs.md](../docs/proposals/jobs.md); PRO-006, PRO-022 to PRO-024, PRO-029, PRO-030, PRO-034, PRO-039 to PRO-043, PRO-050 of the plan above; MET-013, MET-020, LOG-005, LOG-007, LOG-012 of the design specification. The number K9 is reserved for the link ([s6-spec-delta.md](../docs/plans/one-click/s6-spec-delta.md)).
 
@@ -40,7 +40,7 @@ For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-thr
 
 | Route | Body limit | Success |
 | --- | --- | --- |
-| `POST /work/v1/claim` | 8 KiB | 204, empty; or 200, `Item` |
+| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.6, Section 7) | 204, empty; or 200, `Item` |
 | `POST /work/v1/report` | 96 KiB | 200, `Reported` |
 | `POST /work/v1/secret` | 4 KiB | 200, `Secret` |
 
@@ -179,6 +179,9 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - An item of a container type has no member `repository`, `project` is null, and `secrets` names
   only the two purposes of Section 8. The machine refuses one that breaks this
   (`member_unknown`).
+
+**The adopted list (version 0.6).** A claim whose `applications` is `on` can have the member
+`adopted`. Section 7, "The adopted list", gives its form and its rules.
 
 ## 5. What the daemon does with an item
 
@@ -940,6 +943,53 @@ holds no output of the Docker program and no text of a file."
   the hub sends 0 for each, and the machine ignores them. The placement does not compare
   `free.memoryBytes` and `free.diskBytes` with them for the kind `host`.
 
+**The adopted list (version 0.6).** The machine reports which Compose projects the owner adopted
+at the machine (Section 6.4.7), so that the screen of the hub can mark them and show their recorded
+paths before an `adopted_apply` (R-NEW-h16adopt). The report goes in the claim (Section 4), because a
+claim is the one message that a machine sends when it holds no item.
+
+- `Claim` gains the optional member `adopted`:
+
+  ```json
+  "adopted": { "complete": true, "projects": [ { "name": "tracks", "folder": "/srv/tracks", "files": ["/srv/tracks/compose.yaml"] } ] }
+  ```
+
+- The applications program gives the list to the daemon on its socket, from its settings (Section
+  6.4.2). It gives each adopted project that passes each check of the hub in this list, with its
+  recorded folder and its recorded files, in the order of the names. It leaves out each other
+  project, and each project that does not fit in 64 KiB of the member as UTF-8 JSON as sent; it
+  then sets `complete` to false. The list holds no other value of the settings, no text of a file
+  and no value of a variable (SF-NEW-h16stall, SF-NEW-h16size).
+- The daemon asks the applications program for the list at most once in each minute, and compares
+  it with the list that it last sent (SF-NEW-h16cadence). It sends `adopted` only in a claim whose
+  `applications` is `on`: in the first such claim after the daemon starts, in the first claim after
+  the list changed, and at least once in each hour. It sends it again in each next claim until the
+  hub answered 200 or 204 to a claim with it. When the hub answers 400 or 413 to a claim with
+  `adopted`, the daemon sends its next claims without the member, and sends it again only after
+  the list changed or an hour passed (SF-NEW-h16stall). The other claims have no member `adopted`.
+- The hub checks the member: `complete` is a truth value; at most 256 projects; each `name` has the
+  form of a Compose project name (1 to 63 characters of `a` to `z`, `0` to `9`, `-` and `_`, the
+  first a letter or a digit) and does not start with `anima-`; no name is there two times;
+  `folder` and each of 1 to 16 `files` start with `/`, are at most 1,024 bytes of UTF-8, and have
+  no character of the Unicode classes Cc, Cf, Zl or Zp; no other member. Else the hub answers
+  `400 MALFORMED`, keeps the list that it had, and gives no item to that claim.
+- The hub replaces the list of the device with the list of each claim that it accepts with the
+  member, and writes it only when it is different from the stored list (SF-NEW-h16load). It
+  deletes the list of the device at a claim whose `applications` is `off`, and when the device is
+  removed.
+- The list is text from the machine. Each reader gives it as data in named fields, never as an
+  instruction (MCP-008). An MCP tool gives a path only with the mark of text that is not trusted
+  (SF-010, SF-NEW-h16inject). A path can show the name of an account of the machine to each reader
+  of K1; the screen gives the paths only on the page of the project. The hub uses the list only to mark a project on the screen and to show its
+  recorded paths. It does not use the list to decide whether it makes an `adopted_apply` item, and
+  it never sends the list back to a machine: the applications program decides from its own
+  settings (Section 6.4.7) and refuses a project that is not adopted (`not_adopted`). A program
+  that has the daemon token can send a false list (R-236); that changes only what the screen
+  shows.
+- A project is "adopted" on the screen when it is in the list; "not adopted" when it is not in the
+  list and `complete` is true; "not known" when it is not in the list and `complete` is false, or
+  when the device sent no list (SF-NEW-h16state).
+
 ## 8. A secret for one job
 
 A secret reaches a machine only through this route, for one item, to its holder (JOB-010, PRO-012).
@@ -1059,6 +1109,8 @@ Before the ruling this section said what comes after it; that is done or stands 
 Version 0.4 (2026-11-19) is the second part of the same ruling, R-209, with the condition that it gives; the status line says how the condition was met. The rulings that decide its points are R-226 to R-238 and R-246. Two of them change an earlier ruling: R-228 changes R-210 (no profile `full`), and R-246 changes R-226 for a machine whose Docker belongs to a user. No code of a container work type exists; tasks H28, H31 and H32 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) build it, after the queue of task W3 and the daemon part of task W4.
 
 Version 0.5 (2026-11-19) is the text in force by R-251. It has the corrections of the fourth read (SF-070 to SF-089) and the two changes that the owner of this file asked for. The reviewer was a separate agent of the session that wrote Section 6.4; the owner of this file (the session of the runner path) agreed to the nine points outside Section 6.4 and did not review the security of Section 6.4.
+
+Version 0.6 (2026-12-04) adds the adopted list (Section 7, with one sentence in Sections 2 and 4) by the ruling R-NEW-h16adopt (operator, 2026-12-04, first-hand: task H16 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), option B, "A + marker"). It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read the change (R-251); its findings are SF-NEW-h16stall, SF-NEW-h16size, SF-NEW-h16number, SF-NEW-h16state, SF-NEW-h16cadence, SF-NEW-h16inject and SF-NEW-h16load of [security-findings.md](../docs/security-findings.md), and this text has the change of each.
 
 ## AnimaOS source-build placement amendment, 2026-11-24
 

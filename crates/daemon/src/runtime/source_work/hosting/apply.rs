@@ -1,4 +1,5 @@
 //! Fetch an apply's one-use inputs, then supervise its fenced local execution.
+pub(super) mod adopted;
 mod lease;
 
 use std::time::Duration;

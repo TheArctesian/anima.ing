@@ -268,7 +268,7 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
     let message: Message = read(&mut stream).await;
     match message.command {
         Command::Probe => return write_reply(&mut stream, &Reply::Paired).await,
-        Command::ProbeApply => {
+        Command::ProbeApply | Command::Adopted => {
             return write_reply(
                 &mut stream,
                 &Reply::Refused {

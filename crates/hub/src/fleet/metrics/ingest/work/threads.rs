@@ -58,6 +58,9 @@ async fn issue(
     if base.device != Uuid::from(holder.device) {
         return Err(Error::Refused("WRONG_DEVICE"));
     }
+    if base.adopted.as_ref().is_some_and(|list| !list.sound()) {
+        return Err(Error::Refused("MALFORMED"));
+    }
     let (mut tx, at) = holder.locked(state).await?;
     let enabled = offer.enabled();
     if !private_output

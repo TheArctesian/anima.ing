@@ -1,6 +1,7 @@
 //! I/O only (CQ-032): writes take the caller's connection, so a change commits with its audit entry or event.
 
 pub(super) mod admin;
+pub(super) mod adopted;
 pub(super) mod application_files;
 pub(super) mod checkout;
 pub(super) mod hosting;

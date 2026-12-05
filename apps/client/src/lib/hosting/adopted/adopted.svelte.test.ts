@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { installAnimations } from '$lib/forms/animations.fixture';
+import { CONTAINERS, MACHINES, fakeHosting } from '../hosting.fixture';
+import { placeGroups } from '../list';
+import { HostingStore } from '../store.svelte';
+import AdoptedProject from './AdoptedProject.svelte';
+import { CONFIRM_SENTENCES, type Adoption } from './adopted';
+
+let mounted: ReturnType<typeof mount> | undefined;
+
+beforeEach(installAnimations);
+
+afterEach(async () => {
+  if (mounted !== undefined) await unmount(mounted);
+  mounted = undefined;
+  document.body.replaceChildren();
+});
+
+function button(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll('button')].find((element) => element.textContent.trim() === label);
+  if (found === undefined) throw new Error(`Missing button ${label}`);
+  return found;
+}
+
+function immich() {
+  const machine = MACHINES.find((place) => place.id === 'm-pop');
+  if (machine === undefined) throw new Error('Missing machine');
+  const row = placeGroups([{ ...machine, status: 'ready', problem: '', containers: CONTAINERS['m-pop'] ?? [], updates: [] }], { search: '', machine: '', show: 'all', view: 'applications' })[0]?.rows.find((found) => found.name === 'immich');
+  if (row === undefined) throw new Error('Missing row');
+  return row;
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  flushSync();
+}
+
+function show(hosting: ReturnType<typeof fakeHosting>, state: Adoption): void {
+  mounted = mount(AdoptedProject, { target: document.body, props: { store: new HostingStore(hosting), machineId: 'm-pop', machineName: 'pop-os', row: immich(), adoption: state } });
+}
+
+it('K10 6.4.7: Update says what an update does and queues an up with pull only after the confirm step', async () => {
+  const hosting = fakeHosting();
+  const queue = vi.spyOn(hosting.adopted, 'queue');
+  show(hosting, 'adopted');
+
+  button('Update').click();
+  await settle();
+  for (const sentence of CONFIRM_SENTENCES) expect(document.body.textContent).toContain(sentence);
+  expect(queue).not.toHaveBeenCalled();
+
+  button('Update immich').click();
+  await settle();
+  expect(queue).toHaveBeenCalledWith({ deviceId: 'm-pop', project: 'immich', action: 'UP', pull: true });
+  expect(document.querySelector('[role="status"]')?.textContent).toBe('Queued for the machine.');
+});
+
+it('Stop needs no confirm step', async () => {
+  const hosting = fakeHosting();
+  const queue = vi.spyOn(hosting.adopted, 'queue');
+  show(hosting, 'adopted');
+
+  button('Stop').click();
+  await settle();
+  expect(queue).toHaveBeenCalledWith({ deviceId: 'm-pop', project: 'immich', action: 'STOP', pull: false });
+  expect(document.body.textContent).not.toContain(CONFIRM_SENTENCES[1]);
+});
+
+it('a not_adopted refusal of a project whose adoption is not known asks for the adoption at the machine', async () => {
+  const hosting = fakeHosting();
+  vi.spyOn(hosting.adopted, 'queue').mockResolvedValue({ ok: true, value: { id: 'a-1', deviceId: 'm-pop', project: 'immich', action: 'RESTART', pull: false, state: 'refused', reason: 'not_adopted', health: null } });
+  show(hosting, 'unknown');
+  expect(document.body.textContent).not.toContain('Adopt it at the machine');
+
+  button('Restart').click();
+  await settle();
+  expect(document.body.textContent).toContain('Adopt it at the machine');
+});
+
+it('a project that the machine reports not adopted has no action', () => {
+  show(fakeHosting(), 'not-adopted');
+  expect(document.querySelectorAll('button')).toHaveLength(0);
+  expect(document.body.textContent).toContain('Anima never changes its file.');
+});

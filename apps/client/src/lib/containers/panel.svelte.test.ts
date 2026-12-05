@@ -46,7 +46,7 @@ async function settle(): Promise<void> {
 
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === label);
 const text = (selector: string) => [...document.querySelectorAll(selector)].map((each) => each.textContent.replace(/\s+/g, ' ').trim());
-const rowCount = () => document.querySelectorAll('tbody tr:not(.group)').length;
+const rowCount = () => document.querySelectorAll('tbody tr:not(.group):not(.adopted)').length;
 
 it('HSE-008 HOST-019: the tab shows the one list narrowed to the device, a row for each Compose project with its state, and its containers below it', async () => {
   await open();

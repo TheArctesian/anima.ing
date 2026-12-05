@@ -133,3 +133,19 @@ pub struct QueueApplicationRemove;
     response_derives = "Debug, Serialize"
 )]
 pub struct ApplicationRemoveStatus;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/containers/apply/adopted.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct QueueAdoptedApply;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/containers/apply/adopted_status.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct AdoptedApplyStatus;

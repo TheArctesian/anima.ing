@@ -20,6 +20,7 @@ use super::{
     },
 };
 
+pub mod adopted;
 pub mod removal;
 
 const LARGEST_ENVIRONMENT: usize = 64 * 1024;
@@ -36,6 +37,10 @@ pub enum Command {
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
     RemoveStatus(removal::Status),
+    /// Start, stop, restart or update in place a Compose project adopted at the machine.
+    Adopted(adopted::Adopted),
+    /// Show the state, result and health of an action on an adopted project.
+    AdoptedStatus(adopted::Status),
 }
 
 impl Command {
@@ -46,6 +51,8 @@ impl Command {
             Self::ApplyTargets => targets(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
+            Self::Adopted(args) => args.run(invocation).await,
+            Self::AdoptedStatus(args) => args.run(invocation).await,
         }
     }
 }

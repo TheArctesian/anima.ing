@@ -30,6 +30,8 @@ pub struct Project {
     pub working_dir: Option<String>,
     /// The Compose files, as paths on the device.
     pub files: Vec<String>,
+    /// Whether the owner adopted it at the machine; `None` when the hub does not know (task H16).
+    pub adopted: Option<bool>,
 }
 
 /// The projects of these containers, by name. A container with no project is in none.
@@ -47,6 +49,7 @@ pub fn projects(containers: &[ContainerListContainers]) -> Vec<Project> {
             running: 0,
             working_dir: None,
             files: Vec::new(),
+            adopted: container.compose_adopted,
         });
         project.containers += 1;
         project.running += usize::from(enum_name(&container.state) == "RUNNING");
@@ -76,13 +79,21 @@ impl ProjectsArgs {
 }
 
 fn table(found: &Vec<Project>) -> Table {
-    let mut table = Table::new(vec!["PROJECT", "STATE", "RUNNING", "FOLDER", "FILES"]);
+    let mut table = Table::new(vec![
+        "PROJECT", "STATE", "RUNNING", "ADOPTED", "FOLDER", "FILES",
+    ]);
     for row in found {
         let state = row.state.as_deref().unwrap_or("-");
         table.row(vec![
             row.name.as_str().into(),
             Cell::new(&state.to_lowercase().replace('_', " ")),
             format!("{} of {}", row.running, row.containers).into(),
+            match row.adopted {
+                Some(true) => "yes",
+                Some(false) => "no",
+                None => "-",
+            }
+            .into(),
             row.working_dir.as_deref().unwrap_or("-").into(),
             Cell::new(&row.files.join(", ")),
         ]);

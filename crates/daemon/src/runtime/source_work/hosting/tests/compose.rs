@@ -170,6 +170,10 @@ async fn one(
     match message.command {
         Command::Probe => write_reply(&mut stream, &Reply::Paired).await,
         Command::ProbeApply => write_reply(&mut stream, &Reply::ApplyAvailable).await,
+        Command::Adopted => {
+            let list = anima_applications_wire::AdoptedList::default();
+            write_reply(&mut stream, &Reply::Adopted { list }).await;
+        }
         Command::Item { json } => {
             let item: Value = serde_json::from_str(&json).unwrap();
             assert_eq!(item["type"], "application_apply");

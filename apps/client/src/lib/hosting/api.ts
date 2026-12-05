@@ -1,3 +1,4 @@
+import { adoptedApi, type AdoptedCalls } from './adopted/api';
 import { composeApplyApi, type ApplyCalls } from './compose/api';
 import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
@@ -49,6 +50,8 @@ export interface HostingCalls {
   readonly apply: ApplyCalls;
   /** Task H59 (HSE-026): the removal of an application that Anima installed (task H6). */
   readonly removal: RemovalCalls;
+  /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
+  readonly adopted: AdoptedCalls;
   /** The machines with SSH on, by name. A device with SSH off has no containers that the hub can read. */
   machines(): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string): Promise<HubResult<readonly Container[]>>;
@@ -66,6 +69,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     actions: containerActionApi(hub),
     apply: composeApplyApi(hub),
     removal: removalApi(hub),
+    adopted: adoptedApi(hub),
     machines: async () => {
       const machines: Machine[] = [];
       let after: string | null = null;

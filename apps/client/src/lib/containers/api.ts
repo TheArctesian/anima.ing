@@ -20,6 +20,9 @@ const CONTAINERS = graphql(`
       composeWorkingDir
       composeFiles
       composeProjectState
+      composeAdopted
+      composeAdoptedWorkingDir
+      composeAdoptedFiles
     }
   }
 `);

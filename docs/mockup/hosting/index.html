@@ -471,6 +471,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .rm .opt small { color: var(--text-tertiary); font-size: var(--t-sm); }
 .v2 .rm .foot { display: flex; justify-content: end; gap: var(--space-2); }
 .v2 .rm .btn.go { background: var(--danger); border-color: var(--danger); color: var(--on-accent); font-weight: 500; }
+/* ---------- A Compose project that Anima did not install, adopted or not (Frames 13 and 14, task H16, HOST-031). Only tokens; no new value. ---------- */
+.v2 .adopt { display: grid; gap: var(--space-2); padding: var(--space-3) 0 var(--space-3) var(--space-6); grid-column: 1 / -1; }
+.v2 .adopt .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.v2 .adopt .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.v2 .adopt p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -1284,6 +1289,53 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 </div>
 <figcaption>Frame 12, light: Remove of an application that Anima did not install (Not managed, HSE-026, task H59). The text is different: Anima removes only what it installed, so the dialog says how to remove it on the machine and has no Remove.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); background: var(--surface-base)">
+<ul class="table">
+  <li class="tr th" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span>Application or container</span><span>State</span><span>Reached at</span><span class="r">Updates</span></li>
+  <li class="tr group" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span><b class="mono" style="color: var(--text)">nas</b> · 2 items</span><span class="st up">Online</span><span></span><span></span></li>
+  <li class="tr" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
+    <span class="who"><span class="mark sm" aria-hidden="true">P</span><span class="cell2"><b>▾ paperless</b><span class="sec">Compose project</span></span></span>
+    <span class="st up">Running</span>
+    <span class="ter">Only on the machine</span>
+    <span class="r"><span class="sec">Up to date</span><span class="btn quiet danger">Remove</span></span>
+  </li>
+  <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="sec" style="padding-left: var(--space-6); grid-column: 1 / -1">Started by Compose in <span class="mono" style="color: var(--text)">/srv/paperless</span> from <span class="mono" style="color: var(--text)">/srv/paperless/compose.yaml</span></span></li>
+  <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><div class="adopt">
+    <span class="line"><span class="tag up">Adopted at the machine</span><span class="sec">Recorded folder</span><span class="mono">/srv/paperless</span><span class="sec">and file</span><span class="mono">/srv/paperless/compose.yaml</span></span>
+    <span class="acts"><button class="btn" type="button">Start</button><button class="btn" type="button">Stop</button><button class="btn" type="button">Restart</button><button class="btn" type="button">Update</button></span>
+    <p role="status">Restarted. The stack is healthy.</p>
+  </div></li>
+  <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
+    <span class="cell2" style="padding-left: var(--space-6)"><b class="mono" style="font-size: var(--t-sm); font-weight: 400">paperless-webserver-1</b><span class="sec">Container of paperless</span></span>
+    <span class="st up">Running</span><span></span><span class="r"><span class="btn quiet">Details</span><span class="btn quiet">Log</span></span>
+  </li>
+  <li class="tr" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
+    <span class="who"><span class="mark sm" aria-hidden="true">G</span><span class="cell2"><b>▾ gitea</b><span class="sec">Compose project</span></span></span>
+    <span class="st up">Running</span>
+    <span class="ter">Only on the machine</span>
+    <span class="r"><span class="sec">Up to date</span><span class="btn quiet danger">Remove</span></span>
+  </li>
+  <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="sec" style="padding-left: var(--space-6); grid-column: 1 / -1">Started by Compose in <span class="mono" style="color: var(--text)">/opt/gitea</span> from <span class="mono" style="color: var(--text)">/opt/gitea/docker-compose.yml</span></span></li>
+  <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><div class="adopt">
+    <span class="line"><b>Adopt it at the machine</b></span>
+    <p>The owner adopts a project in the applications program of the machine. Anima can then start, stop and update it in place; Anima never changes its file.</p>
+  </div></li>
+</ul>
+</div>
+<figcaption>Frame 13, dark, 1280 px: an open Compose project that Anima did not install (no Managed label; HOST-031, task H16, R-211). paperless is adopted at the machine: the mark "Adopted at the machine", the folder and the files that the machine recorded at the adoption (read only, only on the open project), and Start, Stop, Restart and Update. Update gets the newest images and starts them. After an action, one line follows it (Queued, then the result with the health of the stack, or the refusal in words). gitea is not adopted: no action, and the line "Adopt it at the machine". When the hub does not know if the machine adopted a project, the actions are there as for paperless, and a refusal "not adopted" shows "Adopt it at the machine". The names, folders and machine are examples.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="light" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+  <h2 id="ad-title">Update paperless on nas</h2>
+  <p>Anima can start, stop and update this stack. Anima starts this file as it is at that moment, and does not check if it changed. An update gets the newest images that the stack names and starts them. Anima does not check what those images do, and this stack runs with the rights that its file gives it.</p>
+  <p>Anima starts this stack with no variable of your shell and with no registry login of yours.</p>
+  <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn" type="button" style="background: var(--accent); border-color: var(--accent); color: var(--on-accent)">Update paperless</button></div>
+</div>
+</div>
+<figcaption>Frame 14, light: the confirm step before Start or Update of an adopted project (K10 Section 6.4.7, R-232, R-235), from Frame 13. Start has the same text with "Start paperless". Stop and Restart need no confirm step.</figcaption>
 </figure>
 </body>
 </html>

@@ -1,4 +1,5 @@
 //! Serve the local daemon's hosting requests after peer and pair checks.
+mod adopted;
 pub mod applications;
 mod apply;
 mod container;
@@ -114,8 +115,9 @@ impl HostingControl<'_> {
             return refused(Refusal::MemberUnknown);
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
+        let list = matches!(message.command, Command::Adopted);
         let item = match message.command {
-            Command::Probe | Command::ProbeApply => None,
+            Command::Probe | Command::ProbeApply | Command::Adopted => None,
             Command::Item { json } => match request::read(&json) {
                 Ok(item) => Some(item),
                 Err(cause) => return refused(cause),
@@ -127,7 +129,9 @@ impl HostingControl<'_> {
         if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
             return refused(cause);
         }
-        let probe = if apply_probe {
+        let probe = if list {
+            adopted::list(self.ready.settings())
+        } else if apply_probe {
             if hosting::available(self.ready.paths()) {
                 Reply::ApplyAvailable
             } else {
@@ -146,6 +150,12 @@ impl HostingControl<'_> {
                 let deadline = start + Duration::from_secs(item.seconds);
                 let reply = apply::run((self.ready, version), stream, deadline, authorized);
                 eprintln!("application_apply item={} result={reply:?}", item.id);
+                return reply;
+            }
+            if let Some(work) = adopted::Adopted::of(&item.work) {
+                let deadline = start + Duration::from_secs(item.seconds);
+                let reply = adopted::run((self.ready, &work), stream, deadline, authorized);
+                eprintln!("adopted_apply item={} result={reply:?}", item.id);
                 return reply;
             }
             if let Work::Remove(removal) = &item.work {

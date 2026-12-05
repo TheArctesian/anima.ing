@@ -1,6 +1,6 @@
 //! Run a managed Compose apply on the authenticated owner socket.
 mod cutover;
-mod health;
+pub(in crate::control) mod health;
 mod images;
 pub(in crate::control) mod observe;
 pub(in crate::control) mod records;

@@ -38,6 +38,7 @@ pub(in crate::work::jobs) async fn save_said(
                 WorkType::ContainerAction
                     | WorkType::ApplicationApply
                     | WorkType::ApplicationRemove
+                    | WorkType::AdoptedApply
             ) || crate::work::jobs::hosting::can_take(claim)
         })
         .collect();

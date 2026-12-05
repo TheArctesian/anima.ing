@@ -58,10 +58,21 @@ pub(super) async fn poll(
         claim.types.extend(&supported);
         claim.kinds.push(WorkKind::Host);
     }
+    if let Some(hosting) = hosting.as_mut() {
+        if supported.is_empty() {
+            hosting.adopted_off();
+        } else {
+            claim.adopted = hosting.adopted_due().await;
+        }
+    }
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let Answer::Accepted(Some(item)) = hub.claim_work(&token, &claim).await else {
+    let answer = hub.claim_work(&token, &claim).await;
+    if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
+        hosting.adopted_answered(list, &answer);
+    }
+    let Answer::Accepted(Some(item)) = answer else {
         return Ok(());
     };
     if item["kind"] == "host" {
@@ -113,6 +124,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         },
         holds: Vec::new(),
         unclean: false,
+        adopted: None,
     })
 }
 

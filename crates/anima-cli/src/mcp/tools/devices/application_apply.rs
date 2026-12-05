@@ -1,4 +1,4 @@
-//! Read Compose apply and removal metadata. Submitting files and removing an application belong to
+//! Read Compose apply, removal and adopted project metadata. Submitting files and removing an application belong to
 //! the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, removal},
+    containers::apply::{self, adopted, removal},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -32,12 +32,19 @@ struct Targets {}
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Removal {
-    /// The removal ID returned to the operator.
+    /// The removal or request ID returned to the operator.
     id: String,
 }
 
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
-    if tool == DeviceTool::ApplicationRemoveStatus {
+    if tool == DeviceTool::AdoptedApplyStatus {
+        Definition::new::<Removal>(
+            "anima_adopted_apply_status",
+            Access::Read,
+            Effect::Reads,
+            "Read the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine, by its request ID.",
+        ).returns(&[("request", "object", "The request ID, device ID, project name, action, whether it gets the newest images, state, reason and health.")])
+    } else if tool == DeviceTool::ApplicationRemoveStatus {
         Definition::new::<Removal>(
             "anima_application_remove_status",
             Access::Read,
@@ -67,7 +74,10 @@ pub(super) async fn call(
     hub: &Hub,
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
-    if tool == DeviceTool::ApplicationRemoveStatus {
+    if tool == DeviceTool::AdoptedApplyStatus {
+        let requested: Removal = parse(arguments)?;
+        Ok(json!({ "request": adopted::status(hub, requested.id).await? }))
+    } else if tool == DeviceTool::ApplicationRemoveStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
     } else if tool == DeviceTool::ApplicationApplyStatus {

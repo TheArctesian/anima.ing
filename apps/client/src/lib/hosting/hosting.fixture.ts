@@ -53,9 +53,14 @@ const removal: HostingCalls['removal'] = {
   status: () => Promise.resolve(ok({ id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } })),
 };
 
+const adopted: HostingCalls['adopted'] = {
+  queue: (input) => Promise.resolve(ok({ id: 'adopted-1', deviceId: input.deviceId, project: input.project, action: input.action, pull: input.pull ?? false, state: 'queued', reason: null, health: null })),
+  status: () => Promise.resolve(ok({ id: 'adopted-1', deviceId: 'm-pop', project: 'immich', action: 'RESTART', pull: false, state: 'done', reason: null, health: 'healthy' })),
+};
+
 /** The calls of the device tab over the fake calls of one device: its containers, newer images, log and details. */
 export function deviceHosting(calls: FakeCalls): HostingCalls {
-  return { actions, apply, removal, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
+  return { actions, apply, removal, adopted, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
 }
 
 export interface FakeHosting extends HostingCalls {
@@ -76,6 +81,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
     actions,
     apply,
     removal,
+    adopted,
     containersAsked: [],
     updatesAsked: [],
     storageAsked: [],

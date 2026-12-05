@@ -134,7 +134,7 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
             "unknown".to_owned()
         }
     });
-    let apply = kind == WorkType::ApplicationApply;
+    let apply = matches!(kind, WorkType::ApplicationApply | WorkType::AdoptedApply);
     let health = if apply { result.health } else { None };
     if apply && state == WorkState::Done && health.is_none() {
         return None;

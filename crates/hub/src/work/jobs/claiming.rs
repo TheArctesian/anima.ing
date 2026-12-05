@@ -123,6 +123,11 @@ async fn record_offer(
     };
     store::save_machine(conn, &machine, now).await?;
     store::save_said(conn, (device, name), claim).await?;
+    if claim.applications == Switch::Off {
+        store::adopted::forget(conn, device).await?;
+    } else if let Some(list) = &claim.adopted {
+        store::adopted::save(conn, device, (list, now)).await?;
+    }
     if first_on {
         trail::first_claim(conn, bus, (device, name), now).await?;
     }

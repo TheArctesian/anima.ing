@@ -326,6 +326,13 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-NEW-h16stall | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.6, task H16) | Open |
+| SF-NEW-h16size | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.6, task H16) | Open |
+| SF-NEW-h16number | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.6, task H16) | Open |
+| SF-NEW-h16state | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.6, task H16) | Open |
+| SF-NEW-h16cadence | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.6, task H16) | Open |
+| SF-NEW-h16inject | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.6, task H16) | Open |
+| SF-NEW-h16load | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.6, task H16) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5160,6 +5167,104 @@ Needs before the build: the container terminal uses the same screen with the sam
 a different escape sequence. The title of the tab names the container, not a title that the container sends.
 
 State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-NEW-h16stall: One rejected or oversized list stops all work on the machine. High
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: The applications program did not apply the checks of the hub, and the daemon sent the list again in each claim until the hub accepted it. One project with a name of more than 63 characters, or a path with a control or direction character, made each claim `400 MALFORMED`: no job, no container item, no stop with `container_action`, no reconciliation of `holds`. An older hub answers `413` to a claim of more than 8 KiB.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: No attacker; the owner of the machine adopts such a project. Effect: the machine takes no work, with no end.
+
+Mitigation now: The program gives only the projects that pass each check of the hub, and leaves out the others with `complete` false. After `400` or `413` to a claim with `adopted`, the daemon sends its next claims without the member until the list changed or an hour passed.
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
+
+### SF-NEW-h16size: "64 KiB" and "1,024 bytes" are not defined exactly. Medium
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: JSON escaping makes the sent member larger than the raw paths, and a Linux path need not be UTF-8.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: No attacker. Effect: a daemon and a hub that count in different ways disagree, and the claim is refused (SF-NEW-h16stall).
+
+Mitigation now: The text counts 64 KiB of the member as UTF-8 JSON as sent, and 1,024 bytes of UTF-8; a path that is not UTF-8 fails the check of the hub, so the program leaves it out.
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
+
+### SF-NEW-h16number: The ruling is a placeholder and its words are not quoted. Medium
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: The reviewer asked for the number of the ruling and the words of the operator in Section 14.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: No attacker. Effect: a reader cannot find the ruling.
+
+Mitigation now: Not changed: the rule of numbers (PLN-021) gives the number at the merge into `dev`. The ruling is written in [rulings.md](rulings.md) with the words as the orchestrating session relayed them.
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
+
+### SF-NEW-h16state: The state of a project on the screen is not clear when `complete` is false. Low
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: The text said "not known" for each project when `complete` is false, also for a project that is in the list.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: No attacker. Effect: the screen hides a mark that it knows.
+
+Mitigation now: A project in the list is "adopted"; a project not in the list is "not adopted" when `complete` is true and "not known" when it is false or when no list came.
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
+
+### SF-NEW-h16cadence: The text does not say when the daemon reads the list. Low
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: "In the first claim after the list changed" needs the daemon to read the list, and the text gave no rate.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: No attacker. Effect: an implementation asks the program on each claim of 10 seconds, or never.
+
+Mitigation now: The daemon asks the program at most once in each minute and compares with the list that it last sent.
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
+
+### SF-NEW-h16inject: A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: A path is free text of up to 1,024 bytes. Zero-width and other format characters pass a check of control characters.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: The owner of a folder on the machine, or a program with the daemon token. Effect: an agent that reads K1 can read an instruction.
+
+Mitigation now: The hub refuses each character of the classes Cc, Cf, Zl and Zp. An MCP tool gives a path only with the mark of text that is not trusted (SF-010).
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
+
+### SF-NEW-h16load: Write load on the hub, and the paths show account names. Low
+
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+
+What it is: A program with the daemon token can send a claim of 72 KiB each 10 seconds. A path such as `/home/<user>/…` shows an account name of the machine to each read credential of K1.
+
+Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
+
+Effect, and who can cause it: A program with the daemon token (R-236); each reader of K1. Effect: writes to the database; the name of an account.
+
+Mitigation now: The hub writes the list only when it differs from the stored list. The screen shows the paths only on the page of the project. The ruling permits the paths in K1.
+
+State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
 ### Decisions for the operator
 

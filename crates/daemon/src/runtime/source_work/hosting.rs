@@ -1,4 +1,5 @@
 //! Run host attempts separately from the source owner while sharing the hub claim.
+mod adopted_list;
 mod apply;
 mod execution;
 mod journal;
@@ -11,6 +12,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use anima_applications_wire::AdoptedList;
 use chrono::Utc;
 use daemon_core::wire::{DaemonToken, Held, Lease, WorkState, WorkType};
 use serde_json::Value;
@@ -23,6 +25,7 @@ use crate::{
 };
 
 use self::{
+    adopted_list::AdoptedReport,
     execution::{Authority, relinquished},
     journal::Journal,
 };
@@ -35,6 +38,7 @@ pub(super) struct Hosting {
     journal: State,
     commands: JoinSet<()>,
     delivery: JoinSet<()>,
+    adopted: AdoptedReport,
 }
 
 impl Hosting {
@@ -50,6 +54,7 @@ impl Hosting {
             journal: Arc::new(Mutex::new(journal)),
             commands: JoinSet::new(),
             delivery: JoinSet::new(),
+            adopted: AdoptedReport::default(),
         })
     }
 
@@ -77,10 +82,32 @@ impl Hosting {
             apply.then_some(WorkType::ApplicationApply),
             // A program that applies a managed application also removes one (H6).
             apply.then_some(WorkType::ApplicationRemove),
+            // It also runs an adopted project in place (H16, R-NEW-h16adopt).
+            apply.then_some(WorkType::AdoptedApply),
         ]
         .into_iter()
         .flatten()
         .collect()
+    }
+
+    /// The list of adopted projects that this claim carries, if it is due (K10 Section 7).
+    pub(super) async fn adopted_due(&mut self) -> Option<AdoptedList> {
+        let now = tokio::time::Instant::now();
+        if self.adopted.ask_due(now) {
+            let list = self.client.adopted().await.ok();
+            self.adopted.asked(list, now);
+        }
+        self.adopted.due(now)
+    }
+
+    pub(super) fn adopted_answered<T>(&mut self, list: AdoptedList, answer: &Answer<T>) {
+        self.adopted
+            .answered(list, answer, tokio::time::Instant::now());
+    }
+
+    /// Applications is off in this claim, so the hub forgets the list.
+    pub(super) fn adopted_off(&mut self) {
+        self.adopted.forget();
     }
 
     pub(super) fn submit(&mut self, target: &HubTarget, token: Arc<DaemonToken>, item: Value) {

@@ -21,12 +21,13 @@ fn containers() -> Value {
           "createdAt": "2026-11-18T18:00:00+00:00",
           "composeProject": "dawarich", "composeService": "app",
           "composeProjectState": "PARTLY_RUNNING", "composeWorkingDir": "/srv/dawarich",
-          "managedApplicationId": null,
+          "managedApplicationId": null, "composeAdopted": true,
           "composeFiles": ["/srv/dawarich/compose.yaml", "/srv/dawarich/override.yaml"] },
         { "id": "a".repeat(64), "name": "old-db", "image": "postgres:17",
           "state": "EXITED", "status": "Exited (0) 2 days ago", "health": "NONE",
           "ports": [], "createdAt": null, "composeProject": null, "composeService": null,
-          "composeProjectState": null, "composeWorkingDir": null, "composeFiles": [], "managedApplicationId": null }
+          "composeProjectState": null, "composeWorkingDir": null, "composeFiles": [], "managedApplicationId": null,
+          "composeAdopted": null }
     ] })
 }
 
@@ -264,7 +265,7 @@ async fn r_211_containers_projects_shows_each_project_with_its_state_and_where_c
     assert_eq!(
         run.json(),
         json!([{ "name": "dawarich", "state": "PARTLY_RUNNING", "containers": 1, "running": 1,
-                 "workingDir": "/srv/dawarich",
+                 "workingDir": "/srv/dawarich", "adopted": true,
                  "files": ["/srv/dawarich/compose.yaml", "/srv/dawarich/override.yaml"] }])
     );
 }

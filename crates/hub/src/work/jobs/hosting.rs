@@ -1,4 +1,7 @@
 //! K10 admission and dispatch for an exact container action on one enrolled machine.
+mod adopted;
+
+pub use adopted::enqueue_adopted_apply;
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{
@@ -116,6 +119,9 @@ pub(super) fn validate(job: &NewJob) -> Result<(), Error> {
     if job.work_type == WorkType::ApplicationRemove {
         return validate_removal(job);
     }
+    if job.work_type == WorkType::AdoptedApply {
+        return adopted::validate(job);
+    }
     let action = serde_json::from_value::<ContainerAction>(job.parameters.clone())
         .ok()
         .filter(ContainerAction::full_id);
@@ -165,6 +171,8 @@ pub(super) async fn admit<'a>(
     use events::TokenKind;
     let key = match operator.actor.token() {
         Some(TokenKind::Login | TokenKind::Browser) => None,
+        // The `anima` command may ask for an adopted project (R-NEW-h16adopt).
+        Some(TokenKind::CommandLine) if job.asked.work_type == WorkType::AdoptedApply => None,
         Some(TokenKind::ApiKey) => Some(
             operator
                 .actor
@@ -212,6 +220,7 @@ pub(super) fn can_take(claim: &Claim) -> bool {
                 WorkType::ContainerAction
                     | WorkType::ApplicationApply
                     | WorkType::ApplicationRemove
+                    | WorkType::AdoptedApply
             )
         })
         && claim.kinds.contains(&WorkKind::Host)
@@ -221,7 +230,13 @@ pub(super) fn occupies_mutation(job: &Job) -> bool {
     matches!(
         job.state,
         State::Claimed | State::Preparing | State::Running
-    ) && job.asked.parameters["action"] != "stop"
+    ) && !is_stop(job)
+}
+
+/// Only `container_action` with `stop` is not counted and goes first (K10 Section 4); an
+/// `adopted_apply` with `stop` changes Docker as each other item.
+fn is_stop(job: &Job) -> bool {
+    job.asked.work_type == WorkType::ContainerAction && job.asked.parameters["action"] == "stop"
 }
 
 pub(super) async fn claim_next(
