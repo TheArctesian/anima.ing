@@ -1,12 +1,14 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
+evidence: Version 0.9 (2026-12-04) records R-NEW-tuilive, R-NEW-tuisize and R-NEW-tuiapprove: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.9 (2026-12-04): Section 11 (`anima tui`) is approved (R-NEW-tuiapprove). R-NEW-tuilive decided OD-TUI6 and R-NEW-tuisize decided OD-TUI7. TU2 to TU10 are named and start when R8d is Done (R-168).
 
 Version 0.8 (2026-12-02): MI7 repairs Linux key-store access when an agent removes the desktop environment, reports a key-store failure correctly, and adds a bounded connection check. The operator approved this work in chat.
 
@@ -32,7 +34,7 @@ configuration of each coding agent on this computer, and its control in the Sett
 
 Version 0.3 (2026-11-18): Section 11 adds `anima tui`, a read-only full-screen view of the
 hub in a terminal (TUI-001 to TUI-083, tasks TU1 to TU10). The operator decided the direction in
-R-168 (first-hand, 2026-11-18). The requirements are not approved. The idea folder
+R-168 (first-hand, 2026-11-18). The requirements are approved since version 0.9 (R-NEW-tuiapprove). The idea folder
 `docs/ideas/terminal-ui/` is deleted by the commit that adds the section (PLN-018).
 
 Version 0.2 (2026-11-16): the MCP server is fully automatic by default (R-120, MCP-024 to
@@ -825,7 +827,7 @@ test of CMD-031 passes; an MCP client lists the tools and reads the device list.
 
 ## 11. The terminal screen: `anima tui`
 
-Status: Direction decided (PLN-007). Version 0.3 (2026-11-18). R-168 (operator, 2026-11-18, first-hand, Grok Bot chat) decided OD-TUI1 to OD-TUI5 and OD-TUI8: `anima tui` is a subcommand; version 1 is a read-only dashboard that hands off to `anima ssh`; the work starts after R8a to R8d; the screen has row 4.20; the design specification wording is changed; a bare `anima` stays exit 2; the screen does not wait for OD-25; Windows is out of scope; and TU1 may run before R8d. Before R-168, Anima Product Ideas had relayed the first answers from its own chat; the operator confirmed them himself. **The requirements TUI-001 to TUI-083 are not approved.** R-168 decides the open decisions only. The one task that a ruling names is TU1 (a measurement, a record only). TU2 to TU10 are not free to build. Version 0.4 (2026-12-04): TU1 is done, and R-NEW-tuilive (operator, 2026-12-04, "A for OD-TUI6") decided OD-TUI6: three subscriptions, with a re-read every 60 seconds and every 15 seconds (TUI-021). R-NEW-tuisize (operator, 2026-12-04, "A for OD-TUI7") decided OD-TUI7: the screen may add at most 2,000,000 bytes to the stripped file (TUI-070). The idea folder `docs/ideas/terminal-ui/` is deleted in the commit that adds this section (PLN-018).
+Status: Approved (R-NEW-tuiapprove, operator, 2026-12-04: "A for the approval"; PLN-007). Before that: Direction decided. Version 0.3 (2026-11-18). R-168 (operator, 2026-11-18, first-hand, Grok Bot chat) decided OD-TUI1 to OD-TUI5 and OD-TUI8: `anima tui` is a subcommand; version 1 is a read-only dashboard that hands off to `anima ssh`; the work starts after R8a to R8d; the screen has row 4.20; the design specification wording is changed; a bare `anima` stays exit 2; the screen does not wait for OD-25; Windows is out of scope; and TU1 may run before R8d. Before R-168, Anima Product Ideas had relayed the first answers from its own chat; the operator confirmed them first-hand. R-168 decided the open decisions only and named TU1 (a measurement, a record only). Version 0.9 of the plan (2026-12-04): TU1 is done, and R-NEW-tuilive (operator, 2026-12-04, "A for OD-TUI6") decided OD-TUI6: three subscriptions, with a re-read every 60 seconds and every 15 seconds (TUI-021). R-NEW-tuisize (operator, 2026-12-04, "A for OD-TUI7") decided OD-TUI7: the screen may add at most 2,000,000 bytes to the stripped file (TUI-070). **R-NEW-tuiapprove (operator, 2026-12-04) approved TUI-001 to TUI-083** and named TU2 to TU10. They start when R8d is Done (R-168, OD-TUI1). The idea folder `docs/ideas/terminal-ui/` is deleted in the commit that adds this section (PLN-018).
 
 This section is part of this plan and not a new document. The plan already owns the command line (CMD), and a terminal screen shows functions that the command line already has (PLN-004). It uses a new identifier prefix, `TUI-nnn`, so that the numbers of the other proposals of the command line are not used (CMD-032 to CMD-038 belong to [shell-prompt.md](../proposals/shell-prompt.md)). A search of every branch on 2026-11-18 found no `TUI-` identifier, no `TU` task and no row 4.20.
 
@@ -864,14 +866,14 @@ Why Ratatui. It is the common Rust library for full-screen terminal programs: ve
 
 - **TUI-020.** The screen must read the hub only through `hub/` (CMD-003): the same typed operations and the same subscription client as the `watch` commands. It must add no network code. Each GraphQL document must be a `.graphql` file that the gates check against K1 (CMD-004).
 - **TUI-021.** The screen must load each list once at the start. Then it must keep the lists live with three subscriptions: `deviceStatusChanged`, `eventAdded` and `sessionChanged`. It must read the list of devices and the list of sessions again every 60 seconds, because a new or deleted device has no subscription. It must read the checks and the last events of the selected device again every 15 seconds, and when the selection changes. The two intervals are decided (R-NEW-tuilive, OD-TUI6): TU1 measured 10 requests and about 17 KB each minute with 50 devices.
-- **TUI-022.** The client of one subscription opens one socket (`hub/subscription.rs` runs one operation for each socket). The screen therefore opens three sockets and must close all three when it ends. [NEEDS CLARIFICATION: whether the hub limits the sockets of one token. The documents do not say; TU1 reads the hub code and tests it.]
+- **TUI-022.** The client of one subscription opens one socket (`hub/subscription.rs` runs one operation for each socket). The screen therefore opens three sockets and must close all three when it ends. The hub limits the open connections of each client address to 64, not the sockets of one token; the three sockets share these 64 with each other client on that address (TU1, R-NEW-tuiapprove).
 - **TUI-023.** When a socket closes, the screen must open it again after 1 second, then 2, 4, 8, 16 and 30 seconds, and keep 30 seconds. After each new connection the screen must read every list again. It must not assume that it saw each event. During the wait the header says "reconnecting". The data on the screen stays, and its age is shown.
-- **TUI-024.** The screen must keep a bounded amount of data: at most 1,000 devices, 500 events and 200 sessions. If the hub has more devices, the screen must say "Showing the first 1,000 of N" and must not fail. [NEEDS CLARIFICATION: 1,000 devices is a first guess. The largest known hub has far fewer.]
+- **TUI-024.** The screen must keep a bounded amount of data: at most 1,000 devices, 500 events and 200 sessions. If the hub has more devices, the screen must say "Showing the first 1,000 of N" and must not fail. These limits are the rule (R-NEW-tuiapprove). A task that finds one of them wrong asks the operator.
 
 **The terminal**
 
 - **TUI-030.** The screen must use the alternate screen and raw mode. It must restore the terminal on every exit: a normal exit, an error, a panic, `SIGINT`, `SIGTERM` and `SIGHUP`. It must use the guard `raw_mode.rs` and the signal code of `anima ssh`, and not copy them. It must not turn on the mouse, bracketed paste or the focus events. It must not write to the clipboard (OSC 52) and must not write a link (OSC 8).
-- **TUI-031.** The screen must redraw when the window changes size. If the window is smaller than 80 columns by 24 lines, it must show one line, "Make the window at least 80 by 24", and nothing else, and it must not fail. [NEEDS CLARIFICATION: 80 by 24 is the usual minimum. The layout of 11.4 was drawn at this size.]
+- **TUI-031.** The screen must redraw when the window changes size. If the window is smaller than 80 columns by 24 lines, it must show one line, "Make the window at least 80 by 24", and nothing else, and it must not fail. This minimum is the rule (R-NEW-tuiapprove); the layout of 11.4 was drawn at this size.
 - **TUI-032.** The screen must use only the 16 ANSI colours of the terminal, so that the colour scheme of the terminal applies (RA-010 gives the Nord scheme of the application terminal). It must never carry a meaning by colour alone: a status is a symbol and a word (`▲ up`, `▼ down`, `◆ degraded`, `■ maintenance`, `? unknown`; for a terminal that cannot draw them, `+`, `!`, `~`, `m`, `?`). When `NO_COLOR` is set, it must use no colour (CMD-027).
 - **TUI-033.** The keys must be: up and down or `k` and `j` to select; `Tab` or `1`, `2`, `3` to change the view; `/` to filter; `s` to change the order; `e` to limit the events to the selected device; `t` to hand off (TUI-040); `r` to read the lists again now; `?` for help; `Esc` to close a filter or the help; `q` or `Ctrl-C` to quit. No key sends a change to the hub.
 - **TUI-034.** Each string that comes from the hub (a name, a tag, an event message, a check message) must be cleaned of control characters with `output::text::clean` before it is drawn (CMD-022), and must be cut to the width of its column with an ellipsis, by the display width of the characters. The screen must never write a string from the hub to the terminal as it is.
@@ -880,7 +882,7 @@ Why Ratatui. It is the common Rust library for full-screen terminal programs: ve
 
 - **TUI-040.** The key `t` on a device must hand the terminal to `anima ssh` for that device. The screen must leave the alternate screen and restore the terminal, run the code of `anima ssh` in the same process (not a child process), and, when the session ends, enter the alternate screen again and read every list again. The hand-off needs the login token (INT-003: an API key must not call `startSession`). With an API key or no login token, the screen must stay open and show the footer line "Opening a terminal needs a login token: run `anima auth login`".
 - **TUI-041.** If `anima ssh` fails, the screen must come back and show the failure as a line in the footer, with the hint of the failure. It must not show a stack or leave the terminal in raw mode.
-- **TUI-042.** A terminal pane inside the screen is not in version 1. It needs a terminal emulator in the program, and it needs the rules of [ssh-terminal.md](../proposals/ssh-terminal.md) (OSC 52 off, links only after a confirmation). [NEEDS CLARIFICATION: its own proposal and approval.]
+- **TUI-042.** A terminal pane inside the screen is not in version 1. It needs a terminal emulator in the program, and it needs the rules of [ssh-terminal.md](../proposals/ssh-terminal.md) (OSC 52 off, links only after a confirmation). It needs its own proposal and approval (R-NEW-tuiapprove).
 
 **Sign-in and the hub**
 
@@ -989,7 +991,7 @@ The other states, in words:
  (feed tasks send Action values over one channel; a draw loop selects over keys, the tick and the channel)
 ```
 
-- The draw loop runs on the `current_thread` runtime of `main`. It selects over the `crossterm` event stream, a one-second tick and one `mpsc` channel. [NEEDS CLARIFICATION: the `event-stream` feature of `crossterm` must work on a `current_thread` runtime with the key reader of the hand-off. TU1 proves it.]
+- The draw loop runs on the `current_thread` runtime of `main`. It selects over the `crossterm` event stream, a one-second tick and one `mpsc` channel. TU1 proved that the `event-stream` feature of `crossterm` works on the `current_thread` runtime ([spike](../research/terminal-ui/spike.md)). The hand-off to the key reader of `anima ssh` was not tested; TU9 tests it (R-NEW-tuiapprove).
 - Three feed tasks, one for each subscription, and one polling task send `Action::Hub(..)` values. Each task owns its socket and its backoff (TUI-023). Dropping the screen ends them.
 - The folder `src/tui/`: `state.rs` (types: `View`, `Screen`, `Snapshot`, `Connection`), `action.rs`, `update.rs` (pure), `keys.rs`, `feed/` (loads, subscriptions, backoff), `view/` (`header.rs`, `devices.rs`, `detail.rs`, `events.rs`, `sessions.rs`, `help.rs`, one file each), `terminal.rs` (the guard, the loop) and `handoff.rs`. The 300-line and 12-file limits shape this layout (TUI-071).
 - A device is a value of the K1 type, and a status is the K1 enum, not a string. The screen has no second copy of a K1 type that it can avoid.
@@ -1053,20 +1055,20 @@ PLN-018 asks for one question for each row that the operator answers with yes, n
 
 ### 11.8 Tasks of the terminal screen (TU1 to TU10)
 
-TU1 is free to build now: R-168 decided OD-TUI8 (yes) and names TU1. It writes a record in `docs/research/terminal-ui/` and no product code. TU2 to TU10 are not free to build: they need the result of TU1 (go), R8d Done (R-151, OD-TUI1) and an approval of the requirements by ruling (PLN-007). Build in the waves below. One pull request for each task. Each task starts with a claim ([claims/](../claims/README.md), PLN-022) and ends with its state in this table (PLN-008, PLN-009).
+TU1 is free to build now: R-168 decided OD-TUI8 (yes) and names TU1. It writes a record in `docs/research/terminal-ui/` and no product code. TU1 is done, and its growth is under the limit of OD-TUI7 (R-NEW-tuisize). R-NEW-tuiapprove approved the requirements and names TU2 to TU10 (PLN-007). They start when R8d is Done (R-151, OD-TUI1). Build in the waves below. One pull request for each task. Each task starts with a claim ([claims/](../claims/README.md), PLN-022) and ends with its state in this table (PLN-008, PLN-009).
 
 | Task | Wave | Content | Builder | Tag | State | Commits |
 | --- | --- | --- | --- | --- | --- | --- |
 | TU1 | 1 | Spike and decision record: dependency count, file size, build time, the `crossterm` features, the event stream on a `current_thread` runtime, the socket limit of the hub, the load of the polling | Opus | | Done (`5dbacd3be`): [spike](../research/terminal-ui/spike.md), decision line "ask" (OD-TUI7). R-NEW-tuisize then named the limit, 2,000,000 bytes; the measured growth is under it | — |
-| TU2 | 2 | The skeleton: the dependency, `anima tui`, the guard, the refusal off a terminal, an empty frame, `q`, the `TestBackend` helper, the bare `anima` test | Sonnet | | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU3 | 3 | State, actions and the pure `update`: types, keys, selection, filter, order, stale | Sonnet | | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU4 | 4 | The feed: the first loads, the three subscriptions, the polling, the backoff, the loss of sign-in | Opus | security | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU5 | 4 | The devices view and the detail pane, with the header and the footer, and the hiding of the detail under 100 columns | Sonnet | | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU6 | 5 | The events view | Sonnet | | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU7 | 5 | The sessions view | Sonnet | | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU8 | 5 | The hand-off to `anima ssh` | Opus | security | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU9 | 6 | The end-to-end tests on a pseudo-terminal, each failure of 11.6, the hostile-text test | Opus | security | Not started. Waits for TU1, R8d and approval of the requirements | — |
-| TU10 | 7 | The help text, the completion, the entry in need-human-testing.md, the mockup comparison, the state of this section | Sonnet | | Not started. Waits for TU1, R8d and approval of the requirements | — |
+| TU2 | 2 | The skeleton: the dependency, `anima tui`, the guard, the refusal off a terminal, an empty frame, `q`, the `TestBackend` helper, the bare `anima` test | Sonnet | | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU3 | 3 | State, actions and the pure `update`: types, keys, selection, filter, order, stale | Sonnet | | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU4 | 4 | The feed: the first loads, the three subscriptions, the polling, the backoff, the loss of sign-in | Opus | security | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU5 | 4 | The devices view and the detail pane, with the header and the footer, and the hiding of the detail under 100 columns | Sonnet | | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU6 | 5 | The events view | Sonnet | | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU7 | 5 | The sessions view | Sonnet | | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU8 | 5 | The hand-off to `anima ssh` | Opus | security | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU9 | 6 | The end-to-end tests on a pseudo-terminal, each failure of 11.6, the hostile-text test | Opus | security | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
+| TU10 | 7 | The help text, the completion, the entry in need-human-testing.md, the mockup comparison, the state of this section | Sonnet | | Not started. Named by R-NEW-tuiapprove. Waits for R8d | — |
 
 Waves: TU4 and TU5 can run at the same time, because they need only TU3 and touch different folders. TU6, TU7 and TU8 can run at the same time. TU8 needs only TU5.
 

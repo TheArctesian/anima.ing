@@ -6029,3 +6029,31 @@ without it, on the same base). If the growth is more than the limit, the builder
 
 It does not decide: the approval of the requirements TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which
 stay as R-168 put them.
+
+## R-NEW-tuiapprove — The requirements of the terminal screen are approved, and the tasks TU2 to TU10 are named
+
+Operator, 2026-12-04, 6:10 PM PT (2026-12-05T02:10Z), first-hand in the chat of the orchestrating session, which
+records it ([cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11; row 4.20 of [priorities.md](plan/priorities.md);
+R-168; R-151; R-NEW-tuilive; R-NEW-tuisize; PLN-007). The question: does the operator approve the requirements of
+`anima tui` (TUI-001 to TUI-083, 34 requirements)? The facts given with it: version 1 is a read-only full-screen view
+of the hub (devices with live status, the checks and last events of the selected device, all events, open sessions,
+filter, sort, help, and the key `t` that hands the terminal to `anima ssh`), with no change to the hub, no terminal
+pane, no mouse, and macOS and Linux only; R-168 and the two rulings before this one decided each open decision of
+Section 11; five marks [NEEDS CLARIFICATION] stay: TU1 answered two (TUI-022: the hub caps 64 connections for each
+client address, not for each token; the event stream of `crossterm` works on the `current_thread` runtime, and the
+hand-off was not tested), two are first guesses (TUI-024: at most 1,000 devices; TUI-031: a window of at least 80 by
+24), and one is for later (TUI-042: a terminal pane needs its own proposal); R-168 lets TU2 to TU10 start only after
+R8d, and R8b to R8d are not started and wait for OD-24 and OD-26. The options: A (recommended by the orchestrating
+session), approve all 34 as written, remove the two marks that TU1 answered, keep 1,000 devices and 80 by 24 as the
+rule, keep TUI-042 for later, and name TU2 to TU10, which start when R8d is Done; B, approve all but the two first
+guesses, which come back as two questions after TU5; C, keep the requirements not approved until R8d is Done. The
+operator wrote: "A for the approval"
+
+It decides: (a) TUI-001 to TUI-083 are approved, and Section 11 of the plan is Approved. (b) The marks of TUI-022 and
+of the draw loop (Section 11.6) are removed with the answers of TU1; the hand-off (TUI-040) stays a test of TU9.
+(c) The limits of TUI-024 (1,000 devices, 500 events, 200 sessions) and of TUI-031 (80 by 24) are the rule. A task
+that finds one of them wrong asks the operator; a change needs a ruling. (d) TUI-042 stays out of version 1, and a
+terminal pane needs its own proposal and approval. (e) This ruling names the tasks TU2 to TU10 of Section 11.8. They
+start when R8d is Done (R-168, OD-TUI1).
+
+It does not decide: OD-24 and OD-26, or any task of R8a to R8d.

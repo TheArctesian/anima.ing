@@ -16,7 +16,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 <!-- generated from the planning documents: bun run quality:register -->
 
-## 1. In the order of the priorities (16)
+## 1. In the order of the priorities (15)
 
 | Row | Work | Waits for |
 | --- | --- | --- |
@@ -31,7 +31,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker. OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246); the third read of the text of the container work types found changes of the text only (SF-049 to SF-069), and the text is in its fourth form for the owner of the contract of the work route. Agent: hosted-applications-plan.md, tasks H28, H29 and H30; version 0.4 of the contract of the work route (task H14) with the owner of that contract |
 | 4.10 | Standby copies of the coordinator database | Operator: the check HT-030 in need-human-testing.md. The standbys: the hosted launch. Nothing for an agent |
 | 4.11 | Bulk data on the operator's machines | Agent: BDP1 in bulk-data-placement-plan.md. Operator: nothing. E0-5 does not wait for it (R-145) |
-| 4.20 | The terminal screen (`anima tui`) | Operator: the approval of TUI-001 to TUI-083. Agent: nothing; TU1 is done, and TU2 to TU10 in cli-mcp-plan.md Section 11.8 wait |
 | 4.21 | Agent tools as extensions (Hermes Agent in a pane; Code replaces Herdr and T3 Code) | Operator: the approval of AXT-001 to AXT-045 (task AX1) in agent-tools-as-extensions.md. Operator: OD-AXT25 to OD-AXT30 and the approval of AXT-054 to AXT-078 (task AX21, the shared project folder). Operator: OD-AXT35 (the hand-over from Hermes Agent to Code) and OD-AXT36 (the place of Hermes Agent in the registry). Operator: OD-AXT44, OD-AXT45 and the approval of AXT-090 to AXT-102 (task AX52, a remote file drop; OD-AXT37 to OD-AXT43 decided, R-435). Agent: tasks AX0, AX20, AX51 and AX63 in agent-tools-as-extensions.md Section 10 (records only); AX2 to AX16 wait for AX1; AX22 to AX38 wait for AX21; AX53 to AX62 and AX64 wait for AX52 |
 | 4.23 | The observability suite: status pages, error tracking, product analytics (PostHog) and short links | Operator: the approval of OBS-001 to OBS-066 and OD-OBS7, OD-OBS15 to OD-OBS20 (task OB1) in extensions-plan.md Section 4.17. Agent: nothing; no ruling names a task |
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
