@@ -5938,3 +5938,25 @@ Sections 2 and 7 (CON-001).
 
 It does not decide: a reference between two hubs, which needs a ruling of its own when a function needs it, or the data
 class of a label (K-E5).
+
+## R-NEW-hardware — The hub is the source of the hardware of each compute node (OD-C1)
+
+Operator, 2026-12-04, 5:58 PM PT (2026-12-05T01:58Z), first-hand in the chat of the orchestrating session, which
+records it (OD-C1 and Section 15.1 of [compute-plan.md](plans/compute-plan.md); task L1-1; CMP-002; R-165; PLN-016; row
+4.5 of [priorities.md](plan/priorities.md)). The question: does the operator confirm the hardware that the hub reports?
+The facts given with it: task L1-1 is merged, and the hub showed, with `anima capability list` on 2026-12-04, six machines
+with a daemon (Section 15.1 of the plan has the reading); pop-os reports 24 GiB of GPU memory, while the table of
+2026-11-18 named an A6000 (48 GB); the daemon reports no chip variant, no GPU model and no "always on", and each of the six
+is at the site "Link"; the switch "takes work" of each machine already sets which machine serves models (CMP-002, R-165).
+The options: A (recommended by the orchestrating session), confirm, make the hub the source of the hardware values, keep
+the reading of 2026-12-04 in Section 15.1 with the note of the A6000 corrected, and leave to the switch of each machine
+which one serves models; B, confirm the values but list only the three machines of 2026-11-18; C, keep OD-C1 open until
+the operator types the models, the sites and "always on". The operator wrote: "A for OD-C1"
+
+It decides: (a) OD-C1 is answered by the hub: `anima capability list`, its MCP tool and the hub are the source of the
+hardware of each machine, and the plan does not copy the values (PLN-016). (b) Section 15.1 keeps the reading of
+2026-12-04 as a record. The note of 2026-11-18 that pop-os has an A6000 is replaced by what its daemon reports: 24 GiB of
+GPU memory, with no model name. (c) Which machine serves models stays with the switch "takes work" of each machine
+(CMP-002). (d) L1-6 and L1-8 no longer wait for OD-C1.
+
+It does not decide: a runtime or a model for a machine (L1-8), or the "always on" of a machine.
