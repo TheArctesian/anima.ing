@@ -226,6 +226,10 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<Hea
                 lease.step("check_health");
                 lease.confirm(phase).await?;
             }
+            Reply::Output { text } if phase == WorkState::Running => {
+                lease.output(&text);
+                lease.confirm(phase).await?;
+            }
             Reply::Applied { health } if phase == WorkState::Finishing => return Ok(health),
             other @ Reply::Failed { .. } => return Err(End::Failed(apply_failure(other))),
             _ => return Err(End::Failed("orphan")),

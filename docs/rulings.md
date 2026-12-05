@@ -5818,6 +5818,8 @@ or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
 ## R-NEW-h58k1 — The progress of an install changes K1, not K10
 
+R-NEW-applyprogress replaces this ruling where the two differ (K10 Section 7 changes for the output of a failed apply).
+
 Operator, 2026-12-04, first-hand in the orchestrator session (local_ebd4ebe8), which relayed the words to the session
 of task H58 to record (CON-001; PLN-021; task H58 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
 HSE-025; OD-NEW-apply-progress). The question offered A, a step of pulling and starting in K10, and B: K10 does not
@@ -5832,3 +5834,26 @@ It decides: (a) K10 does not change. (b) K1 takes `ApplicationApplyRequest.log: 
 types), and the hub keeps no other line of a host item.
 
 It does not decide: a step of pulling apart from starting, which K10 does not have; the human check of task H58.
+
+## R-NEW-applyprogress — The log of an install holds the end of Compose's output
+
+Operator, 2026-12-04, first-hand in the session local_0741aa37, which relayed the words to the session of task H58
+to record (CON-001; PLN-021; task H58 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HSE-025;
+OD-NEW-apply-progress). The session first offered option A of OD-NEW-apply-progress (K1 takes a field `log` with the last
+lines of the output of Compose and no value of the environment file, a query `applicationApplies(deviceId)`, and the
+daemon sends the steps of the pull and the start) and option B; the operator replied "a". Because R-NEW-h58k1 had
+decided B the same day in a different session, the session then offered: "1. Keep the step-only log (built)" and "2.
+Add Compose's output: you see Compose's own error; a K10 change, a filter for secrets, more security review, and it
+replaces R-NEW-h58k1". The operator replied "Add Compose output".
+
+It decides: (a) this ruling replaces point (a) of R-NEW-h58k1 (K10 does not change) and its point (d) (only lines of fixed
+steps): K10 Section 7 changes for `application_apply` only, and its log can also hold lines of the end of the Docker output
+of a failed apply, as the amendment R-NEW-applyprogress of [contracts/work-route.md](../contracts/work-route.md) writes them.
+(b) Points (b) and (c) of R-NEW-h58k1 stay: the field `log` and the query `applicationApplies(deviceId)` of K1, and no
+API key or builder token reads `log`. The text of option A said "the last lines of the output of Compose"; the output of
+`docker image pull` of the same apply is in the log by the same rule, because a failed pull is the most frequent end of
+an install.
+
+Built as the safe default, not ruled (LOG-007): only a person token reads the log, also through `job(id)`; each value of
+the environment file becomes `[hidden]` in the applications program before the text leaves it, and the daemon and the hub
+redact each line again. A separate security review of the log path is needed before the merge (R-445).

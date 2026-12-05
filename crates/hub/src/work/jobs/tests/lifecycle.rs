@@ -251,8 +251,8 @@ fn k10_7_a_result_keeps_only_codes_of_the_fixed_lists() {
 }
 
 #[test]
-fn r_new_h58k1_a_host_log_holds_only_the_fixed_steps_of_an_apply() {
-    use super::super::lifecycle::step_lines;
+fn a_host_log_holds_only_the_steps_and_the_output_lines_of_an_apply() {
+    use super::super::lifecycle::apply_lines as step_lines;
     use daemon_core::wire::WorkType;
     let steps = "application_apply step=fetch_files\napplication_apply step=pull_and_start\n";
     assert!(step_lines(WorkType::ApplicationApply, steps));
@@ -260,6 +260,14 @@ fn r_new_h58k1_a_host_log_holds_only_the_fixed_steps_of_an_apply() {
     assert!(!step_lines(
         WorkType::ApplicationApply,
         "application_apply step=stage\nError: password=hunter2\n"
+    ));
+    assert!(step_lines(
+        WorkType::ApplicationApply,
+        "application_apply output: Error: pull access denied\n"
+    ));
+    assert!(!step_lines(
+        WorkType::ContainerAction,
+        "application_apply output: Error\n"
     ));
     assert!(!step_lines(
         WorkType::ApplicationApply,

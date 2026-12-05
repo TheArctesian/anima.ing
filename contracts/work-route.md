@@ -867,6 +867,27 @@ The lease:
 only lines of the applications program: the step, a fixed code, and the digest of each image. It
 holds no output of the Docker program and no text of a file."
 
+*Amendment R-NEW-applyprogress (2026-12-04): the output of a failed apply.* For `application_apply`, the log
+holds two forms of line and no other; the hub refuses each other line with `MALFORMED`:
+
+- `application_apply step=<code>`, with one code of the fixed list `fetch_files`, `stage`, `pull_and_start`,
+  `check_health`.
+- `application_apply output: <text>`: a line of the end of the output of the Docker commands of an apply that
+  failed (the last pull, or the last command of the plan). The applications program sends at most 40 lines and
+  4 KiB, once, in the local message `Output`, just before its `Failed`. Before the text leaves the applications
+  program, each value of the environment file of the item with 4 characters or more becomes `[hidden]`, with and
+  without its quotes; the program removes the escape sequences of the terminal and each control character, and
+  cuts a line at 400 bytes. The daemon removes each control character and each character that changes the
+  direction of text, applies the redaction crate, cuts the line at 400 bytes, and adds the prefix. The hub
+  cleans and redacts each line again when it stores it and when it gives it (LOG-007).
+
+The removal is a best effort, as for each log of this section: a value in a different form (encoded, split, or
+shorter than 4 characters) is not found. Only a person token reads the log of an `application_apply`: the field
+`ApplicationApplyRequest.log` and the field `log` of `job(id)` give nothing to an API key or a builder token
+(D-23). Every other container type keeps the rule of the paragraph above. An applications program of an earlier
+version sends no `Output`; a daemon of an earlier version reads an `Output` as a reply that it does not know and
+ends the item `failed` with the cause `orphan`, which an apply that failed shows in place of its cause.
+
 *The end of a container item.* - The hub makes no second attempt of a container item. The operator asks again.
 - When the lease of a container item ends with no report, the hub does not give the item to a
   different machine and shows "Waiting for the machine". The hub ends the attempt when

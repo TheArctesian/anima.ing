@@ -71,6 +71,7 @@ pub struct Report {
 pub struct Executor<'a> {
     paths: &'a Paths,
     store: Store<'a>,
+    tail: process::Tail,
 }
 
 impl<'a> Executor<'a> {
@@ -94,6 +95,7 @@ impl<'a> Executor<'a> {
         Ok(Self {
             paths,
             store: Store::open(Path::new(&paths.root))?,
+            tail: process::Tail::default(),
         })
     }
 
@@ -101,8 +103,15 @@ impl<'a> Executor<'a> {
         &self.store
     }
 
+    /// The end of the output of the last Docker command of a plan or a pull. It is not
+    /// redacted: only the apply owner reads it, and it redacts it first (R-NEW-applyprogress).
+    pub(crate) const fn tail(&self) -> &process::Tail {
+        &self.tail
+    }
+
     /// Run a plan emitted by the application owner. One deadline covers the entire plan.
-    /// Docker command output stays private. Follow-mode output has its own transport.
+    /// Docker command output stays private, except the redacted end of the output of a failed
+    /// apply (R-NEW-applyprogress). Follow-mode output has its own transport.
     #[must_use]
     pub fn run(&mut self, plan: &Plan, deadline: Instant) -> Report {
         self.run_while(plan, deadline, || Ok(()))
@@ -169,7 +178,7 @@ impl<'a> Executor<'a> {
             Step::BindFolder { path } => self.store.bind_folder(path),
             Step::Run(command) | Step::Attempt(command) => {
                 check_socket(self.paths)?;
-                process::run(self.paths, command, deadline)
+                process::run_kept(self.paths, command, deadline, &self.tail)
             }
             Step::ApplyVersion { command, version } => version::apply(&self.store, version, || {
                 permitted()?;
@@ -182,7 +191,12 @@ impl<'a> Executor<'a> {
                 if Instant::now() >= deadline {
                     return Err(Fault::LimitSeconds);
                 }
-                hosting::run(self.paths, Operation::Apply, command, deadline)
+                hosting::run(
+                    self.paths,
+                    Operation::Apply,
+                    command,
+                    (deadline, Some(&self.tail)),
+                )
             }),
             Step::DeleteFolderInEachCase { .. } => Err(Fault::UnsafePlan),
         }
@@ -213,7 +227,7 @@ pub(crate) fn run_container(
     check_socket(paths)?;
     match action {
         Action::Stop => process::run(paths, command, deadline),
-        Action::Start => hosting::run(paths, Operation::Start, command, deadline),
-        Action::Restart => hosting::run(paths, Operation::Restart, command, deadline),
+        Action::Start => hosting::run(paths, Operation::Start, command, (deadline, None)),
+        Action::Restart => hosting::run(paths, Operation::Restart, command, (deadline, None)),
     }
 }

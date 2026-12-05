@@ -81,7 +81,7 @@ pub(super) fn reported(
             && report
                 .log
                 .as_ref()
-                .is_some_and(|part| !step_lines(job.asked.work_type, &part.text)))
+                .is_some_and(|part| !apply_lines(job.asked.work_type, &part.text)))
     {
         return Err(Refusal::Malformed);
     }
@@ -261,15 +261,19 @@ pub(super) fn log_fits(job: &Job, from: u64, bytes: usize) -> bool {
     from == job.log_end && bytes <= MAX_LOG_PART_BYTES
 }
 
-/// The steps that an `application_apply` may name in its log (K10 Section 7, container types; R-NEW-h58k1).
+/// The steps that an `application_apply` may name in its log (K10 Section 7, container types).
 const APPLY_STEPS: [&str; 4] = ["fetch_files", "stage", "pull_and_start", "check_health"];
 
-/// Whether a log part of a host item holds only lines of fixed steps: no text of the machine reaches the hub.
-pub(super) fn step_lines(work_type: WorkType, text: &str) -> bool {
+/// Whether a log part of a host item holds only the lines of an `application_apply`: a fixed
+/// step, or a line of the redacted Docker output of a failed apply (K10 Section 7,
+/// R-NEW-applyprogress). The hub cleans and redacts each line again when it stores it.
+pub(super) fn apply_lines(work_type: WorkType, text: &str) -> bool {
     work_type == WorkType::ApplicationApply
         && text.ends_with('\n')
         && text.lines().all(|line| {
-            line.strip_prefix("application_apply step=")
-                .is_some_and(|step| APPLY_STEPS.contains(&step))
+            line.starts_with("application_apply output: ")
+                || line
+                    .strip_prefix("application_apply step=")
+                    .is_some_and(|step| APPLY_STEPS.contains(&step))
         })
 }

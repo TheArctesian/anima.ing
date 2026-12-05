@@ -1,6 +1,11 @@
 //! Run one resolved Docker or Compose command without inheriting shell context.
 mod capture;
-pub(crate) use capture::{bounded as capture_bounded, program as capture_program, read as capture};
+mod tail;
+pub(crate) use capture::{
+    bounded as capture_bounded, bounded_kept as capture_kept, program as capture_program,
+    read as capture,
+};
+pub(crate) use tail::{TAIL_BYTES, Tail};
 
 use std::{
     os::unix::process::CommandExt as _,
@@ -20,6 +25,28 @@ pub(super) fn run(paths: &Paths, command: &Command, deadline: Instant) -> Result
         .spawn()
         .map_err(|error| Fault::Spawn(error.kind()))?;
     fence(&mut child, deadline)
+}
+
+/// Run one command and keep the end of its output in `tail` (R-NEW-applyprogress).
+pub(super) fn run_kept(
+    paths: &Paths,
+    command: &Command,
+    deadline: Instant,
+    tail: &Tail,
+) -> Result<(), Fault> {
+    tail.clear();
+    let mut child = prepared(paths, command)?
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| Fault::Spawn(error.kind()))?;
+    let readers = [
+        child.stdout.take().map(|output| tail.follow(output)),
+        child.stderr.take().map(|output| tail.follow(output)),
+    ];
+    let result = fence(&mut child, deadline);
+    Tail::settle(readers.into_iter().flatten());
+    result
 }
 
 fn prepared(paths: &Paths, command: &Command) -> Result<Program, Fault> {

@@ -62,12 +62,10 @@ impl Query {
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let mut detail = view::detail(&mut tx, id).await?;
         tx.commit().await.map_err(internal)?;
-        // R-NEW-h58k1 (c): the log of an install is for a person token only, as `ApplicationApplyRequest.log`.
-        if let Some(found) = detail.as_mut()
-            && found.job.work_type == "application_apply"
-            && person_only(ctx).is_err()
+        if person_only(ctx).is_err()
+            && let Some(found) = detail.as_mut()
         {
-            found.log.clear();
+            found.hide_apply_log();
         }
         Ok(detail)
     }

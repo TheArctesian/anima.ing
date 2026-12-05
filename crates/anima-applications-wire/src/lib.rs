@@ -5,6 +5,8 @@
 //! After `NeedsFiles`, an apply sends one length-prefixed Compose file and,
 //! if the item names it, one length-prefixed environment file. Those two
 //! frames contain the original bytes, including an optional empty file.
+//! A failed apply can send one `Output` with the redacted end of the Docker output before its
+//! `Failed` (contract K10 Section 7, container types).
 
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +15,10 @@ pub const MAX_ITEM_BYTES: usize = 16 * 1024;
 pub const MAX_REQUEST_BYTES: usize = 6 * MAX_ITEM_BYTES + 1024;
 pub const MAX_COMPOSE_BYTES: usize = 256 * 1024;
 pub const MAX_ENVIRONMENT_BYTES: usize = 64 * 1024;
-pub const MAX_REPLY_BYTES: usize = 512;
+/// A reply holds at most an `Output`: its text, escaped as JSON, and the frame around it.
+pub const MAX_REPLY_BYTES: usize = 2 * MAX_OUTPUT_BYTES + 512;
+/// The most text of one `Output`.
+pub const MAX_OUTPUT_BYTES: usize = 4 * 1024;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -46,6 +51,11 @@ pub enum Reply {
     Ready,
     Succeeded,
     CheckingHealth,
+    /// The end of the Docker output of a failed apply, with each value of the environment file
+    /// hidden. Lines end with a line end; at most [`MAX_OUTPUT_BYTES`]. A `Failed` follows.
+    Output {
+        text: String,
+    },
     Applied {
         health: Health,
     },

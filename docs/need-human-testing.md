@@ -8358,9 +8358,14 @@ machine reports the application. The tests use fixed applies; they did not reach
    Pulling…, then Starting….
 3. When the machine reports the application, the row goes, and the Compose project h58check is a row of the group.
 4. While the row runs, reload the client and open Hosting in a second client: both show the row, named Install and the
-   start of its application ID in the second. Log shows only lines `application_apply step=...`, never output of Docker.
+   start of its application ID in the second. Log shows only lines `application_apply step=...` while the install runs.
 5. Queue the same file again on a different machine where the folder of h58check belongs to a different project, or
    turn the engine off first. The row says Failed with the reason in words, with a red wash, and Dismiss removes it.
+5a. Queue a Compose file with `image: nginx:no-such-tag-h58`, and an environment file with `H58_SECRET=h58-not-shown-1`
+   that the service uses (`environment: [H58_SECRET]`). The row says Failed; Log shows the step lines and lines
+   `application_apply output: ...` with the error of the pull. Then queue a file whose service has a bad option that
+   names `${H58_SECRET}` in its command, so that Compose fails at the start. In no line of Log, of
+   `anima containers apply-log` and of `anima job get`, does `h58-not-shown-1` appear; `[hidden]` can appear.
 6. Run `anima containers applies <machine>` and `anima containers apply-log <apply ID>` with a login: they give the apply
    and its step lines. With an API key, `apply-log` is refused (FORBIDDEN).
 7. Remove h58check after the check.
