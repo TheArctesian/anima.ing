@@ -6816,3 +6816,24 @@ with its own ruling, made before OS4 acceptance needs it.
 
 It does not decide: the text of that later change of K10, the authorization of OS4 or F4, or the rules of a hub that
 is not an OS machine.
+
+## R-NEW-rolwait — A rollout step waits for a busy machine
+
+Operator, 2026-12-04, 8:00 PM PT (2026-12-05T04:00Z), first-hand in the chat of the orchestrating session, which
+records it (OD-ROL-17 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-028; ROL-039; task
+U5; row 4.18 of [priorities.md](plan/priorities.md)). The question: which option for OD-ROL-17, does a step of a
+rollout wait for a machine that is connected and busy? The facts given with it: a busy machine (it runs a job, a build
+or a job of a GitHub runner) does not start its update (ROL-028); ROL-039 lets a step go on without a machine only when
+that machine is not connected; U5 built the step so that it waits, and it is on `main` in
+`crates/hub/src/fleet/rollout/`; a different answer changes one line of `progress.rs`. The options: A (recommended by
+the orchestrating session), as built, the step waits with no time limit, the client shows that machine as the one that
+the rollout waits for, and the operator can hold it, so that it leaves the step; B, a time limit (for example 6 hours,
+the largest job limit of K10), after which the step goes on without the busy machine, which updates when it is free.
+The operator wrote: "A for OD-ROL-17"
+
+It decides: (a) A step of a rollout waits with no time limit for a machine that is connected and busy. (b) The client
+shows that machine as the one that the rollout waits for. (c) The operator can hold the machine, and a held machine
+leaves the step. (d) The code of U5 does not change.
+
+It does not decide: the screens of U6, the rules for a machine that is not connected (ROL-039), or a stop of the work
+of a busy machine.
