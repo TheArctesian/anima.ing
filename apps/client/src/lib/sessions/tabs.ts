@@ -19,7 +19,7 @@ export interface ProtocolTab {
   readonly deviceId: string;
   readonly deviceName: string;
   readonly os?: OperatingSystem;
-  /** The Linux distribution's os-release ID, for its logo on the tab (DEV-016); absent when not known. */
+  /** The detected Linux distribution or appliance ID, for its logo on the tab (DEV-016). */
   readonly distribution?: string;
   readonly protocol: SessionProtocol;
   readonly viewOnly?: true;

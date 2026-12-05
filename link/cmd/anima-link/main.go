@@ -14,9 +14,10 @@ import (
 	"github.com/TheArctesian/anima/link/unit"
 )
 
-const usage = `usage: anima-link hub -state DIR -target SOCKET-PATH|127.0.0.1:PORT [-relay HOST[:PORT][,HOST[:PORT]...] [-replace-relay]] [-stop-with-stdin]
+const usage = `usage: anima-link hub -state DIR -target SOCKET-PATH|127.0.0.1:PORT [-relay HOST[:PORT][,HOST[:PORT]...] [-replace-relay]] [-relay-keys URL -relay-keys-token-file PATH] [-stop-with-stdin]
        anima-link device -state DIR [-listen 127.0.0.1:PORT] [-daemon-socket SOCKET-PATH] [-stop-with-stdin]
        anima-link join -state DIR [-hub-name NAME]   (the invite is read from standard input)
+       anima-link hub-address -state DIR   (an address of the hub that the account holds is read from standard input)
        anima-link ports -state DIR [on|off PORT]   (the local ports that the hub may reach: 22, 5900)
        anima-link ctl -state DIR VERB [JSON-ARGUMENTS]
        anima-link unit install -state DIR -listen 127.0.0.1:PORT [-daemon-socket SOCKET-PATH]   (the device link as a unit of this user)
@@ -37,11 +38,12 @@ func main() {
 // run returns the exit code: 0 done, 1 failed, 2 wrong use.
 func run(ctx context.Context, args []string, streams stdio) int {
 	commands := map[string]func(context.Context, []string, stdio) error{
-		"hub":    runHub,
-		"device": runDevice,
-		"join":   runJoin,
-		"ports":  runPorts,
-		"ctl":    runCtl,
+		"hub":         runHub,
+		"device":      runDevice,
+		"join":        runJoin,
+		"ports":       runPorts,
+		"ctl":         runCtl,
+		"hub-address": runHubAddress,
 		"unit": func(ctx context.Context, args []string, streams stdio) error {
 			return unit.Command(ctx, args, streams.out)
 		},

@@ -21,6 +21,32 @@ pub enum LinkPath {
     None,
 }
 
+/// Who runs a relay of the link (HMD-083, HMD-087).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum LinkRelayKind {
+    /// A relay that the hub was given: the operator's own relay, or the Anima.ing relay of a paid hosted hub.
+    Own,
+    /// A shared public relay of the default relay map, which Anima.ing does not run.
+    Shared,
+}
+
+/// The `relay.show` reply of the link (`link/cmd/anima-link/relayverbs.go`). `nodes` and `kind` describe
+/// `relay`, and the `next` members describe `next`. A reply without them is not read: the hub guesses no
+/// member (HMD-083). Its events are not read here.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ShownRelay {
+    pub relay: String,
+    pub nodes: Vec<String>,
+    pub kind: LinkRelayKind,
+    pub next: Option<String>,
+    pub next_nodes: Option<Vec<String>>,
+    pub next_kind: Option<LinkRelayKind>,
+    /// When the hub began to move to `next` by itself.
+    pub since: Option<DateTime<Utc>>,
+}
+
 /// One device of the `devices.list` reply. Unknown fields are ignored: the link may add some.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub(super) struct ListedDevice {
@@ -96,6 +122,8 @@ pub(crate) enum Refusal {
     BadName,
     /// `bad_request`: the arguments are not valid (for example, a key that is not a key).
     BadRequest,
+    /// `relay_keys`: the controller of the relay did not take the new key (HMD-096).
+    RelayKeys,
     /// Any other code: a fault of the link or of the hub.
     Other,
 }
@@ -107,6 +135,7 @@ impl Refusal {
             "device_unknown" => Self::DeviceUnknown,
             "bad_name" => Self::BadName,
             "bad_request" => Self::BadRequest,
+            "relay_keys" => Self::RelayKeys,
             _ => Self::Other,
         }
     }
@@ -118,6 +147,7 @@ impl fmt::Display for Refusal {
             Self::DeviceUnknown => "device_unknown",
             Self::BadName => "bad_name",
             Self::BadRequest => "bad_request",
+            Self::RelayKeys => "relay_keys",
             Self::Other => "other",
         })
     }

@@ -6,7 +6,7 @@
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import { SHELL_REASON, TIER_LABELS, entryMark, rowLine, unreviewed, type TierChoice } from './entry';
-  import { runsOn, type MachineImages } from './runs';
+  import { runsOn, type CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
   /**
@@ -15,7 +15,7 @@
    * name, the tier, one line, and the facts with the machines where the program runs. Only the list scrolls; each group
    * head stays at the top while its rows pass. The arrow keys move the selection from row to row, also from the search.
    */
-  const { store, machines = [] }: { store: CatalogueStore; machines?: readonly MachineImages[] } = $props();
+  const { store, machines = [] }: { store: CatalogueStore; machines?: readonly CatalogueMachine[] } = $props();
   function facts(entry: (typeof store.entries)[number]): string {
     const where = runsOn(entry, machines);
     return where.length === 0 ? rowLine(entry) : `${rowLine(entry)} · Runs on ${where.join(', ')}`;

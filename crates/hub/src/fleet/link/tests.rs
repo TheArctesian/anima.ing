@@ -91,6 +91,7 @@ fn frn_009_a_refusal_is_typed_by_its_code_and_keeps_no_message() {
         ("device_unknown", Refusal::DeviceUnknown),
         ("bad_name", Refusal::BadName),
         ("bad_request", Refusal::BadRequest),
+        ("relay_keys", Refusal::RelayKeys),
         ("failed", Refusal::Other),
     ] {
         let line = format!(r#"{{"ok":false,"error":{{"code":"{code}","message":"{INVITE}"}}}}"#);

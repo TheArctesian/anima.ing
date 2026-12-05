@@ -34,15 +34,17 @@ mod start;
 #[cfg(test)]
 mod tests;
 pub mod thread;
+mod tree_tools;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use agent_threads::control::{Change, Limits, Reply};
+use agent_threads::control::{Change, Limits};
 use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::link::{self, HolderLink, LinkError};
+use super::thread_mcp;
 use super::wire::{Action, Command};
 use log::Kind;
 use socket::{Caller, Client};
@@ -112,6 +114,8 @@ pub struct Runner {
     /// When the login shell was last asked again after a program was not found.
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
+    opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
+    terminals: super::local_terminal::Terminals,
     limits: Limits,
     /// How the person lists each thread (TH46).
     listings: BTreeMap<Uuid, agent_threads::control::Listing>,
@@ -151,6 +155,7 @@ pub struct Runner {
     /// The Git engine of the threads (TH116).
     git: git::Gits,
     git_reads: git_reads::Reads,
+    tree_mcp: Option<thread_mcp::Broker>,
     remote: remote_code::Remote,
 }
 
@@ -175,14 +180,7 @@ pub async fn run(
     daemon_env: Vec<(String, String)>,
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
-    let dir = link::folder(daemon_dir);
-    // A socket path has a limit of about 100 bytes (104 on a Mac, 108 on Linux).
-    if dir.join(agent_threads::control::SOCKET).as_os_str().len() > 100 {
-        return Err(RunnerError::Io(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "the folder of the daemon is too long for a socket path (more than 100 bytes)",
-        )));
-    }
+    let dir = link::control_folder(daemon_dir)?;
     record::private_folder(&dir)?;
     let _lock = record::lock(&dir)?;
     let saved = record::read(&dir)?;
@@ -202,6 +200,8 @@ pub async fn run(
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        opening_side_chats: BTreeMap::new(),
+        terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
         listings: saved
             .listings
@@ -227,23 +227,16 @@ pub async fn run(
         rights,
         git: gits,
         git_reads: git_reads::Reads::default(),
+        tree_mcp: None,
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
-    runner.listen(&mut stop).await
+    let outcome = runner.listen(&mut stop).await;
+    runner.terminals.shutdown().await;
+    outcome
 }
 
 impl Runner {
-    /// An event of the holder, or a new link when the old one closed.
-    /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
-    /// an older holder, and the records of the Git engine.
-    async fn look_around(&mut self) {
-        self.end_the_silent().await;
-        self.attached.expire(std::time::Instant::now());
-        self.replace_older_holder().await;
-        self.git_touch();
-    }
-
     /// Does a step of a thread that is not a command to the holder.
     fn own_step(&mut self, id: Uuid, step: Step, last_write: Option<u64>) {
         let program = self.threads.get(&id).map(|thread| thread.row.program);
@@ -262,10 +255,12 @@ impl Runner {
             (Step::Account(_) | Step::Models(_), None)
             | (
                 Step::Write(_)
+                | Step::SaveQueueDispatch(_)
                 | Step::Mark
                 | Step::EndChildren
                 | Step::EndProgram
-                | Step::Workspace,
+                | Step::Workspace
+                | Step::SideChatReady,
                 _,
             ) => {}
         }
@@ -279,7 +274,19 @@ impl Runner {
         let grok = self.threads.get(&id).map(Thread::program) == Some(Program::Grok);
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
-        for step in steps {
+        let mut queue_save_failed = false;
+        let mut queued_write = None;
+        for mut step in steps {
+            if let Step::SaveQueueDispatch(queued) = step {
+                queued_write = Some(queued);
+                queue_save_failed = !self.written();
+                held |= queue_save_failed;
+                continue;
+            }
+            if queue_save_failed && let Step::Write(line) = &step {
+                self.queue_dispatch_blocked(id, line);
+                continue;
+            }
             if let Step::Write(line) = &step
                 && self.held_back(id, line)
             {
@@ -288,13 +295,23 @@ impl Runner {
             }
             if let (true, Step::Queued(queued)) = (held, &step) {
                 put_back |= self.waits_first(id, queued);
+                self.save();
                 continue;
             }
             // A refused dispatch has already published the corrected state.
             if (put_back || (held && grok)) && matches!(step, Step::Change(Change::State { .. })) {
                 continue;
             }
+            if let Step::Write(line) = &mut step
+                && let Some(queued) = queued_write.take()
+                && let Some(thread) = self.threads.get_mut(&id)
+            {
+                thread.expect_queue_receipt(queued, line);
+            }
             let Some(action) = step.command(&key) else {
+                if step == Step::SideChatReady && !self.side_chat_ready(id).await {
+                    return Err(NotSent::Held);
+                }
                 if step == Step::Workspace {
                     self.look_at_workspace(id).await;
                     self.git_turn_ended(id);
@@ -314,25 +331,14 @@ impl Runner {
         Ok(last_write)
     }
 
-    /// Gives a change of a thread its number and sends it to each watcher; a watcher that does
-    /// not read is let go (THR-045).
-    fn publish(&mut self, id: Uuid, change: agent_threads::control::Change) {
-        let Some(thread) = self.threads.get_mut(&id) else {
-            return;
-        };
-        // A row that changed can change the rights of the launcher: a mode, a stop.
-        let row = matches!(change, agent_threads::control::Change::State { .. });
-        let reply = Reply::Update(Box::new(thread.note(change)));
-        self.rights_if(row);
-        self.watchers
-            .retain(|watcher| socket::tell(watcher, &reply));
-    }
-
     /// Sends a command to the holder; a closed link is found by the loop and connected again.
     /// A command that changes a program is kept until the holder answers it, and goes again on
     /// the new link; any other is lost with the link (`None`).
     async fn command(&mut self, action: Action) -> Option<u64> {
         if let Action::Stop { thread } = &action {
+            if let Ok(thread) = Uuid::parse_str(thread) {
+                self.revoke_tree_mcp(thread);
+            }
             self.link.suppress_git_root(thread);
         }
         let kept = matches!(

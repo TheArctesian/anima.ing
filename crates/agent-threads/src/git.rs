@@ -4,6 +4,7 @@
 //! Pure: only the frames. The runner does the work (`anima-daemon`, `threads::git`).
 
 pub mod read;
+pub mod workspace;
 
 use serde::{Deserialize, Serialize};
 

@@ -181,6 +181,14 @@ fn files() -> Vec<Action> {
             repository: "app".to_owned(),
             read: crate::git::read::Read::Status,
         }),
+        Action::WorkspaceFile {
+            thread,
+            path: "src/main.rs".to_owned(),
+        },
+        Action::WorkspaceChanges(crate::git::workspace::Request {
+            thread,
+            scope: Scope::Uncommitted,
+        }),
         Action::Git {
             thread,
             repository: "app".to_owned(),
@@ -238,14 +246,21 @@ const fn kind(action: &Action) -> usize {
         Action::Compact { .. } => 29,
         Action::CreateProject { .. } => 30,
         Action::StartManaged { .. } => 31,
+        Action::SideChat { .. } => 38,
+        Action::LocalTerminal { .. } => 39,
         Action::ManagedTranscript { .. } => 32,
         Action::ManagedAttention => 33,
         Action::CloneProject { .. } => 34,
         Action::GitRead(_) => 35,
+        Action::WorkspaceChanges(_) => 36,
+        Action::WorkspaceFile { .. } => 37,
+        Action::WorkspaceViewed(_) => 40,
+        Action::WorkspaceReview(_) => 41,
+        Action::WorkspacePullRequest(_) => 42,
     }
 }
 
-const KINDS: usize = 36;
+const KINDS: usize = 43;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -255,6 +270,32 @@ fn th109_each_call_reads_back_from_its_frame() {
         .chain(changes())
         .chain(lists())
         .chain(files())
+        .chain([Action::SideChat {
+            parent: Uuid::nil(),
+            source_turn: "selected-turn".into(),
+        }])
+        .chain([Action::WorkspaceViewed(
+            crate::git::workspace::ViewRequest {
+                thread: Uuid::nil(),
+                scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
+                path: "note.txt".to_owned(),
+                proof: "proof".to_owned(),
+                viewed: true,
+            },
+        )])
+        .chain([
+            git::review_send(),
+            Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
+                thread: Uuid::nil(),
+            }),
+        ])
+        .chain([Action::LocalTerminal {
+            terminal: super::terminal::Action::Open {
+                thread: Uuid::nil(),
+                rows: 24,
+                cols: 80,
+            },
+        }])
     {
         named[kind(&action)] = true;
         let call = Call {

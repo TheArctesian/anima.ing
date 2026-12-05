@@ -1,5 +1,6 @@
 //! Queue a managed Compose apply and release its exact encrypted inputs once to its holder.
 use chrono::{DateTime, TimeDelta, Utc};
+use compose_rules::published::Published;
 use daemon_core::wire::{
     ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Limits, SecretRequest, WorkKind, WorkOs,
     WorkType,
@@ -21,6 +22,8 @@ use super::{
     Asker, Error, Job, NewJob, Queue, State, Target, ended, hosting, queued, store, trail,
 };
 use store::application_files;
+
+pub(super) mod watch;
 
 const APPLY_SECONDS: u64 = 1800;
 
@@ -58,7 +61,7 @@ pub async fn enqueue_application_apply(
     if application.is_nil() {
         return Err(Error::Invalid("the application must have an identifier"));
     }
-    let files = checked(files).await?;
+    let (files, published) = checked(files).await?;
     let parameters = ApplicationApply {
         application,
         file_sha256: hash(&files.compose),
@@ -79,13 +82,14 @@ pub async fn enqueue_application_apply(
         for (purpose, sealed) in sealed {
             application_files::insert(&mut tx, job.id, purpose, &sealed).await?;
         }
+        watch::keep(&mut tx, job.id, &published).await?;
         trail::queued(&mut tx, &job, asker, now).await
     }
     .await;
     ended(tx, outcome).await.map(|()| job)
 }
 
-async fn checked(files: ApplicationFiles) -> Result<ApplicationFiles, Error> {
+async fn checked(files: ApplicationFiles) -> Result<(ApplicationFiles, Published), Error> {
     let compose_len = files.compose.expose().len();
     let environment_len = files
         .environment
@@ -106,9 +110,9 @@ async fn checked(files: ApplicationFiles) -> Result<ApplicationFiles, Error> {
             .map(utf8)
             .transpose()?
             .unwrap_or_default();
-        compose_rules::check_portable(compose, environment)
+        let published = compose_rules::published(compose, environment)
             .map_err(|_| Error::Invalid("the application files break a Compose rule"))?;
-        Ok(files)
+        Ok((files, published))
     })
     .await
     .map_err(|_| Error::Unreadable)?

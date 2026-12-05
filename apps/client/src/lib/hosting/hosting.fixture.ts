@@ -5,10 +5,13 @@ import type { HostingCalls, Machine } from './api';
 
 // Test support: three machines in the hub's shape, and calls that answer with them and record what the list asked.
 
+const reading = (cpuPercent: number, memoryPercent: number, diskPercent: number) => ({ at: '2026-12-04T09:59:30Z', cpuPercent, memoryPercent, diskPercent, diskMount: '/', otherDrives: 0, vramPercent: null, vramGpu: null });
+
+/** HSE-017: pop-os and nas have readings through the daemon; mini, down, has none. */
 export const MACHINES: readonly Machine[] = [
-  { id: 'm-pop', name: 'pop-os', state: 'UP' },
-  { id: 'm-nas', name: 'nas', state: 'UP' },
-  { id: 'm-mini', name: 'mini', state: 'DOWN' },
+  { id: 'm-pop', name: 'pop-os', state: 'UP', metricsSource: 'DAEMON', readings: reading(12, 40, 91) },
+  { id: 'm-nas', name: 'nas', state: 'UP', metricsSource: 'DAEMON', readings: reading(3, 22, 55) },
+  { id: 'm-mini', name: 'mini', state: 'DOWN', metricsSource: 'DAEMON', readings: null },
 ];
 
 export const CONTAINERS: Readonly<Record<string, readonly Container[]>> = {
@@ -45,9 +48,14 @@ const apply: HostingCalls['apply'] = {
   check: () => Promise.resolve(ok({ syntaxValid: true, problems: [] })),
 };
 
+const removal: HostingCalls['removal'] = {
+  queue: (input) => Promise.resolve(ok({ id: 'removal-1', applicationId: input.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, volumes: input.volumes ?? false, images: input.images ?? false, removed: null })),
+  status: () => Promise.resolve(ok({ id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } })),
+};
+
 /** The calls of the device tab over the fake calls of one device: its containers, newer images, log and details. */
 export function deviceHosting(calls: FakeCalls): HostingCalls {
-  return { actions, apply, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
+  return { actions, apply, removal, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
 }
 
 export interface FakeHosting extends HostingCalls {
@@ -67,6 +75,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
   const fake: FakeHosting = {
     actions,
     apply,
+    removal,
     containersAsked: [],
     updatesAsked: [],
     storageAsked: [],

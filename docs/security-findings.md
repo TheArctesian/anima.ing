@@ -313,6 +313,19 @@ that owns the area.
 | SF-397 | One hub or one client can use the capacity of both relay nodes and of the pool host. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-400 | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-399 | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
+| SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-409 | The text does not say which user, which command and which values of the request reach `docker exec`. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-410 | The end of a session does not end the processes that it started in the container. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-411 | A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-412 | "No MCP tool opens it" is a rule of the tool list; the hub cannot refuse an agent that uses the command line. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-413 | The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-414 | The record of a session does not say which container, which user or which token. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-403 | No limit of rate for the start of a session, and none at the machine. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -4671,6 +4684,8 @@ it before the check works. What will fix this finding: HMD-093 to HMD-096 of
 [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6 (approved, HM-D39) and tasks HM-T59 to HM-T64. The limits
 for each source address (SF-398) are part of it.
 
+Built so far (HM-T59, 2026-12-03): the start check uses a key that follows from the private key of the hub (HMD-095), so a controller can know it. The other parts are open.
+
 State: Open until the check is built and passes on the pool host. Found by the review of task HM-T44 (2026-12-03).
 
 ### SF-398: `derper` at the pinned version has no limit of connections for each client. Medium
@@ -4798,6 +4813,364 @@ These are notes for tasks T40 to T44 of the private pool service. They are not f
   port needs `-certmode manual`. Each node serves STUN on UDP 3478 by default; one of them needs `-stun=false` on a
   shared address.
 - Upstream says that a DERP server should not share an IP address with a second one (`cmd/derper/README.md`).
+
+## The security review of the terminal in a running container (task H12, HOST-024, 2026-12-04)
+
+Scope: HOST-024 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); Section 6.3 of the design
+specification (RA-001 to RA-041); Section 4 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)
+(the applications program, its socket and its settings); Sections 6.4 and 7 of contract K10
+([work-route.md](../contracts/work-route.md)); MCP-004 and MCP-006 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); LOG-007.
+Read from the code at `dev` `14aaa91e0`: the terminal tunnel of the hub (`crates/hub/src/fleet/sessions/`), the guard of
+the hub (`crates/hub/src/fleet/access/`), the `anima` session command (`crates/anima-cli/src/sessions/`), the applications
+program (`crates/anima-applications/`) and the terminal of the client (`apps/client/src/lib/sessions/screen/`). Nothing
+is built for HOST-024: the applications program refuses the kind `container_exec` today
+(`crates/anima-applications/src/tests/requests.rs:75`). No machine was read or changed. Each "Mitigation now" is about
+the code and the text.
+
+HOST-024 says that the terminal is "a session of the hub, with the same access rules and the same record as an SSH
+session". This review finds that the rules of the SSH session are not sufficient for a container: the path to the
+container does not exist (SF-402), and a shell in a container can be more than the container (SF-407,
+SF-408). The build waits until each finding below is corrected in the text, or the operator rules on it.
+
+| Subject of the task | Finding |
+| --- | --- |
+| Who may open a session, and how | SF-407, SF-412, SF-405 |
+| Command injection | SF-402, SF-409 |
+| Escape from the container | SF-408 |
+| The user and the TTY in the container | SF-409, SF-410 |
+| Scroll-back that can hold secrets (LOG-007) | SF-411 |
+| API keys and MCP (MCP-004, MCP-006) | SF-412 |
+| Idle limits and audit | SF-413, SF-414 |
+| Rate limits | SF-403 |
+| The WebSocket and the relay path | SF-404, SF-406 |
+| Hosted mode | SF-405 |
+
+### SF-402: No path carries a terminal to a container and keeps the rules of K10. High
+
+Requirements: HOST-024; K10 Sections 6.4.1, 6.4.3 and 6.4.13; K4 Section 8; CON-001.
+
+What it is: The two paths that exist each break a rule.
+
+- The SSH path of the hub (K4 Section 8, `terminal/opening.rs`, `terminal/shell.rs`): the hub signs in with SSH and
+  could run `docker exec` as the command. The SSH user then needs the right to use Docker, which is the right of the
+  administrator of the machine. K10 Section 6.4.13 says that a raw Docker interface through the hub is "Never". The
+  path also goes around the applications program, so the rules of Section 6.4.3 (which containers a type reaches,
+  "Protected", "All containers") do not apply. The command is a text that a shell of the device reads, so each value
+  in it (a container name, a shell, a user) is a place for command injection.
+- The work route (K10 Section 7): an item reports each 15 seconds and sends its log in parts of at most 64 KiB. The
+  hub sends nothing into a running item but `stop`. A container item cannot carry keystrokes.
+
+Where: `crates/hub/src/fleet/sessions/terminal/`; `contracts/work-route.md` Sections 6.4.13 and 7;
+`contracts/tunnel.md` Section 8.
+
+Effect, and who can cause it: No attacker now. The risk is in the build: a builder who takes the SSH path gives the
+hub the Docker right of the machine and loses each rule of the applications program.
+
+Mitigation now: Nothing is built. The applications program refuses `container_exec`.
+
+Needs before the build: a ruling on the path (decision D1 below). The recommended path: a new stream from the hub to
+the daemon on the link, and from the daemon to the applications program on its socket, which starts `docker exec`
+with a list of arguments. That is new text in K4 (a new tunnel or a new protocol of the terminal tunnel) and in K10
+(a new request on the socket, Section 6.4.1, and a new setting, Section 6.4.2). Both need a ruling (CON-001). The text
+must also say that the SSH path is never used for a container terminal.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-407: A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High
+
+Requirements: K10 Sections 6.4.1 and 6.4.2; R-226, R-236, R-246; task W7.
+
+What it is: Each program that runs as the user of the daemon can send a request on the socket of the applications
+program with no hub, and it gets what the settings of the machine permit (R-236). Today the requests are a fixed list
+of actions. A terminal request is a general command in each container that Section 6.4.3 reaches. On a machine with a
+system engine the daemon has no Docker right by design (R-226); a terminal request gives a program of that user a
+shell as the user of the container, often root, and through SF-408 the administrator of the machine. The agent
+threads run as the user of the daemon (the holder is `anima-daemon holder`), so an agent thread on the machine can
+open such a shell with no hub and no actor rule.
+
+Where: `contracts/work-route.md` Sections 6.4.1 and 6.4.2; the requests of `crates/anima-applications/src/request.rs`.
+
+Effect, and who can cause it: Each program of the user of the daemon on that machine, also an agent thread and a
+fault of the daemon that the hub can reach. Effect: a shell in each reached container.
+
+Mitigation now: Nothing is built. "Manage applications" is off after the install.
+
+Needs before the build: (1) a new setting at the machine, "Container terminal", off after the install, that only the
+administrator sets (Section 6.4.2), with its own list of containers, or "All reached containers"; (2) a ruling on
+whether the terminal waits for the key of the device (task W7), so that the applications program accepts a terminal
+request only with a signature of the hub or of the operator (decision D2); (3) on an engine of a user, the text of
+R-246 on the screen of the setting.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-408: A shell in some containers is a shell on the machine as its administrator. High
+
+Requirements: K10 Sections 6.4.3 and 6.4.4 (profile `contained`); R-211, R-227, R-228.
+
+What it is: The profile `contained` refuses a file from the hub that is privileged, mounts the socket of the engine,
+shares a namespace of the host or adds capabilities. Adopted projects (R-211) and the setting "All containers" (R-227)
+reach containers that no file from the hub made, and the profile does not apply to them. A shell in a container that
+is privileged, that mounts the socket of the engine or a folder of the host that can be written, that shares the
+process or network namespace of the host, or that has `CAP_SYS_ADMIN`, can control the machine. Also,
+`docker exec --privileged` gives each capability to the process of the exec, also in a container of the profile
+`contained`.
+
+Where: `contracts/work-route.md` Sections 6.4.3 and 6.4.4.
+
+Effect, and who can cause it: The person or program that opens the terminal (SF-407, SF-412). Effect:
+control of the machine, out of the container.
+
+Mitigation now: Nothing is built.
+
+Needs before the build: the applications program never gives `--privileged`, `--user` from a request or `--env`
+(SF-409). At each open it reads the container and refuses one that a file from the hub could not have under
+`contained`, unless the administrator named that container in the setting of SF-407. The screen says why it
+refused.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-409: The text does not say which user, which command and which values of the request reach `docker exec`. Medium
+
+Requirements: HOST-024; GW-013; K10 Section 6.4.1.
+
+What it is: The SSH terminal takes only the size of the PTY from the client; the hub sets the terminal type, the
+command and the environment (GW-013, `terminal/shell.rs`). HOST-024 gives no such rule. `docker exec` runs as the
+`USER` of the image when no `--user` is given, and that is often root. With no user namespace on the engine, root in
+the container is root for each folder of the host that the container mounts. A value of the request that reaches an
+argument (a user, a command, a working folder, a variable) changes what runs. `docker exec -it` also reads
+`Ctrl+P Ctrl+Q` as "detach" by default, so a typed key can leave the process with no attached terminal.
+
+Where: no code yet.
+
+Effect, and who can cause it: The client or a fault of the daemon. Effect: a command or a user that the operator did
+not choose.
+
+Mitigation now: Nothing is built. The applications program starts `docker` with a list of arguments and no shell
+(K10 Section 6.4.1).
+
+Needs before the build: the text says that the request holds only the identifier of the container (64 hexadecimal
+characters, as `container_follow`) and the size of the PTY; that the applications program chooses the shell from a
+fixed list that it finds in the container (for example `/bin/bash`, then `/bin/sh`); that `TERM` is fixed; that no
+`--env`, `--workdir` or `--privileged` is given; and which user runs the shell (decision D3: the user of the image, or
+a fixed choice of the user of the image or root). It sets `--detach-keys` to a sequence that the client cannot send,
+or uses the interface of the engine through its own code with no detach key.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-410: The end of a session does not end the processes that it started in the container. Low
+
+Requirements: RA-034, RA-037, RA-008.
+
+What it is: When the client of an exec goes, the engine closes the stream but does not end the process of the exec in
+the container (moby issue 9098; not checked again on a pinned engine). A shell that the operator stops in the client,
+or that the idle limit ends, can stay in the container, with each process that it started.
+
+Where: no code yet.
+
+Effect, and who can cause it: No attacker is necessary. Effect: "Stop" (RA-034) does not stop; processes collect in
+the container; a later reader of the process list sees a shell that no session holds.
+
+Mitigation now: Nothing is built.
+
+Needs before the build: the applications program records the process of each exec and, at the end of the session,
+sends it the hang-up signal and, after a short wait, the kill signal. A test shows that no process of the session
+stays after the end.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-411: A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium
+
+Requirements: LOG-007, RA-008, RA-040, HOST-022, MCP-004; THR-160.
+
+What it is: The environment of the exec is the environment of the container. It holds the values of the environment
+file, which the hub keeps sealed and writes to no log (HOST-022). `env`, `/proc/1/environ` and the configuration files
+of the application show them. The output goes to the client, into the scroll-back of xterm.js (5,000 lines, in memory,
+`screen/options.ts:18`), to the clipboard when copy is on, and, with the `anima` session command, to the standard
+output of the process that runs it, which can be the context of an AI agent. The hub keeps no byte of the SSH terminal
+(`terminal/link.rs`, RA-008). The new path adds two programs, the daemon and the applications program, and the text
+does not say that they keep no byte either. The log of a work item (K10 Section 7) is kept by the hub while the item
+runs; output that goes as a log would be kept. The holder can return "the current screen" of a held program
+(THR-160), and a kept scroll-back is planned for threads (TH68).
+
+Where: `apps/client/src/lib/sessions/screen/options.ts`; `crates/hub/src/fleet/sessions/terminal/link.rs`;
+`contracts/work-route.md` Section 7.
+
+Effect, and who can cause it: A person or a program that reads a log of the daemon or of the applications program, a
+log of the work route, or the output of the command. Effect: the secrets of an application leave the hub sealed and
+arrive in text.
+
+Mitigation now: The hub path keeps nothing. The client keeps the scroll-back in memory only and drops it with the tab.
+
+Needs before the build: the text says that the stream is not a work item and not a log of K10 Section 7; that the
+daemon and the applications program log no byte of it and no text of the standard error of `docker`; that a container
+terminal is never held by the holder and that no read of a screen and no kept scroll-back applies to it; that copy
+and paste off (RA-033) apply to it as to an SSH session; and that the screen tells the operator that the terminal
+shows the secrets of the application. A test sends a known value through the terminal and finds it in no log.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-412: "No MCP tool opens it" is a rule of the tool list; the hub cannot refuse an agent that uses the command line. Medium
+
+Requirements: HOST-024; MCP-004, MCP-006; D-23; LOG-014, LOG-017; R-383; CMD-030.
+
+What it is: `startSession` refuses an API key (`fleet/access/guard/refused.rs:40`), and no MCP tool opens a session.
+The `anima` program opens a terminal session (`crates/anima-cli/src/sessions/terminal.rs`) with the token of the
+command line, which the guard admits for each root (`fleet/access/guard.rs:229`). The hub records an actor as Agent
+only when its key is made for an agent or the request declares an agent (`fleet/access/actor.rs:103-117`). An AI agent
+that runs `anima` with the token of the command line, and does not declare itself, is a person for the hub. CMD-030
+asks for an `anima` command for each function unless the plan gives the reason.
+
+Where: `crates/hub/src/fleet/access/guard.rs`, `guard/refused.rs`, `actor.rs`; `crates/anima-cli/src/sessions/`.
+
+Effect, and who can cause it: An AI agent on a computer where the `anima` program is signed in. Effect: a shell in a
+container, with the output of SF-411 in the context of the agent, recorded as the act of a person.
+
+Mitigation now: The API key and the MCP tools cannot open a session. The SSH terminal has the same gap today.
+
+Needs before the build: a ruling on which tokens may open a container terminal (decision D4). The recommendation:
+only the login token and the browser token; the hub refuses the token of the command line and each request whose
+actor is Agent; there is no `anima` command for it, and Section 7 of cli-mcp-plan.md gives the reason (CMD-030).
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-413: The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low
+
+Requirements: RA-037, R-115, R-432.
+
+What it is: RA-037 ends an SSH session after 60 minutes with no input. The code has no such limit: the hub ends a
+terminal only after 15 seconds with no message from the client (`end/cause.rs:9`, `CLIENT_IDLE`), and the client sends
+a ping. R-432 takes held sessions out of RA-037.
+
+Where: `crates/hub/src/fleet/sessions/end/cause.rs`; `crates/hub/src/fleet/sessions/terminal/`.
+
+Effect, and who can cause it: A person at a client that the operator left open. Effect: a shell in a container with
+no end.
+
+Mitigation now: "Stop" in the list of live sessions (RA-034).
+
+Needs before the build: RA-037 applies to the container terminal, with no exception of R-432, and its end runs the end
+of SF-410. The applications program has its own longest time for a terminal, so that a fault of the hub does not
+keep a shell for ever.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-414: The record of a session does not say which container, which user or which token. Low
+
+Requirements: RA-008, LOG-012, LOG-018; HOST-024 ("the same record as an SSH session").
+
+What it is: At the start the hub records the device, its name, the protocol, the operator and the client address
+(`fleet/sessions/start.rs:280-314`). For a container terminal this does not say which container, which project, which
+user in the container or which kind of token. A request on the socket with no hub (SF-407) leaves no record on
+the hub.
+
+Where: `crates/hub/src/fleet/sessions/start.rs`, `store.rs`.
+
+Effect, and who can cause it: No attacker. Effect: the operator cannot find later who had a shell in which container.
+
+Mitigation now: The audit log has the actor and the token kind of each request.
+
+Needs before the build: the record and its audit entry hold the identifier and the name of the container, its
+project, the user in the container, the token kind and the actor kind, and no content (RA-008). The applications
+program writes the same facts, with no content, to a log of its own on the machine.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-403: No limit of rate for the start of a session, and none at the machine. Low
+
+Requirements: RA-036.
+
+What it is: `startSession` has no limit of rate. RA-036 is a count of live sessions for each device, and its value can
+be "no limit" (`fleet/devices/model.rs:183`). Each start of a container terminal will make a process in the
+container and a stream through the daemon; with SF-410, the processes stay.
+
+Where: `crates/hub/src/fleet/sessions/start.rs`, `start/limit.rs`.
+
+Effect, and who can cause it: A signed-in client with a fault, or a script with the token of the command line.
+Effect: the process table of a container fills; the daemon and the link get slow.
+
+Mitigation now: The ticket lives 30 seconds and is used once (`tickets.rs`).
+
+Needs before the build: a limit of live container terminals for each machine and for each container, and a limit of
+starts for each minute, at the hub and also in the applications program, which does not trust the daemon.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-404: The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low
+
+Requirements: K4 Sections 1 and 8; API-009; SF-240.
+
+What it is: The terminal tunnel spends the ticket before the upgrade, binds it to the address of the client, caps a
+message at 64 KiB and keeps the token out of each log (`admission.rs`, `route.rs`, `tickets.rs`). Behind the gateway of
+a hosted hub each browser has the loopback address of the container (SF-240), so the binding to the address limits
+nothing there. The new leg from the hub to the daemon, and from the daemon to the applications program, has no text:
+no size of a message, no back-pressure, no rule that the daemon accepts the stream only from its hub.
+
+Where: `crates/hub/src/fleet/sessions/admission.rs`, `terminal/route.rs`.
+
+Effect, and who can cause it: A person who gets a ticket in its 30 seconds on a hosted hub; a fault of the hub or of the
+daemon for the new leg. Effect: a stolen ticket opens the terminal; a large or fast stream fills the memory of the
+daemon.
+
+Mitigation now: The ticket is random, single use and lives 30 seconds. The link is sealed.
+
+Needs before the build: the text of the new leg gives the same size caps, a bounded queue in each direction, and the
+rule that the daemon accepts it only on its link from its hub. SF-240 is corrected, or the ticket is bound to the
+browser session that asked for it.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-405: On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium
+
+Requirements: HOST-024; SF-232, SF-236, SF-239, SF-241, SF-392, SF-393.
+
+What it is: On a hosted hub, `startSession` needs only a signed-in token. A browser session can outlive its use
+(SF-236, SF-239), and a remote session stays open after the browser session ends (SF-241). A route of a hosted hub has
+no second factor (SF-392). A person who controls the pool host or a hub that reaches a different hub (SF-393) controls
+the hubs of other accounts. For a container terminal each of these gives a shell in the containers of each machine of
+the account where the setting of SF-407 is on.
+
+Where: `crates/hub/src/fleet/sessions/graphql.rs:103`; the hosted gateway.
+
+Effect, and who can cause it: A person with a stolen browser session of a hosted account, or with control of the pool.
+Effect: shells in the containers of the machines of the account.
+
+Mitigation now: Nothing is built. The setting at the machine (SF-407), when it exists, is the last guard.
+
+Needs before the build: a ruling (decision D5). The recommendation: on a hosted hub, a second factor at each open of a
+container terminal, as H21 asks for a public route (SF-232); the session ends when the browser session ends (SF-241 for
+this kind); the setting at the machine stays off after the install.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### SF-406: The output of a container is less trusted than the output of the operator's own device. Note
+
+Requirements: RA-011; RA-033.
+
+What it is: The images of a container come from a catalogue or from a different person. Their output can hold escape
+sequences of the terminal. The client already refuses the clipboard sequence (OSC 52), cleans the title and sends each
+link to a hook (`screen/remote/escapes.ts:23-33`, `screen.ts:116-126`).
+
+Where: `apps/client/src/lib/sessions/screen/`.
+
+Effect, and who can cause it: The author of an image. Effect: none found with the guards of today.
+
+Mitigation now: `guardEscapes` and `guardClipboard`.
+
+Needs before the build: the container terminal uses the same screen with the same guards, and adds no addon that reads
+a different escape sequence. The title of the tab names the container, not a title that the container sends.
+
+State: Open. Found by the review of task H12 (2026-12-04).
+
+### Decisions for the operator
+
+| Decision | Question | Recommendation |
+| --- | --- | --- |
+| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). |
+| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. |
+| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. |
+| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
+| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
+
 
 ## Closed
 

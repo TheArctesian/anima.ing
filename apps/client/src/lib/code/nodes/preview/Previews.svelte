@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { capabilities } from '$lib/platform/platform';
   import { desktopWebView } from '$lib/desktop/web-view/web-view';
   import { openMobilePreview } from './mobile';
@@ -26,12 +27,14 @@
   let forward = $state<PreviewGrant | null>(null);
   const canForward = capabilities().webViewTabs;
   let error = $state('');
+  let notice = $state('');
   let prepared = $state<{ endpoint: string; handoff: Handoff } | null>(null);
   let attempt: { endpoint: string; port: number } | null = null;
   let alive = false;
   let reading = false;
   let stopWindow: (() => void) | undefined;
   let openedEndpoint: string | null = null;
+  const browserEndpoints = new SvelteSet<string>();
   let grantsRevision = 0;
   const available = $derived(device === scope.device && workspace.workspace === scope.workspace &&
     workspace.generation === scope.generation && workspace.enabled && workspace.ready);
@@ -63,7 +66,7 @@
       const row = previewGrant(item, scope);
       return row ? [row] : [];
     });
-    for (const prior of previous) if (!rows.some((row) => row.endpoint === prior.endpoint)) discard(prior.endpoint);
+    for (const prior of previous) if (!rows.some((row) => row.endpoint === prior.endpoint)) discard(prior);
     if (prepared && (!rows.some((row) => row.endpoint === prepared?.endpoint) || prepared.handoff.expires <= Date.now())) prepared = null;
   }
   async function prepare(endpoint: string): Promise<void> {
@@ -80,7 +83,7 @@
   }
   async function add(selectedPort = port): Promise<void> {
     if (busy || !available || !previewPort(selectedPort)) return;
-    busy = true; error = '';
+    busy = true; error = ''; notice = '';
     selectPort(selectedPort);
     const held = attempt?.port === selectedPort ? attempt : { endpoint: crypto.randomUUID(), port: selectedPort };
     attempt = held;
@@ -115,27 +118,45 @@
       else {
         onforget?.({ ...scope, port: grant.port });
         grantsRevision += 1;
-        discard(grant.endpoint);
+        notice = 'Preview access closed.';
+        discard(grant, true);
         rows = rows.filter((row) => row.endpoint !== grant.endpoint);
       }
     }
     busy = false;
   }
-  function discard(endpoint: string): void {
+  function discard({ endpoint, port }: PreviewGrant, accessClosed = false): void {
     onclosed?.(endpoint);
     if (prepared?.endpoint === endpoint) prepared = null;
     if (forward?.endpoint === endpoint) forward = null;
-    if (openedEndpoint === endpoint) { stopWindow?.(); stopWindow = undefined; openedEndpoint = null; }
+    const openedInBrowser = browserEndpoints.delete(endpoint);
+    const latestWindow = openedEndpoint === endpoint;
+    if (latestWindow) {
+      stopWindow?.();
+      stopWindow = undefined;
+      openedEndpoint = null;
+    }
+    if (openedInBrowser || latestWindow) {
+      notice = accessClosed
+        ? `Preview access closed. Close any remaining preview window for port ${port}.`
+        : `This preview is no longer listed in Code. Close any remaining preview window for port ${port}.`;
+    }
   }
   function launch(): void {
     if (!prepared || !available) return;
+    notice = '';
     stopWindow?.();
     stopWindow = undefined;
     openedEndpoint = null;
     if (native && onnative) { onnative(prepared.endpoint, prepared.handoff); prepared = null; return; }
     openedEndpoint = prepared.endpoint;
     const report = (message: string) => { if (alive) error = message; };
-    stopWindow = capabilities().workspacePreviews ? openMobilePreview(prepared.endpoint, prepared.handoff, report) : native ? openNativePreview(scope.device, prepared.endpoint, prepared.handoff, report) : openPreview(prepared.handoff, report);
+    if (capabilities().workspacePreviews) stopWindow = openMobilePreview(prepared.endpoint, prepared.handoff, report);
+    else if (native) stopWindow = openNativePreview(scope.device, prepared.endpoint, prepared.handoff, report);
+    else {
+      browserEndpoints.add(prepared.endpoint);
+      stopWindow = openPreview(prepared.handoff, report);
+    }
     prepared = null;
   }
   onMount(() => {
@@ -185,7 +206,8 @@
       <Forward {api} endpoint={forward.endpoint} port={forward.port} {appOrigin} onclose={() => (forward = null)} />
     {/key}
   {/if}
-  {#if prepared}<p role="status">Ready to open in a private preview window.</p>{/if}
+  {#if prepared}<p role="status">Ready to open in a private preview window.</p>
+  {:else if notice}<p role="status">{notice}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
 </section>
 

@@ -403,7 +403,7 @@ detached child processes remain the application's responsibility. The relay
 bounds its buffers and sends session metadata to the local journal. Terminal text
 and input stay in the PTY. A reopen waits for the previous xterm to exit.
 Locking the console clears a queued reopen. The published fresh-install
-fixture exercised the application terminal against a digest-pinned service. [HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions)
+fixture exercised the application terminal against a digest-pinned service. [HT-258](../docs/need-human-testing.md)
 tracks the enrolled Hosting and physical display checks.
 
 ### Hosting during maintenance
@@ -461,7 +461,7 @@ a held source build and verified its OCI export. Check the
 [qualification record](../docs/research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
 for the tested generations. Enrolled Code behavior and hardware latency
 remain open.
-[HT-190](../docs/need-human-testing.md#ht-190--animaos-hosting-container-actions) [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
+[HT-258](../docs/need-human-testing.md) [Linux cgroup v2 memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
 
 When a build stops, the node proves its cgroup has ended and seals the
 export before reading the archive. It releases the admission and receipt

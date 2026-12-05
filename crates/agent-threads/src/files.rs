@@ -21,6 +21,15 @@ pub const MOST_FOUND: usize = 200;
 /// The most bytes of what the person typed after `@`.
 pub const MAX_QUERY: usize = 256;
 
+/// The bounded text preview of one workspace file (TH67).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum FilePreview {
+    Text { text: String, truncated: bool },
+    Unavailable,
+    NotText,
+}
+
 /// Folders of tools, of dependencies and of build output: the list does not go into them.
 const SKIPPED_FOLDERS: [&str; 16] = [
     ".git",

@@ -1,9 +1,10 @@
-import type { RunnerShell } from '$lib/desktop/agent-threads/runner';
+import { RunnerShellError, type RunnerShell } from '$lib/desktop/agent-threads/runner';
 import { foreseen, type Listing, type ListingChange } from '../listing/listing';
 import { noticeFor, type Looking } from './notify';
 import type { FoundFile } from './files';
 import { REFUSAL_WORDS } from './refusals';
 import type { Action, Outcome, Update } from './run';
+import type { Scope, WorkspaceChanges } from '../workspace/changes';
 import { applied, begun, type LiveThread } from './timeline';
 
 /** The runner replays its kept updates when the watch reaches it; no notification goes out this long after (THR-059). */
@@ -15,7 +16,7 @@ export const STOPPED_KEPT = 50;
 export type CallResult =
   | { readonly ok: true; readonly outcome: Outcome }
   /** `answered`: the copies of a program that answered when the chosen one did not (TH97). */
-  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[] };
+  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[]; readonly delivery?: 'unknown' };
 
 /** The threads that this computer's runner drives (TH14); a start over the soft limit waits for the person to raise it (THR-114). */
 export class LiveThreads {
@@ -159,12 +160,32 @@ export class LiveThreads {
     try {
       outcome = await this.shell.call(action);
     } catch (reason) {
+      if (reason instanceof RunnerShellError && reason.problem === 'outcome_unknown') {
+        return { ok: false, words: reason.message, delivery: 'unknown' };
+      }
       return { ok: false, words: reason instanceof Error ? reason.message : 'The thread runner did not answer.' };
     }
     if (outcome.outcome !== 'refused') return { ok: true, outcome };
     if (outcome.why === 'over_limit' && action.call === 'start') this.overLimit = action;
     const words = outcome.said ?? REFUSAL_WORDS[outcome.why];
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
+  }
+
+  async workspaceChanges(thread: string, scope: Scope): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+    try {
+      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
+      if (answer.outcome === 'workspace_changes') return answer.result;
+    } catch (reason) {
+      if (reason instanceof RunnerShellError) {
+        if (reason.problem === 'older_daemon') return { result: 'unsupported' };
+        if (reason.problem === 'not_running') {
+          // A same-version daemon can close an unknown call and still answer Version.
+          const version = await this.shell.call({ call: 'version' }).catch(() => null);
+          if (version?.outcome === 'version' && !version.workspaceChanges) return { result: 'unsupported' };
+        }
+      }
+    }
+    return { result: 'refused', why: 'unavailable' };
   }
 
   /** When the raise fails, the start still waits, so that the dialog can say why. */
@@ -182,7 +203,7 @@ export class LiveThreads {
 }
 
 function pruned(threads: Map<string, LiveThread>): Map<string, LiveThread> {
-  const stopped = [...threads.values()].filter((thread) => thread.row.state === 'stopped').sort((a, b) => a.last.getTime() - b.last.getTime());
+  const stopped = [...threads.values()].filter((thread) => thread.row.state === 'stopped' && !thread.row.queued?.length).sort((a, b) => a.last.getTime() - b.last.getTime());
   for (const thread of stopped.slice(0, Math.max(0, stopped.length - STOPPED_KEPT))) threads.delete(thread.row.id);
   return threads;
 }
