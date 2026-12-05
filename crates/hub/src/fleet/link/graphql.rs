@@ -5,10 +5,12 @@
 mod change;
 mod computer;
 mod hosted;
+mod relay;
 
 use change::Change;
 pub use computer::{ComputerInstall, ComputerMutation};
 pub use hosted::{HostedDeviceInvite, HostedMutation};
+pub use relay::RelayQuery;
 
 use std::sync::Arc;
 

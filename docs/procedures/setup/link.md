@@ -202,7 +202,7 @@ anima-link ctl -state <HUB_STATE_DIR> relay.show
 Expected output while a move waits:
 
 ```json
-{"relay":"<OLD_NAME>","next":"<NEW_NAME>","since":"<TIME>","events":[{"at":"<TIME>","step":"started","from":"<OLD_NAME>","to":"<NEW_NAME>"}]}
+{"relay":"<OLD_NAME>","nodes":["<OLD_NODE>"],"kind":"<OLD_KIND>","next":"<NEW_NAME>","nextNodes":["<NEW_NODE>"],"nextKind":"own","since":"<TIME>","events":[{"at":"<TIME>","step":"started","from":"<OLD_NAME>","to":"<NEW_NAME>"}]}
 ```
 
 `step` is `started`, `ended` (the link started on the new relay), `went_back` or `cancelled`. The
@@ -404,8 +404,11 @@ anima-link ctl -state <HUB_STATE_DIR> relay.show
 Expected output:
 
 ```json
-{"relay":"<RELAY_NAME>"}
+{"relay":"<RELAY_NAME>","nodes":["<RELAY_NAME>"],"kind":"own"}
 ```
+
+`nodes` holds each node of the relay, with its port when that is not 443. `kind` is `own` for a
+relay that the hub was given, and `shared` for a relay of the default map.
 
 For a hub that you start with `anima-local-hub run`, give the relay to `run`
 ([local-hub.md](local-hub.md), Section 2). Stop an installed hub first.
