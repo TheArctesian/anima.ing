@@ -174,6 +174,9 @@ pub enum Error {
     /// A check or a web interface entry of an installed application (HOST-008).
     #[error("the check or the web interface of the application cannot be added")]
     Watched(#[source] Box<dyn std::error::Error + Send + Sync>),
+    /// The notice of a failed install or update (HOST-036).
+    #[error("the notice of the failed application work cannot be queued")]
+    Notice(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
 
 #[derive(Clone, Copy)]

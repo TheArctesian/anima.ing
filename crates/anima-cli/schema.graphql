@@ -8,7 +8,7 @@
 # The remote Code operations implement the accepted TH30 amendment (R-460).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
-# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
+# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
 
 scalar DateTime # RFC 3339, UTC
 scalar IpAddr # "10.10.0.12" or an IPv6 address
@@ -1234,6 +1234,32 @@ type ApplicationRemoveRequest {
   volumes: Boolean!
   images: Boolean!
   removed: RemovedParts
+}
+
+"What an item of the work of an application did (HOST-036). An apply is UPDATE when the application was installed when it was queued, else INSTALL."
+enum ApplicationWorkKind {
+  INSTALL
+  UPDATE
+  REMOVE
+}
+
+"One item of container work of an application (HOST-036)."
+type ApplicationWorkItem {
+  "The job ID: the ID of applicationApply or applicationRemove, and of job."
+  id: ID!
+  kind: ApplicationWorkKind!
+  state: WorkJobState!
+  "A fixed code (K10 Section 7); null while the item runs or when it ended well."
+  reason: String
+  queuedAt: DateTime!
+  endedAt: DateTime
+  "The person who queued the item; Anima when the hub queued it or when its audit entry is gone (1 year, LOG-006)."
+  actorName: String!
+}
+
+type ApplicationWorkConnection {
+  nodes: [ApplicationWorkItem!]!
+  pageInfo: PageInfo!
 }
 
 "The count and the bytes that the engine says it freed; 0 bytes when it does not say."
@@ -2601,6 +2627,8 @@ enum NotificationKind {
   TEST
   "A reminder of the engine, through the same channels (REM-010; K-E6 Section 5)."
   REMINDER
+  "An install or an update of an application failed (HOST-036). It names the application, the machine and the reason code, never a line of the log (CR-14, LOG-007), and goes to each channel that is on by default."
+  APPLICATION_FAILED
 }
 
 enum WebhookMethod {
@@ -4724,6 +4752,8 @@ type Query {
   applicationApplies(deviceId: ID!): [ApplicationApplyRequest!]!
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
+  applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   containerLog(deviceId: ID!, containerId: String!, lines: Int): ContainerLog!
   "The details of one container (HOST-017): its command, restart policy, health check, mounts, networks, labels and processes, and the names of its environment variables with no value. containerId is 12 to 64 lower-case hexadecimal characters. The errors of containers apply; NOT_FOUND also when the device has no such container. A command or a label can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -5097,6 +5127,8 @@ type Mutation {
   # The hosted mode: the Anima.ing account is the only way in (hosted-mode.md HMD-037, R-129)
   "An invite and a one-time claim for the device named name, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key. The response is no-store."
   hostedDeviceInvite(cloudKey: String!, name: String!): HostedDeviceInvite!
+  "The address that this hub has now, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. The cloud gives it to a device that is on the link already, so that a device that missed a move of the relay finds the hub again (HMD-082; hosted-access.md). The address is a secret: it holds the pre-shared key of the link. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE as linkDevices is. Writes nothing to a log, an event or an entry (LNK-008, LOG-007). The response is no-store."
+  hostedLinkAddress(cloudKey: String!): String!
   "A login token for the device that sends this through the link, when it joined with the invite of claim. The claim works once, until its invite expires. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for any other refusal. The response is no-store."
   claimDeviceToken(claim: String!): AuthPayload!
   "A one-time ticket for a browser of the account, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE when too many tickets are open. Writes nothing to a log or an entry (LOG-007; HMD-061)."

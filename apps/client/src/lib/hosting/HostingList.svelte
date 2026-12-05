@@ -5,6 +5,7 @@
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
+  import ApplicationHistory from './history/ApplicationHistory.svelte';
   import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
   import ComposeApply from './compose/ComposeApply.svelte';
   import { installRows } from './installs/installs';
@@ -97,6 +98,12 @@
                   {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
                   {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
                 </span></th>
+              </tr>
+            {/if}
+            {#if row.managedApplicationId !== null}
+              <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
+              <tr class="inner history">
+                <td colspan="4"><ApplicationHistory calls={store.history} applicationId={row.managedApplicationId} /></td>
               </tr>
             {/if}
             {#each row.containers as container (container.id)}

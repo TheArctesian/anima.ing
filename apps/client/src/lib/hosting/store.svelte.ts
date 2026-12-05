@@ -58,6 +58,10 @@ export class HostingStore {
     return this.calls.removal;
   }
 
+  get history(): HostingCalls['history'] {
+    return this.calls.history;
+  }
+
   /** HSE-026: the volumes of one machine, read again for each removal, so the dialog names the volumes of now. */
   storage(machineId: string): ReturnType<HostingCalls['storage']> {
     return this.calls.storage(machineId);

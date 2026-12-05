@@ -76,6 +76,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-263 with one application that Anima installed, and a notification channel that is on by default | Open |
 | HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
 | HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
@@ -4844,6 +4845,28 @@ copy of the setup that you can lose.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
 
+## HT-305 — The history of an application in Hosting and the notice of a failed update
+
+Status: Open. Requirement: HOST-036, NOT-001 (task H20 of hosted-applications-plan.md; R-691).
+
+Built on the branch `hosted/h20-history`: the hub lists the applies and the removals of an application, newest first,
+with the person who queued each (`applicationWork`, login or browser token only), and queues a notice of the kind
+APPLICATION_FAILED to each channel that is on by default when an install or an update ends failed. In Hosting, the open
+row of an application that Anima installed has its History. The tests use a test database and fake hub answers; nobody
+has seen a real apply fail on a machine or read the notice on a real channel.
+
+1. In the desktop application of this build, signed in as yourself, open Hosting > Applications and open the row of the
+   application that Anima installed. Expected: under Started by Compose, History lists its install with Done, the time
+   and "by" your name.
+2. Fill the disk of the machine until less than the room the update needs is free, then deploy the same Compose file
+   again with a newer image tag. Expected: the channel that is on by default gets "The update of anima-… failed", with
+   the machine and the reason code, and no line of the log. Open the row again: the newest line says Update, Failed,
+   the reason code, the time and your name.
+3. Free the disk and remove the application with Remove. Expected: the newest line of History says Remove and Done.
+4. With an API key of read scope, ask the hub for `applicationWork` of the same application. Expected: FORBIDDEN.
+
+Result: Open.
+
 ## HT-264 — Remove of an application in Hosting
 
 **State.** Open.
@@ -4930,8 +4953,9 @@ a test hub. No test showed the relay of the public map as a real link reports it
 Status: Open. Requirement: HMD-082.
 
 The tests move a hub between two test relays on one computer and give the address to the link in the
-same process or on one computer. No test did it on a device on another network, and the account does
-not send an address yet (the hub half of HM-T52 is not built).
+same process or on one computer. No test did it on a device on another network. The hub gives its
+address to the account (`hostedLinkAddress`, tested with a fake link), but the pool service and the
+account site do not call it yet. Steps 1 to 4 give the address by hand.
 
 Use the setup of HT-234. Turn one device off before the move and leave it off until the hub moved.
 
@@ -4941,6 +4965,9 @@ Use the setup of HT-234. Turn one device off before the move and leave it off un
 3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
    quotes and press Enter. The command ends with no output.
 4. Within 2 minutes the device reaches the hub, with no new invite.
+5. After the account site and the pool service call `hostedLinkAddress`, and the hub has an image
+   with it: set up the same case again and do not do steps 2 and 3. On the device, sign in to the
+   desktop application and open the hosted hub. The device reaches the hub with no step by hand.
 
 ## HT-265 — The relay of Anima.ing admits only known keys
 
@@ -7048,10 +7075,18 @@ Result: Open.
 
 ### HT-153: one sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382)
 
-The app-to-CLI handoff is implemented on `cli/account-signin`, including startup adoption, serialized issuance and logout, and reuse of the exact linked child across reloads. It needs a rebuilt app and CLI. The silent PATH setup (T15), runner session (U14) and thread-scoped tokens/modes (TH114) are still separate unfinished work; this repair does not claim those checks passed. Source security review accepted the authentication and standalone installer scope on 2026-11-24. Live checks below remain open.
+The app-to-CLI handoff is implemented on `cli/account-signin`, including startup adoption, serialized issuance and logout, and reuse of the exact linked child across reloads. It needs a rebuilt app and CLI. The silent PATH setup (T15) and thread-scoped tokens/modes (TH114) are still separate unfinished work; this repair does not claim those checks passed. Source security review accepted the authentication and standalone installer scope on 2026-11-24. Live checks below remain open.
+
+The daemon part (U14 of daemon-and-hub-update-plan.md, R-382) is built on the branch `feat/u14-enrol-every-hub`. At the sign-in and at each start, the app installs the daemon of this computer on each hub, not only on a hosted hub (`installDaemonOnThisComputer` in `apps/client/src/lib/desktop/daemon/here.ts`). On a hub of the person that does not list this computer, the app first adds it: at its VPN address when the app reaches the hub at its own address, else at its link address (`apps/client/src/lib/devices/enrollment/own-hub-computer.ts`). After an install, one line at the foot of the window says that the daemon is installed and what it reports. The tests use a fake hub and a fake shell. They did not run the real VPN client, the real enrolment of the daemon at a hub, the unit of the user, or the line in a window of the app. They did not check a person whose role may not add devices. On a Mac, the read of the VPN client can start a Tailscale application that the person quit (DEF-005): the app reads it one time for each install that finds this computer.
 
 1. On a fresh Mac (or a new user account), install the app and sign in, on a self-hosted hub and then on a hosted hub.
    Expected: with no click, the daemon is installed and enrolled, `anima` is in `~/.local/bin`, and one line names the shell profile that got the line of `PATH`.
+1a. (U14) Before step 1, on the self-hosted hub, delete this computer from Devices if it is there, and connect the VPN client of this computer to the VPN of the hub. Do step 1 on that hub, then wait one minute.
+   Expected: with no click, Devices lists this computer as a workstation in the site VPN at its VPN address. A line at the foot of the window says "The daemon is installed on this computer" and what it reports. After you click OK, the line goes. Some minutes later the page of this computer shows metrics from the daemon. `tail -20 ~/Library/Logs/ing.anima.desktop/*.log` has the lines "this computer is a device of the hub now" and "try 1 of 5: installed".
+1b. (U14) Quit the app and open it again.
+   Expected: no line at the foot of the window, no second device for this computer, and the log has "the daemon reports already".
+1c. (U14) On a computer that reaches a self-hosted hub through the link (the hub address in the app starts with `http://127.0.0.1:`), do step 1a there.
+   Expected: as in step 1a, but the device is in the site Link at the link address of the computer.
 2. Open a new terminal and run `anima auth status`.
    Expected: signed in, the token kind "adopted from the app"; no `anima auth login` was needed.
 2a. On the hosted hub, run `anima context list`, then `anima device list` with no `--hub`.

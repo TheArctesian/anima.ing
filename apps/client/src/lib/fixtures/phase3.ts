@@ -16,7 +16,7 @@ function oneOf<T extends string>(allowed: readonly T[], value: string): T {
 }
 
 export const CHANNEL_KINDS = ['WEBHOOK', 'NTFY', 'EMAIL', 'APPRISE', 'MOBILE'] as const;
-export const NOTIFICATION_KINDS = ['DOWN', 'UP', 'STILL_DOWN', 'CERTIFICATE_EXPIRY', 'DOMAIN_EXPIRY', 'TEST', 'REMINDER'] as const;
+export const NOTIFICATION_KINDS = ['DOWN', 'UP', 'STILL_DOWN', 'CERTIFICATE_EXPIRY', 'DOMAIN_EXPIRY', 'TEST', 'REMINDER', 'APPLICATION_FAILED'] as const;
 export const TOKEN_SCOPES = ['READ', 'WRITE'] as const;
 export const MADE_FOR = ['USER', 'AGENT'] as const;
 export const RETENTION_SUBJECTS = ['HEARTBEATS', 'METRICS', 'EVENTS', 'DELIVERIES'] as const;

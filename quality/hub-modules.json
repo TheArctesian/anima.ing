@@ -187,7 +187,8 @@
       "credentials",
       "access",
       "checks",
-      "web_interfaces"
+      "web_interfaces",
+      "notifications"
     ],
     "artifacts": [
       "access",
@@ -207,7 +208,8 @@
     "routes": [
       "devices",
       "events",
-      "credentials"
+      "credentials",
+      "notifications"
     ],
     "os_updates": [
       "access",

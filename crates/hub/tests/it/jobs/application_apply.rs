@@ -1,5 +1,6 @@
 //! The real K10 routes enforce the application binding and the one-use file lifetime.
 mod graphql;
+mod history;
 mod progress;
 mod watch;
 

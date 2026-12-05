@@ -17,3 +17,4 @@ IBKR, Coinbase and Gemini give their own prices. MetaMask tokens and the SimpleF
 
 **Plan:** [Section 7](../../plans/extensions-plan.md)
 **Requirements:** OD-E10
+**Research pass:** [money.md](../../research/extensions/money.md) (2026-12-05)
