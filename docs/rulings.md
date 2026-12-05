@@ -6362,3 +6362,24 @@ agent, with links resolved and checked (F4). (e) The tool is `ask` by default.
 
 It does not decide: the identity of a named agent (F1), the bound of the inbox (F2), the audit entry (F6), OD-AXT45, or
 the approval of AXT-090 to AXT-102. AX64 stays on hold until those are done, as the review says.
+
+## R-NEW-agentuploadsize — An agent upload: at most 100 MiB for each file and 500 MiB for each grant in 24 hours
+
+Operator, 2026-12-04, 6:37 PM PT (2026-12-05T02:37Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT45 and AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.12; the review [ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); RA-038; row 4.21
+of [priorities.md](plan/priorities.md); R-435; R-NEW-agentupload; PLN-021). The question: what is the size limit of a
+transfer that an agent starts? The facts given with it: after R-NEW-agentupload this is an upload of an agent into the
+inbox of one device; today no limit exists, the upload message holds a size with no upper bound, and the check of the
+free space (RA-038) is not built (F5 of AX63); the transfers of the operator get no extra limit in any option; the
+proposal recommended 20 MiB, and the review recommends 100 MiB for each file and 500 MiB for each grant in 24 hours, as
+a judgement and not a measurement. The options: A (recommended by the orchestrating session and by the review), 100 MiB
+for each file and 500 MiB for each grant in 24 hours, with a check of the free space before the first byte; B, 20 MiB
+for each file with no limit for each day; C, no extra limit. The operator wrote: "A for OD-AXT45"
+
+It decides: (a) OD-AXT45 is decided as A. (b) An upload that an agent starts must be at most 100 MiB for each file, and
+at most 500 MiB for each grant in 24 hours. (c) The hub checks the free space of the device before the first byte
+(RA-038). (d) The transfers of the operator get no extra limit.
+
+It does not decide: the approval of AXT-090 to AXT-102 (task AX52), or the findings F1, F2 and F6 of AX63, which keep
+AX64 on hold.
