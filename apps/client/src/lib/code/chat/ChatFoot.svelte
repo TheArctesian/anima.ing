@@ -24,6 +24,11 @@
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
   const lineage = $derived(thread?.row.lineage);
+  let composer = $state<Composer>();
+
+  export function addContext(thread: string, text: string): boolean {
+    return thread === id && composer?.addContext(thread, text) === true;
+  }
 
   // The runner's model lists (TH104): asked when the foot opens, and again at each change of the run's state while
   // its program has no list, because a program has a list only after its first thread started.
@@ -53,7 +58,7 @@
     <p class="side">Read-only Side Chat</p>
     {#key id}<SourceTurn {lineage} {live} />{/key}
   {/if}
-  <Composer
+  <Composer bind:this={composer}
     row={thread?.row ?? null}
     draft={id}
     onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
