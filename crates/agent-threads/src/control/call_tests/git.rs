@@ -52,7 +52,7 @@ fn tc7_w3_the_git_read_frame_refuses_caller_selected_identity() {
 }
 
 #[test]
-fn workspace_changes_cannot_name_a_repository() {
+fn workspace_git_actions_cannot_name_a_repository() {
     let wire = serde_json::json!({
         "id": 1,
         "call": "workspace_changes",
@@ -61,6 +61,15 @@ fn workspace_changes_cannot_name_a_repository() {
         "repository": "/another-worktree"
     });
     assert!(serde_json::from_value::<Call>(wire).is_err());
+    for extra in ["repository", "url"] {
+        let mut wire = serde_json::json!({
+            "id": 1,
+            "call": "workspace_pull_request",
+            "thread": Uuid::nil(),
+        });
+        wire[extra] = serde_json::json!("untrusted selector");
+        assert!(serde_json::from_value::<Call>(wire).is_err(), "{extra}");
+    }
 }
 
 #[test]

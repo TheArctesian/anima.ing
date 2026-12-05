@@ -33,6 +33,7 @@ use crate::threads::git::wired::{self, Places, Unwired};
 use crate::threads::git::{Caller as Asker, Engine, Target};
 
 mod comments;
+mod pull_request;
 mod review;
 pub(super) use review::Mark;
 

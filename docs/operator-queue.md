@@ -16,7 +16,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 <!-- generated from the planning documents: bun run quality:register -->
 
-## 1. In the order of the priorities (18)
+## 1. In the order of the priorities (19)
 
 | Row | Work | Waits for |
 | --- | --- | --- |
@@ -35,11 +35,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.19 | The watchdog | Operator: approval of the requirements WDG-001 to WDG-041. Agent: nothing; no ruling names a task |
 | 4.20 | The terminal screen (`anima tui`) | Operator: OD-TUI6 and OD-TUI7 after TU1, then the approval of TUI-001 to TUI-083. Agent: task TU1 in cli-mcp-plan.md Section 11.8 (a record only); TU2 to TU10 wait |
 | 4.21 | Agent tools as extensions (Hermes Agent in a pane; Code replaces Herdr and T3 Code) | Operator: the approval of AXT-001 to AXT-045 (task AX1) in agent-tools-as-extensions.md. Operator: OD-AXT25 to OD-AXT30 and the approval of AXT-054 to AXT-078 (task AX21, the shared project folder). Operator: OD-AXT35 (the hand-over from Hermes Agent to Code) and OD-AXT36 (the place of Hermes Agent in the registry). Operator: OD-AXT44, OD-AXT45 and the approval of AXT-090 to AXT-102 (task AX52, a remote file drop; OD-AXT37 to OD-AXT43 decided, R-435). Agent: tasks AX0, AX20, AX51 and AX63 in agent-tools-as-extensions.md Section 10 (records only); AX2 to AX16 wait for AX1; AX22 to AX38 wait for AX21; AX53 to AX62 and AX64 wait for AX52 |
+| 4.25 | Agents: named assistants on Hermes Agent, with routines, each on a computer that the operator chooses | Operator: OD-HAG1 to OD-HAG17 and the approval of HAG-001 to HAG-042 (task HG1) in agents.md |
 | 4.23 | The observability suite: status pages, error tracking, product analytics (PostHog) and short links | Operator: the approval of OBS-001 to OBS-066 and OD-OBS7, OD-OBS15 to OD-OBS20 (task OB1) in extensions-plan.md Section 4.17. Agent: nothing; no ruling names a task |
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md, and OD-M9 and OD-M10 of mobile-plan.md Section 3. Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (230)
+## 2. Open decisions (246)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -192,6 +193,23 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AXT36 | "the hermes plugin set up in the configs" (R-389): is Hermes Agent a row of its own in the registry of extensions (K-E7), or a manifest under the one switch "Ag… | Open. Recommendation: a manifest under the one switch "Agent tools" (OD-AXT8). | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) |
 | OD-AXT44 | What may a granted agent transfer, and on which devices? (one choice: upload to the inbox of a named device only; upload to the inbox and download from the inbo… | Open. Recommendation: upload to the inbox and download from the inbox of named devices; a grant for each agent and each device. | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) |
 | OD-AXT45 | What is the size limit of an agent-started transfer? (one choice: 20 MiB; 100 MiB; the same as the operator, with no extra limit) | Open. Recommendation: 20 MiB. | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) |
+| OD-HAG1 | Own document and row? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG2 | Default month budget of a new agent? | (a), shown on the review screen | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG4 | Messaging platforms? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG5 | The sandbox of a routine on a Mac? | (a), (b) only for chat | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG6 | A user account for each agent? | (a) in version 1 | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG7 | May an agent hold a forge token? | (b) from stage 2 | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG8 | May the chat change a skill at once? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG9 | Agents in the pool? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG3 | What may a routine do with no person present? | (b), with no name allowed by default | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG10 | May an MCP tool or API key send a message to, or start, an agent? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG11 | The bar: "Agents" with tabs Agents, Threads, Usage? | (a); it needs the agreement of the Threads session | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG12 | Which model provider by default? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG13 | The first routines? | Those three | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG14 | The harness work: when? | (b) for the eval tasks only | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG15 | Does stage 1's held install branch wait for W4? | (a) | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG16 | Name of the requirement prefix and the page | Keep | [proposals/agents.md](proposals/agents.md) |
+| OD-HAG17 | Hermes on a Mac can read the Keychain item of the Claude Code login, with the person's user. What to do? | (a), and stage 1 on `pop-os` first if the upstream change is slow | [proposals/agents.md](proposals/agents.md) |
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in agent-runs.md and comes later. The daemon gets one new function, the session se… | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI6 | Does the automatic choice of a model wait? | Yes. The operator or the caller names the model. The rule "cheapest model" of a bot waits for its own decision. | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI7 | Does job 1 get its own row in Section 4 of the work plan, before row 4.5? | Yes: one row "AI agents: usage and panes", tier 2b, before the model service. Row 4.5 keeps its number. | [proposals/ai-direction.md](proposals/ai-direction.md) |
@@ -223,7 +241,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HM-D12 | What must the phone app have before a phone can use "Sign in"? | Build M5-1 with M3-1. Not ruled. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. The test on the pool host itself is not done. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D33 | After a hub went back from a new relay (HMD-081), when does it try that relay again, if its link is still given it? | Open. Recommendation: keep one announce period. [NEEDS CLARIFICATION] | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
-| HM-D41 | Do you approve HMD-099 and the changed sentences of HMD-075 and HMD-087, which R-674 needs? | Open. A (recommended): approve as written, with nothing preselected. B: as A, but once the relay of Anima.ing works, it is preselected for a person who is not s… | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | OD-ROU10 | Does LOG-007 get a written, narrow exception for the redacted command text of a routed command line? (yes/no) | Open. Recommendation: yes. LOG-007 stays in force for a password, a private key, an access token, and the content of a session (output and prompt stay out of th… | [proposals/jobs.md](proposals/jobs.md) |
 | Q1 | Is the root helper (Section 4) accepted as a design? | Yes, after a security review. Ship the basic level first. | [proposals/power-health.md](proposals/power-health.md) |
 | Q2 | Does the SSH collector also get these readers, or the daemon only? | Daemon first. Add the basic readers to the SSH collector later (MET-016 makes this cheap). | [proposals/power-health.md](proposals/power-health.md) |
@@ -274,7 +291,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (35)
+## 3. Documents that wait for an approval (36)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -287,6 +304,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/agent-runs.md](proposals/agent-runs.md) | Proposal | Draft |
 | [proposals/agent-threads.md](proposals/agent-threads.md) | Proposal | Direction decided |
 | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) | Proposal, with a task table | Direction decided |
+| [proposals/agents.md](proposals/agents.md) | Proposal, with a task table | Draft |
 | [proposals/ai-direction.md](proposals/ai-direction.md) | Proposal | Draft |
 | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-612 keeps the family a preview and approves AOR-024; R-545 authorizes OR1a; R-578 authorizes the experiments FO1 to FO4 on one J71b; R-607 approves AOR-005 as changed; R-605 names the boards J71b, J71t and J81; R-608 keeps Orchard's kernel and amends AOR-024; R-611 keeps the image on Orchard alone; R-609 approves AOR-025 and AOR-026; R-610 keeps "iPhone and iPad" as the working label until OR4; R-606 approves AOR-020, AOR-021 and AOR-023 as changed; no other requirement is approved and no other task or experiment is authorized |
 | [proposals/bots.md](proposals/bots.md) | Proposal, with a task table | Draft |
