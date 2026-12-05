@@ -1,0 +1,37 @@
+[package]
+name = "anima-jobs"
+description = "The jobs program of a machine: the one program of Anima that starts a job of the work route, each in its own rootless container (contract K10, PRO-064 to PRO-067)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "anima_jobs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "anima-jobs"
+path = "src/main.rs"
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"
+
+[dependencies]
+daemon-core = { path = "../daemon-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1", features = ["fs", "net", "process"] }
+tokio = { workspace = true, features = ["process", "fs", "signal"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile.workspace = true

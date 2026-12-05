@@ -288,6 +288,7 @@ dependencies = [
  "agent-threads",
  "anima-applications-wire",
  "anima-daemon",
+ "anima-jobs",
  "anima-windows",
  "axum",
  "base64 0.23.1",
@@ -476,6 +477,21 @@ dependencies = [
  "uuid",
  "x509-parser",
  "yaml-rust2",
+ "zeroize",
+]
+
+[[package]]
+name = "anima-jobs"
+version = "0.1.0"
+dependencies = [
+ "daemon-core",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
  "zeroize",
 ]
 

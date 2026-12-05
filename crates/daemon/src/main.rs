@@ -115,6 +115,10 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
             .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
+        Command::WorkRepositories(entries) => {
+            anima_daemon::work_switch::set_repositories(&home, &entries)
+        }
+        Command::Jobs { on } => units::turn_jobs(on, &home),
         Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {

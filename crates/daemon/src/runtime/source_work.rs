@@ -265,7 +265,7 @@ async fn deliver(
     None
 }
 
-async fn credential(target: &HubTarget) -> Option<Credential> {
+pub(super) async fn credential(target: &HubTarget) -> Option<Credential> {
     let tokens = target.tokens.clone();
     let credential = tokio::task::spawn_blocking(move || tokens.load())
         .await

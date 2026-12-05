@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-jobsunit | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
@@ -5121,6 +5122,41 @@ restored database or opened a session with a restored credential.
    opens with no question for the credential.
 
 Result: Deferred (R-169, operator, 2026-11-18: "Approve the sorting"). Reason: the operator starts fresh on the hosted hub (R-140), so no hub is restored on a server now. The function is built (task F1); the check stays for the self-host path. Before this ruling the entry was Open, and no step was done on a real server.
+
+## HT-NEW-jobsunit — The jobs program of a Linux machine in its system unit
+
+Status: Open. Requirements: PRO-006, PRO-064 to PRO-067, R-185 (task W4 of projects-and-builds-plan.md).
+
+Built on the branch `daemon/w4-linux-jobs`: the program `anima-jobs` (`crates/anima-jobs/`), its
+system unit `crates/daemon/units/anima-jobs.system.unit`, the admin step `anima-daemon jobs on`
+(`crates/daemon/src/units/jobs.rs`) and the claim loop of the daemon
+(`crates/daemon/src/runtime/jobs.rs`). The tests run real rootless containers as the user of the
+tests: a job cannot read a token file or the home folder, it does not reach a service on the
+loopback, and nothing stays after a stop, a limit or a kill of the program. The tests do not run
+the system unit, so they do not prove its network rule (`IPAddressDeny`), the separate user of
+the jobs, the peer check of the socket, or a real runner of GitHub.
+
+1. On a Linux computer with an enrolled daemon of the branch, run `anima-daemon jobs on` in a
+   terminal and answer `y`. Expected: the commands run; `systemctl status anima-jobs` says
+   active; `getent passwd anima-jobs` shows a user with the shell `/usr/sbin/nologin`;
+   `/etc/subuid` has one range for `anima-jobs` that overlaps no other range.
+2. Run `sudo -u anima-jobs ls /var/lib/anima-daemon ~/.config/anima-daemon`. Expected: each is
+   refused.
+3. Run `anima-daemon work on` and `anima-daemon work repositories <the owner of the test
+   repository>`. Expected: within 30 seconds, `journalctl -u anima-jobs` shows no warning, and
+   the hub shows that this machine asks for work.
+4. Start a workflow of the test repository with `runs-on: [self-hosted, linux]` and the steps
+   `cat /etc/anima/jobs.json; curl -m 5 http://192.168.1.1/; curl -m 5 https://<the hub>/;
+   curl -m 5 https://github.com/`. Expected: the workflow runs on this computer; the first
+   three steps fail (no file; no route to the address; no route to the hub); the last succeeds.
+   Until task B2 the hub refuses the secret of the runner, and the attempt ends
+   `failed`/`secret_failed`: then record that result and stop here.
+5. While a job runs, run
+   `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman ps`. Expected: one container
+   `anima-job-...`. Run `sudo systemctl kill -s KILL anima-jobs`. Expected: the unit restarts;
+   within 2 minutes no container of a job is left and `/var/lib/anima-jobs/jobs` is empty.
+6. Run `anima-daemon jobs off` and answer `y`. Expected: the unit is gone, and the user
+   `anima-jobs` stays.
 
 ## Passed
 

@@ -15,6 +15,8 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon uninstall
        anima-daemon stop
        anima-daemon work <on | off>
+       anima-daemon work repositories [<owner | owner/name>...]
+       anima-daemon jobs <on | off>
        anima-daemon applications <on | off> [--dialog]
        anima-daemon applications state
        anima-daemon key read <name>
@@ -50,6 +52,12 @@ pub enum Command {
     Stop,
     /// The switch at the machine (USE-004).
     Work {
+        on: bool,
+    },
+    /// The list of repositories whose jobs this machine takes (R-185); no entry removes it.
+    WorkRepositories(Vec<String>),
+    /// The jobs program of the administrator (task W4 of the projects and builds plan).
+    Jobs {
         on: bool,
     },
     /// The setting "Manage applications" of the administrator (task H32).
@@ -102,7 +110,15 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         Some("run") => run(args),
         Some("uninstall") if args.next().is_none() => Ok(Command::Uninstall),
         Some("stop") if args.next().is_none() => Ok(Command::Stop),
-        Some("work") => work(args).map(|on| Command::Work { on }),
+        Some("work") => {
+            let mut args = args.peekable();
+            if args.next_if(|word| word == "repositories").is_some() {
+                Ok(Command::WorkRepositories(args.collect()))
+            } else {
+                work(args).map(|on| Command::Work { on })
+            }
+        }
+        Some("jobs") => work(args).map(|on| Command::Jobs { on }),
         Some("applications") => applications(args).map(Command::Applications),
         Some("enrol") => enrol(args),
         Some("install") => install(args),
