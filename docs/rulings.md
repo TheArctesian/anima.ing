@@ -6837,3 +6837,27 @@ leaves the step. (d) The code of U5 does not change.
 
 It does not decide: the screens of U6, the rules for a machine that is not connected (ROL-039), or a stop of the work
 of a busy machine.
+
+## R-NEW-acpfirst — More agent programs come to Code through ACP first
+
+Operator, 2026-12-04, 8:02 PM PT (2026-12-05T04:02Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR68 and TH119 of [agent-threads.md](proposals/agent-threads.md); R-416; R-286; row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR68, how does Anima Code add the other agent
+programs that T3 Code supports? The facts given with it: R-416 adds them (TH119): `opencode`, Cursor, Antigravity,
+`pi`, Grok, Kiro and others, and each agent that speaks the Agent Client Protocol (ACP); the Grok slice of TH119 is on
+`dev` (c07e8fe11, 2026-11-23, Section 4.4.1): a driver written for Grok that speaks ACP to it; its separate security
+review and the check of the operator with a real account are open; each new program runs with the rights of the person
+on the machine, so each one gets its own security review in each option. The options: A (recommended by the
+orchestrating session), ACP first: the ACP code of the Grok driver becomes one driver for each program that speaks ACP,
+then a native driver for the programs that the operator uses most; B, a native driver for each program, one at a time,
+in the order that the operator uses them, as Grok was done; C, later, after Claude Code and Codex are solid, with Grok
+as built. The operator wrote: "A for OD-THR68"
+
+It decides: (a) The ACP transport of the Grok driver becomes one driver for each program that speaks ACP. (b) Native
+drivers come after it, for the programs that the operator uses most. (c) Each new program has its own separate security
+review, with no High finding open before it merges (TH119). (d) The functions that ACP does not carry (the list of
+models, the limits of an account, the session files) are missing or added for each program, and the record of
+capabilities of THR-214 (R-557) shows what each program can do.
+
+It does not decide: the order of the native drivers, the programs that the operator uses most, the security review of
+the Grok driver, or the check with a real account.
