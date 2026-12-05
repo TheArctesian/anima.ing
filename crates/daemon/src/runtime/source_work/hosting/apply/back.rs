@@ -81,5 +81,5 @@ async fn back(
         .while_held(WorkState::Preparing, client.stage_back(item))
         .await?
         .map_err(End::Failed)?;
-    started(state, held, (prepared, &mut lease), owner_deadline).await
+    started(state, held, (prepared, &mut lease, true), owner_deadline).await
 }

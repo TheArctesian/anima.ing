@@ -129,14 +129,14 @@ async fn apply(
         .while_held(WorkState::Preparing, client.stage_apply(item, files))
         .await?
         .map_err(End::Failed)?;
-    started(state, held, (prepared, &mut lease), owner_deadline).await
+    started(state, held, (prepared, &mut lease, false), owner_deadline).await
 }
 
 /// Fence the attempt, send the start, and follow the program to its end with the wait for health.
 async fn started(
     state: &State,
     held: Held,
-    (prepared, lease): (applications::StagedApply, &mut Lease<'_>),
+    (prepared, lease, back): (applications::StagedApply, &mut Lease<'_>, bool),
     owner_deadline: Instant,
 ) -> Result<End, End> {
     if !write(state, |journal| journal.fence(held)) {
@@ -147,7 +147,11 @@ async fn started(
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    observe(stream, lease, owner_deadline).await
+    match observe(stream, lease, owner_deadline).await? {
+        End::Applied(_) if back => Err(End::Failed("orphan")),
+        End::WentBack(..) if !back => Err(End::Failed("orphan")),
+        end => Ok(end),
+    }
 }
 
 async fn fetch(
