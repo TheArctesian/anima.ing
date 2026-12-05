@@ -13,6 +13,8 @@ Progress: the index [README.md](../README.md) holds the state of this item (PLN-
 | Origin | GitHub issue #28: made 2026-11-06, last changed 2026-11-08, open at import. Labels: extensions, decision, design, priority: later. |
 | Text | Copied from the issue on 2026-11-16 (R-119). Only the links were changed. Not written in STE yet. "This issue" in the text means this document. |
 
+**Decided 2026-12-04 (R-NEW-visionmodel in [rulings.md](../../rulings.md)).** The recommendation below was not taken.
+
 **Ownership / priority clarification (2026-11-07):**
 
 **Optional privacy decision only.** Shared private vision-model capability belongs to C1 [C1](../compute/C1.md) and is not gated on hosted-provider permission. Wardrobe [XP-12](../extensions/XP-12.md) and Library [XP-13](../extensions/XP-13.md) remain separate later workflows using extraction proposals [E0-5](../engine/E0-5.md). No hosted processing is approved. If a hosted fallback is wanted, decide per-extension Class B/C permission under VIS-003; Class A Documents [XP-09](../extensions/XP-09.md) remain on-client under VIS-002. The original hosted-model recommendation below is historical, not an accepted default.

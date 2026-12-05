@@ -7071,3 +7071,29 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-visionmodel — Extraction uses no model of a different provider (OD-E4)
+
+Operator, 2026-12-04, 8:52 PM PT (2026-12-05T04:52Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E4 and VIS-001 to VIS-003 of [extensions-plan.md](plans/extensions-plan.md), Sections 2, 7 and 9;
+the work items OD-E4 and XP-12; task L1-14 of [compute-plan.md](plans/compute-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-E4, may a hosted vision model read photos for
+the extensions? The facts given with it: each extraction result is a proposal that the operator confirms (VIS-001);
+Wardrobe reads clothes and care labels, Library reads book spines; Class A (identity documents) stays on the device
+(VIS-002); Class B and C may use a hosted model only if the operator permits it for that extension (VIS-003); nothing
+is built now, the extensions wait for E0-7, the path of a request for a cloud model is open (OD-E33), and a vision
+model on a computer of the operator is task L1-14, not started. The options: A (recommended by the orchestrating
+session), a hosted vision model only for Wardrobe and Library photos (Class C), with a switch for each extension that
+is off until the operator turns it on, and no hosted model for Class B; B, no hosted model: the extraction runs on the
+devices of the operator only, in the client or with a vision model on a computer of the operator (L1-14). The operator
+wrote: "B or if there are vison enabled models that we offer or that the person is hosting we should use them"
+
+It decides, against the recommendation: (a) The extraction of Class B and C data uses no model of a different
+provider, and Anima keeps no key of a model provider for it. (b) When the person runs a vision model on a computer of
+the person (Level 1, task L1-14), the extraction uses it. (c) When Anima.ing offers a vision model, the extraction uses
+it. (d) With neither, the extraction runs on the client. (e) VIS-003 says this; VIS-001 and VIS-002 do not change, so
+Class A stays on the client.
+
+It does not decide: whether Anima.ing offers a vision model and where such a model runs (the hosted AI of
+[hosted-offering-plan.md](plans/hosted-offering-plan.md), OFR-031 to OFR-041, waits for OD-OFR4); which model is
+used when both exist; a switch for each extension that turns this use off; the path of the request (OD-E33).
