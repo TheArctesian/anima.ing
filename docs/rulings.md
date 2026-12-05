@@ -6334,3 +6334,31 @@ K-E7 and needs a ruling (CON-001). (d) The note at EXT-009 of the extensions pla
 
 It does not decide: which later tools come, the data class of each row (AXT-004 gives class C as a start), or whether a
 tool counts among the extensions of the gate of EXT-009.
+
+## R-NEW-agentupload — A granted agent may only upload into the inbox of one named device
+
+Operator, 2026-12-04, 6:36 PM PT (2026-12-05T02:36Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT44 and AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.12; the review [ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); MCP-006 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-435; PLN-021). The
+question: what may an agent with a grant transfer, and on which devices? The facts given with it: R-435 (OD-AXT42)
+lets an agent with a grant start a file transfer after a security review, as a narrow exception to MCP-006 and
+AXT-012; the review AX63 says "Do not build AX64 from AXT-096 as it is written": no caller can be a named agent (F1),
+the files tunnel takes any path, also `..` and a link (F2), an agent on a computer where `anima` is signed in with a
+login token can run `anima files put` today, outside the exception (F3), "no bytes in the tool" does not bound the
+source (F4), and the audit entry does not name the agent or the grant (F6); the proposal recommended upload to and
+download from the inbox, and the review recommends upload only. The options: A (recommended by the orchestrating
+session and by the review), upload into the inbox of one named device only, one grant for one agent and one device,
+with an end time and a revoke, no grant for all agents or all devices, a source that is a regular file in the inbox or
+in the working folder of the thread of that agent, the tool `ask` by default, and no download and no `anima cp` for an
+agent; B, upload to and download from the inbox of named devices; C, upload, download and `anima cp`, all inbox-only.
+The operator wrote: "A for OD-AXT44"
+
+It decides: (a) OD-AXT44 is decided as A. (b) An agent with a grant may only upload one file into the inbox of
+AXT-092 on the one device that the grant names. It must not download, and it must not start `anima cp`. (c) One grant
+names one agent and one device, has an end time, and the operator can revoke it. There is no grant for all agents or
+for all devices. (d) The source must be a regular file in the inbox or in the working folder of the thread of that
+agent, with links resolved and checked (F4). (e) The tool is `ask` by default.
+
+It does not decide: the identity of a named agent (F1), the bound of the inbox (F2), the audit entry (F6), OD-AXT45, or
+the approval of AXT-090 to AXT-102. AX64 stays on hold until those are done, as the review says.

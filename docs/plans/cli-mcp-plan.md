@@ -345,8 +345,9 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   names. The transfer writes only to the inbox of AXT-092, or reads only from that inbox. The
   tool must not carry file bytes in its arguments or its result. The hub may open a
   short-lived SSH session only for the files tunnel (AXT-093). Each transfer is audited
-  (path and size, no content, LOG-007). A size limit applies (OD-AXT45). The exact grant
-  scope is OD-AXT44. An API key must not call `openFiles` (INT-003 is not lifted). Against
+  (path and size, no content, LOG-007). A size limit applies (OD-AXT45). The grant scope is
+  decided (R-NEW-agentupload, OD-AXT44): upload into the inbox of one named device only, no
+  download and no `anima cp`, one grant for one agent and one device, and `ask` by default. An API key must not call `openFiles` (INT-003 is not lifted). Against
   the recommendation. Not approved; no effect before the security review AX63 and the
   approval of AXT-090 to AXT-102.
   Exception (R-439, OD-THR77, THR-177 and THR-180 of
