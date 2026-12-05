@@ -1,5 +1,6 @@
 <script lang="ts">
   import './timeline.css';
+  import './visual/inspector.css';
   import { REPLAY_MS } from '$lib/agent-threads/live/live.svelte';
   import type { LiveEntry, OpenAsk } from '$lib/agent-threads/live/timeline';
   import { tick, untrack, type Snippet } from 'svelte';
@@ -10,6 +11,8 @@
   import { askedWords, spokenOf } from './spoken';
   import { turnsOf, type Turn } from './turns';
   import TurnView from './TurnView.svelte';
+  import ReplyInspector from './visual/ReplyInspector.svelte';
+  import type { ReplyInspection, ReplySelectionHost } from './visual/selection';
 
   interface Props {
     entries: readonly LiveEntry[];
@@ -33,10 +36,11 @@
      */
     quietMs?: number;
     turnActions?: Snippet<[Turn]>;
+    replySelection?: ReplySelectionHost | undefined;
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, position, earlier, quietMs = REPLAY_MS, turnActions, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, position, earlier, quietMs = REPLAY_MS, turnActions, replySelection, onDecide: decided }: Props = $props();
   const missing = $derived(notShown ?? dropped);
   const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
   const motion = motionPreference();
@@ -45,6 +49,20 @@
   let following = $state(true);
   let atEnd = $state(true);
   let scroller = $state<HTMLElement>();
+  let inspecting = $state.raw<ReplyInspection | null>(null);
+
+  function closeInspection(): void {
+    const trigger = inspecting?.trigger;
+    inspecting = null;
+    if (trigger?.isConnected === true) trigger.focus();
+  }
+
+  $effect(() => {
+    if (inspecting !== null && !turns.some((turn) => turn.parts.some((entry) => entry.key === inspecting?.reply))) {
+      inspecting = null;
+    }
+  });
+
   function pauseFollowing(): void {
     following = false;
     moved = true;
@@ -191,43 +209,50 @@
 
 <!-- The conversation of a chat (03 sections A.1 and A.19): turns in a centred 46rem lane, following the end. -->
 <div class="timeline">
-  <!-- The listeners only note that the person moved the list; the region is focusable and owns its keys so they scroll it. -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-  <div
-    class="scroller"
-    role="region"
-    aria-label="Conversation"
-    tabindex="0"
-    data-own-keys
-    data-code-conversation
-    bind:this={scroller}
-    onscroll={(event) => scrolled(event.currentTarget)}
-    onwheel={byPerson}
-    ontouchmove={byPerson}
-    onkeydown={byPerson}
-    onpointerdown={byPerson}
-    {@attach follow}
-  >
-    <div class="content">
-      <h2 class="hidden">Conversation</h2>
-      {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
-      {@render earlier?.(preserveEarlierPlace, pauseFollowing)}
-      {#if turns.length === 0}
-        <p class="empty">Send a message to start the conversation.</p>
+  <div class="reply-layout" class:inspecting={inspecting !== null}>
+    <div class="reply-transcript">
+      <!-- The listeners only note that the person moved the list; the region is focusable and owns its keys so they scroll it. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <div
+        class="scroller"
+        role="region"
+        aria-label="Conversation"
+        tabindex="0"
+        data-own-keys
+        data-code-conversation
+        bind:this={scroller}
+        onscroll={(event) => scrolled(event.currentTarget)}
+        onwheel={byPerson}
+        ontouchmove={byPerson}
+        onkeydown={byPerson}
+        onpointerdown={byPerson}
+        {@attach follow}
+      >
+        <div class="content">
+          <h2 class="hidden">Conversation</h2>
+          {#if missing > 0}<p class="lane earlier">{missing} earlier entries are not shown.</p>{/if}
+          {@render earlier?.(preserveEarlierPlace, pauseFollowing)}
+          {#if turns.length === 0}
+            <p class="empty">Send a message to start the conversation.</p>
+          {/if}
+          {#each turns as turn (turn.key)}
+            <div class="lane" data-turn-key={turn.key}><TurnView {turn} {now} {approvalThread} {turnActions} {replySelection} inspectReply={(opened) => (inspecting = opened)} latest={turn === turns.at(-1)} {onDecide} /></div>
+          {/each}
+        </div>
+      </div>
+      {#if !following && !atEnd}
+        <!-- Fidelity 19: a press of the pointer takes no focus and leaves it where it was; after a key the focus goes to the conversation. -->
+        <button type="button" class="to-end" onpointerdown={(event) => { event.preventDefault(); }} onclick={jump}>
+          <CodeIcon name="chevron-down" />Scroll to end
+        </button>
       {/if}
-      {#each turns as turn (turn.key)}
-        <div class="lane" data-turn-key={turn.key}><TurnView {turn} {now} {approvalThread} {turnActions} latest={turn === turns.at(-1)} {onDecide} /></div>
-      {/each}
     </div>
+    {#if inspecting !== null}
+      {#key inspecting}<ReplyInspector opened={inspecting} onClose={closeInspection} />{/key}
+    {/if}
   </div>
   <p class="hidden" aria-live="polite">{polite}</p>
   <p class="hidden" role="alert">{urgent}</p>
-  {#if !following && !atEnd}
-    <!-- Fidelity 19: a press of the pointer takes no focus and leaves it where it was; after a key the focus goes to the conversation. -->
-    <button type="button" class="to-end" onpointerdown={(event) => { event.preventDefault(); }} onclick={jump}>
-      <CodeIcon name="chevron-down" />Scroll to end
-    </button>
-  {/if}
 </div>
 
 <style>
@@ -245,6 +270,7 @@
     flex-direction: column;
     block-size: 100%;
     min-block-size: 0;
+    container-type: inline-size;
   }
 
   .scroller {

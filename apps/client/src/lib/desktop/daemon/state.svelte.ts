@@ -53,5 +53,14 @@ export function daemonHereLine(state: DaemonHereState): string {
 /** Pages read it; only the install writes it. */
 export const daemonHere = $state<{ current: DaemonHereState }>({ current: { kind: 'idle' } });
 
+/** The one line of R-382: an install that ended in this start sets it, and the person closes it. */
+export const daemonInstalledNow = $state({ shown: false });
+
+/** A daemon that reported already shows no line: the app did not install it now. */
+export function showDaemonHere(did: DaemonHere | 'installing'): void {
+  daemonHere.current = did === 'installing' ? { kind: 'installing' } : stateAfter(did);
+  if (did !== 'installing' && did.kind === 'installed') daemonInstalledNow.shown = true;
+}
+
 /** The device of the hub that is the computer the app runs on, once the watch of its daemon found it; `null` before. */
 export const thisComputerDevice = $state<{ id: string | null }>({ id: null });

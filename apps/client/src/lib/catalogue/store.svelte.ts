@@ -13,6 +13,8 @@ export class CatalogueStore {
   search = $state('');
   /** The tier that the list shows (OD-HOST-50). */
   tier = $state<TierChoice>('ALL');
+  /** When the list last loaded, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
   #generation = 0;
   /** The installs that this view asked for (task H60). */
   readonly installs: Installs;
@@ -62,6 +64,7 @@ export class CatalogueStore {
     this.entries = result.value;
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
   }
 
   async open(): Promise<void> {

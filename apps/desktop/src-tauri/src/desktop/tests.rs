@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 9] = [
+const NOT_ON_WINDOWS: [(&str, &str); 12] = [
     (
         "daemon::manage_applications::daemon_applications_state",
         "reads Manage applications of this computer; the applications program runs on Linux only (H32)",
@@ -34,6 +34,18 @@ const NOT_ON_WINDOWS: [(&str, &str); 9] = [
     (
         "agent_runner::agent_runner_watch",
         "watches the thread runner of this computer over its Unix socket; module agent_runner is Unix only (THR-011)",
+    ),
+    (
+        "model_chat::model_chat_models",
+        "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::model_chat_send",
+        "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::model_chat_cancel",
+        "the model address uses same-user model runtimes on macOS and Linux",
     ),
     (
         "agent_runner::agent_thread_notify",

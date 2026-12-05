@@ -5852,6 +5852,30 @@ that builds it.
 
 It does not decide: the changes in the private repositories that call the mutation; a deploy; the phone applications
 of HM-T52.
+
+## R-687 — One look for the first run and quieter pages
+
+Operator, 2026-12-04, first-hand in the chat of the session that redesigned the hosted sign-in (branch
+`fix/hosted-signin-design`; HMD-022; FRN-001; FRN-002; UI-014; UI-019; SET-004; Section 5.7.3). The operator reviewed the
+screens in a browser and wrote, among others: "I had this em dash thing it is terribel"; "The user already know this is
+the settings page this top bar does not need to take up so much screen releastate"; "randomely coloured logos all of a
+sudden get rid of it"; "the win-desktop and button still animate they should not it's cheap motion engineering"; "For
+the start a hub on this computer there is also no way to cancel it it just starts automaticly"; "these login pages also
+need a major redesign"; to the question whether the page "Join a hub" goes and its choices move to the first screen:
+"yes remove it and do the redesign"; "Center is vertically and horizontally"; "yes redo the hosted sign-in and no
+network screens too"; "update the mockups and spec too".
+
+It decides: (a) No label of a page or a section has the short rule between its icon and its words. (b) The title of a
+page is one compact line; the sign-in page keeps its display title. (c) The first run is one screen with every way to a
+hub, after the sign-in of Linear: a centred column, one filled button a screen (HMD-022, FRN-001); the page "Join a hub"
+goes, and its address opens the first screen. (d) "Create a hub on this computer" installs nothing until the operator
+asks, and can be cancelled while the hub starts (FRN-002). (e) A page replaces the last one at once, and the name of a
+device does not fly from the list to its page (Section 5.7.3). (f) The mark of the operating system in the header of a
+device page is the one-colour mark (UI-014). (g) The Settings section list is denser, its search is in the title row, and
+Routes shows there only for a search (SET-004).
+
+It does not decide: the words of the spec beyond these rows, which the same branch changes; the human check of the
+first run on a Mac and on a phone. It starts no code that the branch does not hold.
 ## R-680 — The Game-Style Usage Meter is deferred
 
 Operator, 2026-12-04, 5:49 PM PT (America/Los_Angeles), first-hand in the planning session, on the question
@@ -5870,6 +5894,24 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
+## R-691 — The history of the work of an application and the notice of a failed install or update change K1 (option A)
+
+Operator, 2026-12-04, first-hand in the orchestrating session, on the question of the H20 decision note, which gave the
+words to the session of task H20 to record (CON-001; PLN-021; task H20 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-036; NOT-001). The question: which shape does
+K1 take for the result of each item of container work on the page of the application, and for the notification when an
+install or an update fails? The operator chose option A.
+
+It decides: (a) K1 gains `NotificationKind.APPLICATION_FAILED`, the enum `ApplicationWorkKind` (INSTALL, UPDATE,
+REMOVE), the type `ApplicationWorkItem` (`id`, the job ID; `kind`; `state`; `reason`, a fixed code; `queuedAt`;
+`endedAt`; `actorName`) and the query `applicationWork(applicationId, first, after)`, newest first. (b) Only a login or
+a browser token can read it (D-23, R-100), because `actorName` names a person; an API key cannot. (c) The notice carries
+the application, the machine and the reason code, with no log text (CR-14, LOG-007). It follows REMINDER through the
+outbox and the dispatcher, to each channel that is on by default. (d) Task H20 does not depend on task W6 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md).
+
+It does not decide: a general history of all work (option B), or the human check of task H20. It starts no code beyond
+task H20.
 ## R-686 — The one-click D-n recommendations are approved
 
 Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
@@ -5884,3 +5926,31 @@ D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 o
 
 It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
 check. It starts no code.
+## R-688 — Local model-address access for the first release
+
+The operator, 2026-12-04, first-hand in this chat, was asked whether the first release should use
+the same-user listener and device-bound hub credential in the draft
+[model-address contract](../contracts/compute/model-request.md). The listener runs on macOS and Linux.
+The operator answered "Yes, use the proposed rules".
+
+This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.
+## R-689 — The K10 text of the copy of the data before an update is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the session that wrote the text. The question was OD-NEW-h61databack
+of [hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 17 of
+hosted-applications-stage-2.md as version 0.6 of contract K10?" A: approve as written. B: approve, but when the copy
+is not possible or fails, the update goes on with no copy. C: not yet. The operator wrote: "A".
+
+It decides: Section 17 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.6 of [work-route.md](../contracts/work-route.md) (HOST-054, task H61), with the three new rules
+of the separate read of 2026-12-05: the hub gives `data` true only to a daemon that says it can; a way back with
+`data` false keeps the copy; a volume with no known size refuses the update with `copy_not_possible`. B and C are not
+taken.
+
+It does not decide: HOST-055 (the run state), which needs its own text; the security read of the final diff of the
+code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop and on a rootless engine.
+## R-690 — Chat mode hosts named Hermes Agent assistants
+
+The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
+
+The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.

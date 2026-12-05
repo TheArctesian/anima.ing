@@ -1,7 +1,8 @@
 import type { ContainerActionCalls } from '$lib/containers/action/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
-import type { Place, Show, View } from './list';
+import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
+import { KeptSort } from './toolbar/sort.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -17,6 +18,10 @@ export class HostingStore {
   /** HOST-034: the applications, or each container of each machine. */
   view = $state<View>('applications');
   open = $state.raw<readonly string[]>([]);
+  /** HSE-021: the sort of the rows of each machine, kept on this computer; a read leaves it as it is. */
+  readonly sort = new KeptSort('anima.hosting.applications.sort', APPLICATION_SORTS);
+  /** When the machines last loaded, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
 
   /** HSE-008: the one machine of a device page; the list then reads no other machine. Null on the page Hosting. */
   only = $state.raw<Machine | null>(null);
@@ -42,6 +47,10 @@ export class HostingStore {
 
   get removal(): HostingCalls['removal'] {
     return this.calls.removal;
+  }
+
+  get history(): HostingCalls['history'] {
+    return this.calls.history;
   }
 
   /** HSE-026: the volumes of one machine, read again for each removal, so the dialog names the volumes of now. */
@@ -71,6 +80,7 @@ export class HostingStore {
     }
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
     this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
     await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation)));

@@ -19,6 +19,7 @@ use super::HubTarget as Target;
 use crate::config::home::Home;
 use crate::config::origin::Origin;
 use crate::hub::HubClient;
+use crate::model::address::Publication;
 use crate::model::cycle::{self, Node};
 use crate::model::install::{self, DEFAULT_RESERVE};
 use crate::model::load;
@@ -96,15 +97,16 @@ pub fn node(
     };
     let user_home = env("HOME").map(PathBuf::from);
     let folders = folders::layout(installation, &env).ok_or(NodeError::NoFolders)?;
+    let publication = Publication::locate(home.dir(), device, &env);
     Ok(Node {
         device,
         os,
         architecture,
-        loads: Arc::new(load::Shared::open(folders.clone())),
+        loads: Arc::new(load::Shared::open(folders.clone()).publishing(publication.clone())),
         folders,
         sources: machine_files::sources(home.dir())?,
         settings: machine_files::settings(home.dir())?,
-        servers: Shared::default(),
+        servers: Arc::new(tokio::sync::Mutex::new(Servers::publishing(publication))),
         switch_on: false,
         started: std::time::Instant::now(),
         reserve: DEFAULT_RESERVE,

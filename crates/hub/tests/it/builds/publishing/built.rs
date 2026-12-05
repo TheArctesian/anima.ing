@@ -58,6 +58,10 @@ impl Workflow {
                     "ANIMA_RELEASES_SECRET_ACCESS_KEY_FILE",
                     secrets.join("secret"),
                 );
+            let session = secrets.join("session");
+            if session.is_file() {
+                command.env("ANIMA_RELEASES_SESSION_TOKEN_FILE", session);
+            }
         }
         let output = tokio::task::spawn_blocking(move || command.output().unwrap())
             .await
@@ -141,6 +145,32 @@ async fn bld_066_a_signed_linux_release_is_published_with_the_feed_last() {
     );
     let key_file = std::fs::read_to_string(workflow.secrets.path().join("updater_key")).unwrap();
     assert!(!published.printed.contains(&key_file));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn b8l_a_temporary_session_authenticates_both_presigned_and_header_signed_requests() {
+    let workflow = Workflow::start().await;
+    let session = "synthetic-session+/=";
+    workflow.fake.with(|store| store.session = Some(session));
+    let release = ("linux-x86_64", "0.2.2");
+    let folder = folder_of(&linux_files(release.1));
+    let signed = workflow.run("sign", release, folder.path()).await;
+    assert!(signed.passed, "{}", signed.printed);
+
+    let refused = workflow.run("publish", release, folder.path()).await;
+    assert!(!refused.passed);
+    assert_eq!(workflow.writes(), Vec::<String>::new());
+    assert!(
+        workflow
+            .fake
+            .with(|store| store.refused.iter().any(|reason| reason == "session token"))
+    );
+
+    std::fs::write(workflow.secrets.path().join("session"), session).unwrap();
+    let published = workflow.run("publish", release, folder.path()).await;
+    assert!(published.passed, "{}", published.printed);
+    assert!(!published.printed.contains(session));
+    assert_eq!(workflow.feed(LINUX_FEED)["version"], release.1);
 }
 
 #[tokio::test(flavor = "multi_thread")]

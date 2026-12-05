@@ -97,7 +97,9 @@ pub(super) fn email(rendered: &Rendered) -> Email {
 /// The Apprise `type` of a notification: how the target colours it.
 const fn apprise_type(kind: NotificationKind) -> &'static str {
     match kind {
-        NotificationKind::Down | NotificationKind::StillDown => "failure",
+        NotificationKind::Down
+        | NotificationKind::StillDown
+        | NotificationKind::ApplicationFailed => "failure",
         NotificationKind::Up => "success",
         NotificationKind::CertificateExpiry | NotificationKind::DomainExpiry => "warning",
         NotificationKind::Test | NotificationKind::Reminder => "info",

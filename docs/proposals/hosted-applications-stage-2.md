@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 12. Date: 2026-12-02. Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 13. Date: 2026-12-05. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2281,3 +2281,161 @@ Task H40 builds steps 1, 2 and the first part of 4 of Section 16.5 with the deci
 - **One device for each application.** The routes of one application go to one device and may go to
   different ports of it (a web page and an IMAPS stream), so the proxy dials a route by the identifier of
   its application and the name of the route, never a device or a port.
+
+## 17. The copy of the data before an update: the proposed text for contract K10 (HOST-054, task H61)
+
+R-658 (OD-HOST-65) approves HOST-054 as changed and says that its contract text needs its own ruling of
+CON-001, after a read by a reviewer separate from the writer. This section is that text. The operator
+approved it as written (R-689, 2026-12-05, "A"), the decision OD-NEW-h61databack of
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built. It changes
+no rule of `build`, `runner`, `container_action`, `adopted_apply` or `docker_prune`. HOST-055 (the run
+state) needs its own text and is not in this section.
+
+The text below is in [work-route.md](../../contracts/work-route.md) as version 0.6, with the ruling in its status
+line. A
+separate reviewer read the first form of this text on 2026-12-05 (Section 17.8); this form has the
+changes of that read.
+
+### 17.1 Section 6.4.5, where the files are: a new list entry
+
+- `copies/` holds the one copy of the data of the application (HOST-054): one folder for each named
+  volume of the project and one for each `binds/<name>`, and a file `copies.json` with, for each
+  folder, its source, the count of its entries and the bytes of its regular files. Only the user that
+  the applications program runs as can reach `copies/`. No mount can name `copies/`, and the rules of
+  a bind mount refuse a source below it.
+- The copy belongs to the kept version. Each apply that changes or deletes the kept version (also an
+  apply with `keep` 0, and an apply whose project has no volume and no bind mount) deletes `copies/`
+  unless it makes a new copy in the same apply. `copies/` never holds the data of a version that
+  `keep` does not hold.
+
+### 17.2 Section 6.4.6, `application_apply`: the copy step
+
+Add after the list entry of `keep`:
+
+- With `keep` 1, when the application has a version before this apply and its project has a named
+  volume or a bind mount, the applications program makes one copy of the data. An apply with `keep`
+  0, the first install of an application and an `adopted_apply` make no copy.
+- The order is: get the two files and check them; pull; check the disk; stop the project; copy; start
+  the new version; wait for health.
+- The check of the disk: the program adds the size of each named volume, as the engine gives it
+  (HOST-020), and of each `binds/<name>`. It refuses the item with `limit_disk`, before the stop, when
+  the free disk of the folder of the application minus that sum is below its own limit (Section
+  6.4.4, the setting "Limits of a service"). When the engine gives no size for a volume (a driver
+  that is not `local`, or a size below 0), the program refuses the item with `copy_not_possible`
+  before the stop. The item is then `failed`, and the application keeps running as it was.
+- The copy uses only the engine and the images of the application, never a different image
+  (SF-041): for each mount of the stopped containers, `docker container cp` from the container into a
+  new folder below `copies/`, in archive mode, so that owner, mode and times stay. The program
+  follows no link out of the mount and copies a link as a link. When it writes the archive into
+  `copies/`, it refuses an absolute path, a path with `..` and a device file, and it follows no link
+  that is already at the destination (the check of SF-016).
+- A volume whose kind is `cache` in the recipe (Section 13.4 of this document) is not copied. A file
+  of the operator has no kinds, so each of its volumes is copied.
+- The program writes the new copy beside the old one and checks, for each folder, that the count of
+  the entries and the bytes of the regular files agree with the source. Only then it replaces, in one
+  rename, the old copy, `copies.json` and the kept Compose file, environment file and digests. Until
+  then the old copy and the old kept version stay as they were.
+- When the copy fails, or its check fails, the program deletes the new copy, starts the version that
+  ran before (with its digests and no pull), and ends the item `failed` with the cause `step_failed`.
+  The update did not happen, and the kept version does not change.
+- A stop of the item, or the end of `limits.seconds`, during the copy is an exception to the rule of
+  Section 7 that the program starts no later step after a stop: the program still deletes the new
+  copy and starts the version that ran before, then ends the item `stopped` (or `failed` with
+  `limit_seconds`) with `copied` false.
+- The result of `application_apply` adds `copied`: a truth value, true only when a new copy replaced
+  the old one in this apply.
+
+### 17.3 Section 6.4.8, `application_remove`: one sentence
+
+Add to the list entry of `volumes`: `volumes` true also deletes `copies/`. With `volumes` false,
+`copies/` stays with the volumes until a later `application_remove` with `volumes` true.
+
+### 17.4 Section 6.4.9, `application_back`: the member `data`
+
+The item becomes:
+
+```json
+{ "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e", "data": false }
+```
+
+- `data` is a truth value; a missing `data` is false. With `data` false the item is as today: the
+  earlier images only, and `dataNotRestored` true when the project has a volume.
+- A daemon of version 0.6 refuses an `application_back` with a member that it does not know. The hub
+  makes an item with `data` true only for a machine whose daemon says, in its claim, that it can bring
+  back data; for each other machine the hub refuses the request. So an older daemon never runs a way
+  back with images only in place of one with data.
+- With `data` true the applications program refuses the item with `not_at_machine` unless "The hub
+  may delete volumes" is on (R-230). When the key of the device exists (task W7), it also checks the
+  signature of the operator on the item, as for `application_remove` with `volumes` true. It refuses
+  with `nothing_kept` when `copies/` holds no copy of the kept version.
+- With `data` true the order is: stop the project; create the containers of the kept version with
+  its digests, no pull and no start (`up --no-start`); for each folder of `copies.json`, empty the
+  volume or the `binds/<name>` and copy the folder into it with `docker container cp`, through a
+  container of the kept version that mounts it, with the checks of Section 17.2; check each
+  `binds/<name>` again without following a link (SF-016); start the kept version; wait for health. A
+  volume that is not in `copies.json` (a `cache` volume, or a volume that the new version added) is
+  not changed.
+- When the copy back fails, and after a stop or the end of `limits.seconds` during the copy back, the
+  program leaves the containers stopped and ends the item `failed` with `step_failed` (or `stopped`,
+  or `failed` with `limit_seconds`), with `dataRestored` false and `dataNotRestored` true. It does not
+  start a version with data that is partly copied back. The copy and the kept version stay, so the
+  operator can ask again.
+- After a way back that succeeded with `data` true, the copy and the kept version are deleted: a
+  second `application_back` is refused until the next `application_apply`.
+- After a way back with `data` false, the copy stays until the next `application_apply` changes the
+  kept version (Section 17.1); a later `application_back` with `data` true is then refused with
+  `nothing_kept`, because the kept version is gone. (OD-NEW-h61databack, second question.)
+- The result of `application_back` adds `dataRestored`, a truth value: true only when each folder of
+  the copy was copied back. With `dataRestored` true, `dataNotRestored` is false.
+
+### 17.5 Section 6.4.12, which actor may ask: the row of `application_back`
+
+| Type | A login or a browser session | An API key or an MCP tool |
+| --- | --- | --- |
+| `application_back` | Yes; with `data` true only with the setting at the machine, and after the operator types the name of the application (the tier `name` of UI-033, R-565) | Yes with `data` false. No with `data` true |
+
+The hub refuses, with the error code `FORBIDDEN`, an item with `data` true from an API key or an MCP
+tool. It refuses, with `INVALID` on the field `confirmName`, a request of a login or a browser session
+whose `confirmName` is not the name of the application as the hub holds it, compared after the
+removal of spaces at both ends and with the same case.
+
+### 17.6 Section 7, the result, the causes and the limits
+
+- `application_apply` adds `copied` (Section 17.2). `application_back` adds `dataRestored`
+  (Section 17.4). The hub reads a missing member as false.
+- A new cause: `copy_not_possible`, the size of a volume is not known (Section 17.2).
+- `limits.seconds` of `application_back` is at most 600 with `data` false, as today, and at most
+  1,800 with `data` true, as for `application_apply`. The copy step is part of the 1,800 seconds of
+  `application_apply`. The screen tells the operator, before an update and before a way back with
+  data, that a large volume can take more than this time, and that the item then ends with no change.
+
+### 17.7 What this text does not decide
+
+- HOST-055 (the run state, `start: false`) has its own text.
+- The copy is on the same disk, so it is not a backup: HOST-042 is the backup.
+- `docker container cp` is not yet tried on Docker Desktop or on a rootless engine (HOST-054); task H61
+  tries it there before the code is merged, and a human check records it. The code of the copy and of
+  the copy back needs a security read of the final diff (R-445).
+- An earlier image does not undo a migration of the data; only `data` true brings back the data of the
+  moment before the update, and each change after it is lost. The screen says so (HOST-054).
+
+### 17.8 The separate read of 2026-12-05
+
+A reviewer separate from the writer read the first form against HOST-054, R-658 and K10 Sections
+6.4.4 to 7. It found no contradiction with HOST-054 or R-658. Its points and what this form does:
+
+- An older daemon ignores `data` and uses the kept version up with images only: the claim says that
+  the daemon can bring back data, and a 0.6 daemon refuses a member that it does not know (Section
+  17.4). This is a new rule for the hub and the daemon, so it is in the question of OD-NEW-h61databack.
+- A stop or the end of the time during the copy or the copy back: Sections 17.2 and 17.4 say what
+  happens and what the result is.
+- The copy back had no container to copy into: the kept version is created with no start first.
+- Paths and links on the side of the machine, and owner, mode and times: Section 17.2.
+- A key or a tool could delete the copy with a way back with `data` false: the copy now stays
+  (Section 17.4); OD-NEW-h61databack asks the operator to confirm.
+- A copy of a version that `keep` no longer holds: Section 17.1.
+- The refusal of the hub had no code: Section 17.5.
+- The kept files and the copy change in one rename: Section 17.2.
+- A volume with no size: a new cause, `copy_not_possible`; OD-NEW-h61databack asks the operator to confirm.
+- How "agree" is measured, the screen text for the time, and what stays after a failed way back:
+  Sections 17.1, 17.6 and 17.4.
