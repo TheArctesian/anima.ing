@@ -6057,3 +6057,33 @@ terminal pane needs its own proposal and approval. (e) This ruling names the tas
 start when R8d is Done (R-168, OD-TUI1).
 
 It does not decide: OD-24 and OD-26, or any task of R8a to R8d.
+
+## R-NEW-hermesrun — Task AX0 may install and run Hermes Agent in a throwaway container; AX1 waits for it
+
+Operator, 2026-12-04, 6:13 PM PT (2026-12-05T02:13Z), first-hand in the chat of the orchestrating session, which
+records it (tasks AX0 and AX1 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10;
+row 4.21 of [priorities.md](plan/priorities.md); R-196; R-389; BOT-061; AXT-007; AXT-011; AXT-020; PLN-007). The
+question: does the operator approve AXT-001 to AXT-045 now (task AX1)? The facts given with it: the record of AX0
+(`5dbacd3be`, [ax0-panes.md](research/agent-tools/ax0-panes.md)) measured the `sshd` rows, but Hermes Agent was not
+installed, because the permission check of the coding agent refused the step that downloads and runs the script of
+the vendor, so each row of Hermes Agent is not tested, and the record says that the next run needs the approval of the
+operator to install it in a throwaway container; the documents of the vendor (read 2026-12-03, not measured) give the
+MIT licence, the release v0.23.6, `hermes dashboard` on `127.0.0.1:9119`, `hermes --tui`, and a guard on `Host` and
+`Origin`; two of these facts already conflict with the requirements: the install is a downloaded script that `bash`
+runs, which does not fit a recipe of a program and its arguments (BOT-061), and the pages give no stop command for the
+dashboard, which AXT-007 needs. The options: A (recommended by the orchestrating session), approve the run of AX0: an
+agent installs Hermes Agent v0.23.6 with the script of the vendor in a throwaway Linux container on the operator's
+computer, with no model key and no account, measures the rows of Hermes Agent, deletes the container, and AX1 comes
+back to the operator with the results; B, approve AXT-001 to AXT-045 now and let AX0 run later; C, keep both open with
+no run. The operator wrote: "A for AX1"
+
+It decides: (a) The run of AX0 is approved: one agent may download the install script of Hermes Agent from the site of
+the vendor and run it, only inside a throwaway Linux container on the operator's computer, with no model key, no
+account and no sign-in, and must delete the container at the end. (b) The run measures the rows of Hermes Agent in
+the record of AX0 that need no desktop build (the install, the start, the stop, the loopback bind, the `Host` and
+`Origin` guard, a WebSocket through a test relay, the frame headers, `--tui`) and writes them in that record. The row
+of the Tauri child web view stays not tested until a desktop build. (c) AX1, the approval of AXT-001 to AXT-045, stays
+open and comes back to the operator with the results.
+
+It does not decide: the approval of AXT-001 to AXT-045, the form of the install recipe (BOT-061), or the stop command
+of AXT-007.
