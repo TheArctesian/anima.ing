@@ -50,6 +50,7 @@ async fn a_lost_runner_reply_leaves_send_delivery_unknown() {
                         id: call.id,
                         result: Outcome::Version {
                             version: env!("CARGO_PKG_VERSION").to_owned(),
+                            workspace_changes: true,
                         },
                     };
                     let mut frame = serde_json::to_vec(&reply).expect("write version reply");
