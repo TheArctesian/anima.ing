@@ -307,9 +307,13 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
    Restrict the nightly environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
    sign artifacts. Use disposable GUI environments for install checks. Complete the
    isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
-   `nightly-publish` uses `NIGHTLY_RELEASES_ENDPOINT`, `NIGHTLY_R2_ACCESS_KEY_ID` and
-   `NIGHTLY_R2_SECRET_ACCESS_KEY`. Limit its token to `anima-nightlies`. Retry a failed
-   publication from the same run so it uses the existing signed files.
+   The publish job runs on `main` in `release-publish`. Its first credential step uses
+   the existing R2 key to issue a 20-minute session for `anima-nightlies`. The publisher
+   receives the session and no parent secret. Use `ANIMA_NIGHTLY_PUBLISH=check` to test
+   the production credential without uploading files. The job checks that the session
+   can list the nightly bucket and that the stable bucket denies the request.
+   Set `ANIMA_NIGHTLY_PUBLISH=on` after HT-225. Retry a failed publication from the same
+   run so it uses the existing signed files.
 4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
    commit or exact source input. It computes the merge with `main` first and `staging`
    second. A conflict, changed tree, or missing full qualification stops it. Manual runs

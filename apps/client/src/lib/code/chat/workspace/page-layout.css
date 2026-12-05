@@ -1,0 +1,95 @@
+[data-code-page].code {
+  display: grid;
+  position: relative;
+  grid-template-columns: var(--inbox-width, var(--code-inbox)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  block-size: var(--room, auto);
+  min-block-size: calc(var(--space-16) * 6);
+  overflow: hidden;
+  background: var(--surface-base);
+  transition: grid-template-columns var(--spring-default);
+}
+
+/* The list slides shut, as T3's offcanvas sidebar; it goes from sight when the slide ends. */
+[data-code-page].folded {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+[data-code-page] > .inbox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border-inline-end: var(--border-thin) solid var(--border-subtle);
+  background: var(--surface-base);
+}
+
+[data-code-page].folded > .inbox {
+  overflow: hidden;
+  visibility: hidden;
+  /* Visibility stays "visible" until the spring ends, then hides: the list leaves sight when the slide ends. */
+  transition: visibility var(--spring-default);
+}
+
+/* 12 + 28 + 12 px: the band's words start after the toggle in the corner; T3's brand is 14 px, weight 500. */
+[data-code-page] > .inbox [data-code-band] {
+  padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm));
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+[data-code-page] > .corner {
+  position: absolute;
+  inset-block-start: calc((var(--code-band) - var(--control-sm)) / 2);
+  inset-inline-start: calc(var(--space-3) + var(--border-thin));
+  z-index: var(--layer-popover);
+}
+
+[data-code-page-status].said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-code-page] > .inbox .name {
+  color: var(--code-quiet-text);
+}
+
+/* Below 768 px the list is a sheet over the page, all but 12 px of its width, over a scrim (T3 Code's mobile sidebar). */
+[data-code-page].narrow,
+[data-code-page].narrow.folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-code-page].narrow > .inbox {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: var(--layer-nav);
+  inline-size: calc(100% - var(--space-3));
+  overflow: hidden;
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition:
+    transform var(--spring-default),
+    visibility var(--spring-default);
+}
+
+[data-code-page].sheet > .inbox {
+  visibility: visible;
+  transform: none;
+}
+
+[data-code-page] > .scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-sticky);
+  padding: 0;
+  border: 0;
+  background: var(--scrim);
+}

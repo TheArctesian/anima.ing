@@ -55,11 +55,12 @@
     <button
       type="button"
       aria-label="{check.paused ? 'Resume' : 'Pause'} {check.name}"
+      title={check.paused ? 'Resume' : 'Pause'}
       aria-busy={pausing}
       onclick={() => void togglePause()}
       {@attach press()}
     >
-      <Icon name={check.paused ? 'carbon:play' : 'carbon:pause'} size="sm" />{check.paused ? 'Resume' : 'Pause'}
+      <Icon name={check.paused ? 'carbon:play' : 'carbon:pause'} size="sm" /><span class="unseen">{check.paused ? 'Resume' : 'Pause'}</span>
     </button>
     <button type="button" aria-label="Edit {check.name}" title="Edit" onclick={onEdit} {@attach press()}><Icon name="carbon:edit" size="sm" /></button>
     <button type="button" aria-label="Delete {check.name}" title="Delete" onclick={onDelete} {@attach press()}><Icon name="carbon:trash-can" size="sm" /></button>
@@ -208,7 +209,11 @@
   }
 
   /* The actions of a row are quiet: no edge and no fill until the pointer is on one (as in the Devices list). */
+  /* Three icons of one size; each names itself in its tooltip and its accessible name. */
   .actions button {
+    justify-content: center;
+    min-inline-size: var(--target-min-desktop);
+    padding: 0 var(--space-1);
     border-color: transparent;
     background: none;
     color: var(--text-secondary);
@@ -217,6 +222,15 @@
   .actions button:hover {
     background: var(--surface-hover);
     color: var(--text);
+  }
+
+  .unseen {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .failure {

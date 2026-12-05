@@ -200,9 +200,9 @@ it('opens a scratch draft from a selected Anima scratch thread', async () => {
   expect(document.querySelector('h1')?.textContent.trim()).toBe('What should we work on?');
 });
 
-function turn(live: LiveThreads, thread: string, start: number, { outcome, source }: { outcome: string; source?: string }): void {
+function turn(live: LiveThreads, thread: string, start: number, { outcome, source, prompt = 'Inspect this result' }: { outcome: string; source?: string; prompt?: string }): void {
   const raw = [
-    { thread, seq: start, change: 'prompt', text: 'Inspect this result', source: 'person' },
+    { thread, seq: start, change: 'prompt', text: prompt, source: 'person' },
     { thread, seq: start + 1, change: 'said', event: { kind: 'message', text: 'Same response', parent: null } },
     { thread, seq: start + 2, change: 'said', event: { kind: 'turn_ended', outcome, source_turn: source } },
   ];
@@ -221,11 +221,11 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   const { store, live } = await open(parent, { running, sideChat: async (action) => {
     calls.push(action);
     if (calls.length === 1) return reply.promise;
-    running.push({ ...run(child, 'Read-only child', 'idle', parent), mode: 'plan', preview_files: true, local_terminal_capable: true, workspace: { kind: 'worktree', top: '/projects/sample', branch: 'side' } });
+    running.push({ ...run(child, 'Read-only child', 'idle', parent), lineage: { parent, source_turn: action.source_turn }, mode: 'plan', preview_files: true, local_terminal_capable: true, workspace: { kind: 'worktree', top: '/projects/sample', branch: 'side' } });
     return { outcome: 'started', thread: child, folder: '/projects/sample' };
   } });
-  turn(live, parent, 1, { outcome: 'completed', source: 'provider-older' });
-  turn(live, parent, 4, { outcome: 'completed', source: 'provider-newer' });
+  turn(live, parent, 1, { outcome: 'completed', source: 'provider-older', prompt: 'Review the older\n\ncheckpoint.' });
+  turn(live, parent, 4, { outcome: 'completed', source: 'provider-newer', prompt: 'Review the newer checkpoint.' });
   turn(live, parent, 7, { outcome: 'interrupted', source: 'fake-interrupted-anchor' });
   turn(live, parent, 10, { outcome: 'completed' });
   await settle();
@@ -245,22 +245,32 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   older.click();
   await settle();
   expect(calls).toEqual([{ call: 'side_chat', parent, source_turn: 'provider-older' }, { call: 'side_chat', parent, source_turn: 'provider-older' }]);
-  expect(store.chosen).toBe(child);
+  expect(store.chosen).toBe(parent);
   await vi.waitFor(() => expect(live.threads.has(child)).toBe(true));
   await settle();
   expect(sidebarThread(child).textContent).toContain('Ready');
   expect(sidebarThread(parent).textContent).not.toContain('child needs you');
-  expect(document.body.textContent).toContain('Read-only Side Chat');
-  expect(document.querySelector('button[aria-label="Toggle files"]')).toBeNull();
-  expect(document.querySelector('button[aria-label="Toggle terminal drawer"]')).toBeNull();
-  expect(document.querySelector('button[aria-label="Default model"]')?.getAttribute('aria-disabled')).toBe('true');
-  expect(sideChats()).toHaveLength(0);
+  const pane = document.querySelector('[aria-label="Side Chat pane"]') ?? expect.fail('Missing Side Chat pane');
+  expect(pane.textContent).toContain('Read-only Side Chat');
+  const disclosure = pane.querySelector('details:has(summary)') ?? expect.fail('Missing source turn disclosure');
+  expect(disclosure.querySelector('summary')?.textContent).toContain('Source turn');
+  disclosure.querySelector('summary')?.click();
+  await vi.waitFor(() => expect(disclosure.textContent).toContain('Review the older checkpoint.'));
+  expect(disclosure.textContent).not.toContain('Review the newer checkpoint.');
+  expect(document.querySelector('button[aria-label="Toggle files"]')).not.toBeNull();
+  expect(pane.querySelector('button[aria-label="Toggle terminal drawer"]')).toBeNull();
+  expect(pane.querySelector('button[aria-label="Default model"]')?.getAttribute('aria-disabled')).toBe('true');
+  expect(sideChats()).toHaveLength(2);
   vi.setSystemTime(new Date(NOW.getTime() + 1000));
   const finished = { ...run(child, 'Read-only child', 'idle', parent), mode: 'plan', last_turn: 'done' };
   live.take(updateFrom({ thread: child, seq: 1, change: 'state', state: 'idle', row: finished }) ?? expect.fail('Invalid finished child'));
   await settle();
   expect(sidebarThread(child).textContent).not.toContain('Ready');
   expect(sidebarThread(parent).textContent).toContain('1 child needs you');
+  pane.querySelector<HTMLButtonElement>('button[aria-label="Close Side Chat pane"]')?.click();
+  await settle();
+  expect(document.querySelector('[aria-label="Side Chat pane"]')).toBeNull();
+  expect(store.chosen).toBe(parent);
 });
 
 it('THR-067 hides fork actions without capability or Codex and keeps a newer selection on a late fork reply', async () => {

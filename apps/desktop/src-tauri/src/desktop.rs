@@ -1,6 +1,8 @@
 //! The desktop application: the main window and the OS services of macOS and Linux (REPO-003).
 //! This file wires; it holds no rules.
 
+mod model_chat;
+
 use std::sync::Arc;
 
 use tauri::Manager;
@@ -85,6 +87,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_call,
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
+        model_chat::model_chat_models,
+        model_chat::model_chat_send,
+        model_chat::model_chat_cancel,
         mcp_agents::mcp_agents_read,
         mcp_agents::mcp_agents_check,
         mcp_agents::mcp_agents_change,

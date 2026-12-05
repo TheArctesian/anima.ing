@@ -35,7 +35,7 @@
   {:else}
     <p class="about">The applications that ship with Anima. The hub reads this list from its own program and connects to no machine.</p>
     <div class="split">
-      <CatalogueList {store} {machines} />
+      <CatalogueList {store} {machines} refresh={installOn === null} />
       {#if shown !== null}
         <CatalogueEntryPane entry={shown} {machineFits} installOn={installTarget(machineFits, installOn)} onclose={() => { store.select(null); }} />
       {/if}

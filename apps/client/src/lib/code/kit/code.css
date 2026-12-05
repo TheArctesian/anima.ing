@@ -108,6 +108,12 @@
   padding: 0;
 }
 
+@media (max-width: 767.98px) {
+  :root main:has([data-code-page]) {
+    padding-block-end: var(--phone-bar-block-size);
+  }
+}
+
 :root .pages:has([data-code-page]) {
   padding-inline: 0;
 }

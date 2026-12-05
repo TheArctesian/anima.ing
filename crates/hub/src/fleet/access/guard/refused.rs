@@ -32,7 +32,7 @@
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 90] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -95,6 +95,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 90] = [
     "ungrantOperationalKey",
     "revealModelKey",
     "rotateModelKey",
+    "issueModelAddressCredential",
+    "revokeModelAddressCredential",
     "revokeModelKey",
     "containerLog",
     "containerDetail",

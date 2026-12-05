@@ -31,6 +31,33 @@ pub const fn parent_replaceable(mode: u32) -> bool {
     mode & 0o002 != 0 && mode & 0o1000 == 0
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) fn no_grants(fd: impl std::os::fd::AsFd) -> io::Result<bool> {
+    let acl = calcifer_macos_acl::read_acl(fd.as_fd())?;
+    Ok(acl
+        .entries
+        .iter()
+        .all(|entry| entry.tag == calcifer_macos_acl::TAG_DENY))
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn no_grants(fd: impl std::os::fd::AsFd) -> io::Result<bool> {
+    use rustix::io::Errno;
+    for name in ["system.posix_acl_access", "system.posix_acl_default"] {
+        match rustix::fs::fgetxattr_query(fd.as_fd(), name) {
+            Ok(_) => return Ok(false),
+            Err(Errno::NODATA | Errno::OPNOTSUPP) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(true)
+}
+
+#[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
+pub(crate) fn no_grants(_: impl std::os::fd::AsFd) -> io::Result<bool> {
+    Err(io::ErrorKind::Unsupported.into())
+}
+
 /// The folders above are read with links unresolved; their owner and group access are not checked.
 ///
 /// # Errors
