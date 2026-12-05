@@ -34,6 +34,7 @@ export interface ProgramModel {
   readonly label: string;
   readonly efforts: readonly string[];
   readonly defaultEffort?: string | null;
+  readonly legacy?: true;
 }
 
 /** The id of each mode of a run in the picker's list of permissions. */
@@ -97,7 +98,10 @@ function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): 
   const blank = { provider: row.program, favourite: false, can: CAN, speeds: [], toggles: [], effortLabel: EFFORT_HEAD } as const;
   const own = { ...blank, id: current, label: row.model === null || row.model === undefined ? 'Default model' : modelLabel(row.model, listed), efforts: effortsOf(row, changes) };
   if (!changes || listed.length === 0) return [own];
-  const rows = listed.map((model) => ({ ...blank, id: model.id, label: model.label, efforts: effortsOf(row, changes, model) }));
+  const rows = listed.map((model) => ({
+    ...blank, id: model.id, label: model.label, efforts: effortsOf(row, changes, model),
+    legacy: model.legacy ?? false,
+  }));
   return rows.some((model) => model.id === current) ? rows : [own, ...rows];
 }
 

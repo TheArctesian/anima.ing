@@ -6,6 +6,7 @@ export interface ProgramModel {
   readonly label: string;
   readonly efforts: readonly string[];
   readonly defaultEffort: string | null;
+  readonly legacy?: true;
 }
 
 export type ModelLists = Partial<Readonly<Record<Program, readonly ProgramModel[]>>>;
@@ -25,10 +26,16 @@ const LIST_STATES: readonly string[] = ['listed', 'asking', 'failed', 'missing',
 
 function modelFrom(value: unknown): ProgramModel | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { value: id, name, efforts, default_effort: defaultEffort } = value as Record<string, unknown>;
+  const { value: id, name, efforts, default_effort: defaultEffort, legacy } = value as Record<string, unknown>;
   if (typeof id !== 'string' || typeof name !== 'string') return null;
   const named = Array.isArray(efforts) ? efforts.filter((each): each is string => typeof each === 'string') : [];
-  return { id, label: name, efforts: named, defaultEffort: typeof defaultEffort === 'string' ? defaultEffort : null };
+  return {
+    id,
+    label: name,
+    efforts: named,
+    defaultEffort: typeof defaultEffort === 'string' ? defaultEffort : null,
+    ...(legacy === true ? { legacy: true } : {}),
+  };
 }
 
 export function modelListsFrom(value: unknown): ModelLists | null {
