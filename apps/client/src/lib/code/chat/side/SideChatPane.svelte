@@ -118,6 +118,10 @@
               {#if quote !== null && title.length <= MAX_QUOTE_TITLE_CHARS && sameReply(quote, replies?.get(quote.key))}
                 <div class="reply-action">
                   <FormButton size="sm" tone="ghost" onclick={(event) => preview(quote, event.currentTarget)}>Add reply to parent draft</FormButton>
+                </div>
+              {/if}
+            {/snippet}
+          </LocalTimeline>
         </div>
         {#if pending !== undefined}
           {#key pending}<ReplyToParent title={pending.title} text={pending.quote.text} {current} {problem} onCancel={cancelPreview} onConfirm={confirm} />{/key}
