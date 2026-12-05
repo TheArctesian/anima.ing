@@ -18,6 +18,7 @@
   import { chipReader } from './mentions/chips';
   import { insertionOf } from './mentions/insertion';
   import type { MentionEntry } from './mentions/sources';
+  import { insertTool, insertWorkspaceTrigger, toolEntries, type ToolEntry } from './mentions/tools/menu';
   import { afterCaretMove, afterEdit, afterEscape, NO_TRIGGER, triggerAt } from './mentions/trigger';
   import ModelPicker from './picker/ModelPicker.svelte';
   import PermissionsChip from './picker/popup/PermissionsChip.svelte';
@@ -71,7 +72,8 @@
   let watch = $state(NO_TRIGGER);
   let caret = $state<DOMRect | null>(null);
   let seen = '';
-  let caretAt = 0;
+  let caretAt = $state(0);
+  const tools = $derived(toolEntries(engine.sources, caretAt));
   let allQueued = $state(false);
   let picking = $state(false);
   let previewed = $state<string | null>(null);
@@ -113,6 +115,22 @@
     if (insertion === null) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
     if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+  }
+
+  function chooseTool(asked: ToolEntry): void {
+    const choice = tools.find((option) => option.id === asked.id);
+    if (choice === undefined) return;
+    const insertion = insertTool(choice, card.prompt, caretAt);
+    if (insertion === null) return;
+    editor?.focus();
+    editor?.replace(insertion.start, insertion.end, insertion.text);
+    if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+  }
+
+  function referenceWorkspace(): void {
+    const { start, end, text } = insertWorkspaceTrigger(card.prompt, caretAt);
+    editor?.focus();
+    editor?.replace(start, end, text);
   }
 
   /** The two keys of the queue (03 3.5): the first message goes now; the last opens in the composer. */
@@ -245,7 +263,8 @@
     </div>
     {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
     <div class="footer">
-      <AttachMenu can={engine.attach} onFiles={(files) => card.add(files)} />
+      <AttachMenu can={engine.attach} onFiles={(files) => card.add(files)} {tools} onTool={chooseTool}
+        workspace={engine.sources.search?.can === true ? referenceWorkspace : undefined} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->

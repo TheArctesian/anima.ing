@@ -4,13 +4,20 @@
   import { press } from '$lib/motion/roles/press';
   import Tooltip from '../../kit/Tooltip.svelte';
   import type { Can } from '../draft';
+  import ComposerTools from '../mentions/tools/ComposerTools.svelte';
+  import type { ToolEntry } from '../mentions/tools/menu';
 
   interface Props {
     can: Can;
     onFiles: (files: readonly File[]) => void;
+    tools: readonly ToolEntry[];
+    onTool: (entry: ToolEntry) => void;
+    workspace?: (() => void) | undefined;
   }
 
-  const { can, onFiles }: Props = $props();
+  const { can, onFiles, tools, onTool, workspace }: Props = $props();
+  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined);
+  const label = $derived(!offered && !can.can ? `Add to message. ${can.reason}` : 'Add to message');
   const id = $props.id();
   let host = $state<HTMLDivElement>();
   let panel = $state<HTMLDivElement>();
@@ -24,16 +31,26 @@
   }
 
   async function toggle(): Promise<void> {
-    if (!can.can) return;
+    if (!offered) return;
     if (open) { close(true); return; }
     open = true;
     await tick();
-    panel?.querySelector('button')?.focus();
+    panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
   }
 
   function choose(input: HTMLInputElement | undefined): void {
     close(true);
     if (can.can) input?.click();
+  }
+
+  function tool(entry: ToolEntry): void {
+    close(true);
+    onTool(entry);
+  }
+
+  function reference(): void {
+    close(true);
+    workspace?.();
   }
 
   function chosen(event: Event & { currentTarget: HTMLInputElement }): void {
@@ -54,7 +71,7 @@
       close(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const children = [...(panel?.querySelectorAll('button') ?? [])];
+      const children = [...(panel?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
       const at = children.findIndex((button) => button === document.activeElement);
       children[(at + (event.key === 'ArrowDown' ? 1 : -1) + children.length) % children.length]?.focus();
     }
@@ -65,15 +82,20 @@
 <div class="attach-menu" bind:this={host} onfocusout={(event) => { if (!host?.contains(event.relatedTarget as Node | null)) close(false); }}>
   <input type="file" multiple hidden tabindex="-1" bind:this={files} onchange={chosen} />
   <input type="file" accept="image/*" multiple hidden tabindex="-1" bind:this={photos} onchange={chosen} />
-  <Tooltip text={can.can ? 'Add to message' : can.reason}>
-    <button class="trigger" type="button" aria-label={can.can ? 'Add to message' : `Add to message. ${can.reason}`}
-      aria-expanded={open && can.can} aria-controls={open && can.can ? id : undefined} aria-disabled={!can.can}
+  <Tooltip text={label}>
+    <button class="trigger" type="button" aria-label={label}
+      aria-expanded={open && offered} aria-controls={open && offered ? id : undefined} aria-disabled={!offered}
       onclick={() => void toggle()} {@attach press()}><CodeIcon name="plus" /></button>
   </Tooltip>
-  {#if open && can.can}
+  {#if open && offered}
     <div class="choices" role="dialog" tabindex="-1" aria-label="Add to message" id={id} bind:this={panel} onkeydown={key}>
-      <button type="button" onclick={() => choose(files)}><CodeIcon name="paperclip" />Files</button>
-      <button type="button" onclick={() => choose(photos)}><CodeIcon name="image" />Photos</button>
+      <button type="button" disabled={!can.can} onclick={() => choose(files)}><CodeIcon name="paperclip" />Files</button>
+      <button type="button" disabled={!can.can} onclick={() => choose(photos)}><CodeIcon name="image" />Photos</button>
+      {#if !can.can}<p class="reason">{can.reason}</p>{/if}
+      {#if workspace !== undefined}
+        <button type="button" onclick={reference}><CodeIcon name="folder-plus" />Reference workspace file or folder</button>
+      {/if}
+      <ComposerTools entries={tools} choose={tool} />
     </div>
   {/if}
 </div>
@@ -103,6 +125,9 @@
     z-index: var(--layer-popover);
     display: grid;
     min-inline-size: 10rem;
+    max-inline-size: min(24rem, 80vw);
+    max-block-size: min(24rem, 60dvh);
+    overflow: auto;
     padding: var(--space-1);
     border: var(--border-thin) solid var(--code-composer-line);
     border-radius: var(--radius-md);
@@ -124,6 +149,8 @@
     text-align: start;
   }
 
-  .choices button:hover { background: var(--surface-hover); }
+  .reason { margin: 0; padding: var(--space-1) var(--space-2); color: var(--text-secondary); font-size: var(--text-xs); }
+  .choices button:disabled { opacity: var(--opacity-disabled); }
+  .choices button:hover:not(:disabled) { background: var(--surface-hover); }
   .choices button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
 </style>
