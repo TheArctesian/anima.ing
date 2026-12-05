@@ -18,18 +18,15 @@
   import { relatedOf } from '../inbox/lineage/related';
   import { projectsOf } from '../inbox/inbox';
   import InboxColumn from '../inbox/InboxColumn.svelte';
+  import InboxHeader from '../inbox/header/InboxHeader.svelte';
   import { InboxView } from '../inbox/view.svelte';
   import CommandPalette from '../palette/CommandPalette.svelte';
   import DraftThread from '../draft/DraftThread.svelte';
   import { draftProjectFolder } from '../draft/project';
   import { ThreadDraft } from '../draft/thread-draft.svelte';
   import ChatHeader from '../shell/ChatHeader.svelte';
-  import HistoryButtons from '../shell/HistoryButtons.svelte';
   import InboxRail from '../shell/InboxRail.svelte';
   import InboxToggle from '../shell/InboxToggle.svelte';
-  import TopBand from '../shell/TopBand.svelte';
-  import IconButton from '../kit/IconButton.svelte';
-  import Tooltip from '../kit/Tooltip.svelte';
   import { applyReader, storedReader } from '../settings/reader';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
@@ -45,11 +42,13 @@
   interface Props {
     store: ThreadsStore;
     onnodes?: () => void;
+    active?: boolean;
+    onModeSwitch?: () => void;
     /** Open the project filter, a menu or a shelf from the start: the gallery's pictures. */
     view?: InboxView;
   }
 
-  const { store, onnodes, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
+  const { store, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
   const live = $derived(store.live);
   // The chat width, contrast and font size of Settings, Code (TC6), read each time the page opens.
   applyReader(document.documentElement, storedReader(globalThis.localStorage));
@@ -75,6 +74,8 @@
   const palette = $derived(
     paletteHost({
       rows: store.listedRows === null ? null : view.shown,
+      modeSwitch: onModeSwitch,
+      codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
       newThread: newOff === null ? newThread : undefined,
@@ -165,6 +166,7 @@
 
   /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */
   function onkeydown(event: KeyboardEvent): void {
+    if (!active) return;
     const action = pageKey(event, mac, document);
     if (action === null) return;
     if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
@@ -204,11 +206,7 @@
   <span class="corner"><InboxToggle open={shown} key={mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
-    <TopBand>
-      <span class="name">Code</span>
-      {#if onnodes}<Tooltip text="Code on a node" side="below"><IconButton label="Code on a node" icon="server" onclick={onnodes} /></Tooltip>{/if}
-      {#if !narrow}<HistoryButtons canGoBack={visits.canGoBack} canGoForward={visits.canGoForward} onback={() => step(-1)} onforward={() => step(1)} keys={mac ? { back: '⌘[', forward: '⌘]' } : { back: 'Ctrl+[', forward: 'Ctrl+]' }} />{/if}
-    </TopBand>
+    <InboxHeader {narrow} {mac} {visits} {step} {onnodes} hasModeSwitch={onModeSwitch !== undefined} />
     <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={() => (narrow ? (sheetOpen = true) : (inboxOpen = true))} bind:field />
     {#if !narrow && inboxOpen}
       <InboxRail
@@ -285,7 +283,7 @@
 
   /* 12 + 28 + 12 px: the band's words start after the toggle in the corner; T3's brand is 14 px, weight 500. */
   .inbox :global([data-code-band]) {
-    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm));
+    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space, 0px));
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
   }
@@ -305,10 +303,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .name {
-    color: var(--code-quiet-text);
   }
 
   /* Below 768 px the list is a sheet over the page, all but 12 px of its width, over a scrim (T3 Code's mobile sidebar). */
