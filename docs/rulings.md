@@ -5794,3 +5794,22 @@ machine allows the hub to delete volumes.
 
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
+
+## R-NEW-h30design — The design of the applications program of task H30 is approved
+
+Operator, 2026-12-04, 5:17 PM PT (2026-12-05T01:17Z), in the chat of the orchestrating session. The words are
+first-hand there and were relayed by the orchestrating session to the session that records them (OD-HOST-66 and
+OD-HOST-25 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); task H30; R-226; R-237; R-246). The
+options are as the orchestrating session reports that it gave them: A (recommended), approve the design of
+[applications-program.md](research/applications-program/applications-program.md), version 2, now, which closes
+OD-HOST-25; B, approve only after the checks on Linux of tasks H31 and H32; C, do not approve. The operator wrote:
+
+"A for OD-HOST-66"
+
+Thus the design of version 2 of the record is approved: on a Mac with Docker Desktop and on a rootless engine the
+applications program runs as the user who owns the engine, and the rules of contract K10 protect against the hub and not
+against a program of that user; on a system engine it runs as the administrator; on each kind it refuses to start when a
+program of Docker can be written by a user other than the one it runs as. OD-HOST-25 is closed. Task H30 is Done.
+
+It does not decide OD-HOST-67 (the share list of Docker Desktop). The checks on a Linux computer stay steps of tasks
+H31 and H32.

@@ -1,7 +1,7 @@
 # Record: the applications program on a Mac and with a rootless Docker (task H30)
 
 Version: 2. Date: 2026-12-03.
-Status: Measured on one Mac with Docker Desktop (version 1 read-only, version 2 with probe containers), and on a system engine and a rootless engine that run in containers on that Mac (Section 3.2). Not measured: a Linux computer of the operator, and a Mac with Colima, OrbStack or Rancher Desktop. The operator selected option A of Section 5 (R-246). The design waits for his approval (OD-HOST-66 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md)); version 0.4 of contract K10 waits for that approval (OD-HOST-25).
+Status: Measured on one Mac with Docker Desktop (version 1 read-only, version 2 with probe containers), and on a system engine and a rootless engine that run in containers on that Mac (Section 3.2). Not measured: a Linux computer of the operator, and a Mac with Colima, OrbStack or Rancher Desktop. The operator selected option A of Section 5 (R-246). The operator approved the design (R-NEW-h30design, 2026-12-04, relayed; OD-HOST-66 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md)), which closes OD-HOST-25.
 
 This document is a record (work plan, Section 9; PLN-010). It adds no requirement. It is the input of task H30 for the owner of the requirements, [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), and for the text of the container work types of contract K10 ([hosted-applications-stage-2.md](../../proposals/hosted-applications-stage-2.md), Section 4).
 
