@@ -24,13 +24,15 @@
 /// trust decision (a grant): login or browser token only (R-147, K-E5 Section 2.2).
 /// The log of a container can hold a secret, as private code can, and so can the command or a
 /// label in its details: login or browser token only (HOST-001, HOST-017, MCP-004, R-149, R-150).
-/// Applying operator Compose can send environment secrets (K10 Section 6.4.12).
+/// Applying operator Compose can send environment secrets (K10 Section 6.4.12), and so can the
+/// apply of a file from a repository or of a newer commit of its branch, while a follow mode
+/// decides who chooses what a machine runs (task H23).
 /// Making an application public on the internet, checking its proof and removing it is for a
 /// person with a second factor (HOST-046, SF-232, task H21).
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 89] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -97,6 +99,10 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 89] = [
     "containerLog",
     "containerDetail",
     "queueApplicationApply",
+    // A Compose file from a repository and the follow of its branch (task H23, R-NEW-h23source).
+    "queueApplicationApplyFromRepository",
+    "setApplicationFollow",
+    "applyPendingSource",
     "queueApplicationRemove",
     "createLocationIngestToken",
     "connectDawarich",

@@ -566,6 +566,7 @@ secret as the environment can (MCP-004), so the root is closed to every API key 
 It accepts operator-authored Compose and environment files, which can hold secrets.
 The operator submits them through Hosting or `anima containers apply` with a login.
 `anima_application_remove_status` (read, tool set `devices`) gives the state of a removal of a managed application and what it removed. `Mutation.queueApplicationRemove` has no MCP tool (task H6, K10 Section 6.4.8): with `volumes` it deletes the data of the application, and the hub refuses each API key. The operator removes an application with `anima containers remove` and a login.
+`anima_application_source` (read, tool set `devices`) gives where the Compose file of a managed application comes from: the repository, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. It returns no file text. `Mutation.queueApplicationApplyFromRepository`, `Mutation.setApplicationFollow` and `Mutation.applyPendingSource` have no MCP tool (task H23, R-NEW-h23source): they choose what a machine runs, and the hub refuses each API key. The operator uses `anima containers apply --from`, `apply-follow` and `apply-pending` with a login.
 `Query.projectBuildPlacement` and `Mutation.setProjectBuildPin` require an
 operator login and have no MCP tool. A project pin authorizes the named
 node to receive private repository credentials (MCP-005, K10 Section 3).

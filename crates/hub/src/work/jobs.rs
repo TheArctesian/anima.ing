@@ -29,7 +29,8 @@ use uuid::Uuid;
 use enqueue::queued;
 
 pub use application_apply::{
-    ApplicationFiles, ReleasedApplicationFile, enqueue_application_apply, take_application_file,
+    ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
+    enqueue_followed_apply, take_application_file,
 };
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};

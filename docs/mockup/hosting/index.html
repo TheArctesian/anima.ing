@@ -471,6 +471,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .rm .opt small { color: var(--text-tertiary); font-size: var(--t-sm); }
 .v2 .rm .foot { display: flex; justify-content: end; gap: var(--space-2); }
 .v2 .rm .btn.go { background: var(--danger); border-color: var(--danger); color: var(--on-accent); font-weight: 500; }
+.v2 .rm .src { display: flex; gap: var(--space-4); margin: 0; padding: 0; border: 0; }
+.v2 .rm .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.v2 .rm .grid2 label, .v2 .rm .lab { display: grid; gap: var(--space-2); }
+.v2 .rm .warn { color: var(--status-warning-text); }
+.v2 .rm .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -1284,6 +1289,30 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 </div>
 <figcaption>Frame 12, light: Remove of an application that Anima did not install (Not managed, HSE-026, task H59). The text is different: Anima removes only what it installed, so the dialog says how to remove it on the machine and has no Remove.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" role="dialog" aria-modal="true" aria-labelledby="dc-title">
+  <h2 id="dc-title">Deploy Compose</h2>
+  <label class="lab">Target device
+    <span class="field"><select aria-label="Target device"><option>nas</option></select></span></label>
+  <fieldset class="src" aria-label="Source">
+    <label><input type="radio" name="dc-src"> Paste a file</label>
+    <label><input type="radio" name="dc-src" checked> From a repository</label>
+  </fieldset>
+  <div class="grid2">
+    <label>Repository<span class="field"><select aria-label="Repository"><option>acme/tracks</option></select></span></label>
+    <label>Branch or commit<span class="field"><input value="main" aria-label="Branch or commit"></span></label>
+    <label>Path<span class="field"><input value="deploy/compose.yaml" aria-label="Path"></span></label>
+    <label>Follow the branch<span class="field"><select aria-label="Follow the branch"><option>Auto</option></select></span></label>
+  </div>
+  <p class="warn" role="note">Auto applies each new commit of main without you. Anyone who can push to main controls what nas runs. A force-push, a refused rule or a new variable still waits for you.</p>
+  <p>The hub reads the file at the commit that the branch names now and applies that commit. The environment file comes only from you, never from the repository.</p>
+  <label class="lab">Environment file<span class="field"><input placeholder="NAME=value" aria-label="Environment file"></span></label>
+  <div class="foot"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
+</div>
+</div>
+<figcaption>Frame 13, dark: Deploy Compose from a repository of a project (HOST-039, task H23). Deploy Compose in the toolbar of Frame 1 opens the dialog; the choice From a repository takes the place of the text of the file. Repository lists the repositories of the projects that Anima can read. Branch or commit takes a branch name or a commit of 40 digits. Follow the branch is Pinned at first; Review records a newer commit for you to apply, and Auto applies it. Auto shows the warning in the frame. With a commit, Follow the branch is Pinned and cannot change. The environment file and Update an existing application stay as for a pasted file; Check syntax is not shown, as the hub checks the file that it reads. The names and the machine are examples.</figcaption>
 </figure>
 </body>
 </html>

@@ -89,6 +89,15 @@ pub(super) async fn target(ctx: &Context<'_>, repository: &ID) -> Result<Target>
             "That repository id is not valid.",
         )])
     })?;
+    reached(db, id).await
+}
+
+/// The repository `id` once it can be read now, for a caller with no request: the poller of
+/// the application sources (task H23). Projects being on is the caller's check.
+///
+/// # Errors
+/// `CONFLICT` while the access is not READY; `NOT_FOUND` for an unknown repository.
+pub(super) async fn reached(db: &sqlx::PgPool, id: RepositoryId) -> Result<Target> {
     let row = reads::reach(db, id)
         .await
         .map_err(|e| Error::from(e).into_graphql())?
@@ -138,6 +147,16 @@ fn scheduling(ctx: &Context<'_>) -> Result<Scheduling> {
         Clone::clone(schema_dependency(ctx)?),
         schema_dependency::<Reach>(ctx)?.clone(),
     ))
+}
+
+/// The engine's parts for a live read made outside [`read`], once the request may ask GitHub
+/// again ([`allowance::spend`]).
+///
+/// # Errors
+/// `UNAVAILABLE` once the request has asked GitHub as often as it may.
+pub(super) fn live(ctx: &Context<'_>) -> Result<Scheduling> {
+    allowance::spend(ctx)?;
+    scheduling(ctx)
 }
 
 /// Reads `request` for `target` through the engine's cache, as `keep` says: the reply for a

@@ -6,14 +6,14 @@ use daemon_core::wire::{
     WorkType,
 };
 use sha2::{Digest as _, Sha256};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
     clock::Clock,
     fleet::{
         credentials::{Sealed, Secret, Vault},
-        events::{ActorKind, ClientAddr, TokenKind},
+        events::{ActorKind, ClientAddr, Operator, TokenKind},
     },
     ids::{DeviceId, JobId},
 };
@@ -58,6 +58,56 @@ pub async fn enqueue_application_apply(
             "a Compose file requires an operator session",
         ));
     }
+    enqueue(
+        (queue, vault),
+        (application, device, pull, keep),
+        files,
+        (asker, now),
+    )
+    .await
+}
+
+/// Queue the files of an application whose source an operator set to follow a branch by
+/// itself (task H23, R-214): the hub is the asker, from its own address. Only the poller of
+/// the application sources calls it, for the exact commit it read and checked.
+///
+/// # Errors
+/// As [`enqueue_application_apply`], less the check of the operator session.
+pub async fn enqueue_followed_apply(
+    (queue, vault): (Queue<'_>, &Vault),
+    (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
+    files: ApplicationFiles,
+    now: DateTime<Utc>,
+) -> Result<Job, Error> {
+    let asker = (Operator::hub(), trail::HUB_ADDRESS);
+    enqueue(
+        (queue, vault),
+        (application, device, pull, keep),
+        files,
+        (asker, now),
+    )
+    .await
+}
+
+/// Whether `application` is bound to `device`: `false` once a removal of it ended well.
+///
+/// # Errors
+/// A storage failure.
+pub async fn application_bound(
+    db: &PgPool,
+    application: Uuid,
+    device: DeviceId,
+) -> Result<bool, Error> {
+    let mut conn = db.acquire().await?;
+    application_files::bound(&mut conn, application, device).await
+}
+
+async fn enqueue(
+    (queue, vault): (Queue<'_>, &Vault),
+    (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
+    files: ApplicationFiles,
+    (asker, now): (Asker, DateTime<Utc>),
+) -> Result<Job, Error> {
     if application.is_nil() {
         return Err(Error::Invalid("the application must have an identifier"));
     }
@@ -75,6 +125,12 @@ pub async fn enqueue_application_apply(
     let mut tx = queue.db.begin().await?;
     let outcome = async {
         hosting::admit(&mut tx, &job, &asker.0, now).await?;
+        // The hub only updates an application that is still installed: never one removed.
+        if asker.0.actor.kind() == ActorKind::Hub
+            && !application_files::bound(&mut tx, application, device).await?
+        {
+            return Err(Error::Invalid("the application was removed"));
+        }
         if !application_files::bind(&mut tx, application, device).await? {
             return Err(Error::Invalid("the application belongs to another machine"));
         }

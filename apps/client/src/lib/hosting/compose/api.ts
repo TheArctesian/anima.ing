@@ -1,6 +1,8 @@
 import { graphql } from '$lib/hub/generated';
 import type {
   ApplicationApplyInput,
+  ApplicationSourceInput,
+  HostingSourceRepositoriesQuery,
   HostingApplyStatusQuery,
   HostingApplyTargetsQuery,
   HostingCheckComposeQuery,
@@ -22,6 +24,18 @@ const TARGETS = graphql(`
     applicationApplyTargets { id name }
   }
 `);
+const FROM_REPOSITORY = graphql(`
+  mutation HostingQueueApplyFromRepository($input: ApplicationSourceInput!) {
+    queueApplicationApplyFromRepository(input: $input) { id applicationId deviceId state reason health }
+  }
+`);
+const REPOSITORIES = graphql(`
+  query HostingSourceRepositories {
+    projects(first: 100) {
+      edges { node { repositories { id fullName access gone leftOut } } }
+    }
+  }
+`);
 const CHECK = graphql(`
   query HostingCheckCompose($file: String!) {
     composeFileCheck(file: $file) {
@@ -34,12 +48,16 @@ const CHECK = graphql(`
 export type ApplyStatus = NonNullable<HostingApplyStatusQuery['applicationApply']>;
 export type ApplyTarget = HostingApplyTargetsQuery['applicationApplyTargets'][number];
 export type ComposeCheck = HostingCheckComposeQuery['composeFileCheck'];
+type ListedRepository = HostingSourceRepositoriesQuery['projects']['edges'][number]['node']['repositories'][number];
+export type SourceRepository = Pick<ListedRepository, 'id' | 'fullName'>;
 
 export interface ApplyCalls {
   targets(): Promise<HubResult<readonly ApplyTarget[]>>;
   queue(input: ApplicationApplyInput): Promise<HubResult<ApplyStatus>>;
   status(id: string): Promise<HubResult<ApplyStatus | null>>;
   check(file: string): Promise<HubResult<ComposeCheck>>;
+  repositories(): Promise<HubResult<readonly SourceRepository[]>>;
+  queueFromRepository(input: ApplicationSourceInput): Promise<HubResult<ApplyStatus>>;
 }
 
 export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
@@ -60,7 +78,29 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
       const result = await hub.request(CHECK, { file });
       return result.ok ? { ok: true, value: result.value.composeFileCheck } : result;
     },
+    repositories: async () => {
+      const result = await hub.request(REPOSITORIES, {});
+      return result.ok ? { ok: true, value: readable(result.value) } : result;
+    },
+    queueFromRepository: async (input) => {
+      const result = await hub.request(FROM_REPOSITORY, { input });
+      return result.ok ? { ok: true, value: result.value.queueApplicationApplyFromRepository } : result;
+    },
   };
+}
+
+/** A commit of 40 hexadecimal digits; anything else is a branch name to the hub. */
+export function isCommit(ref: string): boolean {
+  return /^[0-9a-fA-F]{40}$/.test(ref);
+}
+
+/** The repositories that Anima can read now, by name (HOST-039). */
+function readable(answer: HostingSourceRepositoriesQuery): SourceRepository[] {
+  return answer.projects.edges
+    .flatMap((edge) => edge.node.repositories)
+    .filter((repository) => repository.access === 'READY' && !repository.gone && !repository.leftOut)
+    .map(({ id, fullName }) => ({ id, fullName }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
 }
 
 export function ended(apply: ApplyStatus): boolean {

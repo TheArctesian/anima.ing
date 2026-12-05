@@ -150,3 +150,39 @@ fn prj_031_a_history_list_that_is_not_ok_or_not_a_list_is_a_problem() {
         "unexpected_status"
     );
 }
+
+#[test]
+fn host_039_a_comparison_reads_only_its_status_and_takes_only_commits() {
+    use crate::live::commits::{Ancestry, compare_parse, compare_request};
+    let base = "a".repeat(40);
+    let head = "b".repeat(40);
+    let request = compare_request("acme/app", &base, &head).unwrap();
+    assert_eq!(
+        path_and_query(&request),
+        format!("/repos/acme/app/compare/{base}...{head}?per_page=1")
+    );
+    for refused in ["main", "../x", &"A".repeat(40)] {
+        assert!(
+            compare_request("acme/app", &base, refused).is_err(),
+            "{refused}"
+        );
+    }
+    for (status, ancestry) in [
+        ("ahead", Ancestry::Ahead),
+        ("identical", Ancestry::Identical),
+        ("behind", Ancestry::Rewritten),
+        ("diverged", Ancestry::Rewritten),
+    ] {
+        let body = format!(r#"{{"status":"{status}","ahead_by":1}}"#);
+        assert_eq!(compare_parse(&ok(body.as_bytes())).unwrap(), ancestry);
+    }
+}
+
+#[test]
+fn host_039_the_head_of_a_branch_is_one_commit() {
+    let request = crate::live::commits::head_request("acme/app", "main").unwrap();
+    assert_eq!(
+        path_and_query(&request),
+        "/repos/acme/app/commits?sha=main&per_page=1"
+    );
+}

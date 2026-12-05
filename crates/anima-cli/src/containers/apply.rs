@@ -21,6 +21,7 @@ use super::{
 };
 
 pub mod removal;
+pub mod source;
 
 const LARGEST_ENVIRONMENT: usize = 64 * 1024;
 
@@ -36,6 +37,12 @@ pub enum Command {
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
     RemoveStatus(removal::Status),
+    /// Show the repository, branch and commit an application's Compose file comes from.
+    ApplySource(source::Show),
+    /// Choose how an application follows its branch: pinned, review or auto (needs a login).
+    ApplyFollow(source::SetFollow),
+    /// Apply the commit that waits for you (needs a login).
+    ApplyPending(source::Pending),
 }
 
 impl Command {
@@ -46,6 +53,9 @@ impl Command {
             Self::ApplyTargets => targets(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
+            Self::ApplySource(args) => args.run(invocation).await,
+            Self::ApplyFollow(args) => args.run(invocation).await,
+            Self::ApplyPending(args) => args.run(invocation).await,
         }
     }
 }
@@ -54,8 +64,17 @@ impl Command {
 pub struct Apply {
     /// An enrolled device's ID or exact name.
     device: String,
-    /// A Compose file, or `-` for standard input.
+    /// A Compose file, or `-` for standard input; with `--from`, its path in the repository.
     compose_file: PathBuf,
+    /// Read the Compose file from this repository (`owner/name` or its ID) at `--ref`.
+    #[arg(long)]
+    from: Option<String>,
+    /// With `--from`: a branch name or a 40-digit commit. The commit it names is applied.
+    #[arg(long = "ref", requires = "from")]
+    reference: Option<String>,
+    /// With `--from` and a branch: pinned (default), review or auto.
+    #[arg(long, value_enum, requires = "from")]
+    follow: Option<source::Follow>,
     /// Optional environment file. Use a path or `-` for standard input.
     #[arg(long)]
     env_file: Option<PathBuf>,
@@ -92,6 +111,9 @@ impl Apply {
                 message: "A login is required to submit Compose and environment files.".to_owned(),
                 hint: Some(Hint::run("anima auth login")),
             });
+        }
+        if self.from.is_some() {
+            return source::apply_from(self, invocation, &hub).await;
         }
         let input = self.input(invocation, &hub).await?;
         let answer = send_wiping::<QueueApplicationApply>(

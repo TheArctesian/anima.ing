@@ -16,7 +16,7 @@ use self::views::{ProjectConnection, ProjectView, ResourceView, Rows};
 use super::{
     Error,
     browse::ProjectBrowse,
-    code, groups, history, issues,
+    code, compose_source, groups, history, issues,
     model::ResourceKind,
     on,
     page::{After, decode_cursor, page_size},
@@ -43,6 +43,7 @@ pub struct Query(
     workflows::Query,
     history::Query,
     code::Query,
+    compose_source::Query,
     builds::Query,
     placement::Query,
 );
@@ -235,6 +236,7 @@ pub struct Mutation(
     history::Mutation,
     builds::Mutation,
     placement::Mutation,
+    compose_source::Mutation,
 );
 
 #[derive(Default)]

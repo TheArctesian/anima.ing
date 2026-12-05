@@ -5,6 +5,7 @@
 
 mod browse;
 mod code;
+mod compose_source;
 mod forge;
 pub mod graphql;
 mod groups;
@@ -26,6 +27,7 @@ use std::sync::Arc;
 
 use async_graphql::{Context, Error as GraphQlError};
 
+pub use self::compose_source::{FOLLOW_EVERY, Following, follow_sources};
 pub use self::forge::{KeyChanges, RequestReads};
 pub(super) use self::store::reads::{checkout_identity, locked_checkout_matches};
 use chrono::{DateTime, Utc};

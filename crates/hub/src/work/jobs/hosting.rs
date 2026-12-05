@@ -165,6 +165,12 @@ pub(super) async fn admit<'a>(
     use events::TokenKind;
     let key = match operator.actor.token() {
         Some(TokenKind::Login | TokenKind::Browser) => None,
+        // The poller of a followed application source (task H23): its own apply only.
+        None if operator.actor.kind() == events::ActorKind::Hub
+            && job.asked.work_type == WorkType::ApplicationApply =>
+        {
+            None
+        }
         Some(TokenKind::ApiKey) => Some(
             operator
                 .actor

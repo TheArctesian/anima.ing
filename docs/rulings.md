@@ -5815,3 +5815,25 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-h23source — The Compose file of an application from a repository changes K1 as task H23 built it
+
+Operator, 2026-12-04, first-hand in a planning session on the decision note of task H23; relayed to the session
+that records it by the session of lane A, with no quoted words (CON-001; PLN-021; task H23 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-039; R-214; D-23; R-100). The note gave three
+options: A, a one-time install with no change of contract; B, a source that can follow its branch, with PINNED, REVIEW
+and AUTO; C, B without AUTO. The operator selected B.
+
+It decides: (a) K1 takes the enum `ApplicationFollow` (PINNED, REVIEW, AUTO), the type `ApplicationSource`, the input
+`ApplicationSourceInput`, the query `applicationSource(applicationId)` and the mutations
+`queueApplicationApplyFromRepository`, `setApplicationFollow` and `applyPendingSource`, as the branch
+`hosted/h23-repo-source` writes them in [contracts/schema.graphql](../contracts/schema.graphql). (b) The hub reads the
+head of a followed branch every 5 minutes. It always applies the commit that it read and checked, never the branch name.
+(c) A force-push, a refusal of the Compose rules or a new `${NAME}` reference holds the change, also under AUTO. Lost
+access keeps the running version. (d) AUTO is off by default; to switch it on shows that each person who can push to the
+branch controls what the machine runs. (e) Only a login or a browser token can call the three mutations; the query is
+open to a read key and returns names and commits only. (f) No MCP tool changes a source or returns the text of a file.
+(g) The environment file comes only from the operator. The hub never reads a `.env` file of the repository.
+
+It does not decide: a build from source (HOST-040 stays later, R-214); the human check of task H23, which stays open.
+It starts no code that the branch does not hold.

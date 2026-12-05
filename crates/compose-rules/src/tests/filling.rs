@@ -164,3 +164,22 @@ fn host_028_a_line_with_a_carriage_return_and_a_line_of_only_spaces_are_refused(
         );
     }
 }
+
+#[test]
+fn host_039_the_names_a_file_refers_to_count_each_reference_and_skip_an_escaped_dollar() {
+    let names = crate::referenced(
+        "a: ${TAG:-1}\nb: $${NOT}\nc: ${DB_PASSWORD}\n# ${IN_COMMENT}\nd: ${bad}\n",
+    );
+    assert_eq!(
+        names.into_iter().collect::<Vec<_>>(),
+        ["DB_PASSWORD", "IN_COMMENT", "TAG"]
+    );
+}
+
+#[test]
+fn host_039_a_reference_that_only_a_yaml_escape_makes_is_found() {
+    let names = crate::referenced(
+        "services:\n  web:\n    image: example/web:1\n    command: [\"sh\", \"-c\", \"echo \\x24{DB_PASSWORD}\"]\n    environment:\n      A: \"$\\\n        {OTHER}\"\n",
+    );
+    assert!(names.contains("DB_PASSWORD"), "{names:?}");
+}

@@ -18,6 +18,7 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 pub use self::actions::Mutation;
+pub(crate) use self::apply::ApplicationApplyRequest;
 use self::compose_file::{FromDockerRun, TEXT_COMPLEXITY, off_the_runtime};
 pub(super) use self::sentences::to_graphql;
 use super::{

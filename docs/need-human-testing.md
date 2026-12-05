@@ -8384,3 +8384,36 @@ They do not exercise cancellation with the GitHub Actions token.
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+## HT-NEW-repositorysource — The Compose file of an application from a repository, and a followed branch
+
+Built on the branch `hosted/h23-repo-source` (task H23, HOST-039, R-NEW-h23source): Deploy Compose in Hosting, and
+`anima containers apply --from <repository> --ref <branch or commit> <path>`, read the Compose file at one commit of a
+repository of a project and queue it as a managed apply. The hub keeps where the file comes from
+(`anima containers apply-source`). A branch can be followed: every 5 minutes the hub reads its head; REVIEW records a
+newer commit for the operator (`anima containers apply-pending`), AUTO applies it. A force-push, a refusal of the
+Compose rules or a new `${NAME}` waits, also under AUTO. The tests use a fake GitHub and a fake hub; nobody has applied
+a file from a real repository, and no test runs the 5-minute check of a branch. The commit of a source is the commit of
+the last apply that the hub queued, not one that the machine confirmed.
+
+1. Make a private test repository on GitHub with `deploy/compose.yaml` that starts one small service (for example
+   `traefik/whoami`, pinned by digest, on `127.0.0.1`). Add it to a project in Anima. In Hosting, press Deploy Compose,
+   choose From a repository, the repository, `main`, `deploy/compose.yaml`, Follow the branch Pinned, and Queue apply.
+   Expected: the apply is queued and then done; `anima containers apply-source <application>` shows the head commit of
+   `main` and Follow PINNED.
+2. Type `.env` as the path and Queue apply.
+   Expected: the hub refuses it and says to give the environment file in the dialog.
+3. Run `anima containers apply-follow <application> review`, push a commit to `main` that changes the image tag, and wait
+   up to 6 minutes. Expected: `apply-source` shows the new commit as Waiting commit, and the machine still runs the old
+   version. Run `anima containers apply-pending <application>`. Expected: the new commit is applied and becomes Commit.
+4. Run `anima containers apply-follow <application> auto`. Expected: the warning that anyone who can push to the branch
+   controls what the machine runs. Push a commit that changes the image tag and wait up to 6 minutes.
+   Expected: the machine runs the new version with no action.
+5. Under AUTO, push a commit that adds a reference `${NEW_NAME}` to the file. Expected: after the next check it waits,
+   Held NEW_VARIABLE, and the machine keeps the version before.
+6. Under AUTO, push a commit that publishes a port on `0.0.0.0`. Expected: Held RULES_REFUSED; nothing is applied.
+7. Force-push `main` to an older commit. Expected: Held HISTORY_REWRITTEN; nothing is applied.
+8. Remove the GitHub account from Anima. Expected: `apply-source` gives a problem that the repository cannot be read;
+   the machine keeps its version.
+
+Result: Open.

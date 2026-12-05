@@ -31,7 +31,7 @@ pub(super) struct ApplicationApplyInput {
 }
 
 #[derive(SimpleObject)]
-pub(super) struct ApplicationApplyRequest {
+pub(crate) struct ApplicationApplyRequest {
     id: ID,
     application_id: ID,
     device_id: ID,

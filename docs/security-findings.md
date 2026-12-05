@@ -326,6 +326,14 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-NEW-h23escape | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-NEW-h23removed | An application that the operator removed came back at the next commit of its branch. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-NEW-h23snapshot | The check of a branch applied a commit from a source that the operator changed during the check. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-NEW-h23review | Under REVIEW, `applyPendingSource` applies the commit that waits at the call, which may be newer than the commit that the operator read. Medium | A Compose file from a repository (task H23, HOST-039) | Open |
+| SF-NEW-h23order | The apply was queued before the source was recorded. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-NEW-h23symlink | A symbolic link in the repository leads the read of the Compose file to a different file. Low | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-NEW-h23budget | The check of each branch reads 100 commits, and many sources can use the GitHub allowance of one account. Low | A Compose file from a repository (task H23, HOST-039) | Open (the read of the head is corrected on the branch `hosted/h23-repo-source`) |
+| SF-NEW-h23agent | An AI agent with the `anima` command and a login token can switch AUTO on. Low | A Compose file from a repository (task H23, HOST-039) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5171,6 +5179,150 @@ State: Open. Found by the review of task H12 (2026-12-04).
 | D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
 | D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
 
+
+## The security review of a Compose file from a repository (task H23, HOST-039, 2026-12-04)
+
+An independent reviewer read the diff of the branch `hosted/h23-repo-source` and the ruling R-NEW-h23source, not the reasoning of the session that
+built it. It found two High, three Medium and three Low findings. It found sound: the refusal of each API key and each
+agent request for the three mutations; the binding of an application to one device; the exception of the hub actor in
+the admission, which covers only `ApplicationApply`; the path and the commits in each GitHub request; the apply of the
+exact text that was checked, at the commit that was read; and the environment file, which is sealed and is in no
+answer, entry of the audit trail, log or error.
+
+### SF-NEW-h23escape: A YAML escape makes a new variable that the hold for a new variable did not see. High
+
+Requirements: HOST-039; R-NEW-h23source (c).
+
+What it is: The names that a file refers to were read from the raw text, but the rules fill the scalars after YAML
+decoded them. A double-quoted `\x24{DB_PASSWORD}`, or `$` and an escaped line break before `{DB_PASSWORD}`, is no
+reference in the raw text and is `${DB_PASSWORD}` after decoding.
+
+Where: `crates/compose-rules/src/variables.rs` (`referenced`).
+
+Effect, and who can cause it: A person who can push to a followed branch under AUTO. Effect: a value of the operator's
+environment file goes into a command or a label with no hold.
+
+Mitigation now: `referenced` also reads each scalar and each key as YAML decodes it. A test has both escapes.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-NEW-h23removed: An application that the operator removed came back at the next commit of its branch. High
+
+Requirements: HOST-014; HOST-039.
+
+What it is: A removal that ended well unbinds the application from its machine, but its source stayed. The next check
+of the branch queued an apply, and the apply bound the application again.
+
+Where: `crates/hub/src/work/jobs/application_apply.rs` (`enqueue`); `compose_source/applying.rs` (`installed`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a removed application is installed again
+with no action of the operator.
+
+Mitigation now: An apply that the hub asks for is refused when the application is not bound to its machine. The check
+of a branch, `setApplicationFollow`, `applyPendingSource` and a new install forget the source of an application that is
+not bound. The source is forgotten at the next of these, not in the transaction of the removal, because the jobs domain
+does not write the tables of projects.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-NEW-h23snapshot: The check of a branch applied a commit from a source that the operator changed during the check. Medium
+
+Requirements: R-NEW-h23source (b), (d).
+
+What it is: A round reads up to 200 sources, then reads GitHub for each in turn. The move to the new commit compared
+only the commit. A source that the operator set to PINNED, or installed again with a different path or environment file,
+during the round, was applied as it was read.
+
+Where: `compose_source/store.rs` (`advance`).
+
+Effect, and who can cause it: A person who can push to the branch, while the operator acts. Effect: an apply that the
+operator had stopped.
+
+Mitigation now: For the hub, the move also needs AUTO, no held change and the same `updated_at` as at the read.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-NEW-h23review: Under REVIEW, `applyPendingSource` applies the commit that waits at the call. Medium
+
+Requirements: R-NEW-h23source (b).
+
+What it is: `applyPendingSource(applicationId)` names no commit. Between the read of the commit that waits and the call,
+a check of the branch can put a newer commit in its place.
+
+Where: `compose_source/graphql.rs` (`apply_pending_source`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a commit that nobody read is applied. The
+rules and the holds still apply to it.
+
+Mitigation now: None. The correction is an argument with the expected commit, which changes K1.
+
+Needs: a ruling on the change of K1 (CON-001).
+
+State: Open.
+
+### SF-NEW-h23order: The apply was queued before the source was recorded. Medium
+
+Requirements: HOST-039.
+
+What it is: The apply is queued in its own transaction and the source is written after it. A source of the same
+application on a different machine refused the write after the apply was queued.
+
+Where: `compose_source/graphql/install.rs` (`queued`).
+
+Effect, and who can cause it: The operator, after a removal. Effect: an apply runs and its answer is an error.
+
+Mitigation now: The install reads the source of the application first and refuses a source on a different machine
+that is still installed; a source of a removed application is forgotten first. A race between two installs remains.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-NEW-h23symlink: A symbolic link in the repository leads the read of the Compose file to a different file. Low
+
+Requirements: R-NEW-h23source (g).
+
+What it is: GitHub answers a request for a symbolic link to a file with that file. A `compose.yaml` that links to `.env`
+was read as the Compose file.
+
+Where: `compose_source/reading.rs` (`file_at`).
+
+Effect, and who can cause it: A person who can push to the repository. Effect: the hub reads a `.env` file; the rules
+most likely refuse it as Compose.
+
+Mitigation now: A file whose name is not the name that was asked for, or whose path is an environment file, is refused.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-NEW-h23budget: The check of each branch used too much of the GitHub allowance. Low
+
+Requirements: HOST-039.
+
+What it is: The read of the head asked for a page of 100 commits. 200 sources and up to three reads each every
+5 minutes is up to 7,200 requests an hour, above the 5,000 of one account. Two sources of one branch are read twice.
+
+Where: `compose_source/reading.rs` (`head`); `compose_source/follow.rs`.
+
+Effect, and who can cause it: The operator, with many sources. Effect: other reads of GitHub wait for the allowance.
+
+Mitigation now: The head is one commit. One read for each repository and branch is not built.
+
+State: Open (the read of the head is corrected on the branch `hosted/h23-repo-source`).
+
+### SF-NEW-h23agent: An AI agent with the `anima` command and a login token can switch AUTO on. Low
+
+Requirements: R-NEW-h23source (e); D-23.
+
+What it is: The hub refuses a request that says it comes from an agent, but an agent that uses the login of the `anima`
+command and does not say so cannot be told apart.
+
+Where: `compose_source/graphql.rs` (`signed_in`).
+
+Effect, and who can cause it: An AI agent with a shell on the operator's computer. Effect: AUTO is switched on.
+
+Mitigation now: The ruling allows a login token. The command shows the warning.
+
+Needs: a ruling, if AUTO must need the browser of a person.
+
+State: Open.
 
 ## Closed
 

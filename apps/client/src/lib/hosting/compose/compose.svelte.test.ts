@@ -59,7 +59,49 @@ it('queues once on the selected device, exposes secret_failed, and opens a fresh
   button('Prepare fresh apply').click();
   await Promise.resolve();
   flushSync();
-  expect(document.querySelector<HTMLInputElement>('input')?.value).toBe('app-1');
+  expect(document.querySelector<HTMLInputElement>('input[type=text]')?.value).toBe('app-1');
   expect(document.querySelectorAll<HTMLTextAreaElement>('textarea')[1]?.value).toBe('');
   expect(queue).toHaveBeenCalledTimes(1);
+});
+
+function choose(field: HTMLSelectElement, value: string): void {
+  field.value = value;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
+
+it('queues from a repository by its path and branch, warns before Auto, and keeps a commit pinned', async () => {
+  const queueFromRepository = vi.fn(async () => ({ ok: true as const, value: { id: 'apply-2', applicationId: 'app-2', deviceId: 'm-pop', state: 'queued', reason: null, health: null } }));
+  const queue = vi.fn();
+  const calls = { ...fakeHosting().apply, queue, queueFromRepository };
+  mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
+
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  const fromRepository = [...document.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((radio) => radio.parentElement?.textContent.includes('From a repository'));
+  if (fromRepository === undefined) throw new Error('Missing the repository choice');
+  fromRepository.click();
+  flushSync();
+  await Promise.resolve();
+  flushSync();
+  expect(document.querySelector('textarea')?.closest('label')?.textContent).not.toContain('Compose file');
+  const [, repository, follow] = document.querySelectorAll<HTMLSelectElement>('select');
+  const [reference, path] = document.querySelectorAll<HTMLInputElement>('.grid input');
+  if (repository === undefined || follow === undefined || reference === undefined || path === undefined) throw new Error('Missing source fields');
+  expect(repository.value).toBe('repo-1');
+
+  text(reference, 'a'.repeat(40));
+  expect(follow.disabled).toBe(true);
+  text(reference, 'main');
+  choose(follow, 'AUTO');
+  expect(document.querySelector('[role=note]')?.textContent).toContain('controls what this device runs');
+  text(path, 'deploy/compose.yaml');
+  button('Queue apply').click();
+  await Promise.resolve();
+  flushSync();
+
+  expect(queue).not.toHaveBeenCalled();
+  expect(queueFromRepository).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ deviceId: 'm-pop', repository: 'repo-1', ref: 'main', path: 'deploy/compose.yaml', follow: 'AUTO', environmentFile: null }));
+  expect(document.body.textContent).toContain('Queued for the device.');
 });
