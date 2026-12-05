@@ -41,7 +41,6 @@ cli out link/
 cli out design/
 cli out contracts/
 cli out crates/anima-applications/
-cli out crates/anima-applications-wire/
 cli out crates/anima-os-execution/
 cli out crates/anima-os-maintenance/
 cli out crates/anima-osd/
@@ -92,7 +91,6 @@ ios out docs/
 ios out quality/
 ios out deploy/
 ios out crates/anima-applications/
-ios out crates/anima-applications-wire/
 ios out crates/anima-os-execution/
 ios out crates/anima-os-maintenance/
 ios out crates/anima-osd/
