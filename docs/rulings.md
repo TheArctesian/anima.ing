@@ -6861,3 +6861,29 @@ capabilities of THR-214 (R-557) shows what each program can do.
 
 It does not decide: the order of the native drivers, the programs that the operator uses most, the security review of
 the Grok driver, or the check with a real account.
+
+## R-NEW-leasekey — An API key holds a device lease only with a named key permission
+
+Operator, 2026-12-04, 8:06 PM PT (2026-12-05T04:06Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR83 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439; R-335; INT-003; THR-167;
+TH133; TH140; L1-5b of [compute-plan.md](plans/compute-plan.md); the exception of R-439 in
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.24 of [priorities.md](plan/priorities.md)). The question: which option
+for OD-THR83, may an API key hold a device lease? The facts given with it: under R-439 a coding agent leases one test
+device at a time (an iOS simulator, an Android emulator, or a test phone that the operator enrolled) and drives it
+through one MCP tool; the holder is the caller's hub token; an API key of INT-003 can last up to one year; nothing of
+the leasing is built (TH131 to TH150 are not started), and TH140 expected a refusal of an API key; under R-335 a key
+can hold a named permission that only the operator grants, and L1-5b builds the first one (`device-policy`) on a branch
+that is on the merge train. The options: A (recommended by the orchestrating session), no, only a login or browser
+token holds a lease, and INT-003 stays; B, a named key permission `device-lease`, off by default, that only the
+operator grants to a key, in the way of R-335 for `device-policy`; C, any write key may hold a lease, as a named
+exception to INT-003. The operator wrote: "B for OD-THR83"
+
+It decides, against the recommendation: (a) An API key holds a device lease only with the key permission
+`DEVICE_LEASE` (`anima key create --permission device-lease`), a second value of the list `permissions` of L1-5b. (b)
+The permission is off by default; only a login or browser token grants it, on a write key, as R-335 does for
+`DEVICE_POLICY`. (c) A key without it is refused, and the MCP tool of the lease is listed for a key only when it has the
+permission. (d) The audit identity of a holder stays the token (THR-167), and the audit entry of the creation of a key
+lists its permissions (L1-5b). (e) The K1 text of the permission is written with TH133 under CON-001.
+
+It does not decide: OD-THR84 to OD-THR86, the expiry of a key with the permission, or the start of any task of the
+leasing.

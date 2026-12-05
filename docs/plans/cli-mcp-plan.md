@@ -352,7 +352,8 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   without this exception, which waits for F1, F2, F4 and F6 of the review AX63.
   Exception (R-439, OD-THR77, THR-177 and THR-180 of
   [agent-threads.md](../proposals/agent-threads.md) Section 4.16): the holder of a device lease
-  (the caller's hub token, OD-THR78) may use `anima_device_open` on the one device of that
+  (the caller's hub token, OD-THR78; an API key only with the key permission `DEVICE_LEASE`,
+  R-NEW-leasekey, OD-THR83, and the tool is listed for such a key only) may use `anima_device_open` on the one device of that
   lease: read the screen, tap, swipe, type, press a key or a button, and install an app from the
   thread's own worktree. The tool has no device selector and no command line. It must not
   confirm the wipe of a phone (THR-187). Each start, end and install is audited (THR-174).
