@@ -3,6 +3,7 @@
   import type { Side } from '$lib/agent-threads/workspace/comments';
   import type { PatchMatch } from './find';
   import { readPatch } from './patch';
+  import { hunkContexts } from './hunk-context';
 
   interface Props {
     /** The path of the file, for the name of the region. */
@@ -12,11 +13,13 @@
     /** Long lines wrap, or the view scrolls sideways. */
     wrap?: boolean;
     match?: PatchMatch | undefined;
+    onHunk?: ((hunk: string, text: string) => void) | undefined;
     onComment?: ((side: Side, line: number) => void) | undefined;
   }
 
-  const { path, patch, wrap = false, match, onComment }: Props = $props();
+  const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
+  const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
 </script>
 
 {#snippet textOf(text: string, row: number)}
@@ -45,7 +48,11 @@
       <tbody>
         {#each view.lines as line, index (index)}
           {#if line.kind === 'hunk' || line.kind === 'note'}
-            <tr class={line.kind}><td colspan="4">{@render textOf(line.text, index)}</td></tr>
+            {@const excerpt = hunks?.get(index)}
+            <tr class={line.kind}><td colspan="4">
+              {@render textOf(line.text, index)}
+              {#if excerpt !== undefined}<button class="add-hunk" type="button" onclick={() => onHunk?.(line.text, excerpt)}>Add hunk to draft</button>{/if}
+            </td></tr>
           {:else}
             <tr class={line.kind}>
               <td class="number">{@render coordinate('old', line.old)}</td>
@@ -106,6 +113,18 @@
     border: 0;
     background: none;
     color: inherit;
+    font: inherit;
+  }
+
+  .add-hunk {
+    display: block;
+    min-block-size: var(--control-sm);
+    margin-block-start: var(--space-1);
+    padding-inline: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--text);
     font: inherit;
   }
 

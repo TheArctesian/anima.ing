@@ -443,7 +443,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2.worktree-terminal { display: grid; width: min(100%, 72rem); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .worktree-terminal .terminal-frame { display: flex; flex-direction: column; min-inline-size: 0; padding: var(--space-4); }
 .worktree-terminal .terminal-frame + .terminal-frame { border-inline-start: var(--border-thin) solid var(--border-subtle); }
-.worktree-terminal .terminal-band { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.worktree-terminal .terminal-band { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.worktree-terminal .terminal-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .worktree-terminal h2 { margin: 0; font-size: var(--t-sm); font-weight: 500; }
 .worktree-terminal .terminal-conversation { min-block-size: var(--space-16); padding: var(--space-4) 0; color: var(--text-secondary); }
 .worktree-terminal .terminal-composer { margin-block-end: var(--space-2); padding: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-secondary); }
@@ -455,6 +456,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 }
 
 /* The Changes dock beside the chat canvas, with its own scroll area. */
+#visual-reply-gallery .workarea { flex: 1; min-inline-size: 0; }
+#visual-reply-gallery .thread { padding: var(--space-3); }
+#visual-reply-gallery .gallery-thumbnails { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); }
+#visual-reply-gallery .gallery-thumbnails button { block-size: auto; padding: var(--space-2); }
+#visual-reply-gallery .gallery-thumbnails button[aria-pressed="true"] { border-color: var(--accent); }
+#visual-reply-gallery .gallery-thumbnails img { display: block; max-inline-size: 100%; block-size: auto; }
+#visual-reply-gallery .gallery-preview { display: block; inline-size: 100%; block-size: auto; }
+@media (max-width: 800px) {
+  #visual-reply-gallery .workarea { grid-template-columns: minmax(0, 1fr); }
+}
+
 .w4 .thread { flex: 1; }
 .w4 .workarea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%); }
 .w4 .changes { min-width: 0; overflow: auto; border-inline-start: var(--border-thin) solid var(--border-subtle); }
@@ -489,6 +501,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .side-fork .fork-composer { display: grid; gap: var(--space-2); margin-block-start: auto; }
 .side-fork .fork-composer textarea { min-inline-size: 0; padding: var(--space-2); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text); font: inherit; }
 .side-fork .fork-composer .btn { justify-self: end; }
+.side-fork .fork-composer details { min-inline-size: 0; }
+.side-fork .fork-composer summary { inline-size: fit-content; cursor: pointer; }
+.side-fork .fork-composer blockquote { margin: var(--space-2) 0 0; border-inline-start: var(--border-thin) solid var(--border-subtle); padding-inline-start: var(--space-2); overflow-wrap: anywhere; }
 @media (max-width: 56rem) {
   .v2.side-fork { grid-template-columns: minmax(0, 1fr); }
   .side-fork .fork-frame + .fork-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
@@ -906,13 +921,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <p class="terminal-conversation">Send a message to start the conversation.</p>
     <div class="terminal-composer">Ask anything</div>
     <div class="terminal-drawer">
-      <div class="terminal-band"><h2>Terminal</h2><button type="button" class="btn sm">Close terminal</button></div>
-      <pre class="mono">Worktree shell ready
+      <div class="terminal-band"><h2>Terminal</h2><div class="terminal-actions"><button type="button" class="btn sm">Close terminal</button><button type="button" class="btn sm">Add selection to draft</button></div></div>
+      <pre class="mono"><mark>Worktree shell ready</mark>
 $ </pre>
     </div>
   </section>
 </div>
-<figcaption>Local worktree terminal (TH49). The drawer opens below the composer. Open terminal starts or reattaches to the worktree’s shell. The header toggle hides the drawer and leaves the shell running. Close terminal ends the shell.</figcaption>
+<figcaption>Local worktree terminal (TH49). The drawer opens below the composer. Open terminal starts or reattaches to the worktree’s shell. The header toggle hides the drawer and leaves the shell running. Close terminal ends the shell. Add selection to draft quotes the selected terminal output in the current conversation draft.</figcaption>
 </figure>
 
 <figure id="changes-workspace">
@@ -941,6 +956,20 @@ $ </pre>
   </section>
 </div>
 <figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
+</figure>
+<figure id="changes-draft">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Add a reviewed hunk to the message draft">
+    <div class="change-bar"><select aria-label="Show changes of"><option>Uncommitted</option><option>Changes</option><option selected>Turn 1</option></select></div>
+    <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code><span class="sec">modified</span></button>
+    <div class="out"><code>@@ -1 +1 @@</code> <button class="btn sm" type="button">Add hunk to draft</button><br>
+      <span class="del">- await page.click('#continue');</span><br>
+      <span class="add">+ await expect(continueButton).toBeEnabled();</span>
+    </div>
+    <p role="status">Added hunk to the message draft.</p>
+  </section>
+</div>
+<figcaption>Code Changes adds the selected hunk and its source to the conversation's unsent message. The draft keeps what the person already wrote.</figcaption>
 </figure>
 <figure id="changes-viewed">
 <div class="v2 w4" data-theme="dark">
@@ -985,7 +1014,7 @@ $ </pre>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Workspace files">
-        <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button></div>
+        <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button><button class="btn sm" type="button" aria-pressed="true">Follow Claude Code</button></div>
         <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
         <pre class="out"><code>await expect(continueButton).toBeEnabled();
 await continueButton.click();</code></pre>
@@ -993,7 +1022,109 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text. Back returns to the list, and the narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text. Follow Claude Code opens files after observed reads or edits in the selected worktree. Back returns to the list and pauses following. The narrow dock stacks below the composer.</figcaption>
+</figure>
+
+<figure id="side-chat-workspace">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Parent conversation">
+    <div class="thead"><div class="row1"><h2>Check the sign-in flow</h2></div></div>
+    <div class="workarea">
+      <div>
+        <div class="timeline"><p class="you">Review the first completed turn.</p><p>Parent is still streaming.</p></div>
+        <div class="composer">Unsent parent draft</div>
+      </div>
+      <section class="changes" aria-label="Side Chat pane">
+        <div class="change-bar"><strong>Read-only test review</strong><label><input type="checkbox" checked> Use this draft for parent selections</label><button class="btn sm" type="button" aria-label="Close Side Chat pane">×</button></div>
+        <div class="timeline"><p>Send a message to start the conversation.</p></div>
+        <div class="composer">
+          <span class="sec">Read-only Side Chat</span>
+          <details open><summary>Source turn</summary><blockquote>Review the first completed turn.</blockquote></details>
+          <span class="sec">Reply region.png</span>
+          <details><summary>Reply excerpt</summary><pre class="out">{ "series": "Comparison", "value": 215 }</pre></details>
+          <textarea rows="2" aria-label="Side Chat message">Unsent child draft</textarea>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+<figcaption>Opening Side Chat keeps the parent conversation and draft in place. The child transcript and composer occupy the workspace pane. In compact windows, that pane stacks below the parent composer. The checkbox directs visual selections from the parent reply to the child’s draft. The screenshot region and chart excerpt are available to inspect before sending.</figcaption>
+</figure>
+
+<figure id="side-chat-reply">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Reply preview">
+    <div class="change-bar"><strong>Reply preview</strong></div>
+    <p>Read-only test review</p>
+    <blockquote><pre class="out">Use the existing sign-in fixture and keep the setup focused.</pre></blockquote>
+    <button class="btn sm" type="button">Cancel</button>
+    <button class="btn sm" type="button">Add to parent draft</button>
+  </section>
+</div>
+<figcaption>Preview a completed Side Chat reply before adding its text to the parent’s unsent draft.</figcaption>
+</figure>
+
+<figure id="local-preview-fallback">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Local preview">
+    <div class="change-bar"><strong>Local preview</strong></div>
+    <p>Open a local dev server in your system browser.</p>
+    <label>Port <input type="text" inputmode="numeric" value="4321"></label>
+    <p><code>http://127.0.0.1:4321/</code></p>
+    <button class="btn sm" type="button">Open in browser</button>
+  </section>
+</div>
+<figcaption>The registered desktop thread’s Local preview pane opens the person’s chosen numeric loopback port in the system browser.</figcaption>
+</figure>
+
+<figure id="visual-reply-inspector">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Conversation">
+    <p class="sec">The header color changed.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-2)">
+      <button type="button" class="btn sm">Enlarge before image</button>
+      <button type="button" class="btn sm">Enlarge after image</button>
+    </div>
+    <div style="margin-block-start:var(--space-3); padding:var(--space-2); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+      <button type="button" class="btn sm">Preview Reply region.png</button>
+      <button type="button" class="btn sm" aria-label="Remove Reply region.png">×</button>
+    </div>
+  </section>
+  <section class="changes" aria-label="Image comparison inspector">
+    <div class="change-bar"><strong>Image comparison</strong><button class="btn sm" type="button">Close comparison</button></div>
+    <p><button type="button" class="btn sm">Before</button> <button type="button" class="btn sm" aria-pressed="true">After</button> <button type="button" class="btn sm">Zoom in</button></p>
+    <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); margin-block-end:var(--space-2)">
+      <button type="button" class="btn sm">Add image to draft</button>
+      <button type="button" class="btn sm">Select region</button>
+    </div>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" alt="Blue header after the edit" width="128" height="64" style="inline-size:100%;block-size:auto">
+  </section>
+</div>
+<figcaption>Visual replies (TH151). The person can enlarge a checked comparison beside the conversation, or below it in a narrow lane. The comparison retains its text summary. In a live draft, a chosen image or exact region waits in the composer until Send. A stored conversation still opens the inspector for reading.</figcaption>
+</figure>
+
+<figure id="visual-reply-gallery">
+<div class="v2 w4" data-theme="dark">
+  <div class="workarea">
+    <section class="thread" aria-label="Conversation">
+      <p class="sec">Review both header treatments.</p>
+      <div class="gallery-thumbnails" role="group" aria-label="Image thumbnails">
+        <button type="button" class="btn sm" aria-label="Enlarge Warm header"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==" width="128" height="64" alt="Warm header"></button>
+        <button type="button" class="btn sm" aria-label="Enlarge Blue header"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" width="128" height="64" alt="Blue header"></button>
+      </div>
+    </section>
+    <section class="changes" aria-label="Image gallery inspector">
+      <div class="change-bar"><strong>Image gallery</strong><button class="btn sm" type="button">Close gallery</button></div>
+      <div class="change-bar"><button class="btn sm" type="button">Zoom in</button></div>
+      <div class="gallery-thumbnails" role="group" aria-label="Image thumbnails">
+        <button type="button" class="btn sm" aria-label="Show Warm header" aria-pressed="false"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==" width="52" height="26" alt="Warm header"></button>
+        <button type="button" class="btn sm" aria-label="Show Blue header" aria-pressed="true"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" width="52" height="26" alt="Blue header"></button>
+      </div>
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUNhKIBeyfiHpsmk1RB53jeL9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QDd7AH/dsQFXAAAAABJRU5ErkJggg==" class="gallery-preview" width="128" height="64" alt="Blue header">
+    </section>
+  </div>
+</div>
+<figcaption>Visual replies (TH151). The gallery opens beside the conversation at wide widths and below it at narrow widths. Its thumbnail strip selects the enlarged image.</figcaption>
 </figure>
 
 <figure id="side-chat-lineage">
@@ -1021,6 +1152,10 @@ await continueButton.click();</code></pre>
         <p class="fork-empty">Send a message to start the conversation.</p>
         <div class="fork-composer">
           <span class="sec">Read-only Side Chat</span>
+          <details class="sec" open>
+            <summary>Source turn</summary>
+            <blockquote aria-label="Source prompt">Review the first completed turn.</blockquote>
+          </details>
           <textarea rows="2" aria-label="Message" placeholder="Ask anything"></textarea>
           <button class="btn sm" type="button" aria-disabled="true">5.6 Sol</button>
         </div>
@@ -1028,7 +1163,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
+<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. Source turn shows an excerpt from the selected parent prompt while it is loaded. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
 </figure>
 
 <figure id="find-in-thread">
@@ -1128,6 +1263,54 @@ await continueButton.click();</code></pre>
   </section>
 </div>
 <figcaption>The bounded, read-only session excerpt for Claude Code or Codex appears after local runner history ends (THR-218). The live conversation and its omitted count stay separate.</figcaption>
+</figure>
+<figure id="code-chat-mode-switch">
+<div class="v2 side-fork" data-theme="dark">
+  <section class="fork-frame" aria-label="Code top band">
+    <header class="fork-band">
+      <button class="btn sm ghost" type="button" aria-label="Hide sidebar">▣</button>
+      <span role="group" aria-label="Code and Chat modes" style="display:inline-flex; padding-inline:var(--space-1); background:var(--surface-raised); border-radius:var(--radius-md)">
+        <button class="btn sm ghost" type="button" aria-label="Chat mode" aria-pressed="false">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9h5a2 2 0 0 1 2 2v9l-3-3h-7a2 2 0 0 1-2-2v-1"/><path d="M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6l-3 3Z"/></svg>
+        </button>
+        <button class="btn sm ghost" type="button" aria-label="Code mode" aria-pressed="true" style="background:var(--surface-hover)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 4l-4 16"/></svg>
+        </button>
+      </span>
+    </header>
+  </section>
+</div>
+<figcaption>The opt-in desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. See Section 6.0.5 of the Code proposal.</figcaption>
+</figure>
+<figure id="composer-context">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Composer context">
+    <div class="thead"><div class="row1"><h2>Why does the gates run stop at limits?</h2></div></div>
+    <div class="timeline">
+      <div style="max-inline-size:42rem; margin-inline:auto; padding:var(--space-3); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+        <div style="display:flex; align-items:flex-start; gap:var(--space-2); padding:var(--space-1) var(--space-2); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); background:var(--surface-sunken)">
+          <details open style="flex:1"><summary>gates.ts:2–3</summary><dl style="display:grid; grid-template-columns:auto 1fr; gap:var(--space-1) var(--space-2); margin:var(--space-1) 0"><dt>Source thread</dt><dd style="margin:0">Why does the gates run stop at limits?</dd><dt>Worktree</dt><dd style="margin:0"><code>anima-worktree</code></dd></dl><pre>exact line two
+  exact line three</pre></details><button class="btn sm" type="button" aria-label="Remove gates.ts lines 2 and 3">×</button>
+        </div>
+        <p style="padding-inline:var(--space-2)">Check the error handling around these lines.</p>
+        <div style="display:flex; align-items:end; gap:var(--space-2)">
+          <button class="btn sm" type="button" aria-expanded="true" aria-label="Add to message">＋</button>
+          <div aria-label="Add to message" style="display:grid; gap:var(--space-1); padding:var(--space-1); background:var(--surface-raised); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md)">
+            <button class="btn sm" type="button">Files</button>
+            <button class="btn sm" type="button">Photos</button>
+            <button class="btn sm" type="button">File or folder reference</button>
+            <button class="btn sm" type="button">File lines</button>
+            <button class="btn sm" type="button">Diff hunk</button>
+            <button class="btn sm" type="button">Terminal excerpt</button>
+            <div style="border-block-start:var(--border-thin) solid var(--border-subtle); padding:var(--space-1)">Tools</div>
+            <button class="btn sm" type="button">/model</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<figcaption>Code composer (TC4). The add control opens the system pickers and offers the available workspace selectors and tools. Exact workspace excerpts appear above the editor, where they can be opened or removed before the message is sent. Opening a workspace excerpt shows its source thread and worktree.</figcaption>
 </figure>
 </body>
 </html>
