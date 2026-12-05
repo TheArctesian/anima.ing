@@ -5849,3 +5849,26 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-NEW-host025 — The lists of recipes at an address are contract K1, with the rules of a pasted Compose file (HOST-025)
+
+Operator, 2026-12-05, first-hand in the session of the orchestrator, which put OD-HOST-NEW-host025 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) to the operator; relayed, not first-hand in the
+session that records it (HOST-025, R-150, R-233, R-234; CON-001; PLN-021). The quoted words are the label of the
+option that the operator selected: "B: pasted-file rules (Recommended)".
+
+It decides: (1) The K1 text of the section "Draft of K1 for HOST-025" of the plan is contract. It goes into
+`contracts/schema.graphql` marked `@pending` until task H7 builds it: `CatalogueRegistry`,
+`CatalogueRegistryReadError`, `CatalogueRefusedEntry`, the tier `ADDED`, the refusals `ADDED_NEEDS_PERSON` and
+`COMPOSE_NOT_SHOWN`, `CatalogueEntry.registry` and `composeSha256`, `catalogueRegistries`, `addCatalogueRegistry`,
+`readCatalogueRegistry`, `removeCatalogueRegistry` and the argument `composeSha256` of `installCatalogueEntry`.
+(2) An entry of a list that the operator added passes the rules of a Compose file that the operator pastes (Section
+4.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), task H6), not the rules that only
+a recipe has. An image may be named by a tag, as R-233 permits in a file of the operator, and the confirm step shows
+each tag. (3) The other rules of the section stand: the author of a list is not trusted, only a person in the Anima
+app in a web browser installs such an entry after a confirm step that shows the whole file, no MCP tool adds, reads
+again or removes a list, and the rules of the fetch apply.
+
+It does not decide: the code of task H7, which is not built; a schedule for the read of a list; icons of an added
+list; the digest of a tag read from an image registry (option C).
+

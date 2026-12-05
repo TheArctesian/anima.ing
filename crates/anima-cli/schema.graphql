@@ -6,6 +6,7 @@
 # An addition marked @pending is ignored until the hub declares it; then the
 # programme orchestrator removes @pending (P2-002, P3-002, K7 / WP-17 E-2).
 # The remote Code operations implement the accepted TH30 amendment (R-460).
+# The lists of recipes at an address of the catalogue (HOST-025) are accepted by R-NEW-host025 and stay @pending until task H7.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -1633,6 +1634,10 @@ enum CatalogueInstallRefusal {
   GENERATED_NEEDS_DIGEST
   GENERATED_NOT_TESTED
   INSTALL_NOT_BUILT
+  "An ADDED entry, and the request is not a person in the Anima app in a web browser (R-234, SF-252, R-NEW-host025)."
+  ADDED_NEEDS_PERSON @pending
+  "An ADDED entry: the request names no composeSha256, or not the one of the kept Compose file (R-NEW-host025)."
+  COMPOSE_NOT_SHOWN @pending
 }
 
 "What a person may do with an entry of the catalogue (OD-HOST-54). SHELL: who reaches it is root in a container (a desktop in a browser, a code editor): it needs a credential that the machine makes at the install, only a person installs it, and it gets no public route."
@@ -1641,10 +1646,11 @@ enum CatalogueEntryClass {
   SHELL
 }
 
-"The tier of an entry of the catalogue (OD-HOST-50). TESTED: tier 1, written and checked by the Anima project. GENERATED: tier 2, generated from the data of a publisher and not tested by Anima. Tier 3 is installed at the machine and is not an entry."
+"The tier of an entry of the catalogue (OD-HOST-50). TESTED: tier 1, written and checked by the Anima project. GENERATED: tier 2, generated from the data of a publisher and not tested by Anima. ADDED: from a list that the operator added (HOST-025, R-NEW-host025), not written and not tested by Anima. An application that the operator installs with a Compose file of their own is not an entry."
 enum CatalogueTier {
   TESTED
   GENERATED
+  ADDED @pending
 }
 
 "The publisher of a generated entry (task H39)."
@@ -1696,7 +1702,53 @@ type CatalogueInstall {
   needsOpenToNetwork: Boolean!
 }
 
-"An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
+"Why the last read of an added list failed (HOST-025, R-NEW-host025). ADDRESS_NOT_PERMITTED: an address breaks the rules of the fetch. NOT_REACHED: no connection, or TLS failed. TIMED_OUT: a limit of time. TOO_LARGE: a limit of size. TOO_MANY_REDIRECTS: more than 3. HTTP_STATUS: an answer other than 200. NOT_THE_FORM: not JSON, not UTF-8, a refused encoding, or not the form of the template registry of Arcane. TOO_MANY_ENTRIES: more than 500. The rules of the fetch are in the section Draft of K1 for HOST-025 of docs/plans/hosted-applications-plan.md."
+enum CatalogueRegistryReadError @pending {
+  ADDRESS_NOT_PERMITTED
+  NOT_REACHED
+  TIMED_OUT
+  TOO_LARGE
+  TOO_MANY_REDIRECTS
+  HTTP_STATUS
+  NOT_THE_FORM
+  TOO_MANY_ENTRIES
+}
+
+"An entry of an added list that the catalogue does not show. Never text of its files."
+type CatalogueRefusedEntry @pending {
+  "The place of the entry in the list, from 0."
+  index: Int!
+  "The codes of the static test of the catalogue that apply to an added list, or of the fetch."
+  codes: [String!]!
+}
+
+"A list of recipes in the form of the template registry of Arcane, at an address that the operator added (HOST-025, R-150, R-NEW-host025)."
+type CatalogueRegistry @pending {
+  id: ID!
+  "The name that the operator gave: a name of letters, digits, '-' and '_'. The first part of the identifier of each of its entries."
+  name: String!
+  "The https:// address of the list. It has no user, password, query or fragment."
+  url: String!
+  "The name that the list gives; null when it gives none."
+  title: String
+  "The description that the list gives; null when it gives none."
+  description: String
+  "The author that the list gives; null when it gives none."
+  author: String
+  "When the last read ended; null before the first read ends."
+  readAt: DateTime
+  "Why the last read failed; null when it passed. A failed read keeps the entries and the kept files of the read before."
+  readError: CatalogueRegistryReadError
+  "How many entries of the list the catalogue shows."
+  listed: Int!
+  "Each entry of the list that the catalogue does not show."
+  refused: [CatalogueRefusedEntry!]!
+  "The operator who added the list."
+  createdBy: String!
+  createdAt: DateTime!
+}
+
+"An entry of the catalogue: one that ships with Anima (HOST-047, R-300), which the hub lists only when it passes the static test of task H36, or one of a list that the operator added (HOST-025, R-NEW-host025), which the hub lists when it passes the rules of a Compose file that the operator pastes. For an ADDED entry: the identifier is the name of its list, '/', and the id in the list; class is APPLICATION; origin, reviewedBy, reviewedOn, lastMachineTest and iconUrl are null; documentationUrl may be empty; digests gives each digest that the file names; pinned is the day of the read that kept the file; only the variables of generated are read from the key anima of the list."
 type CatalogueEntry {
   "The identifier of the entry, a name of letters, digits, '-' and '_'."
   id: String!
@@ -1740,6 +1792,10 @@ type CatalogueEntry {
   composeFile: String!
   "The names of the variables of the environment file of the entry, in its order. Never a value."
   environmentVariables: [String!]!
+  "The list of an ADDED entry; null for each other tier (R-NEW-host025)."
+  registry: CatalogueRegistry @pending
+  "The SHA-256 of the Compose file that composeFile gives, 64 hexadecimal digits. The install of an ADDED entry names it (R-NEW-host025)."
+  composeSha256: String! @pending
 }
 
 "One line of the log of a container: what it wrote to either output stream."
@@ -4744,6 +4800,8 @@ type Query {
   catalogueEntries: [CatalogueEntry!]!
   "The listed entry with this identifier; null when none is listed. Open to a read key."
   catalogueEntry(id: String!): CatalogueEntry
+  "Each list of recipes that the operator added, in the order of the names (HOST-025, R-NEW-host025). Open to a read key. catalogueEntries and catalogueEntry also give the ADDED entries, after the entries that ship."
+  catalogueRegistries: [CatalogueRegistry!]! @pending
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
   "What happened from `from` up to, not including, `to`, newest first: by start, then by reference, both descending. Entries from the clocks of different machines are in that order only by their recorded instants, not in an exact order (TML-011). categories null: all; empty: none. first is 1 to 200. VALIDATION when to is not after from."
@@ -5194,7 +5252,13 @@ type Mutation {
 
   # The catalogue (HOST-047, R-234; task H38)
   "Asks for the install of an entry of the catalogue on a device. The answer is a refusal with a fixed reason until task H6 exists (INSTALL_NOT_BUILT); an entry with the mark ENGINE_SOCKET is never installed (R-247). Before that reason: a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50). No machine is reached, nothing is kept and no audit entry is written. VALIDATION for a deviceId that is not an ID of a device. Open to a write API key and an AI agent (R-234)."
-  installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
+  installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String, "The SHA-256 of the kept Compose file of an ADDED entry: for such an entry the request is a person in the Anima app in a web browser (ADDED_NEEDS_PERSON) and names it (COMPOSE_NOT_SHOWN), whatever task H60 opens to other requests (R-NEW-host025)." composeSha256: String @pending): CatalogueInstall!
+  "Adds the list of recipes at url under name, and reads it before it answers (HOST-025, R-150, R-NEW-host025). An operator session only: FORBIDDEN for an API key or an agent. VALIDATION for a name that is not a name of letters, digits, '-' and '_', or an address that is not https:// or has a user, a password, a query or a fragment. CONFLICT for a name or an address that is already added, or a 21st list. A failed read keeps the list, with readError. Writes an audit entry with the name, the scheme and the host only."
+  addCatalogueRegistry(name: String!, url: String!): CatalogueRegistry! @pending
+  "Reads the list again before it answers. The kept files and their hashes change only when the read passes. An operator session only. NOT_FOUND for an id that is not a list; CONFLICT while a read of the list runs. Writes an audit entry."
+  readCatalogueRegistry(id: ID!): CatalogueRegistry! @pending
+  "Removes the list, its kept files and its entries. An application installed from it stays. An operator session only. NOT_FOUND for an id that is not a list. Writes an audit entry."
+  removeCatalogueRegistry(id: ID!): ID! @pending
 
   # The model library (compute plan L1-4; R-343)
   "Reads a Hugging Face repository (organisation/name) of an approved organisation and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer."
