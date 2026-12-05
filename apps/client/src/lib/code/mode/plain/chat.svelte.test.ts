@@ -123,6 +123,7 @@ it('shows an unavailable catalog with retry and isolates unsent drafts by origin
   await vi.waitFor(() => expect(alert()).toContain('Could not load local models'));
   button('Refresh models').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('No chat models are available'));
+  expect(document.querySelector('details.setup')?.textContent).toContain('anima model address register --device <device-id>');
   expect(calls.listChatModels.mock.calls).toEqual([[LOCAL], [LOCAL]]);
   type('Unsent note');
   if (app !== undefined) await unmount(app);

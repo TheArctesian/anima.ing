@@ -91,7 +91,7 @@ export class PlainConversation {
       if (this.#closed) return;
       this.models = [];
       this.model = '';
-      this.listProblem = 'Could not load local models. Check that the model address is running, then try again.';
+      this.listProblem = 'Could not load local models for this hub.';
     } finally {
       if (!this.#closed) this.listing = false;
     }

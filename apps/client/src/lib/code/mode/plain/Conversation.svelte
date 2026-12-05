@@ -103,6 +103,12 @@
     {#if chat.listProblem !== ''}<p class="error" role="alert">{chat.listProblem}</p>
     {:else if chat.listing}<p class="quiet" role="status">Loading local models…</p>
     {:else if chat.models.length === 0}<p class="quiet">No chat models are available on this computer.</p>{/if}
+    {#if !chat.listing && chat.models.length === 0}
+      <details class="setup">
+        <summary>Connect a local model</summary>
+        <p>Register this enrolled device with the selected hub using <code>anima model address register --device &lt;device-id&gt;</code>. Load and validate a model on this computer, then refresh models.</p>
+      </details>
+    {/if}
     {#if chat.storageIssue === 'changed'}<p class="error" role="alert">This chat changed in another window. Reload to get its saved history.</p>
     {:else if chat.storageIssue === 'unreadable'}<p class="error" role="alert">The saved chat could not be read. Clear chat to start over.</p>
     {:else if chat.storageIssue === 'unavailable'}<p class="error" role="alert">Chat could not save your latest changes on this computer.</p>
@@ -134,6 +140,9 @@
 </Modal>
 
 <style>
+  .setup { color: var(--text-secondary); font-size: var(--code-text-meta); overflow-wrap: anywhere; }
+  .setup p { margin-block-start: var(--space-1); }
+
   .chat {
     display: flex;
     flex: 1;
