@@ -6747,3 +6747,21 @@ corrected: rulings authorize named slices only (R-276, R-277, R-274 and the ruli
 authorized.
 
 It does not decide: the adoption of the proposal, OD-AOS4, OD-AOS6 or OD-AOS7, or any task after the authorized slices.
+
+## R-NEW-aoshardware — The machines that test the spare-computer OS wait for OS7
+
+Operator, 2026-12-04, 7:55 PM PT (2026-12-05T03:55Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS4 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; R-276; R-657). The question:
+which option for OD-AOS4, which named PCs, Intel Macs and ARM boards test the OS? The facts given with it: only the
+operator knows the hardware; AOS-047 (the list of supported hardware) is built after OD-AOS4 names the machines, and
+OS7 (the qualification of hardware) uses them; both are not started; R-276 does not permit an install on a physical
+disk, and the previews run only in virtual machines; the documents do not list the spare machines of the operator. The
+options: A (recommended by the orchestrating session), it waits: OD-AOS4 waits for OS7, the operator names the
+machines when the qualification of hardware is authorized, and it leaves the queue until then; B, the operator lists
+the machines now (model and year, family, UEFI or BIOS, TPM), and they become the test set of OS7 and the first rows of
+the list of AOS-047. The operator wrote: "A for OD-AOS4"
+
+It decides: (a) OD-AOS4 is not a decision now: it waits for OS7. (b) The operator names the machines when the
+qualification of hardware is authorized. (c) AOS-047 still waits for that list.
+
+It does not decide: when OS7 is authorized, an install on a physical disk, or the hardware that is supported.
