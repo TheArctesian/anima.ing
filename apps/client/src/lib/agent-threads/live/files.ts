@@ -37,6 +37,7 @@ export function folderOutcomeFrom(value: Readonly<Record<string, unknown>>): Fol
     const paths = filesFrom(value.paths);
     return paths === null ? null : { outcome: 'files', paths, more: value.more === true };
   }
+  if (value.outcome !== 'folder') return null;
   const notice = names(value.notice);
   return notice === null ? null : { outcome: 'folder', notice };
 }
