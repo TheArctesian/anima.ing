@@ -87,7 +87,7 @@
 
 <ChatColumn {notice} {composer} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
 </ChatColumn>
 
 <style>
