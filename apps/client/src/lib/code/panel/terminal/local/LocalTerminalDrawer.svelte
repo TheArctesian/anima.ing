@@ -5,6 +5,7 @@
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
+  import { localPreviewPort } from '../../browser/address';
   import type { TerminalCalls } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
   import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
@@ -16,15 +17,16 @@
     worktree?: string | undefined;
     onContext?: AddDraftContext | undefined;
     sideDraft?: boolean;
+    onPreview?: ((thread: string, port: string) => void) | undefined;
   }
 
-  const { thread, calls, worktree, onContext, sideDraft = false }: Props = $props();
+  const { thread, calls, worktree, onContext, sideDraft = false, onPreview }: Props = $props();
   const owner = untrack(() => ({ thread, worktree }));
   const terminal = new LocalTerminalConnection(owner.thread, (request) => calls.call(request));
   onDestroy(() => terminal.detach());
   let host = $state<HTMLElement>();
   let finding = $state(false);
-  let confirming = $state<string>();
+  let confirming = $state<{ address: string; port: string | undefined }>();
   let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
 
@@ -41,7 +43,7 @@
     },
     onlink: (address) => {
       const check = checkLink(address);
-      if (check.ok) confirming = check.address;
+      if (check.ok) confirming = { address: check.address, port: localPreviewPort(address) };
       else actionWords = linkRefusalText(check.reason);
     },
   };
@@ -82,8 +84,15 @@
   }
 
   function openConfirmed(address: string): void {
+    if (confirming?.address !== address) return;
     confirming = undefined;
     void webViewShell().openSystemBrowser(address).catch(() => (actionWords = 'The system browser could not open the link.'));
+  }
+
+  function usePreview(): void {
+    const port = confirming?.port;
+    confirming = undefined;
+    if (port !== undefined && thread === owner.thread && worktree === owner.worktree) onPreview?.(owner.thread, port);
   }
 </script>
 
@@ -110,7 +119,8 @@
   {#if terminal.notice !== null || actionWords !== null}<p role="status">{actionWords ?? terminal.notice}</p>{/if}
   <div class="terminal" data-code-terminal-keys bind:this={host} {@attach measure}></div>
 </section>
-<LinkConfirm address={confirming} onopen={openConfirmed} oncancel={() => (confirming = undefined)} />
+<LinkConfirm address={confirming?.address} onopen={openConfirmed} oncancel={() => (confirming = undefined)}
+  alternative={confirming?.port !== undefined && onPreview !== undefined ? { label: 'Use port in preview', choose: usePreview } : undefined} />
 
 <style>
   .drawer {

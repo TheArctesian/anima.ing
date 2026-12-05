@@ -1,20 +1,25 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
+  import { localPreviewAddress } from './address';
 
-  const { openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { terminalPort, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+    terminalPort?: string | undefined;
     openBrowser?: (address: string) => Promise<void>;
   } = $props();
 
   const id = $props.id();
   const portProblem = 'Enter a port from 1 to 65535 using digits only.';
-  let port = $state('');
+  let port = $state(untrack(() => terminalPort ?? ''));
+  let field = $state<HTMLInputElement>();
   let problem = $state('');
   let busy = $state(false);
   let active = true;
-  const address = $derived(/^[1-9][0-9]{0,4}$/.test(port) && Number(port) <= 65535
-    ? `http://127.0.0.1:${port}/`
-    : null);
+  const address = $derived(localPreviewAddress(port));
+
+  $effect(() => {
+    if (terminalPort !== undefined) field?.focus();
+  });
 
   onDestroy(() => { active = false; });
 
@@ -52,11 +57,12 @@
       spellcheck={false}
       aria-invalid={problem === portProblem}
       aria-describedby={problem === portProblem ? `${id}-help ${id}-problem` : `${id}-help`}
+      bind:this={field}
       bind:value={port}
       oninput={() => (problem = '')}
       readonly={busy}
     />
-    <p id="{id}-help">Enter a port on this computer.</p>
+    <p id="{id}-help">{port === terminalPort ? 'Port filled from a link in this thread’s terminal.' : 'Enter a port on this computer.'}</p>
     {#if address !== null}<p class="address">{address}</p>{/if}
     <button type="submit" aria-disabled={busy}>Open in browser</button>
     {#if problem !== ''}<p id="{id}-problem" role="alert">{problem}</p>{/if}
