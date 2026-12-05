@@ -52,6 +52,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
+| HT-265 | The relay of Anima.ing admits only known keys (HM-T64) | The two relay nodes and the relay controller on the pool server, a paid test hub, two devices, and the operator | Open |
+| HT-266 | The relay counts the bytes of each hub (HM-T66) | HT-265 passed, two paid test hubs, a device on a network that blocks UDP | Open |
+| HT-267 | The relay slows a hub above its allowance (HM-T67) | HT-266 passed, the decided rate, and a test setting with a small allowance | Open |
 | HT-232 | Switch between desktop release channels (B8p) | Published installers with B8p, macOS and x86-64 Linux, test hub | Open |
 | HT-233 | A relay of two nodes on two servers (HM-T45, HMD-077, HMD-078) | Two servers with public DNS names, a hub computer and a device on another network | Open |
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
@@ -4326,6 +4329,61 @@ Use the setup of HT-234. Turn one device off before the move and leave it off un
 3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
    quotes and press Enter. The command ends with no output.
 4. Within 2 minutes the device reaches the hub, with no new invite.
+
+## HT-265 — The relay of Anima.ing admits only known keys
+
+Status: Open. Requirement: HMD-093 to HMD-096.
+
+The relay controller and the limits are built in the private pool service. Its tests use a registry of the test, and
+checks on one computer ran the relay program on loopback. No test ran two nodes with public names, the units, the
+folder rights or the firewall limits on a server.
+
+No hub gets the relay before this check passes. Set up the pool server as the document of the private repository says.
+Set the option that gives each new hub a token last, after steps 1 to 6.
+
+1. Give one paid test hub its token by hand and restart it. The log of the relay controller says that a report of this
+   hub is taken. Join a device on a network that blocks UDP. The device reaches the hub.
+2. On a computer that no hub knows, start a hub link of your own with the relay of Anima.ing and no token. The relay
+   refuses it, and no device can join it.
+3. Stop the relay controller. Disconnect the device from its network and connect it again. It does not reach the hub.
+4. Start the relay controller. Within 2 minutes the device reaches the hub again, with no new invite.
+5. Remove the device on the hub. Within 2 minutes of its next connection it does not reach the hub.
+6. From one computer, open more connections to one node than its limit permits. The node refuses the ones above the
+   limit, and the device of step 1, on another address, is not affected.
+7. Make a new paid test hub. It reports with no step by hand.
+
+## HT-266 — The relay counts the bytes of each hub
+
+Status: Open. Requirement: OFR-015, HMD-094.
+
+The count is built in the private pool service, with a change of `derper`. Tests and a check on loopback gave exact
+sums. No test counted the traffic of a real hub over two real nodes, and the build script of the changed `derper` did
+not run from start to end.
+
+1. Build `derper` on the pool server with the script of the private repository. It ends with no error.
+2. With two paid test hubs and a device on a network that blocks UDP, read the sums of this month. Write them down.
+3. Move a file of 100 MB between the device and the first hub. Wait 1 minute and read the sums again. The sum of the
+   first hub rose by a little more than 100 MB (the headers of the link count too). Write the number. The sum of the
+   second hub did not change.
+4. Restart the relay controller, then one node. Wait 1 minute. No sum is lower than before.
+5. Move the file again while the device is on the other node (stop its first node). The sum of the first hub rises by
+   about the same number as in step 3.
+
+## HT-267 — The relay slows a hub above its allowance
+
+Status: Open. Requirement: OFR-015, HMD-075.
+
+The slowing is built in the private pool service. A check on loopback with one node showed the set rate on the same
+connections. No test slowed a real hub, or ran two nodes.
+
+1. On the pool server, set the smallest allowance that the service takes and the decided rate, as the document of the
+   private repository says. Restart the relay controller.
+2. With a paid test hub and a device on a network that blocks UDP, open a terminal of the hub. Move files until the
+   month's sum of the hub is above the test allowance.
+3. Within 1 minute a new move of a file runs at about the decided rate. The terminal stays connected and answers.
+4. A second hub below the allowance moves a file at full speed.
+5. Remove the test settings, set the decided ones and restart the relay controller. Within 1 minute the first hub is at
+   full speed again, with the same connections.
 
 ## Deferred
 
