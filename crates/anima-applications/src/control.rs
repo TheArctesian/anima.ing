@@ -129,17 +129,7 @@ impl HostingControl<'_> {
         if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
             return refused(cause);
         }
-        let probe = if list {
-            adopted::list(self.ready.settings())
-        } else if apply_probe {
-            if hosting::available(self.ready.paths()) {
-                Reply::ApplyAvailable
-            } else {
-                refused(Refusal::Busy)
-            }
-        } else {
-            Reply::Paired
-        };
+        let probe = self.probe(list, apply_probe);
         item.map_or(probe, |item| {
             let authorized = || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
             if let Work::Apply(version) = &item.work {
@@ -173,6 +163,19 @@ impl HostingControl<'_> {
                 Ok(())
             })
         })
+    }
+
+    /// The answer to a probe or to the request for the adopted list.
+    fn probe(&self, list: bool, apply_probe: bool) -> Reply {
+        if list {
+            adopted::list(self.ready.settings())
+        } else if !apply_probe {
+            Reply::Paired
+        } else if hosting::available(self.ready.paths()) {
+            Reply::ApplyAvailable
+        } else {
+            refused(Refusal::Busy)
+        }
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {
