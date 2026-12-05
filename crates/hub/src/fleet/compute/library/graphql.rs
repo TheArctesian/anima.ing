@@ -96,18 +96,31 @@ pub struct Mutation;
 
 #[Object(name = "LibraryMutation")]
 impl Mutation {
-    /// Reads a repository of an approved organisation and stores its model and variants
-    /// (LIBM-004). A variant of the same tag is replaced.
+    /// Reads a repository and stores its model and variants (LIBM-004). A repository of an
+    /// organisation that is not trusted needs `confirm_untrusted`, from a person only
+    /// (R-NEW-modelopen). A variant of the same tag is replaced.
     #[graphql(guard = "Authenticated")]
     async fn add_library_model(
         &self,
         ctx: &Context<'_>,
         repository: String,
         name: Option<String>,
+        #[graphql(default)] confirm_untrusted: bool,
     ) -> Result<Model> {
+        if confirm_untrusted && !is_person(ctx)? {
+            return Err(coded(
+                "Only a person confirms a repository of an organisation that is not trusted.",
+                ErrorCode::Forbidden,
+            ));
+        }
         let trail = Trail::from_context(ctx)?;
         let fetch = HuggingFace::public().map_err(|error| to_graphql(error.into()))?;
-        let read = super::read(pool(ctx)?, &fetch, &repository, name.as_deref())
+        let wanted = super::Wanted {
+            repository: &repository,
+            name: name.as_deref(),
+            confirmed: confirm_untrusted,
+        };
+        let read = super::read(pool(ctx)?, &fetch, &wanted)
             .await
             .map_err(to_graphql)?;
         let mut tx = begin(ctx).await?;
@@ -117,7 +130,7 @@ impl Mutation {
         let widening = super::widen(&mut tx, &read, is_person(ctx)?, trail.now)
             .await
             .map_err(to_graphql)?;
-        let entry = trail::model_added(&model, repository.trim(), &widening);
+        let entry = trail::model_added(&model, repository.trim(), read.trusted, &widening);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
         Ok(model)

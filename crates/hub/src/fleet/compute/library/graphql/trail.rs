@@ -21,8 +21,14 @@ fn entry(action: AuditAction, message: String, change: serde_json::Value) -> Tra
 }
 
 /// The message and the change name the publisher that joined the list, or that stayed out
-/// because an API key or an agent added the model (R-343).
-pub(super) fn model_added(model: &Model, repository: &str, widening: &Widening) -> TrailEntry {
+/// because an API key or an agent added the model (R-343), and a repository that is not trusted
+/// (R-NEW-modelopen).
+pub(super) fn model_added(
+    model: &Model,
+    repository: &str,
+    trusted: bool,
+    widening: &Widening,
+) -> TrailEntry {
     let tags: Vec<&str> = model
         .variants
         .iter()
@@ -30,6 +36,10 @@ pub(super) fn model_added(model: &Model, repository: &str, widening: &Widening) 
         .collect();
     let mut message = format!("Model {} read from {repository}.", model.name);
     let mut change = json!({ "model": model.name, "repository": repository, "tags": tags });
+    if !trusted {
+        message = format!("{message} The organisation is not trusted; a person confirmed the add.");
+        change["untrusted"] = json!(true);
+    }
     match widening {
         Widening::Nothing => {}
         Widening::Add(organisation) => {

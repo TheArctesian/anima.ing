@@ -8,7 +8,8 @@
   /**
    * The selected repository of Hugging Face (Frame 14 of the hosting mockup). In the library: its variants with the fit of
    * each on the machines and Pull (the Library's own detail; FIT-005, PULL-001). Not in the library: Add to library
-   * (LIBM-004), which only an approved organisation permits (SEC-C-009). Below: the setting of the community search.
+   * (LIBM-004). A repository of an organisation that is not trusted asks the person to confirm first, as its files come
+   * from an owner that no one checked (SEC-C-009). Below: the setting of the community search.
    */
   const { store, library }: { store: HubStore; library: LibraryStore } = $props();
   const repository = $derived(store.repository);
@@ -19,8 +20,16 @@
     if (model !== null && library.selected !== model) library.select(model);
   });
 
-  async function add(name: string): Promise<void> {
-    const added = await store.add(name);
+  let confirming = $state(false);
+
+  $effect(() => {
+    void repository;
+    confirming = false;
+  });
+
+  async function add(name: string, untrusted = false): Promise<void> {
+    const added = await store.add(name, untrusted);
+    confirming = false;
     if (added !== null) await library.load();
   }
 </script>
@@ -40,8 +49,15 @@
         {#if repository.approved}
           <FormButton tone="primary" size="sm" icon="carbon:add" busy={store.adding} onclick={() => void add(repository.repository)}>Add to library</FormButton>
           <p class="note">The hub reads the files of the repository. Then its variants and where each one fits show here.</p>
+        {:else if confirming}
+          <p class="warning" role="alert">{repository.organisation} is not a trusted organisation. No one checked its files, and a model file can harm the machine that loads it. Add it only if you trust {repository.organisation}.</p>
+          <div class="actions">
+            <FormButton tone="danger" size="sm" icon="carbon:warning" busy={store.adding} onclick={() => void add(repository.repository, true)}>Add anyway</FormButton>
+            <FormButton size="sm" onclick={() => { confirming = false; }}>Cancel</FormButton>
+          </div>
         {:else}
-          <p class="note">{repository.organisation} is not an approved source, so the hub does not read its files. A person can add the organisation with anima model source add.</p>
+          <FormButton size="sm" icon="carbon:add" onclick={() => { confirming = true; }}>Add to library</FormButton>
+          <p class="note">{repository.organisation} is not a trusted organisation. You confirm before the hub reads its files.</p>
         {/if}
         {#if store.refusal !== ''}<p class="refusal" role="alert">{store.refusal}</p>{/if}
       </section>
@@ -50,7 +66,7 @@
   <section class="pane setting" aria-labelledby="community-search">
     <span id="community-search" class="label">Community search</span>
     <Switch checked={store.settings.community} labelledby="community-search" describedby="community-note" onchange={(next) => { void store.setCommunity(next); }} />
-    <p id="community-note" class="note">Searches each owner on Hugging Face, not only the approved organisations. Your search words go to Hugging Face. Only a person can turn it on.</p>
+    <p id="community-note" class="note">Searches each owner on Hugging Face, not only the trusted organisations. Your search words go to Hugging Face. On by default; only a person can change it.</p>
   </section>
 </div>
 
@@ -98,6 +114,17 @@
   .note {
     margin: 0;
     color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .warning {
+    margin: 0;
+    color: var(--status-warning-text);
     font-size: var(--text-sm);
   }
 

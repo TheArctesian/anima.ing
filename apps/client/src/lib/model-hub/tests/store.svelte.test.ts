@@ -35,8 +35,8 @@ function fake(community = false) {
     },
     settings: async () => ({ ok: true, value: { featured: ['unsloth/Qwen-GGUF'], community, inLibrary: { 'unsloth/qwen-gguf': 'qwen' } } }),
     setCommunity: async (on) => (community ? { ok: true, value: on } : { ok: false, error: { message: 'Only a person turns it on.' } as never }),
-    add: async (name) => {
-      added.push(name);
+    add: async (name, untrusted) => {
+      added.push(untrusted ? `${name} (untrusted)` : name);
       return { ok: true, value: 'other' };
     },
   };
@@ -60,6 +60,14 @@ it('LIBM-004: an added repository is then in the library under the name of its m
   await store.load();
   expect(await store.add('unsloth/Other-GGUF')).toBe('other');
   expect([added, store.modelOf('unsloth/Other-GGUF')]).toEqual([['unsloth/Other-GGUF'], 'other']);
+});
+
+it('LIBM-004: a repository of an untrusted organisation is sent with the confirm of the person', async () => {
+  const { calls, added } = fake();
+  const store = new HubStore(calls);
+  await store.load();
+  await store.add('someone/X-GGUF', true);
+  expect(added).toEqual(['someone/X-GGUF (untrusted)']);
 });
 
 it('D-23: a refused change of the community search keeps the setting and says why', async () => {

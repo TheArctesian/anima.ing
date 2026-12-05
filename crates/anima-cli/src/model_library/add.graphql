@@ -1,6 +1,6 @@
-# `anima model add`: reads a repository of an approved organisation (LIBM-004).
-mutation ModelAdd($repository: String!, $name: String) {
-  addLibraryModel(repository: $repository, name: $name) {
+# `anima model add`: reads a repository (LIBM-004); one of an untrusted organisation needs --untrusted (R-NEW-modelopen).
+mutation ModelAdd($repository: String!, $name: String, $confirmUntrusted: Boolean!) {
+  addLibraryModel(repository: $repository, name: $name, confirmUntrusted: $confirmUntrusted) {
     name
     variants {
       address

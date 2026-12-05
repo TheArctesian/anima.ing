@@ -1320,7 +1320,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="split" style="grid-template-columns: 360px minmax(0, 1fr)">
       <section class="pane" aria-label="Models on Hugging Face">
         <div class="pane-head"><label class="field" style="flex: 1"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input value="qwen" aria-label="Search Hugging Face"></label></div>
-        <div class="pane-tools"><div class="seg sm" role="group" aria-label="Look at"><button class="on" type="button">Approved<span class="n">2</span></button><button type="button" disabled title="Off. Turn on Community search in the setting below.">Community</button></div><span class="grow"></span><label class="sec">Sort <select aria-label="Sort"><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label></div>
+        <div class="pane-tools"><div class="seg sm" role="group" aria-label="Look at"><button class="on" type="button">Approved<span class="n">2</span></button><button type="button">Community</button></div><span class="grow"></span><label class="sec">Sort <select aria-label="Sort"><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label></div>
         <div class="entrygroup">Featured by Anima<span class="n">3</span></div>
         <ul>
           <li class="lib on"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-27B-GGUF</b><span class="tag up">In the library</span><span class="sec" style="grid-column: 2 / -1">unsloth · 9.0M downloads · 6.1K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Chat</span></span></li>
@@ -1343,15 +1343,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <li class="variant on"><span><b class="mono">27b-q4_k_m</b> <span class="sec">GGUF · Q4_K_M · 16.4 GiB</span></span><span class="tag up">Fits on the GPU</span></li>
         </ul>
         <div class="pane-tools"><span class="sec">27b-q4_k_m to pop-os, the best fit</span><span class="grow"></span><button class="btn primary" type="button">Pull</button></div>
-        <p class="note" style="padding: var(--space-3) var(--space-4)">A result that is not in the library has Add to library in place of the variants: the hub reads its files, then the variants and their fit show here. A result of an organisation that is not approved cannot be added.</p>
-        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Community search</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="false">Off</button></div>
-        <p class="note" style="padding: var(--space-3) var(--space-4)">Searches each owner on Hugging Face. Your search words go to Hugging Face. Only a person can turn it on.</p>
+        <p class="note" style="padding: var(--space-3) var(--space-4)">A result that is not in the library has Add to library in place of the variants: the hub reads its files, then the variants and their fit show here. A result of an organisation that is not trusted asks first:</p>
+        <p class="note" role="alert" style="padding: 0 var(--space-4); color: var(--status-warning-text)">someone is not a trusted organisation. No one checked its files, and a model file can harm the machine that loads it. Add it only if you trust someone.</p>
+        <div style="display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-4)"><button class="btn sm danger" type="button">Add anyway</button><button class="btn sm" type="button">Cancel</button></div>
+        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Community search</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="true">On</button></div>
+        <p class="note" style="padding: var(--space-3) var(--space-4)">Searches each owner on Hugging Face, not only the trusted organisations. Your search words go to Hugging Face. On by default; only a person can change it.</p>
       </section>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 14, dark, 1280 px: Hosting, Models, Hugging Face below the Library (task L1-NEW-browse of compute-plan.md, Section 4.1.1; LIBM-004). The search of Hugging Face that the hub makes: the approved organisations by default, unsloth first; Community stays off until a person turns it on, and says that the search words go to Hugging Face. Sort by Downloads, Likes, Trending or Newest. Featured by Anima is the short fixed list of the hub. A result in the library shows its variants with the fit badge of each (modelFits) and Pull to the machine of the best fit; a result not in the library has Add to library (addLibraryModel). Each text of a result is from Hugging Face and shows as text only.</figcaption>
+<figcaption>Frame 14, dark, 1280 px: Hosting, Models, Hugging Face below the Library (task L1-NEW-browse of compute-plan.md, Section 4.1.1; LIBM-004). The search of Hugging Face that the hub makes: the approved organisations by default, unsloth first; Community is on by default (task L1-NEW-open, Section 4.1.2), and the setting says that the search words go to Hugging Face. Sort by Downloads, Likes, Trending or Newest. Featured by Anima is the short fixed list of the hub. A result in the library shows its variants with the fit badge of each (modelFits) and Pull to the machine of the best fit; a result not in the library has Add to library (addLibraryModel); for an organisation that is not trusted, Add to library first shows a warning with Add anyway and Cancel (confirmUntrusted). Each text of a result is from Hugging Face and shows as text only.</figcaption>
 </figure>
 </body>
 </html>

@@ -129,8 +129,8 @@ pub enum Missing {
 /// Why a repository gave no variant that the library can keep.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
-    #[error("the organisation of the repository is not in the approved list")]
-    NotApproved,
+    #[error("the organisation of the repository is not trusted and the add is not confirmed")]
+    Untrusted,
     #[error("the repository is private, gated or turned off")]
     Closed,
     #[error("the repository has no GGUF, MLX or safetensors model files")]
@@ -144,8 +144,8 @@ impl Refusal {
     #[must_use]
     pub fn field(&self) -> FieldError {
         let message = match self {
-            Self::NotApproved => {
-                "The organisation is not an approved source. Add it to the approved sources first."
+            Self::Untrusted => {
+                "The organisation is not a trusted source. Confirm the add to read it anyway."
             }
             Self::Closed => "The repository is private, gated or turned off.",
             Self::NoVariant => "The repository has no GGUF, MLX or safetensors model files.",

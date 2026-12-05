@@ -1857,7 +1857,7 @@ enum ModelFormat {
 enum ModelHubScope {
   "The approved organisations only (LIBM-003), at most 8: unsloth and mlx-community first when they are approved, then the others in name order."
   APPROVED
-  "Each owner on Hugging Face. Only when modelHubCommunitySearch is on; it is off by default. A result of an organisation that is not approved cannot be added (SEC-C-009)."
+  "Each owner on Hugging Face. Only when modelHubCommunitySearch is on; it is on by default (R-NEW-modelopen). A result of an organisation that is not approved is added only when a person confirms it (addLibraryModel confirmUntrusted)."
   COMMUNITY
 }
 
@@ -1874,7 +1874,7 @@ type ModelHubRepository {
   "organisation/name, as the naming rule of addLibraryModel accepts it."
   repository: String!
   organisation: String!
-  "True when the organisation is in approvedModelSources; only then can addLibraryModel read it."
+  "True when the organisation is in approvedModelSources, the trusted list: addLibraryModel reads it with no confirm. False: a person must confirm the add (confirmUntrusted, R-NEW-modelopen)."
   approved: Boolean!
   "True when the repository is in featuredModelRepositories."
   featured: Boolean!
@@ -4784,7 +4784,7 @@ type Query {
   libraryModels: [LibraryModel!]!
   "The model of this name, alias or name:tag; null when there is none. Open to a read key."
   libraryModel(name: String!): LibraryModel
-  "The Hugging Face organisations from which a variant can come, in name order (LIBM-003). Open to a read key."
+  "The trusted Hugging Face organisations, in name order (LIBM-003): a repository of one of them is added with no confirm. Since R-NEW-modelopen a repository of any other organisation can be added when a person confirms it. Open to a read key."
   approvedModelSources: [String!]!
   "How the publisher of a base model gets onto the approved sources. Open to a read key."
   modelPublisherApproval: ModelPublisherApproval!
@@ -4793,7 +4793,7 @@ type Query {
   modelHubSearch(text: String! = "", scope: ModelHubScope! = APPROVED, sort: ModelHubSort! = DOWNLOADS, first: Int! = 30): ModelHubSearch!
   "The featured list of Anima: a short fixed list of repositories of approved organisations, in the hub program. It reads no network. Open to a read key."
   featuredModelRepositories: [String!]!
-  "Whether modelHubSearch can look at each owner of Hugging Face (COMMUNITY). Off by default. Open to a read key."
+  "Whether modelHubSearch can look at each owner of Hugging Face (COMMUNITY). On by default (R-NEW-modelopen). Open to a read key."
   modelHubCommunitySearch: Boolean!
   # The single sessions of the AI agent programs (AIS-025, AIS-026)
   "The single sessions that filter admits (default: the 30 days that end today), the newest last use first, each with its sums over those days and the estimate of its cost. At most first (1 to 200) sessions; sessionsLeftOut counts the rest. VALIDATION for a bad filter or first. Open to a read key."
@@ -5293,8 +5293,8 @@ type Mutation {
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   # The model library (compute plan L1-4; R-343)
-  "Reads a Hugging Face repository (organisation/name) of an approved organisation and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer."
-  addLibraryModel(repository: String!, name: String): LibraryModel!
+  "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-NEW-modelopen): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."
+  addLibraryModel(repository: String!, name: String, confirmUntrusted: Boolean! = false): LibraryModel!
   "Points an alias at a model (name, alias or name:tag), in place of the model that it pointed at (SEL-003). VALIDATION on alias for a bad alias or the name of a model; NOT_FOUND for an unknown model."
   setModelAlias(alias: String!, model: String!): ModelAlias!
   "Adds a Hugging Face organisation to the approved sources (LIBM-003) and returns the list. An organisation that is there already, in any case, changes nothing. VALIDATION on organisation for a bad name. FORBIDDEN for an agent. Login or browser token only (D-23, R-343)."

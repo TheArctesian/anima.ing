@@ -2879,7 +2879,7 @@ Where: [model-work.md](../contracts/compute/model-work.md), version 0.1.
 
 The correction: Waits for the operator (OD-C24, MW-P8). Until he decides, the default list is `unsloth` only.
 
-State: Accepted by the operator (R-342). The stricter form stays a setting at the machine, off by default. Found by a separate reviewer on 2026-11-20.
+State: Accepted by the operator (R-342). The stricter form stays a setting at the machine, off by default. Found by a separate reviewer on 2026-11-20. Changed by R-NEW-modelopen (2026-12-05): the machine has no default list now and takes a pull from each organisation; a list that its owner writes is the stricter form. The hub adds a repository of an organisation off its trusted list only when a person confirms it (compute plan Section 4.1.2). The risk of SEC-C-009 (a model file from an owner that no one checked, loaded by a parser with faults, with no isolation by default, SF-299) is accepted by the operator with that ruling.
 
 ### SF-303: The loopback check ran only at the start, and missed children, later listeners, UDP and mapped IPv4. Medium
 

@@ -14,19 +14,24 @@ pub struct AddArgs {
     /// The model name; by default the hub makes one from the repository name.
     #[arg(long)]
     name: Option<String>,
+    /// Confirms a repository of an organisation that is not on the trusted list
+    /// (`anima model source list`). Its files are not checked by a trusted publisher.
+    #[arg(long)]
+    untrusted: bool,
 }
 
 impl AddArgs {
     /// Prints the variants that the hub stored.
     ///
     /// # Errors
-    /// The hub's refusal, for example for an organisation that is not approved.
+    /// The hub's refusal, for example for an organisation that is not trusted, with no `--untrusted`.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let model = hub
             .run::<ModelAdd>(model_add::Variables {
                 repository: self.repository,
                 name: self.name,
+                confirm_untrusted: self.untrusted,
             })
             .await?
             .add_library_model;

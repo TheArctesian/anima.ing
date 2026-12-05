@@ -2,7 +2,7 @@
 
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
-operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.8, 2026-11-23 (task L1-15,
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.9, 2026-12-05 (R-NEW-modelopen, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
 R-484: Section 11.1, the loading, the memory and the pin,
 after a design read and a security read by separate reviewers; the type `model_keep`; the members `reserveBytes`
 and `keep` of `model_load`; the cause `memory_busy`; the members `models` and `memory` of the runtime report;
@@ -348,7 +348,7 @@ the causes of K10 Section 5, and these:
 | `runtime_not_configured` | The daemon configuration has no release source for that runtime, version, operating system, architecture and backend (Section 6) |
 | `runtime_not_installed` | `server_start` names a runtime and version that the node does not have |
 | `runtime_advisory` | The version is in the list of versions with a published advisory that the daemon holds (SEC-C-005) |
-| `source_not_permitted` | The organisation is not in the approved list of the machine (Section 7) |
+| `source_not_permitted` | The owner of the machine wrote a list of organisations, and the organisation is not in it (Section 7) |
 | `copy_unknown` | The copy, the server or the variant is not on this node |
 | `copy_not_ready` | `model_load` or `model_measure` names a copy that is not `downloaded` or `validated` |
 | `remote_code` | The copy needs remote code to load: `auto_map`, `custom_pipelines`, or a class that is not on the list of the runtime (SEC-C-008) |
@@ -434,11 +434,13 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
   rules of Section 2 before the address is made. The daemon writes each file, flattened to its file part, with
   `openat` relative to the folder of the copy, a folder of mode 0700, with `O_NOFOLLOW` and `O_EXCL`, so a name
   never leaves that folder and never opens a file that is there (SEC-C-012, SF-359, R-408).
-- **The approved organisations.** The hub holds the approved list (LIBM-003). The machine holds its own list too,
-  and refuses a pull from an organisation that is not in it (`source_not_permitted`). By R-342, the default list of the machine (the setting `organisations`, Section 10.1) is `unsloth`,
-  `mlx-community` and the publishers that the release of the daemon names; the owner of the machine changes it
-  at the machine. The hub cannot write it. See open
-  point MW-P2.
+- **The organisations.** The hub holds the trusted list (LIBM-003); a repository of any other organisation comes into
+  the library only when a person confirms it (R-NEW-modelopen, compute plan Section 4.1.2). The machine can hold its
+  own list, the setting `organisations` (Section 10.1). With no list, which is the default since R-NEW-modelopen, the
+  daemon takes a pull from each organisation. When the owner of the machine writes a list, the daemon refuses a pull
+  from an organisation that is not in it (`source_not_permitted`). The hub cannot write the list. Until
+  R-NEW-modelopen the default list was `unsloth` and `mlx-community` (R-342). The revision of 40 hex digits and the
+  hash checks of this section stay for each organisation. See open point MW-P2.
 - **A second source of each hash (R-339; off by default).** The SHA-256 of an item comes from the hub,
   so it proves nothing against a hub that is taken over. The check against the hub value is always done. When
   the setting `secondHash` is on (Section 10.1), the fetch process also reads, from Hugging Face,
@@ -738,7 +740,7 @@ stricter value is permitted; the defaults are the answers of the operator.
 | `sandbox` | `false` (R-346) | `true`: Section 9, the isolation |
 | `secondHash` | `false` (R-339) | `true`: Section 7, the hash of Hugging Face |
 | `revisionAgeDays` | `0` (R-339) | Days, for example 7: Section 7 |
-| `organisations` | `unsloth`, `mlx-community`, the publishers of the release (R-342) | A shorter list |
+| `organisations` | No list: each organisation (R-NEW-modelopen; `unsloth` and `mlx-community` under R-342) | A list of organisations; the report gives `null` for no list |
 | `agentTypes` | The twelve types (R-326) | A shorter list, for example `model_report`, `server_stop`, `model_unload`, `model_drain` |
 | `findModels` | `true` (R-443) | `false`: no folder of Section 10.2 is read, `found` is empty, and `copy_adopt` is refused (`found_unknown`) |
 | `modelFolders` | Empty | At most 16 absolute folders that the owner of the machine adds (R-444: "the operator can add other folders"); Section 10.2. This is the one setting whose change permits more, and only the owner of the machine makes it |
@@ -952,7 +954,7 @@ permit in a preset (MW-P15). Until the inventory of L1-5, each load counts on ma
 | --- | --- | --- |
 | MW-P1 | MET-020 permits the daemon only the hub. A pull, an install and a measure need Hugging Face, a release host and loopback | A child fetch process and a child probe process, with no token and fixed hosts (Section 4); Decided (R-344): MET-020 has that exception in its text |
 | MW-P7 | The SHA-256 comes from the hub (F4) | Decided (R-339): the hub hash only; `secondHash` and `revisionAgeDays` are settings at the machine, off |
-| MW-P8 | Is `mlx-community` in the default list? (F5) | Decided (R-342): yes; `organisations` is a setting at the machine |
+| MW-P8 | Is `mlx-community` in the default list? (F5) | Decided (R-342): yes; `organisations` is a setting at the machine. Changed by R-NEW-modelopen: no default list, each organisation |
 | MW-P9 | A runtime runs with the rights of the user of the daemon (F2) | Decided (R-346): no required isolation; `sandbox` is a setting at the machine, off |
 | MW-P2 | Does the machine hold its own list of approved organisations, or does it trust the list of the hub? | The machine holds its own list (Section 7), as the list of repositories of R-185 |
 | MW-P3 | Is the runtime report a member of the push batch or a report of the work route? | The push batch (Section 8) |

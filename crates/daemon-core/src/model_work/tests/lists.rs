@@ -13,13 +13,15 @@ fn the_machine_settings_have_the_defaults_of_the_operator() {
     let settings = MachineSettings::parse("{}").expect("reads");
     assert!(!settings.sandbox && !settings.second_hash);
     assert_eq!(settings.revision_age_days, 0);
-    assert_eq!(settings.organisations, ["unsloth", "mlx-community"]);
+    assert_eq!(settings.organisations, None);
+    assert!(settings.organisation_permitted("someone"));
     assert_eq!(settings.agent_types.len(), 12);
     let strict = MachineSettings::parse(
         r#"{"sandbox":true,"agentTypes":["model_report"],"organisations":["unsloth"]}"#,
     )
     .expect("reads");
     assert!(strict.sandbox);
+    assert!(strict.organisation_permitted("unsloth") && !strict.organisation_permitted("someone"));
     assert_eq!(strict.agent_types, [WorkType::ModelReport]);
     assert_eq!(
         MachineSettings::parse(r#"{"agentTypes":["build"]}"#),

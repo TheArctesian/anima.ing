@@ -8512,3 +8512,30 @@ connection to huggingface.co and do not check the page in a real window.
 7. Turn Community search off. Expected: the search goes back to Approved.
 
 Result: Open.
+
+## HT-NEW-modelopen — Add a repository of an untrusted organisation
+
+Status: Open. Requirement: LIBM-003, LIBM-004, SEC-C-009, R-NEW-modelopen (task L1-NEW-open of compute-plan.md, Section 4.1.2).
+
+Built: `confirmUntrusted` of `addLibraryModel` (`crates/hub/src/fleet/compute/library/`), `anima model add --untrusted`,
+the confirm step of Hosting > Models > Hugging Face (`apps/client/src/lib/model-hub/RepositoryDetail.svelte`), the
+community search on by default (migration 1053), and the machine setting `organisations` with no default list
+(`crates/daemon-core/src/model_work/machine.rs`). The tests use recorded answers and a fake machine. They do not read a
+real repository of Hugging Face, pull to a real machine or show the page in a real window.
+
+1. On a hub with network and no change of the community search, open Hosting > Models > Hugging Face.
+   Expected: Look at shows Approved and Community, and the switch Community search is on.
+2. Choose Community, search `llama`, and select a result of an organisation that is not `unsloth` or `mlx-community`.
+   Expected: the right side says the organisation is not trusted and shows Add to library.
+3. Press Add to library. Expected: a warning that the organisation is not trusted, with Add anyway and Cancel. Press
+   Cancel. Expected: nothing is added.
+4. Press Add to library, then Add anyway. Expected: the variants of the model show. In Events, the audit entry of the
+   add says that the organisation is not trusted and that a person confirmed it.
+5. Run `anima model add <that repository> --name test-untrusted` with no `--untrusted`.
+   Expected: the hub refuses it on `repository` and reads nothing.
+6. Pull a variant of the model to a machine with no `organisations` in its `model-work.json`.
+   Expected: the copy downloads and validates.
+7. On that machine, write `{"organisations":["unsloth"]}` in `model-work.json`, restart the daemon, and pull a different
+   variant of the same model. Expected: the copy fails with "The machine does not take files from this source."
+
+Result: Open.

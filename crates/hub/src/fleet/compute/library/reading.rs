@@ -1,5 +1,6 @@
 //! Reads one repository into the variants and facts the library keeps (LIBM-002 to LIBM-005).
-//! The source is approved before the first read; a repository off the list is never fetched.
+//! The trust of the source is settled before the first read (R-NEW-modelopen): a repository of an
+//! organisation that is not trusted is fetched only when a person confirmed it.
 
 use std::collections::HashMap;
 
@@ -17,6 +18,8 @@ use super::{
 #[derive(Debug)]
 pub struct Read {
     pub name: String,
+    /// The organisation of the repository is on the trusted list (`approvedModelSources`).
+    pub trusted: bool,
     pub facts: Facts,
     pub variants: Vec<Variant>,
 }
@@ -107,17 +110,28 @@ async fn hashed(
 }
 
 /// # Errors
-/// `Refused` when the organisation is not approved, the repository is closed or has no
+/// How the organisation of a repository stands against the trusted list (R-NEW-modelopen).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trust {
+    /// On the trusted list.
+    Trusted,
+    /// Not on the list; a person confirmed the add.
+    Confirmed,
+    /// Not on the list and not confirmed: nothing is read.
+    Unconfirmed,
+}
+
+/// `Refused` when the organisation is not trusted and not confirmed, the repository is closed or has no
 /// variant, or a file has no SHA-256 value; `Source` when the source fails or answers in a
 /// form the hub does not read.
 pub async fn read(
     fetch: &impl Fetch,
     source: &Repository,
     name: String,
-    approved: &[String],
+    trust: Trust,
 ) -> Result<Read, Error> {
-    if !naming::is_approved(&source.organisation, approved) {
-        return Err(Error::Refused(Refusal::NotApproved));
+    if trust == Trust::Unconfirmed {
+        return Err(Error::Refused(Refusal::Untrusted));
     }
     let full = source.full();
     let listing = repository::listing(&fetch.repository(&full).await?)
@@ -143,12 +157,15 @@ pub async fn read(
     {
         return Err(Error::Refused(Refusal::NoVariant));
     }
-    // The source is approved, so a repository outside the list never names the publisher.
+    // Only a trusted repository names the publisher, so an untrusted card never widens the list.
+    let trusted = trust == Trust::Trusted;
     let publisher = listing
         .base_organisation()
+        .filter(|_| trusted)
         .filter(|organisation| naming::organisation("publisher", organisation).is_ok());
     Ok(Read {
         name,
+        trusted,
         facts: listing.facts(config.as_ref(), publisher),
         variants,
     })

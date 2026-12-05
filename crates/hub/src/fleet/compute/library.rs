@@ -28,7 +28,7 @@ pub use fetch::{Fetch, FetchError, HuggingFace};
 pub use model::{Alias, Facts, Format, LayerShape, Missing, Model, Refusal, Variant, VariantFile};
 pub use naming::address;
 pub use publisher::{PublisherApproval, Widening};
-pub use reading::Read;
+pub use reading::{Read, Trust};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -149,19 +149,24 @@ pub async fn add_source(
     store::add_source(conn, &organisation, now).await
 }
 
-/// Reads a repository for a model without storing it (LIBM-004); with no `name`, the hub
-/// makes one from the repository name.
+/// What a caller asks the library to read (LIBM-004, R-NEW-modelopen).
+#[derive(Clone, Copy, Debug)]
+pub struct Wanted<'a> {
+    /// `organisation/name` on Hugging Face.
+    pub repository: &'a str,
+    /// The model name; with none, the hub makes one from the repository name.
+    pub name: Option<&'a str>,
+    /// A person confirmed the add of a repository whose organisation is not trusted.
+    pub confirmed: bool,
+}
+
+/// Reads a repository for a model without storing it (LIBM-004).
 ///
 /// # Errors
-/// `Validation`; `Refused` (source not approved or no variant); `Source` when it fails.
-pub async fn read(
-    db: &PgPool,
-    fetch: &impl Fetch,
-    repository: &str,
-    name: Option<&str>,
-) -> Result<Read, Error> {
-    let source = naming::repository(repository).map_err(invalid)?;
-    let name = match name {
+/// `Validation`; `Refused` (untrusted and not confirmed, or no variant); `Source` when it fails.
+pub async fn read(db: &PgPool, fetch: &impl Fetch, wanted: &Wanted<'_>) -> Result<Read, Error> {
+    let source = naming::repository(wanted.repository).map_err(invalid)?;
+    let name = match wanted.name {
         Some(text) => naming::name("name", text).map_err(invalid)?,
         None => naming::name("name", &naming::proposed(&source)).map_err(invalid)?,
     };
@@ -176,7 +181,14 @@ pub async fn read(
         Err(other) => return Err(other),
     }
     let approved = store::sources(db).await?;
-    reading::read(fetch, &source, name, &approved).await
+    let trust = if naming::is_approved(&source.organisation, &approved) {
+        Trust::Trusted
+    } else if wanted.confirmed {
+        Trust::Confirmed
+    } else {
+        Trust::Unconfirmed
+    };
+    reading::read(fetch, &source, name, trust).await
 }
 
 /// Stores what [`read`] gave; each variant replaces the stored variant of the same tag.

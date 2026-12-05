@@ -10,10 +10,22 @@ fn now() -> DateTime<Utc> {
     "2026-11-20T09:00:00Z".parse().unwrap()
 }
 
-async fn add(pool: &PgPool, repository: &str, name: &str) {
-    let read = library::read(pool, &Recorded::default(), repository, Some(name))
-        .await
-        .unwrap();
+fn wanted(repository: &str, name: Option<&'static str>, confirmed: bool) -> library::Wanted<'_> {
+    library::Wanted {
+        repository,
+        name,
+        confirmed,
+    }
+}
+
+async fn add(pool: &PgPool, repository: &str, name: &'static str) {
+    let read = library::read(
+        pool,
+        &Recorded::default(),
+        &wanted(repository, Some(name), false),
+    )
+    .await
+    .unwrap();
     let mut conn = pool.acquire().await.unwrap();
     library::save(&mut conn, &read, now()).await.unwrap();
 }
@@ -64,7 +76,8 @@ async fn the_stored_model_keeps_its_files_and_values(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn the_operator_adds_an_approved_source(pool: PgPool) {
-    let refused = library::read(&pool, &Recorded::default(), "someone/Qwen3-0.6B-GGUF", None).await;
+    let someone = wanted("someone/Qwen3-0.6B-GGUF", None, false);
+    let refused = library::read(&pool, &Recorded::default(), &someone).await;
     assert!(matches!(refused, Err(Error::Refused(_))));
     let mut conn = pool.acquire().await.unwrap();
     assert!(
@@ -86,7 +99,7 @@ async fn the_operator_adds_an_approved_source(pool: PgPool) {
         ]
     );
     assert!(
-        library::read(&pool, &Recorded::default(), "someone/Qwen3-0.6B-GGUF", None)
+        library::read(&pool, &Recorded::default(), &someone)
             .await
             .is_ok()
     );
@@ -98,9 +111,13 @@ async fn a_person_widens_the_list_and_an_agent_does_not(pool: PgPool) {
         library::publisher_approval(&pool).await.unwrap(),
         library::PublisherApproval::BaseModel
     );
-    let read = library::read(&pool, &Recorded::default(), "unsloth/Qwen3-0.6B-GGUF", None)
-        .await
-        .unwrap();
+    let read = library::read(
+        &pool,
+        &Recorded::default(),
+        &wanted("unsloth/Qwen3-0.6B-GGUF", None, false),
+    )
+    .await
+    .unwrap();
     let mut conn = pool.acquire().await.unwrap();
     let agent = library::widen(&mut conn, &read, false, now())
         .await
@@ -123,9 +140,13 @@ async fn the_by_hand_mode_keeps_the_list(pool: PgPool) {
     library::set_publisher_approval(&mut conn, library::PublisherApproval::ByHand)
         .await
         .unwrap();
-    let read = library::read(&pool, &Recorded::default(), "unsloth/Qwen3-0.6B-GGUF", None)
-        .await
-        .unwrap();
+    let read = library::read(
+        &pool,
+        &Recorded::default(),
+        &wanted("unsloth/Qwen3-0.6B-GGUF", None, false),
+    )
+    .await
+    .unwrap();
     let person = library::widen(&mut conn, &read, true, now()).await.unwrap();
     assert_eq!(person, library::Widening::Nothing);
     assert_eq!(library::sources(&pool).await.unwrap().len(), 2);
