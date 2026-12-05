@@ -33,7 +33,11 @@ A concept page is in the group of the first task that needs it.
 
 Some pages are generated from the code (UDOC-021, UDOC-022). Do not edit them by hand. Change the code, then generate the page again.
 
-A test fails when a generated page differs from what the code gives (UDOC-023). Each generated page is in [quality/generated.txt](../../quality/generated.txt), so the code-quality gates do not measure it, and the documents gate does not read its links.
+| Page | Made from | Command that writes it again |
+| --- | --- | --- |
+| [reference/cli.md](reference/cli.md) | The `///` comment of each visible command, argument and flag of `crates/anima-cli` (UDOC-021, UDOC-024) | `ANIMA_WRITE_REFERENCE=1 cargo test -p anima-cli --test it reference::` |
+
+A test fails when a generated page differs from what the code gives (UDOC-023), and when a visible command has no help text (UDOC-025). The tests are in `crates/anima-cli/tests/it/reference.rs`. Each generated page is in [quality/generated.txt](../../quality/generated.txt), so the code-quality gates do not measure it, and the documents gate does not read its links.
 
 ## Rules
 
