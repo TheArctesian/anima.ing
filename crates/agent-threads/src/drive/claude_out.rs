@@ -184,6 +184,7 @@ fn user(value: &Value) -> Vec<DriveEvent> {
             output: held(&result_text(&block["content"]), MAX_OUTPUT),
             failed: block["is_error"].as_bool() == Some(true),
             decided_by: decided_by.clone(),
+            changed_paths: Vec::new(),
         })
         .collect()
 }
