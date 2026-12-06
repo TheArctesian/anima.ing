@@ -326,6 +326,8 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-NEW-b2token | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-NEW-b2github, OD-W-NEW-b2github question a: B, "Single operator"). The weakness stays |
+| SF-NEW-b2forks | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-NEW-b2github, OD-W-NEW-b2github question c: C, "Single operator"). The weakness stays |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5171,6 +5173,66 @@ State: Open. Found by the review of task H12 (2026-12-04).
 | D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
 | D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
 
+
+## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
+
+Scope: the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W-NEW-b2github)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md), as ruling R-NEW-b2github of
+[rulings.md](rulings.md) approved it. Nothing is built. The two entries record the risks that the operator
+accepted against the recommendation of the draft, with the reason "Single operator".
+
+### SF-NEW-b2token: A runner function uses an installation token with each permission of the App on each repository. Medium
+
+Requirements: PRO-049; PRJ-017, PRJ-039; K-E1 Section 7; LOG-007; question a of OD-W-NEW-b2github.
+
+Where: the runner functions of task B2 (`register_runner`, `RemoveRunner` and the reads of runners), when they
+are built in the hub and in `crates/providers/github/`.
+
+What it is: GitHub has no permission for runners alone, so a registration needs Administration, write. The
+runner functions use the installation token of K-E1 Section 7, which carries each permission of the App on each
+repository of the installation: Administration, Contents, Workflows and the others, write (F3 and F4 of the plan).
+A token narrowed to one repository and to the one permission of the function (option A) was not taken.
+
+Effect: a person who gets the token from hub memory, for the rest of its hour, can remove each repository of the
+installation, remove its branch protection and rule sets, add a collaborator or a deploy key, and change its code
+and its workflows. With option A, the same leak reaches one repository and the Administration permission only.
+Only a person who can read the memory of the hub, or a fault that writes the token out, can cause it.
+
+Mitigation now: the token lives in hub memory only, at most 1 hour; it is never written to the database or to a
+log, it has no `Debug`, and its header is marked sensitive (K-E1 Section 7). The hub sends it only to GitHub. The
+JIT configuration that leaves the hub to a machine is not the token (Section B2.5 of the plan). The checkout token
+of K10 stays narrowed. The same installation token is already used by each live read and change of today.
+
+The correction: none. A later ruling can take option A: a scope argument for `ask`, `change` and
+`register_runner`, and a narrowed mint in K-E1 Section 7.
+
+State: Accepted (R-NEW-b2github). The operator, 2026-12-06, relayed: question a, option B, "Single operator".
+
+### SF-NEW-b2forks: On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium
+
+Requirements: PRO-049, PRO-070; K10 Section 6.2; question c of OD-W-NEW-b2github.
+
+Where: the check before each registration (Section B2.7 of the plan), when it is built in the hub.
+
+What it is: the hub refuses a runner for a public repository only. For a private repository, it does not read
+`run_workflows_from_fork_pull_requests` before a registration: the settings of the owner decide (option C). A
+warm runner takes the next job that GitHub gives it, and the author of a fork controls the workflow file of the
+pull request (F20 of the plan).
+
+Effect: when the owner turns on the fork setting of a private repository, a person who can fork that repository
+can make a pull request whose steps run on the machine of Anima, as the user of the runner. GitHub gives that job
+a write token or the secrets of the repository only if the owner also turned those settings on (F21). GitHub warns
+against a self-hosted runner on a private repository that persons can fork (F22). A JIT runner does one job, but
+GitHub does not clean the machine.
+
+Mitigation now: only persons with access to the private repository can fork it. The fork setting is off unless
+the owner turns it on, and GitHub can also require approval for such a job (F21). The JIT runner is removed after
+its one job (Section B2.6 of the plan). The screen of PRO-044 can show the setting.
+
+The correction: none. Option A of question c (no runner while the setting is on) stays possible in a later
+ruling; it adds the read of the setting before each registration and in each clean-up.
+
+State: Accepted (R-NEW-b2github). The operator, 2026-12-06, relayed: question c, option C, "Single operator".
 
 ## Closed
 

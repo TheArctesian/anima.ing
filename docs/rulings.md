@@ -7266,3 +7266,37 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-NEW-b2github — The GitHub provider for runners changes K-E1 and K10 (OD-W-NEW-b2github)
+
+Operator, 2026-12-06 (CON-001), first-hand in the orchestrating session of wave 2 and relayed by that session to
+the session that wrote the text and records it (PLN-021). The question was OD-W-NEW-b2github of
+[decisions.md](plan/decisions.md): approve the change of contracts K-E1 and K10 for task B2, as the section "The
+GitHub provider for runners (task B2; draft for a ruling, OD-W-NEW-b2github)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) writes it, with five questions. The answers:
+a: B, b: A, c: C, d: A, e: A. For a and c, which go against the recommendation, the reason that the operator gave
+is "Single operator" (risk accepted).
+
+It decides:
+
+- K-E1 ([sources.md](../contracts/extensions/sources.md)) gets the named changes `RegisterRunner` and
+  `RemoveRunner`, `Verb::Delete` for `RemoveRunner` only, the repeat of a removal, `Changes.registration`,
+  `register_runner` with `JitConfig`, the reads of runners, queued jobs and fork settings, the caps and the
+  clean-up, as Sections B2.2 to B2.10 of that plan write them. K10 ([work-route.md](../contracts/work-route.md))
+  gets the visibility check of Section 6.2, the stop reason `fork_rule` of Section 7 and the `expiresAt` of the
+  `jit_config` secret of Section 8. K1 does not change.
+- a: B. The runner functions use the installation token of today, with each permission of the App on each
+  repository of the installation. No narrowed token and no change of K-E1 Section 7. The risk is SF-NEW-b2token of
+  [security-findings.md](security-findings.md), Accepted.
+- b: A. No runner for a public repository until a ruling accepts a virtual machine for each job (PRO-070). Thus
+  `TheArctesian/anima.ing` gets no runner of Anima, also after tasks W2 and S, and option B of OD-W29 is not
+  possible.
+- c: C. For a private repository, the settings of the owner decide. The hub does not refuse a runner because the
+  owner lets fork pull requests run workflows. The risk is SF-NEW-b2forks, Accepted.
+- d: A. A Warning event only for a refused or unknown registration and for a removal that does not end; an audit
+  entry for each change that was sent.
+- e: A. The hub may need at most 5 minutes to see that a repository became public. Then it stops each `runner`
+  item of that repository, idle or busy, and removes its runners.
+
+It does not decide: the build of task B2, which starts only when the operator asks for it; the edit of the
+contract files, which comes with that build; the person functions of task B4 and their change of K1; open OD-W29;
+the facts V-1 to V-7 that the builder checks.
