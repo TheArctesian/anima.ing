@@ -33,6 +33,10 @@ pub(super) fn dimensions(nal: &[u8]) -> Option<(NonZeroU16, NonZeroU16)> {
     order_count(&mut bits)?;
     bits.ue()?; // max_num_ref_frames
     bits.bit()?; // gaps_in_frame_num_value_allowed_flag
+    picture_rectangle(&mut bits, chroma)
+}
+
+fn picture_rectangle(bits: &mut Bits<'_>, chroma: u32) -> Option<(NonZeroU16, NonZeroU16)> {
     let columns = bits.ue()?.checked_add(1)?;
     let rows = bits.ue()?.checked_add(1)?;
     let field_height = if bits.bit()? {
@@ -163,7 +167,7 @@ impl<'a> Bits<'a> {
 
     fn bit(&mut self) -> Option<bool> {
         let byte = *self.data.get(self.offset / 8)?;
-        let value = byte & (0x80 >> self.offset % 8) != 0;
+        let value = byte & (0x80 >> (self.offset % 8)) != 0;
         self.offset += 1;
         Some(value)
     }
