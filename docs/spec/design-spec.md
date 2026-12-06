@@ -503,7 +503,7 @@ queued ──► claimed ──► building ──► uploading ──► publis
 #### 3.10.3 The build
 
 - **BLD-040.** The builder must use its own clone of `https://github.com/TheArctesian/anima.ing.git` in the app data folder (the repository's name since the rename; changed 2026-11-16, task R1 of the projects and builds proposal). It must fetch, then check out the job commit with a clean tree.
-- **BLD-041.** The builder must refuse a commit that is not an ancestor of `origin/main` (`git merge-base --is-ancestor`). GitHub serves fork commits through the main repository, so a commit hash alone is not proof.
+- **BLD-041.** The builder must refuse a commit that is not an ancestor of the default branch of the repository (`git merge-base --is-ancestor`); for the Anima repository that is `main` (R-NEW-a2build; before it, `origin/main`). GitHub serves fork commits through the main repository, so a commit hash alone is not proof.
 - **BLD-042.** The builder must run `bun run gates` with `DATABASE_URL` unset and `BASE_REF` set to the job commit. A gate failure makes the job `failed`.
 - **BLD-043.** The builder must compile with `tauri build --no-bundle` and the version in `--config`. Then it must bundle: `--bundles appimage` on Linux, `--bundles app,dmg` with `--target universal-apple-darwin` on macOS.
 - **BLD-044.** The build steps must run with no secret in their environment: no builder token, no hub token, no upload URL. Build scripts, `build.rs`, proc-macros and npm packages run in these steps. The builder holds no updater key (R-117).
