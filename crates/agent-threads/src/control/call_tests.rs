@@ -60,6 +60,7 @@ fn reads() -> Vec<Action> {
         },
         Action::Listings,
         Action::ManagedAttention,
+        Action::ExecutionReceipts { thread },
     ];
     let mut start = calls[2].clone();
     if let Action::Start { worktree, base, .. } = &mut start {
@@ -257,10 +258,11 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceViewed(_) => 40,
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
+        Action::ExecutionReceipts { .. } => 43,
     }
 }
 
-const KINDS: usize = 43;
+const KINDS: usize = 44;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
