@@ -1,7 +1,7 @@
 //! Recheck the stored holder before granting device effects for queued work or a live ticket.
 
 use chrono::{DateTime, Utc};
-use sqlx::{FromRow, PgConnection};
+use sqlx::{FromRow, PgConnection, Postgres, TransactionManager as _};
 
 use crate::{
     clock::Clock,
@@ -32,7 +32,6 @@ pub(crate) async fn lease_token_is_active(
     ) {
         return Ok(false);
     }
-    use sqlx::{Postgres, TransactionManager as _};
     if <Postgres as sqlx::Database>::TransactionManager::get_transaction_depth(conn) == 0 {
         return Err(sqlx::Error::Protocol(
             "device lease authorization requires a transaction".into(),
