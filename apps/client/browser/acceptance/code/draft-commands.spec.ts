@@ -5,7 +5,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
 const FOLDER = '/Users/you/anima';
-type Calls = { query: unknown[]; started: unknown[] };
+interface Calls { query: unknown[]; started: unknown[] }
 type ReplyMode = 'hold' | 'reject' | 'list';
 
 async function installCommandFixture(page: Page): Promise<void> {

@@ -59,7 +59,7 @@
   }
 
   const commands = $derived(onCommands === undefined ? undefined : { onCommands, onProviderCommand: selectProviderCommand });
-  const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels, commands));
+  const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, { retry: loadModels, commands }));
   const notice = $derived(draft.notice !== null && draft.notice.folder === draft.folder && draft.notice.lines.length > 0 ? draft.notice.lines : null);
 
   let asks = 0;

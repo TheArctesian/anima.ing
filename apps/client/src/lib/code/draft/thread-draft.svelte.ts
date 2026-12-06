@@ -25,6 +25,11 @@ const COMMAND_UNAVAILABLE = 'This Claude command is unavailable in the selected 
 
 type CommandSources = Pick<MentionSources, 'onCommands' | 'onProviderCommand'>;
 
+interface DraftLookups {
+  readonly retry?: () => void;
+  readonly commands?: CommandSources | undefined;
+}
+
 interface SelectedClaudeCommand {
   readonly folder: string;
   readonly name: string;
@@ -98,7 +103,7 @@ export class ThreadDraft {
   }
 
   /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
-  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, retry?: () => void, commands?: CommandSources): ComposerEngine {
+  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, { retry, commands }: DraftLookups = {}): ComposerEngine {
     return {
       phase: 'idle',
       ended: null,
@@ -137,13 +142,7 @@ export class ThreadDraft {
     if (command !== null && !(await this.#checkCommand(command, onCommands))) {
       return { ok: false, words: COMMAND_UNAVAILABLE };
     }
-    // A scratch folder is new and empty: it has no project files to read.
-    if (folder !== '' && this.notice?.folder !== folder) {
-      const read = await call({ call: 'folder', folder });
-      const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
-      this.notice = { folder, lines };
-      if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
-    }
+    if (!(await this.#folderReady(folder, call))) return { ok: false, words: SEND_AGAIN };
     if (command !== null && !this.#commandFits(command)) {
       return { ok: false, words: COMMAND_UNAVAILABLE };
     }
@@ -161,4 +160,13 @@ export class ThreadDraft {
     started(result.outcome.thread);
     return { ok: true };
   }
+  async #folderReady(folder: string, call: (action: Action) => Promise<CallResult>): Promise<boolean> {
+    // A scratch folder is new and empty: it has no project files to read.
+    if (folder === '' || this.notice?.folder === folder) return true;
+    const read = await call({ call: 'folder', folder });
+    const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
+    this.notice = { folder, lines };
+    return lines.length === 0;
+  }
+
 }
