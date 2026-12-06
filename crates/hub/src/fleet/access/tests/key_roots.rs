@@ -123,6 +123,7 @@ async fn r_724_device_lease_probe_forms_refuse_an_unpermitted_key_before_validat
     for document in [
         "query { deviceLeases(animaProbeOnly: true) }",
         "subscription { deviceLeaseChanged(animaProbeOnly: true) }",
+        "mutation { openDeviceLeaseScreen(animaProbeOnly: true) }",
         "mutation { requestDeviceLease(animaProbeOnly: true) }",
         "mutation { renewDeviceLease(animaProbeOnly: true) }",
         "mutation { releaseDeviceLease(animaProbeOnly: true) }",
