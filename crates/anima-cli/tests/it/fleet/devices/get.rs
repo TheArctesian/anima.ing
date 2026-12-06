@@ -110,3 +110,27 @@ async fn cmd_021_a_device_that_is_not_there_is_exit_3() {
         "{run:?}"
     );
 }
+
+#[tokio::test]
+async fn use_004_device_get_says_where_takes_work_is_off() {
+    let hub = FakeHub::start().await;
+    let devices = fixture_devices();
+    let mut answer = detail(&devices[0]);
+    answer["data"]["device"]["work"] = json!({ "onAtMachine": true, "onInHub": false,
+        "heldOffUntil": null, "excluded": true });
+    hub.answer("DeviceGet", answer);
+    let id = devices[0]["id"].as_str().expect("id");
+    let run = signed_in()
+        .run(&["device", "get", id, "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    let line = run
+        .stdout
+        .lines()
+        .find(|line| line.starts_with("Takes work"));
+    assert!(
+        line.is_some_and(|line| line.ends_with("off in the hub; only work that names it")),
+        "{}",
+        run.stdout
+    );
+}

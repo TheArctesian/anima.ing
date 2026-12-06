@@ -5,6 +5,7 @@ mod application_apply;
 #[cfg(unix)]
 mod artifacts;
 mod copies;
+mod device_work;
 mod flow;
 mod found;
 mod hosting;

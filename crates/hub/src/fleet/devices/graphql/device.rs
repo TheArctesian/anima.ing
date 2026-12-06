@@ -14,7 +14,7 @@ use super::{
     ssh::DeviceSsh,
     standing::{
         BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf,
+        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
     },
 };
 use crate::{
@@ -34,6 +34,7 @@ use crate::{
     },
     scalars::IpAddr,
     status::Status,
+    work::jobs::graphql::DeviceWork,
 };
 
 #[Object]
@@ -252,6 +253,15 @@ impl Device {
             return Ok(None);
         }
         schema_dependency::<DataLoader<DaemonNeedOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)
+    }
+
+    /// The work state of the device's daemon for this hub; null when the hub holds none
+    /// (USE-004, ROU-006).
+    async fn work(&self, ctx: &Context<'_>) -> Result<Option<DeviceWork>> {
+        schema_dependency::<DataLoader<WorkOf>>(ctx)?
             .load_one(self.id)
             .await
             .map_err(internal)
