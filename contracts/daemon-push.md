@@ -32,7 +32,10 @@ Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-NEW-w7key (operator, 2026-12-05;
 CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
-has a key, so it needs no new version of this contract. Nothing of it is built yet.
+has a key, so it needs no new version of this contract. Nothing of it is built yet. The member `hub` of `Accepted`
+(R-NEW-w7hubid) and the token alone on `POST /daemon/v1/device-key` (R-NEW-w7loss) were added by the operator on
+2026-12-06 (CON-001; OD-W-NEW-w7hubid, OD-W-NEW-w7loss). The member is optional and the route refuses less, so they need
+no new version of this contract.
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -1137,15 +1140,23 @@ The daemon keeps it with its token.
 
 **`POST /daemon/v1/device-key`.** The body is `{ "device": "<device>", "key": { … } }`. The answer `DeviceKeyState` is
 `{ "hub": "<UUID>", "state": "waiting" }`, or `"confirmed"` for the first key in the first 7 days (K10 Section 15.4).
-This route and the two routes of the update take the token alone from a device with no `confirmed` key; from a device
-with a `confirmed` key they also need the signature. The answer gives a device that enrolled before Section 12 its
-value of `hub`.
+This route takes the token alone, also from a device that has a `confirmed` key, so a daemon that lost its key can give
+a new one (R-NEW-w7loss; K10 Section 15.7). The hub does not check a signature on this route. A key that it adds is
+`waiting` until the operator confirms it, other than the first key in the first 7 days, and it never replaces a
+`confirmed` key by itself (K10 Section 15.4). The two routes of the update take the token alone from a device with no
+`confirmed` key; from a device with a `confirmed` key they also need the signature. The answer gives a device that
+enrolled before Section 12 its value of `hub`.
 
 **The renewal.** The body is `{ "key": { … } }` in place of `{}`, and the request is signed by the current key. The
 hub keeps the new key beside the new token (K10 Section 15.7).
 
 **`Accepted`** gains the optional member `rotateKey` (`true`) when the operator asked for a rotation at once. The daemon
 then renews at once, with a new key. The hub repeats it until a renewal with a new key arrives.
+
+**`Accepted`** also gains the optional member `hub`, the identity of the hub (R-NEW-w7hubid). The hub gives it in each
+`Accepted` of a device with no `confirmed` key. A daemon that does not know the identity of its hub (one that enrolled
+before Section 12) keeps the first value that it gets, and then gives its key to `POST /daemon/v1/device-key` with the
+proof above. A value that the daemon already keeps is not replaced.
 
 **The header `Anima-Signature`** is on each request after the enrolment, of each route of this contract other than
 `POST /daemon/v1/enrol`. Its form, the signed text and the replay window are in K10 Sections 15.5 and 15.6. The hub

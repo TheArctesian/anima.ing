@@ -1,4 +1,6 @@
-//! Enrolled-device workspace transfer. The body never holds a device request turn.
+//! Enrolled-device workspace transfer. The body never holds a device request turn. Each route is
+//! signed by the `confirmed` key of the device (R-NEW-w7code, K10 Section 15.5); the upload signs
+//! the receipt header in place of its streamed body.
 mod access;
 mod download;
 mod restore;
@@ -21,6 +23,7 @@ use axum::{
     routing::{get, post},
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::RefusalCode;
 use futures_util::TryStreamExt as _;
 use tokio_util::io::StreamReader;
@@ -69,11 +72,15 @@ async fn poll(
 }
 
 async fn serve_poll(state: DaemonState, request: Request) -> Response {
-    let (access, _, _) = match Access::open(state, request).await {
+    let (access, parts, body) = match Access::open(state, request).await {
         Ok(parts) => parts,
         Err(response) => return *response,
     };
     let outcome = async {
+        let bytes = read_body(&access.state, &parts.headers, body, 4096)
+            .await
+            .map_err(|code| Stop::Refused(code, None))?;
+        access.signed(&parts.headers, Subject::Body(&bytes)).await?;
         let mut guard = access.lock().await?;
         let offer = custody::issued(&mut guard.tx, guard.device, access.now())
             .await
@@ -102,6 +109,8 @@ async fn upload(
         Err(response) => return *response,
     };
     let outcome = async {
+        let signed = receipt_text(&parts.headers);
+        access.signed(&parts.headers, Subject::Body(signed)).await?;
         let mut guard = access.lock().await?;
         let device = guard.device;
         let receipt = header_receipt(&parts.headers, id)
@@ -168,13 +177,11 @@ async fn confirm(
         Err(response) => return *response,
     };
     let outcome = async {
-        let auth = access.lock().await?;
-        let device = auth.device;
-        auth.commit().await?;
-        let refused = |code| Stop::Refused(code, Some(device));
         let raw = read_body(&access.state, &parts.headers, body, 4096)
             .await
-            .map_err(refused)?;
+            .map_err(|code| Stop::Refused(code, None))?;
+        let device = access.signed(&parts.headers, Subject::Body(&raw)).await?;
+        let refused = |code| Stop::Refused(code, Some(device));
         let receipt: Receipt =
             serde_json::from_slice(&raw).map_err(|_| refused(RefusalCode::Malformed))?;
         if receipt.source.binding.transfer != id {
@@ -219,6 +226,14 @@ async fn confirmation(
         .await
         .map_err(|error| custody_error(device, error))?;
     guard.commit().await
+}
+
+/// The bytes of the receipt header that the signature of an upload covers in place of the body;
+/// none when the header is missing, and the upload is then refused as malformed.
+fn receipt_text(headers: &HeaderMap) -> &[u8] {
+    headers
+        .get(RECEIPT_HEADER)
+        .map_or(&[], axum::http::HeaderValue::as_bytes)
 }
 
 fn header_receipt(headers: &HeaderMap, id: Uuid) -> Option<Receipt> {

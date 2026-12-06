@@ -6,7 +6,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use anima_hub::clock::Clock;
 use axum::{
+    Router,
     body::Body,
     http::{HeaderValue, Request, header},
 };
@@ -18,6 +20,9 @@ use daemon_core::{
 };
 use http_body_util::BodyExt as _;
 use uuid::Uuid;
+
+/// The receipt header of the upload of a checkpoint (`contracts/managed-code.md`).
+const CHECKPOINT_RECEIPT: &str = "anima-workspace-checkpoint";
 
 /// A request the harness leaves unsigned: a test of a thief with the token alone.
 #[derive(Clone, Copy)]
@@ -32,15 +37,25 @@ pub struct Signer {
 }
 
 impl Signer {
-    /// The `Anima-Signature` of a request to `path` covering `subject` at `time`.
+    /// The `Anima-Signature` of a `POST` to `path` covering `subject` at `time`.
     pub fn header(&self, path: &str, subject: Subject<'_>, time: DateTime<Utc>) -> String {
+        self.header_for(("POST", path), subject, time)
+    }
+
+    /// As [`Self::header`], for a request of `method`.
+    pub fn header_for(
+        &self,
+        (method, path): (&str, &str),
+        subject: Subject<'_>,
+        time: DateTime<Utc>,
+    ) -> String {
         let time = time.trunc_subsecs(0);
         let mut nonce = [0; NONCE_BYTES];
         getrandom::fill(&mut nonce).unwrap();
         let nonce_text = Header::nonce_text(nonce);
         let text = Signed {
             hub: self.hub,
-            method: "POST",
+            method,
             path,
             device: self.device,
             time,
@@ -81,6 +96,18 @@ impl Signers {
 
     pub fn of(&self, token: &str) -> Option<Signer> {
         self.0.lock().unwrap().get(token).cloned()
+    }
+
+    /// `app` with each request signed by [`Self::sign`] at the time of `clock`, as the daemon
+    /// signs it.
+    pub fn signing(&self, app: Router, clock: Arc<dyn Clock>) -> Router {
+        let signers = self.clone();
+        app.layer(axum::middleware::from_fn(
+            move |request: Request<Body>, next: axum::middleware::Next| {
+                let (signers, clock) = (signers.clone(), clock.clone());
+                async move { next.run(signers.sign(request, clock.now()).await).await }
+            },
+        ))
     }
 
     /// `request` with the signature of the key of its bearer token, unless it is [`Unsigned`],
@@ -125,9 +152,21 @@ impl Signers {
                 .insert(HEADER, HeaderValue::from_str(&signature).unwrap());
             return request;
         }
+        let method = request.method().as_str().to_owned();
+        if let Some(receipt) = request.headers().get(CHECKPOINT_RECEIPT) {
+            // The upload of a checkpoint signs its receipt header in place of the streamed body
+            // (R-NEW-w7code).
+            let subject = Subject::Body(receipt.as_bytes());
+            let signature = signer.header_for((&method, &path), subject, now);
+            let mut request = request;
+            request
+                .headers_mut()
+                .insert(HEADER, HeaderValue::from_str(&signature).unwrap());
+            return request;
+        }
         let (mut parts, body) = request.into_parts();
         let bytes = body.collect().await.unwrap().to_bytes();
-        let signature = signer.header(&path, Subject::Body(&bytes), now);
+        let signature = signer.header_for((&method, &path), Subject::Body(&bytes), now);
         parts
             .headers
             .insert(HEADER, HeaderValue::from_str(&signature).unwrap());

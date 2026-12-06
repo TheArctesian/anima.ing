@@ -55,6 +55,7 @@ struct Script {
     enrol: VecDeque<Reply>,
     claim: VecDeque<Reply>,
     report: VecDeque<Reply>,
+    key: VecDeque<Reply>,
     seen: Vec<Seen>,
 }
 
@@ -72,6 +73,10 @@ fn routes(script: Shared) -> Router {
         .route("/daemon/v1/enrol", post(|s, h, b| answer("enrol", s, h, b)))
         .route("/work/v1/claim", post(|s, h, b| answer("claim", s, h, b)))
         .route("/work/v1/report", post(|s, h, b| answer("report", s, h, b)))
+        .route(
+            "/daemon/v1/device-key",
+            post(|s, h, b| answer("device-key", s, h, b)),
+        )
         .with_state(script)
 }
 
@@ -120,6 +125,14 @@ impl FakeHub {
         self.script.lock().expect("lock").enrol.push_back(reply);
     }
 
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "read only by the Linux-only tests")
+    )]
+    pub fn queue_key(&self, reply: Reply) {
+        self.script.lock().expect("lock").key.push_back(reply);
+    }
+
     #[cfg_attr(not(unix), expect(dead_code, reason = "model work is unix only"))]
     pub fn queue_claim(&self, reply: Reply) {
         self.script.lock().expect("lock").claim.push_back(reply);
@@ -159,6 +172,7 @@ async fn answer(
         "renew" => &mut script.renew,
         "claim" => &mut script.claim,
         "report" => &mut script.report,
+        "device-key" => &mut script.key,
         _ => &mut script.enrol,
     };
     let reply = queue.pop_front().unwrap_or_else(|| {

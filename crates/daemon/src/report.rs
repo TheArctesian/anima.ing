@@ -204,11 +204,17 @@ pub fn device_key_failed(error: &crate::device_key::KeyError) {
     tracing::error!(%error, "the device key could not be used");
 }
 
-/// Once in a run, for a daemon enrolled before task W7 (K8 Section 12).
-pub fn device_key_needs_enrolment() {
-    tracing::warn!(
-        "this daemon was enrolled before device keys and does not know the identity of its hub, so it cannot give the hub a key: make a new code on the device's page and enrol again"
+/// A daemon enrolled before task W7 waits for the identity of its hub, which the next accepted
+/// push gives (K8 Section 12, R-NEW-w7hubid).
+pub fn device_key_waits_for_hub() {
+    tracing::info!(
+        "this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub"
     );
+}
+
+/// The identity of the hub came with an accepted push; it is not secret (K8 Section 12).
+pub fn device_key_hub_learned(hub: uuid::Uuid) {
+    tracing::info!(%hub, "the hub gave its identity; this daemon now gives it a device key");
 }
 
 /// The key identifier is public: the operator compares it with the one on the device's page

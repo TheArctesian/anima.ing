@@ -63,11 +63,35 @@ impl Pusher {
         }
     }
 
-    /// Takes the flag `rotateKey` of an `Accepted`: the next round renews at once.
-    pub(super) fn follow_rotation(&mut self, asked: bool) {
+    /// Takes what an `Accepted` says of the key: the flag `rotateKey` (the next round renews at
+    /// once) and the identity of the hub, given to a device with no key (R-NEW-w7hubid).
+    pub(super) fn follow_key(&mut self, (rotate, hub): (bool, Option<Uuid>)) {
         if let Some(keys) = &mut self.device_keys {
-            keys.rotate |= asked;
+            keys.rotate |= rotate;
         }
+        self.learn_hub(hub);
+    }
+
+    /// Keeps the identity of the hub when the daemon does not know it yet: the next round gives
+    /// the key. A value that the daemon keeps is not replaced.
+    fn learn_hub(&mut self, hub: Option<Uuid>) {
+        let (Some(keys), Some(hub)) = (&mut self.device_keys, hub) else {
+            return;
+        };
+        let record = match keys.store.record() {
+            Ok(record) if record.hub.is_none() => record,
+            Ok(_) => return,
+            Err(error) => return report::device_key_failed(&error),
+        };
+        let record = KeyRecord {
+            hub: Some(hub),
+            ..record
+        };
+        if let Err(error) = keys.store.save_record(record) {
+            return report::device_key_failed(&error);
+        }
+        report::device_key_hub_learned(hub);
+        keys.offered = false;
     }
 
     pub(super) fn rotation_asked(&self) -> bool {
@@ -76,7 +100,7 @@ impl Pusher {
 
     /// Once in a run: a key that the hub has not answered for goes to
     /// `POST /daemon/v1/device-key`. A daemon that does not know the identity of its hub (one
-    /// enrolled before task W7) cannot make the proof, and says so.
+    /// enrolled before task W7) cannot make the proof: it waits for [`Self::follow_key`].
     pub(super) async fn offer_key_once(&mut self) {
         let Some(keys) = &mut self.device_keys else {
             return;
@@ -90,7 +114,7 @@ impl Pusher {
             Err(error) => return report::device_key_failed(&error),
         };
         let Some(hub) = record.hub else {
-            return report::device_key_needs_enrolment();
+            return report::device_key_waits_for_hub();
         };
         let key = match keys.to_offer(record) {
             Ok(Some(key)) => key,

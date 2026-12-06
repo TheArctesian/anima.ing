@@ -249,7 +249,7 @@ impl Pusher {
                     self.limit = pacing::grown(count);
                     self.recovered();
                     if let Answer::Accepted(Some(accepted)) = answer {
-                        self.follow_rotation(accepted.rotate_key);
+                        self.follow_key((accepted.rotate_key, accepted.hub));
                         self.usage.take_salt(accepted.account_salt.as_deref());
                         #[cfg(unix)]
                         self.accept_thread_summaries(&batch, &accepted).await;

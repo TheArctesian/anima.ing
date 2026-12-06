@@ -1,6 +1,6 @@
 //! The key of a device at the hub (K10 Sections 15.4, 15.7 and 15.8; K8 Section 12;
-//! R-NEW-w7key): the route `POST /daemon/v1/device-key`, the first 7 days, and the rotation
-//! with a renewal.
+//! R-NEW-w7key, R-NEW-w7loss): the route `POST /daemon/v1/device-key`, the first 7 days, and the
+//! rotation with a renewal.
 
 use std::sync::Arc;
 
@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+mod managed_code;
 mod operator;
 
 use super::{
@@ -143,16 +144,18 @@ async fn w7_the_first_key_of_a_device_enrolled_since_w7_waits_for_the_operator(p
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn w7_a_device_with_a_confirmed_key_cannot_give_a_key_with_its_token_alone(pool: PgPool) {
+async fn w7_a_key_after_a_loss_comes_with_the_token_alone_and_waits_for_the_operator(pool: PgPool) {
     let daemons = Daemons::new(&pool).await;
     let token = daemons.token_for(PVE_01).await;
-    let hub = daemons.signers.of(&token).unwrap().hub;
+    let confirmed = daemons.signers.of(&token).unwrap();
 
-    let (alone, _) = offered(&daemons, &token, hub, true).await;
-    let (signed, _) = offered(&daemons, &token, hub, false).await;
+    let (alone, lost) = offered(&daemons, &token, confirmed.hub, true).await;
 
-    assert_eq!(alone, signature_refused());
-    assert_eq!(state(&signed), "waiting");
+    assert_eq!(state(&alone), "waiting");
+    keep(&daemons, &token, (lost, confirmed.hub)).await;
+    assert_eq!(daemons.renew(&token).await, signature_refused());
+    daemons.signers.keep(&token, confirmed);
+    assert_eq!(daemons.renew(&token).await.0, StatusCode::OK);
 }
 
 /// `POST /daemon/v1/renew` with the next key `offer`, signed by the current key.

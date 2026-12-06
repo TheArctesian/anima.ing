@@ -4,6 +4,8 @@
 #[cfg(target_os = "linux")]
 mod announcements;
 #[cfg(target_os = "linux")]
+mod device_key;
+#[cfg(target_os = "linux")]
 mod enrol;
 mod fake_hub;
 #[cfg(target_os = "linux")]

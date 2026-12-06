@@ -121,10 +121,24 @@ impl Signing {
         subject: Subject<'_>,
         time: DateTime<Utc>,
     ) -> Result<String, KeyError> {
+        self.header_for(("POST", path), subject, time)
+    }
+
+    /// As [`Self::header`], for a request of `method`: the `GET` of a checkpoint signs an empty
+    /// body (R-NEW-w7code).
+    ///
+    /// # Errors
+    /// As [`sign_request`].
+    pub fn header_for(
+        &self,
+        (method, path): (&str, &str),
+        subject: Subject<'_>,
+        time: DateTime<Utc>,
+    ) -> Result<String, KeyError> {
         sign_request(
             &self.key,
             (self.hub, self.device),
-            ("POST", path, subject),
+            (method, path, subject),
             time,
         )
     }

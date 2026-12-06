@@ -62,7 +62,7 @@ const SECRET_LIMIT: usize = 4 * 1024;
 const CLAIM: &str = "/work/v1/claim";
 const REPORT: &str = "/work/v1/report";
 const SECRET: &str = "/work/v1/secret";
-/// A route of `contracts/managed-code.md`, which has no signature yet.
+/// A route of `contracts/managed-code.md`, signed as K10 says (R-NEW-w7code).
 const CHECKOUT: &str = "/daemon/v3/workspaces/checkout";
 
 /// A request of a daemon whose token is usable, with its body read by the form `T`.
@@ -71,20 +71,19 @@ struct Asked<T> {
     name: String,
     body: T,
     token: DaemonToken,
-    /// What the `Anima-Signature` of the request says (K10 Section 15.8); `NoKey` on a route
-    /// with no signature.
+    /// What the `Anima-Signature` of the request says (K10 Section 15.8).
     signed: Signed,
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
 
 /// The bearer before the body, the size, the signature of the route `path`, then the JSON (as
-/// a renewal). A route outside K10 (`None`) has no signature: its contract has none yet.
+/// a renewal).
 async fn asked<T: DeserializeOwned>(
     state: &DaemonState,
     (headers, body): (&HeaderMap, Body),
     address: Turn<IpAddr>,
-    (path, limit, now): (Option<&str>, usize, DateTime<Utc>),
+    (path, limit, now): (&str, usize, DateTime<Utc>),
 ) -> Result<Asked<T>, Stop> {
     let token =
         credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
@@ -93,12 +92,8 @@ async fn asked<T: DeserializeOwned>(
     let bytes = read_body(state, headers, body, limit)
         .await
         .map_err(refused)?;
-    let signed = match path {
-        Some(path) => {
-            device_key::signed(state, (headers, Subject::Body(&bytes)), (device, path), now).await?
-        }
-        None => Signed::NoKey,
-    };
+    let signed =
+        device_key::signed(state, (headers, Subject::Body(&bytes)), (device, path), now).await?;
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
         device,
@@ -226,7 +221,7 @@ async fn claimed(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (Some(CLAIM), CLAIM_LIMIT, now)).await?;
+        asked(state, request, address, (CLAIM, CLAIM_LIMIT, now)).await?;
     if asked.signed == Signed::NoKey {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
@@ -256,7 +251,7 @@ async fn reported(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (Some(REPORT), REPORT_LIMIT, now)).await?;
+        asked(state, request, address, (REPORT, REPORT_LIMIT, now)).await?;
     let device = asked.device;
     let refused = |code| Stop::Refused(code, Some(device));
     if asked.signed == Signed::NoKey {

@@ -1,6 +1,7 @@
 //! `POST /daemon/v1/device-key` (K8 Section 12; K10 Section 15.4): a device that enrolled before
-//! task W7, or that lost its key, gives a key with its token. The route stays open to a device
-//! with no `confirmed` key; a device with one must sign.
+//! task W7, or that lost its key, gives a key with its token. The route takes the token alone,
+//! also from a device with a `confirmed` key (R-NEW-w7loss): a daemon that lost its key cannot
+//! sign. Such a key waits for the operator, who compares its identifier.
 
 use std::net::IpAddr;
 
@@ -13,7 +14,7 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
-use daemon_core::device_key::{Proof, Subject};
+use daemon_core::device_key::Proof;
 use daemon_core::wire::{DeviceKeyRequest, DeviceKeyState, KeyOffer, KeyState, RefusalCode};
 
 use super::super::{
@@ -23,7 +24,7 @@ use super::super::{
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
 };
-use super::{check, store};
+use super::store;
 use crate::fleet::events::{self, ActorKind, ClientAddr, NewEvent, Severity, Source};
 
 pub(in crate::fleet::metrics::ingest) const PATH: &str = "/daemon/v1/device-key";
@@ -73,7 +74,6 @@ async fn added(
     let body = read_body(state, headers, body, BODY_LIMIT)
         .await
         .map_err(refused)?;
-    check::signed(state, (headers, Subject::Body(&body)), (device, PATH), now).await?;
     let asked = serde_json::from_slice::<DeviceKeyRequest>(&body)
         .map_err(|_| refused(RefusalCode::Malformed))?;
     if asked.device != uuid::Uuid::from(device) {

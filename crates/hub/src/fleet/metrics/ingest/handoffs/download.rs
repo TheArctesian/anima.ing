@@ -9,6 +9,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{DateTime, TimeDelta, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::RefusalCode;
 use tokio::io::AsyncReadExt as _;
 use uuid::Uuid;
@@ -31,15 +32,21 @@ pub(super) async fn serve(
     let Some(Extension(store)) = store else {
         return busy();
     };
-    let (access, _, _) = match Access::open(state, request).await {
+    let (access, parts, _) = match Access::open(state, request).await {
         Ok(parts) => parts,
         Err(response) => return *response,
     };
-    let result = response(&access, id, store).await;
+    let result = response(&access, (id, &parts.headers), store).await;
     access.answer(result).await
 }
 
-async fn response(access: &Access, id: Uuid, store: Store) -> Result<Response, Stop> {
+/// The checkpoint, once the `GET` is signed with an empty body (R-NEW-w7code).
+async fn response(
+    access: &Access,
+    (id, headers): (Uuid, &axum::http::HeaderMap),
+    store: Store,
+) -> Result<Response, Stop> {
+    access.signed(headers, Subject::Body(&[])).await?;
     let (device, import, _) = authorize(access, id).await?;
     let checkpoint = store
         .open_checkpoint(import.clone())

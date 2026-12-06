@@ -73,6 +73,7 @@ impl Fixture {
             registry: None,
         });
         let app = all_routes_with_artifacts(dependencies, edge, Some(store));
+        let app = daemons.signers.signing(app, daemons.clock.clone());
         let receipt = issue_transfer(&app, pool, &daemons, choice).await;
         let checkpoint = format!(
             "/daemon/v1/workspace-handoffs/{}/checkpoint",

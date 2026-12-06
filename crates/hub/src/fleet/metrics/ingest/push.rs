@@ -172,10 +172,22 @@ async fn answer(
     // Each accepted push carries the open setup, also with no `keys` member (K8 Section 11).
     let screen_sharing = screen_sharing::asked(state, device).await;
     // Asked until a renewal brings a new key (K8 Section 12).
+    let failed = |error: sqlx::Error| Stop::Failed(error.into());
     let rotate_key = signed == Signed::Confirmed
         && device_key::store::rotation_asked(&state.db, device)
             .await
-            .map_err(|error| Stop::Failed(error.into()))?;
+            .map_err(failed)?;
+    // A device with no key may not know the hub, whose identity its proof signs
+    // (R-NEW-w7hubid).
+    let hub = match signed {
+        Signed::NoKey => Some(
+            device_key::store::identity(&state.db)
+                .await
+                .map_err(failed)?
+                .0,
+        ),
+        Signed::Confirmed => None,
+    };
     let accepted = PushAccepted {
         keys,
         update: None,
@@ -183,6 +195,7 @@ async fn answer(
         agent_threads,
         screen_sharing,
         rotate_key,
+        hub,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
 }

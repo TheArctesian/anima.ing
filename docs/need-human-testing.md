@@ -8578,24 +8578,31 @@ The tests use `swtpm`, a software TPM. They do not use a real TPM, the group `ts
 
 Result: Open.
 
-## HT-NEW-w7flow — Rotate and remove the key of a real daemon
+## HT-NEW-w7flow — Give, rotate, lose and remove the key of a real daemon
 
-Status: Open. Requirement: R-NEW-w7key, K10 Sections 15.4, 15.7 and 15.8 (task W7 of projects-and-builds-plan.md).
+Status: Open. Requirement: R-NEW-w7key, R-NEW-w7hubid, R-NEW-w7loss, R-NEW-w7code, K10 Sections 15.4, 15.5, 15.7
+and 15.8 (task W7 of projects-and-builds-plan.md).
 
-The tests run the hub routes and the mutations with a test hub. They do not run a real daemon against a
-real hub for the days of a token, nor a daemon that enrolled before task W7. A daemon that lost its key, or
-that enrolled before task W7, cannot give the hub a new key in this build (OD-W-NEW-w7hubid and
-OD-W-NEW-w7loss of projects-and-builds-plan.md), so this check does not include `anima daemon key confirm`.
+The tests run the hub routes, the mutations and a daemon against a test hub. They do not run a real daemon against
+a real hub for the days of a token, a daemon that enrolled before task W7 on a real device, a lost key on a real
+disk or TPM, or a managed workspace that moves between two real devices.
 
-1. On a device whose daemon enrolled before task W7, install the daemon of this build. Expected: the daemon
-   log says that it cannot give the hub a key and that the device needs a new enrolment code.
-2. Make a new code on the device's page and enrol the daemon again. Expected: its log gives the key
-   identifier, and `anima daemon key show <device>` shows that key as `confirmed`.
-3. Run `anima daemon key rotate <device>` and wait for the next push. Expected: the daemon renews its
-   token, `anima daemon key show` shows a different key identifier, still `confirmed`, and the daemon goes
-   on pushing.
-4. Run `anima daemon key remove <device>`. Expected: no key is shown, and the device gets no work and no
-   secret. Its pushes go on.
-5. Enrol the daemon again with a new code. Expected: a new key is `confirmed`.
+1. On a device whose daemon enrolled before task W7, install the daemon of this build, in the first 7 days after
+   the hub of this build started. Expected: after its first push, the daemon log says that the hub gave its
+   identity and that the daemon now gives it a device key; after the next push it says that the hub confirmed
+   the key. `anima daemon key show <device>` shows that key as `confirmed`.
+2. Run `anima daemon key rotate <device>` and wait for the next push. Expected: the daemon renews its token,
+   `anima daemon key show` shows a different key identifier, still `confirmed`, and the daemon goes on pushing.
+3. Stop the daemon. In its folder (the folder that holds `device-key.json`), delete the file `device-key`, or
+   `device-key.tpm` on a device with a TPM. Start the daemon. Expected: the daemon log says that the device key
+   waits for you, with a key identifier; the device's page in Anima shows the same identifier as `waiting`; the
+   device gets no work and no secret, and its managed workspaces get no command.
+4. Run `anima daemon key confirm <device> <key identifier>`. Expected: the key is `confirmed`, and the device gets
+   work again.
+5. With a managed workspace on this device, move the workspace to a second device that has a `confirmed` key.
+   Expected: the hand-off completes; the hub event log has no `SIGNATURE_REFUSED` for either device.
+6. Run `anima daemon key remove <device>`. Expected: no key is shown; the device gets no work, no secret, no
+   command for a managed workspace and no checkpoint. Its pushes go on.
+7. Enrol the daemon again with a new code. Expected: a new key is `confirmed`.
 
 Result: Open.

@@ -107,6 +107,7 @@ async fn push(
         account_salt: None,
         screen_sharing: None,
         rotate_key: false,
+        hub: None,
     })
     .into_response()
 }

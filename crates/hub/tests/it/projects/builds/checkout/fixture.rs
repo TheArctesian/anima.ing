@@ -80,16 +80,8 @@ impl Fixture {
         let edge = Edge::new(pool.clone(), bus, clock.clone());
         let directory = tempfile::tempdir().unwrap();
         let store = Store::open(&directory.path().join("artifacts"), 6, 1).unwrap();
-        // Each daemon request is signed with the key of its token, as the daemon signs it.
-        let signing_clock = clock.clone();
-        let app = all_routes_with_artifacts(dependencies, edge, Some(store)).layer(
-            axum::middleware::from_fn(
-                move |request: Request<Body>, next: axum::middleware::Next| {
-                    let (signers, clock) = (signers.clone(), signing_clock.clone());
-                    async move { next.run(signers.sign(request, clock.now()).await).await }
-                },
-            ),
-        );
+        let app = all_routes_with_artifacts(dependencies, edge, Some(store));
+        let app = signers.signing(app, clock.clone());
         Self {
             app,
             clock,

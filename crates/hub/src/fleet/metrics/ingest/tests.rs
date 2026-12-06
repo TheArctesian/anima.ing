@@ -35,6 +35,10 @@ use crate::{
     ids::DeviceId,
 };
 
+/// The answer to a stored batch of a device with no key: `Accepted` with the identity of the hub
+/// (R-NEW-w7hubid), so never `204`.
+pub(in crate::fleet::metrics::ingest) const STORED_KEYLESS: StatusCode = StatusCode::OK;
+
 /// pve-01 of the devices fixture.
 /// The renewal of `current` to `next` with no key, at `now`; `None` when it renewed nothing.
 pub(in crate::fleet::metrics::ingest) async fn renewed(

@@ -3,6 +3,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
+use daemon_core::device_key::HEADER;
 use serde_json::json;
 
 use super::*;
@@ -13,7 +14,7 @@ use super::*;
 )]
 async fn each_managed_poll_accepts_only_its_own_request_format(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 39).await;
+    let token = keyed(&pool, pve(), now, 39).await;
     let router = daemon_router_within(
         pool,
         Bus::new(16),
@@ -33,13 +34,13 @@ async fn each_managed_poll_accepts_only_its_own_request_format(pool: PgPool) {
         ("/daemon/v1/workspaces/poll", &workspace, &capacity),
         ("/daemon/v2/workspaces/poll", &capacity, &workspace),
     ] {
-        let (status, body) = poll(&router, path, &token, accepted).await;
+        let (status, body) = poll(&router, path, (&token, now), accepted).await;
         assert_eq!(status, StatusCode::OK, "{path}");
         assert_eq!(
             body,
             json!({"command": null, "valid_until": null, "acknowledged": []})
         );
-        let (status, body) = poll(&router, path, &token, refused).await;
+        let (status, body) = poll(&router, path, (&token, now), refused).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
         assert_eq!(body, json!({"error": "MALFORMED"}));
     }
@@ -51,7 +52,7 @@ async fn each_managed_poll_accepts_only_its_own_request_format(pool: PgPool) {
 )]
 async fn a_listener_is_bound_to_one_ready_generation_and_legacy_poll_clears_it(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 39).await;
+    let token = keyed(&pool, pve(), now, 39).await;
     let router = daemon_router_within(
         pool.clone(),
         Bus::new(16),
@@ -68,17 +69,20 @@ async fn a_listener_is_bound_to_one_ready_generation_and_legacy_poll_clears_it(p
         "poll": inventory,
         "servers": [{"workspace": workspace, "generation": 7, "ports": [3000]}]
     });
-    assert_eq!(poll(&router, v2, &token, &observed).await.0, StatusCode::OK);
+    assert_eq!(
+        poll(&router, v2, (&token, now), &observed).await.0,
+        StatusCode::OK
+    );
     assert_eq!(stored_ports(&pool, workspace).await, [3000]);
 
     observed["servers"][0]["generation"] = json!(6);
     assert_eq!(
-        poll(&router, v2, &token, &observed).await.0,
+        poll(&router, v2, (&token, now), &observed).await.0,
         StatusCode::BAD_REQUEST
     );
     assert_eq!(stored_ports(&pool, workspace).await, [3000]);
 
-    let legacy = poll(&router, "/daemon/v1/code/poll", &token, &inventory).await;
+    let legacy = poll(&router, "/daemon/v1/code/poll", (&token, now), &inventory).await;
     assert_eq!(legacy.0, StatusCode::OK);
     assert_eq!(stored_ports(&pool, workspace).await, Vec::<i32>::new());
 }
@@ -97,13 +101,15 @@ async fn stored_ports(pool: &PgPool, workspace: uuid::Uuid) -> Vec<i32> {
 async fn poll(
     router: &Router,
     path: &str,
-    token: &DaemonToken,
+    (keyed, now): (&Keyed, DateTime<Utc>),
     body: &Value,
 ) -> (StatusCode, Value) {
+    let body = body.to_string();
     let mut request = Request::post(path)
         .header("content-type", "application/json")
-        .header("authorization", format!("Bearer {}", token.expose()))
-        .body(Body::from(body.to_string()))
+        .header("authorization", format!("Bearer {}", keyed.token.expose()))
+        .header(HEADER, keyed.header(path, body.as_bytes(), now))
+        .body(Body::from(body))
         .unwrap();
     request
         .extensions_mut()
@@ -120,7 +126,7 @@ async fn poll(
 )]
 async fn enrolled_workspace_and_code_offers_fit_node_clocks_with_small_offsets(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 49).await;
+    let token = keyed(&pool, pve(), now, 49).await;
     let workspace = uuid::Uuid::now_v7();
     let principal = uuid::Uuid::now_v7();
     let (lifecycle, code) = queued_actions(&pool, now, workspace, principal).await;
@@ -138,7 +144,7 @@ async fn enrolled_workspace_and_code_offers_fit_node_clocks_with_small_offsets(p
         ("/daemon/v2/workspaces/poll", capacity, lifecycle),
         ("/daemon/v2/code/poll", inventory, code),
     ] {
-        let (status, offer) = poll(&router, path, &token, &request).await;
+        let (status, offer) = poll(&router, path, (&token, now), &request).await;
         assert_eq!(status, StatusCode::OK, "{path}");
         assert_eq!(offer["command"], expected);
         let deadline: DateTime<Utc> = serde_json::from_value(offer["valid_until"].clone()).unwrap();

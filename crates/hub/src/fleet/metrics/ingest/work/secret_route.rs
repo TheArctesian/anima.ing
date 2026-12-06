@@ -27,13 +27,8 @@ pub(super) async fn serve(
     (address, client, issuer): (Turn<IpAddr>, ClientAddr, Option<checkout::Issuer>),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
-    let asked: Asked<SecretRequest> = asked(
-        state,
-        (headers, body),
-        address,
-        (Some(SECRET), SECRET_LIMIT, now),
-    )
-    .await?;
+    let asked: Asked<SecretRequest> =
+        asked(state, (headers, body), address, (SECRET, SECRET_LIMIT, now)).await?;
     if asked.signed == Signed::NoKey {
         return Err(refused(asked.device));
     }

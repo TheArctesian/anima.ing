@@ -137,3 +137,13 @@ fn k8_12_signature_refused_is_401() {
         json!("SIGNATURE_REFUSED")
     );
 }
+
+#[test]
+fn k8_12_accepted_gives_the_hub_only_when_it_has_it() {
+    let read: PushAccepted = serde_json::from_value(json!({ "hub": device() })).unwrap();
+    assert_eq!(read.hub, Some(device()));
+    assert_eq!(
+        serde_json::to_value(read).unwrap(),
+        json!({ "hub": device() })
+    );
+}

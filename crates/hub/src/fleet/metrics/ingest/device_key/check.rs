@@ -34,10 +34,12 @@ pub(in crate::fleet::metrics::ingest) async fn signed(
     (device, path): (DeviceId, &str),
     now: DateTime<Utc>,
 ) -> Result<Signed, Stop> {
-    Ok(match verified(state, request, (device, path), now).await? {
-        Some(_) => Signed::Confirmed,
-        None => Signed::NoKey,
-    })
+    Ok(
+        match verified(state, request, (device, ("POST", path)), now).await? {
+            Some(_) => Signed::Confirmed,
+            None => Signed::NoKey,
+        },
+    )
 }
 
 /// The identifier of the `confirmed` key that signed the request; `None` when the device has
@@ -45,7 +47,7 @@ pub(in crate::fleet::metrics::ingest) async fn signed(
 async fn verified(
     state: &DaemonState,
     (headers, subject): (&HeaderMap, Subject<'_>),
-    (device, path): (DeviceId, &str),
+    (device, (method, path)): (DeviceId, (&str, &str)),
     now: DateTime<Utc>,
 ) -> Result<Option<KeyId>, Stop> {
     let failed = |error: sqlx::Error| Stop::Failed(error.into());
@@ -63,7 +65,7 @@ async fn verified(
     let (hub, _) = store::identity(&state.db).await.map_err(failed)?;
     let text = Request {
         hub,
-        method: "POST",
+        method,
         path,
         device: device.into(),
         time: header.time,
@@ -97,7 +99,21 @@ pub(in crate::fleet::metrics::ingest) async fn required(
     (device, path): (DeviceId, &str),
     now: DateTime<Utc>,
 ) -> Result<KeyId, Stop> {
-    verified(state, request, (device, path), now)
+    required_as(state, request, (device, ("POST", path)), now).await
+}
+
+/// As [`required`], for a request of the method `method` to `path`: the `GET` of a checkpoint
+/// signs an empty body (R-NEW-w7code).
+///
+/// # Errors
+/// As [`required`].
+pub(in crate::fleet::metrics::ingest) async fn required_as(
+    state: &DaemonState,
+    request: (&HeaderMap, Subject<'_>),
+    (device, target): (DeviceId, (&str, &str)),
+    now: DateTime<Utc>,
+) -> Result<KeyId, Stop> {
+    verified(state, request, (device, target), now)
         .await?
         .ok_or(Stop::Refused(RefusalCode::SignatureRefused, Some(device)))
 }

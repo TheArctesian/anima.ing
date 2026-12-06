@@ -1,11 +1,13 @@
 use super::HubClient;
+use crate::device_key::{CLOCK, SIGNER};
 use agent_threads::managed::workspace::handoff::Receipt;
 use bytes::Bytes;
+use daemon_core::device_key::{HEADER, Subject};
 use daemon_core::wire::DaemonToken;
 use futures_util::{StreamExt as _, TryStreamExt as _, stream::BoxStream};
 use http_body_util::{BodyExt as _, Empty, StreamBody, combinators::UnsyncBoxBody};
 use hyper::body::Frame;
-use hyper::http::{Method, Request, StatusCode, header};
+use hyper::http::{HeaderValue, Method, Request, StatusCode, header};
 use hyper_util::rt::TokioIo;
 use std::{io, time::Duration};
 use tokio::task::JoinHandle;
@@ -31,11 +33,16 @@ impl Drop for Driver {
 }
 
 impl HubClient {
+    /// One checkpoint exchange, signed when the process has a signing key (R-NEW-w7code):
+    /// `subject` is the body, the receipt header of an upload, or nothing for a `GET`.
     pub(super) async fn checkpoint(
         &self,
-        request: Request<()>,
-        stream: Option<Stream>,
+        mut request: Request<()>,
+        (stream, subject): (Option<Stream>, Vec<u8>),
     ) -> Option<Response> {
+        if !sign(&mut request, subject).await {
+            return None;
+        }
         tokio::time::timeout(DEADLINE, self.checkpoint_request(request, stream))
             .await
             .ok()
@@ -118,6 +125,29 @@ impl Response {
         .ok()
         .flatten()
     }
+}
+
+/// Puts the header `Anima-Signature` on `request`; `false` when the key cannot sign, and the
+/// request is then not sent. A daemon with no key sends none, and the hub refuses it.
+async fn sign(request: &mut Request<()>, subject: Vec<u8>) -> bool {
+    let Some(signing) = SIGNER.current() else {
+        return true;
+    };
+    let method = request.method().as_str().to_owned();
+    let path = request.uri().path().to_owned();
+    let signed = tokio::task::spawn_blocking(move || {
+        signing.header_for((&method, &path), Subject::Body(&subject), CLOCK.now())
+    })
+    .await;
+    let Some(value) = signed
+        .ok()
+        .and_then(Result::ok)
+        .and_then(|header| HeaderValue::from_str(&header).ok())
+    else {
+        return false;
+    };
+    request.headers_mut().insert(HEADER, value);
+    true
 }
 
 pub(super) fn request(method: Method, transfer: Uuid, token: &DaemonToken) -> Request<()> {

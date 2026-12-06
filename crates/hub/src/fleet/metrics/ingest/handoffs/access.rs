@@ -1,14 +1,20 @@
 use std::sync::Arc;
 
-use axum::{body::Body, extract::Request, http::request::Parts, response::Response};
+use axum::{
+    body::Body,
+    extract::Request,
+    http::{HeaderMap, Method, request::Parts},
+    response::Response,
+};
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::{DaemonToken, RefusalCode};
 use sqlx::{Postgres, Transaction};
 
 use super::super::{
     Error,
     admission::{self, Admitted, Stop},
-    credential,
+    credential, device_key,
     refusals::Route,
     routes::{self, DaemonState},
     store,
@@ -29,6 +35,8 @@ pub(super) struct Access {
     pub(super) state: DaemonState,
     client: ClientAddr,
     token: Arc<DaemonToken>,
+    /// The method and the path, as the signature names them (K10 Section 15.5).
+    target: Arc<(Method, String)>,
 }
 
 pub(super) struct Locked {
@@ -56,11 +64,13 @@ impl Access {
             ));
         };
         let (parts, body) = request.into_parts();
+        let target = (parts.method.clone(), parts.uri.path().to_owned());
         Ok((
             Self {
                 state,
                 client,
                 token: Arc::new(token),
+                target: Arc::new(target),
             },
             parts,
             body,
@@ -96,6 +106,23 @@ impl Access {
             expires,
             _turn: turn,
         })
+    }
+
+    /// The device of the token, once the request is signed by its `confirmed` key
+    /// (R-NEW-w7code): the token first, then the signature. Each route calls it once, before its
+    /// own work, since a nonce is used one time; it holds no transaction while it checks.
+    pub(super) async fn signed(
+        &self,
+        headers: &HeaderMap,
+        subject: Subject<'_>,
+    ) -> Result<DeviceId, Stop> {
+        let guard = self.lock().await?;
+        let device = guard.device;
+        guard.commit().await?;
+        let (method, path) = &*self.target;
+        let target = (device, (method.as_str(), path.as_str()));
+        device_key::required_as(&self.state, (headers, subject), target, self.now()).await?;
+        Ok(device)
     }
 
     pub(super) fn now(&self) -> DateTime<Utc> {
