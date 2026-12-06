@@ -13,7 +13,7 @@ use super::{
     codex::{Codex, TREE_MCP_VERSION},
     log::Kind,
     socket,
-    start::NewThread,
+    start::{NewThread, delegated::ChildBrief},
     thread_mcp,
 };
 
@@ -115,7 +115,17 @@ impl Runner {
                     Some(actor),
                     "scoped agent requested a delegated child",
                 );
-                if let Err(why) = self.start_child(actor, request, brief, back.clone()).await {
+                if let Err(why) = self
+                    .start_child(
+                        ChildBrief {
+                            parent: actor,
+                            request,
+                            brief,
+                        },
+                        back.clone(),
+                    )
+                    .await
+                {
                     self.answer_call(&back, Some(actor), Outcome::Refused { why });
                 }
                 tokio::spawn(async move {
