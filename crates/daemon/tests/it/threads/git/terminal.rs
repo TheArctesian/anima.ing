@@ -9,6 +9,8 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit, workspace::start};
 
+mod repositories;
+
 async fn terminal(client: &mut Client, terminal: Term) -> Terminal {
     let call = client.call(Action::LocalTerminal { terminal }).await;
     let Outcome::LocalTerminal { terminal } = client.done(call).await else {
@@ -74,13 +76,17 @@ async fn th49_the_terminal_runs_in_the_registered_folder_and_reattaches() {
 
 fn interactive_kit() -> Kit {
     let mut kit = Kit::unstarted(CLAUDE_TURNS);
+    choose_test_shell(&kit);
+    one_commit(&kit.path("work"));
+    kit.start();
+    kit
+}
+
+fn choose_test_shell(kit: &Kit) {
     let shell = kit.path("bin/login-shell");
     let source = std::fs::read_to_string(&shell).expect("the synthetic login");
     let source = source.replace("export LOGIN_ONLY=", "export SHELL=/bin/sh LOGIN_ONLY=");
     std::fs::write(shell, source).expect("choose a disposable interactive shell");
-    one_commit(&kit.path("work"));
-    kit.start();
-    kit
 }
 
 fn named(thread: Uuid, session: Uuid, command: SessionAction) -> Term {

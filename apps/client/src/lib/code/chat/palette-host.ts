@@ -47,22 +47,26 @@ export interface PageForPalette {
   readonly failed: boolean;
   readonly chosen: string | null;
   readonly newThread: (() => void) | undefined;
+  readonly nextNeedsYou?: (() => void) | undefined;
+  readonly doneNextNeedsYou?: (() => void) | undefined;
   /** Opens a draft with the "Add project" palette. */
   readonly addProject: (() => void) | undefined;
   readonly open: (id: string) => void;
+  readonly pullRequests?: (() => void) | undefined;
   /** Goes to the Settings page, where Code has its appearance group. */
-  readonly settings: () => void;
+  readonly settings?: () => void;
   readonly modeSwitch?: (() => void) | undefined;
   readonly codeActive?: boolean;
 }
 
 export function paletteHost(page: PageForPalette): PaletteHost {
+  const settings = page.settings ?? (() => void goto(resolve('/settings')));
   if (page.codeActive === false && page.modeSwitch !== undefined) {
     return {
       chats: [],
       recent: [],
       chatsState: 'ready',
-      runs: { 'mode.toggle': page.modeSwitch, 'settings.open': page.settings },
+      runs: { 'mode.toggle': page.modeSwitch, 'settings.open': settings },
       availableOnly: true,
       openChatById: () => undefined,
     };
@@ -74,9 +78,12 @@ export function paletteHost(page: PageForPalette): PaletteHost {
     recent: recentChats(chats),
     ...(page.chosen === null ? {} : { openChat: page.chosen }),
     runs: {
-      'settings.open': page.settings,
+      'settings.open': settings,
       ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
+      'pullRequests.open': page.pullRequests,
       'usage.open': () => void goto(resolve('/agents/usage')),
+      'thread.nextNeedsYou': page.nextNeedsYou,
+      'thread.doneNextNeedsYou': page.doneNextNeedsYou,
       ...(page.newThread === undefined ? {} : { 'chat.new': page.newThread }),
       ...(page.addProject === undefined ? {} : { 'project.add': page.addProject }),
     },

@@ -1,5 +1,5 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
-import type { Action } from '$lib/agent-threads/live/run';
+import type { Action, StartAction } from '$lib/agent-threads/live/run';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
@@ -11,6 +11,7 @@ import { fitsHandoff, HANDOFF_MODE, NO_SCOPE, TARGET, UNCONFIRMED, type LocalHan
 export interface FolderNotice {
   readonly folder: string;
   readonly lines: readonly string[];
+  readonly repositories?: readonly string[];
 }
 
 const NO_FOLDER = 'Choose a project first: a thread runs in a folder of this computer.';
@@ -50,6 +51,7 @@ export class ThreadDraft {
    */
   scratch = $state(false);
   choice = $state<DraftChoice>(FIRST_CHOICE);
+  repositories = $state.raw<readonly string[]>([]);
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
 
@@ -66,6 +68,7 @@ export class ThreadDraft {
     if (this.handoff !== undefined) return;
     this.folder = folder;
     this.scratch = false;
+    this.repositories = this.repositories.filter((repository) => repository !== folder);
   }
 
   /** The draft starts with no project, in a scratch folder the runner makes. */
@@ -84,6 +87,13 @@ export class ThreadDraft {
     if (this.handoff !== undefined) return;
     this.folder = null;
     this.scratch = true;
+    this.repositories = [];
+  }
+
+  chooseRepository(repository: string, selected: boolean): void {
+    if (this.handoff !== undefined) return;
+    const others = this.repositories.filter((path) => path !== repository);
+    this.repositories = selected && repository !== this.folder ? [...others, repository] : others;
   }
 
   /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
@@ -131,27 +141,23 @@ export class ThreadDraft {
     if (handoff !== undefined && !fitsHandoff(prompt)) return { ok: false, words: 'Shorten the handoff draft before sending.' };
     const folder = handoff?.selection.worktree ?? (this.scratch ? '' : this.folder);
     if (folder === null) return { ok: false, words: NO_FOLDER };
-    if (!await this.#checkedFolder(folder, call)) return { ok: false, words: SEND_AGAIN };
-    if (handoff !== undefined && !await handoff.verify()) return { ok: false, words: NO_SCOPE };
-    return this.#sendStart(folder, prompt, call, started);
-  }
-
-  /** A folder notice is shown before the next send can start the thread (OD-THR21). */
-  async #checkedFolder(folder: string, call: (action: Action) => Promise<CallResult>): Promise<boolean> {
-    if (folder === '' || this.notice?.folder === folder) return true;
-    const read = await call({ call: 'folder', folder });
-    const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
-    this.notice = { folder, lines };
-    return lines.length === 0;
-  }
-
-  async #sendStart(folder: string, prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
-    const handoff = this.handoff;
     const choice: DraftChoice = handoff === undefined ? this.choice : { ...this.choice, program: TARGET, mode: HANDOFF_MODE };
+    const repositories = handoff === undefined ? this.repositories : [];
+    if (repositories.length > 0 && choice.program !== 'codex') return { ok: false, words: 'Choose Codex to start with additional repositories.' };
+    const blocker = await this.#noticeBeforeStart(folder, repositories, choice.program, call);
+    if (blocker !== undefined) return { ok: false, words: blocker };
+    if (handoff !== undefined && !await handoff.verify()) return { ok: false, words: NO_SCOPE };
     const { program, model, effort, mode, speed } = choice;
+    const start: StartAction = { call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) };
+    const action: Action = repositories.length === 0 ? start : { call: 'start_workspace', start: { ...start, worktree: true }, repositories };
+    return this.#sendStart(prompt, action, call, started);
+  }
+
+  async #sendStart(prompt: string, action: Action, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
+    const handoff = this.handoff;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
-    const result = await call({ call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) });
+    const result = await call(action);
     if (result.ok && result.outcome.outcome === 'started') {
       started(result.outcome.thread);
       return { ok: true };
@@ -169,4 +175,23 @@ export class ThreadDraft {
     }
     return { ok: false, words: NOT_STARTED };
   }
+
+  async #noticeBeforeStart(folder: string, repositories: readonly string[], program: StartAction['program'], call: (action: Action) => Promise<CallResult>): Promise<string | undefined> {
+    if (folder === '' || (this.notice?.folder === folder && JSON.stringify(this.notice.repositories ?? []) === JSON.stringify(repositories))) return undefined;
+    const notice = await readWorkspaceNotice(folder, repositories, call);
+    if (this.folder !== folder || (this.handoff === undefined && this.repositories !== repositories) || this.choice.program !== program) return 'The workspace choice changed. Send again to use the current selection.';
+    this.notice = notice;
+    if (notice.lines.length === 0) return undefined;
+    return repositories.length === 0 ? SEND_AGAIN : 'Review what the selected repositories can run. Send again to start this workspace.';
+  }
+
+}
+
+async function readWorkspaceNotice(folder: string, repositories: readonly string[], call: (action: Action) => Promise<CallResult>): Promise<FolderNotice> {
+  const notices = await Promise.all([folder, ...repositories].map(async (path) => {
+    const answer = await call({ call: 'folder', folder: path });
+    const lines = answer.ok && answer.outcome.outcome === 'folder' ? answer.outcome.notice : [NOT_CHECKED];
+    return lines.length === 0 || repositories.length === 0 ? lines : [path, ...lines];
+  }));
+  return { folder, lines: notices.flat(), ...(repositories.length === 0 ? {} : { repositories }) };
 }

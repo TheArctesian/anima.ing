@@ -15,10 +15,14 @@ type TerminalCommand =
 
 export type DefaultTerminalRequest = TerminalCommand & { readonly thread: string };
 
+type NamedCommand =
+  | { readonly kind: 'list_sessions' }
+  | { readonly kind: 'session'; readonly session: string; readonly command: TerminalCommand };
+
 export type TerminalRequest = (
   | TerminalCommand
-  | { readonly kind: 'list_sessions' }
-  | { readonly kind: 'session'; readonly session: string; readonly command: TerminalCommand }
+  | NamedCommand
+  | { readonly kind: 'repository'; readonly repository: string; readonly terminal: NamedCommand }
 ) & { readonly thread: string };
 
 export interface TerminalAction {

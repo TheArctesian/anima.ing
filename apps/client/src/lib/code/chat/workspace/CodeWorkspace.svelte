@@ -7,14 +7,15 @@
   import type { AddDraftContext } from '../../composer/context/context';
   import type { ContextSource, ContextSources } from '../../composer/context/sources';
   import ThreadAside from '../../aside/ThreadAside.svelte';
-  import type { Related } from '../../details/model';
-  import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
+  import type { Related, Server } from '../../details/model';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
   import WorkspaceTerminal, { type TerminalLayout } from '../../panel/terminal/local/WorkspaceTerminal.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
-  import ThreadFiles from './files/ThreadFiles.svelte';
+  import type { RestoreStatus } from '../../git/dialogs/FileRestore.svelte';
+  import RepositoryWorkspace from './RepositoryWorkspace.svelte';
+  import RepositoryPicker from './RepositoryPicker.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
@@ -33,10 +34,13 @@
     onDetails: () => void;
     sidePane?: Snippet<[ContextSources]> | undefined;
     sideThread?: string | undefined;
+    reviewingTurn?: { thread: string; completion: number } | undefined;
     previewPane?: Snippet | undefined;
     devicePane?: Snippet | undefined;
     onDevices?: (() => void) | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
+    servers?: readonly Server[];
+    onOpenServer?: ((server: Server) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
     onContext: AddDraftContext;
     onSideContext?: ((child: string, ...args: Parameters<AddDraftContext>) => boolean) | undefined;
@@ -47,7 +51,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, devicePane, onDevices, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, devicePane, onDevices, onPreview, servers = [], onOpenServer, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -59,7 +63,9 @@
   const open = $derived(sidePane !== undefined || devicePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
+  const restoreStatuses = $state<Partial<Record<string, RestoreStatus>>>({});
   const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
+  const terminalRepositories: Partial<Record<string, { repository?: string | undefined }>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
@@ -110,6 +116,14 @@
     onPreview?.(owner, port);
   }
 
+  $effect(() => {
+    const selected = reviewingTurn;
+    if (selected === undefined || selected.thread !== thread || !showChanges) return;
+    void tick().then(() => {
+      if (selected === reviewingTurn && selected.thread === thread && showChanges) column?.focusContext('workspace');
+    });
+  });
+
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
 
   function terminalChoice(owner: string, root: string | undefined) {
@@ -153,18 +167,20 @@
     keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
 {/snippet}
 
-{#snippet fileOrChange(file: boolean, add: AddDraftContext)}
+{#snippet fileOrChange(file: boolean, add: AddDraftContext, completion?: number)}
   {#if live !== null && thread !== null}
     {#key thread}
-      {#if file && fileRow !== undefined}<ThreadFiles {live} row={fileRow} onContext={add} />
-      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} onContext={add} />{/if}
+      {@const owner = thread}
+      <RepositoryWorkspace {live} {thread} {row} {file} {fileRow} reviewEnd={completion} onContext={add}
+        restoreFor={(worktree) => restoreStatuses[JSON.stringify([owner, worktree])]}
+        onRestore={(worktree, status) => { restoreStatuses[JSON.stringify([owner, worktree])] = status; }} />
     {/key}
   {/if}
 {/snippet}
 
 {#snippet diff()}
   {#if sidePane !== undefined}
-    <div class="side-stack" class:picking={picking !== undefined} class:with-device={devicePane !== undefined}>
+    <div class="side-stack" class:picking={picking !== undefined} class:with-device={devicePane !== undefined} class:with-preview={showPreview && picking === undefined}>
       {#if devicePane !== undefined}
         <div class="device-content">
           {#key thread}{@render devicePane()}{/key}
@@ -180,6 +196,9 @@
           {@render fileOrChange(choice.source === 'files', (...args) => picking === choice && onSideContext?.(choice.child, ...args) === true)}
         </section>
       {/if}
+      {#if showPreview && previewPane !== undefined && picking === undefined}
+        <div class="side-content">{#key terminalThread}{@render previewPane()}{/key}</div>
+      {/if}
       <div class="side-content" bind:this={sideContent}>
         {@render sidePane({ offered: destinations, open: (source) => {
           if (sideThread !== undefined) void showContext(source, sideThread);
@@ -191,14 +210,23 @@
   {:else if showPreview && previewPane !== undefined}
     {#key terminalThread}{@render previewPane()}{/key}
   {:else}
-    {@render fileOrChange(showFiles, onContext)}
+    {#key reviewingTurn}{@render fileOrChange(showFiles, onContext, reviewingTurn?.thread === thread ? reviewingTurn?.completion : undefined)}{/key}
   {/if}
 {/snippet}
 
 {#snippet drawer()}
-  {#if terminalThread !== null}
-    {#key terminalThread}
-      {#key row?.workspace?.top}<WorkspaceTerminal thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} remembered={terminalChoice(terminalThread, row?.workspace?.top)} />{/key}
+  {#if terminalThread !== null && live !== null}
+    {@const owner = terminalThread}
+    {#key owner}
+      <RepositoryPicker {live} thread={owner} registeredFolder={row?.folder} label="Terminal repository" remembered={terminalRepositories[owner] ??= {}}>
+        {#snippet children(repository)}
+          {@const root = repository?.folder ?? row?.workspace?.top}
+          <WorkspaceTerminal thread={owner} calls={repository === undefined ? terminalCalls : terminalCalls.forRepository(repository.name)} worktree={root}
+            onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined}
+            onPreview={repository !== undefined || onPreview === undefined ? undefined : previewTerminalPort}
+            remembered={terminalChoice(owner, root)} namedOnly={repository !== undefined} />
+        {/snippet}
+      </RepositoryPicker>
     {/key}
   {/if}
 {/snippet}
@@ -206,12 +234,13 @@
 <ChatColumn bind:this={column} {notice} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet composer()}{@render compose({ offered: destinations, open: (source) => void showContext(source) })}{/snippet}
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} {servers} {onOpenServer} />{/if}{/snippet}
 </ChatColumn>
 
 <style>
   .panels { display: flex; align-items: center; }
   .side-stack { display: grid; min-block-size: 0; block-size: 100%; grid-template-rows: minmax(0, 1fr); }
+  .side-stack.with-preview { grid-template-rows: minmax(12rem, 1fr) minmax(14rem, 1fr); overflow: auto; }
   .side-stack.picking { grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
   .side-stack.with-device { grid-template-rows: minmax(10rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
   .side-stack.picking.with-device { grid-template-rows: minmax(10rem, 2fr) minmax(9rem, 2fr) minmax(14rem, 3fr); }

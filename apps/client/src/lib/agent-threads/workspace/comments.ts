@@ -33,6 +33,7 @@ export type ReviewAction =
 export interface WorkspaceReviewAction {
   readonly call: 'workspace_review';
   readonly thread: string;
+  readonly repository?: string;
   readonly review: ReviewAction;
 }
 

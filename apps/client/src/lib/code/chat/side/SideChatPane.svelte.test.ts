@@ -176,3 +176,28 @@ it('withholds a staged quotation after its source leaves retained live entries',
   expect(onParentContext).not.toHaveBeenCalled();
   expect(calls).toEqual([]);
 });
+
+it('accepts a preview screenshot only for the child rendered by this pane', async () => {
+  const { live, calls } = runner();
+  live.linked = true;
+  state(live, PARENT, 1);
+  state(live, CHILD, 1, PARENT);
+  vi.stubGlobal('URL', class extends URL {
+    static override createObjectURL = vi.fn(() => 'blob:fixture-preview');
+    static override revokeObjectURL = vi.fn();
+  });
+  const view = mount(SideChatPane, { target: document.body, props: { live, parentId: PARENT, childId: CHILD, onClose: vi.fn() } });
+  app = view;
+  flushSync();
+
+  const screenshot = {
+    file: new File(['fixture'], 'Preview.png', { type: 'image/png' }),
+    provenance: { kind: 'preview-capture', url: 'http://127.0.0.1:4321/', width: 300, height: 180 },
+  } as const;
+  expect(view.addPreviewCapture(FOREIGN, screenshot, '')).toBe(false);
+  expect(calls).toEqual([]);
+  expect(view.addPreviewCapture(CHILD, screenshot, '')).toBe(true);
+  await vi.waitFor(() => expect(calls).toEqual([
+    expect.objectContaining({ call: 'attach', thread: CHILD, name: 'Preview.png' }),
+  ]));
+});

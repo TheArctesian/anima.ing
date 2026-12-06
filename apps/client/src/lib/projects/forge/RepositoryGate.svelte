@@ -13,14 +13,16 @@
   interface Props {
     project: Project;
     api: ForgeApi;
+    requestedRepository?: string | null;
     /** The tab's content for one repository that the hub can read now. */
     children: Snippet<[repository: ProjectRepository]>;
   }
 
-  const { project, api, children }: Props = $props();
+  const { project, api, children, requestedRepository = null }: Props = $props();
   const repositories = $derived(project.repositories.filter((each) => !each.leftOut && !each.gone));
-  let chosen = $state<string | null>(null);
-  const repository = $derived(repositories.find((each) => each.id === chosen) ?? repositories[0]);
+  let chosen = $state<{ project: string; requested: string | null; value: string } | null>(null);
+  const selected = $derived(chosen?.project === project.slug && chosen.requested === requestedRepository ? chosen.value : requestedRepository);
+  const repository = $derived(repositories.find((each) => each.id === selected) ?? (requestedRepository === null ? repositories[0] : undefined));
   let access = $state.raw<ReadonlyMap<string, RepositoryAccess> | null>(null);
   let failure = $state.raw<HubError | null>(null);
 
@@ -42,19 +44,19 @@
 <!-- A project's lists are read for one repository at a time, and only when the hub can read it now (PRJ-032): the access
      comes first, so "not connected" shows before any list is asked for. -->
 <div class="gate">
-  {#if repositories.length > 1}
+  {#if repositories.length > 1 || (repository === undefined && repositories.length > 0)}
     <Segmented
       label="Repository"
       size="sm"
       options={repositories.map((each) => ({ value: each.id, label: each.fullName }))}
       value={repository?.id ?? ''}
       onchange={(value: string) => {
-        chosen = value;
+        chosen = { project: project.slug, requested: requestedRepository, value };
       }}
     />
   {/if}
   {#if repository === undefined}
-    <EmptyState title="No repository" line="All repositories are left out or gone." />
+    <EmptyState title="No repository" line={requestedRepository === null ? 'All repositories are left out or gone.' : 'The requested repository is no longer available in this project.'} />
   {:else if failure !== null}
     <ErrorState message={failure.message} onRetry={() => void load()} />
   {:else if access === null}

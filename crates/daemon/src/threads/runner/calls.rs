@@ -24,13 +24,14 @@ mod terminal;
 use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
+mod repositories;
 pub(super) mod send;
 mod set;
 mod transcript;
 pub(super) use commands::FolderSkills;
 pub(super) use files::Walked;
-use refusal_lines::refusal_to_daemon_log;
 pub(super) use refusal_lines::{RefusalLines, refusal_word};
+use refusal_lines::{refusal_to_daemon_log, thread_of};
 pub(super) use send::SentPrompt;
 
 /// What the runner can see of the source of a call: the local socket (THR-044).
@@ -80,6 +81,7 @@ impl Runner {
                     return None;
                 }
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
+                Action::WorkspaceRepositoryViewed(request) => self.mark_repository_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }
@@ -180,6 +182,7 @@ impl Runner {
                 Ok(())
             }
             Action::WorkspaceReview(request) => self.workspace_comment(request, back).await,
+            Action::WorkspaceRepository(request) => self.workspace_repository(request, back),
             Action::WorkspaceChanges(request) => {
                 self.workspace_changes(request, back);
                 Ok(())
@@ -295,38 +298,5 @@ impl Runner {
         self.waits
             .insert(command, self.link.origin(), Waits::Stop { back });
         Ok(())
-    }
-}
-
-/// The thread a call names, for the line of the log of a refusal (THR-044).
-const fn thread_of(action: &Action) -> Option<Uuid> {
-    match action {
-        Action::LocalTerminal { terminal } => Some(terminal.thread()),
-        Action::SideChat { parent: thread, .. }
-        | Action::StartManaged { thread, .. }
-        | Action::Send { thread, .. }
-        | Action::Answer { thread, .. }
-        | Action::Interrupt { thread }
-        | Action::Stop { thread }
-        | Action::ChangeListing { thread, .. }
-        | Action::Earlier { thread, .. }
-        | Action::ManagedTranscript { thread, .. }
-        | Action::WorkspaceFile { thread, .. }
-        | Action::Files { thread, .. }
-        | Action::Queue { thread, .. }
-        | Action::Requeue { thread, .. }
-        | Action::Unqueue { thread, .. }
-        | Action::SendQueued { thread, .. }
-        | Action::Set { thread, .. }
-        | Action::Compact { thread }
-        | Action::Attach { thread, .. }
-        | Action::AttachMore { thread, .. }
-        | Action::Unattach { thread, .. }
-        | Action::Git { thread, .. } => Some(*thread),
-        Action::WorkspaceChanges(request) => Some(request.thread),
-        Action::WorkspacePullRequest(request) => Some(request.thread),
-        Action::WorkspaceViewed(request) => Some(request.thread),
-        Action::WorkspaceReview(request) => Some(request.thread),
-        _ => None,
     }
 }

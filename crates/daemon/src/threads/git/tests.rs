@@ -7,10 +7,13 @@ mod held;
 mod hooks;
 mod late;
 mod left;
+mod linked_pull_request;
 #[cfg(unix)]
 mod links;
 mod person;
 mod planted;
+#[cfg(unix)]
+mod repositories;
 mod runs;
 mod trusted;
 mod turns;
@@ -187,7 +190,7 @@ impl Bench {
     /// The status as `caller` gets it.
     async fn status(&self, caller: Caller) -> agent_threads::git::Status {
         match self.call(caller, GitAction::Status).await {
-            GitOutcome::Status(status) => status,
+            GitOutcome::Status(status) => *status,
             other => panic!("no status: {other:?}"),
         }
     }

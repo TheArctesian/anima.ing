@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 12] = [
+const NOT_ON_WINDOWS: &[(&str, &str)] = &[
     (
         "daemon::manage_applications::daemon_applications_state",
         "reads Manage applications of this computer; the applications program runs on Linux only (H32)",
@@ -36,6 +36,14 @@ const NOT_ON_WINDOWS: [(&str, &str); 12] = [
         "watches the thread runner of this computer over its Unix socket; module agent_runner is Unix only (THR-011)",
     ),
     (
+        "web_view::local::capture::web_view_local_capture",
+        "captures a local Code preview with the macOS WKWebView snapshot API (TH68)",
+    ),
+    (
+        "web_view::local::element::web_view_local_element",
+        "selects a local Code preview region in the macOS WKWebView isolated content world (TH68)",
+    ),
+    (
         "model_chat::model_chat_models",
         "the model address uses same-user model runtimes on macOS and Linux",
     ),
@@ -57,12 +65,13 @@ const ONLY_ON_WINDOWS: [(&str, &str); 0] = [];
 
 fn commands(source: &str) -> BTreeSet<&str> {
     let start = source.find("generate_handler![").expect("a command list");
-    let list = &source[start..];
-    let end = list.find(']').expect("the end of the command list");
-    list["generate_handler![".len()..end]
-        .split(',')
+    source[start..]
+        .lines()
+        .skip(1)
         .map(str::trim)
-        .filter(|path| !path.is_empty())
+        .take_while(|line| *line != "]")
+        .filter(|line| !line.starts_with("#["))
+        .filter_map(|line| line.strip_suffix(','))
         .collect()
 }
 

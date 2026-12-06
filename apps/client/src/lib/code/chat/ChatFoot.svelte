@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PreviewCapture } from '../composer/context/preview-evidence';
   import { untrack } from 'svelte';
   import { queueAction } from '$lib/agent-threads/live/drive';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -83,6 +84,11 @@
       return 'The conversation draft is unavailable.';
     }
     return composer.addDeviceScreenshot(target, file);
+  }
+
+  export function addPreviewCapture(target: string, source: string, capture: PreviewCapture, note: string): boolean {
+    return target === id && thread?.row.id === id && (source === id || source === lineage?.parent) && live?.linked === true &&
+      composer?.addPreviewCapture(target, capture, note) === true;
   }
 
   export function addReply(selection: VisualDraftSelection, source = id): boolean {

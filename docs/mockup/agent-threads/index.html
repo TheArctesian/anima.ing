@@ -948,6 +948,7 @@ $ </pre>
     <p class="terminal-conversation">Send a message to start the conversation.</p>
     <div class="terminal-composer">Ask anything</div>
     <div class="terminal-drawer">
+      <div class="terminal-band"><label>Terminal repository <select><option>docs</option><option selected>example</option></select></label></div>
       <div class="terminal-band terminal-choosers">
         <label>Terminal session <select><option>Default terminal</option></select></label>
         <button type="button" class="btn sm">New terminal</button>
@@ -967,7 +968,7 @@ $ </pre>
     </div>
   </section>
 </div>
-<figcaption>Terminal split (TH68). Both terminal sessions stay in the same worktree. Hide split detaches its screen. Close terminal ends only the session in that pane.</figcaption>
+<figcaption>Terminal split (TH68). A multi-repository thread can choose a registered repository for its terminal sessions. Changing repositories leaves sessions attached to their original worktrees. Both panes share the selected repository. Hide split detaches its screen. Close terminal ends only the session in that pane.</figcaption>
 </figure>
 
 <figure id="changes-workspace">
@@ -981,13 +982,18 @@ $ </pre>
         <div class="timeline">
           <div class="you">Find out why sign-in sometimes fails on Linux.</div>
           <p>The sign-in test now waits for Continue to become enabled.</p>
+          <button class="btn sm" type="button">Review this turn</button>
         </div>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Changes">
-        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
+        <div class="change-bar"><label>Repository <select><option>docs</option><option selected>example</option></select></label></div>
+        <div class="change-bar" role="group" aria-label="Local Git status"><span>2 changed files · 1 ahead</span><button type="button" class="btn sm" aria-label="Refresh Git status">↻</button></div>
+        <div class="change-bar"><select aria-label="Show changes of"><option>Uncommitted</option><option>Changes</option><option selected>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
           <div class="patch-find" role="search" aria-label="Find in changes"><input type="search" aria-label="Find in changes" value="continueButton"><span class="sec">1/1</span><button class="btn sm" type="button" aria-label="Previous match">↑</button><button class="btn sm" type="button" aria-label="Next match">↓</button><button class="btn sm" type="button" aria-label="Close find">×</button></div>
         </div>
+        <button class="btn sm" type="button">Preview file restore</button>
+        <p class="sec">Checkpoint <code>9aac46cec0f5</code> · <code>/work/acme/sign-in</code></p>
         <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
         <pre class="out"><span class="del">- await page.click('#continue');</span>
 <span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span></pre>
@@ -995,8 +1001,91 @@ $ </pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
+<figcaption>Frame 8. The local Changes preview (TC7 W4). Review this turn opens the recorded checkpoint beside the transcript and composer and shows the selected worktree path. When the chat column narrows, the preview sits below the composer. A thread with several registered repositories has a repository picker. Each registered worktree offers its uncommitted changes, changes across the thread, and recent completed turns. Local Git status, review comments, and review delivery follow the selected repository. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
 </figure>
+<figure id="commit-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Commit changes">
+    <div class="thead"><div class="row1"><h2>Commit changes</h2></div></div>
+    <div class="timeline">
+      <p>Worktree <code>/work/acme/sign-in</code> · Branch <code>fix/sign-in</code></p>
+      <details open><summary>sign-in.test.ts</summary><pre class="out"><span class="add">+ await expect(continueButton).toBeEnabled();</span></pre></details>
+      <label>Commit message <input value="Wait for Continue before clicking"></label>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed commit (TC7 W4). Review for commit shows the full eligible patch, current branch and worktree. The commit uses the snapshot of this patch. Changes made after review stay in the worktree.</figcaption>
+</figure>
+
+<figure id="push-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Review push">
+    <div class="thead"><div class="row1"><h2>Review push</h2></div></div>
+    <div class="timeline">
+      <dl><dt>Destination</dt><dd>origin · <code>https://github.com/example/project.git</code></dd>
+      <dt>Branch</dt><dd><code>fix/sign-in</code></dd>
+      <dt>Commit</dt><dd><code>130a62d72b6178cc8412a8ad12de6eac80e15710</code></dd></dl>
+      <p>Git LFS transfers are not verified by Anima.</p>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Push reviewed commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed push (TC7 W4). The details card opens a confirmation for one local commit, one branch and one destination. The remote is contacted only after the operator confirms.</figcaption>
+</figure>
+
+<figure id="git-remote-check">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread details">
+    <div class="thead"><div class="row1"><h2>Thread details</h2></div></div>
+    <div class="timeline">
+      <p><code>fix/sign-in</code></p>
+      <button class="btn sm" type="button">Check remote branch</button>
+      <p>Local commit matches the last remote observation.<br>origin · fix/sign-in<br>Checked Dec 5, 7:30 PM</p>
+      <button class="btn sm" type="button">Review push</button>
+      <button class="btn sm" type="button">Open pull request page</button>
+    </div>
+  </section>
+</div>
+<figcaption>Remote branch (TC7). The details card reports the last observation and its time. A local push receipt is identified when used as the source.</figcaption>
+</figure>
+
+<figure id="linked-pull-request">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread details">
+    <div class="thead"><div class="row1"><h2>Thread details</h2></div></div>
+    <div class="timeline">
+      <p><code>fix/sign-in</code></p>
+      <button class="btn sm" type="button">Pull request #42</button>
+      <p>8 passed · 1 failed · 0 pending · 0 other</p>
+      <button class="btn sm" type="button">Refresh checks</button>
+      <button class="btn sm" type="button">Unlink</button>
+    </div>
+  </section>
+  <section class="thread" aria-label="Thread list">
+    <div class="timeline"><p>Fix the sign-in test<br><code>fix/sign-in</code> · PR #42 · 1 check failed</p></div>
+  </section>
+</div>
+<figcaption>Linked pull request checks (TH45, THR-220). Link an existing GitHub pull request from Projects. The thread shows the checks for the current matching branch and commit.</figcaption>
+</figure>
+
+<figure id="file-restore-preview">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Restore files">
+    <div class="thead"><div class="row1"><h2>Restore files</h2></div></div>
+    <div class="timeline">
+      <p>Worktree <code>/work/acme/sign-in</code></p>
+      <p>Review what will change when the worktree is restored. The conversation and other checkpoints stay available.</p>
+      <p>Turn 1 · <code>9aac46cec0f5</code></p>
+      <details open><summary>sign-in.test.ts</summary><pre class="out"><span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(continueButton).toBeEnabled();</span></pre></details>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Restore these files</button></div>
+  </section>
+</div>
+<figcaption>File-only restoration (TH44). Preview shows the patch from the current files to the selected checkpoint. If the worktree changes after review, the runner asks for a fresh preview. The result offers Undo while the worktree still matches the restore.</figcaption>
+</figure>
+
 <figure id="changes-draft">
 <div class="v2 w4" data-theme="dark">
   <section class="changes" aria-label="Add a reviewed hunk to the message draft">
@@ -1019,7 +1108,7 @@ $ </pre>
     <div class="viewed-file"><button class="change-file" type="button" aria-expanded="false"><code>test-helpers.ts</code></button><label><input type="checkbox" aria-label="Viewed test-helpers.ts" aria-description="This file changed since you marked it Viewed."> Viewed</label><span class="sec" title="This file changed since you marked it Viewed.">Changed</span></div>
   </section>
 </div>
-<figcaption>Viewed marks in Code Changes (TH43, THR-219). A mark belongs to the file in the selected thread or turn diff. A changed patch has an unchecked mark and a Changed label.</figcaption>
+<figcaption>Viewed marks in Code Changes (TH43, THR-219). A mark belongs to the selected repository, thread or turn diff, and file. A changed patch has an unchecked mark and a Changed label.</figcaption>
 </figure>
 <figure id="changes-comments">
 <div class="v2 w4" data-theme="dark">
@@ -1054,6 +1143,7 @@ $ </pre>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Workspace files">
+        <div class="change-bar"><label>Repository <select><option>docs</option><option selected>example</option></select></label></div>
         <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button><button class="btn sm" type="button" aria-pressed="false">Follow Claude Code</button><button class="btn sm" type="button">Jump to live</button></div>
         <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
         <pre class="out"><code>await expect(continueButton).toBeEnabled();
@@ -1062,7 +1152,24 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. A thread with several registered repositories offers a repository picker. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer. Search workspace text opens a case-sensitive search in the selected registered repository. The result opens the same file preview at the matching line.</figcaption>
+</figure>
+
+<figure id="workspace-text-search">
+<div class="v2 w4" data-theme="dark">
+  <section class="changes" aria-label="Workspace files">
+    <div class="change-bar"><label>Repository <select><option>docs</option><option selected>example</option></select></label><button class="btn sm" type="button" aria-pressed="true">Search workspace text</button></div>
+    <form class="change-bar" aria-label="Search workspace text">
+      <label>Workspace text <input type="search" value="continueButton"></label>
+      <button class="btn sm" type="submit">Search</button>
+    </form>
+    <p class="sec" role="status">1 match.</p>
+    <ul aria-label="Workspace text matches">
+      <li><button class="btn sm" type="button"><strong>src/sign-in.test.ts:2</strong> <code>await expect(continueButton).toBeEnabled();</code></button></li>
+    </ul>
+  </section>
+</div>
+<figcaption>Code Files text search (TH67). Every result shows the path, line and matching source. Changing the repository clears the previous results.</figcaption>
 </figure>
 
 <figure id="device-workspace">
@@ -1170,10 +1277,48 @@ The sign-in test now waits for Continue.</pre>
     <label>Port <input type="text" inputmode="numeric" value="4321"></label>
     <p>Port filled from a link in this thread’s terminal.</p>
     <p><code>http://127.0.0.1:4321/</code></p>
+    <button class="btn sm" type="button">Open in Code</button>
     <button class="btn sm" type="button">Open in browser</button>
   </section>
 </div>
-<figcaption>A link selected in the registered worktree terminal can fill the local preview port. Open in browser is a separate action.</figcaption>
+<figcaption>A link selected in the registered worktree terminal can fill the local preview port. In the desktop app, Open in Code loads the port beside the conversation with back, forward, reload and close controls. Open in browser uses the system browser. Saved ports and viewport presets stay with their registered worktree.</figcaption>
+</figure>
+
+<figure id="local-preview-evidence">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Conversation">
+    <div class="change-bar"><strong>Conversation</strong></div>
+    <p>Check the updated results panel.</p>
+    <label>Message <input value="Keep the filter dropdown in view."></label>
+  </section>
+  <section class="changes" aria-label="Local preview evidence">
+    <div class="change-bar"><strong>Local preview</strong><button type="button" class="btn sm">Capture preview</button></div>
+    <label>Preview address <input value="http://127.0.0.1:4321/results"></label><button class="btn sm" type="button">Go</button>
+    <label>Preview viewport <select><option>Fit panel</option><option>iPhone SE</option></select></label>
+    <p>Viewport · 520 × 340</p>
+    <p><button type="button" class="btn sm">Select region</button> <button type="button" class="btn sm">Fit region to center element</button></p>
+    <label>Note <input value="The filter dropdown clips the last option."></label>
+    <p><button type="button" class="btn sm">Add to Code draft</button> <button type="button" class="btn sm">Add to Side Chat draft</button> <button type="button" class="btn sm">Cancel</button></p>
+  </section>
+</div>
+<figcaption>The operator can draw a region or fit it to the visible element at the center of the selection. The confirmed crop can go to the main draft or to the Side Chat open when capture started, with its source, viewport and note.</figcaption>
+</figure>
+
+<figure id="local-preview-servers">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Conversation">
+    <div class="change-bar"><strong>Check the local dev server</strong></div>
+    <p>Keep the filter dropdown in view.</p>
+    <label>Message <input value="Check this change again."></label>
+  </section>
+  <section class="changes" aria-label="Thread details">
+    <div class="change-bar"><strong>Servers</strong></div>
+    <p><button type="button" class="btn sm" aria-label="Open localhost:4323 in preview">localhost:4323</button> Reported by terminal</p>
+    <p><button type="button" class="btn sm" aria-label="Open localhost:4322 in preview">localhost:4322</button> Last preview failed</p>
+    <p><button type="button" class="btn sm" aria-label="Open localhost:4321 in preview">localhost:4321</button> Last preview loaded</p>
+  </section>
+</div>
+<figcaption>Details lists ports reported by this worktree’s terminal and shows the last result of explicitly opened previews.</figcaption>
 </figure>
 
 <figure id="visual-reply-inspector">
@@ -1399,6 +1544,27 @@ The sign-in test now waits for Continue.</pre>
 </div>
 <figcaption>The opt-in desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. See Section 6.0.5 of the Code proposal.</figcaption>
 </figure>
+<figure id="multi-repo-draft">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="New Code thread">
+    <div class="timeline">
+      <h2>What should we build in example?</h2>
+      <details open>
+        <summary>Additional repositories (1)</summary>
+        <fieldset>
+          <legend>Start a Codex thread with a separate worktree for each repository</legend>
+          <div><label><input type="checkbox" checked> Documentation</label></div>
+          <div><label><input type="checkbox"> Site</label></div>
+        </fieldset>
+      </details>
+      <p role="note">/work/docs<br>Documentation can start a fixture tool.</p>
+    </div>
+    <div class="composer">Make changes in both repositories <span class="sec">Codex default</span></div>
+  </section>
+</div>
+<figcaption>A new Code workspace can include additional saved repositories. The operator sees notices from selected folders before starting. Code prepares each worktree for the same thread.</figcaption>
+</figure>
+
 <figure id="composer-context">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Composer context">

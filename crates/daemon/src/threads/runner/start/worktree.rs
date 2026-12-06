@@ -6,13 +6,17 @@
 //!
 //! I/O: starts the task that makes the worktree.
 
-use agent_threads::control::Refusal;
+use std::path::{Path, PathBuf};
+
+use agent_threads::control::{Refusal, ThreadRow};
 use agent_threads::git::GitRefusal;
 use uuid::Uuid;
 
+use super::super::codex::Codex;
 use super::super::launcher::Seat;
 use super::super::launcher::read::Confinement;
-use super::{Asking, Runner};
+use super::{Asking, NewThread, Runner};
+use crate::threads::git::Engine;
 use crate::threads::git::worktree::{Pending, Plan};
 
 /// What the task that makes a worktree answers. The worktree stays only when its start passed:
@@ -23,13 +27,14 @@ impl Runner {
     /// Decides the thread of a start in a new worktree and makes its worktree in a task; the
     /// start goes on in [`Runner::worktree_made`].
     pub(super) fn make_worktree(&mut self, mut asking: Asking) -> Result<(), Refusal> {
-        let Some(base) = asking.new.worktree.clone().map(|worktree| worktree.base) else {
+        let Some(workspace) = asking.new.worktree.clone() else {
             return Err(Refusal::BadValue);
         };
         // A worktree is of a repository: a start with no project has none.
         if asking.new.folder.as_os_str().is_empty() {
             return Err(Refusal::BadValue);
         }
+        let repositories = self.workspace_sources(&asking.new.folder, workspace.repositories)?;
         // The starts that wait for a copy or a worktree count against the soft limit, before a
         // history is copied for a start that would be refused after (THR-114).
         let waiting = self.asks.open.len() + self.asks.making.len();
@@ -68,16 +73,70 @@ impl Runner {
         self.rights_now();
         let sender = self.asks.worktrees.clone();
         tokio::spawn(async move {
-            let plan = Plan {
+            let primary = Plan {
                 thread: id,
                 project: &project,
-                base: base.as_deref(),
+                base: workspace.base.as_deref(),
             };
-            let made = engine.worktree_pending(plan, None).await;
+            let made = prepare_repositories(&engine, primary, &repositories).await;
             // A runner that ended does not need the answer: the dropped worktree goes again.
             let _ = sender.send((id, made)).await;
         });
         Ok(())
+    }
+
+    pub(super) fn workspace_codex_for_start(
+        &mut self,
+        row: &ThreadRow,
+        new: &NewThread,
+        path: &Path,
+    ) -> Result<Option<Codex>, Refusal> {
+        let count = new
+            .worktree
+            .as_ref()
+            .map_or(0, |workspace| workspace.repositories.len());
+        if count == 0 {
+            return Ok(self.codex_for_start(row, new, path));
+        }
+        let roots = self.git.workspace_roots(row);
+        if roots.len() != count
+            || crate::threads::notice::held_anima(
+                &row.folder,
+                self.dir.parent().unwrap_or(&self.dir),
+            )
+            .is_some()
+        {
+            return Err(Refusal::FolderNotPermitted);
+        }
+        let mut codex = self
+            .codex_for_start(row, new, path)
+            .ok_or(Refusal::BadValue)?;
+        codex.set_workspace_roots(roots);
+        Ok(Some(codex))
+    }
+
+    fn workspace_sources(
+        &self,
+        primary: &Path,
+        repositories: Vec<PathBuf>,
+    ) -> Result<Vec<PathBuf>, Refusal> {
+        if repositories.len() > agent_threads::control::MAX_PROJECTS {
+            return Err(Refusal::BadValue);
+        }
+        let daemon = self.dir.parent().unwrap_or(&self.dir);
+        repositories
+            .into_iter()
+            .map(|path| {
+                let real = super::chosen_folder(&path, daemon)?;
+                if real != path
+                    || primary == path
+                    || !self.projects.iter().any(|project| project.folder == path)
+                {
+                    return Err(Refusal::FolderNotPermitted);
+                }
+                Ok(path)
+            })
+            .collect()
     }
 
     /// The worktree of the thread `id` is made, or not: the start goes on in it, or is refused
@@ -116,4 +175,20 @@ impl Runner {
         );
         back.answer(super::super::holder_events::refused(why));
     }
+}
+
+async fn prepare_repositories(
+    engine: &Engine,
+    primary: Plan<'_>,
+    repositories: &[PathBuf],
+) -> Result<Pending, GitRefusal> {
+    let thread = primary.thread;
+    let plans = std::iter::once(primary)
+        .chain(repositories.iter().map(|project| Plan {
+            thread,
+            project,
+            base: None,
+        }))
+        .collect::<Vec<_>>();
+    engine.worktree_set_pending(&plans, None).await
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PreviewCapture } from './context/preview-evidence';
   import type { CallResult } from '$lib/agent-threads/live/live.svelte';
   import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
   import type { RunRow } from '$lib/agent-threads/live/run';
@@ -63,6 +64,10 @@
 
   export function addContext(target: string, context: DraftContext): boolean {
     return target === thread && card?.addContext(target, context) === true;
+  }
+
+  export function addPreviewCapture(target: string, capture: PreviewCapture, note: string): boolean {
+    return target === thread && card?.addImage(target, { capture, note }) === null;
   }
 
   export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {

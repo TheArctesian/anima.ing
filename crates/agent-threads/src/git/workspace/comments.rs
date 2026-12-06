@@ -38,6 +38,8 @@ pub struct Comment {
 #[serde(deny_unknown_fields)]
 pub struct ReviewRequest {
     pub thread: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository: Option<String>,
     pub review: ReviewAction,
 }
 

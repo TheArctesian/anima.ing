@@ -3,8 +3,12 @@ import type { ReplyChartSelection, ReplyImageSelection } from '../../timeline/vi
 import type { DraftContext } from './context';
 import type { CardState } from '../card-state.svelte';
 import type { ComposerEngine } from '../engine';
+import type { PreviewCapture } from './preview-evidence';
 
-export type DraftImage = ReplyImageSelection | { readonly kind: 'device-screenshot'; readonly file: File };
+export type DraftImage =
+  | ReplyImageSelection
+  | { readonly kind: 'device-screenshot'; readonly file: File }
+  | { readonly capture: PreviewCapture; readonly note: string };
 
 export type ReplyImageProvenance = Pick<ReplyImageSelection, 'source' | 'label' | 'region'>;
 
@@ -55,6 +59,7 @@ export function attachDraftImage(card: CardState, engine: ComposerEngine, target
   if (!card.canAddContext(target)) return 'The conversation draft is unavailable.';
   if (!engine.attach.can) return engine.attach.reason;
   if (engine.upload === undefined) return 'The runner takes no attachments yet.';
+  if ('capture' in image) return added(card, card.add([image.capture.file], 0, { ...image.capture.provenance, note: image.note }));
   if (image.kind === 'device-screenshot') {
     if (image.file.type !== 'image/png') return 'The device screenshot could not be read.';
     return added(card, card.add([image.file], 0, 'device-screen'));

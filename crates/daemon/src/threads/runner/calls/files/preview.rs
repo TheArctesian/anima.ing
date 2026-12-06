@@ -9,6 +9,8 @@ use agent_threads::files::{FilePreview, Ignored, left_out};
 use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, fstat, open, openat, statat};
 use serde::{Deserialize, Serialize};
 
+use crate::threads::git::run::folder::FolderId;
+
 use super::{DEEPEST, MAX_IGNORE_FILE, MOST_WALKED, opened};
 
 const MAX_PATH_BYTES: usize = 4096;
@@ -25,6 +27,16 @@ pub(in crate::threads::runner) struct PreviewRoot {
 impl PreviewRoot {
     pub(in crate::threads::runner) fn find(folder: &Path) -> Option<Self> {
         Self::from_file(&std::fs::File::from(root(folder)?))
+    }
+
+    pub(in crate::threads::runner) fn registered(identity: FolderId) -> Self {
+        let (device, inode) = identity.coordinates();
+        Self { device, inode }
+    }
+
+    pub(super) fn pinned(self, folder: &Path) -> Option<OwnedFd> {
+        let here = std::fs::File::from(root(folder)?);
+        (Self::from_file(&here)? == self).then(|| OwnedFd::from(here))
     }
 
     fn from_file(folder: &std::fs::File) -> Option<Self> {
@@ -45,11 +57,7 @@ impl PreviewRoot {
     fn file(self, folder: &Path, path: &str) -> Option<std::fs::File> {
         let parts = path_parts(path)?;
         let (name, folders) = parts.split_last()?;
-        let here = std::fs::File::from(root(folder)?);
-        if Self::from_file(&here)? != self {
-            return None;
-        }
-        let mut here = OwnedFd::from(here);
+        let mut here = self.pinned(folder)?;
         let mut ignored = Ignored::default().with("", &root_exclude(&here)?);
         let mut base = String::new();
         for part in folders {

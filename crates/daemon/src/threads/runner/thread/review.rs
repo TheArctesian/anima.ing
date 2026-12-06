@@ -3,15 +3,16 @@
 use std::fmt::Write as _;
 
 use agent_threads::control::Refusal;
-use agent_threads::git::Changes;
-use agent_threads::git::workspace::{Comment, NewComment, ReviewSend, RoundState, ViewScope};
+use agent_threads::git::workspace::{NewComment, ReviewSend, RoundState, ViewScope};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use uuid::Uuid;
 
+use super::super::git::RepositoryReview;
 use super::{Step, Thread};
 
 mod anchor;
+mod presentation;
 use anchor::Anchor;
 
 const MOST_COMMENTS: usize = 24;
@@ -28,6 +29,8 @@ pub(in crate::threads::runner) struct Review {
 struct Note {
     id: Uuid,
     scope: ViewScope,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    repository: Option<RepositoryReview>,
     path: String,
     anchor: Anchor,
     body: String,
@@ -39,6 +42,8 @@ struct Note {
 struct Round {
     id: Uuid,
     scope: ViewScope,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    repository: Option<RepositoryReview>,
     state: RoundState,
     #[serde(default)]
     intent: [u8; 32],
@@ -56,25 +61,30 @@ impl Review {
     pub(in crate::threads::runner) fn replayed(
         &self,
         send: &ReviewSend,
+        repository: Option<&RepositoryReview>,
     ) -> Result<Option<bool>, Refusal> {
         self.rounds
             .iter()
             .find(|round| round.id == send.id)
-            .map(|round| intent_of(send).map(|intent| round.intent == intent))
+            .map(|round| {
+                intent_of(send)
+                    .map(|intent| round.repository.as_ref() == repository && round.intent == intent)
+            })
             .transpose()
-    }
-
-    pub(in crate::threads::runner) fn contains(&self, id: Uuid) -> bool {
-        self.notes.iter().any(|note| note.id == id)
     }
 
     pub(in crate::threads::runner) fn add(
         &mut self,
         add: NewComment,
         digest: [u8; 32],
+        repository: Option<&RepositoryReview>,
     ) -> Result<(), Refusal> {
-        if self.contains(add.id) {
-            return Ok(());
+        if let Some(previous) = self.notes.iter().find(|note| note.id == add.id) {
+            return if previous.repository.as_ref() == repository {
+                Ok(())
+            } else {
+                Err(Refusal::BadValue)
+            };
         }
         if self.notes.len() >= MOST_COMMENTS
             || add.text.trim().is_empty()
@@ -87,6 +97,7 @@ impl Review {
         self.notes.push(Note {
             id: add.id,
             scope: add.scope,
+            repository: repository.cloned(),
             path: add.path,
             anchor,
             body: add.text,
@@ -96,11 +107,17 @@ impl Review {
         Ok(())
     }
 
-    pub(in crate::threads::runner) fn remove_draft(&mut self, id: Uuid) -> Result<(), Refusal> {
+    pub(in crate::threads::runner) fn remove_draft(
+        &mut self,
+        id: Uuid,
+        repository: Option<&RepositoryReview>,
+    ) -> Result<(), Refusal> {
         let index = self
             .notes
             .iter()
-            .position(|note| note.id == id && note.round.is_none())
+            .position(|note| {
+                note.id == id && note.repository.as_ref() == repository && note.round.is_none()
+            })
             .ok_or(Refusal::RequestGone)?;
         self.notes.remove(index);
         Ok(())
@@ -110,11 +127,14 @@ impl Review {
         &mut self,
         id: Uuid,
         handled: bool,
+        repository: Option<&RepositoryReview>,
     ) -> Result<(), Refusal> {
         let note = self
             .notes
             .iter_mut()
-            .find(|note| note.id == id && note.round.is_some())
+            .find(|note| {
+                note.id == id && note.repository.as_ref() == repository && note.round.is_some()
+            })
             .ok_or(Refusal::RequestGone)?;
         note.handled = handled;
         Ok(())
@@ -126,51 +146,22 @@ impl Review {
             .map(|note| {
                 let excerpt = note.anchor.excerpt.iter().map(String::len).sum::<usize>();
                 400 + 6 * (note.path.len() + note.body.len() + excerpt)
+                    + note
+                        .repository
+                        .as_ref()
+                        .map_or(0, RepositoryReview::record_cost)
             })
             .sum::<usize>()
-            + 280 * self.rounds.len()
-    }
-
-    pub(in crate::threads::runner) fn shown(
-        &self,
-        scope: ViewScope,
-        changes: &Changes,
-    ) -> Vec<Comment> {
-        if changes.truncated {
-            return Vec::new();
-        }
-        self.notes
-            .iter()
-            .filter(|note| note.scope == scope)
-            .map(|note| {
-                let file = changes
-                    .files
-                    .iter()
-                    .find(|file| file.path == note.path && !file.binary);
-                let line = file
-                    .and_then(|file| file.patch.as_deref())
-                    .and_then(|patch| {
-                        note.anchor
-                            .locate(patch, Sha256::digest(patch.as_bytes()).into())
-                    });
-                let round = self
-                    .rounds
-                    .iter()
-                    .enumerate()
-                    .find(|(_, round)| Some(round.id) == note.round);
-                Comment {
-                    id: note.id,
-                    path: note.path.clone(),
-                    side: note.anchor.side,
-                    original_line: note.anchor.line,
-                    line,
-                    text: note.body.clone(),
-                    round: round.and_then(|(index, _)| u32::try_from(index + 1).ok()),
-                    state: round.map(|(_, round)| round.state),
-                    handled: note.handled,
-                }
-            })
-            .collect()
+            + self
+                .rounds
+                .iter()
+                .map(|round| {
+                    280 + round
+                        .repository
+                        .as_ref()
+                        .map_or(0, RepositoryReview::record_cost)
+                })
+                .sum::<usize>()
     }
 
     pub(in crate::threads::runner) fn settled(&mut self, id: Uuid, state: RoundState) {
@@ -181,11 +172,16 @@ impl Review {
         }
     }
 
-    fn compose(&self, send: &ReviewSend) -> Result<String, Refusal> {
-        let drafts = self
-            .notes
-            .iter()
-            .filter(|note| note.scope == send.scope && note.round.is_none());
+    fn compose(
+        &self,
+        send: &ReviewSend,
+        repository: Option<&RepositoryReview>,
+    ) -> Result<String, Refusal> {
+        let drafts = self.notes.iter().filter(|note| {
+            note.scope == send.scope
+                && note.repository.as_ref() == repository
+                && note.round.is_none()
+        });
         if self.rounds.len() >= MOST_COMMENTS || send.notes.is_empty() {
             return Err(Refusal::BadValue);
         }
@@ -202,7 +198,12 @@ impl Review {
         if !text.is_empty() {
             text.push_str("\n\n");
         }
-        text.push_str("Review comments\n");
+        text.push_str("Review comments");
+        if let Some(repo) = repository {
+            let name = serde_json::to_string(repo.name()).map_err(|_| Refusal::BadValue)?;
+            let _ = write!(text, " in repository {name}");
+        }
+        text.push('\n');
         for note in drafts {
             let path = serde_json::to_string(&note.path).map_err(|_| Refusal::BadValue)?;
             let side = match note.anchor.side {
@@ -221,15 +222,24 @@ impl Review {
         Ok(text)
     }
 
-    fn queued(&mut self, send: &ReviewSend, intent: [u8; 32]) {
+    fn queued(
+        &mut self,
+        send: &ReviewSend,
+        intent: [u8; 32],
+        repository: Option<&RepositoryReview>,
+    ) {
         self.rounds.push(Round {
             id: send.id,
             scope: send.scope,
+            repository: repository.cloned(),
             state: RoundState::Queued,
             intent,
         });
         for note in &mut self.notes {
-            if note.scope == send.scope && note.round.is_none() {
+            if note.scope == send.scope
+                && note.repository.as_ref() == repository
+                && note.round.is_none()
+            {
                 note.round = Some(send.id);
             }
         }
@@ -240,6 +250,7 @@ impl Thread {
     pub(in crate::threads::runner) fn queue_review(
         &mut self,
         send: &ReviewSend,
+        repository: Option<&RepositoryReview>,
     ) -> Result<Vec<Step>, Refusal> {
         if self
             .row
@@ -251,9 +262,9 @@ impl Thread {
             return Err(Refusal::BadValue);
         }
         let intent = intent_of(send)?;
-        let text = self.review.compose(send)?;
+        let text = self.review.compose(send, repository)?;
         let steps = self.queue(send.id, text)?;
-        self.review.queued(send, intent);
+        self.review.queued(send, intent, repository);
         Ok(steps)
     }
 }

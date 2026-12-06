@@ -18,6 +18,7 @@ mod agent_reads;
 mod pull_request;
 mod terminal;
 mod workspace;
+mod workspace_set;
 
 #[tokio::test]
 async fn th116_a_git_call_is_answered_by_the_engine_of_the_runner() {
