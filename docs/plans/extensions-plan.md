@@ -699,7 +699,7 @@ Integrations is a section of the Settings page (route `settings/integrations`). 
 
 | Institution | Account type | Method | Currency | Note |
 | --- | --- | --- | --- | --- |
-| Wise | Multi-currency | Read-only personal API token | Many | Balances and transactions |
+| Wise | Multi-currency | Read-only personal API token | Many | Balances and transactions. Not verified: on 2026-12-05 the Wise docs described personal tokens for business accounts only and listed no balance read ([money.md](../research/extensions/money.md), Section 3.6). |
 | HSBC HK | Bank | Statement upload (PDF e-statement; CSV if online banking gives it) | HKD | No personal API. Verify the export formats. |
 | Revolut | Bank | Statement upload (PDF or Excel from the app) | Many | No personal API |
 | Bank of America | Bank | SimpleFIN Bridge, or CSV/QFX download | USD | Verify that SimpleFIN supports it |
@@ -707,10 +707,10 @@ Integrations is a section of the Settings page (route `settings/integrations`). 
 | Gemini | Credit card | Statement upload | USD | No card API found |
 | Gemini | Crypto exchange | API key with the Auditor role only | Crypto, USD | The Auditor role is read-only and cannot have other roles |
 | Coinbase | Crypto exchange | API key with the View permission only | Crypto, USD | |
-| MetaMask | Crypto wallet | Public addresses with the Etherscan API (all EVM chains) | Crypto | Never ask for a seed phrase or a private key |
+| MetaMask | Crypto wallet | Public addresses with the Etherscan API | Crypto | Never ask for a seed phrase or a private key. The free tier of Etherscan covers only some EVM chains and gives no token list and no token price ([money.md](../research/extensions/money.md), Section 3.4). |
 | Interactive Brokers | Investments | Flex Web Service: a token and Flex Query IDs | Many | Read-only reports: positions, trades, cash, dividends |
-| Robinhood | Investments | SimpleFIN Bridge, or statement upload | USD | Verify that SimpleFIN supports it |
-| Acorns | Investments | SimpleFIN Bridge, or statement upload | USD | Verify that SimpleFIN supports it |
+| Robinhood | Investments | SimpleFIN Bridge, or statement upload | USD | Verify that SimpleFIN supports it. The SimpleFIN protocol has no holdings fields ([money.md](../research/extensions/money.md), Section 3.6). |
+| Acorns | Investments | SimpleFIN Bridge, or statement upload | USD | Verify that SimpleFIN supports it. The SimpleFIN protocol has no holdings fields ([money.md](../research/extensions/money.md), Section 3.6). |
 
 **Data.** `money_account`, `money_transaction`, `balance_day`, `holding` (account, asset, quantity, cost, day), `asset` (stock, fund or token, with its symbol and chain), `price_day`, `recurring_cost`, `receipt`, `statement_file`, `fx_rate`.
 
@@ -773,7 +773,7 @@ Integrations is a section of the Settings page (route `settings/integrations`). 
 
 #### 4.9.1 Garmin bridge
 
-Garmin gives its official Health API only to approved business partners. Thus Anima uses the open-source library `python-garminconnect` (https://github.com/cyberjunky/python-garminconnect). From version 0.3.0, the library logs in with the Garmin mobile SSO flow and gets OAuth access and refresh tokens. It does not use `garth`. It needs Python 3.12 or later.
+Garmin gives its official Health API only to approved business partners. Thus Anima uses the open-source library `python-garminconnect` (https://github.com/cyberjunky/python-garminconnect). From version 0.3.0, the library logs in with the Garmin mobile SSO flow and gets OAuth access and refresh tokens. It does not use `garth`. It needs Python 3.12 or later. Since about 2026-10-21 Garmin also has an official Personal API: the person makes a key in Garmin Connect, and the API gives that person's own activity and health data, pull only. OD-E7 was decided before this fact was in the plan ([health.md](../research/extensions/health.md)).
 
 The hub is in Rust. Thus the library runs in a small separate container, the Garmin bridge.
 
@@ -1032,7 +1032,7 @@ from one seat, without a KVM box per machine.
 | Letterboxd | Account data export (zip of CSV files) for the first import. Then the public RSS feed of the diary. | Watched films, diary dates, ratings, reviews, watchlist |
 | Kindle highlights | `My Clippings.txt` upload | Highlights |
 
-Goodreads closed its API in 2020. Letterboxd gives its API only to approved applications. Thus Anima uses exports and the public RSS feeds. The RSS feeds need no key.
+Goodreads closed its API in 2020. Letterboxd gives its API only to approved applications. Thus Anima uses exports and the public RSS feeds. Not verified: the plan said that the RSS feeds need no key, but on 2026-12-05 two Goodreads shelf feeds gave HTTP 404 without the `key` of the member, and a shelf feed holds at most 100 books ([library.md](../research/extensions/library.md)).
 
 **Data.** `book` (ISBN, title, authors, edition, format, cover, place, spot, ownership, reading status, rating, lent to, notes), `highlight`, `film` (title, year, Letterboxd URI, watched dates, rating, review, rewatch, physical copy place).
 
@@ -1564,7 +1564,7 @@ crates/
 | OD-EXT-NEW-accountkeys | Do the account key, the plan and the limit windows of each program leave the machine for the hub now? THR-051 kept them at the machine; R-313 (made overnight, never in force) sent a keyed hash only. | Decided by THR-149 of [agent-threads.md](../proposals/agent-threads.md) ("we do whatever t3 code does"; for the address, "Send the address"): the key, the address, the plan and the windows go to the hub, on by default (AU-8). |
 | OD-E1 | Hub location for Class B data. | Decided: Class B records are on the hosted hub, sealed with one data key for each extension, different from the credential key (VLT-003). No home hub. (operator, 2026-11-18, R-146) |
 | OD-E2 | Collector form: a separate program (`anima-collector`), or a part of `anima-daemon`? | Decided: a part of `anima-daemon`, not a separate program (COL-001). The daemon already reads the session files for the counts (R-135). The additions to K8 and K-E2 need a contract review before the daemon reads the text of a file. OD-C2 of [compute-plan.md](compute-plan.md) recommends two programs and is not changed by this decision. (operator, 2026-11-18, R-166) |
-| OD-E3 | Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and costs about 15 USD each year (its pages give different prices). Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use statement uploads. |
+| OD-E3 | Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use statement uploads. |
 | OD-E4 | Hosted vision model for Class B and C extraction | Decided (R-743, operator, 2026-12-04: "B or if there are vison enabled models that we offer or that the person is hosting we should use them", against the recommendation): no model of a different provider. The extraction uses a vision model that the operator runs or that Anima.ing offers, when one exists; otherwise it runs on the client (VIS-003). Documents stay on the client (VIS-002). The recommendation was: permit a hosted model for Wardrobe and Library photos, with the operator switch. |
 | OD-E5 | Hub folder grouping (REPO-E-001) | Decided: the operator approved the engine items one at a time (the Status of this plan), and task E0-1 did this grouping in a separate change: `fleet/`, `engine/` and `work/` are on `main` (commit `09aa22bed`, merge `78df5bcb`, 2026-11-13). `vault/` and `life/` come with their extensions. The recommendation was: group by parent nouns as the first task of E0, in a separate change. |
 | OD-E6 | Telemetry for projects | Decided: PostHog and Vercel Web Analytics for analytics, Anima checks for uptime, and the service APIs for deployment state. No custom telemetry endpoint. R-242 (OD-OBS15) reverses this when the PostHog extension of Section 4.17 works (OB18 Passed): Anima.ing's own product analytics then moves to it. Until then it stands. |
@@ -1680,14 +1680,14 @@ Anima is a personal application for one operator. Register each developer applic
 | Strava | strava.com/settings/api | Client ID, client secret | Health, Map | Free. A new application allows one athlete, which is enough. Set the callback domain to `localhost`. |
 | WHOOP | developer.whoop.com (developer dashboard) | Client ID, client secret | Health | Free. Needs a WHOOP membership. |
 | Oura | cloud.ouraring.com > API applications | Client ID, client secret | Health | Free. Needs an Oura membership. Use OAuth, not a personal access token. |
-| Etherscan | etherscan.io > API keys | API key | Money (MetaMask) | Free tier. One key covers all EVM chains. |
+| Etherscan | etherscan.io > API keys | API key | Money (MetaMask) | Free tier for some EVM chains only (for example Ethereum, Polygon, Arbitrum One and Linea); BNB Smart Chain, Base, OP Mainnet, Avalanche C-Chain and the token price endpoints are paid. One key covers all chains ([money.md](../research/extensions/money.md), Section 3.4). |
 | Hosted vision model | The model provider console | API key | Wardrobe, Library, Health, Money extraction | Not used: the extraction uses no model of a different provider (OD-E4, R-743). Never for Documents. |
 
 ### 9.3 Personal tokens and app passwords (no developer application)
 
 | Service | Where to make it | Used by | Note |
 | --- | --- | --- | --- |
-| Wise | Wise > Settings > API tokens | Money | Select "Read only". |
+| Wise | Wise > Settings > API tokens | Money | Select "Read only". On 2026-12-05 the Wise docs described personal tokens for business accounts only and did not name a read-only level ([money.md](../research/extensions/money.md), Section 3.4). |
 | Vercel | Vercel > Account settings > Tokens | Projects | Select the narrowest scope (account, team or project) that covers your projects, and an expiry date. Vercel has no read-only token, so PRJ-003 applies. |
 | Neon | Neon console > Account settings > API keys | Projects | Neon has no read-only key, as far as we know. Verify, and use a project-scoped key if Neon gives one. PRJ-003 applies. |
 | Hostinger | hPanel > Dev Tools > API | Projects | The token has the same rights as your hPanel user and has no read-only option. Set an expiry date. PRJ-003 and VPS-005 apply. |
@@ -1695,7 +1695,7 @@ Anima is a personal application for one operator. Register each developer applic
 | Gemini (exchange) | Gemini > Settings > API | Money | Make a key with the Auditor role only. |
 | Coinbase | Coinbase Developer Platform > API keys | Money | Make a key with the View permission only. No trade or transfer permission. |
 | Interactive Brokers | Client Portal > Performance and Reports > Flex Queries | Money | Make Activity Flex Queries (positions, trades, cash) and a Flex Web Service token. |
-| SimpleFIN Bridge | bridge.simplefin.org | Money (BofA, Chase, Robinhood, Acorns) | Paid (about 15 USD each year). Connect each institution in the Bridge. Give Anima one setup token. |
+| SimpleFIN Bridge | bridge.simplefin.org | Money (BofA, Chase, Robinhood, Acorns) | Paid, each year. Connect each institution in the Bridge. Give Anima one setup token. |
 | MetaMask | Copy the public addresses only | Money | No key. Never give a seed phrase or a private key. |
 | Garmin Connect | Your Garmin email and password, one time | Health | The bridge keeps only the tokens (GAR-004). MFA is supported. |
 | OpenRouter | openrouter.ai > Keys | Model gateway | Keep it as a global secret. Set a credit limit on the key. |
@@ -1726,9 +1726,9 @@ Anima is a personal application for one operator. Register each developer applic
 | Account | Cost | When |
 | --- | --- | --- |
 | Hostinger VPS | Existing | Now |
-| Apple Developer Program | 99 USD each year | Only for the iOS client (Phase 5) and for signed macOS releases |
+| Apple Developer Program | Paid, each year | Only for the iOS client (Phase 5) and for signed macOS releases |
 | Hosted vision model | Pay for use | Not used (OD-E4, R-743) |
-| SimpleFIN Bridge | About 15 USD each year | For the US accounts (OD-E3) |
+| SimpleFIN Bridge | Paid, each year | For the US accounts (OD-E3) |
 | OpenRouter and model providers | Pay for use | For the model gateway (Section 4.15). A local model has no cost. |
 
 ## Council follow-up: a useful agent action (2026-11-18)
