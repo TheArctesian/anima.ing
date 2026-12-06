@@ -32,6 +32,7 @@ fn report(state: WorkState) -> WorkReport {
         log: None,
         result,
         progress: None,
+        device: None,
     }
 }
 

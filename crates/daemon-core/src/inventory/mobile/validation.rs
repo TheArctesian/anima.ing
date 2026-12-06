@@ -1,4 +1,4 @@
-pub(super) fn identifier(text: &str) -> bool {
+pub(crate) fn identifier(text: &str) -> bool {
     !text.is_empty()
         && text.len() <= 192
         && text
@@ -6,7 +6,7 @@ pub(super) fn identifier(text: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
 }
 
-pub(super) fn package(text: &str) -> bool {
+pub(crate) fn package(text: &str) -> bool {
     !text.is_empty()
         && text.len() <= 192
         && text.split(';').all(identifier)

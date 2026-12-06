@@ -32,6 +32,9 @@ fn validate(job: &NewJob) -> Result<(), Error> {
             "the type and the kind are of the fixed lists",
         ));
     }
+    if job.work_type.is_device() {
+        return Err(Error::Invalid("device work requires an authorized lease"));
+    }
     let model_target = matches!(job.target, Target::Model { .. });
     if job.work_type.is_model() != (job.kind == WorkKind::Model)
         || model_target != (job.kind == WorkKind::Model)

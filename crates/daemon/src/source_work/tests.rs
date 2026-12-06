@@ -114,6 +114,7 @@ fn report_outbox_replays_after_restart_and_requires_the_exact_acknowledgement() 
         .execution;
     let running = WorkReport {
         progress: None,
+        device: None,
         id: job.id,
         attempt: 1,
         state: WorkState::Running,

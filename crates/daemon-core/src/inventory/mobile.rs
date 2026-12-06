@@ -5,6 +5,7 @@ mod probe;
 #[cfg(test)]
 mod tests;
 mod validation;
+pub(crate) use validation::{identifier as offered_identifier, package as offered_package};
 
 pub use parse::{device_types, emulator, sdk_packages, simulator_runtimes};
 pub use probe::{Entries, Probe, State, Version};

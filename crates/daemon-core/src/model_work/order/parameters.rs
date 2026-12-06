@@ -316,8 +316,13 @@ pub fn read(
                 .ok_or(Cause::MemberUnknown)?;
             Ok(Parameters::Drain { seconds })
         }
-        Build | Runner | ContainerAction | ApplicationApply | ApplicationRemove | Unknown => {
-            Err(Cause::TypeUnknown)
-        }
+        Build
+        | Runner
+        | ContainerAction
+        | ApplicationApply
+        | ApplicationRemove
+        | WorkType::DevicePrepare
+        | WorkType::DeviceReclaim
+        | Unknown => Err(Cause::TypeUnknown),
     }
 }

@@ -46,6 +46,7 @@ pub fn report(id: Uuid, attempt: u32, cause: Cause) -> WorkReport {
         state: WorkState::Refused,
         log: None,
         progress: None,
+        device: None,
         result: Some(WorkResult {
             outcome: "refused".to_owned(),
             cause: Some(cause.as_str().to_owned()),

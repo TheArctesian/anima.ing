@@ -38,6 +38,7 @@ impl HubClient {
             log: None,
             result: None,
             progress: None,
+            device: None,
         })
         .map_err(|_| ApplicationStartError::Unconfirmed(Cause::Unreadable))?;
         let acknowledgement = match self.report_work(token, &body).await {

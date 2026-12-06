@@ -18,6 +18,7 @@ pub(super) const fn phase(item: Held, state: WorkState) -> WorkReport {
         log: None,
         result: None,
         progress: None,
+        device: None,
     }
 }
 
