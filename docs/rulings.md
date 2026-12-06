@@ -7279,9 +7279,11 @@ It decides: before each job, the machine reads the current addresses of the comp
 router, and adds them to the network rule of the jobs; a job starts only when the probe proves that the rule denies
 each of them. The jobs program of task W4 reads them, not the daemon, because the daemon connects to the hub only
 (W1-P1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)). It reads the public address of the
-router with one STUN request (RFC 5389) to a public server; when no server answers, the machine takes no job. A root
-step of the system, started by a path unit, sets the rule: it takes only public addresses from the jobs program, so
-that the program can add to the rule and never remove from it.
+router with a STUN request (RFC 5389) to each of two public servers, and the rule denies each answer; when no server
+answers, the machine takes no job. A root step of the system, started by a path unit, sets the rule: it takes only
+public addresses from the jobs program, so that the program can add to the rule and never remove from it. The root
+step also denies the network of each public interface of the computer. The checks of a `ready` hold for one job: a job
+starts only after a `ready` of its own, less than one minute before.
 
 It does not decide: the list of STUN servers after the first version; a machine whose router changes its public
 address while a job runs (the next job denies the new one).
