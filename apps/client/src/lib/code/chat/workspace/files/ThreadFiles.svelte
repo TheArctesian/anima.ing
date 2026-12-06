@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import type { WorkspaceRepository } from '$lib/agent-threads/workspace/repositories';
   import type { FoundFile } from '$lib/agent-threads/live/files';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { programName } from '$lib/agent-threads/thread';
@@ -13,9 +14,9 @@
   import { baseName, type FileRead } from '../../../panel/files/kinds';
   import { followRoot, latestFile } from './follow';
 
-  const { live, row, onContext }: { live: LiveThreads; row: RunRow; onContext?: AddDraftContext } = $props();
-  const worktree = $derived(row.workspace?.top ?? row.folder);
-  const project = $derived(baseName(row.folder) || 'Workspace');
+  const { live, row, repository, onContext }: { live: LiveThreads; row: RunRow; repository?: WorkspaceRepository | undefined; onContext?: AddDraftContext } = $props();
+  const worktree = $derived(repository?.folder ?? row.workspace?.top ?? row.folder);
+  const project = $derived(repository?.name ?? (baseName(row.folder) || 'Workspace'));
   let folder = $state('');
   let query = $state('');
   let selected = $state<string>();
@@ -26,7 +27,7 @@
   let refresh = $state(0);
   const run = $derived(live.threads.get(row.id));
   const root = $derived(followRoot(run?.row));
-  const canFollow = $derived(root !== undefined && root === row.folder);
+  const canFollow = $derived(repository === undefined && root !== undefined && root === row.folder);
   let following = $state<string>();
   let session = $state<{ thread: string; root: string; after: number }>();
   const canJump = $derived(canFollow && session !== undefined && session.thread === row.id && session.root === root);
@@ -63,7 +64,7 @@
   }
 
   async function read(path: string): Promise<FileRead> {
-    const answer = await live.call({ call: 'workspace_file', thread: row.id, path });
+    const answer = await live.call(repository === undefined ? { call: 'workspace_file', thread: row.id, path } : { call: 'workspace_repository', thread: row.id, read: 'file', repository: repository.name, path });
     const result = answer.ok && answer.outcome.outcome === 'workspace_file' ? answer.outcome.result : undefined;
     if (result?.result === 'text') return { state: 'ready', text: result.text, truncated: result.truncated };
     return { state: 'failed', failure: result?.result === 'not_text' ? 'binary_file' : 'operation_failed' };
@@ -101,7 +102,7 @@
     list = undefined;
     error = undefined;
     const timer = setTimeout(() => {
-      void live.files(row.id, term || (directory === '' ? '' : directory + '/'), 200).then((answer) => {
+      void live.files(row.id, term || (directory === '' ? '' : directory + '/'), 200, repository?.name).then((answer) => {
         if (!current || folder !== directory || query.trim() !== term || revision !== refresh) return;
         if (answer.ok) list = { paths: term === '' ? answer.paths.filter((path) => parentPath(path.path) === directory) : answer.paths, more: answer.more };
         else error = answer.words;

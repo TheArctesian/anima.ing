@@ -24,6 +24,7 @@ mod terminal;
 use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
+mod repositories;
 pub(super) mod send;
 mod set;
 mod transcript;
@@ -180,6 +181,7 @@ impl Runner {
                 Ok(())
             }
             Action::WorkspaceReview(request) => self.workspace_comment(request, back).await,
+            Action::WorkspaceRepository(request) => self.workspace_repository(request, back),
             Action::WorkspaceChanges(request) => {
                 self.workspace_changes(request, back);
                 Ok(())
@@ -324,6 +326,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Unattach { thread, .. }
         | Action::Git { thread, .. } => Some(*thread),
         Action::WorkspaceChanges(request) => Some(request.thread),
+        Action::WorkspaceRepository(request) => Some(request.thread),
         Action::WorkspacePullRequest(request) => Some(request.thread),
         Action::WorkspaceViewed(request) => Some(request.thread),
         Action::WorkspaceReview(request) => Some(request.thread),

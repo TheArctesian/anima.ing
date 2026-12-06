@@ -9,10 +9,11 @@
     live: LiveThreads;
     thread: string;
     worktree?: string | undefined;
+    repository?: string | undefined;
     onContext?: AddDraftContext | undefined;
   }
 
-  const { live, thread, worktree, onContext }: Props = $props();
+  const { live, thread, worktree, repository, onContext }: Props = $props();
   let observedScope = $state.raw<Scope>();
   let observedWorktree = $state<string>();
   let scope = $state<Scope>({ scope: 'uncommitted' });
@@ -79,6 +80,12 @@
       : 'This hunk could not be added to the message draft.';
   }
 
+  async function readChanges(choice: Scope, name: string | undefined): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+    if (name === undefined) return live.workspaceChanges(thread, choice);
+    const answer = await live.call({ call: 'workspace_repository', thread, read: 'changes', repository: name });
+    return answer.ok && answer.outcome.outcome === 'workspace_changes' ? answer.outcome.result : { result: 'refused', why: 'unavailable' };
+  }
+
   $effect(() => {
     const choice = scope;
     const requested = refresh;
@@ -87,7 +94,7 @@
     answer = undefined;
     markProblem = undefined;
     contextMessage = '';
-    void live.workspaceChanges(thread, choice).then((read) => {
+    void readChanges(choice, repository).then((read) => {
       if (!current || scope !== choice || refresh !== requested || root !== worktree) return;
       if (read.result === 'ready') turns = read.turns;
       observedScope = choice;
@@ -103,6 +110,6 @@
   comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
   onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
   {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
-  onScope={(next) => { scope = next; }}
+  onScope={repository === undefined ? (next) => { scope = next; } : undefined}
   onRefresh={() => { refresh += 1; }}
 />

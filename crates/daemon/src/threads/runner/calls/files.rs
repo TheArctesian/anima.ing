@@ -46,15 +46,7 @@ impl Runner {
         let private = self.dir.parent().unwrap_or(&self.dir).to_owned();
         tokio::task::spawn_blocking(move || {
             let result = source.map_or(files::FilePreview::Unavailable, |(root, folder)| {
-                let named = folder.join(&path);
-                if std::fs::canonicalize(&private)
-                    .as_ref()
-                    .map_or(true, |private| named.starts_with(private))
-                {
-                    files::FilePreview::Unavailable
-                } else {
-                    root.read(&folder, &path)
-                }
+                preview_file(root, &folder, &path, &private)
             });
             back.answer(Outcome::WorkspaceFile { result });
         });
@@ -83,21 +75,60 @@ impl Runner {
     }
 }
 
+pub(super) fn preview_file(
+    root: PreviewRoot,
+    folder: &Path,
+    path: &str,
+    private: &Path,
+) -> files::FilePreview {
+    let named = folder.join(path);
+    if std::fs::canonicalize(private)
+        .as_ref()
+        .map_or(true, |private| named.starts_with(private))
+    {
+        files::FilePreview::Unavailable
+    } else {
+        root.read(folder, path)
+    }
+}
+
+pub(super) fn repository_files(
+    root: PreviewRoot,
+    folder: &Path,
+    query: &str,
+    most: usize,
+) -> Outcome {
+    if query.len() > MAX_QUERY || most == 0 || most > MOST_FOUND {
+        return Outcome::Refused {
+            why: Refusal::BadValue,
+        };
+    }
+    let Some(top) = root.pinned(folder) else {
+        return Outcome::Refused {
+            why: Refusal::BadValue,
+        };
+    };
+    let (paths, more) = files::ranked(&walk_from(&top), query, most);
+    Outcome::Files { paths, more }
+}
+
 /// The files and folders below `root`, folder by folder from the top, each folder in the order
 /// of its names. Each folder is opened from `root` one name at a time, and no name may be a link,
 /// so a name that becomes a link during the walk is passed over and never leads out. A folder
 /// that cannot be opened is passed over. At most [`MOST_WALKED`] entries are looked at.
 fn walk(root: &Path) -> Vec<FoundPath> {
+    rustix::fs::open(root, opened(true), Mode::empty())
+        .map_or_else(|_| Vec::new(), |top| walk_from(&top))
+}
+
+fn walk_from(top: &OwnedFd) -> Vec<FoundPath> {
     let mut found = Vec::new();
-    let Ok(top) = rustix::fs::open(root, opened(true), Mode::empty()) else {
-        return found;
-    };
-    let exclude = ignore_text(&top, &[".git", "info", "exclude"]);
+    let exclude = ignore_text(top, &[".git", "info", "exclude"]);
     let mut budget = MOST_WALKED;
     let mut folders =
         VecDeque::from([(Vec::<String>::new(), Ignored::default().with("", &exclude))]);
     while let Some((parts, ignored)) = folders.pop_front() {
-        let Some(here) = folder_at(&top, &parts) else {
+        let Some(here) = folder_at(top, &parts) else {
             continue;
         };
         let base = parts.join("/");

@@ -91,6 +91,9 @@ pub enum Outcome {
     WorkspaceFile {
         result: crate::files::FilePreview,
     },
+    WorkspaceRepositories {
+        repositories: Vec<super::repositories::Repository>,
+    },
     /// The folders in `folder`, by name; `folder` is its real path. `more` when it held more
     /// than the answer gives (TH113).
     Folders {

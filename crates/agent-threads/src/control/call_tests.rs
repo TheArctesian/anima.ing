@@ -181,6 +181,14 @@ fn files() -> Vec<Action> {
             repository: "app".to_owned(),
             read: crate::git::read::Read::Status,
         }),
+        Action::WorkspaceRepository(super::repositories::Request {
+            thread,
+            read: super::repositories::Read::Files {
+                repository: "app".to_owned(),
+                query: "readme".to_owned(),
+                most: 20,
+            },
+        }),
         Action::WorkspaceFile {
             thread,
             path: "src/main.rs".to_owned(),
@@ -257,10 +265,11 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceViewed(_) => 40,
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
+        Action::WorkspaceRepository(_) => 43,
     }
 }
 
-const KINDS: usize = 43;
+const KINDS: usize = 44;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {

@@ -11,6 +11,7 @@ import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
+import { repositoriesFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction } from '../workspace/repositories';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
@@ -106,6 +107,7 @@ export interface Limits {
 
 export type Outcome =
   | WorkspaceFileOutcome
+  | WorkspaceRepositoriesOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
   | PullRequestOutcome
@@ -133,6 +135,7 @@ export type Outcome =
 
 export type Action =
   | WorkspaceFileAction
+  | WorkspaceRepositoryAction
   | TerminalAction
   | ProjectAction
   | EarlierAction
@@ -336,6 +339,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'workspace_repositories':
+      return repositoriesFrom(value.repositories);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

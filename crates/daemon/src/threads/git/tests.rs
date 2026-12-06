@@ -11,6 +11,8 @@ mod left;
 mod links;
 mod person;
 mod planted;
+#[cfg(unix)]
+mod repositories;
 mod runs;
 mod trusted;
 mod turns;

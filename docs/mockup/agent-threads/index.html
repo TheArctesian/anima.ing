@@ -946,6 +946,7 @@ $ </pre>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Changes">
+        <div class="change-bar"><label>Repository <select><option>docs</option><option selected>example</option></select></label></div>
         <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
           <div class="patch-find" role="search" aria-label="Find in changes"><input type="search" aria-label="Find in changes" value="continueButton"><span class="sec">1/1</span><button class="btn sm" type="button" aria-label="Previous match">↑</button><button class="btn sm" type="button" aria-label="Next match">↓</button><button class="btn sm" type="button" aria-label="Close find">×</button></div>
         </div>
@@ -956,7 +957,7 @@ $ </pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
+<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. A thread with several registered repositories has a repository picker. The primary worktree offers uncommitted changes, changes across the thread, and recent completed turns. A secondary worktree shows uncommitted changes. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
 </figure>
 <figure id="changes-draft">
 <div class="v2 w4" data-theme="dark">
@@ -1015,6 +1016,7 @@ $ </pre>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Workspace files">
+        <div class="change-bar"><label>Repository <select><option>docs</option><option selected>example</option></select></label></div>
         <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button><button class="btn sm" type="button" aria-pressed="false">Follow Claude Code</button><button class="btn sm" type="button">Jump to live</button></div>
         <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
         <pre class="out"><code>await expect(continueButton).toBeEnabled();
@@ -1023,7 +1025,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. A thread with several registered repositories offers a repository picker. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
 </figure>
 
 <figure id="side-chat-workspace">

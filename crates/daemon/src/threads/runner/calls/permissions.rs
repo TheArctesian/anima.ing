@@ -9,6 +9,7 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         Action::WorkspaceFile { .. }
         | Action::LocalTerminal { .. }
         | Action::WorkspaceChanges(_)
+        | Action::WorkspaceRepository(_)
         | Action::WorkspacePullRequest(_)
         | Action::WorkspaceViewed(_)
         | Action::WorkspaceReview(_) => !managed_owner,
@@ -37,6 +38,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
+            | Action::WorkspaceRepository(_)
             | Action::WorkspacePullRequest(_)
             | Action::WorkspaceViewed(_)
             | Action::WorkspaceReview(_)
