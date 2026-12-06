@@ -1,5 +1,7 @@
 //! Durable generation and process-port ownership for private AVDs.
 
+mod keys;
+
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::num::NonZeroU32;
@@ -169,28 +171,6 @@ impl Journal {
             return Err(EmulatorError::Storage);
         }
         Ok(())
-    }
-
-    pub(super) fn interrupted(&self) -> Vec<LeaseKey> {
-        self.entries
-            .iter()
-            .filter_map(|(lease, entry)| {
-                matches!(entry.stage, Stage::Reclaiming { .. }).then_some(LeaseKey {
-                    lease: *lease,
-                    generation: entry.generation,
-                })
-            })
-            .collect()
-    }
-
-    pub(super) fn screen_ready(&self) -> impl Iterator<Item = LeaseKey> + '_ {
-        self.entries.iter().filter_map(|(lease, entry)| {
-            (!self.blocked && entry.binding.is_some() && matches!(entry.stage, Stage::Ready { .. }))
-                .then_some(LeaseKey {
-                    lease: *lease,
-                    generation: entry.generation,
-                })
-        })
     }
 }
 
