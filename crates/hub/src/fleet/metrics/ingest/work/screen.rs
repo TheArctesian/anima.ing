@@ -16,8 +16,12 @@ use axum::{
     routing::get,
 };
 use chrono::{DateTime, Utc};
-use daemon_core::device_screen::{ScreenFrame, avcc::MAX_MESSAGE_BYTES};
-use serde::{Deserialize, Serialize};
+use daemon_core::device_screen::{
+    ScreenFrame,
+    avcc::MAX_MESSAGE_BYTES,
+    wire::{CAPTURE_WINDOW_MS, HubControl, MAX_HEADER, NODE_PATH, NodeControl},
+};
+use serde::Deserialize;
 use tokio::time::{self, MissedTickBehavior};
 use uuid::Uuid;
 
@@ -32,7 +36,6 @@ use crate::{
 
 const CHECK_EVERY: Duration = Duration::from_secs(1);
 const EDGE_WAIT: Duration = Duration::from_secs(2);
-const MAX_HEADER: usize = 2 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -41,13 +44,20 @@ struct Requested {
     generation: NonZeroU32,
 }
 
-#[derive(Serialize)]
-struct Audience {
-    viewers: u32,
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum NodeText {
+    Frame(ScreenFrame),
+    Control(NodeControl),
+}
+
+enum Received {
+    Picture,
+    Permit(u32),
 }
 
 pub(super) fn routes() -> Router<DaemonState> {
-    Router::new().route("/daemon/v3/device-screen", get(open))
+    Router::new().route(NODE_PATH, get(open))
 }
 
 async fn open(
@@ -139,7 +149,10 @@ async fn publish(
     check.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let mut header = None;
     let count = *viewers.borrow_and_update();
-    if audience(&mut socket, count).await.is_none() {
+    if send_control(&mut socket, HubControl::Audience { viewers: count })
+        .await
+        .is_none()
+    {
         return;
     }
     loop {
@@ -152,16 +165,24 @@ async fn publish(
             },
             Ok(()) = viewers.changed() => {
                 let count = *viewers.borrow_and_update();
-                if audience(&mut socket, count).await.is_none() {
+                if send_control(&mut socket, HubControl::Audience { viewers: count }).await.is_none() {
                     break;
                 }
             }
             message = socket.recv() => {
                 let Some(Ok(message)) = message else { break };
-                if state.clock.now() >= deadline ||
-                    read(&mut node, &mut header, message, *viewers.borrow()).is_none()
-                {
-                    break;
+                if state.clock.now() >= deadline { break; }
+                let count = *viewers.borrow();
+                match read(&mut node, &mut header, message, count) {
+                    Some(Received::Picture) => {}
+                    Some(Received::Permit(challenge)) => {
+                        let Some(until) = current(&state, &publisher).await else { break };
+                        deadline = until;
+                        if send_permit(&mut socket, &state, deadline, (challenge, count)).await.is_none() {
+                            break;
+                        }
+                    }
+                    None => break,
                 }
             }
         }
@@ -174,8 +195,30 @@ async fn current(state: &DaemonState, publisher: &Publisher) -> Option<DateTime<
         .ok()?
 }
 
-async fn audience(socket: &mut WebSocket, viewers: u32) -> Option<()> {
-    let text = serde_json::to_string(&Audience { viewers }).ok()?;
+async fn send_permit(
+    socket: &mut WebSocket,
+    state: &DaemonState,
+    deadline: DateTime<Utc>,
+    (challenge, viewers): (u32, u32),
+) -> Option<()> {
+    let remaining = (deadline - state.clock.now()).num_milliseconds();
+    let permit_ms = if viewers == 0 {
+        0
+    } else {
+        u32::try_from(remaining.max(0).min(i64::from(CAPTURE_WINDOW_MS))).ok()?
+    };
+    send_control(
+        socket,
+        HubControl::CapturePermit {
+            challenge,
+            permit_ms,
+        },
+    )
+    .await
+}
+
+async fn send_control(socket: &mut WebSocket, control: HubControl) -> Option<()> {
+    let text = serde_json::to_string(&control).ok()?;
     time::timeout(EDGE_WAIT, socket.send(Message::Text(text.into())))
         .await
         .ok()?
@@ -187,10 +230,15 @@ fn read(
     header: &mut Option<ScreenFrame>,
     message: Message,
     viewers: u32,
-) -> Option<()> {
+) -> Option<Received> {
     match message {
         Message::Text(text) if header.is_none() && text.len() <= MAX_HEADER => {
-            *header = Some(serde_json::from_slice(text.as_bytes()).ok()?);
+            match serde_json::from_slice(text.as_bytes()).ok()? {
+                NodeText::Frame(frame) => *header = Some(frame),
+                NodeText::Control(NodeControl::CapturePermit { challenge }) => {
+                    return Some(Received::Permit(challenge));
+                }
+            }
         }
         Message::Binary(bytes) => {
             let frame = header.take();
@@ -202,5 +250,5 @@ fn read(
         Message::Ping(_) | Message::Pong(_) => {}
         _ => return None,
     }
-    Some(())
+    Some(Received::Picture)
 }
