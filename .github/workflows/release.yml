@@ -593,6 +593,8 @@ jobs:
           set -eu
           go -C link mod verify
           /bin/sh apps/desktop/src-tauri/trial-bundle.sh "$VERSION"
+      - name: Check AppImage startup on FUSE 3
+        run: sh deploy/bin/appimage-fuse-check "target/release/bundle/appimage/Anima.ing_${VERSION}_amd64.AppImage"
       - id: digest
         name: Check the carried programs and give the file its stable name
         run: |

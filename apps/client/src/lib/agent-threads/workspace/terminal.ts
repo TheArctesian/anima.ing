@@ -7,11 +7,18 @@ export interface TerminalSize {
   readonly cols: number;
 }
 
-export type TerminalRequest = (
+type TerminalCommand =
   | ({ readonly kind: 'open' | 'resize' } & TerminalSize)
   | { readonly kind: 'read'; readonly after: number }
   | { readonly kind: 'write'; readonly bytes: readonly number[] }
-  | { readonly kind: 'close' }
+  | { readonly kind: 'close' };
+
+export type DefaultTerminalRequest = TerminalCommand & { readonly thread: string };
+
+export type TerminalRequest = (
+  | TerminalCommand
+  | { readonly kind: 'list_sessions' }
+  | { readonly kind: 'session'; readonly session: string; readonly command: TerminalCommand }
 ) & { readonly thread: string };
 
 export interface TerminalAction {
@@ -27,7 +34,11 @@ export interface TerminalChunk {
   readonly ended: boolean;
 }
 
-export type TerminalReply = { readonly kind: 'ready' } | TerminalChunk | { readonly kind: 'refused'; readonly words: string };
+export type TerminalReply =
+  | { readonly kind: 'ready' }
+  | { readonly kind: 'sessions'; readonly sessions: readonly string[] }
+  | TerminalChunk
+  | { readonly kind: 'refused'; readonly words: string; readonly delivery?: 'unknown' | undefined };
 
 export interface TerminalOutcome {
   readonly outcome: 'local_terminal';
@@ -49,12 +60,21 @@ function chunkFrom(value: Record<string, unknown>): TerminalChunk | null {
   return bytes === null ? null : { kind: 'chunk', bytes, next, skipped, ended };
 }
 
+function sessionsFrom(value: unknown): TerminalReply | null {
+  if (!Array.isArray(value) || value.length > 4) return null;
+  const ids = value as unknown[];
+  if (!ids.every((id): id is string => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id) && id !== '00000000-0000-0000-0000-000000000000')) return null;
+  return new Set(ids).size === ids.length ? { kind: 'sessions', sessions: ids } : null;
+}
+
 function replyFrom(value: unknown): TerminalReply | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   switch (record.kind) {
     case 'ready':
       return { kind: 'ready' };
+    case 'sessions':
+      return sessionsFrom(record.sessions);
     case 'refused':
       return typeof record.words === 'string' && record.words.trim() !== '' ? { kind: 'refused', words: record.words.slice(0, 512) } : null;
     case 'chunk':

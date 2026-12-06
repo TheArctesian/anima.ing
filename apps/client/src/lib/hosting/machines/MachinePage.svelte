@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import type { AddCalls } from '$lib/application-routes/adding/api';
   import RoutesSection from '$lib/application-routes/RoutesSection.svelte';
   import CataloguePicker from '$lib/catalogue/CataloguePicker.svelte';
   import { statusLabel } from '$lib/devices/card/card';
@@ -19,7 +20,7 @@
    * HSE-018: the Hosting page of one machine: its name, state and device page; Install here and Pull a model here; the
    * tiles of its last hour; then its applications, models, volumes and routes in the rows of their sections.
    */
-  const { store }: { store: MachinePageStore } = $props();
+  const { store, adder }: { store: MachinePageStore; adder: AddCalls } = $props();
   let picking = $state(false);
   let chosen = $state('');
   const SECTIONS = ['Applications', 'Models', 'Volumes', 'Routes'] as const;
@@ -56,7 +57,7 @@
       {:else if title === 'Volumes'}
         <VolumeList store={store.volumes} />
       {:else}
-        <RoutesSection store={store.routes} />
+        <RoutesSection store={store.routes} {adder} />
       {/if}
     </section>
   {/each}
