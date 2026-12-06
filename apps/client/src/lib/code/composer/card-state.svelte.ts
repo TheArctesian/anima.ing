@@ -4,11 +4,8 @@ import type { ComposerEngine, Message, Outcome } from './engine';
 import { boundedExcerpt, contextFits, contextSendBlock, promptWithContext, type ContextCard, type DraftContext } from './context/context';
 import type { Choice } from './picker/catalogue';
 import type { ReplyImageProvenance } from './context/reply-context';
+import { contextCard, draftMemory } from './context/draft-memory';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
-
-/** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
-// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
-const kept = new Map<string, Message & { readonly deliveryProblem: string | null }>();
 
 /** One count for every composer: a draft that is opened again keeps its files, and a new file must not take the id of one of them. */
 let serial = 0;
@@ -63,7 +60,7 @@ export class CardState {
     this.#now = now;
     this.#key = key;
     this.modifier = modifier;
-    const draft = key === undefined ? undefined : kept.get(key);
+    const draft = key === undefined ? undefined : draftMemory.get(key);
     if (draft !== undefined) {
       this.prompt = draft.prompt;
       this.context = draft.context ?? [];
@@ -108,8 +105,8 @@ export class CardState {
   /** Keeps the unsent text for the next time this chat is opened; the text of a queued message is not the chat's. */
   keep(): void {
     if (this.#key === undefined || this.editing !== null) return;
-    if (this.prompt === '' && this.attachments.length === 0 && this.context.length === 0) kept.delete(this.#key);
-    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments, context: this.context, deliveryProblem: this.#deliveryProblem });
+    if (this.prompt === '' && this.attachments.length === 0 && this.context.length === 0) draftMemory.delete(this.#key);
+    else draftMemory.set(this.#key, { prompt: this.prompt, attachments: this.attachments, context: this.context, deliveryProblem: this.#deliveryProblem });
   }
 
   /**
@@ -232,7 +229,7 @@ export class CardState {
 
   /** The files of this window that the runner holds or is taking: of this composer, of the unsent text that is set aside, and of the other chats. */
   #waiting(): readonly Attachment[] {
-    const others = [...kept].flatMap(([key, draft]) => (key === this.#key ? [] : draft.attachments));
+    const others = [...draftMemory].flatMap(([key, draft]) => (key === this.#key ? [] : draft.attachments));
     const mine = [...this.attachments, ...(this.#aside?.attachments ?? [])];
     // The runner drops a file that is not sent in one hour: such a file takes no room there.
     const held = (attachment: Attachment): boolean => attachment.held !== undefined && this.#now() - attachment.held < HELD_FOR_MS;
@@ -245,7 +242,7 @@ export class CardState {
 
   addContext(target: string, source: DraftContext): boolean {
     if (!this.canAddContext(target)) return false;
-    const next = [...this.context, { id: ++serial, source }];
+    const next = [...this.context, contextCard(source)];
     if (!boundedExcerpt(source.text) || !contextFits(this.prompt, next)) {
       this.problem = 'This excerpt does not fit in the draft.';
       return false;

@@ -10,6 +10,8 @@
   import type { ReplyChartSelection, ReplyImageSelection, ReplySelectionHost } from '../timeline/visual/selection';
   import LocalTimeline from './history/LocalTimeline.svelte';
   import { decided } from './decide';
+  import DelegatedResult from './side/DelegatedResult.svelte';
+  import { completedReply, residentReplies } from './side/reply-context';
 
   interface Props {
     store: ThreadsStore;
@@ -22,6 +24,8 @@
 
   let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReply, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
+  const replies = $derived(store.liveThread?.row.delegatedFrom === undefined || store.liveThread === null
+    ? undefined : residentReplies(store.liveThread.entries));
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
 
@@ -50,7 +54,14 @@
     {#key thread.row.id}
       <LocalTimeline {thread} {live} {sent} {replySelection} position={positionFor(positions, thread.row.id)} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
         if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
-      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
+      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)}>
+        {#snippet afterTurn(turn)}
+          {@const quote = replies === undefined ? null : completedReply(turn)}
+          {#if quote !== null && replies !== undefined}
+            <DelegatedResult child={thread} {live} {quote} resident={replies} />
+          {/if}
+        {/snippet}
+      </LocalTimeline>
     {/key}
   {:else if store.threadProblem !== null}
     <ErrorState message={store.threadProblem} onRetry={() => (store.chosen === null ? undefined : void store.open(store.chosen))} />
