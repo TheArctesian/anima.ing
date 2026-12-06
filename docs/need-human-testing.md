@@ -5615,7 +5615,9 @@ a made runner only; no person saw it in a desktop window.
 10. Put a different application in front, and give a thread a task that ends in a request or ends its turn.
    Expected: one system notification of this Mac with the title of the thread and "Asks to run a command" or "Your
    turn". With the thread open in front, no notification comes. Close the window and open it again: the thread and its
-   timeline are there, and no notification comes again for an old request.
+   timeline are there, and no notification comes again for an old request. Requests in the same two-second window
+   produce one notice. A newer request can notify while an older one is still open. A queued turn that starts before
+   the completion notice is due suppresses "Your turn". Opening the thread during the wait cancels its pending notice.
 11. Start threads until the runner refuses one.
    Expected: the dialog says, word for word: "You are over the recommended guidance and at risk of cyberpsychosis from
    running this many sessions. Do you want to raise the limit?" "Raise the limit" starts the thread.

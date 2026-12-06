@@ -1,6 +1,6 @@
 import { RunnerShellError, type RunnerShell } from '$lib/desktop/agent-threads/runner';
 import { foreseen, type Listing, type ListingChange } from '../listing/listing';
-import { noticeFor, type Looking } from './notify';
+import { ThreadNotices, type Looking } from './notify';
 import type { FoundFile } from './files';
 import { REFUSAL_WORDS } from './refusals';
 import type { Action, Outcome, Update } from './run';
@@ -41,6 +41,17 @@ export class LiveThreads {
   private quietUntil = 0;
   private linkGeneration = 0;
   private listingChanges = 0;
+  private readonly notices = new ThreadNotices({
+    now: () => this.now(),
+    looking: () => this.looking(),
+    thread: (id) => this.threads.get(id),
+    listing: (id) => this.listings.get(id),
+    deliver: (notice) => {
+      this.shell.notify(notice.title, notice.words).catch((reason: unknown) => {
+        this.problem = reason instanceof Error ? reason.message : 'The notification was not shown.';
+      });
+    },
+  });
 
   constructor(
     private readonly shell: RunnerShell,
@@ -65,6 +76,7 @@ export class LiveThreads {
           if (!active || linked === this.linked) return;
           this.linked = linked;
           this.linkGeneration += 1;
+          this.notices.clear();
           if (!linked) return;
           this.quietUntil = this.now().getTime() + REPLAY_MS;
           this.problem = null;
@@ -78,6 +90,7 @@ export class LiveThreads {
         if (!active) return;
         active = false;
         this.linkGeneration += 1;
+        this.notices.clear();
         stop();
       };
     } catch (reason) {
@@ -173,6 +186,10 @@ export class LiveThreads {
     return result.outcome.outcome === 'files' ? { ok: true, paths: result.outcome.paths, more: result.outcome.more } : { ok: false, words: 'The thread runner did not answer with files.' };
   }
 
+  markSeen(thread: string): void {
+    this.notices.saw(thread);
+  }
+
   take(update: Update): void {
     const at = this.now();
     const before = this.threads.get(update.thread);
@@ -189,12 +206,7 @@ export class LiveThreads {
       this.quietUntil = Math.max(this.quietUntil, at.getTime() + REPLAY_GAP_MS);
       return;
     }
-    const notice = noticeFor(before, after, update, looking);
-    if (notice !== null) {
-      this.shell.notify(notice.title, notice.words).catch((reason: unknown) => {
-        this.problem = reason instanceof Error ? reason.message : 'The notification was not shown.';
-      });
-    }
+    this.notices.schedule(before, after, update, at);
   }
 
   async call(action: Action): Promise<CallResult> {
