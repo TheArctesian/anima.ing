@@ -1,0 +1,3 @@
+query KeyPermissions {
+  keyPermissions
+}

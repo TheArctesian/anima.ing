@@ -6,6 +6,7 @@ pub mod catalogue;
 pub mod definition;
 pub mod doctor;
 pub mod install;
+pub mod key_permissions;
 pub mod outcome;
 pub mod permission_change;
 pub mod permission_commands;
@@ -95,11 +96,16 @@ async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure
     let hub = invocation.hub()?.declaring_agent();
     hub.run::<Me>(me::Variables).await?;
     let token = hub.token().map_or(TokenKind::Login, Token::kind);
+    let held = match token {
+        TokenKind::ApiKey => key_permissions::held(&hub).await?,
+        TokenKind::Login => Vec::new(),
+    };
     let no_shortening = flags.no_shortening;
     let flags = Flags {
         toolsets: flags.toolsets,
         allow_write: flags.allow_write,
         read_only: flags.read_only,
+        held,
     };
     let rows = select(tools::catalogue(), Some(token), &permissions, &flags);
     let picture = statement(&rows);
@@ -108,7 +114,7 @@ async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure
     if shortening.store().is_some() {
         remove_old_of_each_hub(invocation.config_dir()?, std::time::SystemTime::now());
     }
-    let server = Server::new(hub, token, rows).with_shortening(shortening);
+    let server = Server::new(hub, token, rows, &flags.held).with_shortening(shortening);
     invocation.output.note(&format!(
         "anima mcp: {} tools for {origin} on standard input and output. {picture}",
         server.tool_count(),

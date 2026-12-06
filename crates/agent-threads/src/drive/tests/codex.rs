@@ -27,6 +27,16 @@ fn a_codex_turn_in_full_access_gives_calls_outputs_and_the_end() {
     assert!(events.iter().any(
         |event| matches!(event, DriveEvent::Session { id, .. } if id.starts_with("01a1fbaf"))
     ));
+    let edits: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            DriveEvent::ToolOutput { changed_paths, .. } if !changed_paths.is_empty() => {
+                Some(changed_paths.as_slice())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(edits, [&["/w/note.txt"]]);
     let text = serde_json::to_string(&events).expect("events serialise");
     assert!(
         !text.contains("ACCOUNT-FIELD"),

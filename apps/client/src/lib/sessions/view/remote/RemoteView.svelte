@@ -251,6 +251,7 @@
     {notice}
     fit={mobile ? () => displayView?.fit() : undefined}
     canFit={displayView?.zoomed() ?? false}
+    vnc={protocol === 'VNC'}
     displays={displayState?.displays}
     switching={displayState?.displayPending ?? false}
     selectDisplay={(id) => connection.tunnel?.selectDisplay?.(id)}
