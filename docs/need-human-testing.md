@@ -5620,6 +5620,9 @@ a made runner only; no person saw it in a desktop window.
    Repeat with Anima already in front on a different thread when the notification is clicked. Each click brings up the
    exact notified thread, and the other thread retains its unsent draft. Dismissal or expiry leaves the selected thread
    unchanged. A notification from an earlier app process does not restore its old target after relaunch.
+   On an installed, signed Windows build, repeat the click and draft checks on the toast while it is still on screen.
+   Repeat after the toast is in Action Center and after quitting Anima. In those cases the app does not select the
+   notified thread through the toast.
 11. Start threads until the runner refuses one.
    Expected: the dialog says, word for word: "You are over the recommended guidance and at risk of cyberpsychosis from
    running this many sessions. Do you want to raise the limit?" "Raise the limit" starts the thread.

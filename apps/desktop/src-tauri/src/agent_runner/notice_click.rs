@@ -1,18 +1,18 @@
 use serde_json::Value;
 use uuid::Uuid;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use tauri::{AppHandle, Runtime};
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use tauri_plugin_notification::NotificationExt as _;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use super::RunnerError;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 const THREAD_MARKER: &str = "anima-code-thread";
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn register<R: Runtime>(app: &AppHandle<R>) {
     let target = app.clone();
     if app
@@ -32,7 +32,7 @@ pub(crate) fn register<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(super) fn show<R: Runtime>(
     app: &AppHandle<R>,
     thread: Uuid,

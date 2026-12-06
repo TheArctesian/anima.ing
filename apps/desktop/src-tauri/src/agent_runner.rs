@@ -16,11 +16,11 @@ use crate::web_view::MAIN;
 
 #[cfg(target_os = "linux")]
 mod notice;
-#[cfg(any(target_os = "macos", test))]
-mod notice_macos;
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
+mod notice_click;
 
-#[cfg(target_os = "macos")]
-pub(crate) use notice_macos::register as register_notification_open;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) use notice_click::register as register_notification_open;
 
 pub const UPDATE_EVENT: &str = "agent-runner:update";
 pub const LINK_EVENT: &str = "agent-runner:link";
@@ -202,9 +202,9 @@ pub async fn agent_thread_notify<R: Runtime>(
     {
         return Ok(());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     if let Some(thread) = thread {
-        return notice_macos::show(app, thread, title, words);
+        return notice_click::show(app, thread, title, words);
     }
     app.notification()
         .builder()
@@ -214,7 +214,7 @@ pub async fn agent_thread_notify<R: Runtime>(
         .map_err(|_| RunnerError::Notification)
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn open_notification<R: Runtime>(app: &AppHandle<R>, thread: uuid::Uuid) {
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.unminimize();
