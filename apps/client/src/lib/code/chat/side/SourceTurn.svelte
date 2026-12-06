@@ -9,7 +9,7 @@
   const parent = $derived(open ? live?.threads.get(lineage.parent) : undefined);
   const source = $derived(parent === undefined ? undefined : turnsOf(parent.entries, { streaming: '', asks: [], working: false })
     .find((turn) => turn.sourceTurn === lineage.sourceTurn && turn.ended !== null && !turn.stopped));
-  const replies = $derived(source?.parts.filter((part) => part.kind === 'reply' && !part.streaming).slice(-3) ?? []);
+  const replies = $derived(source?.parts.flatMap((part) => part.kind === 'reply' && !part.streaming ? [{ key: part.key, text: part.text }] : []).slice(-3) ?? []);
   const prompt = $derived(source?.prompt?.text);
 
   const MAX_EXCERPT = 4_000;
