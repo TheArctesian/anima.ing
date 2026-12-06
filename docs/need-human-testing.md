@@ -5135,7 +5135,8 @@ path unit, R-NEW-jobspublic), the admin step `anima-daemon jobs on` (`crates/dae
 and the claim loop of the daemon (`crates/daemon/src/runtime/jobs.rs`). The tests run real rootless
 containers as the user of the tests: a job cannot read a token file or the home folder, it does not
 reach a service on the loopback, its limits of memory, processes and processors hold in its cgroup,
-the program checks the cgroup of each container before the job goes on, and nothing stays after a
+the steps of each job wait until the program has checked the cgroup of its container (with the root
+cgroup as the unit), and nothing stays after a
 stop, a limit or a kill of the program. Tests of the pure rules prove the request and the rule of the
 network with the networks of the interfaces, the answer of a STUN server, the cgroup of the unit and
 of a job, the size of the file system of the job folders, and the files that `anima-jobs setup`
