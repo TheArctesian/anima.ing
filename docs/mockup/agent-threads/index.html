@@ -455,6 +455,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .worktree-terminal-split .terminal-choosers label { display: inline-flex; align-items: center; gap: var(--space-2); }
 .worktree-terminal-split .terminal-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .worktree-terminal-split .terminal-pane { min-inline-size: 0; padding-inline: var(--space-2); }
+.worktree-terminal-split .terminal-output { position: relative; }
+.worktree-terminal-split .terminal-jump { position: absolute; inset-inline-end: var(--space-3); inset-block-end: var(--space-3); }
 .worktree-terminal-split .terminal-pane + .terminal-pane { border-inline-start: var(--border-thin) solid var(--border-subtle); }
 @media (max-width: 36rem) {
   .worktree-terminal-split .terminal-panes { grid-template-columns: minmax(0, 1fr); }
@@ -960,8 +962,8 @@ $ </pre>
           <pre class="mono">$ </pre>
         </section>
         <section class="terminal-pane" aria-label="Split worktree terminal">
-          <div class="terminal-band"><h2>Split terminal</h2><div class="terminal-actions"><button type="button" class="btn sm">Jump to live</button><button type="button" class="btn sm">Close terminal</button><button type="button" class="btn sm" disabled>Add selection to draft</button></div></div>
-          <pre class="mono">$ </pre>
+          <div class="terminal-band"><h2>Split terminal</h2><div class="terminal-actions"><button type="button" class="btn sm">Close terminal</button><button type="button" class="btn sm" disabled>Add selection to draft</button></div></div>
+          <div class="terminal-output"><pre class="mono">$ </pre><button type="button" class="btn sm terminal-jump">Jump to live</button></div>
         </section>
       </div>
     </div>

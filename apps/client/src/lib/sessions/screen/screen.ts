@@ -101,6 +101,7 @@ function wireEvents(terminal: Terminal, hooks: ScreenHooks): void {
       hooks.onLiveEdge?.(buffer.viewportY === buffer.baseY);
     };
     terminal.onScroll(observe);
+    terminal.onResize(observe);
     terminal.buffer.onBufferChange(observe);
   }
   terminal.attachCustomKeyEventHandler((event) => {

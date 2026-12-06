@@ -129,9 +129,6 @@
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
     {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
     <div class="actions">
-      {#if terminal.screen !== null && !atLiveEdge}
-        <button type="button" onclick={jumpToLive}>{terminal.phase === 'ended' ? 'Jump to latest output' : 'Jump to live'}</button>
-      {/if}
       {#if terminal.canOpen}<button type="button" onclick={open}>{session === undefined ? 'Open terminal' : 'Attach to terminal'}</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}
         <button type="button" onclick={() => void close()}>Close terminal</button>
@@ -146,7 +143,12 @@
   {/if}
   {#if terminal.problem !== null}<p role="alert">{terminal.problem}</p>{/if}
   {#if terminal.notice !== null || actionWords !== null}<p role="status">{actionWords ?? terminal.notice}</p>{/if}
-  <div class="terminal" data-code-terminal-keys bind:this={host} {@attach measure}></div>
+  <div class="display">
+    <div class="terminal" data-code-terminal-keys bind:this={host} {@attach measure}></div>
+    {#if terminal.screen !== null && !atLiveEdge}
+      <button type="button" class="jump" onclick={jumpToLive}>{terminal.phase === 'ended' ? 'Jump to latest output' : 'Jump to live'}</button>
+    {/if}
+  </div>
 </section>
 <LinkConfirm address={confirming?.address} onopen={openConfirmed} oncancel={() => (confirming = undefined)}
   alternative={confirming?.port !== undefined && onPreview !== undefined ? { label: 'Use port in preview', choose: usePreview } : undefined} />
@@ -201,6 +203,19 @@
 
   button:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
+  }
+
+  .display {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .jump {
+    position: absolute;
+    inset-inline-end: var(--space-5);
+    inset-block-end: var(--space-4);
   }
 
   .terminal {
