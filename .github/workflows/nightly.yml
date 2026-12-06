@@ -117,6 +117,9 @@ jobs:
           (cd out && sha256sum "$name" > SHA256SUMS)
           cp target/release/anima-hub tool/anima-hub
           (cd tool && sha256sum anima-hub > SHA256SUMS)
+      - name: Check AppImage startup on FUSE 3
+        if: runner.os == 'Linux'
+        run: sh deploy/bin/appimage-fuse-check "out/Anima_${VERSION}_amd64.AppImage"
       - name: Build, sign and notarize the nightly Mac app
         if: runner.os == 'macOS'
         env:

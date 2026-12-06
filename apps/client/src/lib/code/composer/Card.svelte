@@ -106,6 +106,14 @@
 
   function choose(choice: MentionEntry): void {
     if (trigger === null) return;
+    if (choice.kind === 'skill' && choice.skill.path !== undefined && draft !== undefined) {
+      const { name, path, description, scope } = choice.skill;
+      const already = card.context.some(({ source }) => source.kind === 'codex-skill' && source.path === path && source.name === name);
+      if (!already && !card.addContext(draft, { kind: 'codex-skill', sourceThread: draft, name, path, scope: scope ?? '', text: description || name })) return;
+      editor?.replace(trigger.start, trigger.end, '');
+      watch = NO_TRIGGER;
+      return;
+    }
     const insertion = insertionOf(trigger, choice, card.prompt);
     watch = NO_TRIGGER;
     if (insertion === null) return;
