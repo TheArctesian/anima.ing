@@ -4,7 +4,7 @@ use agent_threads::git::GitRefusal;
 use sha2::{Digest as _, Sha256};
 use uuid::Uuid;
 
-use super::{Git, GitError, Worktree, checkpoint, resolve};
+use super::{Git, GitError, Run, Worktree, checkpoint, resolve};
 
 pub(super) enum Receipt {
     Preview,
@@ -50,15 +50,15 @@ impl Receipt {
     ) -> Result<String, GitError> {
         let (legacy, scoped) = self.refs(worktree.thread());
         let proof = Self::proof(worktree, &scoped, revision)?;
-        checkpoint::drop_ref(git, worktree, &legacy).await?;
-        checkpoint::keep(git, worktree, &scoped, revision).await?;
+        let commands = format!("update {scoped} {revision}\ndelete {legacy}\n");
+        update(git, worktree, &commands).await?;
         Ok(proof)
     }
 
     pub(super) async fn clear(&self, git: &Git, worktree: &Worktree) -> Result<(), GitError> {
         let (legacy, scoped) = self.refs(worktree.thread());
-        checkpoint::drop_ref(git, worktree, &legacy).await?;
-        checkpoint::drop_ref(git, worktree, &scoped).await
+        let commands = format!("delete {legacy}\ndelete {scoped}\n");
+        update(git, worktree, &commands).await
     }
 
     fn proof(worktree: &Worktree, scoped: &str, revision: &str) -> Result<String, GitError> {
@@ -78,4 +78,11 @@ impl Receipt {
         }
         Ok(crate::model::fetch::hex(&hash.finalize()))
     }
+}
+
+async fn update(git: &Git, worktree: &Worktree, commands: &str) -> Result<(), GitError> {
+    let commands = format!("start\n{commands}prepare\ncommit\n");
+    let run = Run::new(worktree.folder(), ["update-ref", "--no-deref", "--stdin"])
+        .with_input(commands.into_bytes());
+    git.output(run).await.map(drop)
 }
