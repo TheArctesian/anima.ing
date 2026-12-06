@@ -147,7 +147,7 @@ export class ThreadDraft {
 
   async #sendStart(folder: string, prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
     const handoff = this.handoff;
-    const choice = handoff === undefined ? this.choice : { ...this.choice, program: TARGET, mode: HANDOFF_MODE };
+    const choice: DraftChoice = handoff === undefined ? this.choice : { ...this.choice, program: TARGET, mode: HANDOFF_MODE };
     const { program, model, effort, mode, speed } = choice;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
