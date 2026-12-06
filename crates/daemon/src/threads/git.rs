@@ -351,30 +351,6 @@ impl Engine {
         Ok(GitOutcome::Status(status.await?))
     }
 
-    /// Writes down that the person accepts who a commit is from and where a push goes, as
-    /// they are now, when they are what the page showed (`shown`) and each could be shown.
-    fn trust(
-        &self,
-        worktree: &Worktree,
-        seen: std::collections::BTreeMap<String, String>,
-        shown: &str,
-    ) -> Result<GitOutcome, GitRefusal> {
-        let what = trust::changed(worktree.record().trusted.as_ref(), &seen);
-        if what.len() > trust::MOST_NAMES {
-            return Err(GitRefusal::Failed {
-                said: "too many settings changed to show them; nothing is accepted".to_owned(),
-            });
-        }
-        if trust::digest(&seen) != shown {
-            return Err(GitRefusal::Changed {
-                what: trust::first(what),
-            });
-        }
-        trust::keep_baseline(&self.home, &worktree.record().project, &seen)?;
-        self.rewrite(worktree, |record| record.trusted = Some(seen))?;
-        Ok(GitOutcome::Trusted)
-    }
-
     /// Changes the record of the worktree and writes it: a branch that the runner made for the
     /// thread, or what the person accepted.
     fn rewrite(
