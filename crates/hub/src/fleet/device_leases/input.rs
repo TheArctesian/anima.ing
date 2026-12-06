@@ -34,7 +34,7 @@ pub struct Observation {
 pub struct Request {
     pub id: Uuid,
     pub observation: Uuid,
-    /// Canonical digest of the typed operation and its observation, supplied by the listener.
+    /// Canonical digest of the typed operation arguments, supplied by the listener.
     pub fingerprint: [u8; 32],
 }
 
@@ -44,7 +44,6 @@ pub struct Check<'a> {
     pub scope: LeaseScope,
     pub request: Request,
     pub current: Option<CurrentObservation>,
-    pub now: DateTime<Utc>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,11 +104,11 @@ impl Check<'_> {
         }
     }
 
-    fn current(self) -> Result<(), Error> {
+    fn current(self, now: DateTime<Utc>) -> Result<(), Error> {
         let current = self.current.ok_or(Error::Conflict)?;
         let observed = current.observation;
-        let observation_age = self.now - observed.observed_at;
-        let frame_age = self.now - observed.frame_at;
+        let observation_age = now - observed.observed_at;
+        let frame_age = now - observed.frame_at;
         if observed.scope != self.scope
             || observed.id != self.request.observation
             || observed.display != current.current_display
