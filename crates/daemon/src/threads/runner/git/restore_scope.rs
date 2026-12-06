@@ -7,6 +7,7 @@ use agent_threads::git::{GitAction, GitRefusal, RestoreFiles};
 use uuid::Uuid;
 
 use super::{Gits, Runner};
+use crate::threads::git::Target;
 
 impl Gits {
     pub(in crate::threads::runner) fn restoring(&self, thread: Uuid) -> bool {
@@ -33,10 +34,18 @@ impl Runner {
             return Ok(None);
         };
         let stored = self.threads.get(&thread).ok_or(GitRefusal::NoWorktree)?;
-        let registered = self.git.repository_of(thread, &stored.row.folder);
-        if registered.as_deref() != Some(repository) {
+        if stored.row.lineage.is_some() || stored.row.provider_address.is_some() {
             return Err(GitRefusal::NoWorktree);
         }
+        let listed = &stored.row.folder;
+        let primary = self
+            .git
+            .repository_of(thread, listed)
+            .ok_or(GitRefusal::NoWorktree)?;
+        self.git
+            .read_engine()
+            .ok_or(GitRefusal::NoWorktree)?
+            .restore_authority(Target { thread, repository }, (&primary, listed))?;
         if self.git.restoring(thread)
             || stored.turns_waiting() > 0
             || matches!(

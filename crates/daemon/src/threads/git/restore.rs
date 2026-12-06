@@ -1,13 +1,42 @@
 //! File-only restore of an explicitly reviewed checkpoint (TH44).
 
+use std::path::Path;
+
 use agent_threads::git::{GitOutcome, GitRefusal, RestoreFiles};
 
 use super::changes::{self, Look};
 use super::checkpoint;
 use super::place::{Worktree, own};
 use super::revert;
-use super::run::{Git, GitError, Run};
+use super::run::{Git, GitError, Run, folder::FolderId};
 use super::workspace::limit_preview;
+use super::{Engine, Target};
+
+mod receipt;
+use receipt::Receipt;
+
+impl Engine {
+    pub(in crate::threads) fn restore_authority(
+        &self,
+        target: Target<'_>,
+        (primary, listed): (&str, &Path),
+    ) -> Result<(), GitRefusal> {
+        let anchor = self.home.worktree(target.thread, primary)?;
+        if anchor.folder() != listed {
+            return Err(GitRefusal::NoWorktree);
+        }
+        if target.repository != primary {
+            let selected = self.home.worktree(target.thread, target.repository)?;
+            for worktree in [&anchor, &selected] {
+                let expected = worktree.record().folder_id.ok_or(GitRefusal::NoWorktree)?;
+                if FolderId::of(worktree.folder()) != Some(expected) {
+                    return Err(GitRefusal::NoWorktree);
+                }
+            }
+        }
+        Ok(())
+    }
+}
 
 pub(super) async fn run(
     git: &Git,
@@ -40,7 +69,6 @@ async fn preview(git: &Git, worktree: &Worktree, turn: u32) -> Result<GitOutcome
     };
     let mut changes = changes::between(git, worktree, (&current, &target), patches).await?;
     limit_preview(&mut changes);
-    let name = checkpoint::restore_preview_ref(worktree.thread());
     let complete = !changes.truncated
         && !changes.files.is_empty()
         && changes
@@ -48,10 +76,9 @@ async fn preview(git: &Git, worktree: &Worktree, turn: u32) -> Result<GitOutcome
             .iter()
             .all(|file| !file.binary && file.patch.is_some());
     let preview = if complete {
-        checkpoint::keep(git, worktree, &name, &current).await?;
-        Some(current)
+        Some(Receipt::Preview.keep(git, worktree, &current).await?)
     } else {
-        checkpoint::drop_ref(git, worktree, &name).await?;
+        Receipt::Preview.clear(git, worktree).await?;
         None
     };
     Ok(GitOutcome::RestorePreview {
@@ -69,28 +96,19 @@ async fn apply(
     (preview, checkpoint): (&str, &str),
 ) -> Result<GitOutcome, GitRefusal> {
     let target = turn_ref(git, worktree, turn).await?;
-    let name = checkpoint::restore_preview_ref(worktree.thread());
-    let approved = resolve(git, worktree, &name)
-        .await
-        .map_err(|_| GitRefusal::NotReviewed)?;
-    if approved != preview || target != checkpoint {
+    let approved = Receipt::Preview.reviewed(git, worktree, preview).await?;
+    if target != checkpoint {
         return Err(GitRefusal::NotReviewed);
     }
     let (head, tree) = checked_tree(git, worktree, (&approved, &approved)).await?;
     let receipt = keep_undo(git, worktree, (&head, &tree, &target)).await?;
-    checkpoint::drop_ref(git, worktree, &name).await?;
+    Receipt::Preview.clear(git, worktree).await?;
     restore(git, worktree, (&approved, &target)).await?;
     Ok(GitOutcome::FilesRestored { receipt })
 }
 
 async fn undo(git: &Git, worktree: &Worktree, receipt: &str) -> Result<GitOutcome, GitRefusal> {
-    let name = checkpoint::restore_undo_ref(worktree.thread());
-    let approved = resolve(git, worktree, &name)
-        .await
-        .map_err(|_| GitRefusal::NotReviewed)?;
-    if approved != receipt {
-        return Err(GitRefusal::NotReviewed);
-    }
+    let approved = Receipt::Undo.reviewed(git, worktree, receipt).await?;
     let previous_target = resolve(git, worktree, &format!("{approved}^2")).await?;
     checked_tree(git, worktree, (&approved, &previous_target)).await?;
     restore(git, worktree, (&previous_target, &approved)).await?;
@@ -136,14 +154,7 @@ async fn keep_undo(
         run = run.with_env(name, value);
     }
     let undo = git.text(run).await?;
-    checkpoint::keep(
-        git,
-        worktree,
-        &checkpoint::restore_undo_ref(worktree.thread()),
-        &undo,
-    )
-    .await?;
-    Ok(undo)
+    Receipt::Undo.keep(git, worktree, &undo).await
 }
 
 async fn restore(

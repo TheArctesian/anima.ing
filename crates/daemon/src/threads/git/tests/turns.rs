@@ -1,5 +1,7 @@
 //! The changes of a turn and the revert to a checkpoint.
 
+mod workspace_restore;
+
 use agent_threads::git::{ChangeKind, GitAction, GitOutcome, GitRefusal, RestoreFiles, Scope};
 
 use super::{Bench, PERSON, refused};
