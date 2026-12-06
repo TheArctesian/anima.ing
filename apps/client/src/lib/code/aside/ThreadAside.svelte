@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte';
+  import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import type { Related } from '../details/model';
@@ -9,6 +10,7 @@
   import { detailsOf, fitsInline, laneRoom } from './place';
   import type { DetailsShown } from './shown.svelte';
   import ThreadProjectScripts from '../details/workspace/ThreadProjectScripts.svelte';
+  import ThreadWorkflows from '../details/workspace/workflows/ThreadWorkflows.svelte';
   import { TERMINAL_SCRIPT_CONTEXT, type TerminalScriptContext } from '../panel/terminal/local/script-context';
 
   interface Props {
@@ -73,6 +75,7 @@
   /** A popover closes on Escape and on a press outside it, as T3's does. */
   function dismiss(node: HTMLElement): () => void {
     const press = (event: PointerEvent): void => {
+      if (overlayCovers()) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target !== null && !node.contains(target) && target.closest('[data-details-toggle]') === null) shown.closePopover();
     };
@@ -118,7 +121,10 @@
 {#snippet scriptRows()}
   {#if terminal !== undefined && scriptsWorktree !== undefined}
     {#key row.id}
-      {#key scriptsWorktree}<ThreadProjectScripts thread={row.id} worktree={scriptsWorktree} calls={terminal.calls} onLaunch={terminal.attach} />{/key}
+      {#key scriptsWorktree}
+        <ThreadProjectScripts thread={row.id} worktree={scriptsWorktree} calls={terminal.calls} onLaunch={terminal.attach} />
+        {#if live != null}<ThreadWorkflows thread={row.id} worktree={scriptsWorktree} {live} {terminal} />{/if}
+      {/key}
     {/key}
   {/if}
 {/snippet}

@@ -12,6 +12,7 @@ import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type Wor
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
+import { workflowFrom, type WorkflowAction, type WorkflowOutcome } from '../workspace/workflows';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
@@ -107,6 +108,7 @@ export interface Limits {
 export type Outcome =
   | WorkspaceFileOutcome
   | TerminalOutcome
+  | WorkflowOutcome
   | WorkspaceChangesOutcome
   | PullRequestOutcome
   | VersionOutcome
@@ -134,6 +136,7 @@ export type Outcome =
 export type Action =
   | WorkspaceFileAction
   | TerminalAction
+  | WorkflowAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
@@ -314,6 +317,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return earlierFrom(value.updates, updateFrom);
     case 'local_terminal':
       return terminalFrom(value.terminal);
+    case 'local_workflow':
+      return workflowFrom(value.workflow);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value);
   }

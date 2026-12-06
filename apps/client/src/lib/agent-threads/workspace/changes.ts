@@ -45,7 +45,11 @@ type Refusal = typeof REFUSALS[number];
 export type WorkspaceChanges =
   | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes; readonly viewed?: readonly Viewable[]; readonly comments?: readonly ReviewComment[]; readonly commentable?: true }
   | { readonly result: 'refused'; readonly why: Refusal };
-export interface VersionOutcome { readonly outcome: 'version'; readonly workspaceChanges: boolean }
+export interface VersionOutcome {
+  readonly outcome: 'version';
+  readonly workspaceChanges: boolean;
+  readonly workflowRuns?: true;
+}
 export interface WorkspaceChangesOutcome { readonly outcome: 'workspace_changes'; readonly result: WorkspaceChanges }
 
 const KINDS = ['added', 'deleted', 'modified', 'renamed'] as const;
@@ -75,7 +79,7 @@ function fileFrom(file: unknown): ChangedFile | null {
 function versionFrom(frame: Readonly<Record<string, unknown>>): VersionOutcome | null {
   const supported = frame.workspace_changes ?? false;
   return typeof frame.version === 'string' && typeof supported === 'boolean'
-    ? { outcome: 'version', workspaceChanges: supported }
+    ? { outcome: 'version', workspaceChanges: supported, ...(frame.workflow_runs === true ? { workflowRuns: true } : {}) }
     : null;
 }
 

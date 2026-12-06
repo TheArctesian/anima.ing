@@ -48,7 +48,7 @@ export interface ScriptStatusReply {
   readonly status: ScriptRunStatus;
 }
 
-function scriptFrom(value: unknown): ProjectScript | null {
+export function scriptFrom(value: unknown): ProjectScript | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
   const { id, name, command, revision } = value as Record<string, unknown>;
   if (!terminalIdentifier(id) || !terminalIdentifier(revision) || typeof name !== 'string' || typeof command !== 'string') return null;

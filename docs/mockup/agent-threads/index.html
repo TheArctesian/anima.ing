@@ -993,6 +993,34 @@ $ </pre>
 <figcaption>Project scripts (TH68). The operator reviews the exact command and worktree before starting a dedicated terminal. The drawer shows its output after the command ends.</figcaption>
 </figure>
 
+<figure id="worktree-workflows">
+<div class="v2 worktree-terminal worktree-terminal-split" data-theme="dark">
+  <section class="terminal-frame" aria-label="Workflow in Thread Details">
+    <header class="terminal-band"><h2>Workflows</h2></header>
+    <div class="terminal-actions">
+      <button type="button" class="btn sm ghost">New workflow</button>
+      <button type="button" class="btn sm ghost">Refresh</button>
+    </div>
+    <label>Workflow <select><option>Check branch</option></select></label>
+    <ol>
+      <li><strong>Build</strong><p>Passed (exit 0)</p><code>Session 0190f000-0000-7000-8000-000000000014</code></li>
+      <li><strong>Test</strong><p>Effects unconfirmed</p><button type="button" class="btn sm">Continue workflow</button></li>
+      <li><strong>Review</strong><p>Pending</p></li>
+    </ol>
+  </section>
+  <section class="terminal-frame" aria-label="Review a workflow step">
+    <header class="terminal-band"><h2>Run Build?</h2></header>
+    <p>Worktree <code>/workspace/fixture/topic</code></p>
+    <pre class="mono">printf 'Built fixture\n'</pre>
+    <div class="terminal-actions">
+      <button type="button" class="btn sm ghost">Cancel</button>
+      <button type="button" class="btn sm">Run step</button>
+    </div>
+  </section>
+</div>
+<figcaption>Workflows (TH152). The operator reviews the script before each step, reads its terminal receipt and can acknowledge unconfirmed effects before continuing.</figcaption>
+</figure>
+
 <figure id="changes-workspace">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Thread">
