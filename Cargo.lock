@@ -160,6 +160,7 @@ dependencies = [
  "minisign",
  "nix 0.31.3",
  "notify",
+ "notify-rust",
  "objc2",
  "objc2-foundation",
  "objc2-web-kit",

@@ -14,6 +14,9 @@ use tauri_plugin_notification::NotificationExt as _;
 
 use crate::web_view::MAIN;
 
+#[cfg(target_os = "linux")]
+mod notice;
+
 pub const UPDATE_EVENT: &str = "agent-runner:update";
 pub const LINK_EVENT: &str = "agent-runner:link";
 const RETRY: Duration = Duration::from_secs(2);
@@ -170,22 +173,30 @@ fn shown(text: &str, most: usize) -> String {
 }
 
 /// A system notification (THR-059); its text goes to the operating system only (THR-060).
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a Tauri command takes its arguments by value"
-)]
 #[tauri::command]
-pub fn agent_thread_notify<R: Runtime>(
+pub async fn agent_thread_notify<R: Runtime>(
     webview: Webview<R>,
-    app: AppHandle<R>,
     title: String,
     words: String,
+    thread: Option<uuid::Uuid>,
 ) -> Result<(), RunnerError> {
     checked(&webview)?;
+    if thread.is_some_and(|id| id.is_nil()) {
+        return Err(RunnerError::BadCall);
+    }
+    let app = webview.app_handle();
+    let title = shown(&title, TITLE_CHARS);
+    let words = shown(&words, WORDS_CHARS);
+    #[cfg(target_os = "linux")]
+    if let Some(thread) = thread
+        && notice::show(app, thread, &title, &words).await
+    {
+        return Ok(());
+    }
     app.notification()
         .builder()
-        .title(shown(&title, TITLE_CHARS))
-        .body(shown(&words, WORDS_CHARS))
+        .title(title)
+        .body(words)
         .show()
         .map_err(|_| RunnerError::Notification)
 }

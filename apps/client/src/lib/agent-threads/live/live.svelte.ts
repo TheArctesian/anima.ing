@@ -47,7 +47,7 @@ export class LiveThreads {
     thread: (id) => this.threads.get(id),
     listing: (id) => this.listings.get(id),
     deliver: (notice) => {
-      this.shell.notify(notice.title, notice.words).catch((reason: unknown) => {
+      this.shell.notify(notice.title, notice.words, notice.thread).catch((reason: unknown) => {
         this.problem = reason instanceof Error ? reason.message : 'The notification was not shown.';
       });
     },

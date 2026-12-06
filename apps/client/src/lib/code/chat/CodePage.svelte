@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
   import { moved, type KeyAction } from '$lib/agent-threads/keys';
@@ -70,6 +70,8 @@
   const selected = $derived(store.chosen !== null && (view.engine.started.has(store.chosen) || store.chosen === startedHere));
   /** The new thread that is not started yet (T3's draft): the chat column shows it in place of a thread. */
   let draft = $state<ThreadDraft | null>(null);
+  let parkedDraft = $state<ThreadDraft | null>(null);
+  const availableDraft = $derived(draft ?? parkedDraft);
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
@@ -174,7 +176,8 @@
   function newThread(): void {
     if (newOff !== null) return;
     if (narrow) sheetOpen = false;
-    draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
+    draft = parkedDraft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null));
+    parkedDraft = null;
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
@@ -188,6 +191,21 @@
     await tick();
     page?.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
+
+  $effect(() => {
+    store.viewingLocalThread = active && draft === null;
+    return () => { store.viewingLocalThread = false; };
+  });
+
+  $effect(() => {
+    const id = store.notificationThread;
+    if (id === null || !active || draft?.sent != null || !view.engine.started.has(id)) return;
+    untrack(() => {
+      store.notificationThread = null;
+      if (draft !== null) parkedDraft = draft;
+      void choose(id);
+    });
+  });
 
   async function follow(id: string, from: EventTarget | null): Promise<void> {
     await choose(id);
@@ -312,7 +330,15 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if availableDraft !== null && live !== null}
+      <div class="draft-slot" hidden={draft === null} inert={draft === null}>
+        <DraftThread draft={availableDraft} active={draft !== null} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />
+      </div>
+    {/if}
+    {#if draft === null}
+      {#if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />
+      {:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
@@ -327,3 +353,7 @@
 {#if live !== null}
   <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
 {/if}
+
+<style>
+  .draft-slot:not([hidden]) { display: contents; }
+</style>

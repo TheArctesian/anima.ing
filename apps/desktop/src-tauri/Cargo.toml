@@ -119,6 +119,8 @@ nix = { version = "0.31", default-features = false, features = ["signal", "proce
 # pidfd_open and pidfd_send_signal for the reaper (D-20): nix 0.31 has neither. `fs`: the POSIX
 # ACL read on the daemon's install folders (MET-019), as the daemon's own check reads it.
 [target.'cfg(target_os = "linux")'.dependencies]
+# A thread notification can open its exact local Code thread through a desktop action.
+notify-rust = "4.19.0"
 rustix = { version = "1.1", default-features = false, features = ["std", "process", "fs"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

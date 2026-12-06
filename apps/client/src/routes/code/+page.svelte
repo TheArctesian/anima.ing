@@ -19,6 +19,7 @@
   let remote = $state(!here && !mobile);
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
+  $effect(() => { if (store.notificationThread !== null) remote = false; });
 </script>
 
 <svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />

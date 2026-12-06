@@ -37,7 +37,7 @@ export interface RunnerShell {
   call(action: Action): Promise<Outcome>;
   watch(onUpdate: (update: Update) => void, onLink: (linked: boolean) => void): Promise<() => void>;
   /** A system notification of this computer (THR-059). */
-  notify(title: string, words: string): Promise<void>;
+  notify(title: string, words: string, thread: string): Promise<void>;
 }
 
 export const desktopRunnerShell: RunnerShell | null = isTauri()
@@ -73,12 +73,20 @@ export const desktopRunnerShell: RunnerShell | null = isTauri()
           for (const stop of stops) stop();
         };
       },
-      async notify(title, words) {
+      async notify(title, words, thread) {
         try {
-          await invoke('agent_thread_notify', { title, words });
+          await invoke('agent_thread_notify', { title, words, thread });
         } catch (reason) {
           throw new RunnerShellError(problemOf(reason));
         }
       },
     }
   : null;
+
+const THREAD_ID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+
+export function watchThreadNotice(onOpen: (thread: string) => void): Promise<() => void> {
+  return listen<unknown>('agent-thread:notification-open', ({ payload }) => {
+    if (typeof payload === 'string' && THREAD_ID.test(payload)) onOpen(payload);
+  });
+}

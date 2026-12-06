@@ -25,9 +25,10 @@
     onStarted: (thread: string) => void;
     /** Open the project picker from the start, for the gallery. */
     picking?: boolean;
+    active?: boolean;
   }
 
-  const { draft, live, projects, onStarted, picking = false }: Props = $props();
+  const { draft, live, projects, onStarted, picking = false, active = true }: Props = $props();
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
@@ -140,8 +141,8 @@
   </div>
 </div>
 
-<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { projectForm = source; }} />
-{#if projectForm !== null}<ProjectForm source={projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { projectForm = null; }} onCreated={created} />{/if}
+{#if active}<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { projectForm = source; }} />{/if}
+{#if active && projectForm !== null}<ProjectForm source={projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { projectForm = null; }} onCreated={created} />{/if}
 
 <style>
   /* The composer in the middle of the canvas, low when the window is short (T3: items-center, items-end under 34rem). */

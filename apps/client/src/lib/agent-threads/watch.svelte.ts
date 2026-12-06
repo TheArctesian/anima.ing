@@ -1,4 +1,7 @@
-import { desktopRunnerShell } from '$lib/desktop/agent-threads/runner';
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
+import { showsSignedOutPage } from '$lib/access/navigation';
+import { desktopRunnerShell, watchThreadNotice } from '$lib/desktop/agent-threads/runner';
 import { desktopThreadsShell } from '$lib/desktop/agent-threads/shell';
 import { daemonUpdateWords } from '$lib/desktop/daemon/update-notice';
 import { LiveThreads } from './live/live.svelte';
@@ -10,7 +13,10 @@ let shared: ThreadsStore | undefined;
 /** The one store of the threads of this computer: the page and the count on the bar read the same rows. */
 export function threadsStore(): ThreadsStore {
   if (shared !== undefined) return shared;
-  const live = desktopRunnerShell === null ? null : new LiveThreads(desktopRunnerShell, () => ({ front: document.visibilityState === 'visible' && document.hasFocus(), chosen: shared?.chosen ?? null }));
+  const live = desktopRunnerShell === null ? null : new LiveThreads(desktopRunnerShell, () => ({
+    front: document.visibilityState === 'visible' && document.hasFocus(),
+    chosen: shared?.viewingLocalThread === true ? shared.chosen : null,
+  }));
   shared = new ThreadsStore(desktopThreadsShell, typeof localStorage === 'undefined' ? null : localStorage, undefined, live);
   if (live !== null) {
     const store = shared;
@@ -19,6 +25,17 @@ export function threadsStore(): ThreadsStore {
     };
     live.daemonWords = daemonUpdateWords;
     void live.begin();
+    void watchThreadNotice((thread) => {
+      if (showsSignedOutPage(new URL(location.href)) || !live.threads.has(thread)
+          || live.listings.get(thread)?.removed === true) return;
+      const route = resolve('/code');
+      store.notificationThread = thread;
+      if (location.pathname !== route) {
+        void goto(route).catch(() => {
+          if (store.notificationThread === thread) store.notificationThread = null;
+        });
+      }
+    }).catch(() => undefined);
   }
   return shared;
 }

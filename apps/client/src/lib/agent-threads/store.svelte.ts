@@ -15,6 +15,8 @@ export class ThreadsStore {
   thread = $state<Thread | null>(null);
   threadProblem = $state<string | null>(null);
   chosen = $state<string | null>(null);
+  viewingLocalThread = $state(false);
+  notificationThread = $state<string | null>(null);
   loadingThread = $state(false);
   /** Shown until the runner shows it. */
   sent = $state<SentPrompt | null>(null);
