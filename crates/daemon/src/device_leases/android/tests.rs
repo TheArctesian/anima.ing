@@ -214,6 +214,33 @@ async fn th143_captures_only_the_current_owned_device_with_a_live_permit() {
 }
 
 #[tokio::test]
+async fn th137_lists_exact_installed_native_image_and_verified_profile_without_an_avd() {
+    let fixture = Fixture::new();
+    let leases = fixture.open();
+    let abi = if cfg!(target_arch = "aarch64") {
+        "arm64-v8a"
+    } else {
+        "x86_64"
+    };
+    let image = format!("system-images;android-36;google_apis;{abi}");
+    let package = fixture.sdk.join(image.replace(';', "/"));
+    fs::create_dir_all(&package).unwrap();
+    fs::write(package.join("package.xml"), format!(
+        r#"<sdk:sdk-repository xmlns:sdk="urn:example"><localPackage path="{image}"><revision><major>9</major></revision></localPackage></sdk:sdk-repository>"#,
+    )).unwrap();
+    let catalogue = leases.offers().await.unwrap();
+    assert_eq!(
+        catalogue.as_slice(),
+        &[daemon_core::wire::AndroidEmulatorOffer {
+            image,
+            device_type: PROFILE.into()
+        }]
+    );
+    let scope = leases.journal.offer_scope().unwrap();
+    assert_eq!(fs::read_dir(scope.avds).unwrap().count(), 0);
+}
+
+#[tokio::test]
 #[ignore = "requires an installed Android 36 ARM emulator and a local JDK"]
 async fn th137_disposable_android_sdk_emulator_lifecycle() {
     let _ports = fixture_port_guard().await;

@@ -98,6 +98,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         _ => return None,
     };
     Some(Claim {
+        android_emulator_offers: None,
         build_recipes: None,
         device: target.device,
         switch: Switch::Off,

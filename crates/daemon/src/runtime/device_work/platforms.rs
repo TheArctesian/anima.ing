@@ -116,6 +116,13 @@ impl Adapters {
         self.cleanup_pending
     }
 
+    pub(super) async fn android_offers(&self) -> Option<daemon_core::wire::AndroidEmulatorOffers> {
+        if self.cleanup_pending || !cfg!(target_os = "linux") {
+            return None;
+        }
+        self.android.as_ref()?.offers().await.ok()
+    }
+
     pub(super) async fn can_prepare(&self) -> bool {
         if self.cleanup_pending {
             return false;

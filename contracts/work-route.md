@@ -893,6 +893,21 @@ R-NEW-testphoneenrolment approves the [single-selection enrollment](../docs/rese
 
 K1 lists enrolled test phones only. Removal immediately blocks new leases and queues reclaim for an active lease with a prepared device. It preserves the opaque mapping needed to reclaim and confirm the exact generation.
 
+#### 6.6.2 Android emulator offers (TH133)
+
+R-NEW-androidemulatoroffers permits an optional `androidEmulatorOffers` array in an
+existing authenticated dedicated Linux device claim with `device_prepare`. Each
+entry contains only `image` (an installed Android SDK system-image ID) and
+`deviceType` (a verified AVD hardware profile ID). At most 16 distinct pairs and
+4 KiB are allowed. The hub binds the report to the enrolled node and account and
+expires it 90 seconds after acceptance on the hub clock. A dedicated claim
+without the field, with an empty array, or without eligibility withdraws the
+previous report. General worker polls do not modify a dedicated report. K1's
+`androidEmulatorOffers` query returns only fresh same-account pairs and expiry,
+corroborated by the node's [K8 SDK image inventory](daemon-push.md#10-proposed-amendment-installed-mobile-tools-th135).
+Android emulator request admission and dispatch require the exact fresh pair.
+Older workers may omit the field. This offer covers disposable emulators.
+
 ## 7. Report, log and stop
 
 For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-threads-th30).

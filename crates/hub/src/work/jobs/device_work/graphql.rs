@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use async_graphql::{Context, ID, Object, Result};
+use async_graphql::{Context, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use super::enqueue_in;
+use super::{android_offers, enqueue_in};
 use crate::{
     api_errors::{ErrorCode, begin, coded, commit, internal, schema_dependency},
     clock::Clock,
@@ -27,6 +27,13 @@ use enrollment::{EnrollTestPhoneInput, EnrolledTestPhone};
 use model::{DeviceLease, RequestDeviceLeaseInput};
 use phone::DevicePhoneCleanupReceipt;
 pub use watch::Subscription;
+
+#[derive(SimpleObject)]
+struct AndroidEmulatorOffer {
+    runtime_id: String,
+    device_type_id: String,
+    expires_at: DateTime<Utc>,
+}
 
 #[derive(Default)]
 pub struct Query;
@@ -58,6 +65,29 @@ impl Query {
         .map_err(internal)?;
         commit(transaction).await?;
         result.map_err(domain_error)
+    }
+
+    /// Fresh Android emulator image and hardware profile pairs offered to this account.
+    #[graphql(guard = "Authenticated")]
+    async fn android_emulator_offers(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<AndroidEmulatorOffer>> {
+        let call = Call::from_context(ctx)?;
+        let mut transaction = begin(ctx).await?;
+        call.authorize(&mut transaction).await?;
+        let listed = android_offers::list(&mut transaction, call.account(), call.clock.now())
+            .await
+            .map_err(internal)?;
+        commit(transaction).await?;
+        Ok(listed
+            .into_iter()
+            .map(|offer| AndroidEmulatorOffer {
+                runtime_id: offer.image,
+                device_type_id: offer.device_type,
+                expires_at: offer.expires_at,
+            })
+            .collect())
     }
 
     #[graphql(guard = "Authenticated")]

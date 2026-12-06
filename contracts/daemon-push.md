@@ -1083,6 +1083,15 @@ field fallback, new-hub populated/null snapshots, unchanged filters, and no fall
 auth, transport, unrelated or mixed failures. No upgrade requirement or broad retry is
 introduced.
 
+
+### 10.4 Android emulator catalogue corroboration
+
+For R-NEW-androidemulatoroffers, a fresh enrolled Linux K8 report with a readable
+emulator and the exact installed SDK image corroborates a paired hardware-profile
+offer from the same worker's [K10 device claim](work-route.md#66-device-lease-work-th133).
+K8 keeps its existing shape. The hub requires both reports for a K1 Android emulator
+choice and treats K8 inventory as current for 25 hours from its observation time.
+
 ## 11. Screen sharing on Linux (LVS, R-475)
 
 Accepted by R-475 (operator, 2026-11-28; CON-001). The text of this section is Section "Interfaces",

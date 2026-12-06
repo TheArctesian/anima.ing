@@ -110,6 +110,7 @@ impl Node {
     #[must_use]
     pub fn claim(&self) -> Claim {
         Claim {
+            android_emulator_offers: None,
             build_recipes: None,
             applications: Switch::Off,
             device: self.device,

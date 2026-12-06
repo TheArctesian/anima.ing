@@ -6,6 +6,7 @@ use daemon_core::wire::{
 use sqlx::PgConnection;
 
 use super::{
+    android_offers,
     leases::{self, Kind, LeaseScope, Platform, QueueWork, Spec},
     store,
 };
@@ -69,6 +70,14 @@ async fn save(
     let scope = parameters.scope();
     if let Some(id) = store::existing(conn, account, scope, kind).await? {
         return Ok(id);
+    }
+    if let DeviceParameters::Prepare(prepare) = &parameters
+        && let DeviceSpec::AndroidEmulator { image, device_type } = &prepare.spec
+        && !android_offers::available(conn, account, (image, device_type), now).await?
+    {
+        return Err(Error::Invalid(
+            "the exact Android emulator offer has expired or been withdrawn",
+        ));
     }
     let job = queued(
         NewJob {

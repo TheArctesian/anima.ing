@@ -9,7 +9,9 @@ use std::{sync::Arc, time::Duration};
 
 use chrono::Utc;
 
-use daemon_core::wire::{Claim, Free, Held, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{
+    AndroidEmulatorOffers, Claim, Free, Held, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType,
+};
 use serde_json::Value;
 use tokio::sync::Mutex;
 use tokio::task::JoinSet;
@@ -25,6 +27,7 @@ use platforms::Adapters;
 
 const TYPES: [WorkType; 2] = [WorkType::DevicePrepare, WorkType::DeviceReclaim];
 const RECHECK: Duration = Duration::from_mins(15);
+const RECHECK_OFFERS: Duration = Duration::from_secs(45);
 
 pub(super) async fn run(home: Home, target: HubTarget) {
     if target.device.is_nil()
@@ -42,6 +45,7 @@ pub(super) async fn run(home: Home, target: HubTarget) {
         cadence.tick().await;
         worker.tick(&target);
         worker.refresh().await;
+        worker.refresh_android_offers().await;
         worker.screens.refresh(&target, &worker.store);
         if let Some(claim) = worker.claim(&target)
             && let Some(credentials) = credential(&target).await
@@ -72,6 +76,8 @@ struct Worker {
     usable: bool,
     can_prepare: bool,
     next_inventory: tokio::time::Instant,
+    next_android_offers: tokio::time::Instant,
+    android_offers: Option<AndroidEmulatorOffers>,
 }
 
 impl Worker {
@@ -90,6 +96,8 @@ impl Worker {
             usable: true,
             can_prepare,
             next_inventory: tokio::time::Instant::now() + RECHECK,
+            next_android_offers: tokio::time::Instant::now(),
+            android_offers: None,
         })
     }
 
@@ -108,6 +116,24 @@ impl Worker {
             store.resume_cleanup().await;
             self.can_prepare = store.can_prepare().await;
             self.next_inventory = tokio::time::Instant::now() + RECHECK;
+        }
+    }
+
+    async fn refresh_android_offers(&mut self) {
+        if !cfg!(target_os = "linux")
+            || !self.usable
+            || self.held().is_some()
+            || tokio::time::Instant::now() < self.next_android_offers
+        {
+            return;
+        }
+        if let Ok(store) = self.store.try_lock() {
+            self.android_offers = store.android_offers().await;
+            self.can_prepare = self
+                .android_offers
+                .as_ref()
+                .is_some_and(|offers| !offers.as_slice().is_empty());
+            self.next_android_offers = tokio::time::Instant::now() + RECHECK_OFFERS;
         }
     }
 
@@ -132,6 +158,11 @@ impl Worker {
             _ => return None,
         };
         Some(Claim {
+            android_emulator_offers: (self.can_prepare
+                && self.held().is_none()
+                && tokio::time::Instant::now() < self.next_android_offers)
+                .then(|| self.android_offers.clone())
+                .flatten(),
             build_recipes: None,
             device: target.device,
             switch: Switch::Off,

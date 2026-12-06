@@ -50,12 +50,13 @@ pub use update::{
     TryResult, UpdateInstruction, UpdateRequest, UpdateTry,
 };
 pub use work::{
-    ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim, Cleanup,
-    ContainerAction, ContainerVerb, CopyOutcome, DeviceFailure, DeviceGeneration, DeviceKind,
-    DeviceParameters, DevicePlatform, DevicePrepare, DeviceReclaim, DeviceReport, DeviceReported,
-    DeviceScope, DeviceSpec, DeviceStage, ENVIRONMENT_FILE, FileHash, FoundEntry, Free, Freed,
-    Held, HostWork, InvalidDeviceWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
-    MODEL_TYPES, ModelOutcome, ModelState, PhoneCleanupReceipt, PhoneRemoval, Progress, Removed,
-    Reported, SecretRequest, ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob,
-    WorkKind, WorkOs, WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
+    AndroidEmulatorOffer, AndroidEmulatorOffers, ApplicationApply, ApplicationHealth,
+    ApplicationRemove, COMPOSE_FILE, Claim, Cleanup, ContainerAction, ContainerVerb, CopyOutcome,
+    DeviceFailure, DeviceGeneration, DeviceKind, DeviceParameters, DevicePlatform, DevicePrepare,
+    DeviceReclaim, DeviceReport, DeviceReported, DeviceScope, DeviceSpec, DeviceStage,
+    ENVIRONMENT_FILE, FileHash, FoundEntry, Free, Freed, Held, HostWork, InvalidDeviceWork, Lease,
+    Limits, LoadEntry, LogPart, MAX_ANDROID_EMULATOR_OFFERS, MAX_LOG_PART_BYTES, MODEL_TYPES,
+    ModelOutcome, ModelState, PhoneCleanupReceipt, PhoneRemoval, Progress, Removed, Reported,
+    SecretRequest, ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind,
+    WorkOs, WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };

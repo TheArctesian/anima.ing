@@ -1,5 +1,6 @@
 //! Admission and lease fencing for the device lane of K10.
 
+mod android_offers;
 mod authority;
 mod enqueue;
 mod expiry;
@@ -43,19 +44,24 @@ pub(in crate::work::jobs) async fn offer(
     (client, clock): (ClientAddr, &dyn Clock),
 ) -> Result<Option<Claimed>, Error> {
     lock(conn, worker.account).await?;
-    if store::busy(conn, worker.account, worker.node).await? {
-        return Ok(None);
-    }
     let known = job_store::machine_locked(conn, worker.node).await?;
     let blocked =
         known.is_some_and(|known| known.excluded || super::placement::is_off(&known, clock.now()));
+    let now = clock.now();
+    android_offers::refresh(conn, worker, claim, (blocked, now)).await?;
+    if store::busy(conn, worker.account, worker.node).await? {
+        return Ok(None);
+    }
     let types: Vec<_> = claim
         .types
         .iter()
         .copied()
         .filter(|kind| {
             *kind == WorkType::DeviceReclaim
-                || (*kind == WorkType::DevicePrepare && !blocked && !claim.unclean)
+                || (*kind == WorkType::DevicePrepare
+                    && !blocked
+                    && !claim.unclean
+                    && (claim.os != daemon_core::wire::WorkOs::Linux || exclusive(claim)))
         })
         .map(WorkType::as_str)
         .collect();
@@ -79,7 +85,8 @@ async fn claim_next(
     (client, clock): (ClientAddr, &dyn Clock),
 ) -> Result<Option<Claimed>, Error> {
     let kind = waiting.asked.work_type;
-    let scope = parameters(waiting)?.scope();
+    let requested = parameters(waiting)?;
+    let scope = requested.scope();
     if !store::receipt(conn, waiting.id, worker.account)
         .await?
         .is_some_and(|row| row.matches(scope, kind))
@@ -93,6 +100,12 @@ async fn claim_next(
         retire(conn, waiting, (worker.node, client, now)).await?;
     }
     if !allowed || store::timed_out(waiting, now) {
+        return Ok(None);
+    }
+    if let DeviceParameters::Prepare(prepare) = &requested
+        && let daemon_core::wire::DeviceSpec::AndroidEmulator { image, device_type } = &prepare.spec
+        && !android_offers::offered_for(conn, worker, (image, device_type), clock.now()).await?
+    {
         return Ok(None);
     }
     let job = lifecycle::claimed(waiting, worker.node, now);

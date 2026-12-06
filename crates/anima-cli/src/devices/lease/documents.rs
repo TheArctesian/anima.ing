@@ -15,6 +15,7 @@ macro_rules! documents {
 }
 
 documents!(
+    AndroidEmulatorOffers,
     DeviceLeaseList,
     DeviceLeaseRequest,
     DeviceLeaseRenew,

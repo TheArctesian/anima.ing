@@ -7285,3 +7285,8 @@ The operator may enroll or remove an explicitly selected test phone. Enrollment 
 reference from the enrolled machine. The hub provides no inventory of unregistered phones.
 The return receipt lists only the apps and files introduced by the exact lease generation.
 The operator confirms that receipt separately before the phone can be leased again.
+## R-NEW-androidemulatoroffers — Android emulator offer catalogue
+
+The operator, 2026-12-06 (America/Los_Angeles), answered first-hand: “Approve the Android offer catalogue”.
+
+This accepts option A of OD-NEW-androidemulatoroffers in [agent-threads.md](proposals/agent-threads.md#10-open-decisions). The offer is scoped to an enrolled Android worker and its accepted K10 device-prepare claim. The hub expires it after 90 seconds and checks the exact disposable emulator pair at request and at dispatch.

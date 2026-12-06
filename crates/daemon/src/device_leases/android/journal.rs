@@ -124,6 +124,14 @@ impl Journal {
 
     pub(super) fn scope(&self, entry: &Entry) -> Result<Scope, EmulatorError> {
         let name = format!("anima_{}", entry.token.simple());
+        self.private_scope(name)
+    }
+
+    pub(super) fn offer_scope(&self) -> Result<Scope, EmulatorError> {
+        self.private_scope("offer-probe".into())
+    }
+
+    fn private_scope(&self, name: String) -> Result<Scope, EmulatorError> {
         let root = self.path.join(&name);
         owned_dir(&root)?;
         let avds = root.join("avds");

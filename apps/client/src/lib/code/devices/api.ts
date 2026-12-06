@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { CodeDeviceInventoryQuery, CodeDeviceLeasesQuery, DeviceLeaseStage } from '$lib/hub/generated/graphql';
+import type { CodeAndroidEmulatorOffersQuery, CodeDeviceInventoryQuery, CodeDeviceLeasesQuery, DeviceLeaseStage } from '$lib/hub/generated/graphql';
 import type { Hub } from '$lib/hub/hub';
 
 const LEASES = graphql(`
@@ -8,6 +8,12 @@ const LEASES = graphql(`
       id generation platform kind stage endsAt estimateSeconds
       nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }
     }
+  }
+`);
+
+const ANDROID_OFFERS = graphql(`
+  query CodeAndroidEmulatorOffers {
+    androidEmulatorOffers { runtimeId deviceTypeId expiresAt }
   }
 `);
 
@@ -56,6 +62,8 @@ const OPEN_SCREEN = graphql(`
   }
 `);
 
+export type AndroidEmulatorOffer = CodeAndroidEmulatorOffersQuery['androidEmulatorOffers'][number];
+
 export type DeviceLease = CodeDeviceLeasesQuery['deviceLeases'][number];
 
 interface Choice {
@@ -103,10 +111,8 @@ export function androidImages(inventory: CodeDeviceInventoryQuery, now: number):
     const { sdkPackages, emulator } = mobileTools.android;
     if (sdkPackages.state !== 'READ' || emulator.state !== 'READ') continue;
     for (const { path } of sdkPackages.entries ?? []) {
-      const fields = ANDROID_IMAGE.exec(path);
-      if (fields === null) continue;
-      const [, platform, flavor, architecture] = fields;
-      const label = [platform?.replace(/^android-/, 'Android '), flavor?.replaceAll('_', ' '), architecture].join(' · ');
+      const label = androidImageLabel(path);
+      if (label === undefined) continue;
       const image = images.get(path) ?? { label, nodes: new Set<string>() };
       image.nodes.add(device.id);
       images.set(path, image);
@@ -114,6 +120,28 @@ export function androidImages(inventory: CodeDeviceInventoryQuery, now: number):
   }
   return [...images].map(([value, image]) => ({ value, label: image.label, hosts: image.nodes.size }))
     .sort((left, right) => right.label.localeCompare(left.label, undefined, { numeric: true }));
+}
+
+export function androidImageLabel(value: string): string | undefined {
+  const fields = ANDROID_IMAGE.exec(value);
+  if (fields === null) return undefined;
+  const [, platform, flavor, architecture] = fields;
+  return [platform?.replace(/^android-/, 'Android '), flavor?.replaceAll('_', ' '), architecture].join(' · ');
+}
+
+export function offeredAndroidImages(offers: readonly AndroidEmulatorOffer[], now: number): SimulatorRuntime[] {
+  const images = new Map<string, { label: string; devices: Set<string> }>();
+  for (const offer of offers) {
+    const label = androidImageLabel(offer.runtimeId);
+    if (label === undefined || !(Date.parse(offer.expiresAt) > now)) continue;
+    const image = images.get(offer.runtimeId) ?? { label, devices: new Set<string>() };
+    image.devices.add(offer.deviceTypeId);
+    images.set(offer.runtimeId, image);
+  }
+  return [...images].map(([value, image]) => ({
+    value, label: image.label,
+    devices: [...image.devices].sort().map((id) => ({ value: id, label: id.replaceAll('_', ' ') })),
+  })).sort((left, right) => right.label.localeCompare(left.label, undefined, { numeric: true }));
 }
 
 function freshAt(received: string, now: number): boolean {
@@ -141,6 +169,10 @@ export function simulatorApi(hub: Hub) {
   return {
     list: () => hub.request(LEASES, {}),
     inventory: () => hub.request(INVENTORY, {}),
+    androidOffers: () => hub.request(ANDROID_OFFERS, {}),
+    requestAndroid: (requestId: string, runtimeId: string, deviceTypeId: string) => hub.request(REQUEST, {
+      input: { requestId, platform: 'ANDROID', kind: 'EMULATOR', runtimeId, deviceTypeId },
+    }),
     request: (requestId: string, runtimeId: string, deviceTypeId: string) => hub.request(REQUEST, {
       input: { requestId, platform: 'IOS', kind: 'SIMULATOR', runtimeId, deviceTypeId },
     }),

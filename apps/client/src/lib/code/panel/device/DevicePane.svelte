@@ -4,8 +4,10 @@
   import Select from '$lib/forms/input/Select.svelte';
   import { useHub } from '$lib/hub/context';
   import { androidImages, simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
+  import AndroidEmulatorRequest from './AndroidEmulatorRequest.svelte';
   import DeviceScreen from './DeviceScreen.svelte';
   import PhoneCleanup from './PhoneCleanup.svelte';
+  import TestPhones from './TestPhones.svelte';
 
   const { onScreenshot, screenshotLabel }: {
     onScreenshot?: ((file: File) => string | null) | undefined;
@@ -20,6 +22,7 @@
   let problem = $state('');
   let cleanupNotice = $state('');
   let inventoryProblem = $state(false);
+  let nodes = $state<readonly { id: string; name: string }[]>([]);
   let asking = $state(false);
   let requestId = $state<string>();
   let changing = $state<string>();
@@ -28,6 +31,8 @@
   const choices = $derived(runtimes?.find((item) => item.value === runtime)?.devices ?? []);
   const active = $derived(leases?.filter((lease) => lease.stage !== 'ENDED') ?? []);
   const offered = $derived(!active.some((lease) => lease.heldByCaller === true && lease.platform === 'IOS'));
+  const androidHeld = $derived(active.some((lease) => lease.heldByCaller === true && lease.platform === 'ANDROID'));
+  let inventoryRevision = $state(0);
   const ended = $derived(leases?.filter((lease) => lease.stage === 'ENDED') ?? []);
   let mounted = false;
   let refreshId = 0;
@@ -60,6 +65,7 @@
     if (!mounted || id !== inventoryId) return;
     const now = Date.now();
     inventoryProblem = !result.ok;
+    nodes = result.ok ? [...new Map(result.value.capabilities.map(({ device }) => [device.id, device])).values()] : [];
     runtimes = result.ok ? simulatorRuntimes(result.value, now) : [];
     android = result.ok ? androidImages(result.value, now) : undefined;
   }
@@ -110,7 +116,7 @@
 <section class="devices" aria-label="Device workspace">
   <header>
     <h2>Test devices</h2>
-    <FormButton size="sm" tone="ghost" onclick={() => { problem = ''; void refresh(); void loadInventory(); }}>Refresh</FormButton>
+    <FormButton size="sm" tone="ghost" onclick={() => { problem = ''; inventoryRevision += 1; void refresh(); void loadInventory(); }}>Refresh</FormButton>
   </header>
 
   {#if problem !== ''}<p class="problem" role="alert">{problem}</p>{/if}
@@ -165,10 +171,13 @@
     <p>No enrolled Mac has reported an available iOS simulator.</p>
   {/if}
 
+  {#if leases !== undefined}
+    <AndroidEmulatorRequest {api} blocked={androidHeld} revision={inventoryRevision} onRequested={refresh} />
+  {/if}
+
   {#if android !== undefined && android.length > 0}
     <details>
       <summary>Installed Android system images ({android.length})</summary>
-      <p>Android lease requests need a reported emulator type.</p>
       <ul>
         {#each android as image (image.value)}
           <li>{image.label} · {image.hosts === 1 ? '1 Linux machine' : `${String(image.hosts)} Linux machines`}</li>
@@ -176,6 +185,8 @@
       </ul>
     </details>
   {/if}
+
+  <TestPhones {nodes} onChange={() => void refresh()} />
 
   {#if ended.length > 0}
     <details>

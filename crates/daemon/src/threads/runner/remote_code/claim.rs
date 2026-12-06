@@ -26,6 +26,7 @@ pub(super) fn claimed(
 pub(super) fn claim(device: uuid::Uuid, free: bool) -> Claim {
     Claim {
         applications: Switch::Off,
+        android_emulator_offers: None,
         build_recipes: None,
         device,
         switch: Switch::Off,

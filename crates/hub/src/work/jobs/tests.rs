@@ -77,6 +77,7 @@ fn queued(work_type: WorkType) -> Job {
 
 fn claim_of(text: &str) -> Claim {
     Claim {
+        android_emulator_offers: None,
         build_recipes: None,
         applications: Switch::Off,
         device: device(text).into(),

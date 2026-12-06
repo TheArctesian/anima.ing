@@ -119,6 +119,15 @@ impl EmulatorLeases {
         self.sdk.can_prepare()
     }
 
+    /// Reports SDK identifiers verified in the worker’s private AVD environment.
+    ///
+    /// # Errors
+    /// A missing SDK or failed bounded inventory probe produces no catalogue.
+    pub async fn offers(&self) -> Result<daemon_core::wire::AndroidEmulatorOffers, EmulatorError> {
+        let scope = self.journal.offer_scope()?;
+        self.sdk.offers(&scope).await
+    }
+
     /// Owned lease generations that can be considered for a fresh screen permit.
     pub fn screen_ready(&self) -> impl Iterator<Item = LeaseKey> + '_ {
         self.journal

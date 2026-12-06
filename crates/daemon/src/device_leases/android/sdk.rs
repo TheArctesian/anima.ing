@@ -1,6 +1,7 @@
 //! Fixed commands against the private AVD home and its owned ADB server.
 //! Ported from Simlock. See the repository third-party notices.
 
+mod offers;
 mod process;
 
 use std::fs::File;

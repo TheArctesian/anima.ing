@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{
-    Claim, DeviceReport, Free, Switch, WorkArchitecture, WorkKind, WorkOs, WorkReport, WorkState,
-    WorkType,
+    AndroidEmulatorOffers, Claim, DeviceReport, Free, Switch, WorkArchitecture, WorkKind, WorkOs,
+    WorkReport, WorkState, WorkType,
 };
 use serde_json::json;
 use sqlx::PgPool;
@@ -133,7 +133,17 @@ pub(super) async fn claim_on(
     (caller, node): (&Caller, DeviceId),
     (kind, system, now): (WorkType, WorkOs, DateTime<Utc>),
 ) -> Claimed {
+    claim_with_offers(pool, (caller, node), (kind, system, now), None).await
+}
+
+pub(super) async fn claim_with_offers(
+    pool: &PgPool,
+    (caller, node): (&Caller, DeviceId),
+    (kind, system, now): (WorkType, WorkOs, DateTime<Utc>),
+    android_emulator_offers: Option<AndroidEmulatorOffers>,
+) -> Claimed {
     let offered = Claim {
+        android_emulator_offers,
         build_recipes: None,
         device: node.into(),
         switch: Switch::Off,

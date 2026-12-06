@@ -4725,6 +4725,12 @@ input EnrollTestPhoneInput {
   requestId: ID!
 }
 
+type AndroidEmulatorOffer {
+  runtimeId: String!
+  deviceTypeId: String!
+  expiresAt: DateTime!
+}
+
 input RequestDeviceLeaseInput {
   requestId: ID!
   platform: DeviceLeasePlatform!
@@ -4738,6 +4744,8 @@ type Query {
   deviceLeasePhoneCleanupReceipt(id: ID!, generation: Int!): DevicePhoneCleanupReceipt
   "List enrolled test phones. Login or browser token only (D-23)."
   enrolledTestPhones: [EnrolledTestPhone!]!
+  "Fresh Android emulator image and hardware profile pairs offered to this account."
+  androidEmulatorOffers: [AndroidEmulatorOffer!]!
   deviceLeases: [DeviceLease!]!
   "List work in descending creation order. First is from 1 to 100."
   jobs(first: Int = 50, after: String, state: WorkJobState): WorkJobPage!

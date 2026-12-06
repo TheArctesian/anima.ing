@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { CodeDeviceInventoryQuery, MobileInventoryState } from '$lib/hub/generated/graphql';
-import { androidImages } from './api';
+import { androidImages, offeredAndroidImages } from './api';
 
 const NOW = Date.parse('2026-12-05T22:50:00Z');
 const FRESH = new Date(NOW).toISOString();
@@ -49,4 +49,17 @@ it('lists only current installed Android images from enrolled Linux reports with
   expect(androidImages(inventory, NOW)).toEqual([
     { value: IMAGE, label: 'Android 36 · google apis · x86_64', hosts: 2 },
   ]);
+});
+
+
+it('offers only hardware profiles paired with each unexpired image', () => {
+  const until = new Date(NOW + 90_000).toISOString();
+  const choices = offeredAndroidImages([
+    { runtimeId: IMAGE, deviceTypeId: 'pixel_6', expiresAt: until },
+    { runtimeId: IMAGE, deviceTypeId: 'expired_pixel', expiresAt: FRESH },
+    { runtimeId: BETA, deviceTypeId: 'pixel_8', expiresAt: until },
+    { runtimeId: BETA, deviceTypeId: 'invalid_expiry', expiresAt: 'unknown' },
+  ], NOW);
+  expect(choices.map(({ value, devices }) => [value, devices.map((device) => device.value)]))
+    .toEqual(expect.arrayContaining([[BETA, ['pixel_8']], [IMAGE, ['pixel_6']]]));
 });

@@ -13,10 +13,14 @@ use uuid::Uuid;
 
 use super::times;
 
+mod android_offers;
 mod claim;
 mod device;
 mod model;
 
+pub use android_offers::{
+    AndroidEmulatorOffer, AndroidEmulatorOffers, MAX_ANDROID_EMULATOR_OFFERS,
+};
 pub use claim::{Claim, Free, Held, Switch, WorkArchitecture, WorkOs};
 pub use device::{
     DeviceFailure, DeviceGeneration, DeviceKind, DeviceParameters, DevicePlatform, DevicePrepare,

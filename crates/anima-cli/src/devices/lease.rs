@@ -16,16 +16,19 @@ use crate::{
 
 mod documents;
 use documents::{
-    DeviceLeaseConfirmPhone, DeviceLeaseList, DeviceLeasePhoneReceipt, DeviceLeaseRelease,
-    DeviceLeaseRenew, DeviceLeaseRequest, DeviceLeaseWatch, device_lease_confirm_phone,
-    device_lease_list, device_lease_phone_receipt, device_lease_release, device_lease_renew,
-    device_lease_request, device_lease_watch,
+    AndroidEmulatorOffers, DeviceLeaseConfirmPhone, DeviceLeaseList, DeviceLeasePhoneReceipt,
+    DeviceLeaseRelease, DeviceLeaseRenew, DeviceLeaseRequest, DeviceLeaseWatch,
+    android_emulator_offers, device_lease_confirm_phone, device_lease_list,
+    device_lease_phone_receipt, device_lease_release, device_lease_renew, device_lease_request,
+    device_lease_watch,
 };
 
 #[derive(Debug, clap::Subcommand)]
 pub enum LeaseCommand {
     /// List device leases visible to this token.
     List,
+    /// List fresh Android emulator image and hardware profile pairs.
+    AndroidOffers,
     /// Watch the current status and changes of one lease.
     Watch(WatchArgs),
     /// Request a test device from the hub.
@@ -85,10 +88,10 @@ pub struct RequestArgs {
     platform: Platform,
     #[arg(long, value_enum)]
     kind: Kind,
-    /// The installed iOS runtime or Android image from the device inventory.
+    /// The iOS runtime from inventory or the image from `android-offers`.
     #[arg(long)]
     runtime: Option<String>,
-    /// The device type from the reported inventory.
+    /// The iOS type from inventory or the matching profile from `android-offers`.
     #[arg(long)]
     device_type: Option<String>,
     /// The enrolled test phone's ID.
@@ -132,6 +135,12 @@ impl LeaseCommand {
                     .run::<DeviceLeaseList>(device_lease_list::Variables)
                     .await?;
                 show(invocation, result.device_leases)
+            }
+            Self::AndroidOffers => {
+                let result = hub
+                    .run::<AndroidEmulatorOffers>(android_emulator_offers::Variables)
+                    .await?;
+                android_offers(invocation, &result.android_emulator_offers)
             }
             Self::Request(args) => {
                 let result = hub
@@ -209,6 +218,23 @@ impl WatchArgs {
         }
         Ok(())
     }
+}
+
+fn android_offers(
+    invocation: &Invocation,
+    offers: &[android_emulator_offers::AndroidEmulatorOffersAndroidEmulatorOffers],
+) -> Result<(), Failure> {
+    invocation.output.data(&offers, |offers| {
+        let mut table = Table::new(vec!["IMAGE", "HARDWARE PROFILE", "EXPIRES"]);
+        for offer in *offers {
+            table.row(vec![
+                offer.runtime_id.clone().into(),
+                offer.device_type_id.clone().into(),
+                offer.expires_at.clone().into(),
+            ]);
+        }
+        table
+    })
 }
 
 fn show(invocation: &Invocation, lease: impl Serialize) -> Result<(), Failure> {

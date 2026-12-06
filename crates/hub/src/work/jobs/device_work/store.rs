@@ -86,6 +86,13 @@ const APPLE_PLACEMENT: &str = "
 // Linux's device worker advertises only after initializing the Android adapter.
 const ANDROID_PLACEMENT: &str = "
     ($6 = 'linux' AND parameters -> 'spec' ->> 'kind' = 'android_emulator'
+        AND EXISTS (
+          SELECT 1 FROM jobs.android_emulator_offers offers
+          WHERE offers.account_id = $1 AND offers.device_id = $2 AND offers.expires_at > $7
+            AND offers.pairs @> jsonb_build_array(jsonb_build_object(
+              'image', parameters -> 'spec' -> 'image', 'deviceType', parameters -> 'spec' -> 'device_type'
+            ))
+        )
         AND inventory.mobile_tools -> 'android' -> 'emulator' ->> 'state' = 'read'
         AND inventory.mobile_tools -> 'android' -> 'sdkPackages' ->> 'state' = 'read'
         AND (inventory.mobile_tools -> 'android' -> 'sdkPackages' -> 'entries') @> jsonb_build_array(
@@ -120,6 +127,7 @@ pub(in crate::work::jobs) async fn next(
         .bind(now - WAIT)
         .bind(now - INVENTORY_AGE)
         .bind(system.as_str())
+        .bind(now)
         .fetch_optional(conn)
         .await?;
     row.map(Job::try_from).transpose()

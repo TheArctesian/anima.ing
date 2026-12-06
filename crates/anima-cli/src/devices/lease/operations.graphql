@@ -12,6 +12,10 @@ fragment DeviceLeaseFields on DeviceLease {
   holder { id kind displayName }
 }
 
+query AndroidEmulatorOffers {
+  androidEmulatorOffers { runtimeId deviceTypeId expiresAt }
+}
+
 query DeviceLeaseList {
   deviceLeases { ...DeviceLeaseFields }
 }

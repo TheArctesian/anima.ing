@@ -69,6 +69,7 @@ type Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
     "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }\n    }\n  }\n": typeof types.CodeDeviceLeasesDocument,
+    "\n  query CodeAndroidEmulatorOffers {\n    androidEmulatorOffers { runtimeId deviceTypeId expiresAt }\n  }\n": typeof types.CodeAndroidEmulatorOffersDocument,
     "\n  query CodeDeviceInventory {\n    capabilities {\n      device { id name }\n      os\n      foundAt\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path } }\n          emulator { state }\n        }\n      }\n    }\n  }\n": typeof types.CodeDeviceInventoryDocument,
     "\n  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {\n    requestDeviceLease(input: $input) { id generation stage }\n  }\n": typeof types.CodeRequestSimulatorDocument,
     "\n  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {\n    renewDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": typeof types.CodeRenewSimulatorDocument,
@@ -106,6 +107,9 @@ type Documents = {
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
     "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n": typeof types.CodeTestPhoneReceiptDocument,
     "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n": typeof types.CodeConfirmTestPhoneReceiptDocument,
+    "\n  query CodeEnrolledTestPhones {\n    enrolledTestPhones { id nodeId platform }\n  }\n": typeof types.CodeEnrolledTestPhonesDocument,
+    "\n  mutation CodeEnrollTestPhone($input: EnrollTestPhoneInput!) {\n    enrollTestPhone(input: $input) { id nodeId platform }\n  }\n": typeof types.CodeEnrollTestPhoneDocument,
+    "\n  mutation CodeRemoveTestPhone($id: ID!) {\n    removeTestPhone(id: $id)\n  }\n": typeof types.CodeRemoveTestPhoneDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
@@ -334,6 +338,7 @@ const documents: Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
     "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }\n    }\n  }\n": types.CodeDeviceLeasesDocument,
+    "\n  query CodeAndroidEmulatorOffers {\n    androidEmulatorOffers { runtimeId deviceTypeId expiresAt }\n  }\n": types.CodeAndroidEmulatorOffersDocument,
     "\n  query CodeDeviceInventory {\n    capabilities {\n      device { id name }\n      os\n      foundAt\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path } }\n          emulator { state }\n        }\n      }\n    }\n  }\n": types.CodeDeviceInventoryDocument,
     "\n  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {\n    requestDeviceLease(input: $input) { id generation stage }\n  }\n": types.CodeRequestSimulatorDocument,
     "\n  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {\n    renewDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": types.CodeRenewSimulatorDocument,
@@ -371,6 +376,9 @@ const documents: Documents = {
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
     "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n": types.CodeTestPhoneReceiptDocument,
     "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n": types.CodeConfirmTestPhoneReceiptDocument,
+    "\n  query CodeEnrolledTestPhones {\n    enrolledTestPhones { id nodeId platform }\n  }\n": types.CodeEnrolledTestPhonesDocument,
+    "\n  mutation CodeEnrollTestPhone($input: EnrollTestPhoneInput!) {\n    enrollTestPhone(input: $input) { id nodeId platform }\n  }\n": types.CodeEnrollTestPhoneDocument,
+    "\n  mutation CodeRemoveTestPhone($id: ID!) {\n    removeTestPhone(id: $id)\n  }\n": types.CodeRemoveTestPhoneDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
@@ -781,6 +789,10 @@ export function graphql(source: "\n  query CodeDeviceLeases {\n    deviceLeases 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query CodeAndroidEmulatorOffers {\n    androidEmulatorOffers { runtimeId deviceTypeId expiresAt }\n  }\n"): (typeof documents)["\n  query CodeAndroidEmulatorOffers {\n    androidEmulatorOffers { runtimeId deviceTypeId expiresAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query CodeDeviceInventory {\n    capabilities {\n      device { id name }\n      os\n      foundAt\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path } }\n          emulator { state }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodeDeviceInventory {\n    capabilities {\n      device { id name }\n      os\n      foundAt\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path } }\n          emulator { state }\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -926,6 +938,18 @@ export function graphql(source: "\n  query CodeTestPhoneReceipt($id: ID!, $gener
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n"): (typeof documents)["\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeEnrolledTestPhones {\n    enrolledTestPhones { id nodeId platform }\n  }\n"): (typeof documents)["\n  query CodeEnrolledTestPhones {\n    enrolledTestPhones { id nodeId platform }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeEnrollTestPhone($input: EnrollTestPhoneInput!) {\n    enrollTestPhone(input: $input) { id nodeId platform }\n  }\n"): (typeof documents)["\n  mutation CodeEnrollTestPhone($input: EnrollTestPhoneInput!) {\n    enrollTestPhone(input: $input) { id nodeId platform }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeRemoveTestPhone($id: ID!) {\n    removeTestPhone(id: $id)\n  }\n"): (typeof documents)["\n  mutation CodeRemoveTestPhone($id: ID!) {\n    removeTestPhone(id: $id)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

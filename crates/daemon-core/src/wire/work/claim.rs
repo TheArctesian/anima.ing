@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{WorkKind, WorkType};
+use super::{AndroidEmulatorOffers, WorkKind, WorkType};
 
 /// The switch at the machine (USE-004). The hub cannot set it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +75,12 @@ impl Switch {
 /// `POST /work/v1/claim` (K10 Section 4).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Claim {
+    #[serde(
+        default,
+        rename = "androidEmulatorOffers",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub android_emulator_offers: Option<AndroidEmulatorOffers>,
     #[serde(
         default,
         rename = "buildRecipes",

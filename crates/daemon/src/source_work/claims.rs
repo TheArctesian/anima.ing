@@ -78,6 +78,7 @@ impl SourceOffer {
         let build_recipes = BuildRecipes::try_from(recipes).map_err(|_| Error::Unconfirmed)?;
         Ok(Self {
             claim: Claim {
+                android_emulator_offers: None,
                 build_recipes: Some(build_recipes),
                 applications: Switch::Off,
                 device,

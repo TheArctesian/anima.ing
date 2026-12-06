@@ -146,7 +146,8 @@ table.leases th { color: var(--text-secondary); font-weight: var(--weight-medium
     <div class="dialog">
       <strong>Get a device for this thread</strong>
       <div class="pick on"><span>iPhone 16 · iOS 18</span><span class="muted">studio-mac · free</span></div>
-      <div class="pick"><span>Pixel 9 · Android 15</span><span class="muted">studio-mac · will be made</span></div>
+      <div class="pick"><span>Android system image · Android 16, Google APIs, x86_64</span><span class="muted">Fresh Linux offer</span></div>
+      <div class="pick"><span>Emulator hardware profile · Pixel 9</span><span class="muted">Available for the chosen image</span></div>
       <div class="pick"><span>Test Pixel 8 · enrolled phone</span><span class="muted">USB on studio-mac · free</span></div>
       <div class="pick"><span>iPad Air · iOS 18</span><span class="muted">no machine fits · Why?</span></div>
       <div style="display:flex;justify-content:flex-end"><span class="btn pri">Get one</span></div>
@@ -185,6 +186,23 @@ table.leases th { color: var(--text-secondary); font-weight: var(--weight-medium
     </div>
   </div>
   <figcaption>Frame 3. The leases of one machine, by holder token. A returned phone waits until you confirm its wipe; an agent cannot confirm it, and an unconfirmed phone stays "Needs attention" (THR-187). A device whose wipe failed is "Needs attention" and is never leased again until it is deleted (THR-170). Dark appearance.</figcaption>
+</figure>
+
+<figure>
+  <div class="frame gl">
+    <div class="dialog">
+      <h2>Enrolled test phones</h2>
+      <div class="pick"><span>Android test phone · studio-linux</span><span class="btn">Remove</span></div>
+      <fieldset>
+        <legend>Enroll test phone</legend>
+        <p><label>Enrolled machine <select><option>studio-linux</option></select></label></p>
+        <p><label>Selection reference <input autocomplete="off"></label></p>
+        <p class="muted">Use the reference shown on the selected machine for a connected, trusted test phone.</p>
+        <span class="btn pri">Confirm enrollment</span> <span class="btn">Close enrollment</span>
+      </fieldset>
+    </div>
+  </div>
+  <figcaption>The Code device pane lists enrolled phones only. Enrollment uses an expiring reference from the selected machine. Removal asks the operator to confirm before ending active leases and removing the phone from the list.</figcaption>
 </figure>
 
 <figure>
