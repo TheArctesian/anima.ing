@@ -1,3 +1,4 @@
+mod revocation;
 mod setup;
 
 use chrono::{TimeDelta, Utc};
@@ -8,14 +9,15 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{enqueue_in, leases, report_in, worker};
+use super::{enqueue_in, leases, report_in, store, worker};
 use crate::{
+    clock::FixedClock,
     fleet::{
         device_leases::{EndReason, Stage},
         events::Operator,
     },
     ids::JobId,
-    work::jobs::{Claimed, Reporting, State, store, trail::HUB_ADDRESS},
+    work::jobs::{Claimed, Reporting, State, store as job_store, trail::HUB_ADDRESS},
 };
 use setup::{MAC_A, MAC_B, RUNTIME, claim, inventory, node, operator, queue, report};
 
@@ -93,7 +95,7 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
     );
     let mut tx = pool.begin().await.expect("prepare report transaction");
     assert!(
-        store::device_work::receipt(&mut tx, prepare, Uuid::now_v7().into())
+        store::receipt(&mut tx, prepare, Uuid::now_v7().into())
             .await
             .expect("foreign receipt lookup")
             .is_none()
@@ -121,17 +123,27 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
         ),
     ] {
         assert_eq!(
-            report_in(&mut tx, wrong_worker, &wrong_receipt, (HUB_ADDRESS, now))
-                .await
-                .expect("wrong holder"),
+            report_in(
+                &mut tx,
+                wrong_worker,
+                &wrong_receipt,
+                (HUB_ADDRESS, &FixedClock(now))
+            )
+            .await
+            .expect("wrong holder"),
             Reporting::NotHolder
         );
     }
     for receipt in [&booting, &ready, &ready] {
         assert!(matches!(
-            report_in(&mut tx, worker(account, first), receipt, (HUB_ADDRESS, now))
-                .await
-                .expect("progress or exact receipt"),
+            report_in(
+                &mut tx,
+                worker(account, first),
+                receipt,
+                (HUB_ADDRESS, &FixedClock(now))
+            )
+            .await
+            .expect("progress or exact receipt"),
             Reporting::Reported(_)
         ));
     }
@@ -185,9 +197,14 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
     );
     for receipt in [&returning, &clean, &clean] {
         assert!(matches!(
-            report_in(&mut tx, worker(account, first), receipt, (HUB_ADDRESS, now))
-                .await
-                .expect("reclaim receipt"),
+            report_in(
+                &mut tx,
+                worker(account, first),
+                receipt,
+                (HUB_ADDRESS, &FixedClock(now))
+            )
+            .await
+            .expect("reclaim receipt"),
             Reporting::Reported(_)
         ));
     }
@@ -213,7 +230,7 @@ async fn th133_a_queue_wait_is_ended_with_no_worker_and_cannot_be_claimed_later(
             .expect("already expired"),
         0
     );
-    let ended = store::job_locked(&mut tx, prepare)
+    let ended = job_store::job_locked(&mut tx, prepare)
         .await
         .expect("queue record")
         .expect("known job");
@@ -259,7 +276,7 @@ async fn th133_lost_prepare_attempt_never_publishes_ready_and_leaves_exact_recla
             &mut tx,
             worker(account, first),
             &ready,
-            (HUB_ADDRESS, deadline)
+            (HUB_ADDRESS, &FixedClock(deadline))
         )
         .await
         .expect("late receipt"),

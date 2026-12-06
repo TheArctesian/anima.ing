@@ -8,6 +8,7 @@
 
 #[cfg(unix)]
 mod artifact_upload;
+mod devices;
 mod remote_threads;
 mod secret_response;
 mod secret_route;
@@ -41,7 +42,7 @@ use super::{
 };
 use crate::{
     fleet::events::{ClientAddr, Operator},
-    ids::{DeviceId, OperatorId},
+    ids::DeviceId,
     work::jobs::{self, Reporting},
 };
 
@@ -243,31 +244,19 @@ async fn reported(
     if asked
         .body
         .get("device")
-        .is_none_or(serde_json::Value::is_null)
+        .is_some_and(|field| !field.is_null())
     {
-        match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
-            Ok(Some(response)) => return Ok(response),
-            Ok(None) => {}
-            Err(error) => return Ok(remote_threads::response(&error)),
-        }
+        return devices::report(state, &holder, &asked.body, client).await;
+    }
+    match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
+        Ok(Some(response)) => return Ok(response),
+        Ok(None) => {}
+        Err(error) => return Ok(remote_threads::response(&error)),
     }
     let report =
         WorkReport::deserialize(&asked.body).map_err(|_| refused(RefusalCode::Malformed))?;
-    if report.device.is_some()
-        && asked.body.as_object().is_none_or(|fields| {
-            !fields.keys().all(|field| {
-                matches!(
-                    field.as_str(),
-                    "id" | "attempt" | "state" | "device" | "log" | "result" | "progress"
-                )
-            })
-        })
-    {
-        return Err(refused(RefusalCode::Malformed));
-    }
     #[cfg(unix)]
-    let retained =
-        report.device.is_none() && artifact_retained(artifacts.as_ref(), device, &report).await;
+    let retained = artifact_retained(artifacts.as_ref(), device, &report).await;
     #[cfg(not(unix))]
     let retained = {
         let _ = artifacts;
@@ -277,25 +266,15 @@ async fn reported(
         Ok(locked) => locked,
         Err(error) => return Ok(remote_threads::response(&error)),
     };
-    let device_account = if report.device.is_some() {
-        match holder.owner(&mut tx).await {
-            Ok(owner) => Some(OperatorId::from(owner.account)),
-            Err(error) => return Ok(remote_threads::response(&error)),
-        }
-    } else {
-        None
-    };
     let answer = jobs::report_in(
         &mut tx,
         &state.bus,
-        (device, &report, retained, device_account),
+        (device, &report, retained),
         (client, state.clock.now()),
     )
     .await
     .map_err(failed)?;
-    if report.device.is_none()
-        && let (Reporting::Reported(_), Some(note)) = (&answer, note)
-    {
+    if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
         note(&mut tx, device, &asked.body, now)
             .await
             .map_err(failed)?;

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, types::Json};
 use uuid::Uuid;
 
-use super::{JobRow, SELECT_JOB};
+use super::super::store::job_row::{JobRow, SELECT_JOB};
 use crate::{
     ids::{DeviceId, JobId, OperatorId},
     work::jobs::{Error, Job},

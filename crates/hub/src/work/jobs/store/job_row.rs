@@ -15,14 +15,14 @@ use crate::{
     },
 };
 
-pub(super) const SELECT_JOB: &str = "SELECT id, work_type, kind, os, architecture, project_id, forge, owner, \
+pub(in crate::work::jobs) const SELECT_JOB: &str = "SELECT id, work_type, kind, os, architecture, project_id, forge, owner, \
      name, parameters, secrets, limit_seconds, limit_idle_seconds, limit_memory_bytes, \
      limit_disk_bytes, limit_orphan_seconds, state, attempt, lost, device_id, last_device_id, \
      refused_by, lease_ends_at, claimed_at, stop_reason, reason, result, log_end, created_at, \
      state_changed_at, ended_at, machine_id, actor, progress FROM jobs.jobs ";
 
 #[derive(sqlx::FromRow)]
-pub(super) struct JobRow {
+pub(in crate::work::jobs) struct JobRow {
     id: JobId,
     work_type: String,
     kind: String,

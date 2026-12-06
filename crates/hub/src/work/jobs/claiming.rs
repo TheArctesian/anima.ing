@@ -11,6 +11,7 @@ use super::{
     store, trail,
 };
 use crate::{
+    clock::Clock,
     fleet::events::{Bus, ClientAddr},
     ids::{DeviceId, JobId, OperatorId},
 };
@@ -37,8 +38,8 @@ pub async fn claim(
 }
 
 #[derive(Default)]
-pub(crate) struct Dispatch {
-    pub device_account: Option<OperatorId>,
+pub(crate) struct Dispatch<'a> {
+    pub device: Option<(OperatorId, &'a dyn Clock)>,
     pub thread_at: Option<DateTime<Utc>>,
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
@@ -52,36 +53,45 @@ pub(crate) async fn claim_in(
     conn: &mut PgConnection,
     bus: &Bus,
     (device, name, claim): (DeviceId, &str, &Claim),
-    (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch),
+    (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch<'_>),
 ) -> Result<Claimed, Error> {
-    let device_worker = dispatch
-        .device_account
-        .filter(|_| device_work::advertised(claim));
-    if device_work::exclusive(claim) {
-        return device_work::claim_exclusive(conn, (device_worker, device, claim), (client, now))
-            .await;
-    }
-    if let Some(account) = device_worker {
-        device_work::lock(conn, account).await?;
-    }
-    let machine = record_offer(conn, bus, (device, name, claim), now).await?;
-    let work_off = placement::is_off(&machine, now);
-    let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
-    if let Some(account) = device_worker
-        && !store::device_work::busy(conn, account, device).await?
-        && let Some(work) = device_work::claim_next(
+    if let Some((account, clock)) = dispatch.device.filter(|_| device_work::advertised(claim))
+        && let Some(work) = device_work::offer(
             conn,
             device_work::worker(account, device),
-            (claim, !work_off && !machine.excluded && !machine.unclean),
-            (client, now),
+            claim,
+            (client, clock),
         )
         .await?
     {
         return Ok(work);
     }
+    if device_work::exclusive(claim) {
+        return Ok(Claimed::Nothing);
+    }
+    let machine = record_offer(conn, bus, (device, name, claim), now).await?;
+    let work_off = placement::is_off(&machine, now);
+    let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
+    place_regular(
+        conn,
+        (&machine, claim, slots),
+        (client, now, name),
+        dispatch,
+    )
+    .await
+}
+
+async fn place_regular(
+    conn: &mut PgConnection,
+    (machine, claim, slots): (&Machine, &Claim, Slots),
+    (client, now, name): (ClientAddr, DateTime<Utc>, &str),
+    dispatch: Dispatch<'_>,
+) -> Result<Claimed, Error> {
+    let device = machine.device;
+    let work_off = placement::is_off(machine, now);
     if hosting::can_take(claim)
         && let Some(host) =
-            hosting::claim_next(conn, (&machine, slots.mutation, claim), (client, now)).await?
+            hosting::claim_next(conn, (machine, slots.mutation, claim), (client, now)).await?
     {
         return Ok(host);
     }
@@ -91,7 +101,7 @@ pub(crate) async fn claim_in(
     if work_off {
         return Ok(Claimed::Nothing);
     }
-    let offer = Offer::of(claim, &machine);
+    let offer = Offer::of(claim, machine);
     let admission = model_work::admission(
         conn,
         (claim, dispatch.threads_on, dispatch.model_policy),

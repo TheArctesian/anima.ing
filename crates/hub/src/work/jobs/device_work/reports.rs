@@ -6,8 +6,12 @@ use daemon_core::wire::{
 };
 use sqlx::PgConnection;
 
-use super::{attempt, lease_scope, leases, lock, parameters};
+use super::{
+    attempt, authority, enqueue, lease_scope, leases, lock, parameters, retire,
+    store::{self, Recorded},
+};
 use crate::{
+    clock::Clock,
     fleet::{
         device_leases::{LeaseBook, LeaseScope, PrepareOutcome, Progress, ReclaimOutcome, Worker},
         events::{ClientAddr, Operator},
@@ -16,16 +20,15 @@ use crate::{
     work::jobs::{
         Error, Job, Reporting, State,
         lifecycle::{self, Refusal},
-        store::{self, device_work::Recorded},
-        trail,
+        store as job_store, trail,
     },
 };
 
-pub(in crate::work::jobs) async fn report_in(
+pub(crate) async fn report_in(
     conn: &mut PgConnection,
     worker: Worker,
     report: &WorkReport,
-    (client, now): (ClientAddr, DateTime<Utc>),
+    (client, clock): (ClientAddr, &dyn Clock),
 ) -> Result<Reporting, Error> {
     let Some(device) = report.device else {
         return Ok(Reporting::Malformed);
@@ -35,10 +38,10 @@ pub(in crate::work::jobs) async fn report_in(
     }
     lock(conn, worker.account).await?;
     let id = JobId::from(report.id);
-    let Some(recorded) = store::device_work::receipt(conn, id, worker.account).await? else {
+    let Some(recorded) = store::receipt(conn, id, worker.account).await? else {
         return Ok(Reporting::NotHolder);
     };
-    let Some(job) = store::job_locked(conn, id).await? else {
+    let Some(job) = job_store::job_locked(conn, id).await? else {
         return Ok(Reporting::NotHolder);
     };
     let kind = job.asked.work_type;
@@ -56,35 +59,56 @@ pub(in crate::work::jobs) async fn report_in(
         device,
     };
     if job.state.is_final() {
-        let same = recorded.report.is_some_and(|prior| prior.0 == incoming)
-            && match report.state {
-                WorkState::Done => job.state == State::Done,
-                WorkState::Failed | WorkState::Refused => job.state == State::Failed,
-                WorkState::Stopped => job.state == State::Stopped,
-                _ => false,
-            };
-        return Ok(if same {
-            acknowledged(&job, now)
-        } else {
-            Reporting::NotHolder
-        });
+        return Ok(replay(
+            &job,
+            incoming,
+            recorded.report.map(|prior| prior.0),
+            clock.now(),
+        ));
     }
-    let next = match lifecycle::device::reported(&job, worker.node, report, now) {
+    accept(conn, (worker, &job), (report, incoming), (client, clock)).await
+}
+
+async fn accept(
+    conn: &mut PgConnection,
+    (worker, job): (Worker, &Job),
+    (report, incoming): (&WorkReport, Recorded),
+    (client, clock): (ClientAddr, &dyn Clock),
+) -> Result<Reporting, Error> {
+    let kind = job.asked.work_type;
+    let scope = lease_scope(incoming.device.scope());
+    if kind == WorkType::DevicePrepare
+        && !authority::prepare_is_allowed(conn, (worker.account, scope), clock).await?
+    {
+        let now = clock.now();
+        retire(conn, job, (worker.node, client, now)).await?;
+        enqueue::enqueue_if_releasing(
+            conn,
+            (worker.account, scope),
+            ((Operator::hub(), client), now),
+        )
+        .await?;
+        return Ok(Reporting::NotHolder);
+    }
+    let now = clock.now();
+    let mut next = match lifecycle::device::reported(job, worker.node, report, now) {
         Ok(next) => next,
         Err(Refusal::NotHolder) => return Ok(Reporting::NotHolder),
         Err(Refusal::Malformed) => return Ok(Reporting::Malformed),
     };
-    let scope = lease_scope(device.scope());
-    let claim = attempt(worker, &job)?;
-    let accepted = leases::edit_in(conn, worker.account, |book| {
-        apply(book, (scope, claim, kind), (device, now))
+    let claim = attempt(worker, job)?;
+    let permission = leases::edit_in(conn, worker.account, |book| {
+        apply(book, (scope, claim, kind), (incoming.device, clock.now()))
     })
     .await?;
-    if accepted.is_err() {
+    let Ok(deadline) = permission else {
         return Ok(Reporting::NotHolder);
+    };
+    if let (Some(hard_end), Some(renewed)) = (deadline, next.lease_ends_at) {
+        next.lease_ends_at = Some(renewed.min(hard_end));
     }
-    store::device_work::save_report(conn, id, worker.account, incoming).await?;
-    store::save(conn, &next).await?;
+    store::save_report(conn, job.id, worker.account, incoming).await?;
+    job_store::save(conn, &next).await?;
     if next.state.is_final() {
         trail::attempt_ended(
             conn,
@@ -94,8 +118,8 @@ pub(in crate::work::jobs) async fn report_in(
         )
         .await?;
     }
-    if kind == WorkType::DevicePrepare && matches!(device, DeviceReport::Failed { .. }) {
-        super::enqueue_in(
+    if kind == WorkType::DevicePrepare && matches!(incoming.device, DeviceReport::Failed { .. }) {
+        enqueue::enqueue_if_releasing(
             conn,
             (worker.account, scope),
             ((Operator::hub(), client), now),
@@ -105,11 +129,26 @@ pub(in crate::work::jobs) async fn report_in(
     Ok(acknowledged(&next, now))
 }
 
+fn replay(job: &Job, incoming: Recorded, prior: Option<Recorded>, now: DateTime<Utc>) -> Reporting {
+    let same = prior == Some(incoming)
+        && match incoming.state {
+            WorkState::Done => job.state == State::Done,
+            WorkState::Failed | WorkState::Refused => job.state == State::Failed,
+            WorkState::Stopped => job.state == State::Stopped,
+            _ => false,
+        };
+    if same {
+        acknowledged(job, now)
+    } else {
+        Reporting::NotHolder
+    }
+}
+
 fn apply(
     book: &mut LeaseBook,
     (scope, claim, kind): (LeaseScope, leases::Claim, WorkType),
     (report, now): (DeviceReport, DateTime<Utc>),
-) -> Result<(), leases::Error> {
+) -> Result<Option<DateTime<Utc>>, leases::Error> {
     match report {
         DeviceReport::Progress {
             stage: DeviceStage::Reclaiming,
@@ -128,7 +167,8 @@ fn apply(
                 DeviceStage::Booting => Progress::Booting,
                 DeviceStage::Reclaiming => return Err(leases::Error::Validation),
             };
-            book.prepare_progress(scope, claim, (progress, estimate_seconds), now)?;
+            let current = book.prepare_progress(scope, claim, (progress, estimate_seconds), now)?;
+            return Ok(current.ends_at);
         }
         DeviceReport::Ready { .. } => {
             book.prepare_finished(scope, claim, PrepareOutcome::Ready, now)?;
@@ -143,7 +183,7 @@ fn apply(
             book.reclaim_finished(scope, claim, ReclaimOutcome::Failed, now)?;
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 fn acknowledged(job: &Job, now: DateTime<Utc>) -> Reporting {

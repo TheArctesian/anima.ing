@@ -1,20 +1,23 @@
 //! Admission and lease fencing for the device lane of K10.
 
+mod authority;
 mod enqueue;
 mod expiry;
 mod reports;
+mod store;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use enqueue::enqueue_in;
-pub(in crate::work::jobs) use {expiry::end_lost, reports::report_in};
+pub(in crate::work::jobs) use expiry::end_lost;
+pub(crate) use {enqueue::enqueue_in, reports::report_in};
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{Claim, DeviceParameters, DeviceScope, WorkKind, WorkOs, WorkType};
 use sqlx::PgConnection;
 
-use super::{Claimed, Error, Job, hosting, lifecycle, store, trail};
+use super::{Claimed, Error, Job, hosting, lifecycle, store as job_store, trail};
 use crate::{
+    clock::Clock,
     fleet::{
         device_leases::{self as leases, Attempt, LeaseScope, Worker},
         events::ClientAddr,
@@ -32,87 +35,89 @@ pub(in crate::work::jobs) fn exclusive(claim: &Claim) -> bool {
     advertised(claim) && claim.types.iter().all(|kind| kind.is_device())
 }
 
-pub(in crate::work::jobs) async fn claim_exclusive(
-    conn: &mut PgConnection,
-    (account, node, claim): (Option<OperatorId>, DeviceId, &Claim),
-    (client, now): (ClientAddr, DateTime<Utc>),
-) -> Result<Claimed, Error> {
-    let Some(account) = account else {
-        return Ok(Claimed::Nothing);
-    };
-    lock(conn, account).await?;
-    if store::device_work::busy(conn, account, node).await? {
-        return Ok(Claimed::Nothing);
-    }
-    let blocked = store::machine_locked(conn, node)
-        .await?
-        .is_some_and(|known| known.excluded || super::placement::is_off(&known, now));
-    Ok(claim_next(
-        conn,
-        worker(account, node),
-        (claim, !blocked && !claim.unclean),
-        (client, now),
-    )
-    .await?
-    .unwrap_or(Claimed::Nothing))
-}
-
-pub(in crate::work::jobs) async fn claim_next(
+pub(in crate::work::jobs) async fn offer(
     conn: &mut PgConnection,
     worker: Worker,
-    (claim, allow_prepare): (&Claim, bool),
-    (client, now): (ClientAddr, DateTime<Utc>),
+    claim: &Claim,
+    (client, clock): (ClientAddr, &dyn Clock),
 ) -> Result<Option<Claimed>, Error> {
+    lock(conn, worker.account).await?;
+    if store::busy(conn, worker.account, worker.node).await? {
+        return Ok(None);
+    }
+    let known = job_store::machine_locked(conn, worker.node).await?;
+    let blocked =
+        known.is_some_and(|known| known.excluded || super::placement::is_off(&known, clock.now()));
     let types: Vec<_> = claim
         .types
         .iter()
         .copied()
         .filter(|kind| {
-            *kind == WorkType::DeviceReclaim || (*kind == WorkType::DevicePrepare && allow_prepare)
+            *kind == WorkType::DeviceReclaim
+                || (*kind == WorkType::DevicePrepare && !blocked && !claim.unclean)
         })
         .map(WorkType::as_str)
         .collect();
+
     let Some(waiting) =
-        store::device_work::next(conn, (worker.account, worker.node), (&types, now)).await?
+        store::next(conn, (worker.account, worker.node), (&types, clock.now())).await?
     else {
         return Ok(None);
     };
-    let job = lifecycle::claimed(&waiting, worker.node, now);
-    let scope = parameters(&job)?.scope();
-    if !store::device_work::receipt(conn, job.id, worker.account)
+    claim_next(conn, worker, &waiting, (client, clock)).await
+}
+
+async fn claim_next(
+    conn: &mut PgConnection,
+    worker: Worker,
+    waiting: &Job,
+    (client, clock): (ClientAddr, &dyn Clock),
+) -> Result<Option<Claimed>, Error> {
+    let kind = waiting.asked.work_type;
+    let scope = parameters(waiting)?.scope();
+    if !store::receipt(conn, waiting.id, worker.account)
         .await?
-        .is_some_and(|row| row.matches(scope, job.asked.work_type))
+        .is_some_and(|row| row.matches(scope, kind))
     {
         return Err(Error::Unreadable);
     }
+    let allowed = kind != WorkType::DevicePrepare
+        || authority::prepare_is_allowed(conn, (worker.account, lease_scope(scope)), clock).await?;
+    let now = clock.now();
+    if !allowed {
+        retire(conn, waiting, (worker.node, client, now)).await?;
+    }
+    if !allowed || store::timed_out(waiting, now) {
+        return Ok(None);
+    }
+    let job = lifecycle::claimed(waiting, worker.node, now);
     let claim = attempt(worker, &job)?;
-    let accepted = leases::edit_in(conn, worker.account, |book| match job.asked.work_type {
-        WorkType::DevicePrepare => book.bind_prepare(lease_scope(scope), claim, now),
-        WorkType::DeviceReclaim => book.bind_reclaim(lease_scope(scope), claim, now),
+    let accepted = leases::edit_in(conn, worker.account, |book| match kind {
+        WorkType::DevicePrepare => book.bind_prepare(lease_scope(scope), claim, clock.now()),
+        WorkType::DeviceReclaim => book.bind_reclaim(lease_scope(scope), claim, clock.now()),
         _ => Err(leases::Error::Validation),
     })
     .await?;
     if accepted.is_err() {
-        let ended = lifecycle::orphan(&waiting, now);
-        store::save(conn, &ended).await?;
-        trail::attempt_ended(
-            conn,
-            &ended,
-            (worker.node, "lease_unavailable"),
-            (client, now),
-        )
-        .await?;
+        retire(conn, waiting, (worker.node, client, clock.now())).await?;
         return Ok(None);
     }
-    store::save(conn, &job).await?;
+    job_store::save(conn, &job).await?;
     trail::host_started(conn, &job, (worker.node, client, now)).await?;
     Ok(Some(Claimed::Host(Box::new(hosting::wire_item(&job)))))
 }
 
-pub(in crate::work::jobs) async fn lock(
+async fn retire(
     conn: &mut PgConnection,
-    account: OperatorId,
+    job: &Job,
+    (node, client, now): (DeviceId, ClientAddr, DateTime<Utc>),
 ) -> Result<(), Error> {
+    let ended = lifecycle::orphan(job, now);
+    job_store::save(conn, &ended).await?;
+    trail::attempt_ended(conn, &ended, (node, "lease_unavailable"), (client, now)).await
+}
+
+async fn lock(conn: &mut PgConnection, account: OperatorId) -> Result<(), Error> {
     Ok(leases::lock_in(conn, account).await?)
 }
 
@@ -139,6 +144,6 @@ fn parameters(job: &Job) -> Result<DeviceParameters, Error> {
         .map_err(|_| Error::Unreadable)
 }
 
-pub(in crate::work::jobs) fn worker(account: OperatorId, node: DeviceId) -> Worker {
+pub(crate) fn worker(account: OperatorId, node: DeviceId) -> Worker {
     Worker { account, node }
 }
