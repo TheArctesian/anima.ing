@@ -88,6 +88,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "removeApplicationRoute",
   "addApprovedModelSource",
   "setModelPublisherApproval",
+  "setModelHubCommunitySearch",
   "setDaemonNeed",
   "agentThreadStartTargets",
   "agentThreadLaunch",

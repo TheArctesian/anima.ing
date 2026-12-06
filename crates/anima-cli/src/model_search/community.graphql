@@ -1,0 +1,4 @@
+# `anima model community`: whether the search can look at each owner of Hugging Face.
+query ModelCommunity {
+  modelHubCommunitySearch
+}
