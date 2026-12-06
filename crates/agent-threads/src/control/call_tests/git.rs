@@ -149,3 +149,23 @@ pub(super) fn workspace_calls() -> Vec<Action> {
         },
     ]
 }
+
+pub(super) fn view_marks() -> [Action; 2] {
+    let primary = crate::git::workspace::ViewRequest {
+        thread: Uuid::nil(),
+        scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
+        path: "note.txt".to_owned(),
+        proof: "proof".to_owned(),
+        viewed: true,
+    };
+    [
+        Action::WorkspaceViewed(primary.clone()),
+        Action::WorkspaceRepositoryViewed(crate::control::repositories::ViewedRequest {
+            repository: "other".into(),
+            view: crate::git::workspace::ViewRequest {
+                scope: crate::git::workspace::ViewScope::Thread,
+                ..primary
+            },
+        }),
+    ]
+}

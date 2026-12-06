@@ -255,27 +255,7 @@ fn th109_each_call_reads_back_from_its_frame() {
             parent: Uuid::nil(),
             source_turn: "selected-turn".into(),
         }])
-        .chain([Action::WorkspaceViewed(
-            crate::git::workspace::ViewRequest {
-                thread: Uuid::nil(),
-                scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
-                path: "note.txt".to_owned(),
-                proof: "proof".to_owned(),
-                viewed: true,
-            },
-        )])
-        .chain([Action::WorkspaceRepositoryViewed(
-            super::repositories::ViewedRequest {
-                repository: "other".into(),
-                view: crate::git::workspace::ViewRequest {
-                    thread: Uuid::nil(),
-                    scope: crate::git::workspace::ViewScope::Thread,
-                    path: "file.txt".into(),
-                    proof: "proof".into(),
-                    viewed: true,
-                },
-            },
-        )])
+        .chain(git::view_marks())
         .chain([
             git::review_send(),
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
