@@ -190,7 +190,7 @@ impl NodeScreen {
         &mut self,
         frame: Option<ScreenFrame>,
         bytes: Arc<[u8]>,
-        now: Instant,
+        (now, joins): (Instant, u64),
     ) -> Result<(), Refused> {
         let held = self.registry.held();
         if !held
@@ -199,8 +199,12 @@ impl NodeScreen {
         {
             return Err(Refused);
         }
-        if self.channel.viewers.borrow().viewers == 0 {
+        let audience = *self.channel.viewers.borrow();
+        if audience.viewers == 0 {
             self.sequence = Sequence::default();
+            return Ok(());
+        }
+        if audience.joins != joins {
             return Ok(());
         }
         let packet = Packet::decode(&bytes).map_err(|_| Refused)?;

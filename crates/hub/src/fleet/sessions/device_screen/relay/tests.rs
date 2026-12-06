@@ -50,7 +50,7 @@ async fn closed_and_replaced_screens_fence_their_own_generation() {
     let mut node = registry.attach(scope).unwrap();
     let viewers = node.viewers();
     let now = Instant::now();
-    assert_eq!(node.publish(None, Arc::from(CONFIG), now), Ok(()));
+    assert_eq!(node.publish(None, Arc::from(CONFIG), (now, 0)), Ok(()));
     assert!(
         registry
             .view(Binding {
@@ -75,8 +75,9 @@ async fn closed_and_replaced_screens_fence_their_own_generation() {
             joins: 1
         }
     );
-    node.publish(None, Arc::from(CONFIG), now).unwrap();
-    node.publish(Some(frame()), Arc::from(KEY), now).unwrap();
+    node.publish(None, Arc::from(CONFIG), (now, 1)).unwrap();
+    node.publish(Some(frame()), Arc::from(KEY), (now, 1))
+        .unwrap();
     assert_eq!(viewer.next().await.unwrap().bytes.as_ref(), CONFIG);
     assert_eq!(viewer.next().await.unwrap().frame, Some(frame()));
     let mut late = registry.view(binding).unwrap();
@@ -84,7 +85,10 @@ async fn closed_and_replaced_screens_fence_their_own_generation() {
 
     let replacement = registry.attach(scope).unwrap();
     assert!(viewer.next().await.is_err());
-    assert_eq!(node.publish(None, Arc::from(CONFIG), now), Err(Refused));
+    assert_eq!(
+        node.publish(None, Arc::from(CONFIG), (now, 1)),
+        Err(Refused)
+    );
     drop(node);
     assert!(!*replacement.closed().borrow());
     registry.close(scope);
