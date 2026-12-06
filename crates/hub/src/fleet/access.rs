@@ -58,6 +58,7 @@ pub use origin::{CLIENT_ORIGINS, PublicOrigin};
 pub use password::Password;
 pub use rebinding::loopback_names_layer;
 pub use recheck::{RECHECK_WINDOW, Recheck, recheck_totp};
+pub(crate) use store::device_leases::lease_token_is_active;
 pub use tokens::{Scope, TokenKind};
 
 use crate::{
