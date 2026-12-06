@@ -3,7 +3,6 @@
 mod journal;
 mod platforms;
 mod run;
-#[cfg(target_os = "macos")]
 mod screens;
 
 use std::{sync::Arc, time::Duration};
@@ -43,7 +42,6 @@ pub(super) async fn run(home: Home, target: HubTarget) {
         cadence.tick().await;
         worker.tick(&target);
         worker.refresh().await;
-        #[cfg(target_os = "macos")]
         worker.screens.refresh(&target, &worker.store);
         if let Some(claim) = worker.claim(&target)
             && let Some(credentials) = credential(&target).await
@@ -70,7 +68,6 @@ struct Worker {
     waiting: Option<Work>,
     working: Option<Held>,
     tasks: JoinSet<run::Next>,
-    #[cfg(target_os = "macos")]
     screens: screens::Screens,
     usable: bool,
     can_prepare: bool,
@@ -89,7 +86,6 @@ impl Worker {
             waiting,
             working: None,
             tasks: JoinSet::new(),
-            #[cfg(target_os = "macos")]
             screens: screens::Screens::default(),
             usable: true,
             can_prepare,
@@ -196,7 +192,6 @@ impl Worker {
             self.usable = false;
             return;
         }
-        #[cfg(target_os = "macos")]
         if let Some(reclaim @ daemon_core::wire::DeviceParameters::Reclaim(_)) = work.parameters() {
             self.screens.reclaim(reclaim.scope());
         }

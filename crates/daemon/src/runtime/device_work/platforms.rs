@@ -34,6 +34,22 @@ impl Adapters {
         self.ios.iter().flat_map(SimulatorLeases::screen_ready)
     }
 
+    pub(super) fn visible_emulators(&self) -> impl Iterator<Item = LeaseKey> + '_ {
+        self.android.iter().flat_map(EmulatorLeases::screen_ready)
+    }
+
+    pub(super) async fn capture_emulator(
+        &mut self,
+        lease: LeaseKey,
+        permit: tokio::time::Instant,
+    ) -> Option<crate::device_leases::android::AndroidAvccBatch> {
+        self.android
+            .as_mut()?
+            .capture_avcc(lease, permit)
+            .await
+            .ok()
+    }
+
     #[cfg(target_os = "macos")]
     pub(super) async fn capture_simulator(
         &mut self,

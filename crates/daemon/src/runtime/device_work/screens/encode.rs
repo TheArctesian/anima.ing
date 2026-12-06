@@ -1,18 +1,15 @@
-use std::{
-    num::NonZeroU16,
-    time::{Duration, Instant},
-};
+#[cfg(target_os = "macos")]
+mod ios;
 
-use anima_device_avc::{Encoder, Frame};
+use std::time::{Duration, Instant};
+
 use bytes::Bytes;
-use daemon_core::device_screen::{
-    Display, FrameReference, Orientation, ScreenFrame,
-    avcc::{Packet, Refused},
-};
-use tokio::sync::{mpsc, oneshot};
+use daemon_core::device_screen::{Display, FrameReference, Orientation, ScreenFrame, avcc::Packet};
+#[cfg(target_os = "macos")]
+pub(super) use ios::Pictures;
 use uuid::Uuid;
 
-use crate::device_leases::ios::SimulatorScreenshot;
+use crate::device_leases::android::{AndroidAvccBatch, AndroidDisplayRotation};
 
 const OBSERVATION_WINDOW: Duration = Duration::from_secs(25);
 
@@ -23,100 +20,47 @@ pub(super) struct Pixels {
     pub(super) key: bool,
 }
 
-struct Request {
-    image: SimulatorScreenshot,
-    force_key: bool,
-    reply: oneshot::Sender<Option<Pixels>>,
-}
-
-pub(super) struct Pictures(mpsc::Sender<Request>);
-
-impl Pictures {
-    pub(super) fn open() -> Self {
-        let (send, mut requests) = mpsc::channel::<Request>(1);
-        tokio::task::spawn_blocking(move || {
-            let mut encoder = None;
-            while let Some(request) = requests.blocking_recv() {
-                let picture = encode(&mut encoder, &request.image, request.force_key);
-                if request.reply.send(picture).is_err() {
-                    break;
-                }
-            }
-        });
-        Self(send)
-    }
-
-    pub(super) async fn encode(
-        &self,
-        image: SimulatorScreenshot,
-        force_key: bool,
-    ) -> Option<Pixels> {
-        let (reply, result) = oneshot::channel();
-        self.0
-            .send(Request {
-                image,
-                force_key,
-                reply,
-            })
-            .await
-            .ok()?;
-        result.await.ok().flatten()
-    }
-}
-
-fn encode(
-    encoder: &mut Option<((u32, u32), Encoder)>,
-    image: &SimulatorScreenshot,
-    force_key: bool,
-) -> Option<Pixels> {
-    let input = (image.width, image.height);
-    let changed = encoder.as_ref().is_none_or(|(size, _)| *size != input);
-    if changed {
-        *encoder = Some((
-            input,
-            Encoder::new(input.0.try_into().ok()?, input.1.try_into().ok()?).ok()?,
-        ));
-    }
-    let (_, encoder) = encoder.as_mut()?;
-    let (width, height) = encoder.dimensions();
-    let Frame {
-        configuration,
-        picture,
-        key,
-    } = encoder.encode_png(&image.png, changed || force_key).ok()?;
+pub(super) fn emulator(batch: AndroidAvccBatch) -> Option<Pixels> {
+    let rotation = batch.rotation?;
+    let orientation = android_orientation(rotation, batch.width.get(), batch.height.get())?;
     let display = Display {
-        width: NonZeroU16::new(width)?,
-        height: NonZeroU16::new(height)?,
-        orientation: if width > height {
-            Orientation::LandscapeLeft
-        } else {
-            Orientation::Portrait
-        },
+        width: batch.width,
+        height: batch.height,
+        orientation,
     };
-    let config = configuration
-        .as_ref()
-        .map(|data| envelope(1, data))
-        .transpose()
-        .ok()?;
+    let mut packets = batch.packets.into_iter();
+    let config = packets.next()?;
+    let picture = packets.next()?;
+    if !matches!(Packet::decode(&config), Ok(Packet::Configuration(_)))
+        || !matches!(Packet::decode(&picture), Ok(Packet::KeyFrame(_)))
+    {
+        return None;
+    }
     Some(Pixels {
         display,
-        config,
-        picture: envelope(if key { 2 } else { 3 }, &picture).ok()?,
-        key,
+        config: Some(config),
+        picture,
+        key: true,
     })
 }
 
-fn envelope(tag: u8, payload: &[u8]) -> Result<Bytes, Refused> {
-    if payload.len() > Packet::MAX_PAYLOAD {
-        return Err(Refused::Length);
+fn android_orientation(
+    rotation: AndroidDisplayRotation,
+    width: u16,
+    height: u16,
+) -> Option<Orientation> {
+    use AndroidDisplayRotation::{Degrees0, Degrees90, Degrees180, Degrees270};
+    if width == height {
+        return None;
     }
-    let length = u32::try_from(payload.len() + 1).map_err(|_| Refused::Length)?;
-    let mut wire = Vec::with_capacity(payload.len() + 5);
-    wire.extend_from_slice(&length.to_be_bytes());
-    wire.push(tag);
-    wire.extend_from_slice(payload);
-    Packet::decode(&wire)?;
-    Ok(wire.into())
+    let sideways = matches!(rotation, Degrees90 | Degrees270);
+    let native_landscape = (width > height) != sideways;
+    Some(match (rotation, native_landscape) {
+        (Degrees0, false) | (Degrees270, true) => Orientation::Portrait,
+        (Degrees90, false) | (Degrees0, true) => Orientation::LandscapeLeft,
+        (Degrees180, false) | (Degrees90, true) => Orientation::PortraitUpsideDown,
+        (Degrees270, false) | (Degrees180, true) => Orientation::LandscapeRight,
+    })
 }
 
 pub(super) struct Observation {
@@ -158,5 +102,37 @@ impl Observation {
             },
             display,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::num::NonZeroU16;
+
+    use super::*;
+
+    const CONFIG: &[u8] = &[0, 0, 0, 8, 1, 1, 66, 0, 30, 0xff, 0, 0];
+    const KEY: &[u8] = &[0, 0, 0, 7, 2, 0, 0, 0, 2, 0x65, 0x80];
+
+    fn batch(rotation: Option<AndroidDisplayRotation>) -> AndroidAvccBatch {
+        AndroidAvccBatch {
+            width: NonZeroU16::new(720).unwrap(),
+            height: NonZeroU16::new(1280).unwrap(),
+            rotation,
+            packets: vec![Bytes::from_static(CONFIG), Bytes::from_static(KEY)],
+        }
+    }
+
+    #[test]
+    fn emulator_preview_uses_the_observed_rotation_and_exact_keyframe() {
+        let frame = emulator(batch(Some(AndroidDisplayRotation::Degrees180))).unwrap();
+        assert_eq!(frame.display.orientation, Orientation::PortraitUpsideDown);
+        assert_eq!(
+            (frame.display.width.get(), frame.display.height.get()),
+            (720, 1280)
+        );
+        assert_eq!(frame.picture.as_ref(), KEY);
+        assert_eq!(frame.config.unwrap().as_ref(), CONFIG);
+        assert!(emulator(batch(None)).is_none());
     }
 }

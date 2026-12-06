@@ -6,16 +6,71 @@ mod socket;
 use std::{collections::HashMap, num::NonZeroU32, sync::Arc};
 
 use daemon_core::wire::DeviceScope;
-use tokio::{sync::Mutex, task::JoinHandle};
+use tokio::{sync::Mutex, task::JoinHandle, time::Instant};
 
 use super::{HubTarget, platforms::Adapters};
-use crate::device_leases::ios::LeaseGeneration;
+#[cfg(target_os = "macos")]
+use crate::device_leases::ios::{LeaseGeneration, SimulatorScreenshot};
+use crate::device_leases::{LeaseKey, android::AndroidAvccBatch};
 
 const MAX_READY_SCREENS: usize = 8;
 
 #[derive(Default)]
 pub(super) struct Screens {
-    publishers: HashMap<LeaseGeneration, JoinHandle<()>>,
+    publishers: HashMap<ScreenLease, JoinHandle<()>>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum ScreenLease {
+    #[cfg(target_os = "macos")]
+    Simulator(LeaseGeneration),
+    Emulator(LeaseKey),
+}
+
+impl ScreenLease {
+    fn scope(self) -> LeaseKey {
+        match self {
+            #[cfg(target_os = "macos")]
+            Self::Simulator(lease) => {
+                let (lease, generation) = lease.ids();
+                LeaseKey { lease, generation }
+            }
+            Self::Emulator(key) => key,
+        }
+    }
+
+    async fn capture(self, store: &Mutex<Adapters>, permit: Instant) -> Option<Snapshot> {
+        let mut adapters = store.lock().await;
+        match self {
+            #[cfg(target_os = "macos")]
+            Self::Simulator(lease) => adapters
+                .capture_simulator(lease, permit)
+                .await
+                .ok()
+                .map(Snapshot::Simulator),
+            Self::Emulator(lease) => adapters
+                .capture_emulator(lease, permit)
+                .await
+                .map(Snapshot::Emulator),
+        }
+    }
+}
+
+enum Snapshot {
+    #[cfg(target_os = "macos")]
+    Simulator(SimulatorScreenshot),
+    Emulator(AndroidAvccBatch),
+}
+
+fn ready_screens(adapters: &Adapters) -> impl Iterator<Item = ScreenLease> + '_ {
+    let android = adapters.visible_emulators().map(ScreenLease::Emulator);
+    #[cfg(target_os = "macos")]
+    return adapters
+        .visible_simulators()
+        .map(ScreenLease::Simulator)
+        .chain(android);
+    #[cfg(not(target_os = "macos"))]
+    android
 }
 
 impl Screens {
@@ -23,7 +78,7 @@ impl Screens {
         let Ok(owned) = store.try_lock() else {
             return;
         };
-        let ready: Vec<_> = owned.visible_simulators().take(MAX_READY_SCREENS).collect();
+        let ready: Vec<_> = ready_screens(&owned).take(MAX_READY_SCREENS).collect();
         drop(owned);
         self.publishers.retain(|scope, publisher| {
             let live = ready.contains(scope) && !publisher.is_finished();
@@ -46,11 +101,18 @@ impl Screens {
         else {
             return;
         };
-        if let Ok(lease) = LeaseGeneration::new(scope.lease, generation)
-            && let Some(publisher) = self.publishers.remove(&lease)
-        {
-            publisher.abort();
-        }
+        let scope = LeaseKey {
+            lease: scope.lease,
+            generation,
+        };
+        self.publishers.retain(|lease, publisher| {
+            if lease.scope() == scope {
+                publisher.abort();
+                false
+            } else {
+                true
+            }
+        });
     }
 }
 

@@ -7,10 +7,17 @@ use tokio::{
 };
 
 use super::super::{HubTarget, credential, platforms::Adapters};
-use super::encode::{Observation, Pictures, Pixels};
-use crate::{device_leases::ios::LeaseGeneration, hub::work::screen::DeviceScreenSocket};
+#[cfg(target_os = "macos")]
+use super::encode::Pictures;
+use super::{
+    ScreenLease, Snapshot,
+    encode::{self, Observation, Pixels},
+};
+#[cfg(target_os = "macos")]
+use crate::device_leases::ios::SimulatorScreenshot;
+use crate::hub::work::screen::DeviceScreenSocket;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests;
 
 const BETWEEN_PICTURES: Duration = Duration::from_millis(500);
@@ -21,26 +28,29 @@ enum Permit {
     Until(Instant),
 }
 
-pub(super) async fn watch(target: HubTarget, store: Arc<Mutex<Adapters>>, lease: LeaseGeneration) {
-    let (id, generation) = lease.ids();
+pub(super) async fn watch(target: HubTarget, store: Arc<Mutex<Adapters>>, lease: ScreenLease) {
+    let scope = lease.scope();
     let Some(credential) = credential(&target).await else {
         return;
     };
     let Ok(socket) = target
         .hub
-        .open_device_screen(&credential.token, id, generation)
+        .open_device_screen(&credential.token, scope.lease, scope.generation)
         .await
     else {
         return;
     };
     drop(credential);
-    Session::new(socket, generation).watch(&store, lease).await;
+    Session::new(socket, scope.generation)
+        .watch(&store, lease)
+        .await;
 }
 
 struct Session {
     socket: DeviceScreenSocket,
     generation: NonZeroU32,
     observation: Observation,
+    #[cfg(target_os = "macos")]
     pictures: Option<Pictures>,
     viewers: u32,
     joins: u64,
@@ -54,6 +64,7 @@ impl Session {
             socket,
             generation,
             observation: Observation::default(),
+            #[cfg(target_os = "macos")]
             pictures: None,
             viewers: 0,
             joins: 0,
@@ -62,7 +73,7 @@ impl Session {
         }
     }
 
-    async fn watch(&mut self, store: &Mutex<Adapters>, lease: LeaseGeneration) {
+    async fn watch(&mut self, store: &Mutex<Adapters>, lease: ScreenLease) {
         loop {
             let result = if self.viewers == 0 {
                 control(&mut self.socket)
@@ -77,11 +88,7 @@ impl Session {
         }
     }
 
-    async fn visible_step(
-        &mut self,
-        store: &Mutex<Adapters>,
-        lease: LeaseGeneration,
-    ) -> Option<()> {
+    async fn visible_step(&mut self, store: &Mutex<Adapters>, lease: ScreenLease) -> Option<()> {
         tokio::select! {
             biased;
             received = control(&mut self.socket) => self.audience(received?),
@@ -99,6 +106,7 @@ impl Session {
         if joins > self.joins {
             self.key_needed = true;
         }
+        #[cfg(target_os = "macos")]
         if viewers == 0 {
             self.pictures = None;
         }
@@ -107,30 +115,47 @@ impl Session {
         Some(())
     }
 
-    async fn capture(&mut self, store: &Mutex<Adapters>, lease: LeaseGeneration) -> Option<()> {
+    async fn capture(&mut self, store: &Mutex<Adapters>, lease: ScreenLease) -> Option<()> {
         let Permit::Until(permit) = time::timeout(PERMIT_WAIT, self.permit()).await.ok()?? else {
             return Some(());
         };
-        let snapshot = async { store.lock().await.capture_simulator(lease, permit).await };
+        let snapshot = lease.capture(store, permit);
         let image = tokio::select! {
             biased;
             received = control(&mut self.socket) => return self.audience(received?),
             image = time::timeout_at(permit, snapshot) => match image {
-                Ok(Ok(image)) => image,
+                Ok(Some(image)) => image,
                 _ => return Some(()),
             }
         };
+        let pixels = match image {
+            #[cfg(target_os = "macos")]
+            Snapshot::Simulator(image) => self.encode_simulator(image, permit).await?,
+            Snapshot::Emulator(batch) => encode::emulator(batch),
+        };
+        if let Some(pixels) = pixels {
+            time::timeout_at(permit, self.publish(pixels)).await.ok()?
+        } else {
+            Some(())
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    async fn encode_simulator(
+        &mut self,
+        image: SimulatorScreenshot,
+        permit: Instant,
+    ) -> Option<Option<Pixels>> {
         let pictures = self.pictures.get_or_insert_with(Pictures::open);
-        let pixels = tokio::select! {
+        tokio::select! {
             biased;
             received = control(&mut self.socket) => {
                 self.pictures = None;
                 self.key_needed = true;
-                return self.audience(received?);
+                self.audience(received?).map(|()| None)
             }
-            encoded = time::timeout_at(permit, pictures.encode(image, self.key_needed)) => encoded.ok()??,
-        };
-        time::timeout_at(permit, self.publish(pixels)).await.ok()?
+            encoded = time::timeout_at(permit, pictures.encode(image, self.key_needed)) => encoded.ok(),
+        }
     }
 
     async fn permit(&mut self) -> Option<Permit> {
