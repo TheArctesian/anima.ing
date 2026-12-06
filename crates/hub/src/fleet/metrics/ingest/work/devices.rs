@@ -47,7 +47,9 @@ pub(super) async fn report(
             let permit_ms = if report.state.is_final() {
                 None
             } else {
-                let remaining = (receipt.lease.until - state.clock.now()).num_milliseconds();
+                let remaining = (receipt.lease.until - state.clock.now())
+                    .num_milliseconds()
+                    .min(crate::clock::lease::LEASE.num_milliseconds());
                 u32::try_from(remaining).ok().filter(|value| *value > 0)
             };
             Ok(refusals::json(
