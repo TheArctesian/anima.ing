@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
+import { needsYou, threadState, type Seen } from '$lib/agent-threads/state';
 import { folderName, shownTitle } from '$lib/agent-threads/thread';
 import type { PaletteChat, PaletteHost } from '../palette/adapter';
 
@@ -21,6 +22,17 @@ export function paletteChats(rows: readonly ListedRow[]): PaletteChat[] {
  */
 export function recentChats(chats: readonly PaletteChat[]): string[] {
   return chats.toSorted((left, right) => right.at - left.at).map((chat) => chat.id);
+}
+
+export function nextNeedsYou(rows: readonly ListedRow[], chosen: string | null, now: Date, seen: Seen): string | null {
+  // The first runner list can give all rows the same observation time. Their starts break that tie.
+  const started = (row: ListedRow): number => row.started?.getTime() ?? 0;
+  const last = (row: ListedRow): number => row.last?.getTime() ?? started(row);
+  const ordered = rows.filter((row) => needsYou(threadState(row, now, seen)))
+    .toSorted((left, right) => last(right) - last(left) || started(right) - started(left));
+  const selected = ordered.findIndex((row) => row.id === chosen);
+  const next = ordered[selected + 1] ?? ordered[0];
+  return next?.id === chosen ? null : next?.id ?? null;
 }
 
 /**
@@ -47,6 +59,7 @@ export interface PageForPalette {
   readonly failed: boolean;
   readonly chosen: string | null;
   readonly newThread: (() => void) | undefined;
+  readonly nextNeedsYou?: (() => void) | undefined;
   /** Opens a draft with the "Add project" palette. */
   readonly addProject: (() => void) | undefined;
   readonly open: (id: string) => void;
@@ -77,6 +90,7 @@ export function paletteHost(page: PageForPalette): PaletteHost {
       'settings.open': page.settings,
       ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
       'usage.open': () => void goto(resolve('/agents/usage')),
+      'thread.nextNeedsYou': page.nextNeedsYou,
       ...(page.newThread === undefined ? {} : { 'chat.new': page.newThread }),
       ...(page.addProject === undefined ? {} : { 'project.add': page.addProject }),
     },

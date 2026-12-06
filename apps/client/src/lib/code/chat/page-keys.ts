@@ -1,7 +1,10 @@
 import { keyAction, type KeyAction } from '$lib/agent-threads/keys';
+import { NEXT_NEEDS_YOU, parseChord, pressedIs } from '../palette/keys/keymap';
+
+const ATTENTION_KEY = parseChord(NEXT_NEEDS_YOU);
 
 /** A key of the page Code: one of the thread keys (THR-016), or ⌘N for a new thread (02 section 5.3). */
-export type PageKey = KeyAction | { readonly kind: 'new' | 'inbox' | 'back' | 'forward' | 'settle' | 'pin' | 'details' };
+export type PageKey = KeyAction | { readonly kind: 'new' | 'inbox' | 'back' | 'forward' | 'settle' | 'pin' | 'details' | 'nextNeedsYou' };
 
 /**
  * T3 Code's keys of the page beyond THR-016: ⌘N, ⌘B, ⌘[ and ⌘] (no Shift); ⇧⌘S settles and ⇧⌘P pins the open thread;
@@ -26,6 +29,10 @@ function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
 }
 
+function attentionPressed(event: KeyboardEvent, mac: boolean): boolean {
+  return ATTENTION_KEY !== null && !event.repeat && !event.isComposing && !typing(event.target) && pressedIs(event, ATTENTION_KEY, mac);
+}
+
 /** ⌘N, ⌘B (08 band 17), ⌘[ and ⌘] (band 19), ⇧⌘S and ⇧⌘P: the page's own chords, from anywhere on it. */
 function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
   if (!mod || event.altKey) return undefined;
@@ -40,6 +47,7 @@ function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
 export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): PageKey | null {
   if (event.defaultPrevented || doc.querySelector(MODAL) !== null) return null;
   if (event.target instanceof Element && event.target.closest('[data-code-terminal-keys]') !== null) return null;
+  if (attentionPressed(event, mac)) return { kind: 'nextNeedsYou' };
   const mod = mac ? event.metaKey : event.ctrlKey;
   const own = ownKey(event, mod);
   if (own !== undefined) return own;

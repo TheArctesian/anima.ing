@@ -27,6 +27,7 @@ export const COMMAND_WORDS: Readonly<Record<string, CommandWords>> = {
   'chat.find': { label: 'Find in this chat', group: 'threads' },
   'thread.previous': { label: 'Previous chat', group: 'threads' },
   'thread.next': { label: 'Next chat', group: 'threads' },
+  'thread.nextNeedsYou': { label: 'Go to next Needs you chat', group: 'threads' },
   ...Object.fromEntries(
     THREAD_JUMPS.map((rule, index) => [rule.command, { label: `Chat ${String(index + 1)} in the list`, group: 'threads' }]),
   ),

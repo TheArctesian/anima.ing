@@ -5,7 +5,7 @@
   const available = new Set([
     'commandPalette.toggle', 'sidebar.toggle', 'chat.find', 'thread.settle',
     'mode.toggle', 'navigation.back', 'navigation.forward', 'threadPanel.toggle',
-    'thread.pin', 'thread.previous', 'thread.next',
+    'thread.pin', 'thread.previous', 'thread.next', 'thread.nextNeedsYou',
   ]);
 
   const keys = thisKeySet();

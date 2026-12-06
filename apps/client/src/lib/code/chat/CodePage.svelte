@@ -40,7 +40,7 @@
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusThreadRow, pageKey } from './page-keys';
-  import { paletteHost } from './palette-host';
+  import { nextNeedsYou, paletteHost } from './palette-host';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -87,6 +87,7 @@
       codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
+      nextNeedsYou: draft === null ? openNextNeedsYou : undefined,
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
@@ -194,6 +195,12 @@
     if (!focusThreadRow(page, id, from)) said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
   }
 
+  function openNextNeedsYou(from: EventTarget | null = null): void {
+    const id = nextNeedsYou(view.codeRows, store.chosen, new Date(), store.seen);
+    if (id === null) said = 'No other Code chat needs your attention.';
+    else void follow(id, from);
+  }
+
   /** Shows or hides the list; focus moves to the toggle in its new place (09 finding 14). */
   async function toggleInbox(): Promise<void> {
     if (narrow) sheetOpen = !sheetOpen;
@@ -242,7 +249,10 @@
     if (!active) return;
     const action = pageKey(event, mac, document);
     if (action === null) return;
-    if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
+    if (action.kind === 'nextNeedsYou') {
+      if (draft === null) openNextNeedsYou(event.target);
+    } else if (!own(action.kind) && !run(action as KeyAction, event.target)) return;
+    event.preventDefault();
   }
 
   /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */
