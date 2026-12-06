@@ -6727,6 +6727,11 @@ speed with a prompt of many thousand characters.
    Expected: the card takes the accent line while the picture is over it, and the picture is a tile over the editor.
 9. Start a line with "- ", press Tab, then press Escape and Tab.
    Expected: the first Tab nests the list line; after Escape the next Tab moves the focus out of the editor.
+10. In the signed macOS build, use the Code composer's microphone with an on-device speech language. Deny and then
+    grant the microphone and speech permissions. Speak once and finish. Repeat while switching to another thread or
+    opening a provider handoff.
+    Expected: the first completed recording adds text to its draft exactly once. Changing drafts releases the microphone.
+    A late result leaves both drafts intact. Sending remains an explicit action.
 
 Result: Open.
 
