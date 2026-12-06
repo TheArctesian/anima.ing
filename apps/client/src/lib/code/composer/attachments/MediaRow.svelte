@@ -39,7 +39,7 @@
       class="face"
       class:ready
       aria-label={label(attachment)}
-      title={attachment.reply?.label}
+      title={attachment.capture?.url ?? attachment.reply?.label}
       aria-describedby={attachment.source === undefined || attachment.state.state !== 'ready' ? undefined : `${sourceId}-${attachment.id}`}
       aria-disabled={!ready}
       onclick={() => {

@@ -7,7 +7,7 @@
   import type { AddDraftContext } from '../../composer/context/context';
   import type { ContextSource, ContextSources } from '../../composer/context/sources';
   import ThreadAside from '../../aside/ThreadAside.svelte';
-  import type { Related } from '../../details/model';
+  import type { Related, Server } from '../../details/model';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
   import WorkspaceTerminal, { type TerminalLayout } from '../../panel/terminal/local/WorkspaceTerminal.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
@@ -37,6 +37,8 @@
     reviewingTurn?: { thread: string; completion: number } | undefined;
     previewPane?: Snippet | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
+    servers?: readonly Server[];
+    onOpenServer?: ((server: Server) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
     onContext: AddDraftContext;
     onSideContext?: ((child: string, ...args: Parameters<AddDraftContext>) => boolean) | undefined;
@@ -47,7 +49,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, onPreview, servers = [], onOpenServer, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -173,7 +175,7 @@
 
 {#snippet diff()}
   {#if sidePane !== undefined}
-    <div class="side-stack" class:picking={picking !== undefined}>
+    <div class="side-stack" class:picking={picking !== undefined} class:with-preview={showPreview && picking === undefined}>
       {#if picking !== undefined}
         {@const choice = picking}
         <section class="side-picker" aria-label="Workspace context for Side Chat" tabindex="-1" bind:this={sidePicker}>
@@ -183,6 +185,9 @@
           </div>
           {@render fileOrChange(choice.source === 'files', (...args) => picking === choice && onSideContext?.(choice.child, ...args) === true)}
         </section>
+      {/if}
+      {#if showPreview && previewPane !== undefined && picking === undefined}
+        <div class="side-content">{#key terminalThread}{@render previewPane()}{/key}</div>
       {/if}
       <div class="side-content" bind:this={sideContent}>
         {@render sidePane({ offered: destinations, open: (source) => {
@@ -217,12 +222,13 @@
 <ChatColumn bind:this={column} {notice} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet composer()}{@render compose({ offered: destinations, open: (source) => void showContext(source) })}{/snippet}
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} {servers} {onOpenServer} />{/if}{/snippet}
 </ChatColumn>
 
 <style>
   .panels { display: flex; align-items: center; }
   .side-stack { display: grid; min-block-size: 0; block-size: 100%; grid-template-rows: minmax(0, 1fr); }
+  .side-stack.with-preview { grid-template-rows: minmax(12rem, 1fr) minmax(14rem, 1fr); overflow: auto; }
   .side-stack.picking { grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
   .side-content { display: flex; min-block-size: 0; min-inline-size: 0; }
   .side-picker { display: flex; flex-direction: column; min-block-size: 0; overflow: auto; border-block-end: var(--border-thin) solid var(--code-composer-line); }

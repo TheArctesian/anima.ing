@@ -19,6 +19,7 @@ fn tab(url: &str) -> Tab {
         origin,
         pin: None,
         preview_endpoint: None,
+        local_preview: false,
         popped_out: false,
     }
 }

@@ -138,6 +138,11 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_remove,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
+        web_view::local::web_view_local_control,
+        #[cfg(target_os = "macos")]
+        web_view::local::capture::web_view_local_capture,
+        #[cfg(target_os = "macos")]
+        web_view::local::element::web_view_local_element,
         web_view::preview::web_view_preview_handoff,
         web_view::forward::workspace_forward_start,
         web_view::forward::workspace_forward_stop,

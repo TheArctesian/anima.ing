@@ -119,6 +119,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         hub_listener::hub_listener_check,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
+        web_view::local::web_view_local_control,
         web_view::preview::web_view_preview_handoff,
         web_view::forward::workspace_forward_start,
         web_view::forward::workspace_forward_stop,

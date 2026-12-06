@@ -8,6 +8,7 @@ export interface ViewTarget {
   readonly url: string;
   readonly pin: Fingerprint | null;
   readonly previewEndpoint?: string;
+  readonly localPreview?: boolean;
 }
 
 export interface NativeViewOptions {

@@ -129,3 +129,39 @@ fn a_workspace_preview_only_loads_its_exact_https_endpoint() {
         assert_eq!(checked(&body, true), Err(WebViewError::Arguments));
     }
 }
+
+#[test]
+fn a_local_preview_admits_only_the_explicit_loopback_origin() {
+    let mut body = arguments("http://127.0.0.1:3000/", None);
+    body["localPreview"] = json!(true);
+    let opening = Opening::read(&body).unwrap().check(false).unwrap();
+    assert!(opening.tab.local_preview);
+    let origin = opening.tab.url.as_url().origin();
+    assert!(may_navigate(
+        &tauri::Url::parse("http://127.0.0.1:3000/settings").unwrap(),
+        false,
+        Some(&origin)
+    ));
+    for destination in [
+        "http://127.0.0.1:3001/",
+        "http://localhost:3000/",
+        "http://preview.invalid/",
+        "file:///tmp/example",
+    ] {
+        assert!(!may_navigate(
+            &tauri::Url::parse(destination).unwrap(),
+            false,
+            Some(&origin)
+        ));
+    }
+    for url in [
+        "http://localhost:3000/",
+        "http://127.0.0.1:3000/path",
+        "http://127.0.0.1:0/",
+        "http://preview.invalid:3000/",
+        "https://127.0.0.1:3000/",
+    ] {
+        body["url"] = json!(url);
+        assert_eq!(checked(&body, true), Err(WebViewError::Arguments));
+    }
+}

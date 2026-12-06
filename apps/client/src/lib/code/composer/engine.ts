@@ -1,3 +1,5 @@
+import { LIMITS } from './attachments/attach';
+import { promptWithPreview } from './context/preview-evidence';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
 import type { RunRow } from '$lib/agent-threads/live/run';
@@ -224,9 +226,11 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     const files = message.attachments.flatMap((attachment) => (attachment.remote === undefined ? [] : [attachment.remote]));
     const selected = message.context?.flatMap(({ source }) => source.kind === 'codex-skill' ? [source] : []) ?? [];
     if (selected.some(({ sourceThread }) => sourceThread !== row.id)) return { ok: false, words: 'A selected skill belongs to a different thread.' };
+    const prompt = promptWithPreview(message.prompt, message.attachments);
+    if (prompt !== message.prompt && prompt.length > LIMITS.promptChars) return { ok: false, words: 'Shorten the message or remove some preview captures.' };
     const skills = selected.map(({ name, path }) => ({ name, path }));
-    const outcome = skills.length > 0 ? outcomeOf(await calls.onSend(message.prompt, files.length === 0 ? undefined : files, skills))
-      : files.length === 0 ? await send(message.prompt) : outcomeOf(await calls.onSend(message.prompt, files));
+    const outcome = skills.length > 0 ? outcomeOf(await calls.onSend(prompt, files.length === 0 ? undefined : files, skills))
+      : files.length === 0 ? await send(prompt) : outcomeOf(await calls.onSend(prompt, files));
     // The person started a turn themself: the queue goes on after it.
     if (outcome.ok) queue?.release();
     return outcome;

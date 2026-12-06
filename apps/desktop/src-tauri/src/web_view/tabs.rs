@@ -46,6 +46,7 @@ pub struct Tab {
     pub origin: Option<PinnedOrigin>,
     pub pin: Option<Pin>,
     pub preview_endpoint: Option<uuid::Uuid>,
+    pub local_preview: bool,
     pub popped_out: bool,
 }
 

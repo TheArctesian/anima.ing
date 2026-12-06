@@ -115,6 +115,15 @@ export const ACTIONS: Readonly<Record<PullRequestAction, { label: string; pendin
 
 /** The line under the address of a server: where it is forwarded, who started it, its process. */
 export function serverLine(server: Server): string {
+  if (server.observation !== undefined) {
+    const labels = {
+      connected: 'Last preview loaded',
+      failed: 'Last preview failed',
+      opened_externally: 'Opened in system browser',
+      terminal_reported: 'Reported by terminal',
+    } as const;
+    return labels[server.observation];
+  }
   const forwarded = server.forwardedTo === undefined ? [] : [`Forwarded to :${String(server.forwardedTo)}`];
   return [...forwarded, server.startedBy === 'agent' ? 'Agent' : 'Terminal', ...(server.process === undefined ? [] : [server.process])].join(' · ');
 }

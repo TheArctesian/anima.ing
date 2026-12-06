@@ -10,6 +10,7 @@ pub mod forward;
 pub mod preview;
 pub use event::MAIN;
 mod history;
+pub mod local;
 /// Public only so the pinning proof (`tests/pinning`) can reach `macos_trust::web_view`.
 #[cfg(target_os = "macos")]
 pub mod macos_trust;
