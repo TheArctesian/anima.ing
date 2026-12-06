@@ -276,9 +276,8 @@
         draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
-        {#if active && engine.dictate.can && engine.phase !== 'ended'}
-          <Dictation onDraft={(text) => { if (active) appendDictation(editor, card.prompt, text); }} onProblem={(reason) => (card.problem = reason)} />
-        {/if}
+        {#if active && engine.dictate.can && engine.phase !== 'ended'}<Dictation
+          onDraft={(text) => { if (active) appendDictation(editor, card.prompt, text); }} onProblem={(reason) => (card.problem = reason)} />{/if}
         {#if showsSend(card.turn)}<SendButton face={card.face} onPress={(alternate) => pressed(() => card.submit(alternate))} />{/if}
         {#if showsStop(card.turn, card.stop)}<StopButton pending={card.stop === 'pending'} onStop={() => pressed(() => card.interrupt())} />{/if}
       </div>
