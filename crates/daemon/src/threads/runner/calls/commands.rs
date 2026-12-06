@@ -77,9 +77,13 @@ impl Runner {
             return answer(None);
         }
         let home = self.home();
+        let env = self.env.clone();
         let read = tokio::task::spawn_blocking(move || {
             let _done = Reading;
             let real = super::super::start::chosen_folder(&folder, &daemon)?;
+            if login::find(Program::ClaudeCode, &env, login::executable, login::trusted).is_none() {
+                return Err(Refusal::ProgramNotFound);
+            }
             Ok(claude_files::commands(&real, home.as_deref()))
         });
         match tokio::time::timeout(READ_TIME, read).await {

@@ -3,7 +3,7 @@ import type { Action, StartAction } from '$lib/agent-threads/live/run';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
-import type { MentionSources } from '../composer/mentions/sources';
+import type { CommandSearch, MentionSources } from '../composer/mentions/sources';
 import { chosen, draftCatalogue, FIRST_CHOICE, type DraftChoice, type DraftModels } from './choice';
 import { fitsHandoff, HANDOFF_MODE, NO_SCOPE, TARGET, UNCONFIRMED, type LocalHandoff } from '../chat/handoff/local';
 
@@ -23,6 +23,26 @@ const NO_QUEUE = 'The thread has not started: nothing is running for a message t
 const NO_SEARCH = 'The folder is searched after the thread has started.';
 const NO_DICTATE = 'Voice input is not built yet.';
 const NO_COMMAND = 'The runner has no such command yet.';
+
+const COMMAND_UNAVAILABLE = 'This Claude command is unavailable in the selected project. Open the command menu to select it again, or edit the draft.';
+
+type CommandSources = Pick<MentionSources, 'onCommands' | 'onProviderCommand'>;
+
+interface DraftLookups {
+  readonly retry?: () => void;
+  readonly commands?: CommandSources | undefined;
+}
+
+interface SelectedClaudeCommand {
+  readonly folder: string;
+  readonly name: string;
+}
+
+interface PreparedStart {
+  readonly prompt: string;
+  readonly action: Action;
+  readonly command: SelectedClaudeCommand | null;
+}
 
 interface HandoffDraft {
   readonly selection: LocalHandoff;
@@ -51,6 +71,7 @@ export class ThreadDraft {
    */
   scratch = $state(false);
   choice = $state<DraftChoice>(FIRST_CHOICE);
+  #command: SelectedClaudeCommand | null = null;
   repositories = $state.raw<readonly string[]>([]);
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
@@ -96,8 +117,22 @@ export class ThreadDraft {
     this.repositories = selected && repository !== this.folder ? [...others, repository] : others;
   }
 
+  selectClaudeCommand(folder: string, name: string): void {
+    this.#command = { folder, name };
+  }
+
+  #commandFits(command: SelectedClaudeCommand): boolean {
+    return this.handoff === undefined && this.#command === command && !this.scratch && this.folder === command.folder && this.choice.program === 'claude_code';
+  }
+
+  async #checkCommand(command: SelectedClaudeCommand, search?: CommandSearch): Promise<boolean> {
+    if (!this.#commandFits(command) || search === undefined) return false;
+    const listed = await search().catch(() => null);
+    return this.#commandFits(command) && listed !== null && !listed.pending && listed.commands.some((row) => row.name === command.name);
+  }
+
   /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
-  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, retry?: () => void): ComposerEngine {
+  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, { retry, commands }: DraftLookups = {}): ComposerEngine {
     const picked = draftCatalogue(this.choice, models);
     const catalogue = this.handoff === undefined ? picked.catalogue : {
       ...picked.catalogue,
@@ -108,7 +143,7 @@ export class ThreadDraft {
     return {
       phase: 'idle',
       ended: null,
-      send: async (message) => (message.attachments.length > 0 ? { ok: false, words: NO_FILES } : this.#start(message.prompt, call, started)),
+      send: async (message) => (message.attachments.length > 0 ? { ok: false, words: NO_FILES } : this.#start(message.prompt, call, started, commands?.onCommands)),
       interrupt: () => Promise.resolve({ ok: true }),
       attach: cannot(NO_FILES),
       dictate: cannot(NO_DICTATE),
@@ -131,11 +166,21 @@ export class ThreadDraft {
         this.choice = choice;
         return Promise.resolve({ ok: true });
       },
-      sources: SOURCES,
+      sources: commands === undefined ? SOURCES : { ...SOURCES, ...commands },
     };
   }
 
-  async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
+  async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, search?: CommandSearch): Promise<Outcome> {
+    const token = prompt.split(/\s/u, 1)[0];
+    if (this.#command !== null && token !== '/' + this.#command.name) this.#command = null;
+    const command = this.#command;
+    if (command !== null && !(await this.#checkCommand(command, search))) {
+      return { ok: false, words: COMMAND_UNAVAILABLE };
+    }
+    return this.#startPrepared(prompt, call, started, command);
+  }
+
+  async #startPrepared(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, command: SelectedClaudeCommand | null): Promise<Outcome> {
     if (this.handoffUncertain) return { ok: false, words: UNCONFIRMED };
     const handoff = this.handoff;
     if (handoff !== undefined && !fitsHandoff(prompt)) return { ok: false, words: 'Shorten the handoff draft before sending.' };
@@ -146,12 +191,13 @@ export class ThreadDraft {
     if (repositories.length > 0 && choice.program !== 'codex') return { ok: false, words: 'Choose Codex to start with additional repositories.' };
     const blocker = await this.#noticeBeforeStart(folder, repositories, choice.program, call);
     if (blocker !== undefined) return { ok: false, words: blocker };
-    if (handoff !== undefined && !await handoff.verify()) return { ok: false, words: NO_SCOPE };
-    return this.#sendStart(prompt, startAction(folder, prompt, choice, repositories), call, started);
+    return this.#sendStart({ prompt, action: startAction(folder, prompt, choice, repositories), command }, call, started);
   }
 
-  async #sendStart(prompt: string, action: Action, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
+  async #sendStart({ prompt, action, command }: PreparedStart, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
     const handoff = this.handoff;
+    if (handoff !== undefined && !await handoff.verify()) return { ok: false, words: NO_SCOPE };
+    if (command !== null && !this.#commandFits(command)) return { ok: false, words: COMMAND_UNAVAILABLE };
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
     const result = await call(action);

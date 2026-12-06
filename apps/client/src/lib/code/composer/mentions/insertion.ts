@@ -33,3 +33,8 @@ export function insertionOf(trigger: Trigger, choice: MentionEntry, prompt: stri
   const reuse = put.reuseSpace && put.text.endsWith(' ') && prompt[trigger.end] === ' ';
   return { start: trigger.start, end: reuse ? trigger.end + 1 : trigger.end, text: put.text };
 }
+
+/** A draft can keep the project of an explicitly selected provider command. */
+export function allowProviderCommand(choice: MentionEntry, selected?: (name: string) => boolean): boolean {
+  return choice.kind !== 'command' || choice.command.builtIn || selected?.(choice.command.name) !== false;
+}

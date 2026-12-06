@@ -18,7 +18,7 @@
   import type { ComposerEngine } from './engine';
   import MentionMenu from './mentions/MentionMenu.svelte';
   import { chipReader } from './mentions/chips';
-  import { insertionOf } from './mentions/insertion';
+  import { insertionOf, allowProviderCommand } from './mentions/insertion';
   import type { MentionEntry } from './mentions/sources';
   import { insertTool, insertWorkspaceTrigger, toolEntries, type ToolEntry } from './mentions/tools/menu';
   import { afterCaretMove, afterEdit, afterEscape, NO_TRIGGER, triggerAt } from './mentions/trigger';
@@ -115,7 +115,7 @@
     }
     const insertion = insertionOf(trigger, choice, card.prompt);
     watch = NO_TRIGGER;
-    if (insertion === null) return;
+    if (insertion === null || !allowProviderCommand(choice, engine.sources.onProviderCommand)) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
     if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
   }
@@ -124,7 +124,7 @@
     const choice = tools.find((option) => option.id === asked.id);
     if (choice === undefined) return;
     const insertion = insertTool(choice, card.prompt, caretAt);
-    if (insertion === null) return;
+    if (insertion === null || !allowProviderCommand(choice, engine.sources.onProviderCommand)) return;
     editor?.focus();
     editor?.replace(insertion.start, insertion.end, insertion.text);
     if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
