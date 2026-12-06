@@ -61,17 +61,8 @@ async fn issue(
     }
     let (mut tx, at) = holder.locked(state).await?;
     let enabled = offer.enabled();
-    if !private_output
-        && base
-            .build_recipes
-            .as_ref()
-            .is_some_and(|recipes| recipes.supports("source_image_v1"))
-    {
-        if base.applications.is_off() && !jobs::device_work::advertised(&base) {
-            return Ok(super::busy());
-        }
-        base.build_recipes = None;
-        base.free.slots = 0;
+    if !allow_recipe(&mut base, private_output) {
+        return Ok(super::busy());
     }
     let device_capable = jobs::device_work::advertised(&base);
     let candidate = if device_capable && offer.threads.is_none() {
@@ -80,8 +71,9 @@ async fn issue(
         offer_thread(&mut tx, &holder, (&base, &offer), at).await?
     };
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
-    let device_account = if device_capable {
-        Some(OperatorId::from(holder.owner(&mut tx).await?.account))
+    let device = if device_capable {
+        let account = OperatorId::from(holder.owner(&mut tx).await?.account);
+        Some((account, state.clock.as_ref()))
     } else {
         None
     };
@@ -93,7 +85,7 @@ async fn issue(
             client,
             state.clock.now(),
             jobs::Dispatch {
-                device_account,
+                device,
                 thread_at,
                 threads_on: offer.threads == Some(Switch::On),
                 model_policy: policy,
@@ -115,6 +107,23 @@ async fn issue(
     };
     tx.commit().await?;
     Ok(answer)
+}
+
+fn allow_recipe(claim: &mut Claim, private_output: bool) -> bool {
+    if private_output
+        || claim
+            .build_recipes
+            .as_ref()
+            .is_none_or(|each| !each.supports("source_image_v1"))
+    {
+        return true;
+    }
+    if claim.applications.is_off() && !jobs::device_work::advertised(claim) {
+        return false;
+    }
+    claim.build_recipes = None;
+    claim.free.slots = 0;
+    true
 }
 
 fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {

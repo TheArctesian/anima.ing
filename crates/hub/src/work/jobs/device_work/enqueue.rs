@@ -5,10 +5,13 @@ use daemon_core::wire::{
 };
 use sqlx::PgConnection;
 
-use super::leases::{self, Kind, LeaseScope, Platform, QueueWork, Spec};
+use super::{
+    leases::{self, Kind, LeaseScope, Platform, QueueWork, Spec},
+    store,
+};
 use crate::{
     ids::{DeviceId, JobId, OperatorId},
-    work::jobs::{Asker, Error, NewJob, Target, queued, store, trail},
+    work::jobs::{Asker, Error, NewJob, Target, queued, store as job_store, trail},
 };
 
 const LIMITS: Limits = Limits {
@@ -64,7 +67,7 @@ async fn save(
     let parameters = DeviceParameters::decode(kind, &body)
         .map_err(|_| Error::Invalid("the lease does not have an eligible device spec"))?;
     let scope = parameters.scope();
-    if let Some(id) = store::device_work::existing(conn, account, scope, kind).await? {
+    if let Some(id) = store::existing(conn, account, scope, kind).await? {
         return Ok(id);
     }
     let job = queued(
@@ -82,8 +85,8 @@ async fn save(
         },
         now,
     );
-    store::insert(conn, &job, None).await?;
-    store::device_work::bind(conn, &job, account, scope).await?;
+    job_store::insert(conn, &job, None).await?;
+    store::bind(conn, &job, account, scope).await?;
     trail::queued(conn, &job, asker, now).await?;
     Ok(job.id)
 }

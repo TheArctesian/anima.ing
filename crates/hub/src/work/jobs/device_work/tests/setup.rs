@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::super::{enqueue_in, leases};
 use crate::{
+    clock::FixedClock,
     fleet::{
         access::Scope,
         device_leases::{Caller, Holder, HolderKind, Kind, LeaseScope, Platform, Request, Spec},
@@ -27,10 +28,23 @@ pub(super) async fn operator(pool: &PgPool) -> Caller {
     let account = Uuid::now_v7().into();
     sqlx::query("INSERT INTO access.operators (id,username,password_hash,created_at) VALUES ($1,'device-test','fixture',now())")
         .bind(account).execute(pool).await.expect("test operator");
+    let token = Uuid::now_v7().into();
+    sqlx::query(
+        "INSERT INTO access.api_tokens (id,operator_id,token_hash,kind,scope,expires_at,created_at,last_used_at)
+         VALUES ($1,$2,$3,'login','write',$4,$5,$5)",
+    )
+    .bind(token)
+    .bind(account)
+    .bind(vec![17_u8; 32])
+    .bind(Utc::now() + chrono::TimeDelta::hours(1))
+    .bind(Utc::now())
+    .execute(pool)
+    .await
+    .expect("stored operator login");
     Caller::authenticated(
         Holder {
             account,
-            token: Uuid::now_v7().into(),
+            token,
             kind: HolderKind::Login,
             name: None,
         },
@@ -129,7 +143,7 @@ pub(super) async fn claim(
             HUB_ADDRESS,
             now,
             Dispatch {
-                device_account: Some(caller.holder().account),
+                device: Some((caller.holder().account, &FixedClock(now))),
                 ..Default::default()
             },
         ),

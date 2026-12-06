@@ -3,10 +3,9 @@
 pub(super) mod admin;
 pub(super) mod application_files;
 pub(super) mod checkout;
-pub(super) mod device_work;
 pub(super) mod history;
 pub(super) mod hosting;
-mod job_row;
+pub(super) mod job_row;
 mod logs;
 mod machines;
 pub(super) mod model_work;
