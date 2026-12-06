@@ -1,5 +1,7 @@
 //! Exercise the node's authenticated selection client without a device or an external hub.
 
+use std::{fs::Permissions, os::unix::fs::PermissionsExt as _};
+
 use chrono::{DateTime, Utc};
 use daemon_core::{
     phone_selection::{Offered, Rechecked},
@@ -33,7 +35,10 @@ const PHONE_PATH: &str = "/work/v1/test-phone-selection";
 const PHONE_PROTOCOL: &str = "anima-phone-selection.v1";
 
 fn private_relay() -> (tempfile::TempDir, UnixListener, HubClient) {
-    let directory = tempfile::tempdir().expect("private relay directory");
+    let directory = tempfile::Builder::new()
+        .permissions(Permissions::from_mode(0o700))
+        .tempdir()
+        .expect("private relay directory");
     let path = directory.path().join("link.sock");
     let listener = UnixListener::bind(&path).expect("bind relay");
     let expected = Expected {
