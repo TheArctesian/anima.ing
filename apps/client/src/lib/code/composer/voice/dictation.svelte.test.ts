@@ -24,8 +24,12 @@ async function composer(onDraft: (text: string) => void, onProblem = vi.fn()): P
   return form;
 }
 
+function findButton(form: HTMLFormElement, label: string): HTMLButtonElement | null {
+  return form.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+}
+
 function button(form: HTMLFormElement, label: string): HTMLButtonElement {
-  return form.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  return findButton(form, label) ?? expect.fail(`Missing control: ${label}`);
 }
 
 it('inserts one confirmed transcript into the focused draft after the keyboard shortcut', async () => {
@@ -77,6 +81,6 @@ it('leaves the microphone unavailable when the same-device recognizer is absent'
   vi.mocked(hasVoiceShell).mockReturnValue(true);
   vi.mocked(voiceAction).mockResolvedValue({ state: 'unavailable' });
   const form = await composer(vi.fn());
-  expect(button(form, 'Start voice input')).toBeNull();
+  expect(findButton(form, 'Start voice input')).toBeNull();
   expect(voiceAction).toHaveBeenCalledTimes(1);
 });
