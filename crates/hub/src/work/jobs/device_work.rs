@@ -31,8 +31,10 @@ pub(crate) fn advertised(claim: &Claim) -> bool {
         && claim.types.iter().any(|kind| kind.is_device())
 }
 
-pub(in crate::work::jobs) fn exclusive(claim: &Claim) -> bool {
-    advertised(claim) && claim.types.iter().all(|kind| kind.is_device())
+pub(crate) fn exclusive(claim: &Claim) -> bool {
+    claim.kinds.contains(&WorkKind::Host)
+        && !claim.types.is_empty()
+        && claim.types.iter().all(|kind| kind.is_device())
 }
 
 pub(in crate::work::jobs) async fn offer(
