@@ -21,6 +21,7 @@ export interface WebViewOpening {
   readonly url: string;
   readonly pin: Fingerprint | null;
   readonly previewEndpoint?: string;
+  readonly localPreview?: boolean;
   readonly bounds: Bounds;
 }
 
