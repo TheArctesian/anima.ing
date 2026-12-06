@@ -22,13 +22,11 @@
   }
 
   const { row, live, shown, related = [], onOpen }: Props = $props();
-  const terminal = getContext<TerminalScriptContext | undefined>(TERMINAL_SCRIPT_CONTEXT);
   let frame = $state<HTMLElement>();
   /** The width of the canvas, in px, as last measured. */
   let width = $state(0);
   const open = $derived(shown.open(row.id));
   const mayOpenPullRequest = $derived(live != null && row.lineage == null && row.workspace?.kind === 'worktree');
-  const scriptsWorktree = $derived(terminal !== undefined && mayOpenPullRequest && row.localTerminalCapable === true ? row.workspace?.top : undefined);
   const details = $derived({ ...detailsOf(row), related, threadUsage: threadUsage(row, related) });
 
   // A popover belongs to the thread it was opened on: another thread closes it.
@@ -90,6 +88,9 @@
       node.removeEventListener('keydown', key);
     };
   }
+
+  const terminal = getContext<TerminalScriptContext | undefined>(TERMINAL_SCRIPT_CONTEXT);
+  const scriptsWorktree = $derived(terminal !== undefined && mayOpenPullRequest && row.localTerminalCapable === true ? row.workspace?.top : undefined);
 </script>
 
 {#snippet gitRows()}

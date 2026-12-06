@@ -90,12 +90,18 @@
     if (!busy) dialog = undefined;
   }
 
+  function shortcutSlot(event: KeyboardEvent): number | undefined {
+    const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (!mod || !event.altKey || event.shiftKey) return undefined;
+    const digit = /^Digit([1-9])$/u.exec(event.code)?.[1];
+    return digit === undefined ? undefined : Number(digit) - 1;
+  }
+
   function shortcut(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.repeat || event.shiftKey || dialog !== undefined || !event.altKey) return;
-    if ((mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) === false) return;
+    if (event.defaultPrevented || event.repeat || dialog !== undefined) return;
     if (!(event.target instanceof Element) || !controls?.contains(event.target)) return;
-    const slot = /^Digit([1-9])$/u.exec(event.code)?.[1];
-    const script = slot === undefined ? undefined : catalog?.scripts[Number(slot) - 1];
+    const slot = shortcutSlot(event);
+    const script = slot === undefined ? undefined : catalog?.scripts[slot];
     if (script === undefined) return;
     event.preventDefault();
     open('run', script);
