@@ -19,6 +19,7 @@ use self::{
     tunnel::{EndSignal, signal},
 };
 use super::{
+    device_screen,
     end::Actor,
     files,
     model::EndReason,
@@ -79,6 +80,7 @@ pub struct Live {
     /// The one target rule every session connection applies (R-030, R-032).
     policy: Arc<AddressPolicy>,
     files: files::Tickets,
+    device_screens: Arc<device_screen::Tickets>,
     changes: Changes,
 }
 
@@ -119,6 +121,7 @@ impl Live {
             tunnel_end_wait: wait,
             policy: Arc::default(),
             files: files::Tickets::default(),
+            device_screens: Arc::default(),
             changes: Changes::default(),
         }
     }
@@ -159,6 +162,17 @@ impl Live {
 
     pub(super) const fn files(&self) -> &files::Tickets {
         &self.files
+    }
+
+    #[must_use]
+    pub fn device_screens(&self) -> &device_screen::Tickets {
+        &self.device_screens
+    }
+
+    pub(in crate::fleet::sessions) fn discard_device_screen_ticket(&self, token: &str) {
+        if let Some(hash) = hash_of(token) {
+            self.device_screens.discard(hash);
+        }
     }
 
     pub(super) fn has_tunnel(&self, session: SessionId) -> bool {
@@ -226,6 +240,7 @@ impl Live {
         now: DateTime<Utc>,
     ) -> Result<Redeemed, Refused> {
         let hash = hash_of(presented.token).ok_or(Refused)?;
+        self.device_screens.discard(hash);
         let mut state = self.state();
         let ticket = state.tickets.remove(&hash).ok_or(Refused)?;
         if !ticket.admits(&presented, now)
