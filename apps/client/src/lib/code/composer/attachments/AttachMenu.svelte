@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { tick } from 'svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { press } from '$lib/motion/roles/press';
   import Tooltip from '../../kit/Tooltip.svelte';
@@ -8,6 +8,8 @@
   import ComposerTools from '../mentions/tools/ComposerTools.svelte';
   import type { ToolEntry } from '../mentions/tools/menu';
   import type { ContextSource, ContextSources } from '../context/sources';
+  import PromptStash from '../stash/PromptStash.svelte';
+  import { promptStash } from '../stash/store';
 
   interface Props {
     can: Can;
@@ -16,11 +18,14 @@
     onTool: (entry: ToolEntry) => void;
     sources?: ContextSources | undefined;
     workspace?: (() => void) | undefined;
-    saved?: Snippet | undefined;
+    draft?: string;
+    onInsertSaved?: (text: string) => boolean;
   }
 
-  const { can, onFiles, tools, onTool, workspace, sources, saved }: Props = $props();
-  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined || saved !== undefined || (sources?.offered.length ?? 0) > 0);
+  const { can, onFiles, tools, onTool, workspace, sources, draft, onInsertSaved }: Props = $props();
+  const stash = promptStash();
+  const saved = $derived(stash !== undefined && onInsertSaved !== undefined);
+  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined || saved || (sources?.offered.length ?? 0) > 0);
   const label = $derived(!offered && !can.can ? `Add to message. ${can.reason}` : 'Add to message');
   const presentations = {
     files: { label: 'File lines', icon: 'file-text' },
@@ -115,7 +120,7 @@
         </button>
       {/each}
       <ComposerTools entries={tools} choose={tool} />
-      {@render saved?.()}
+      {#if stash !== undefined && onInsertSaved !== undefined}<PromptStash scope={stash} draft={draft ?? ''} onInsert={onInsertSaved} />{/if}
     </div>
   {/if}
 </div>
