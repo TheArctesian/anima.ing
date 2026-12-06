@@ -255,7 +255,7 @@ it('THR-067 forks the selected completed local turn, reports a refusal without r
   const disclosure = pane.querySelector('details:has(summary)') ?? expect.fail('Missing source turn disclosure');
   expect(disclosure.querySelector('summary')?.textContent).toContain('Source turn');
   disclosure.querySelector('summary')?.click();
-  await vi.waitFor(() => expect(disclosure.textContent).toContain('Review the older checkpoint.'));
+  await vi.waitFor(() => expect(disclosure.querySelector('[aria-label="Source prompt"]')?.textContent).toBe('Review the older\n\ncheckpoint.'));
   expect(disclosure.textContent).not.toContain('Review the newer checkpoint.');
   expect(document.querySelector('button[aria-label="Toggle files"]')).not.toBeNull();
   expect(pane.querySelector('button[aria-label="Toggle terminal drawer"]')).toBeNull();
