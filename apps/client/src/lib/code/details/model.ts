@@ -124,7 +124,8 @@ export type Server = {
       readonly observation?: undefined;
     }
   | {
-      readonly observation: LocalPreviewObservation['phase'];
+      readonly observation: LocalPreviewObservation['phase'] | 'terminal_reported';
+      readonly reportedBy?: string | undefined;
       readonly forwardedTo?: undefined;
       readonly canForward?: undefined;
       readonly canStop?: undefined;

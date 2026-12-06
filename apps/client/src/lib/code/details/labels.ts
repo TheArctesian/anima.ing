@@ -120,6 +120,7 @@ export function serverLine(server: Server): string {
       connected: 'Last preview loaded',
       failed: 'Last preview failed',
       opened_externally: 'Opened in system browser',
+      terminal_reported: 'Reported by terminal',
     } as const;
     return labels[server.observation];
   }

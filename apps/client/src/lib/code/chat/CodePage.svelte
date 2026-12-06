@@ -104,7 +104,7 @@
   let sideReturn: HTMLElement | null = null;
   let preview = $state<LocalPreviewOpening | null>(null);
   const previewOwner = $derived(localPreviewOwner(lineageId, store.liveThread?.row));
-  const endpoints = new LocalPreviewEndpoints();
+  const endpoints = LocalPreviewEndpoints.forWorkspace(() => previewOwner);
   const previewState = $derived(endpoints.workspace(preview, previewOwner));
   const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
   const onVisualReply = $derived(bindVisualDestination(() => ({
