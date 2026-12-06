@@ -1,0 +1,97 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::rules::event;
+use super::{Attention, AuditKind, Caller, Error, LeaseBook, LeaseScope, Platform, Stage, View};
+use crate::ids::{DeviceId, OperatorId};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EnrolledPhone {
+    pub reference: Uuid,
+    pub platform: Platform,
+    pub node: DeviceId,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct Phone {
+    pub(super) enrolled: EnrolledPhone,
+    pub(super) held: Option<LeaseScope>,
+    pub(super) confirmed: Option<LeaseScope>,
+}
+
+impl LeaseBook {
+    pub fn enroll_phone(&mut self, caller: &Caller, enrolled: EnrolledPhone) -> Result<(), Error> {
+        if !caller.is_operator() {
+            return Err(Error::Forbidden);
+        }
+        if enrolled.reference.is_nil() {
+            return Err(Error::Validation);
+        }
+        let key = (caller.holder().account, enrolled.reference);
+        if let Some(previous) = self.phones.get(&key) {
+            return if previous.enrolled == enrolled {
+                Ok(())
+            } else {
+                Err(Error::Conflict)
+            };
+        }
+        self.phones.insert(
+            key,
+            Phone {
+                enrolled,
+                held: None,
+                confirmed: None,
+            },
+        );
+        Ok(())
+    }
+
+    pub(super) fn enrolled(
+        &self,
+        account: OperatorId,
+        reference: Uuid,
+        platform: Platform,
+    ) -> bool {
+        self.phones
+            .get(&(account, reference))
+            .is_some_and(|phone| phone.enrolled.platform == platform)
+    }
+
+    pub fn confirm_phone_cleanup(
+        &mut self,
+        caller: &Caller,
+        scope: LeaseScope,
+        now: DateTime<Utc>,
+    ) -> Result<View, Error> {
+        if !caller.is_operator() {
+            return Err(Error::Forbidden);
+        }
+        let account = caller.holder().account;
+        let row = self.checked(account, scope)?;
+        let reference = row.request.phone().ok_or(Error::Conflict)?;
+        let phone_key = (account, reference);
+        let phone = self.phones.get(&phone_key).ok_or(Error::Conflict)?;
+        if phone.confirmed == Some(scope) {
+            return Ok(row.view(self.policy));
+        }
+        if row.stage != Stage::Ended
+            || row.attention != Some(Attention::WaitingForConfirmation)
+            || phone.held != Some(scope)
+        {
+            return Err(Error::Conflict);
+        }
+        let phone = self.phones.get_mut(&phone_key).ok_or(Error::Conflict)?;
+        phone.held = None;
+        phone.confirmed = Some(scope);
+        let row = self.leases.get_mut(&scope.lease).ok_or(Error::NotFound)?;
+        row.attention = None;
+        self.audit.push(event(
+            row,
+            Some(caller.holder()),
+            AuditKind::PhoneCleanupConfirmed,
+            now,
+        ));
+        Ok(row.view(self.policy))
+    }
+}
