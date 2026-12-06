@@ -2,14 +2,11 @@ use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use notify_rust::{Notification, NotificationResponse, Timeout};
-use tauri::{AppHandle, Emitter, EventTarget, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 use tokio::{sync::Semaphore, time};
 use uuid::Uuid;
 
-use crate::web_view::MAIN;
-
 const OPEN: &str = "open-thread";
-const OPEN_EVENT: &str = "agent-thread:notification-open";
 const DISPLAY_MS: u32 = 60_000;
 const WAIT_FOR_ACTION: Duration = Duration::from_secs(65);
 static WATCHES: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(64)));
@@ -43,7 +40,7 @@ pub(super) async fn show<R: Runtime>(
                 if response.is_default_action()
                     || matches!(response, NotificationResponse::Action(action) if action == OPEN)
                 {
-                    open(&app, thread);
+                    super::open_notification(&app, thread);
                 }
             }),
         )
@@ -51,13 +48,4 @@ pub(super) async fn show<R: Runtime>(
         drop(watch);
     });
     true
-}
-
-fn open<R: Runtime>(app: &AppHandle<R>, thread: Uuid) {
-    if let Some(window) = app.get_webview_window(MAIN) {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-        let _ = app.emit_to(EventTarget::webview_window(MAIN), OPEN_EVENT, thread);
-    }
 }
