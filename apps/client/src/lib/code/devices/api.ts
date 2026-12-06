@@ -50,14 +50,6 @@ const RELEASE = graphql(`
   }
 `);
 
-const CONFIRM_PHONE_CLEANUP = graphql(`
-  mutation CodeConfirmDeviceLeasePhoneCleanup($id: ID!, $generation: Int!) {
-    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation) {
-      id generation stage attention { kind reason }
-    }
-  }
-`);
-
 const OPEN_SCREEN = graphql(`
   mutation CodeOpenDeviceScreen($id: ID!, $generation: Int!) {
     openDeviceLeaseScreen(id: $id, generation: $generation) { token tunnelPath }
@@ -154,8 +146,6 @@ export function simulatorApi(hub: Hub) {
     }),
     renew: ({ id, generation }: DeviceLease) => hub.request(RENEW, { id, generation }),
     release: ({ id, generation }: DeviceLease) => hub.request(RELEASE, { id, generation }),
-    confirmPhoneCleanup: ({ id, generation }: Pick<DeviceLease, 'id' | 'generation'>) =>
-      hub.request(CONFIRM_PHONE_CLEANUP, { id, generation }),
     openScreen: ({ id, generation }: Pick<DeviceLease, 'id' | 'generation'>) => hub.request(OPEN_SCREEN, { id, generation }),
   };
 }
