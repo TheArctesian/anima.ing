@@ -56,17 +56,7 @@ async fn th84_a_report_waits_for_its_exact_completed_child_turn() {
     assert!(last(&parent_token, child).is_null());
     std::fs::write(folder.join("settle-report-turn"), "").unwrap();
     ended(&mut watch, child, FIRST).await;
-    let ready = tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            let reported = last(&parent_token, child);
-            if !reported.is_null() {
-                break reported;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .unwrap();
+    let ready = wait_for_report(&parent_token, child).await;
     assert_eq!(ready["turn"], submitted["turn"]);
     assert_eq!(ready["turn_outcome"], "completed");
     assert_eq!(ready["untrusted_child_report"]["found"], report["found"]);
@@ -81,9 +71,26 @@ async fn th84_a_report_waits_for_its_exact_completed_child_turn() {
     );
 
     kit.end_runner();
+    assert_saved(kit.threads(), child);
+}
+
+async fn wait_for_report(token: &Path, child: Uuid) -> Value {
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            let report = last(token, child);
+            if !report.is_null() {
+                break report;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap()
+}
+
+fn assert_saved(folder: &Path, child: Uuid) {
     let record: Value =
-        serde_json::from_slice(&std::fs::read(kit.threads().join("threads.json")).unwrap())
-            .unwrap();
+        serde_json::from_slice(&std::fs::read(folder.join("threads.json")).unwrap()).unwrap();
     let reports = record["delegated_reports"].as_array().unwrap();
     assert_eq!(reports.len(), 1);
     assert_eq!(reports[0]["child"], child.to_string());
