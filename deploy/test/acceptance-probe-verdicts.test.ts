@@ -27,7 +27,6 @@ describe("the probe's copies of the hub's lists", () => {
   test("R-335: the permission-gated roots are those that Permission::gating names", () => {
     const permission = source("crates/hub/src/fleet/access/keys/permission.rs");
     const list = quoted(/const GATED_ROOTS: \[\(&str, Permission\); \d+\] = \[([^;]*)\];/.exec(permission)?.[1] ?? "");
-    expect(list).toEqual(["setDevicePolicy"]);
     expect(list).toEqual([...refusals.PERMISSION_GATED_ROOTS]);
     for (const root of list) expect(refusals.REFUSED_ROOTS).not.toContain(root);
   });
@@ -38,10 +37,11 @@ describe("the probe's copies of the hub's lists", () => {
       const block = new RegExp(`^type ${type} \\{([\\s\\S]*?)^\\}`, "m").exec(schema)?.[1] ?? "";
       return [...block.matchAll(/^ {2}(\w+)[(:]/gm)].map((match) => String(match[1]));
     };
-    for (const root of refusals.REFUSED_ROOTS) {
-      const query = refusals.QUERY_ROOTS.includes(root);
-      expect({ root, found: fields(query ? "Query" : "Mutation").includes(root) }).toEqual({ root, found: true });
-      expect(refusals.refusedRootDocument(root)).toStartWith(query ? "query {" : "mutation {");
+    const rootTypes = { query: "Query", mutation: "Mutation", subscription: "Subscription" };
+    for (const root of [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS]) {
+      const operation = refusals.refusedRootOperation(root);
+      expect({ root, found: fields(rootTypes[operation]).includes(root) }).toEqual({ root, found: true });
+      expect(refusals.refusedRootDocument(root)).toStartWith(`${operation} {`);
     }
   });
 
