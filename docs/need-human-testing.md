@@ -2773,6 +2773,12 @@ Additional acceptance for the existing R7 and U2 scope:
    files from the recorded release. Packaging alone is not publication, and this
    check does not establish U6 fleet installation or rollback.
 
+10. For B8t, open the signed Linux AppImage normally on Omarchy with FUSE 3 and no FUSE 2.
+    Leave `FUSERMOUNT_PROG` and `APPIMAGE_EXTRACT_AND_RUN` unset. Expect the desktop window
+    to open, including when the system helper works without setuid. Then run MCP initialize
+    through the installed `anima` launcher with a test hub. After updating from an older
+    installation, verify the launcher still works without reinstalling it.
+
 This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
