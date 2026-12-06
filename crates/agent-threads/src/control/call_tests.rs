@@ -302,10 +302,7 @@ fn th109_each_call_reads_back_from_its_frame() {
         }])
     {
         named[kind(&action)] = true;
-        let call = Call {
-            id: 42,
-            action: action.clone(),
-        };
+        let call = Call { id: 42, action };
         let frame = serde_json::to_string(&call).expect("a frame");
         let read: Call =
             serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
