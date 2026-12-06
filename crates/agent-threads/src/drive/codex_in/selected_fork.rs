@@ -12,8 +12,7 @@ impl CodexInput {
         id: i64,
         source: CodexTurn<'_>,
         folder: &Path,
-        model: &Model,
-        provider: &str,
+        (model, provider): (&Model, &str),
     ) -> String {
         call(
             id,
@@ -36,7 +35,8 @@ impl CodexInput {
                     "sandbox_workspace_write": {
                     "network_access": false, "exclude_tmpdir_env_var": true, "exclude_slash_tmp": true,
                 },
-                    "notify": [],
+                    "memories": {"generate_memories": false, "use_memories": false},
+                "notify": [],
                     "web_search": "disabled",
                     "browser_use": {"enabled": false},
                     "computer_use": {"enabled": false},

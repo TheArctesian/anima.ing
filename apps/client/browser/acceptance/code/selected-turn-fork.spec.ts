@@ -64,10 +64,13 @@ for (const width of [720, 1440]) {
     await page.setViewportSize({ width, height: 860 });
     await install(context);
     await page.goto(`${HUB_ORIGIN}/code`);
-    const original = page.getByRole('button', { name: /Original conversation/ }).first();
+    const inbox = page.locator('aside[aria-label="Threads of this computer"]');
+    const toggle = page.getByRole('button', { name: /Toggle the thread list/ });
+    const original = inbox.locator(`[data-thread="${PARENT}"] button.main`);
     const fork = page.getByRole('button', { name: 'Fork from here' });
     if (!(await fork.isVisible())) {
-      if (!(await original.isVisible())) await page.getByRole('button', { name: /Toggle the thread list/ }).click();
+      if (await inbox.getAttribute('inert') !== null) await toggle.click();
+      await expect(inbox).not.toHaveAttribute('inert', '');
       await original.click();
     }
     const composer = page.locator('[contenteditable="true"]').first();
@@ -83,8 +86,9 @@ for (const width of [720, 1440]) {
     await page.getByRole('button', { name: 'Check fork status' }).press('Enter');
     await expect(page.getByText('Writable fork · isolated worktree')).toBeVisible();
     expect(await page.evaluate(() => (Reflect.get(window, 'forkRequests') as ForkAction[]).map(({ fork }) => fork?.action))).toEqual(['prepare', 'run', 'status']);
-    if (!(await original.isVisible())) await page.getByRole('button', { name: /Toggle the thread list/ }).click();
-    await original.click();
+    if (await inbox.getAttribute('inert') !== null) await toggle.click();
+    await expect(inbox).not.toHaveAttribute('inert', '');
+    await original.click({ timeout: 10_000 });
     await expect(composer).toHaveText('Unsent parent draft');
   });
 }

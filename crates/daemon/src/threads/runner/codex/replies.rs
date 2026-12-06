@@ -49,11 +49,8 @@ impl Codex {
                     .collect())
             }
             Call::SideChatConfig if self.writable_fork => {
-                let mcp = result["config"].get("mcp_servers");
-                if !mcp.is_some_and(|value| {
-                    value.is_null() || value.as_object().is_some_and(serde_json::Map::is_empty)
-                }) {
-                    return Err("The writable fork needs a folder and account with no configured MCP servers.".to_owned());
+                if !super::side_chat::local_fork_config(&result["config"]) {
+                    return Err("The writable fork needs local Codex history and a profile with no configured MCP servers or prompt export.".to_owned());
                 }
                 Ok(vec![self.ask_to_fork()?])
             }

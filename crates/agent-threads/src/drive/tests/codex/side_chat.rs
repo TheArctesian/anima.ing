@@ -50,3 +50,30 @@ fn th81_fork_request_pins_the_exact_turn_and_disallows_permission_escalation() {
         })
     );
 }
+
+#[test]
+fn th81_packaged_macos_codex_0_173_0_alpha_4_1_reports_one_writable_fork_prefix() {
+    let replay = include_str!("../fixtures/codex-selected-fork-macos-0.173.0-alpha.4.1.jsonl");
+    let events = codex(replay);
+    let fork = events
+        .iter()
+        .find_map(|event| match event {
+            DriveEvent::Reply {
+                ok: true, result, ..
+            } => Some(result),
+            _ => None,
+        })
+        .expect("the measured Codex fork reply");
+    let child = &fork["thread"];
+    assert_ne!(child["id"], child["forkedFromId"]);
+    assert_eq!(child["turns"].as_array().expect("included turns").len(), 1);
+    assert_eq!(child["turns"][0]["status"], "completed");
+    assert_eq!(fork["cwd"], "/fixture/child");
+    assert_eq!(fork["runtimeWorkspaceRoots"], json!(["/fixture/child"]));
+    assert_eq!(fork["approvalPolicy"], "never");
+    assert_eq!(
+        fork["sandbox"],
+        json!({"type":"workspaceWrite", "writableRoots":[], "networkAccess":false, "excludeTmpdirEnvVar":true, "excludeSlashTmp":true})
+    );
+    assert_eq!(ends(&events), [TurnOutcome::Completed]);
+}

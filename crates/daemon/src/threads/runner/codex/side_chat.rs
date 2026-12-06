@@ -82,8 +82,7 @@ impl Codex {
                 id,
                 boundary,
                 &self.folder,
-                &source.model,
-                &source.provider,
+                (&source.model, &source.provider),
             ));
         }
         Ok(CodexInput::side_chat(
@@ -150,6 +149,19 @@ impl Fork {
                 .is_some_and(|cwd| Path::new(cwd) == folder)
             && result["approvalPolicy"] == "never"
     }
+}
+
+pub(super) fn local_fork_config(config: &Value) -> bool {
+    config.get("mcp_servers").is_some_and(|value| {
+        value.is_null() || value.as_object().is_some_and(serde_json::Map::is_empty)
+    }) && config
+        .get("experimental_thread_store")
+        .is_some_and(Value::is_null)
+        && config
+            .get("experimental_thread_store_endpoint")
+            .is_some_and(Value::is_null)
+        && (config["otel"]["log_user_prompt"].is_null()
+            || config["otel"]["log_user_prompt"] == false)
 }
 
 fn matches_policy(result: &Value, folder: &Path, writable: bool) -> bool {
