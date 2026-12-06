@@ -5,8 +5,7 @@
   import AttachMenu from './attachments/AttachMenu.svelte';
   import ContextCards from './context/ContextCards.svelte';
   import type { DraftContext } from './context/context';
-  import { attachReplyImage } from './context/reply-context';
-  import type { ReplyImageSelection } from '../timeline/visual/selection';
+  import { attachDraftImage, type DraftImage } from './context/reply-context';
   import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
   import Preview from './attachments/Preview.svelte';
@@ -167,8 +166,8 @@
     return true;
   }
 
-  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
-    return attachReplyImage(card, engine, target, selection);
+  export function addDraftImage(target: string, selection: DraftImage): boolean {
+    return attachDraftImage(card, engine, target, selection);
   }
 
   export function addContext(thread: string, context: DraftContext): boolean {

@@ -135,7 +135,7 @@ fn a_local_preview_admits_only_the_explicit_loopback_origin() {
     let mut body = arguments("http://127.0.0.1:3000/", None);
     body["localPreview"] = json!(true);
     let opening = Opening::read(&body).unwrap().check(false).unwrap();
-    assert!(opening.local_preview);
+    assert!(opening.tab.local_preview);
     let origin = opening.tab.url.as_url().origin();
     assert!(may_navigate(
         &tauri::Url::parse("http://127.0.0.1:3000/settings").unwrap(),

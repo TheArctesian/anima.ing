@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PreviewCapture } from '../composer/context/preview-evidence';
   import { untrack } from 'svelte';
   import { queueAction } from '$lib/agent-threads/live/drive';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -76,6 +77,11 @@
 
   export function addContext(thread: string, context: DraftContext): boolean {
     return thread === id && composer?.addContext(thread, context) === true;
+  }
+
+  export function addPreviewCapture(source: string, capture: PreviewCapture, note: string): boolean {
+    return thread?.row.id === id && (source === id || source === lineage?.parent) && live?.linked === true &&
+      composer?.addPreviewCapture(id, capture, note) === true;
   }
 
   export function addReply(selection: VisualDraftSelection, source = id): boolean {

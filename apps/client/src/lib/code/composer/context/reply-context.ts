@@ -3,6 +3,9 @@ import type { ReplyChartSelection, ReplyImageSelection } from '../../timeline/vi
 import type { DraftContext } from './context';
 import type { CardState } from '../card-state.svelte';
 import type { ComposerEngine } from '../engine';
+import type { PreviewCapture } from './preview-evidence';
+
+export type DraftImage = ReplyImageSelection | { readonly capture: PreviewCapture; readonly note: string };
 
 export type ReplyImageProvenance = Pick<ReplyImageSelection, 'source' | 'label' | 'region'>;
 
@@ -49,8 +52,9 @@ function replyImageFile(selection: ReplyImageSelection): File | null {
   }
 }
 
-export function attachReplyImage(card: CardState, engine: ComposerEngine, target: string, selection: ReplyImageSelection): boolean {
+export function attachDraftImage(card: CardState, engine: ComposerEngine, target: string, selection: DraftImage): boolean {
   if (!card.canAddContext(target) || !engine.attach.can || engine.upload === undefined) return false;
+  if ('capture' in selection) return card.add([selection.capture.file], 0, { ...selection.capture.provenance, note: selection.note });
   const file = replyImageFile(selection);
   if (file === null) return false;
   const { source, label, region } = selection;

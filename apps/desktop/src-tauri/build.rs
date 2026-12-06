@@ -88,6 +88,7 @@ const APP_COMMANDS: &[&str] = &[
     "stay_awake_lid_remove",
     "web_view_pinning",
     "web_view_open",
+    "web_view_local_capture",
     "web_view_preview_handoff",
     "workspace_forward_start",
     "workspace_forward_stop",

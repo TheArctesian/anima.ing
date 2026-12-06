@@ -29,7 +29,6 @@ pub struct NewTab {
     pub id: TabId,
     pub device: DeviceId,
     pub rect: Rect,
-    pub local_preview: bool,
     pub tab: Tab,
 }
 
@@ -70,13 +69,13 @@ impl Opening {
             origin,
             pin,
             preview_endpoint: self.preview_endpoint,
+            local_preview: self.local_preview,
             popped_out: false,
         };
         Ok(NewTab {
             id,
             device,
             rect,
-            local_preview: self.local_preview,
             tab,
         })
     }

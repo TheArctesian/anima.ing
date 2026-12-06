@@ -7,9 +7,11 @@
     image: ReplyImage;
     onCrop: (selected: CroppedRegion) => boolean;
     onCancel: () => void;
+    actionLabel?: string;
+    maxPngBytes?: number;
   }
 
-  const { image, onCrop, onCancel }: Props = $props();
+  const { image, onCrop, onCancel, actionLabel = 'Add region to chat', maxPngBytes = REPLY_PNG_BYTES_MAX }: Props = $props();
   let img = $state<HTMLImageElement>();
   let loaded = $state(false);
   let x = $state<number>();
@@ -54,7 +56,7 @@
 
   function add(): void {
     if (img === undefined || !valid || !loaded) return;
-    const selected = cropImage(img, region, REPLY_PNG_BYTES_MAX);
+    const selected = cropImage(img, region, maxPngBytes);
     if (selected === null) {
       problem = 'This crop could not be added. Try a smaller region.';
       return;
@@ -87,7 +89,7 @@
   {#if problem !== ''}<p role="alert">{problem}</p>{/if}
   <div class="actions">
     <FormButton size="sm" onclick={onCancel}>Cancel</FormButton>
-    <FormButton size="sm" tone="primary" disabled={!loaded || !valid} onclick={add}>Add region to chat</FormButton>
+    <FormButton size="sm" tone="primary" disabled={!loaded || !valid} onclick={add}>{actionLabel}</FormButton>
   </div>
 </section>
 

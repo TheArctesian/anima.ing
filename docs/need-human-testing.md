@@ -6811,6 +6811,10 @@ Result: Open.
 3. Close the preview and reopen it for a separate worktree.
    Expected: the first native view closes. The other thread starts with an empty port field.
 4. Repeat on macOS and Linux and use Open in browser to verify the separate system-browser action.
+5. On macOS keep a Side Chat open, capture the local preview, select a region, and add a note.
+   Expected: the selected pixels, loopback path, viewport and note go only to the draft the operator selects.
+   The other draft stays available and nothing is sent until the operator sends that draft.
+
 
 Result: Open.
 
