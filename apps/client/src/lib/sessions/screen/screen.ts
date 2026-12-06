@@ -13,6 +13,7 @@ import { guardClipboard } from './operator/clipboard';
 import { safePaste } from './operator/paste';
 import { shortcutOf, type ShortcutAction } from './operator/shortcuts';
 import { clearAfterTyping } from './operator/typing';
+import { renderedLine } from './operator/rendered-line';
 import { terminalFont, terminalOptions } from './options';
 
 export interface ScreenHooks extends EscapeHooks {
@@ -21,6 +22,7 @@ export interface ScreenHooks extends EscapeHooks {
   readonly oncopy: (text: string) => void;
   readonly onfind: () => void;
   readonly onselectionchange?: (selected: boolean) => void;
+  readonly onRenderedLine?: ((line: string) => void) | undefined;
   /** Output arrived faster than it could be drawn, so some is skipped (once per episode). */
   readonly onoverflow: () => void;
   /** Whether the session lets text be copied out and pasted in now (RA-033); asked at each copy and paste. */
@@ -81,6 +83,12 @@ function acts(terminal: Terminal, action: ShortcutAction, hooks: ScreenHooks): v
 function wireEvents(terminal: Terminal, hooks: ScreenHooks): void {
   if (hooks.onselectionchange !== undefined) {
     terminal.onSelectionChange(() => hooks.onselectionchange?.(terminal.hasSelection()));
+  }
+  if (hooks.onRenderedLine !== undefined) {
+    terminal.onLineFeed(() => {
+      const line = renderedLine(terminal.buffer.active);
+      if (line !== undefined) hooks.onRenderedLine?.(line);
+    });
   }
   const encoder = new TextEncoder();
   terminal.onData((text) => {

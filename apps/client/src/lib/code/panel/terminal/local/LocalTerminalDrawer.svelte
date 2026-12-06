@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { getContext, onDestroy, untrack } from 'svelte';
   import { checkLink, linkRefusalText } from '$lib/sessions/screen/remote/links';
   import type { ScreenHooks } from '$lib/sessions/screen/screen';
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
@@ -10,6 +10,7 @@
   import { LocalTerminalConnection } from './connection.svelte';
   import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
   import type { AddDraftContext } from '../../../composer/context/context';
+  import { TERMINAL_PORT_CONTEXT, reportedPorts, type ReportTerminalPort } from './reported-ports';
 
   interface Props {
     thread: string;
@@ -29,8 +30,12 @@
   let confirming = $state<{ address: string; port: string | undefined }>();
   let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
+  const reportPort = getContext<ReportTerminalPort | undefined>(TERMINAL_PORT_CONTEXT);
+  let monitoring = true;
+  onDestroy(() => { monitoring = false; });
 
   const hooks: ScreenHooks = {
+    onRenderedLine: reportPort === undefined ? undefined : reportedPorts(owner, reportPort, () => monitoring && thread === owner.thread && worktree === owner.worktree),
     oninput: (bytes) => terminal.input(bytes),
     onresize: (size) => terminal.resize(size),
     ontitle: () => undefined,
