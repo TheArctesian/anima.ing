@@ -9,6 +9,37 @@ use crate::device_leases::android::{
 };
 use crate::device_leases::screenshot::MAX_BYTES;
 
+enum Probe {
+    Screenshot,
+    Video,
+    Rotation,
+}
+
+impl Probe {
+    const fn request(self) -> (&'static [&'static str], Duration) {
+        match self {
+            Self::Screenshot => (&["exec-out", "screencap", "-p"], Duration::from_secs(5)),
+            Self::Video => (
+                &[
+                    "exec-out",
+                    "screenrecord",
+                    "--output-format=h264",
+                    "--time-limit",
+                    "1",
+                    "--bit-rate",
+                    "2000000",
+                    "-",
+                ],
+                Duration::from_secs(5),
+            ),
+            Self::Rotation => (
+                &["shell", "cmd", "display", "get-displays"],
+                Duration::from_millis(500),
+            ),
+        }
+    }
+}
+
 impl Sdk {
     pub(in crate::device_leases::android) async fn capture(
         &self,
@@ -17,12 +48,7 @@ impl Sdk {
     ) -> Result<Vec<u8>, EmulatorError> {
         self.confirm_ready(scope, owned).await?;
         let bytes = self
-            .read_owned::<MAX_BYTES>(
-                scope,
-                owned.pair,
-                &["exec-out", "screencap", "-p"],
-                Duration::from_secs(5),
-            )
+            .read_owned::<MAX_BYTES>(scope, owned.pair, Probe::Screenshot)
             .await?;
         self.confirm_ready(scope, owned).await?;
         Ok(bytes)
@@ -37,21 +63,7 @@ impl Sdk {
         self.confirm_ready(scope, owned).await?;
         let before = self.display_rotation(scope, owned.pair).await;
         let bytes = self
-            .read_owned::<LIMIT>(
-                scope,
-                owned.pair,
-                &[
-                    "exec-out",
-                    "screenrecord",
-                    "--output-format=h264",
-                    "--time-limit",
-                    "1",
-                    "--bit-rate",
-                    "2000000",
-                    "-",
-                ],
-                Duration::from_secs(5),
-            )
+            .read_owned::<LIMIT>(scope, owned.pair, Probe::Video)
             .await?;
         let after = self.display_rotation(scope, owned.pair).await;
         self.confirm_ready(scope, owned).await?;
@@ -64,12 +76,7 @@ impl Sdk {
         pair: PortPair,
     ) -> Option<AndroidDisplayRotation> {
         let info = self
-            .read_owned::<{ rotation::LIMIT }>(
-                scope,
-                pair,
-                &["shell", "cmd", "display", "get-displays"],
-                Duration::from_millis(500),
-            )
+            .read_owned::<{ rotation::LIMIT }>(scope, pair, Probe::Rotation)
             .await
             .ok()?;
         rotation::primary(&info)
@@ -79,9 +86,9 @@ impl Sdk {
         &self,
         scope: &Scope,
         pair: PortPair,
-        args: &[&str],
-        limit: Duration,
+        probe: Probe,
     ) -> Result<Vec<u8>, EmulatorError> {
+        let (args, limit) = probe.request();
         let port = pair.server.to_string();
         let serial = format!("emulator-{}", pair.console);
         let mut command = self.command(scope, &self.adb);
