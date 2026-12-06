@@ -114,6 +114,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     // The approved model sources: only a person changes them (R-343).
     "addApprovedModelSource",
     "setModelPublisherApproval",
+    // The community search of Hugging Face: only a person turns it on (R-746).
+    "setModelHubCommunitySearch",
     // What a daemon waits for: set by the app of its computer (R-364).
     "setDaemonNeed",
     "agentThreadStartTargets",

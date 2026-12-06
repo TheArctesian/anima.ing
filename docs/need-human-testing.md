@@ -52,6 +52,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-245 | The close, reopen and delete of the hubs of an account on the pool server (private pool plan AC-OF21, ACL-062) | A deploy of the pool service with the account close, a test account with two test hubs, one device joined to one of them, and the operator on `pool-hil-1` | Open |
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
+| HT-310 | The hub serves the socket of the route proxy and the proxy serves a private route on a real hub (task H21) | A hub on Linux of the branch `hosted/routes-proxy-wiring` in Docker, a machine of the link with a web application, a DNS name you control | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-285 | The relay that a real link uses, in the command and in the client (HM-T48 to HM-T51, HMD-083, HMD-087) | A hub with the link and one device; for step 3 the setup of HT-234 | Open |
 | HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
@@ -5615,7 +5616,9 @@ a made runner only; no person saw it in a desktop window.
 10. Put a different application in front, and give a thread a task that ends in a request or ends its turn.
    Expected: one system notification of this Mac with the title of the thread and "Asks to run a command" or "Your
    turn". With the thread open in front, no notification comes. Close the window and open it again: the thread and its
-   timeline are there, and no notification comes again for an old request.
+   timeline are there, and no notification comes again for an old request. Requests in the same two-second window
+   produce one notice. A newer request can notify while an older one is still open. A queued turn that starts before
+   the completion notice is due suppresses "Your turn". Opening the thread during the wait cancels its pending notice.
 11. Start threads until the runner refuses one.
    Expected: the dialog says, word for word: "You are over the recommended guidance and at risk of cyberpsychosis from
    running this many sessions. Do you want to raise the limit?" "Raise the limit" starts the thread.
@@ -8536,6 +8539,30 @@ The tests use a fake hub and a fake machine; no clean-up ran on a real Docker.
    as before.
 4. Run `anima containers prune <machine> --images`. It asks before it queues; answer no and nothing is queued.
 5. With an API key, `queueDockerPrune` is refused.
+## HT-310 — The route proxy serves a private route on a real hub
+
+Built on the branch `hosted/routes-proxy-wiring` (task H21): the hub serves the socket of the route proxy when
+`ANIMA_ROUTES_SOCKET` is set, and reads the proof of each route every 10 minutes and orders its certificate. The compose
+profile `routes` starts the image `anima-route-proxy` (R-747). The tests use doubles for the link, the machine, DNS and the issuer; nobody
+has run the two processes in Docker. The issuer of the hub answers "not configured", so a real route gets no certificate
+until the ACME account exists (OD-HOST-44); steps 3 and 4 need that account.
+
+1. In `deploy/`, run `ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock docker compose --profile routes up -d --build`.
+   Expected: `docker compose logs hub` has no line with `fault="socket"`; `docker compose logs proxy` says
+   "anima-route-proxy is off: ANIMA_ROUTE_PROXY_LISTEN is not set" and the service stops with no restart.
+2. Run `docker compose exec hub ls -ln /run/anima-routes`.
+   Expected: `routes.sock` with mode `srw-rw----`, owner 10001, group 10001.
+2a. With the host firewall rule for 172.30.5.0/24 in place (deploy/README.md, "Route proxy"), run
+   `docker run --rm --network deploy_routes busybox sh -c 'nc -zw3 172.30.5.1 22; nc -zw3 <ANIMA_HUB_ADDRESS> 443; nc -zw3 172.30.0.20 4822'`.
+   Expected: each of the three connections fails.
+3. Add a private route for a web application of a machine of the link, put its TXT record in the DNS, and wait 10 minutes.
+   Expected: the page of the route in Hosting > Routes says the name is proven; its certificate says "not configured".
+4. With an ACME account, set `ANIMA_ROUTE_PROXY_LISTEN` and the private address of the proxy, start the profile again, and
+   open the name from a computer of the network of Anima.
+   Expected: the page of the application; from outside the network of Anima, no answer.
+
+Result: Open.
+
 ## HT-284 — Split a dev train before the remaining jobs finish
 
 Status: Open. Requirement: R-252 (task B8q of projects-and-builds-plan.md).
@@ -8551,6 +8578,54 @@ They do not exercise cancellation with the GitHub Actions token.
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+## HT-309 — Search Hugging Face from Hosting > Models
+
+Status: Open. Requirement: LIBM-004, R-746 (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
+
+Built: the hub search `modelHubSearch` (`crates/hub/src/fleet/compute/model_search/`), `anima model search`,
+`featured` and `community`, the MCP tool `anima_model_search`, and the page Hosting > Models > Hugging Face
+(`apps/client/src/lib/model-hub`). The tests use recorded answers of Hugging Face. They do not make a real
+connection to huggingface.co and do not check the page in a real window.
+
+1. On a hub with network, open Hosting > Models > Hugging Face.
+   Expected: Featured by Anima and Results show repositories of `unsloth` and `mlx-community` only, with the most
+   downloads first, and a line "Read from Hugging Face at" a time.
+2. Type `qwen` in the search field, then choose Sort > Likes.
+   Expected: the list changes to repositories with `qwen` in their name, with the most likes first.
+3. Select a result that says Not added and press Add to library.
+   Expected: the right side shows the variants of the model, the fit badge of each, and Pull to a machine.
+4. Press Pull. Expected: Hosting > Models shows the copy that downloads.
+5. Look at Look at. Expected: only Approved. Turn on Community search.
+   Expected: Community appears; choose it and search `llama`. Results of other owners say Not approved and have no
+   Add to library.
+6. Run `anima model community on` with an API key. Expected: the hub refuses it (FORBIDDEN).
+7. Turn Community search off. Expected: the search goes back to Approved.
+## HT-311 — Running now at the foot of the bar
+
+Status: Open. Requirements: PRO-026 and PRO-052 (task W6 of projects-and-builds-plan.md).
+
+Built on the branch `client/w6-running-list`: the section Running now of the navigation bar, directly above Live
+sessions, has one row for each work item of the hub that waits or runs (`apps/client/src/lib/work/running/`). The
+tests use a fake hub. Nobody has seen the section with a real hub, a real build or a narrow window.
+
+1. In the desktop application of this build, signed in to a hub where no work waits or runs (`anima job list --state
+   running` and `--state queued` print nothing), open Devices.
+   Expected: the bar has no Running now; Live sessions is directly under the line of the bar.
+2. Queue a build of a project: on its page, in the build panel, press Queue build (or use `anima project build queue`).
+   Expected: within 10 seconds a row appears under the heading Running now. While no machine has it, the row has a
+   clock icon, the name of the repository and "Waiting"; the pointer over it shows the placement line of the hub,
+   the same text as the column of `anima job list`.
+3. Wait until a machine takes the build.
+   Expected: the row has the tool icon with a green dot, and says "Starting", then "Building", with the minutes since
+   the machine took it once a minute has passed. Click the row: the page of that machine opens.
+4. Open a session to a device (SSH, VNC or RDP).
+   Expected: Live sessions shows the count 1, and its popup lists the session. The session is not repeated as a row
+   of Running now.
+5. Collapse the bar to icons.
+   Expected: each row keeps its icon and its dot; the pointer over it shows the name, the state and the placement line.
+6. Let the build end, or stop it with `anima job stop <id>`, and end the session.
+   Expected: within 10 seconds Running now is gone, and Live sessions shows no count.
 
 Result: Open.
 
