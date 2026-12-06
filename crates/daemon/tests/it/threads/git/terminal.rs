@@ -9,6 +9,8 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit, workspace::start};
 
+mod scripts;
+
 async fn terminal(client: &mut Client, terminal: Term) -> Terminal {
     let call = client.call(Action::LocalTerminal { terminal }).await;
     let Outcome::LocalTerminal { terminal } = client.done(call).await else {

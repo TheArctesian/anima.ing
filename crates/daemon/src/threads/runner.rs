@@ -24,6 +24,7 @@ mod models;
 mod outstanding;
 use outstanding::Outstanding;
 pub mod peer;
+mod project_runs;
 mod projects;
 pub mod record;
 mod remote_code;
@@ -121,6 +122,8 @@ pub struct Runner {
     listings: BTreeMap<Uuid, agent_threads::control::Listing>,
     /// The projects of this computer, in the order the person added them (TH107).
     projects: Vec<agent_threads::control::Project>,
+    project_scripts: BTreeMap<PathBuf, Vec<agent_threads::control::terminal::scripts::Script>>,
+    project_runs: project_runs::ProjectRuns,
     watchers: Vec<Client>,
     waits: Outstanding<Waits>,
     /// The commands that change a program and that the holder did not answer yet: a new link
@@ -209,6 +212,8 @@ pub async fn run(
             .map(|listing| (listing.thread, listing))
             .collect(),
         projects: saved.projects,
+        project_scripts: saved.project_scripts,
+        project_runs: project_runs::ProjectRuns::with_receipts(saved.script_receipts),
         watchers: Vec::new(),
         waits: Outstanding::new(),
         unanswered: Outstanding::new(),

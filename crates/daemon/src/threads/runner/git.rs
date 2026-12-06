@@ -26,7 +26,7 @@ use super::launcher::{self, SharedRights};
 use super::log::Kind;
 use super::socket::Caller;
 use crate::config::home::HOME_VARIABLE;
-use crate::threads::git::place::{Home, records};
+use crate::threads::git::place::{Home, Worktree, records};
 use crate::threads::git::run::folder::FolderId;
 use crate::threads::git::run::hooks::Access;
 use crate::threads::git::wired::{self, Places, Unwired};
@@ -126,10 +126,14 @@ impl Gits {
         thread: Uuid,
         listed: &Path,
     ) -> Option<(PathBuf, FolderId)> {
+        let worktree = self.terminal_worktree(thread, listed)?;
+        Some((worktree.folder().to_owned(), worktree.record().folder_id?))
+    }
+
+    pub(super) fn terminal_worktree(&self, thread: Uuid, listed: &Path) -> Option<Worktree> {
         let repository = self.repository_of(thread, listed)?;
         let worktree = self.home.as_ref()?.worktree(thread, &repository).ok()?;
-        let registered = worktree.record().folder_id?;
-        (worktree.folder() == listed).then(|| (worktree.folder().to_owned(), registered))
+        (worktree.folder() == listed).then_some(worktree)
     }
 
     pub(super) fn terminal_registration(

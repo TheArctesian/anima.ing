@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod scripts;
+
 pub const MAX_INPUT: usize = 4_096;
 pub const MAX_READ: usize = 16_384;
 
@@ -38,6 +40,11 @@ pub enum Action {
         session: Uuid,
         command: SessionAction,
     },
+    ProjectScripts {
+        thread: Uuid,
+        worktree: std::path::PathBuf,
+        action: scripts::ScriptAction,
+    },
 }
 
 /// A separate frame keeps older runners from applying a request to the default terminal.
@@ -45,6 +52,7 @@ pub enum Action {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SessionAction {
     Open { rows: u16, cols: u16 },
+    Attach { rows: u16, cols: u16 },
     Read { after: u64 },
     Write { bytes: Vec<u8> },
     Resize { rows: u16, cols: u16 },
@@ -61,6 +69,7 @@ impl Action {
             | Self::Resize { thread, .. }
             | Self::Close { thread }
             | Self::ListSessions { thread }
+            | Self::ProjectScripts { thread, .. }
             | Self::Session { thread, .. } => thread,
         }
     }
@@ -72,6 +81,14 @@ pub enum Outcome {
     Ready,
     Sessions {
         sessions: Vec<Uuid>,
+    },
+    ProjectScripts {
+        project: std::path::PathBuf,
+        worktree: std::path::PathBuf,
+        scripts: Vec<scripts::Script>,
+    },
+    ScriptPrepared {
+        session: Uuid,
     },
     Chunk {
         bytes: Vec<u8>,

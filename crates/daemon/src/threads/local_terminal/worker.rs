@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use rustix::io::Errno;
-use rustix::process::{Pid, Signal};
-use tokio::io::AsyncReadExt as _;
+use rustix::process::{Pid, Signal, WaitId, WaitIdOptions};
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::process::Child;
 use tokio::sync::mpsc;
 
@@ -18,6 +18,7 @@ const IDLE: Duration = Duration::from_millis(125);
 
 pub(super) struct Worker {
     pub child: Child,
+    pub script: Option<Vec<u8>>,
     pub master: OwnedFd,
     pub output: Arc<Mutex<Output>>,
     pub commands: mpsc::Receiver<Control>,
@@ -27,39 +28,51 @@ pub(super) struct Worker {
 
 impl Worker {
     pub async fn run(mut self) {
-        if self.ready().await {
-            self.relay_until_revoked().await;
+        let leader = self
+            .child
+            .id()
+            .and_then(|pid| i32::try_from(pid).ok())
+            .and_then(Pid::from_raw);
+        let ready = self.ready().await;
+        if let (true, Some(leader)) = (ready, leader) {
+            self.relay_until_revoked(leader).await;
+            // The direct child remains waitable, so its group number cannot be reassigned.
+            let _ = rustix::process::kill_process_group(leader, Signal::HUP);
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            let _ = rustix::process::kill_process_group(leader, Signal::KILL);
         }
+        let _ = self.child.start_kill();
+        let _ = self.child.wait().await;
+        self.drain();
         self.output
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .ended = true;
-        if self.child.try_wait().ok().flatten().is_none() {
-            if let Some(group) = self
-                .child
-                .id()
-                .and_then(|pid| i32::try_from(pid).ok())
-                .and_then(Pid::from_raw)
-            {
-                let _ = rustix::process::kill_process_group(group, Signal::HUP);
-            }
-            let _ = self.child.start_kill();
-            let _ = self.child.wait().await;
-        }
     }
 
-    async fn relay_until_revoked(&mut self) {
+    async fn relay_until_revoked(&mut self, leader: Pid) {
         if let Some(registration) = self.registration.take() {
             tokio::select! {
-                () = self.relay() => {},
+                () = self.relay(leader) => {},
                 () = registration.until_revoked() => self.close.store(true, Ordering::Relaxed),
             }
         } else {
-            self.relay().await;
+            self.relay(leader).await;
         }
     }
 
     async fn ready(&mut self) -> bool {
+        if let Some(script) = self.script.take() {
+            let Some(mut input) = self.child.stdin.take() else {
+                return false;
+            };
+            if !matches!(
+                tokio::time::timeout(Duration::from_secs(3), input.write_all(&script)).await,
+                Ok(Ok(()))
+            ) {
+                return false;
+            }
+        }
         let Some(mut channel) = self.child.stdout.take() else {
             return false;
         };
@@ -70,7 +83,7 @@ impl Worker {
         ) && receipt == launch::READY
     }
 
-    async fn relay(&mut self) {
+    async fn relay(&mut self, leader: Pid) {
         let mut pending = Vec::new();
         let mut offset = 0;
         let mut delay = ACTIVE;
@@ -96,7 +109,13 @@ impl Worker {
                 }
             }
             let active = self.drain();
-            if !matches!(self.child.try_wait(), Ok(None)) {
+            if !matches!(
+                rustix::process::waitid(
+                    WaitId::Pid(leader),
+                    WaitIdOptions::NOHANG | WaitIdOptions::EXITED | WaitIdOptions::NOWAIT
+                ),
+                Ok(None) | Err(Errno::INTR)
+            ) {
                 self.drain();
                 break;
             }

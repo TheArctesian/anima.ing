@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use agent_threads::control::terminal::scripts::Script;
 use agent_threads::control::terminal::{MAX_INPUT, MAX_READ, Outcome};
 use tokio::sync::mpsc;
 use uuid::Uuid;
@@ -22,6 +23,8 @@ pub(super) use registration::Registration;
 const MOST_TERMINALS: usize = 8;
 const MOST_PER_THREAD: usize = 4;
 const RECENTLY_ENDED: usize = 64;
+const KEPT_SCRIPTS: usize = 8;
+const KEPT_SCRIPTS_PER_THREAD: usize = 2;
 const KEPT: usize = 256 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -41,6 +44,7 @@ pub(super) struct OpenTerminal<'a> {
 pub(super) struct Terminals {
     sessions: BTreeMap<TerminalKey, Session>,
     retired: VecDeque<TerminalKey>,
+    scripts: VecDeque<(TerminalKey, Session)>,
 }
 
 #[derive(Debug)]
@@ -50,6 +54,8 @@ struct Session {
     output: Arc<Mutex<Output>>,
     input: mpsc::Sender<Control>,
     close: Arc<AtomicBool>,
+    script_revision: Option<Uuid>,
+    revocation: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl Drop for Session {
@@ -75,19 +81,37 @@ impl Terminals {
         let sessions = self
             .sessions
             .iter()
-            .filter(|(key, saved)| key.thread == thread && saved.root == root && saved.running())
+            .chain(self.scripts.iter().map(|(key, session)| (key, session)))
+            .filter(|(key, saved)| key.thread == thread && saved.root == root && saved.listed())
             .filter_map(|(key, _)| key.session)
             .collect();
         Outcome::Sessions { sessions }
     }
 
     pub fn owns(&self, key: TerminalKey, root: &Path) -> bool {
-        self.sessions
-            .get(&key)
-            .is_some_and(|saved| saved.root == root)
+        self.get(key).is_some_and(|saved| saved.root == root)
     }
 
     pub fn open(
+        &mut self,
+        target: OpenTerminal<'_>,
+        size: (u16, u16),
+        env: &[(String, String)],
+    ) -> Outcome {
+        self.launch(target, size, env, None)
+    }
+
+    pub fn run_script(
+        &mut self,
+        target: OpenTerminal<'_>,
+        size: (u16, u16),
+        env: &[(String, String)],
+        script: &Script,
+    ) -> Outcome {
+        self.launch(target, size, env, Some(script))
+    }
+
+    fn launch(
         &mut self,
         OpenTerminal {
             key,
@@ -97,6 +121,7 @@ impl Terminals {
         }: OpenTerminal<'_>,
         size: (u16, u16),
         env: &[(String, String)],
+        script: Option<&Script>,
     ) -> Outcome {
         if let Some(saved) = self
             .sessions
@@ -105,6 +130,9 @@ impl Terminals {
         {
             if key.session.is_some() && (saved.root != root || saved.identity != identity) {
                 return missing();
+            }
+            if saved.script_revision != script.map(|script| script.revision) {
+                return refused("This terminal ID belongs to a different launch.");
             }
             if !saved.running() {
                 return refused("The previous terminal is closing. Try again in a moment.");
@@ -118,7 +146,7 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open((root, identity), size, env, registration) {
+        match Session::open((root, identity), size, env, registration, script) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready
@@ -130,19 +158,46 @@ impl Terminals {
         }
     }
 
+    pub fn attach(&self, key: TerminalKey, rows: u16, cols: u16) -> Outcome {
+        self.active(key).map_or_else(missing, |session| {
+            session.send(
+                Control::Resize(rows, cols),
+                session.script_revision.is_some(),
+            )
+        })
+    }
+
     fn forget_stopped(&mut self) {
-        self.sessions.retain(|key, saved| {
-            if !saved.input.is_closed() {
-                return true;
-            }
+        for (key, saved) in self
+            .sessions
+            .extract_if(.., |_, saved| saved.input.is_closed())
+        {
             if key.session.is_some() {
-                self.retired.push_back(*key);
+                self.retired.push_back(key);
                 if self.retired.len() > RECENTLY_ENDED {
                     self.retired.pop_front();
                 }
             }
-            false
-        });
+            if saved.script_revision.is_some() && saved.listed() {
+                let matching = self
+                    .scripts
+                    .iter()
+                    .filter(|(each, _)| each.thread == key.thread)
+                    .count();
+                if matching >= KEPT_SCRIPTS_PER_THREAD
+                    && let Some(oldest) = self
+                        .scripts
+                        .iter()
+                        .position(|(each, _)| each.thread == key.thread)
+                {
+                    self.scripts.remove(oldest);
+                }
+                self.scripts.push_back((key, saved));
+                if self.scripts.len() > KEPT_SCRIPTS {
+                    self.scripts.pop_front();
+                }
+            }
+        }
     }
 
     fn at_thread_limit(&self, thread: Uuid) -> bool {
@@ -178,6 +233,7 @@ impl Terminals {
         if let Some(session) = self.sessions.get(&key) {
             session.request_close();
         }
+        self.scripts.retain(|(each, _)| *each != key);
     }
 
     pub fn close_thread(&mut self, thread: Uuid) {
@@ -186,6 +242,7 @@ impl Terminals {
                 session.request_close();
             }
         }
+        self.scripts.retain(|(key, _)| key.thread != thread);
     }
 
     pub async fn shutdown(&mut self) {
@@ -200,48 +257,82 @@ impl Terminals {
         .await;
         self.sessions.clear();
         self.retired.clear();
+        self.scripts.clear();
+    }
+
+    fn get(&self, key: TerminalKey) -> Option<&Session> {
+        self.sessions.get(&key).or_else(|| {
+            self.scripts
+                .iter()
+                .find_map(|(each, session)| (*each == key).then_some(session))
+        })
     }
 
     fn active(&self, key: TerminalKey) -> Option<&Session> {
-        self.sessions
-            .get(&key)
+        self.get(key)
             .filter(|session| !session.close.load(Ordering::Relaxed))
     }
 
     fn tell(&self, key: TerminalKey, command: Control) -> Outcome {
         self.active(key)
-            .map_or_else(missing, |session| match session.input.try_send(command) {
-                Ok(()) => Outcome::Ready,
-                Err(mpsc::error::TrySendError::Full(_)) => {
-                    refused("The terminal input is full. Try again.")
-                }
-                Err(mpsc::error::TrySendError::Closed(_)) => missing(),
-            })
+            .map_or_else(missing, |session| session.send(command, false))
     }
 }
 
 impl Session {
+    fn send(&self, command: Control, attach_after_exit: bool) -> Outcome {
+        match self.input.try_send(command) {
+            Ok(()) => Outcome::Ready,
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                refused("The terminal input is full. Try again.")
+            }
+            Err(mpsc::error::TrySendError::Closed(_)) if attach_after_exit => Outcome::Ready,
+            Err(mpsc::error::TrySendError::Closed(_)) => missing(),
+        }
+    }
+
     fn request_close(&self) {
         self.close.store(true, Ordering::Relaxed);
+        if let Some(revocation) = &self.revocation {
+            revocation.abort();
+        }
     }
 
     fn running(&self) -> bool {
         !self.close.load(Ordering::Relaxed) && !self.input.is_closed()
     }
 
+    fn listed(&self) -> bool {
+        !self.close.load(Ordering::Relaxed)
+            && (self.script_revision.is_some() || !self.input.is_closed())
+    }
+
     fn open(
         folder: (&Path, FolderId),
         size: (u16, u16),
         env: &[(String, String)],
-        registration: Option<Registration>,
+        mut registration: Option<Registration>,
+        script: Option<&Script>,
     ) -> io::Result<Self> {
-        let (process, master) = launch::open(folder, size, env)?;
+        let (process, master) = launch::open(folder, size, env, script.is_some())?;
         let output = Arc::new(Mutex::new(Output::default()));
         let close = Arc::new(AtomicBool::new(false));
+        let revocation = if script.is_some() {
+            registration.take().map(|registration| {
+                let close = close.clone();
+                tokio::spawn(async move {
+                    registration.until_revoked().await;
+                    close.store(true, Ordering::Relaxed);
+                })
+            })
+        } else {
+            None
+        };
         let (input, commands) = mpsc::channel(32);
         tokio::spawn(
             worker::Worker {
                 child: process,
+                script: script.map(|entry| entry.draft.command.as_bytes().to_vec()),
                 master,
                 output: output.clone(),
                 commands,
@@ -256,6 +347,8 @@ impl Session {
             output,
             input,
             close,
+            script_revision: script.map(|entry| entry.revision),
+            revocation,
         })
     }
 }

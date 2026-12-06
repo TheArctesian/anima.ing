@@ -2,13 +2,16 @@
 //! the soft limits, in a file of mode 0600, so that a runner that starts again finds them and
 //! resumes only its own threads.
 
+use std::collections::{BTreeMap, VecDeque};
 use std::io::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use agent_threads::control::terminal::scripts::Script;
 use agent_threads::control::{Change, Limits, Listing, Project, Queued, RunState, Workspace};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::project_runs::ScriptReceipt;
 use super::thread::{Saved, Step, Thread};
 use super::{Runner, RunnerError};
 
@@ -28,6 +31,10 @@ pub struct Record {
     /// The projects of this computer (TH107); a record of before has none.
     #[serde(default)]
     pub projects: Vec<Project>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub project_scripts: BTreeMap<PathBuf, Vec<Script>>,
+    #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
+    pub(super) script_receipts: VecDeque<ScriptReceipt>,
 }
 
 impl Default for Record {
@@ -37,6 +44,8 @@ impl Default for Record {
             threads: Vec::new(),
             listings: Vec::new(),
             projects: Vec::new(),
+            project_scripts: BTreeMap::new(),
+            script_receipts: VecDeque::new(),
         }
     }
 }
@@ -251,6 +260,8 @@ impl Runner {
             threads: self.threads.values().map(Thread::saved).collect(),
             listings: self.listings.values().cloned().collect(),
             projects: self.projects.clone(),
+            project_scripts: self.project_scripts.clone(),
+            script_receipts: self.project_runs.receipts(),
         };
         write_record(&self.dir, &record)
     }

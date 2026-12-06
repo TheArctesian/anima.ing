@@ -13,6 +13,8 @@ use crate::threads::{
 
 use super::super::Runner;
 
+mod scripts;
+
 impl Runner {
     pub(super) fn local_terminal_call(&mut self, action: Action) -> Outcome {
         let thread = action.thread();
@@ -27,6 +29,9 @@ impl Runner {
             Action::Session {
                 session, command, ..
             } => self.named_terminal(thread, session, command),
+            Action::ProjectScripts {
+                worktree, action, ..
+            } => self.project_script_call(thread, &worktree, action),
             Action::Open { rows, cols, .. } => self.open_terminal(key, (rows, cols)),
             Action::Read { after, .. } => self.terminal_command(key, SessionAction::Read { after }),
             Action::Write { bytes, .. } => {
@@ -113,10 +118,13 @@ impl Runner {
             SessionAction::Open { rows, cols } => self.open_terminal(key, (rows, cols)),
             SessionAction::Read { after } => self.terminals.read(key, after),
             SessionAction::Write { bytes } => self.terminals.write(key, bytes),
+            SessionAction::Attach { rows, cols } if fits(rows, cols) => {
+                self.terminals.attach(key, rows, cols)
+            }
             SessionAction::Resize { rows, cols } if fits(rows, cols) => {
                 self.terminals.resize(key, rows, cols)
             }
-            SessionAction::Resize { .. } => size_refused(),
+            SessionAction::Attach { .. } | SessionAction::Resize { .. } => size_refused(),
             SessionAction::Close => {
                 self.terminals.close(key);
                 TerminalOutcome::Ready

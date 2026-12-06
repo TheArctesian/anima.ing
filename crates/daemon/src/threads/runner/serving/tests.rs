@@ -154,6 +154,8 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),
+        project_scripts: BTreeMap::new(),
+        project_runs: Default::default(),
         watchers: Vec::new(),
         waits: crate::threads::runner::Outstanding::new(),
         unanswered: crate::threads::runner::Outstanding::new(),

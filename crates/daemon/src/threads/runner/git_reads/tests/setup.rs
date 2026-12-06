@@ -40,6 +40,8 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),
+        project_scripts: BTreeMap::new(),
+        project_runs: Default::default(),
         watchers: Vec::new(),
         waits: crate::threads::runner::Outstanding::new(),
         unanswered: crate::threads::runner::Outstanding::new(),
