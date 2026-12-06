@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::super::{Runner, socket::Caller};
 use super::delegated::unconfirmed;
+use crate::threads::wire::Action;
 
 const BRIEF_DEADLINE: Duration = Duration::from_secs(30);
 
@@ -36,7 +37,16 @@ impl Runner {
         self.opening_children.insert(child, pending);
     }
 
-    pub(in crate::threads::runner) fn wrote_delegated_brief(&mut self, child: Uuid, line: &str) {
+    pub(in crate::threads::runner) fn observe_delegated_write(&mut self, action: &Action) {
+        if !self.opening_children.is_empty()
+            && let Action::Write { thread, line } = action
+            && let Ok(child) = Uuid::parse_str(thread)
+        {
+            self.wrote_delegated_brief(child, line);
+        }
+    }
+
+    fn wrote_delegated_brief(&mut self, child: Uuid, line: &str) {
         let Some(pending) = self.opening_children.get_mut(&child) else {
             return;
         };
