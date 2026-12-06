@@ -6801,6 +6801,19 @@ branch is in the build.
 
 Result: Open.
 
+### HT-NEW-code-local-preview: a local dev server embedded in Code (TH68, THR-124)
+
+1. In an eligible registered worktree, start a development server on a loopback port. Open Local preview
+   and enter that port. Press Enter.
+   Expected: the desktop app shows the page beside the conversation. The operator can still use the composer.
+2. Navigate within the page, use Back and Reload, then follow a link to another origin.
+   Expected: local paths load and the other origin stays outside the embedded view.
+3. Close the preview and reopen it for a separate worktree.
+   Expected: the first native view closes. The other thread starts with an empty port field.
+4. Repeat on macOS and Linux and use Open in browser to verify the separate system-browser action.
+
+Result: Open.
+
 ### HT-150: the `/` and `$` lists of the composer of Code (TC4S)
 
 Built on the branch `code/slash-runnable`. The `/` list of the composer shows only a command that can run now. With
