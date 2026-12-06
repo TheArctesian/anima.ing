@@ -15,7 +15,7 @@ use std::num::NonZeroU32;
 use uuid::Uuid;
 
 #[cfg(unix)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct LeaseKey {
     pub lease: Uuid,
     pub generation: NonZeroU32,

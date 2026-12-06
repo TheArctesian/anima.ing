@@ -27,6 +27,7 @@ use uuid::Uuid;
 use super::*;
 use crate::{
     config::{home::Home, private_file::running_user},
+    device_leases::ios::LeaseGeneration,
     hub::{
         HubClient, TIMEOUT,
         peer::{Expected, Program},
@@ -111,7 +112,9 @@ async fn publish_one(
             .await
             .map_err(|_| "camera could not upgrade on the trusted link")?;
         let lease = LeaseGeneration::new(id, generation).map_err(|_| "fixture lease is invalid")?;
-        Session::new(socket, generation).watch(store, lease).await;
+        Session::new(socket, generation)
+            .watch(store, ScreenLease::Simulator(lease))
+            .await;
         Ok::<(), &'static str>(())
     };
     let proof = time::timeout(Duration::from_secs(15), async {
