@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::runner::{CLAUDE, Client, Kit, change};
 
+mod delegated;
 mod refusals;
 mod scope;
 mod tree_tools;

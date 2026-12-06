@@ -51,7 +51,8 @@ export function forestOf(parts: InboxParts, live: ReadonlyMap<string, LiveThread
   const items = new Map(Object.values(parts).flatMap((rows: readonly InboxRow[]) => rows.map((item) => [item.row.id, item] as const)));
   const parents = new Map<string, string>();
   for (const id of items.keys()) {
-    const parent = live?.get(id)?.row.lineage?.parent;
+    const run = live?.get(id)?.row;
+    const parent = run?.lineage?.parent ?? run?.delegatedFrom;
     if (parent !== undefined && parent !== id && items.has(parent)) parents.set(id, parent);
   }
   removeCycles(parents);

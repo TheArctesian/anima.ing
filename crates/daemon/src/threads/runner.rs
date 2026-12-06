@@ -156,6 +156,7 @@ pub struct Runner {
     git: git::Gits,
     git_reads: git_reads::Reads,
     tree_mcp: Option<thread_mcp::Broker>,
+    delegated_starts: agent_threads::control::delegation::DelegatedStarts,
     remote: remote_code::Remote,
 }
 
@@ -228,6 +229,7 @@ pub async fn run(
         git: gits,
         git_reads: git_reads::Reads::default(),
         tree_mcp: None,
+        delegated_starts: saved.delegated_starts,
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);

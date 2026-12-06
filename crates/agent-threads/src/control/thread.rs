@@ -54,6 +54,11 @@ pub struct ThreadRow {
     pub id: Uuid,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lineage: Option<Lineage>,
+    /// The parent of a delegated writer in its own worktree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delegated_from: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub can_delegate: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub side_chat_capable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

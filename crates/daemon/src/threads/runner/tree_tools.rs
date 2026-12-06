@@ -82,8 +82,19 @@ impl Runner {
         if let Some(broker) = &self.tree_mcp {
             broker.answer(request, |id| {
                 let thread = self.threads.get(&id)?;
-                (self.holder.fits && local_root(&thread.row) && thread.thread_mcp_ready())
-                    .then_some(thread.row.state)
+                if !self.holder.fits || !local_root(&thread.row) || !thread.thread_mcp_ready() {
+                    return None;
+                }
+                let children = self
+                    .delegated_starts
+                    .children(id)
+                    .filter_map(|receipt| {
+                        let child = self.threads.get(&receipt.child)?;
+                        (child.row.lineage.is_none() && child.row.provider_address.is_none())
+                            .then_some((receipt.child, child.row.state))
+                    })
+                    .collect();
+                Some((thread.row.state, children))
             });
         }
     }

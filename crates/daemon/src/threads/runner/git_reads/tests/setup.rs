@@ -60,6 +60,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         git_reads: git_reads::Reads::default(),
         remote: crate::threads::runner::remote_code::Remote::default(),
         tree_mcp: None,
+        delegated_starts: agent_threads::control::delegation::DelegatedStarts::default(),
     }
 }
 
@@ -69,6 +70,8 @@ fn make_row(folder: PathBuf) -> ThreadRow {
         id: THREAD,
         provider_address: None,
         lineage: None,
+        delegated_from: None,
+        can_delegate: false,
         side_chat_capable: false,
         local_terminal_capable: false,
         program: Program::ClaudeCode,

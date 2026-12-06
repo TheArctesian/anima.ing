@@ -172,6 +172,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         rights,
         git_reads: super::super::git_reads::Reads::default(),
         tree_mcp: None,
+        delegated_starts: agent_threads::control::delegation::DelegatedStarts::default(),
         remote: super::super::remote_code::Remote::default(),
         git,
     }

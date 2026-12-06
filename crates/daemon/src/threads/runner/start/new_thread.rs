@@ -12,6 +12,7 @@ use super::super::thread::Thread;
 use super::super::{Runner, login};
 use super::SideChatStart;
 use super::chosen_folder;
+use super::delegated::Identity;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
 
@@ -28,7 +29,7 @@ pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Co
     {
         thread.set_claude_usage_scope(ClaudeUsageScope::Fresh(thread.row.id));
     }
-    if new.managed_id.is_none()
+    if (new.managed_id.is_none() || thread.row.delegated_from.is_some())
         && new.side_chat.is_none()
         && new.provider_address.is_none()
         && !(new.program == Program::Codex && new.mode == Mode::Plan)
@@ -42,6 +43,7 @@ pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Co
 /// A new thread as the client named it.
 pub(in crate::threads::runner) struct NewThread {
     pub managed_id: Option<Uuid>,
+    pub delegation: Option<Identity>,
     pub side_chat: Option<SideChatStart>,
     pub side_chat_capable: bool,
     pub program: Program,
@@ -105,6 +107,7 @@ impl NewThread {
                 base,
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
                 managed_id,
+                delegation: None,
                 side_chat: None,
                 side_chat_capable: managed_id.is_none()
                     && program == Program::Codex
@@ -154,14 +157,21 @@ impl Runner {
         };
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let env = self.start_environment(id, path, new.program)?;
+        let delegated_from = new.delegation.map(|identity| identity.parent);
+        let local = new.managed_id.is_none() || delegated_from.is_some();
+        let local_worktree =
+            local && new.side_chat.is_none() && self.git.terminal_folder(id, &folder).is_some();
         let row = ThreadRow {
             provider_address: new.provider_address,
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
             side_chat_capable: new.side_chat_capable,
-            local_terminal_capable: new.managed_id.is_none()
-                && new.side_chat.is_none()
-                && self.git.terminal_folder(id, &folder).is_some(),
+            delegated_from,
+            can_delegate: local_worktree
+                && delegated_from.is_none()
+                && new.program == Program::Codex
+                && new.provider_address.is_none(),
+            local_terminal_capable: local_worktree,
             id,
             program: new.program,
             folder: folder.clone(),

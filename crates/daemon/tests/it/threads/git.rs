@@ -74,7 +74,7 @@ fn git(folder: &Path, args: &[&str]) {
 }
 
 /// A repository with one commit in `work`.
-fn one_commit(work: &Path) {
+pub(super) fn one_commit(work: &Path) {
     git(work, &["init", "-q"]);
     std::fs::write(work.join("a"), "a").expect("a file");
     git(work, &["add", "a"]);

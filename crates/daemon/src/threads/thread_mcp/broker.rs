@@ -89,16 +89,19 @@ impl Broker {
     pub(in crate::threads) fn answer(
         &self,
         request: Request,
-        state: impl FnOnce(Uuid) -> Option<RunState>,
+        state: impl FnOnce(Uuid) -> Option<(RunState, Vec<(Uuid, RunState)>)>,
     ) {
         let result = self
             .credentials
             .get(&request.fingerprint)
             .and_then(|credential| {
                 let actor = credential.actor;
-                let state = state(actor)?;
-                // This slice creates no delegated threads. Side Chat lineage never grants tree access.
-                Some(json!({ "thread": { "id": actor, "state": state }, "children": [] }))
+                let (state, children) = state(actor)?;
+                let children = children
+                    .into_iter()
+                    .map(|(id, state)| json!({ "id": id, "state": state }))
+                    .collect::<Vec<_>>();
+                Some(json!({ "thread": { "id": actor, "state": state }, "children": children }))
             });
         let _ = request.result.send(result);
     }

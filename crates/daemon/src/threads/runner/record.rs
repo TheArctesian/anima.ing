@@ -5,6 +5,7 @@
 use std::io::Write as _;
 use std::path::Path;
 
+use agent_threads::control::delegation::DelegatedStarts;
 use agent_threads::control::{Change, Limits, Listing, Project, Queued, RunState, Workspace};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -28,6 +29,8 @@ pub struct Record {
     /// The projects of this computer (TH107); a record of before has none.
     #[serde(default)]
     pub projects: Vec<Project>,
+    #[serde(default, skip_serializing_if = "DelegatedStarts::is_empty")]
+    pub delegated_starts: DelegatedStarts,
 }
 
 impl Default for Record {
@@ -37,6 +40,7 @@ impl Default for Record {
             threads: Vec::new(),
             listings: Vec::new(),
             projects: Vec::new(),
+            delegated_starts: DelegatedStarts::default(),
         }
     }
 }
@@ -165,6 +169,14 @@ impl Runner {
                 .terminal_folder(thread.row.id, &thread.row.folder)
                 .is_some();
             let folder = thread.row.folder.clone();
+            thread.row.can_delegate = thread.row.program == agent_threads::drive::Program::Codex
+                && thread.row.lineage.is_none()
+                && thread.row.delegated_from.is_none()
+                && thread.row.provider_address.is_none()
+                && self
+                    .git
+                    .registered_project(thread.row.id, &folder)
+                    .is_some();
             thread
                 .row
                 .workspace
@@ -251,6 +263,7 @@ impl Runner {
             threads: self.threads.values().map(Thread::saved).collect(),
             listings: self.listings.values().cloned().collect(),
             projects: self.projects.clone(),
+            delegated_starts: self.delegated_starts.clone(),
         };
         write_record(&self.dir, &record)
     }

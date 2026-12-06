@@ -44,7 +44,16 @@ impl Runner {
             files
         };
         self.first_files_went(id, taken, went);
-        self.save();
+        if self.delegated_starts.owner_of(id).is_some() {
+            if !went
+                || !self.finish_child(id, agent_threads::control::delegation::StartState::Started)
+            {
+                self.save();
+                return refused(super::super::start::delegated::unconfirmed(id));
+            }
+        } else {
+            self.save();
+        }
         Outcome::Started { thread: id, folder }
     }
 
@@ -56,6 +65,7 @@ impl Runner {
     ) -> Option<Outcome> {
         let (prompt, files, back) = first;
         if matches!(outcome, HolderOutcome::Refused { .. }) {
+            self.finish_child(id, agent_threads::control::delegation::StartState::Refused);
             self.revoke_tree_mcp(id);
             self.threads.remove(&id);
             self.attached.give_back(id);
