@@ -1,2 +1,2 @@
-2026-12-05T22:47:36.239Z
-a conflict in docs/plans/projects-and-builds-plan.md
+2026-12-06T00:02:01.616Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/bar-v3.md: screen-changed-after-mockup apps/client/src/lib/nav has 1 layout file(s) that changed after ad92bb103; compare [bar-v3/index.html](bar-v3/index.html) again
