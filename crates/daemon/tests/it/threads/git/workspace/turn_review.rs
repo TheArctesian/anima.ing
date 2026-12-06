@@ -2,8 +2,11 @@ use agent_threads::control::{Action, Change, Outcome};
 use agent_threads::drive::{DriveEvent, TurnOutcome};
 use agent_threads::git::Scope;
 use agent_threads::git::workspace::{Outcome as Read, Refusal, Request};
+use uuid::Uuid;
 
-use super::{CLAUDE_TURNS, Kit, finish_checkpoint, one_commit, read_changes, start, turns_of};
+use super::{
+    CLAUDE_TURNS, Client, Kit, finish_checkpoint, one_commit, read_changes, start, turns_of,
+};
 
 #[tokio::test]
 async fn review_resolves_the_runner_completion_and_keeps_that_checkpoint_after_restart() {
@@ -17,32 +20,7 @@ async fn review_resolves_the_runner_completion_and_keeps_that_checkpoint_after_r
     assert_eq!(turns_of(&mut client, thread).await, [0, 1]);
     std::fs::write(folder.join("a"), "selected checkpoint\n").expect("edit worktree");
     finish_checkpoint(&mut client, thread, 2).await;
-    let earlier = client
-        .call(Action::Earlier {
-            thread,
-            before: u64::MAX,
-            most: 100,
-        })
-        .await;
-    let Outcome::Earlier { updates, .. } = client.done(earlier).await else {
-        panic!("read the real runner timeline");
-    };
-    let ending = updates
-        .into_iter()
-        .rev()
-        .find(|update| {
-            matches!(
-                update.change,
-                Change::Said {
-                    event: DriveEvent::TurnEnded {
-                        outcome: TurnOutcome::Completed,
-                        ..
-                    }
-                }
-            )
-        })
-        .expect("one completion after the edit")
-        .seq;
+    let ending = latest_completion(&mut client, thread).await;
 
     std::fs::write(folder.join("a"), "a later checkpoint\n").expect("edit worktree again");
     finish_checkpoint(&mut client, thread, 3).await;
@@ -85,4 +63,33 @@ async fn review_resolves_the_runner_completion_and_keeps_that_checkpoint_after_r
             why: Refusal::UnknownCheckpoint
         }
     );
+}
+
+async fn latest_completion(client: &mut Client, thread: Uuid) -> u64 {
+    let earlier = client
+        .call(Action::Earlier {
+            thread,
+            before: u64::MAX,
+            most: 100,
+        })
+        .await;
+    let Outcome::Earlier { updates, .. } = client.done(earlier).await else {
+        panic!("read the real runner timeline");
+    };
+    updates
+        .into_iter()
+        .rev()
+        .find(|update| {
+            matches!(
+                update.change,
+                Change::Said {
+                    event: DriveEvent::TurnEnded {
+                        outcome: TurnOutcome::Completed,
+                        ..
+                    }
+                }
+            )
+        })
+        .expect("one completion after the edit")
+        .seq
 }

@@ -10,7 +10,9 @@ use tokio::sync::mpsc;
 use tokio::time::Interval;
 use uuid::Uuid;
 
-use super::{Runner, RunnerError, completed, models, silence, socket, start, thread_mcp};
+use super::{
+    NotSent, Runner, RunnerError, Step, completed, models, silence, socket, start, thread_mcp,
+};
 use crate::threads::wire;
 
 enum Ready {
@@ -78,6 +80,25 @@ impl Runner {
         self.rights_if(row);
         self.watchers
             .retain(|watcher| socket::tell(watcher, &reply));
+    }
+
+    pub(super) async fn apply_own_step(
+        &mut self,
+        id: Uuid,
+        step: Step,
+        last_write: Option<u64>,
+    ) -> Result<(), NotSent> {
+        match step {
+            Step::Checkpoint => self.git_turn_ended(id),
+            Step::Workspace => self.look_at_workspace(id).await,
+            Step::SideChatReady => {
+                if !self.side_chat_ready(id).await {
+                    return Err(NotSent::Held);
+                }
+            }
+            step => self.own_step(id, step, last_write),
+        }
+        Ok(())
     }
 
     /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
