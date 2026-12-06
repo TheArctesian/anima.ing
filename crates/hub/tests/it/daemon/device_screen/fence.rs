@@ -5,8 +5,11 @@ use std::{
     time::Duration,
 };
 
-use anima_hub::fleet::device_leases::{Caller, LeaseScope};
-use anima_hub::fleet::{device_leases::edit_in, events::ClientAddr};
+use anima_hub::fleet::{
+    device_leases::{Caller, LeaseScope, edit_in},
+    events::ClientAddr,
+    sessions::Live,
+};
 use chrono::{DateTime, Utc};
 use daemon_core::{
     device_screen::wire::{HubControl, NODE_PATH},
@@ -82,21 +85,16 @@ async fn fenced_pictures(pool: PgPool, loss: AuthorityLoss) {
     let lease = ready(&pool, &caller, now).await;
     let client = ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
     let (origin, live, serve) = listen(pool.clone(), now, client).await;
-    let left = format!("{origin}{NODE_PATH}?lease={}", lease.lease);
-    if matches!(loss, AuthorityLoss::Revoke) {
-        assert_screen_admission(&left, &daemon).await;
-    }
-    let mut node = open(&format!("{left}&generation=1"), Some(&daemon))
-        .await
-        .unwrap();
-    let mut viewer = join(
-        (&live, &mut node),
+    let (mut node, mut viewer) = connect_screens(
+        &live,
         ScreenRequest {
             origin: &origin,
             caller: &caller,
             lease,
             now,
         },
+        &daemon,
+        loss,
     )
     .await;
     prove_frames(&mut node, &mut viewer).await;
@@ -106,6 +104,25 @@ async fn fenced_pictures(pool: PgPool, loss: AuthorityLoss) {
     assert_closed(&mut viewer).await;
     assert_publisher_stopped(&mut node).await;
     serve.abort();
+}
+
+async fn connect_screens(
+    live: &Live,
+    requested: ScreenRequest<'_>,
+    token: &DaemonToken,
+    loss: AuthorityLoss,
+) -> (Socket, Socket) {
+    let origin = requested.origin;
+    let lease = requested.lease.lease;
+    let address = format!("{origin}{NODE_PATH}?lease={lease}");
+    if matches!(loss, AuthorityLoss::Revoke) {
+        assert_screen_admission(&address, token).await;
+    }
+    let mut node = open(&format!("{address}&generation=1"), Some(token))
+        .await
+        .unwrap();
+    let viewer = join((live, &mut node), requested).await;
+    (node, viewer)
 }
 
 async fn assert_screen_admission(address: &str, token: &DaemonToken) {
