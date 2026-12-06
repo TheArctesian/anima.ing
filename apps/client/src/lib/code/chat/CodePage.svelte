@@ -196,7 +196,7 @@
   }
 
   function openNextNeedsYou(from: EventTarget | null = null): void {
-    const id = nextNeedsYou(view.codeRows, store.chosen, new Date(), store.seen);
+    const id = nextNeedsYou(view.attentionCandidates(), store.chosen);
     if (id === null) said = 'No other Code chat needs your attention.';
     else void follow(id, from);
   }

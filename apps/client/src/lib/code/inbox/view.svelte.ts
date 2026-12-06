@@ -1,7 +1,7 @@
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { narrowed } from '$lib/agent-threads/thread';
 import type { InboxEngine } from './engine';
-import { arranged, inOrder, inProjects, projectsOf, shownRows, type InboxRow, type ShelfKey } from './inbox';
+import { arranged, inOrder, inProjects, projectsOf, shownRows, type Arranging, type InboxRow, type ShelfKey } from './inbox';
 import { grouped } from './lineage/grouped';
 import { forestOf } from './lineage/forest';
 import { kept, NO_SELECTION, type Selection } from './selection';
@@ -65,9 +65,16 @@ export class InboxView {
   readonly codeRows = $derived.by(() => shownRows(this.rows, this.engine.started));
   readonly shown = $derived(this.codeRows);
   readonly allProjects = $derived(projectsOf(this.shown));
-  readonly parts = $derived.by(() =>
-    arranged(inProjects(this.shown, this.projects), { now: this.moment, seen: this.store.seen, marks: this.engine.marks, started: this.engine.started, prompted: this.prompted }),
-  );
+  readonly parts = $derived.by(() => arranged(inProjects(this.shown, this.projects), this.#arranging(this.moment)));
+
+  attentionCandidates(): readonly InboxRow[] {
+    const { pinned, active } = arranged(this.codeRows, this.#arranging(this.now()));
+    return [...pinned, ...active];
+  }
+
+  #arranging(now: Date): Arranging {
+    return { now, seen: this.store.seen, marks: this.engine.marks, started: this.engine.started, prompted: this.prompted };
+  }
 
   readonly forest = $derived.by(() => forestOf(this.parts, this.store.live?.threads));
 

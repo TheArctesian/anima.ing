@@ -1,8 +1,9 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
-import { needsYou, threadState, type Seen } from '$lib/agent-threads/state';
+import { needsYou } from '$lib/agent-threads/state';
 import { folderName, shownTitle } from '$lib/agent-threads/thread';
+import type { InboxRow } from '../inbox/inbox';
 import type { PaletteChat, PaletteHost } from '../palette/adapter';
 
 /** The threads of the inbox as the command palette lists them. */
@@ -24,15 +25,15 @@ export function recentChats(chats: readonly PaletteChat[]): string[] {
   return chats.toSorted((left, right) => right.at - left.at).map((chat) => chat.id);
 }
 
-export function nextNeedsYou(rows: readonly ListedRow[], chosen: string | null, now: Date, seen: Seen): string | null {
+export function nextNeedsYou(rows: readonly InboxRow[], chosen: string | null): string | null {
   // The first runner list can give all rows the same observation time. Their starts break that tie.
-  const started = (row: ListedRow): number => row.started?.getTime() ?? 0;
-  const last = (row: ListedRow): number => row.last?.getTime() ?? started(row);
-  const ordered = rows.filter((row) => needsYou(threadState(row, now, seen)))
+  const started = ({ row }: InboxRow): number => row.started?.getTime() ?? 0;
+  const last = (item: InboxRow): number => item.since?.getTime() ?? started(item);
+  const ordered = rows.filter((item) => needsYou(item.state))
     .toSorted((left, right) => last(right) - last(left) || started(right) - started(left));
-  const selected = ordered.findIndex((row) => row.id === chosen);
-  const next = ordered[selected + 1] ?? ordered[0];
-  return next?.id === chosen ? null : next?.id ?? null;
+  const selected = ordered.findIndex((item) => item.row.id === chosen);
+  const next = (ordered[selected + 1] ?? ordered[0])?.row.id;
+  return next === chosen ? null : next ?? null;
 }
 
 /**
