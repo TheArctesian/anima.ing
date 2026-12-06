@@ -17,7 +17,7 @@ interface TranscriptOwner {
   readonly session?: string | undefined;
 }
 
-const LOOPBACK = /(?:^|[\s(\[<])(http:\/\/(?:localhost|127\.0\.0\.1):[1-9][0-9]{0,4}\/?)(?=$|[\s)\]>]|[.,](?:$|\s))/giu;
+const LOOPBACK = /(?:^|[\s([<])(http:\/\/(?:localhost|127\.0\.0\.1):[1-9][0-9]{0,4}\/?)(?=$|[\s)\]>]|[.,](?:$|\s))/giu;
 
 /** Projects addresses printed by a worktree terminal into port candidates. */
 export function reportedPorts(owner: TranscriptOwner, report: ReportTerminalPort, mounted: () => boolean): ((line: string) => void) | undefined {
