@@ -95,13 +95,7 @@ pub fn changed(
     names.dedup();
     names
         .into_iter()
-        .map(|name| {
-            if name.starts_with("push to ") {
-                (*name).clone()
-            } else {
-                said::without_credentials(name)
-            }
-        })
+        .map(|name| said::without_credentials(name))
         .collect()
 }
 
