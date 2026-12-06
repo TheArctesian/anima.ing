@@ -13,7 +13,7 @@ use super::place::{self, Worktree, own};
 use super::run::hooks::{self, Hooks};
 use super::run::settings::{self, Setting};
 use super::run::{Git, REMOTE_TIME, Run};
-use super::{Caller, Engine, PushRequest, checkpoint, project, status, trust};
+use super::{Caller, Engine, PushRequest, checkpoint, project, remote, status, trust};
 
 impl Engine {
     /// A push: the checks with the index held, then the remote without it.
@@ -54,7 +54,15 @@ impl Engine {
             }
         }
         drop(index);
-        send(git, worktree, (ready, listed), hooks.as_ref()).await
+        let pushed = send(git, worktree, (&ready, listed), hooks.as_ref()).await?;
+        if !ready.up_to_date {
+            remote::note_push(
+                &self.home,
+                worktree,
+                (&ready.url, &ready.branch, &ready.commit),
+            );
+        }
+        Ok(pushed)
     }
 }
 
@@ -141,8 +149,6 @@ pub async fn ready(
     destination(&url, git.local_remotes())?;
     let commit = own::tip(git, worktree).await?.commit;
     let commit = commit.ok_or(GitRefusal::NoCommits)?;
-    // Only what the runner itself sent counts as pushed: the refs of the repository are
-    // files that an agent can write.
     let sent = status::sent(git, worktree, (&url, &branch)).await;
     Ok(Ready {
         remote,
@@ -163,7 +169,7 @@ pub async fn ready(
 pub async fn send(
     git: &Git,
     worktree: &Worktree,
-    (ready, listed): (Ready, &[Setting]),
+    (ready, listed): (&Ready, &[Setting]),
     hooks: Option<&Hooks<'_>>,
 ) -> Result<GitOutcome, GitRefusal> {
     let dir = worktree.folder();

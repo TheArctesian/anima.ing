@@ -5,6 +5,7 @@
   import type { Related } from '../details/model';
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
+  import RemoteBranch from '../git/RemoteBranch.svelte';
   import PushReview from '../git/dialogs/PushReview.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
@@ -92,7 +93,10 @@
 {#snippet gitRows()}
   {#if live != null}
     {#key row.id + row.folder}
-      {#if row.localTerminalCapable}<PushReview {live} thread={row.id} worktree={row.folder} />{/if}
+      {#if row.localTerminalCapable}
+        <RemoteBranch {live} thread={row.id} worktree={row.folder} />
+        <PushReview {live} thread={row.id} worktree={row.folder} />
+      {/if}
       <OpenPullRequest {live} thread={row.id} />
     {/key}
   {/if}

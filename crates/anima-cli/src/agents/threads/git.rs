@@ -26,6 +26,8 @@ pub struct GitArgs {
 enum GitCommand {
     /// Show branch, upstream, changed files and settings that need acceptance.
     Status,
+    /// Read the current branch at the accepted remote without fetching objects.
+    AskRemote,
     /// List checkpoints, oldest first.
     Checkpoints,
     /// Show patches and counts. The default is the uncommitted changes.
@@ -179,6 +181,7 @@ impl From<GitCommand> for GitAction {
     fn from(command: GitCommand) -> Self {
         match command {
             GitCommand::Status => Self::Status,
+            GitCommand::AskRemote => Self::AskRemote,
             GitCommand::Checkpoints => Self::Checkpoints,
             GitCommand::Changes(args) => Self::Changes {
                 scope: args.scope(),
@@ -251,6 +254,7 @@ fn refused(why: GitRefusal) -> Failure {
         GitRefusal::NoRemote => "This repository has no push remote.",
         GitRefusal::Behind => "The branch is behind its upstream. Pull or rebase before pushing.",
         GitRefusal::PushReviewChanged => "Push review expired or changed. Review it again.",
+        GitRefusal::RemoteCheckBusy => "The runner is checking other remotes. Try again shortly.",
         GitRefusal::DefaultBranch => {
             return Failure::Forbidden {
                 message: "This is the default branch.".to_owned(),

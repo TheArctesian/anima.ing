@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use agent_threads::git::{ChangedFile, Changes, GitOutcome, PrePush, Status};
+use agent_threads::git::{ChangedFile, Changes, GitOutcome, PrePush, RemoteCheck, Status};
 
 use crate::failure::Failure;
 use crate::output::{
@@ -17,6 +17,7 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
     }
     match result {
         GitOutcome::Status(status) => show_status(status, output),
+        GitOutcome::RemoteChecked(check) => show_remote(check, output),
         GitOutcome::Checkpoints { checkpoints } => output.data(checkpoints, |rows| {
             let mut table = Table::new(vec!["TURN", "COMMIT", "UNIX TIME"]);
             for checkpoint in rows {
@@ -175,6 +176,9 @@ fn show_status(status: &Status, output: Output) -> Result<(), Failure> {
     if let Some(url) = &status.push_url {
         output.line(&format!("Push URL: {}", visible_text(url)))?;
     }
+    if let Some(check) = &status.remote_check {
+        show_remote(check, output)?;
+    }
     show_files(&status.files, output)?;
     if !status.changed.is_empty() {
         output.line("Review these Git settings before accepting them:")?;
@@ -184,6 +188,28 @@ fn show_status(status: &Status, output: Output) -> Result<(), Failure> {
         output.line(&format!("Acceptance digest: {}", clean(&status.accept)))?;
     }
     Ok(())
+}
+
+fn show_remote(check: &RemoteCheck, output: Output) -> Result<(), Failure> {
+    let found = match (&check.commit, check.failed, check.from_anima) {
+        (Some(commit), _, true) => format!("Anima's push receipt: {}", clean(commit)),
+        (Some(commit), false, false) => format!("Remote commit: {}", clean(commit)),
+        (_, true, _) => "Could not check the remote.".to_owned(),
+        (None, false, _) => "Branch does not exist on the remote.".to_owned(),
+    };
+    let freshness = if check.from_anima && !check.failed {
+        "Pushed"
+    } else {
+        "Checked"
+    };
+    output.line(&format!(
+        "{} at {} ({})\n{found}\nLocal commit: {}\n{freshness} at Unix time: {}",
+        clean(&check.branch),
+        clean(&check.remote),
+        visible_text(&check.url),
+        clean(&check.local),
+        check.asked_at
+    ))
 }
 
 fn show_changes(changes: &Changes, output: Output) -> Result<(), Failure> {

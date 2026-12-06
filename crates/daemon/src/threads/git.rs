@@ -24,6 +24,7 @@ mod workspace;
 pub use place::wired;
 pub mod project;
 pub mod push;
+mod remote;
 mod restore;
 pub mod revert;
 pub mod run;
@@ -260,6 +261,7 @@ impl Engine {
                 self.push((caller, PushRequest::Confirm(review)), worktree, index)
                     .await
             }
+            GitAction::AskRemote => self.ask_remote(caller, worktree, index).await,
             action => self.act(caller, worktree, action).await,
         }
     }
@@ -317,7 +319,7 @@ impl Engine {
                 .await?
             }
             GitAction::PullRequest => GitOutcome::PullRequest(
-                pull_request::prepare(git, worktree, &listed().await?).await?,
+                pull_request::prepare(&self.home, git, worktree, &listed().await?).await?,
             ),
             GitAction::Forget { before } => GitOutcome::Checkpoints {
                 checkpoints: checkpoint::forget_before(git, worktree, before).await?,
@@ -328,7 +330,10 @@ impl Engine {
                     .await?
             }
             // A push has its own way through the locks ([`Engine::push`]).
-            GitAction::Push { .. } | GitAction::PreviewPush | GitAction::ConfirmPush { .. } => {
+            GitAction::Push { .. }
+            | GitAction::PreviewPush
+            | GitAction::ConfirmPush { .. }
+            | GitAction::AskRemote => {
                 return Err(GitRefusal::Running);
             }
         })
@@ -348,7 +353,9 @@ impl Engine {
             return self.trust(worktree, seen, shown);
         }
         let status = trust::status_with(git, worktree, listed, hooks.as_ref());
-        Ok(GitOutcome::Status(status.await?))
+        let mut status = status.await?;
+        status.remote_check = remote::cached(&self.home, git, worktree, listed).await;
+        Ok(GitOutcome::Status(Box::new(status)))
     }
 
     /// Changes the record of the worktree and writes it: a branch that the runner made for the

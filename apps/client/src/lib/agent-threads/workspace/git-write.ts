@@ -1,7 +1,8 @@
 import { changesFrom, type Changes } from './changes';
+import { checkFrom, type RemoteCheck } from './git-remote';
 
 export type GitWriteRequest =
-  | { readonly git: 'status' | 'review_commit' | 'preview_push' }
+  | { readonly git: 'status' | 'review_commit' | 'preview_push' | 'ask_remote' }
   | { readonly git: 'confirm_push'; readonly review: string }
   | { readonly git: 'trust'; readonly shown: string }
   | { readonly git: 'commit'; readonly reviewed: string; readonly message: string; readonly files?: readonly string[]; readonly new_branch?: string };
@@ -13,6 +14,7 @@ export interface CommitStatus {
   readonly isDefault: boolean;
   readonly settings: readonly string[];
   readonly digest: string | undefined;
+  readonly remote: RemoteCheck | undefined;
 }
 
 export type GitWriteOutcome =
@@ -32,7 +34,7 @@ function statusFrom(raw: Readonly<Record<string, unknown>>): GitWriteOutcome | n
   const settings = raw.changed ?? [];
   if (!Array.isArray(settings) || !(settings as unknown[]).every((line): line is string => typeof line === 'string')) return null;
   const digest = typeof raw.accept === 'string' && oid.test(raw.accept) ? raw.accept : undefined;
-  return { outcome: 'git', result: 'status', status: { branch: raw.branch, isDefault: raw.is_default_branch, settings: settings as string[], digest } };
+  return { outcome: 'git', result: 'status', status: { branch: raw.branch, isDefault: raw.is_default_branch, settings: settings as string[], digest, remote: checkFrom(raw.remote_check) } };
 }
 
 function pushFrom(raw: Readonly<Record<string, unknown>>): PushPreview | Pushed | null {

@@ -55,6 +55,7 @@ export type GitRefusal =
   | 'not_our_branch'
   | 'not_pushed'
   | 'push_review_changed'
+  | 'remote_check_busy'
   | 'no_commits'
   | 'unknown_forge'
   | 'branch_exists'
@@ -82,6 +83,7 @@ const REFUSALS: Record<GitRefusal, string> = {
   not_our_branch: 'This chat did not make this branch, so it does not move it. Commit on a new branch.',
   not_pushed: 'Current branch has not been pushed. Push it before opening a pull request.',
   push_review_changed: 'The push review expired or the commit, destination or accepted settings changed. Review the push again.',
+  remote_check_busy: 'A remote check is already running or has just finished. Try again in a minute.',
   no_commits: 'No local commits to include in a pull request.',
   unknown_forge: 'The remote is not GitHub or GitLab, so no pull request page can be opened.',
   branch_exists: 'A branch of this name exists.',

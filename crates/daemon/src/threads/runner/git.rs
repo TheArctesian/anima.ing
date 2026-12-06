@@ -177,6 +177,7 @@ const fn logged(action: &GitAction) -> Option<&'static str> {
         GitAction::RestoreFiles { .. } => Some("git restore files"),
         GitAction::Commit { .. } => Some("git commit"),
         GitAction::Push { .. } | GitAction::ConfirmPush { .. } => Some("git push"),
+        GitAction::AskRemote => Some("git ask remote"),
         GitAction::PullRequest => Some("git pull request"),
         GitAction::Remove => Some("git remove"),
         GitAction::Forget { .. } => Some("git forget"),

@@ -1,6 +1,63 @@
 use super::{Bench, GitAction, GitOutcome, GitRefusal, PERSON, PUSH, commit, refused};
 
 #[tokio::test]
+async fn remote_check_reports_a_push_made_outside_anima_without_writing_tracking_refs() {
+    let bench = Bench::new().await;
+    bench.with_origin().await;
+    let folder = bench.worktree().await;
+    assert!(matches!(
+        bench.call(PERSON, PUSH).await,
+        GitOutcome::Pushed { .. }
+    ));
+    std::fs::write(folder.join("a.txt"), "external push\n").expect("write worktree change");
+    let GitOutcome::Committed {
+        commit: wanted,
+        branch: Some(branch),
+    } = bench
+        .call(PERSON, commit("remote evidence", None, None))
+        .await
+    else {
+        panic!("could not make a commit on the worktree branch");
+    };
+    let origin = bench.project.with_file_name("origin.git");
+    let push_ref = format!("HEAD:refs/heads/{branch}");
+    bench
+        .git_in(
+            &folder,
+            &["push", origin.to_str().expect("remote path"), &push_ref],
+        )
+        .await;
+    let report = bench.call(PERSON, GitAction::AskRemote).await;
+    let GitOutcome::RemoteChecked(report) = report else {
+        panic!("no remote result: {report:?}");
+    };
+    assert!(!report.failed && !report.from_anima);
+    assert_eq!(report.commit.as_deref(), Some(wanted.as_str()));
+    assert_eq!(
+        bench.status(PERSON).await.remote_check.as_ref(),
+        Some(&report)
+    );
+    let tracking_ref = format!("refs/remotes/origin/{branch}");
+    assert_eq!(
+        bench
+            .git_in(&folder, &["for-each-ref", &tracking_ref])
+            .await,
+        ""
+    );
+
+    bench
+        .git_in(&folder, &["config", "remote.origin.pushurl", "/unaccepted"])
+        .await;
+    assert!(bench.status(PERSON).await.remote_check.is_none());
+    assert!(matches!(
+        bench.call(PERSON, GitAction::AskRemote).await,
+        GitOutcome::Refused {
+            why: GitRefusal::Changed { .. }
+        }
+    ));
+}
+
+#[tokio::test]
 async fn a_reviewed_push_refuses_a_new_destination_and_sends_only_the_reviewed_commit() {
     let bench = Bench::new().await;
     bench.with_origin().await;
