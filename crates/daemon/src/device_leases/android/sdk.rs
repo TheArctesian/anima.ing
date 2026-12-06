@@ -104,7 +104,7 @@ impl Sdk {
             path,
         ]);
         run(&mut process, CREATE, Some(b"no\n")).await?;
-        scope.require_owned(spec)
+        Ok(())
     }
 
     pub(super) async fn delete(&self, scope: &Scope) -> Result<(), EmulatorError> {

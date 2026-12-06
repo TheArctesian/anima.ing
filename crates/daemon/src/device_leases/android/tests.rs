@@ -85,6 +85,11 @@ async fn th137_uses_private_android_tools_and_fences_cleanup_before_reuse() {
 
     let saved = leases.journal.exact(key(1)).unwrap();
     let owned = leases.journal.scope(&saved).unwrap();
+    fs::write(owned.device().join("config.ini"), "updated by emulator").unwrap();
+    leases
+        .prepare(key(1), spec(), |_| panic!("already ready"))
+        .await
+        .unwrap();
     let calls = fs::read_to_string(owned.root.join("calls")).unwrap();
     assert_eq!(calls.matches("create\n").count(), 1);
     assert_eq!(calls.matches("emulator\n").count(), 1);

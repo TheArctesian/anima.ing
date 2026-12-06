@@ -129,12 +129,13 @@ impl EmulatorLeases {
         let scope = self.journal.scope(&entry)?;
         match entry.stage {
             Stage::Creating => {
-                scope.require_owned(&entry.spec)?;
+                entry.binding = Some(scope.verify_creation(&entry.spec)?);
                 entry.stage = Stage::Created;
                 self.journal.save(lease.lease, &entry)?;
             }
-            Stage::Created => scope.require_owned(&entry.spec)?,
+            Stage::Created => scope.verify_bound(entry.binding.ok_or(EmulatorError::Ownership)?)?,
             Stage::Ready { .. } => {
+                scope.verify_bound(entry.binding.ok_or(EmulatorError::Ownership)?)?;
                 let process = self
                     .running
                     .get_mut(&lease.lease)
@@ -220,7 +221,11 @@ impl EmulatorLeases {
                 return Err(EmulatorError::Unconfirmed);
             }
         } else {
-            scope.require_owned(&entry.spec)?;
+            if let Some(binding) = entry.binding {
+                scope.verify_bound(binding)?;
+            } else {
+                entry.binding = Some(scope.verify_creation(&entry.spec)?);
+            }
             entry.stage = Stage::Reclaiming {
                 ports,
                 delete_started: true,

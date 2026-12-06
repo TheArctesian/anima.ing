@@ -23,6 +23,8 @@ pub(super) struct Entry {
     token: Uuid,
     pub spec: EmulatorSpec,
     pub stage: Stage,
+    #[serde(default)]
+    pub binding: Option<FolderIdentity>,
     pub boots: u8,
 }
 
@@ -74,6 +76,7 @@ impl Entry {
             token: Uuid::now_v7(),
             spec,
             stage: Stage::Creating,
+            binding: None,
             boots: 0,
         }
     }
@@ -237,6 +240,13 @@ fn read_entries(path: &Path) -> Result<BTreeMap<Uuid, Entry>, EmulatorError> {
     Ok(entries)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct FolderIdentity {
+    device: u64,
+    inode: u64,
+}
+
 pub(super) struct Scope {
     pub root: PathBuf,
     pub avds: PathBuf,
@@ -261,22 +271,40 @@ impl Scope {
         Ok(missing(self.descriptor())? && missing(self.device())?)
     }
 
-    pub(super) fn require_owned(&self, spec: &EmulatorSpec) -> Result<(), EmulatorError> {
-        let expected = self.device();
-        if !std::fs::symlink_metadata(&expected).is_ok_and(|metadata| metadata.is_dir()) {
-            return Err(EmulatorError::Ownership);
-        }
-        let descriptor = bounded_ini(&self.descriptor())?;
-        let config = bounded_ini(&expected.join("config.ini"))?;
+    pub(super) fn verify_creation(
+        &self,
+        spec: &EmulatorSpec,
+    ) -> Result<FolderIdentity, EmulatorError> {
+        let identity = self.current_identity()?;
+        let config = bounded_ini(&self.device().join("config.ini"))?;
         let installed = spec.image.replace(';', "/");
-        if value(&descriptor, "path") != expected.to_str()
-            || value(&config, "hw.device.name") != Some(spec.device_type.as_str())
+        if value(&config, "hw.device.name") != Some(spec.device_type.as_str())
             || value(&config, "image.sysdir.1").map(|path| path.trim_end_matches('/'))
                 != Some(&installed)
         {
             return Err(EmulatorError::Ownership);
         }
+        Ok(identity)
+    }
+
+    pub(super) fn verify_bound(&self, expected: FolderIdentity) -> Result<(), EmulatorError> {
+        if self.current_identity()? != expected {
+            return Err(EmulatorError::Ownership);
+        }
         Ok(())
+    }
+
+    fn current_identity(&self) -> Result<FolderIdentity, EmulatorError> {
+        let path = self.device();
+        let metadata = std::fs::symlink_metadata(&path).map_err(|_| EmulatorError::Ownership)?;
+        let descriptor = bounded_ini(&self.descriptor())?;
+        if !metadata.is_dir() || value(&descriptor, "path") != path.to_str() {
+            return Err(EmulatorError::Ownership);
+        }
+        Ok(FolderIdentity {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+        })
     }
 }
 
