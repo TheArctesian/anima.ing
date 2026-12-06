@@ -21,7 +21,7 @@ export function localPreviewOwner(thread: string | null, row: RunRow | undefined
   return { thread, worktree: row.workspace.top };
 }
 
-export function samePreviewOwner(opening: LocalPreviewOwner | null, owner: LocalPreviewOwner | undefined): boolean {
+function samePreviewOwner(opening: LocalPreviewOwner | null, owner: LocalPreviewOwner | undefined): boolean {
   return opening !== null && owner !== undefined && opening.thread === owner.thread && opening.worktree === owner.worktree;
 }
 
@@ -35,6 +35,10 @@ export class LocalPreviewEndpoints {
 
   for(owner: LocalPreviewOwner | undefined): readonly Server[] {
     return owner === undefined ? [] : this.#worktrees.get(ownerKey(owner)) ?? [];
+  }
+
+  workspace(opening: LocalPreviewOpening | null, owner: LocalPreviewOwner | undefined): { open: boolean; servers: readonly Server[] } {
+    return { open: samePreviewOwner(opening, owner), servers: this.for(owner) };
   }
 
   observe(owner: LocalPreviewOwner, { port, phase }: LocalPreviewObservation): void {
