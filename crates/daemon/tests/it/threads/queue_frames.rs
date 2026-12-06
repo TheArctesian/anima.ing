@@ -120,18 +120,7 @@ async fn th64_only_the_same_held_claude_process_can_confirm_delivery_after_resta
     );
 
     std::fs::write(kit.path("work/echo-right"), "").expect("send the exact receipt twice");
-    tokio::time::timeout(Duration::from_secs(5), async {
-        loop {
-            let saved = record(&kit);
-            if saved["threads"][0]["row"]["queued"][0]["text"] == "waiting" {
-                assert!(saved["threads"][0]["row"]["queued"][1].is_null());
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .expect("the exact provider replay clears only its uncertain queue entry");
+    wait_for_confirmed_delivery(&kit).await;
     let consumed = std::fs::read_to_string(kit.path("work/provider-inputs"))
         .expect("the real child logged its input");
     assert_eq!(
@@ -141,6 +130,21 @@ async fn th64_only_the_same_held_claude_process_can_confirm_delivery_after_resta
     );
     let pid = consumed.trim().parse::<u32>().expect("same child PID");
     assert!(anima_daemon::threads::tree::alive(pid));
+}
+
+async fn wait_for_confirmed_delivery(kit: &Kit) {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let saved = record(kit);
+            if saved["threads"][0]["row"]["queued"][0]["text"] == "waiting" {
+                assert!(saved["threads"][0]["row"]["queued"][1].is_null());
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the exact provider replay clears only its uncertain queue entry");
 }
 
 async fn queue(client: &mut super::runner::Client, thread: Uuid, text: &str) {
