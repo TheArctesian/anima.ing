@@ -1,21 +1,26 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { capabilities } from '$lib/platform/platform';
+  import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewAddress } from './address';
 
-  const { terminalPort, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { thread, terminalPort, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+    thread?: string | undefined;
     terminalPort?: string | undefined;
     openBrowser?: (address: string) => Promise<void>;
   } = $props();
 
   const id = $props.id();
   const portProblem = 'Enter a port from 1 to 65535 using digits only.';
+  let embedded = $state<string>();
   let port = $state(untrack(() => terminalPort ?? ''));
   let field = $state<HTMLInputElement>();
   let problem = $state('');
   let busy = $state(false);
   let active = true;
   const address = $derived(localPreviewAddress(port));
+  const canEmbed = $derived(thread !== undefined && capabilities().webViewTabs);
 
   $effect(() => {
     if (terminalPort !== undefined) field?.focus();
@@ -23,8 +28,13 @@
 
   onDestroy(() => { active = false; });
 
-  async function open(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
+  function openEmbedded(): void {
+    if (address === null) { problem = portProblem; return; }
+    problem = '';
+    embedded = address;
+  }
+
+  async function openExternal(): Promise<void> {
     if (busy) return;
     if (address === null) {
       problem = portProblem;
@@ -46,7 +56,14 @@
   <header data-surface-subheader>
     <h2 id="{id}-title">Local preview</h2>
   </header>
-  <form novalidate onsubmit={(event) => { void open(event); }}>
+  {#if embedded !== undefined && thread !== undefined}
+    <LocalEmbeddedView address={embedded} {thread} onClose={() => (embedded = undefined)} />
+  {:else}
+  <form novalidate onsubmit={(event) => {
+    event.preventDefault();
+    if (canEmbed) openEmbedded();
+    else void openExternal();
+  }}>
     <label for="{id}-port">Port</label>
     <input
       id="{id}-port"
@@ -64,13 +81,22 @@
     />
     <p id="{id}-help">{port === terminalPort ? 'Port filled from a link in this thread’s terminal.' : 'Enter a port on this computer.'}</p>
     {#if address !== null}<p class="address">{address}</p>{/if}
-    <button type="submit" aria-disabled={busy}>Open in browser</button>
+    <div class="actions">
+      {#if canEmbed}<button type="submit" disabled={busy}>Open in Code</button>{/if}
+      <button type={canEmbed ? 'button' : 'submit'} aria-disabled={busy}
+        onclick={() => { if (canEmbed) void openExternal(); }}>Open in browser</button>
+    </div>
     {#if problem !== ''}<p id="{id}-problem" role="alert">{problem}</p>{/if}
   </form>
+  {/if}
 </section>
 
 <style>
   .preview {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
     min-inline-size: 0;
     color: var(--text);
   }
@@ -96,6 +122,8 @@
     padding: var(--space-3);
     font-size: var(--code-text-body);
   }
+
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
   input, button {
     min-block-size: var(--control-sm);

@@ -5,7 +5,7 @@ use tauri::Rect;
 
 use super::{
     Fingerprint, WebViewError,
-    address::{Embedding, WebUrl, embedding, require_preview_url},
+    address::{Embedding, WebUrl, embedding, require_local_preview, require_preview_url},
     bounds::Bounds,
     storage::DeviceId,
     tabs::{Tab, TabId},
@@ -19,6 +19,8 @@ pub struct Opening {
     url: String,
     pin: Option<String>,
     preview_endpoint: Option<uuid::Uuid>,
+    #[serde(default)]
+    local_preview: bool,
     bounds: Bounds,
 }
 
@@ -27,6 +29,7 @@ pub struct NewTab {
     pub id: TabId,
     pub device: DeviceId,
     pub rect: Rect,
+    pub local_preview: bool,
     pub tab: Tab,
 }
 
@@ -51,6 +54,12 @@ impl Opening {
                 return Err(WebViewError::Arguments);
             }
         }
+        if self.local_preview {
+            if self.preview_endpoint.is_some() || pin.is_some() {
+                return Err(WebViewError::Arguments);
+            }
+            require_local_preview(&self.url, url.as_url())?;
+        }
         let rect = self.bounds.rect()?;
         let (origin, pin) = match embedding(&url, pin, pinning)? {
             Embedding::Plain => (None, None),
@@ -67,6 +76,7 @@ impl Opening {
             id,
             device,
             rect,
+            local_preview: self.local_preview,
             tab,
         })
     }

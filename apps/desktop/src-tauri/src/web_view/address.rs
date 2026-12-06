@@ -18,12 +18,22 @@ pub fn may_load(url: &Url, pinning: bool) -> bool {
     is_web(url) && (url.scheme() == "http" || pinning)
 }
 
-/// A preview uses its own HTTPS origin for every navigation and new-window request.
+/// A preview uses its own origin for every navigation and new-window request.
 pub fn may_navigate(url: &Url, pinning: bool, preview_origin: Option<&url::Origin>) -> bool {
     may_load(url, pinning)
         && preview_origin.is_none_or(|origin| {
             url.origin() == *origin && url.username().is_empty() && url.password().is_none()
         })
+}
+
+pub fn require_local_preview(text: &str, url: &Url) -> Result<(), WebViewError> {
+    let allowed = url
+        .port()
+        .is_some_and(|port| port != 0 && text == format!("http://127.0.0.1:{port}/"));
+    if !allowed && text != "http://127.0.0.1:80/" {
+        return Err(WebViewError::Arguments);
+    }
+    Ok(())
 }
 
 pub fn require_preview_url(
