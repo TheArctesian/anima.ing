@@ -26,10 +26,10 @@ use crate::{
     clock::Clock,
     fleet::{
         access::{self, Scope as KeyScope, TokenKind},
-        device_leases::{self, Caller, Holder, HolderKind, Kind, LeaseScope},
+        device_leases::{self, Caller, Holder, HolderKind, Kind, LeaseScope, View},
         sessions::{Live, Serving, admission},
     },
-    ids::{OperatorId, TokenId},
+    ids::{DeviceId, OperatorId, TokenId},
 };
 
 const RECHECK: Duration = Duration::from_secs(1);
@@ -109,10 +109,28 @@ impl Access {
     }
 
     async fn deadline(&self, binding: Binding) -> Result<DateTime<Utc>, Refused> {
+        let (caller, scope) = viewer_scope(binding)?;
         let mut transaction = self.pool.begin().await.map_err(|_| Refused)?;
-        let deadline = self.locked_deadline(&mut transaction, binding).await?;
+        device_leases::lock_in(&mut transaction, binding.account)
+            .await
+            .map_err(|_| Refused)?;
+        let clock = self.clock.as_ref();
+        let viewer = check_token(&mut transaction, token_grant(caller.holder()), clock).await?;
+        let lease = device_leases::edit_in(&mut transaction, binding.account, |book| {
+            let now = clock.now();
+            let ready = book.ready(&caller, scope, now)?;
+            let holder = book.prepare_holder(binding.account, scope, now)?;
+            Ok((holder, ready))
+        })
+        .await
+        .map_err(|_| Refused)?;
+        let deadline = match lease {
+            Ok(lease) => self.clip(&mut transaction, binding, lease, viewer).await,
+            Err(_) => Err(Refused),
+        };
+        // A domain refusal can have recorded an observed lapse.
         transaction.commit().await.map_err(|_| Refused)?;
-        Ok(deadline)
+        deadline
     }
 
     async fn locked_deadline(
@@ -120,54 +138,74 @@ impl Access {
         connection: &mut PgConnection,
         binding: Binding,
     ) -> Result<DateTime<Utc>, Refused> {
-        let scope = LeaseScope {
-            lease: binding.lease,
-            generation: i32::try_from(binding.generation.get()).map_err(|_| Refused)?,
-        };
-        let holder = Holder {
-            account: binding.account,
-            token: binding.token,
-            kind: Caller::kind(binding.token_kind).map_err(|_| Refused)?,
-            name: None,
-        };
-        let caller = Caller::authenticated(holder, KeyScope::Write, true).map_err(|_| Refused)?;
-        let (holder, ready) =
-            device_leases::ready_in(connection, &caller, scope, || self.clock.now())
-                .await
-                .map_err(|_| Refused)?
-                .map_err(|_| Refused)?;
-        if ready.node != Some(binding.node) || ready.kind == Kind::TestPhone {
-            return Err(Refused);
-        }
-        let clock = self.clock.as_ref();
-        check_token(
+        let (caller, scope) = viewer_scope(binding)?;
+        let lease = device_leases::ready_in(connection, &caller, scope, || self.clock.now())
+            .await
+            .map_err(|_| Refused)?
+            .map_err(|_| Refused)?;
+        let viewer = check_token(
             connection,
-            (binding.account, binding.token, binding.token_kind),
-            clock,
+            token_grant(caller.holder()),
+            self.clock.as_ref(),
         )
         .await?;
-        if holder.token != binding.token {
-            check_token(connection, token_grant(&holder), clock).await?;
-        }
-        ready
-            .ends_at
-            .filter(|end| clock.now() < *end)
-            .ok_or(Refused)
+        self.clip(connection, binding, lease, viewer).await
+    }
+
+    async fn clip(
+        &self,
+        connection: &mut PgConnection,
+        binding: Binding,
+        (holder, ready): (Holder, View),
+        viewer: DateTime<Utc>,
+    ) -> Result<DateTime<Utc>, Refused> {
+        let clock = self.clock.as_ref();
+        let end = screen_end(ready, binding.node)?.min(viewer);
+        let end = if holder.token == binding.token {
+            end
+        } else {
+            end.min(check_token(connection, token_grant(&holder), clock).await?)
+        };
+        (clock.now() < end).then_some(end).ok_or(Refused)
     }
 
     async fn forward(&self, socket: &mut WebSocket, binding: Binding, video: Video) -> Option<()> {
         let mut transaction = self.pool.begin().await.ok()?;
-        let end = self.locked_deadline(&mut transaction, binding).await.ok()?;
-        let left = (end - self.clock.now()).to_std().ok()?;
-        if left.is_zero() {
-            return None;
-        }
-        // Order this bounded write before committed Return or revocation on either token.
-        time::timeout(WRITE_WAIT.min(left), send_picture(socket, video))
+        let left = self
+            .locked_deadline(&mut transaction, binding)
             .await
-            .ok()??;
-        transaction.commit().await.ok()
+            .ok()
+            .and_then(|end| (end - self.clock.now()).to_std().ok())
+            .filter(|left| !left.is_zero());
+        if let Some(left) = left {
+            // Order this bounded write before committed Return or revocation on either token.
+            let sent = time::timeout(WRITE_WAIT.min(left), send_picture(socket, video)).await;
+            transaction.commit().await.ok()?;
+            if sent.is_ok() || left > WRITE_WAIT {
+                return sent.ok().flatten();
+            }
+        } else {
+            transaction.rollback().await.ok()?;
+        }
+        // Release the shared lock before the ordinary authority check can record a lapse.
+        let _ = self.deadline(binding).await;
+        None
     }
+}
+
+fn viewer_scope(binding: Binding) -> Result<(Caller, LeaseScope), Refused> {
+    let scope = LeaseScope {
+        lease: binding.lease,
+        generation: i32::try_from(binding.generation.get()).map_err(|_| Refused)?,
+    };
+    let holder = Holder {
+        account: binding.account,
+        token: binding.token,
+        kind: Caller::kind(binding.token_kind).map_err(|_| Refused)?,
+        name: None,
+    };
+    let caller = Caller::authenticated(holder, KeyScope::Write, true).map_err(|_| Refused)?;
+    Ok((caller, scope))
 }
 
 /// Authorize an enrolled node to publish the current disposable device screen.
@@ -193,14 +231,16 @@ pub async fn node_deadline_in(
     .await
     .map_err(|_| Refused)?
     .map_err(|_| Refused)?;
-    if ready.node != Some(scope.node) || ready.kind == Kind::TestPhone {
+    let end = screen_end(ready, scope.node)?
+        .min(check_token(connection, token_grant(&holder), clock).await?);
+    (clock.now() < end).then_some(end).ok_or(Refused)
+}
+
+fn screen_end(view: View, node: DeviceId) -> Result<DateTime<Utc>, Refused> {
+    if view.node != Some(node) || view.kind == Kind::TestPhone {
         return Err(Refused);
     }
-    check_token(connection, token_grant(&holder), clock).await?;
-    ready
-        .ends_at
-        .filter(|end| clock.now() < *end)
-        .ok_or(Refused)
+    view.ends_at.ok_or(Refused)
 }
 
 fn token_grant(holder: &Holder) -> (OperatorId, TokenId, TokenKind) {
@@ -216,11 +256,10 @@ async fn check_token(
     connection: &mut PgConnection,
     grant: (OperatorId, TokenId, TokenKind),
     clock: &dyn Clock,
-) -> Result<(), Refused> {
-    access::lease_token_is_active(connection, grant, clock)
+) -> Result<DateTime<Utc>, Refused> {
+    access::lease_token_deadline(connection, grant, clock)
         .await
         .map_err(|_| Refused)?
-        .then_some(())
         .ok_or(Refused)
 }
 
