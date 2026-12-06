@@ -33,6 +33,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         vault.clone(),
     )
     .layer(axum::Extension(live.device_screen_streams().clone()))
+    .layer(axum::Extension(live.phone_offers().clone()))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))

@@ -96,6 +96,7 @@
       "events",
       "agent_usage",
       "agent_threads",
+      "device_leases",
       "sessions",
       "jobs",
       "artifacts",

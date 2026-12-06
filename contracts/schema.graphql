@@ -4713,6 +4713,18 @@ type DeviceLease {
   heldByCaller: Boolean
 }
 
+type EnrolledTestPhone {
+  id: ID!
+  platform: DeviceLeasePlatform!
+  nodeId: ID!
+}
+
+input EnrollTestPhoneInput {
+  nodeId: ID!
+  selection: ID!
+  requestId: ID!
+}
+
 input RequestDeviceLeaseInput {
   requestId: ID!
   platform: DeviceLeasePlatform!
@@ -4724,6 +4736,8 @@ input RequestDeviceLeaseInput {
 
 type Query {
   deviceLeasePhoneCleanupReceipt(id: ID!, generation: Int!): DevicePhoneCleanupReceipt
+  "List enrolled test phones. Login or browser token only (D-23)."
+  enrolledTestPhones: [EnrolledTestPhone!]!
   deviceLeases: [DeviceLease!]!
   "List work in descending creation order. First is from 1 to 100."
   jobs(first: Int = 50, after: String, state: WorkJobState): WorkJobPage!
@@ -4977,6 +4991,10 @@ type Query {
 type Mutation {
   "Issues a single-use read-only ticket for a ready disposable device generation (K4 §13)."
   openDeviceLeaseScreen(id: ID!, generation: Int!): SessionTicket!
+  "Enroll the exact node selection. Login or browser token only (D-23)."
+  enrollTestPhone(input: EnrollTestPhoneInput!): EnrolledTestPhone!
+  "Remove one enrolled test phone and end its leases. Login or browser token only (D-23)."
+  removeTestPhone(id: ID!): ID!
   requestDeviceLease(input: RequestDeviceLeaseInput!): DeviceLease!
   renewDeviceLease(id: ID!, generation: Int!): DeviceLease!
   releaseDeviceLease(id: ID!, generation: Int!): DeviceLease!

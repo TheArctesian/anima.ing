@@ -9,6 +9,7 @@
 #[cfg(unix)]
 mod artifact_upload;
 mod devices;
+mod phone_selection;
 mod remote_threads;
 mod screen;
 mod secret_response;
@@ -116,6 +117,7 @@ pub(super) fn routes() -> Router<DaemonState> {
         .route("/work/v1/report", post(report))
         .route("/work/v1/secret", post(secret_of_job))
         .merge(remote_threads::routes())
+        .merge(phone_selection::routes())
         .merge(screen::routes())
         .route("/daemon/v3/workspaces/checkout", post(secret_of_workspace));
     #[cfg(unix)]

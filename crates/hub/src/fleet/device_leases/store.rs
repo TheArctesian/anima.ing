@@ -7,6 +7,7 @@ use sqlx::types::Json;
 use sqlx::{PgConnection, PgExecutor, TransactionManager};
 use uuid::Uuid;
 
+use super::enrollment::EnrolledRequest;
 use super::phone::Phone;
 use super::requests::RecordedRequest;
 use super::{Caller, Error, Holder, Lease, LeaseBook, LeaseScope, Policy, Stage, View};
@@ -18,6 +19,8 @@ struct Snapshot {
     leases: Vec<Lease>,
     requests: Vec<(TokenId, RecordedRequest)>,
     phones: Vec<Phone>,
+    #[serde(default)]
+    enrollments: Vec<EnrolledRequest>,
 }
 
 impl Snapshot {
@@ -34,11 +37,14 @@ impl Snapshot {
         });
         let mut phones: Vec<_> = book.phones.values().copied().collect();
         phones.sort_unstable_by_key(|phone| phone.enrolled.reference);
+        let mut enrollments: Vec<_> = book.enrollments.values().copied().collect();
+        enrollments.sort_unstable_by_key(|row| row.request.id);
         Self {
             maximum_age_millis: book.policy.maximum_age().num_milliseconds(),
             leases,
             requests,
             phones,
+            enrollments,
         }
     }
 
@@ -72,6 +78,11 @@ impl Snapshot {
                 .phones
                 .iter()
                 .map(|phone| ((account, phone.enrolled.reference), *phone))
+                .collect(),
+            enrollments: self
+                .enrollments
+                .iter()
+                .map(|row| ((account, row.request.id), *row))
                 .collect(),
             audit: Vec::new(),
         })
@@ -193,6 +204,7 @@ async fn save(
         .any(|row| row.holder.account != account)
         || book.requests.keys().any(|(owner, _, _)| *owner != account)
         || book.phones.keys().any(|(owner, _)| *owner != account)
+        || book.enrollments.keys().any(|(owner, _)| *owner != account)
         || book.audit.iter().any(|row| row.holder.account != account)
     {
         return Err(sqlx::Error::Protocol(

@@ -7,6 +7,7 @@ mod enrolment;
 mod gpus;
 pub(crate) mod harness;
 mod last_batch;
+mod phone_selection;
 mod push;
 mod refusals;
 #[cfg(any(target_os = "linux", target_os = "macos"))]

@@ -17,6 +17,15 @@ pub(super) enum DeviceLeasePlatform {
     Android,
 }
 
+impl From<Platform> for DeviceLeasePlatform {
+    fn from(platform: Platform) -> Self {
+        match platform {
+            Platform::Ios => Self::Ios,
+            Platform::Android => Self::Android,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Enum)]
 pub(super) enum DeviceLeaseKind {
     Simulator,
@@ -93,10 +102,7 @@ impl From<View> for DeviceLease {
         Self {
             id: ID(view.scope.lease.to_string()),
             generation: view.scope.generation,
-            platform: match view.platform {
-                Platform::Ios => DeviceLeasePlatform::Ios,
-                Platform::Android => DeviceLeasePlatform::Android,
-            },
+            platform: view.platform.into(),
             kind: match view.kind {
                 Kind::Simulator => DeviceLeaseKind::Simulator,
                 Kind::Emulator => DeviceLeaseKind::Emulator,

@@ -6,6 +6,7 @@ use crate::fleet::access::Scope;
 use crate::ids::{DeviceId, JobId, OperatorId, TokenId};
 
 mod authority;
+mod enrollment;
 mod phones;
 mod timing;
 mod work;

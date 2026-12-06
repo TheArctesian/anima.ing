@@ -19,9 +19,11 @@ use crate::{
     },
 };
 
+mod enrollment;
 mod model;
 mod phone;
 mod watch;
+use enrollment::{EnrollTestPhoneInput, EnrolledTestPhone};
 use model::{DeviceLease, RequestDeviceLeaseInput};
 use phone::DevicePhoneCleanupReceipt;
 pub use watch::Subscription;
@@ -31,6 +33,12 @@ pub struct Query;
 
 #[Object(name = "DeviceLeasesQuery")]
 impl Query {
+    /// List enrolled test phones. Login or browser token only (D-23).
+    #[graphql(guard = "Authenticated")]
+    async fn enrolled_test_phones(&self, ctx: &Context<'_>) -> Result<Vec<EnrolledTestPhone>> {
+        enrollment::listed(ctx).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn device_lease_phone_cleanup_receipt(
         &self,
@@ -74,6 +82,22 @@ pub struct Mutation;
 
 #[Object(name = "DeviceLeasesMutation")]
 impl Mutation {
+    /// Enroll the exact node selection. Login or browser token only (D-23).
+    #[graphql(guard = "Authenticated")]
+    async fn enroll_test_phone(
+        &self,
+        ctx: &Context<'_>,
+        input: EnrollTestPhoneInput,
+    ) -> Result<EnrolledTestPhone> {
+        enrollment::enroll(ctx, input).await
+    }
+
+    /// Remove one enrolled test phone and end its leases. Login or browser token only (D-23).
+    #[graphql(guard = "Authenticated")]
+    async fn remove_test_phone(&self, ctx: &Context<'_>, id: ID) -> Result<ID> {
+        enrollment::remove(ctx, id).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn request_device_lease(
         &self,

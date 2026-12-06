@@ -13,6 +13,7 @@ pub mod saved;
 pub mod screen_sharing;
 pub mod settings;
 pub mod test;
+mod test_phone;
 pub mod trust;
 pub mod update;
 pub mod uptime;
@@ -55,6 +56,9 @@ pub enum DeviceCommand {
     /// Request and manage test devices for Code.
     #[command(subcommand)]
     Lease(lease::LeaseCommand),
+    /// Manage explicitly selected test phones.
+    #[command(subcommand)]
+    TestPhone(test_phone::TestPhoneCommand),
     /// Set up VNC on a Linux device with a password that nobody types, or show the setup.
     #[command(subcommand)]
     ScreenSharing(screen_sharing::ScreenSharingCommand),
@@ -70,6 +74,7 @@ impl DeviceCommand {
             Self::Credential(command) => command.run(invocation).await,
             Self::Trust(command) => command.run(invocation).await,
             Self::Lease(command) => command.run(invocation).await,
+            Self::TestPhone(command) => command.run(invocation).await,
             Self::ScreenSharing(command) => command.run(invocation).await,
             other => other.run_record(invocation).await,
         }
@@ -89,7 +94,11 @@ impl DeviceCommand {
             Self::Metrics(args) => args.run(invocation).await,
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
-            Self::Credential(_) | Self::Trust(_) | Self::Lease(_) | Self::ScreenSharing(_) => {
+            Self::Credential(_)
+            | Self::Trust(_)
+            | Self::Lease(_)
+            | Self::ScreenSharing(_)
+            | Self::TestPhone(_) => {
                 unreachable!("run runs the access commands")
             }
         }

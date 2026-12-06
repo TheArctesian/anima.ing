@@ -26,7 +26,7 @@ use super::{
     tickets::{PendingTicket, Presented, TicketHash, hash_of},
 };
 use crate::{
-    fleet::{targets::AddressPolicy, trust::Sightings},
+    fleet::{device_leases::PhoneOffers, targets::AddressPolicy, trust::Sightings},
     ids::SessionId,
 };
 
@@ -82,6 +82,7 @@ pub struct Live {
     files: files::Tickets,
     device_screens: Arc<device_screen::Tickets>,
     device_screen_streams: device_screen::relay::Screens,
+    phone_offers: PhoneOffers,
     changes: Changes,
 }
 
@@ -124,6 +125,7 @@ impl Live {
             files: files::Tickets::default(),
             device_screens: Arc::default(),
             device_screen_streams: device_screen::relay::Screens::default(),
+            phone_offers: PhoneOffers::default(),
             changes: Changes::default(),
         }
     }
@@ -174,6 +176,10 @@ impl Live {
     #[must_use]
     pub const fn device_screen_streams(&self) -> &device_screen::relay::Screens {
         &self.device_screen_streams
+    }
+
+    pub(crate) const fn phone_offers(&self) -> &PhoneOffers {
+        &self.phone_offers
     }
 
     pub(in crate::fleet::sessions) fn discard_device_screen_ticket(&self, token: &str) {

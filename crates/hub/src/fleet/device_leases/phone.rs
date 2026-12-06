@@ -18,6 +18,8 @@ pub struct EnrolledPhone {
 pub(super) struct Phone {
     pub(super) enrolled: EnrolledPhone,
     pub(super) held: Option<LeaseScope>,
+    #[serde(default)]
+    pub(super) disabled: bool,
 }
 
 impl LeaseBook {
@@ -32,18 +34,19 @@ impl LeaseBook {
             return Err(Error::Validation);
         }
         let key = (caller.holder().account, enrolled.reference);
-        if let Some(previous) = self.phones.get(&key) {
-            return if previous.enrolled == enrolled {
-                Ok(())
-            } else {
-                Err(Error::Conflict)
-            };
+        if let Some(previous) = self.phones.get_mut(&key) {
+            if previous.enrolled != enrolled || previous.disabled && previous.held.is_some() {
+                return Err(Error::Conflict);
+            }
+            previous.disabled = false;
+            return Ok(());
         }
         self.phones.insert(
             key,
             Phone {
                 enrolled,
                 held: None,
+                disabled: false,
             },
         );
         Ok(())
@@ -57,7 +60,7 @@ impl LeaseBook {
     ) -> bool {
         self.phones
             .get(&(account, reference))
-            .is_some_and(|phone| phone.enrolled.platform == platform)
+            .is_some_and(|phone| !phone.disabled && phone.enrolled.platform == platform)
     }
 
     /// # Errors

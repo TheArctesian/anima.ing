@@ -14,6 +14,9 @@ export const REFUSED_ROOTS: readonly string[] = [
   "createApiKey",
   "deviceLeasePhoneCleanupReceipt",
   "confirmDeviceLeasePhoneCleanup",
+  "enrolledTestPhones",
+  "enrollTestPhone",
+  "removeTestPhone",
   "revokeApiKey",
   "apiKeys",
   "signInBrowser",
@@ -123,7 +126,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
-  "applicationWork", "deviceLeasePhoneCleanupReceipt", "deviceLeases",
+  "applicationWork", "deviceLeasePhoneCleanupReceipt", "enrolledTestPhones", "deviceLeases",
 ];
 
 const SUBSCRIPTION_ROOTS: readonly string[] = ["deviceLeaseChanged"];

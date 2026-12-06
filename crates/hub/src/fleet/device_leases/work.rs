@@ -286,7 +286,7 @@ impl LeaseBook {
         let phone = self
             .phones
             .get_mut(&(worker.account, reference))
-            .filter(|phone| phone.enrolled.node == worker.node)
+            .filter(|phone| !phone.disabled && phone.enrolled.node == worker.node)
             .ok_or(Error::Conflict)?;
         if phone.held.is_some_and(|prior| prior != scope) {
             return Err(Error::Conflict);

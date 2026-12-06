@@ -1,0 +1,11 @@
+query TestPhoneList {
+  enrolledTestPhones { id platform nodeId }
+}
+
+mutation TestPhoneEnroll($input: EnrollTestPhoneInput!) {
+  enrollTestPhone(input: $input) { id platform nodeId }
+}
+
+mutation TestPhoneRemove($id: ID!) {
+  removeTestPhone(id: $id)
+}

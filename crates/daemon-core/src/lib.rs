@@ -6,6 +6,7 @@ pub mod device_screen;
 pub mod hardware;
 pub mod inventory;
 pub mod model_work;
+pub mod phone_selection;
 pub mod points;
 pub mod readings;
 pub mod wire;

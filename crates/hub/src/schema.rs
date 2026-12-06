@@ -249,6 +249,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         .data(trust::graphql::host_key_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(trust::graphql::server_certificate_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(live.sightings().clone())
+        .data(live.phone_offers().clone())
         .data(live)
         .data(policy)
         .data(metrics_feed)

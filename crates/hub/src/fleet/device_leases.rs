@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::ids::{OperatorId, TokenId};
 
 mod authority;
+mod enrollment;
 pub mod input;
 mod model;
 mod phone;
@@ -16,6 +17,9 @@ pub mod store;
 mod work;
 
 pub use authority::{Caller, Holder, HolderKind};
+pub(crate) use enrollment::{
+    Enrollment, PhoneOffer, PhoneOffers, SelectionRequest, accept_enrollment_in,
+};
 pub use model::{
     Attention, Audit, AuditKind, End, EndReason, Error, Kind, Lease, LeaseScope, ListedLease,
     Platform, Policy, Request, Spec, Stage, View,
@@ -25,6 +29,7 @@ pub(crate) use store::ready_in;
 pub use store::{due, edit_in, lock_in};
 pub use work::{Attempt, Claim, PrepareOutcome, Progress, QueueWork, ReclaimOutcome, Worker};
 
+use enrollment::EnrolledRequest;
 use phone::Phone;
 use requests::RecordedRequest;
 
@@ -36,6 +41,7 @@ pub struct LeaseBook {
     leases: HashMap<Uuid, Lease>,
     requests: HashMap<(OperatorId, TokenId, Uuid), RecordedRequest>,
     phones: HashMap<(OperatorId, Uuid), Phone>,
+    enrollments: HashMap<(OperatorId, Uuid), EnrolledRequest>,
     audit: Vec<Audit>,
 }
 
