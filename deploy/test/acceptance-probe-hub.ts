@@ -85,7 +85,7 @@ const json = (value: unknown) => Response.json(value);
 const refusal = (code: string, message = "Refused.") => json({ data: null, errors: [{ message, extensions: { code } }] });
 
 function keyAnswer(query: string, faults: ReadonlySet<Fault>): Response {
-  const [, operation, root] = /^(query|mutation|) ?\{ (\w+)/.exec(query) ?? [];
+  const [, operation, root] = /^(query|mutation|subscription|) ?\{ (\w+)/.exec(query) ?? [];
   if (root === "me") {
     return json({ data: { me: { __typename: "Operator" } } });
   }
