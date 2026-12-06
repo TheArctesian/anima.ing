@@ -59,11 +59,11 @@ export function loadClientAt(path: '/devices' | typeof SIGN_IN_PATH | typeof WEL
 }
 
 /** `resolve('/')` is the base path and a slash; SvelteKit's `base` is deprecated. */
-function routeOf(url: URL): string {
+function routeOf(url: Pick<URL, 'pathname'>): string {
   return routePath(url.pathname, resolve('/').slice(0, -1));
 }
 
-export function showsSignedOutPage(url: URL): boolean {
+export function showsSignedOutPage(url: Pick<URL, 'pathname'>): boolean {
   return isSignedOut(routeOf(url));
 }
 

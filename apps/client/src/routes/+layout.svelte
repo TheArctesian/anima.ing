@@ -6,6 +6,7 @@
   import { tokenFor } from '$lib/access/listener/check';
   import { watchAccessConnection } from '$lib/access/listener/lifecycle.svelte';
   import { guardStart, showsSignedOutPage, startAt } from '$lib/access/navigation';
+  import { threadsStore } from '$lib/agent-threads/watch.svelte';
   import { provideDesktopBuilder } from '$lib/builds/desktop.svelte';
   import { providePublishing, ReleasePublishing } from '$lib/builds/publishing.svelte';
   import { extensionsApi } from '$lib/extensions/api';
@@ -94,6 +95,9 @@
   const shell = start.kind === 'shell' ? startShell(start.address) : null;
   const reportsMetrics = capabilities().deviceLink && isMobile(navigator);
   const signedOut = $derived(showsSignedOutPage(page.url));
+  $effect(() => {
+    if (shell !== null && capabilities().agentThreads && !signedOut) threadsStore();
+  });
   $effect(() => {
     if (shell !== null && reportsMetrics && !signedOut) return watchMobileMetrics(shell.hub);
   });

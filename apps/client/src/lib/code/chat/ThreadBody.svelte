@@ -9,6 +9,7 @@
   import Timeline from '../timeline/Timeline.svelte';
   import type { ReplyChartSelection, ReplyImageSelection, ReplySelectionHost } from '../timeline/visual/selection';
   import LocalTimeline from './history/LocalTimeline.svelte';
+  import type { LocalHandoff } from './handoff/local';
   import { decided } from './decide';
 
   interface Props {
@@ -18,9 +19,10 @@
     body?: HTMLElement | undefined;
     onReply?: ((selection: ReplyImageSelection | ReplyChartSelection) => boolean) | undefined;
     onSideStarted?: (thread: string) => void;
+    onHandoff?: (selection: LocalHandoff) => void;
   }
 
-  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReply, body = $bindable() }: Props = $props();
+  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onHandoff, onReply, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -48,7 +50,7 @@
   {#if store.liveThread !== null && live !== null}
     {@const thread = store.liveThread}
     {#key thread.row.id}
-      <LocalTimeline {thread} {live} {sent} {replySelection} position={positionFor(positions, thread.row.id)} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
+      <LocalTimeline {thread} {live} {sent} {replySelection} {onHandoff} position={positionFor(positions, thread.row.id)} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
         if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
       }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
     {/key}

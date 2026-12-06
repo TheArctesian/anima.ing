@@ -20,6 +20,7 @@
   let mode = $state<CodeMode>(initialMode);
   let chatOpened = $state(initialMode === 'chat');
   let control: HTMLDivElement;
+  $effect(() => { if (store.notificationThread !== null) void select('code'); });
 
   async function select(next: CodeMode): Promise<void> {
     if (mode === next) return;

@@ -141,6 +141,23 @@ it('shows an unavailable catalog with retry and isolates unsent drafts by origin
   expect(calls.sendChat.mock.calls).toHaveLength(0);
 });
 
+it('explains known model-address failures and preserves the draft on retry', async () => {
+  calls.listChatModels.mockRejectedValueOnce('model_address_setup').mockResolvedValue({ data: [{ id: 'local' }] });
+  calls.sendChat.mockRejectedValueOnce('no_validated_copy').mockRejectedValueOnce('sensitive reply content');
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(alert()).toContain('Connect this device’s model address'));
+  button('Refresh models').click();
+  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('local'));
+  type('Keep this when the local copy disappears');
+  button('Send').click();
+  await vi.waitFor(() => expect(alert()).toContain('Load and validate a copy'));
+  expect(draft()).toBe('Keep this when the local copy disappears');
+  button('Send').click();
+  await vi.waitFor(() => expect(alert()).toContain('could not finish'));
+  expect(alert()).not.toContain('sensitive reply content');
+  expect(draft()).toBe('Keep this when the local copy disappears');
+});
+
 it('keeps an unreadable saved conversation intact and blocks partial replay', async () => {
   const key = chatKey(LOCAL, 'operator-one');
   const raw = JSON.stringify({ draft: 'Old draft', turns: [

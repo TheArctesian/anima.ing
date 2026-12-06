@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { UNCONFIRMED } from '../chat/handoff/local';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
 import { chosen, draftCatalogue, FIRST_CHOICE, MODELS_WAITING } from './choice';
@@ -34,6 +35,25 @@ it('sends the selected Grok model and only its reported effort through the draft
   expect(calls.at(-1)).toMatchObject({ call: 'start', program: 'grok', model: 'grok-future', effort: 'low', mode: 'ask' });
   const { catalogue } = draftCatalogue({ ...FIRST_CHOICE, program: 'grok', model: 'grok-future' }, models);
   expect(catalogue.models.find((model) => model.id === 'grok-future')?.efforts.map((effort) => effort.id)).toEqual(['low', 'high']);
+});
+
+it('keeps a scoped handoff in Claude Code Plan and pauses it after an unknown start', async () => {
+  const selection = { source: 'source', title: 'Previous thread', sourceMode: 'ask', worktree: '/work/source', text: MESSAGE.prompt } as const;
+  const verify = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+  const uncertain = vi.fn();
+  const draft = new ThreadDraft(selection.worktree, { selection, verify, uncertain });
+  const { calls, call } = runner(NOTHING, { ok: false, words: 'Lost the reply.', delivery: 'unknown' });
+  const started = vi.fn();
+  const engine = draft.engine(call, started, MODELS_WAITING);
+  draft.inFolder('/work/another');
+  await expect(engine.choose({ ...engine.choice, mode: 'full-access' })).resolves.toMatchObject({ ok: false });
+  await expect(engine.send(MESSAGE)).resolves.toMatchObject({ ok: false });
+  expect(calls).toEqual([{ call: 'folder', folder: selection.worktree }]);
+  await expect(engine.send(MESSAGE)).resolves.toEqual({ ok: false, words: UNCONFIRMED });
+  await expect(engine.send(MESSAGE)).resolves.toEqual({ ok: false, words: UNCONFIRMED });
+  expect(calls.slice(1)).toEqual([expect.objectContaining({ call: 'start', program: 'claude_code', mode: 'plan', folder: selection.worktree, prompt: MESSAGE.prompt })]);
+  expect(started).not.toHaveBeenCalled();
+  expect(uncertain).toHaveBeenCalledTimes(1);
 });
 
 describe('ThreadDraft', () => {

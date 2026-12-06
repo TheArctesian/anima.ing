@@ -21,7 +21,6 @@
   import InboxHeader from '../inbox/header/InboxHeader.svelte';
   import { InboxView } from '../inbox/view.svelte';
   import CommandPalette from '../palette/CommandPalette.svelte';
-  import DraftThread from '../draft/DraftThread.svelte';
   import { draftProjectFolder } from '../draft/project';
   import { ThreadDraft } from '../draft/thread-draft.svelte';
   import ChatHeader from '../shell/ChatHeader.svelte';
@@ -31,13 +30,17 @@
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import DevicePane from '../panel/device/DevicePane.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import { DeviceDockState } from './workspace/device-dock.svelte';
+  import { bindWorkspaceDestinations } from './workspace/context-destination';
   import ChatFoot from './ChatFoot.svelte';
-  import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
   import { bindScreenshotDraft, bindVisualDestination } from './side/visual-destination';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
+  import { CodeDrafts, followNotification } from './notice/activation.svelte';
+  import DraftSlot from './notice/DraftSlot.svelte';
+  import { HandoffState } from './handoff/state.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusAfterLayout, focusThreadRow, pageKey, revealThreadRow } from './page-keys';
   import { paletteHost } from './palette-host';
@@ -68,8 +71,9 @@
   const visits = new Visits();
   let startedHere = $state<string | null>(null);
   const selected = $derived(store.chosen !== null && (view.engine.started.has(store.chosen) || store.chosen === startedHere));
-  /** The new thread that is not started yet (T3's draft): the chat column shows it in place of a thread. */
-  let draft = $state<ThreadDraft | null>(null);
+  const drafts = new CodeDrafts();
+  const draft = $derived(drafts.current);
+  const handoff = new HandoffState(() => store.live, () => store.chosen);
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
@@ -88,7 +92,7 @@
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
       newThread: newOff === null ? newThread : undefined,
-      addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
+      addProject: newOff === null ? () => drafts.addProject(() => new ThreadDraft(draftProjectFolder(open?.folder ?? null))) : undefined,
       open: (id) => void choose(id),
       settings: () => void goto(resolve('/settings')),
     }),
@@ -102,14 +106,17 @@
   let sideReturn: HTMLElement | null = null;
   let preview = $state<{ thread: string; port?: string } | null>(null);
   const previewOpen = $derived(preview !== null && preview.thread === lineageId);
-  let deviceFor = $state<string | null>(null);
-  const deviceOpen = $derived(active && deviceFor !== null && deviceFor === lineageId);
+  const devices = new DeviceDockState(() => active ? lineageId : null, () => {
+    preview = null;
+    dock.files = false;
+    dock.changes = false;
+  });
   const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
   const onVisualReply = $derived(bindVisualDestination(() => ({
     lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
   })));
-  const screenshot = $derived(bindScreenshotDraft(() => ({ parent: deviceOpen ? lineageId : null, child: sideVisualTarget ? sideOpen?.child ?? null : null, parentDraft: foot, childDraft: sideFoot })));
+  const screenshot = $derived(bindScreenshotDraft(() => ({ parent: devices.open ? lineageId : null, child: sideVisualTarget ? sideOpen?.child ?? null : null, parentDraft: foot, childDraft: sideFoot })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
@@ -117,18 +124,9 @@
   const positions = new Map<string, ReadingPosition>();
   $effect(() => find.changed(lineageId));
 
-  function addWorkspaceContext(thread: string, context: DraftContext): boolean {
-    return lineageId === thread && context.sourceThread === thread && foot?.addContext(thread, context) === true;
-  }
-
-  function addSideReplyToParent(thread: string, context: DraftContext): boolean {
-    return lineageId === thread && context.kind === 'quoted-turn' && context.sourceThread === sideOpen?.child
-      && foot?.addContext(thread, context) === true;
-  }
-
-  function addSideWorkspaceContext(child: string, thread: string, context: DraftContext): boolean {
-    return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
-  }
+  const { addWorkspaceContext, addSideReplyToParent, addSideWorkspaceContext } = bindWorkspaceDestinations(() => ({
+    thread: lineageId, child: sideOpen?.child, main: foot, side: sideFoot,
+  }));
 
   function toggleLocalPreview(thread: string, port?: string): void {
     if (thread !== lineageId) return;
@@ -139,19 +137,10 @@
     preview = next;
   }
 
-  function toggleDevices(): void {
-    if (lineageId === null) return;
-    const next = deviceOpen ? null : lineageId;
-    preview = null;
-    dock.files = false;
-    dock.changes = false;
-    deviceFor = next;
-  }
-
   function closeWorkspace(): void {
     closeBeside();
     preview = null;
-    deviceFor = null;
+    devices.close();
   }
 
   function openBeside(child: string): void {
@@ -184,7 +173,7 @@
   function newThread(): void {
     if (newOff !== null) return;
     if (narrow) sheetOpen = false;
-    draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
+    drafts.start(() => new ThreadDraft(draftProjectFolder(open?.folder ?? null)));
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
@@ -192,11 +181,14 @@
     if (!started && !view.engine.started.has(id)) return;
     if (started) startedHere = id;
     if (narrow) sheetOpen = false;
-    draft = null;
+    drafts.current = null;
+    handoff.selection = undefined;
     visits.opened(id);
     await store.open(id, started, sent);
     await revealThreadRow(page, id);
   }
+
+  followNotification(() => store, drafts, { active: () => active, known: (id) => view.engine.started.has(id), open: choose });
 
   async function follow(id: string, from: EventTarget | null): Promise<void> {
     await choose(id);
@@ -305,7 +297,7 @@
   {#snippet devicePane()}<DevicePane onScreenshot={screenshot?.attach} screenshotLabel={screenshot?.label} />{/snippet}
   <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
-    devicePane={deviceOpen ? devicePane : undefined} onDevices={lineageId === null ? undefined : toggleDevices}
+    devicePane={devices.open ? devicePane : undefined} onDevices={lineageId === null ? undefined : () => devices.toggle()}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}
       <ChatHeader
@@ -322,7 +314,11 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    <DraftSlot draft={drafts.available} active={draft !== null} {live} projects={drafts.available === null ? [] : projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} onCancelHandoff={() => { drafts.current = null; }} notificationWaiting={store.notificationThread !== null && !drafts.canPark} {handoff} showHandoff={active} onPrepareHandoff={() => { if (drafts.startHandoff(handoff) && narrow) sheetOpen = false; }} />
+    {#if draft === null}
+      {#if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onHandoff={(selection) => handoff.offer(selection)} />
+      {:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}

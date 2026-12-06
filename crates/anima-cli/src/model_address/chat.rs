@@ -30,20 +30,42 @@ pub struct ChatMessage {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("{0}")]
-pub struct ChatError(String);
+#[error("{detail}")]
+pub struct ChatError {
+    code: &'static str,
+    detail: String,
+}
+
+impl ChatError {
+    fn new(code: &'static str, detail: impl Into<String>) -> Self {
+        Self {
+            code,
+            detail: detail.into(),
+        }
+    }
+
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        self.code
+    }
+}
 
 impl From<Refusal> for ChatError {
     fn from(value: Refusal) -> Self {
-        Self(value.message.to_owned())
+        Self::new(value.code, value.message)
     }
 }
 
 async fn open(origin: Origin) -> Result<crate::hub::Hub, ChatError> {
     tokio::task::spawn_blocking(move || registered_hub(origin))
         .await
-        .map_err(|_| ChatError("The model-address credential could not be read.".into()))?
-        .map_err(|error| ChatError(error.to_string()))
+        .map_err(|_| {
+            ChatError::new(
+                "model_address_setup",
+                "The model-address credential could not be read.",
+            )
+        })?
+        .map_err(|error| ChatError::new("model_address_setup", error.to_string()))
 }
 
 /// Lists the models the dedicated device credential can serve.
@@ -74,8 +96,12 @@ pub async fn send(
         return Err(Refusal::BODY_INVALID.into());
     }
     let hub = Arc::new(open(origin).await?);
-    let directory = inventory_directory(None)
-        .ok_or_else(|| ChatError("The model daemon runtime directory is unavailable.".into()))?;
+    let directory = inventory_directory(None).ok_or_else(|| {
+        ChatError::new(
+            "runtime_unavailable",
+            "The model daemon runtime directory is unavailable.",
+        )
+    })?;
     let Value::Object(body) = json!({ "model": model, "messages": messages, "stream": true })
     else {
         return Err(Refusal::BODY_INVALID.into());
@@ -93,8 +119,9 @@ pub async fn send(
     )
     .await?;
     if !reply.status().is_success() {
-        return Err(ChatError(
-            "The model runtime refused the chat request.".into(),
+        return Err(ChatError::new(
+            "runtime_refused",
+            "The model runtime refused the chat request.",
         ));
     }
     read_text(reply.into_body(), model, emit).await
@@ -107,16 +134,17 @@ async fn read_text(
 ) -> Result<(), ChatError> {
     let mut parser = protocol::EventLines::new(model, false);
     while let Some(frame) = body.frame().await {
-        let frame =
-            frame.map_err(|_| ChatError("The model reply stream was interrupted.".into()))?;
+        let frame = frame.map_err(|_| {
+            ChatError::new(
+                "reply_interrupted",
+                "The model reply stream was interrupted.",
+            )
+        })?;
         let Ok(mut bytes) = frame.into_data() else {
             continue;
         };
         while !bytes.is_empty() {
-            let Some(line) = parser
-                .next(&mut bytes)
-                .map_err(|_| ChatError("The model runtime sent an unreadable reply.".into()))?
-            else {
+            let Some(line) = parser.next(&mut bytes).map_err(|_| unreadable_reply())? else {
                 continue;
             };
             let Some(data) = line.strip_prefix(b"data:") else {
@@ -129,8 +157,7 @@ async fn read_text(
             if data.is_empty() {
                 continue;
             }
-            let value: Value = serde_json::from_slice(data)
-                .map_err(|_| ChatError("The model runtime sent an unreadable reply.".into()))?;
+            let value: Value = serde_json::from_slice(data).map_err(|_| unreadable_reply())?;
             if let Some(text) = value["choices"][0]["delta"]["content"].as_str()
                 && !text.is_empty()
                 && !emit(text.to_owned())
@@ -139,5 +166,15 @@ async fn read_text(
             }
         }
     }
-    Err(ChatError("The model reply ended before completion.".into()))
+    Err(ChatError::new(
+        "reply_interrupted",
+        "The model reply ended before completion.",
+    ))
+}
+
+fn unreadable_reply() -> ChatError {
+    ChatError::new(
+        "reply_interrupted",
+        "The model runtime sent an unreadable reply.",
+    )
 }

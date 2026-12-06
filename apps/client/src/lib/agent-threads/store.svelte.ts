@@ -15,6 +15,8 @@ export class ThreadsStore {
   thread = $state<Thread | null>(null);
   threadProblem = $state<string | null>(null);
   chosen = $state<string | null>(null);
+  viewingLocalThread = $state(false);
+  notificationThread = $state<string | null>(null);
   loadingThread = $state(false);
   /** Shown until the runner shows it. */
   sent = $state<SentPrompt | null>(null);
@@ -79,6 +81,7 @@ export class ThreadsStore {
 
   markSeen(id: string): void {
     this.seen = markSeen(this.storage, this.seen, id, this.now());
+    this.live?.markSeen(id);
   }
 
   /** A thread the runner just `started` has no session file yet, so its row is read from the runner instead. */
