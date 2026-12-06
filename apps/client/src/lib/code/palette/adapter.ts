@@ -104,7 +104,7 @@ const NOT_BUILT: Readonly<Record<PaletteAction, string>> = {
   'thread.copyReference': 'Chat links are not built yet',
   'pullRequest.link': 'Comes with Git (TC7)',
   'session.restart': 'The engine cannot restart a session yet',
-  'pullRequests.open': 'Comes with Git (TC7)',
+  'pullRequests.open': 'Turn on Projects and open a registered local Code worktree',
   'issues.open': 'Comes with Git (TC7)',
   'usage.open': 'This page does not open agent usage',
   'settings.open': 'This page does not open settings',

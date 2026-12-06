@@ -4,7 +4,7 @@ import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { PullRequestContext, PullRequestHead, PullRequestLink, PullRequestOperation } from '$lib/agent-threads/workspace/recorded-pull-request';
 import type { Hub } from '$lib/hub/hub';
-import { LinkedPullRequests, projectRepository, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
+import { LinkedPullRequests, connectedRepository, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
 import { gitRefusalWords } from '../git';
 
 const SLOT = Symbol('linked pull requests');
@@ -32,7 +32,7 @@ export class PullRequestChecks {
   readonly #live: () => LiveThreads | null;
   readonly versions = new SvelteMap<string, number>();
 
-  constructor(hub: Hub, live: () => LiveThreads | null) {
+  constructor(hub: Hub, live: () => LiveThreads | null, private readonly projectsEnabled: () => boolean) {
     this.#hub = hub;
     this.#forge = new LinkedPullRequests(hub);
     this.#live = live;
@@ -65,13 +65,32 @@ export class PullRequestChecks {
   }
 
   async candidate(head: PullRequestHead, number: number): Promise<Reply<PullRequestLink>> {
-    const repository = await projectRepository(this.#hub, head.repository);
+    const repository = await connectedRepository(this.#hub, head.repository);
     if (!repository.ok || repository.value === null) return { ok: false, words: 'Connect this GitHub repository in Projects before linking a pull request.' };
-    const project = repository.value.id;
+    const project = repository.value.repository.id;
     const reply = await this.#forge.load(project, number);
     if (!reply.ok || reply.value === null) return { ok: false, words: 'Projects could not read that pull request.' };
     if (!matches(reply.value, project, number, head)) return { ok: false, words: 'The pull request must use this worktree’s repository, branch and current commit.' };
     return { ok: true, value: { project_repository: project, number, expected: head } };
+  }
+
+  canList(thread: string): boolean {
+    return this.projectsEnabled() && this.available(thread);
+  }
+
+  async listDestination(thread: string): Promise<Reply<{ readonly project: string; readonly repository: string }>> {
+    if (!this.projectsEnabled()) return { ok: false, words: 'Turn on Projects to open its pull requests.' };
+    const state = await this.state(thread, { pr: 'read' });
+    if (!state.ok) return state;
+    if (state.value === null) return { ok: false, words: 'The runner could not confirm the worktree’s GitHub repository.' };
+    const { head, linked } = state.value;
+    const connected = await connectedRepository(this.#hub, head.repository, linked?.project_repository);
+    if (!connected.ok) return { ok: false, words: connected.error.message };
+    if (connected.value === null) return { ok: false, words: 'Connect this worktree’s GitHub repository in Projects to open its pull requests.' };
+    const current = await this.state(thread, { pr: 'read' });
+    if (!current.ok) return current;
+    if (current.value?.head.repository !== head.repository) return { ok: false, words: 'The worktree’s GitHub repository changed. Try again.' };
+    return { ok: true, value: { project: connected.value.project, repository: connected.value.repository.id } };
   }
 
   async checks(context: PullRequestContext, fresh = false): Promise<LinkedPullRequest | null> {
@@ -83,8 +102,8 @@ export class PullRequestChecks {
   }
 }
 
-export function providePullRequestChecks(hub: Hub, live: () => LiveThreads | null): void {
-  setContext(SLOT, new PullRequestChecks(hub, live));
+export function providePullRequestChecks(hub: Hub, live: () => LiveThreads | null, projectsEnabled: () => boolean): void {
+  setContext(SLOT, new PullRequestChecks(hub, live, projectsEnabled));
 }
 
 export function usePullRequestChecks(): PullRequestChecks | undefined {

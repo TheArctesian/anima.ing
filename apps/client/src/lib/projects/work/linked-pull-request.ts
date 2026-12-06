@@ -6,16 +6,24 @@ import { readLinkedPullRequest } from './api';
 
 export type LinkedPullRequest = NonNullable<ForgeLinkedPullRequestQuery['pullRequest']>;
 
-export async function projectRepository(hub: Asker, slug: string): Promise<HubResult<ProjectRepository | null>> {
+interface ConnectedRepository {
+  readonly project: string;
+  readonly repository: ProjectRepository;
+}
+
+export async function connectedRepository(hub: Asker, slug: string, expected?: string): Promise<HubResult<ConnectedRepository | null>> {
   const projects = projectsApi(hub);
   const seen = new Set<string>();
   let after: string | null = null;
   for (;;) {
     const page = await projects.list(false, after);
     if (!page.ok) return page;
-    const repository = page.value.projects.flatMap((project) => project.repositories)
-      .find((repo) => !repo.gone && !repo.leftOut && repo.fullName.toLowerCase() === slug);
-    if (repository !== undefined) return { ok: true, value: repository };
+    for (const project of page.value.projects) {
+      const repository = project.repositories.find((repo) =>
+        !repo.gone && !repo.leftOut && repo.fullName.toLowerCase() === slug && (expected === undefined || repo.id === expected),
+      );
+      if (repository !== undefined) return { ok: true, value: { repository, project: project.slug } };
+    }
     after = page.value.next;
     if (after === null || seen.has(after)) return { ok: true, value: null };
     seen.add(after);

@@ -26,6 +26,8 @@
   {builds}
   {slug}
   tab={page.url.searchParams.get('tab')}
+  workRepository={page.url.searchParams.get('repository')}
+  showPullRequests={page.url.hash === '#pull-requests'}
   onTab={(tab: ProjectTab) => {
     const here = resolve('/projects/[slug]', { slug });
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the tab word is added

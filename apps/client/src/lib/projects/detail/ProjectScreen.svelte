@@ -29,11 +29,13 @@
     slug: string;
     /** The `?tab=` word of the page; an unbuilt or unknown tab is Overview. */
     tab?: string | null;
+    workRepository?: string | null;
+    showPullRequests?: boolean;
     /** Moves to another tab; the route keeps it in the address so Back and a reload return to it. */
     onTab?: (tab: ProjectTab) => void;
   }
 
-  const { store, forge, builds, slug, tab = null, onTab }: Props = $props();
+  const { store, forge, builds, slug, tab = null, workRepository = null, showPullRequests = false, onTab }: Props = $props();
   const project = $derived(store.current);
   const primary = $derived(project == null ? undefined : primaryRepository(project));
   const found = $derived(store.status !== 'loading' && store.status !== 'failed' && project != null);
@@ -100,7 +102,7 @@
           onConfirm={(id) => void store.confirm(id)}
         />
       {:else if selected === 'work'}
-        <WorkTab {project} api={forge} />
+        <WorkTab {project} api={forge} requestedRepository={workRepository} {showPullRequests} />
       {:else if selected === 'code'}
         <CodeTab {project} api={forge} />
       {:else}

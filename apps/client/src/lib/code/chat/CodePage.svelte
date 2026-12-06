@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
@@ -41,6 +39,7 @@
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
+  import { pullRequestList } from '../git/linked/open-list';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -78,6 +77,7 @@
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
+  const openPulls = pullRequestList(() => active && draft === null && selected ? store.chosen : null, (words) => { said = words; });
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
   const palette = $derived(
@@ -90,7 +90,7 @@
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
-      settings: () => void goto(resolve('/settings')),
+      pullRequests: openPulls.available(store.chosen) && draft === null ? openPulls.open : undefined,
     }),
   );
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));

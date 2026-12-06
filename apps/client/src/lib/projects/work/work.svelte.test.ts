@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { forgeApi } from '../forge/api';
 import { NOW, fakeForgeHub, pull, run, type FakeForgeHub } from '../forge/forge.fixture';
-import { FIXTURE_PROJECTS } from '../projects.fixture';
+import { FIXTURE_PROJECTS, repository } from '../projects.fixture';
 import WorkTab from './WorkTab.svelte';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -34,11 +34,13 @@ async function settled(): Promise<void> {
   }
 }
 
-async function open(): Promise<void> {
+async function open(requestedRepository: string | null = null, multiple = false): Promise<void> {
   const [first] = FIXTURE_PROJECTS;
   if (first === undefined) throw new Error('no fixture project');
-  const project = { ...first, repositories: first.repositories.map((each) => ({ ...each, defaultBranch: 'main' })) };
-  app = mount(WorkTab, { target: document.body, props: { project, api: forgeApi(hub), now: () => NOW } });
+  const primary = first.repositories.map((each) => ({ ...each, defaultBranch: 'main' }));
+  const repositories = multiple ? [repository('r0', 'acme/other'), ...primary] : primary;
+  const project = { ...first, repositories };
+  app = mount(WorkTab, { target: document.body, props: { project, api: forgeApi(hub), requestedRepository, now: () => NOW } });
   await settled();
 }
 
@@ -73,6 +75,17 @@ it('PRJ-031: runs, pull requests and issues show, each with when it was read', a
   expect(document.querySelectorAll('ul[aria-label="Pull requests"] > li')).toHaveLength(3);
   expect(document.body.textContent).toContain('Read just now');
   expect(hub.calls.map((call) => call.name)).toEqual(['ProjectAccess', 'ForgeWorkflowRuns', 'ForgePullRequests', 'ForgeIssues']);
+});
+
+it('opens the exact requested repository instead of the first repository in a project', async () => {
+  await open('r1', true);
+  expect(named('ForgePullRequests').map((call) => call.variables['repository'])).toEqual(['r1']);
+});
+
+it('does not read another repository when the linked repository is unavailable', async () => {
+  await open('removed-repository', true);
+  expect(document.body.textContent).toContain('The requested repository is no longer available in this project.');
+  expect(hub.calls.map((call) => call.name)).toEqual(['ProjectAccess']);
 });
 
 it('PRJ-032: Refresh asks GitHub again, and a failed refresh keeps the rows and says so', async () => {
