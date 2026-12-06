@@ -1,0 +1,20 @@
+--- a/src/runtime/runtime.c
++++ b/src/runtime/runtime.c
+@@ -416,0 +417,11 @@
++// Distributions can provide a system FUSE 3 helper that works without setuid.
++static char* find_system_fusermount3(void) {
++    const char* path = "/usr/bin/fusermount3";
++    struct stat sb;
++    if (stat(path, &sb) != 0 || !S_ISREG(sb.st_mode) || sb.st_uid != 0 ||
++            (sb.st_mode & (S_IWGRP | S_IWOTH)) != 0 || access(path, X_OK) != 0) {
++        return NULL;
++    }
++    return strdup(path);
++}
++
+@@ -422 +433 @@
+-        return NULL;
++        return find_system_fusermount3();
+@@ -514 +525 @@
+-    return NULL;
++    return find_system_fusermount3();

@@ -401,7 +401,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </head>
 <body>
 <h1 class="board">Routes</h1>
-<p class="about">The routes of the hub, as in Nginx Proxy Manager, with the hub as the proxy (Sections 12 and 16 of hosted-applications-stage-2.md). Routes is a section of Hosting, at /hosting/routes, in the list on the left with Applications (and the Catalogue below it), Models, Storage and Machines (hosting-section.md, HSE-005, HSE-010, HSE-015, HSE-016); Hosting is in the bar directly below Code. The page title is Hosting, and Add a route is in the page header. A certificate is shown in the row and on the page of its route, with no section of its own (HSE-006); one that ends soon puts its route in Needs you. The tab Domains of the page of an application proposes its route (Frame 6, HSE-011). The API of today (task H21) has web routes only: add, check, remove, with the proof and the certificate. No route serves yet: the certificate issuer and the consent at the machine are not built. A part marked Planned needs task H40 or a later task: redirects, streams, the access of a route and the step that makes it public.</p>
+<p class="about">The routes of the hub, as in Nginx Proxy Manager, with the hub as the proxy (Sections 12 and 16 of hosted-applications-stage-2.md). Routes is a section of Hosting, at /hosting/routes, in the list on the left with Applications (and the Catalogue below it), Models, Storage and Machines (hosting-section.md, HSE-005, HSE-010, HSE-015, HSE-016); Hosting is in the bar directly below Code. The page title is Hosting, and Add a route is in the page header. A certificate is shown in the row and on the page of its route, with no section of its own (HSE-006); one that ends soon puts its route in Needs you. The tab Domains of the page of an application proposes its route (Frame 6, HSE-011). The API (tasks H21 and H40) adds web routes, redirects and streams of TCP and UDP with their access, and checks and removes them. No route serves yet: the certificate issuer and the consent at the machine are not built. A part marked Planned needs a later task: the step that makes a route public.</p>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 900px;">
 <aside class="side">
@@ -537,9 +537,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="fieldset"><span class="label">Kind</span>
           <div class="choice" role="radiogroup" aria-label="Kind">
             <div class="opt on" role="radio" aria-checked="true" tabindex="0"><b>Web</b><p>HTTPS by name, with a certificate</p></div>
-            <div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Redirect<span class="tag planned">Planned</span></b><p>A name that you proved, to an https:// address</p></div>
-            <div class="opt off-opt" role="radio" aria-checked="false" aria-disabled="true" aria-describedby="f2-tcp"><div class="dim"><b>TCP stream<span class="tag planned">Planned</span></b><p>A port of the hub to a port of the application</p></div><span class="why-off" id="f2-tcp">Needs a hub that you host: the front door of a hosted hub has no address of its own for this hub yet.</span></div>
-            <div class="opt off-opt" role="radio" aria-checked="false" aria-disabled="true" aria-describedby="f2-udp"><div class="dim"><b>UDP stream<span class="tag planned">Planned</span></b><p>The same for UDP</p></div><span class="why-off" id="f2-udp">Needs a hub that you host, and a link that carries UDP.</span></div>
+            <div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Redirect</b><p>A name that you proved, to an https:// address</p></div>
+            <div class="opt off-opt" role="radio" aria-checked="false" aria-disabled="true" aria-describedby="f2-tcp"><div class="dim"><b>TCP stream</b><p>A port of the hub to a port of the application</p></div><span class="why-off" id="f2-tcp">Needs a hub that you host: the front door of a hosted hub has no address of its own for this hub yet.</span></div>
+            <div class="opt off-opt" role="radio" aria-checked="false" aria-disabled="true" aria-describedby="f2-udp"><div class="dim"><b>UDP stream</b><p>The same for UDP</p></div><span class="why-off" id="f2-udp">Needs a hub that you host, and a link that carries UDP.</span></div>
           </div>
         </div>
         <div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6)">
@@ -553,17 +553,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <label class="field"><input value="wiki.example.com" aria-label="Name"></label>
             <span class="hint">A name of a domain that you own. Not a wildcard, not a name of the hub.</span>
             <span class="label" style="margin-top: var(--space-2)">Access</span>
-            <span class="name" style="gap: var(--space-2)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private</span>
-            <span class="hint">A new route is private: only your devices on the network of Anima reach it. You make it public on the page of the route, with your second factor.</span>
+            <div class="choice" role="radiogroup" aria-label="Access"><div class="opt on" role="radio" aria-checked="true" tabindex="0"><b><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private</b><p>Only your devices on the network of Anima</p></div><div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Public</b><p>Anyone on the internet, after the consent at the machine</p></div></div>
+            <span class="hint">Private is chosen first. A public route serves only after the consent at the machine.</span>
           </div>
         </div>
-        <div class="toolbar"><span class="sec grow">Adding the route asks for the code of your authenticator. Then the hub gives the DNS records to add.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add route</button></div>
+        <div class="toolbar"><span class="sec grow">Then the hub gives the DNS records to add.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add route</button></div>
       </div>
     </div>
   </div>
 </main>
 </div>
-<figcaption>Frame 2, dark: add a route on a hosted hub. The kind is a choice of four; TCP stream and UDP stream are disabled with the reason beside them (OD-HOST-47, OD-HOST-48). The application is chosen from the recorded ports, never a free port; a shell entry is disabled (OD-HOST-54). There is no access choice: a new route is private (Section 16.4). Adding asks for the second factor (Section 12.3).</figcaption>
+<figcaption>Frame 2, dark: add a route on a hosted hub. The kind is a choice of four; TCP stream and UDP stream are disabled with the reason beside them (OD-HOST-47, OD-HOST-48). The application is chosen from the recorded ports, never a free port; a shell entry is disabled (OD-HOST-54). The access is a choice of Private, chosen first (Section 16.4), or Public. A hosted hub asks for no second factor (R-430).</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
@@ -726,9 +726,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="fieldset"><span class="label">Kind</span>
           <div class="choice" role="radiogroup" aria-label="Kind">
             <div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Web</b><p>HTTPS by name, with a certificate</p></div>
-            <div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Redirect<span class="tag planned">Planned</span></b><p>A name that you proved, to an https:// address</p></div>
-            <div class="opt on" role="radio" aria-checked="true" tabindex="0"><b>TCP stream<span class="tag planned">Planned</span></b><p>A port of the hub to a port of the application</p></div>
-            <div class="opt off-opt" role="radio" aria-checked="false" aria-disabled="true" aria-describedby="f4-udp"><div class="dim"><b>UDP stream<span class="tag planned">Planned</span></b><p>The same for UDP</p></div><span class="why-off" id="f4-udp">UDP to a machine on the link waits for a change of the link.</span></div>
+            <div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Redirect</b><p>A name that you proved, to an https:// address</p></div>
+            <div class="opt on" role="radio" aria-checked="true" tabindex="0"><b>TCP stream</b><p>A port of the hub to a port of the application</p></div>
+            <div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>UDP stream</b><p>The same for UDP; not through the link</p></div>
           </div>
         </div>
         <div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6)">
@@ -741,22 +741,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <span class="label">Port of the hub</span>
             <label class="field"><input value="993" aria-label="Port of the hub"></label>
             <span class="hint">From the stream range that you set. Not 22, 53, 80, 443, 3478, 5432 or a port of the VPN. The hub tests the port before it saves.</span>
+            <span class="label" style="margin-top: var(--space-2)">Protocol</span>
+            <label class="field"><select aria-label="Protocol"><option>None</option><option selected>imaps</option><option>pop3s</option><option>smtps</option><option>ldaps</option><option>xmpps</option></select></label>
+            <span class="hint">A public stream needs a protocol with its own sign-in and TLS.</span>
             <span class="label" style="margin-top: var(--space-2)">Access</span>
-            <span class="name" style="gap: var(--space-2)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private</span>
-            <span class="hint">Listens on 100.64.0.1, the address of the hub on the network of Anima.</span>
+            <div class="choice" role="radiogroup" aria-label="Access"><div class="opt on" role="radio" aria-checked="true" tabindex="0"><b><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private</b><p>Only your devices on the network of Anima</p></div><div class="opt" role="radio" aria-checked="false" tabindex="-1"><b>Public</b><p>Anyone on the internet, after the consent at the machine</p></div></div>
+            <span class="hint">A private stream listens on the address of the hub on the network of Anima.</span>
           </div>
         </div>
-        <section class="card" aria-label="Limits">
-          <div class="setrow"><div>Connections at one time<p>The application sees the hub as the client, so the hub applies the limits for each source.</p></div><span class="mono">50</span></div>
-          <div class="setrow"><div>New connections each second, for each source</div><span class="mono">5</span></div>
-        </section>
-        <div class="toolbar"><span class="sec grow">Adding the route asks for the code of your authenticator.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add route</button></div>
+        <div class="toolbar"><span class="sec grow">The hub refuses the add when your account has no second factor.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add route</button></div>
       </div>
     </div>
   </div>
 </main>
 </div>
-<figcaption>Frame 4, dark: add a TCP stream on a hub that a person hosts. The port of the hub is from the stream range, with the refused ports. The access is private; only a port marked stream-public (here IMAPS) can be public later, never a database or a protocol without TLS (Section 16.4). UDP stream is disabled with its reason (OD-HOST-48).</figcaption>
+<figcaption>Frame 4, dark: add a TCP stream on a hub that a person hosts. The port of the hub is from the stream range, with the refused ports. The protocol is from the fixed list of the kind; a public stream needs one (Section 16.4). Private is chosen first. UDP stream is on: the hub refuses UDP through the link with its reason (OD-HOST-48). A redirect shows a field Redirect to (an https:// address) in place of the port of the application.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 620px;">

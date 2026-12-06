@@ -1,0 +1,34 @@
+//! What the API key of this run holds beyond its scope, so that the server lists a tool that
+//! needs a permission only for a key that has it (R-335, task L1-5b).
+
+use graphql_client::GraphQLQuery;
+
+use super::catalogue::KeyPermission;
+use crate::hub::{Hub, HubError};
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/mcp/key_permissions.graphql",
+    response_derives = "Debug"
+)]
+pub struct KeyPermissions;
+
+/// The permissions that the hub says this key holds. A value that this program does not know
+/// is left out: the program never offers a tool for it.
+///
+/// # Errors
+/// [`HubError`] when the hub cannot be asked or refuses the question.
+pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
+    let answer = hub
+        .run::<KeyPermissions>(key_permissions::Variables)
+        .await?;
+    Ok(answer
+        .key_permissions
+        .into_iter()
+        .filter_map(|permission| match permission {
+            key_permissions::KeyPermission::DEVICE_POLICY => Some(KeyPermission::DevicePolicy),
+            key_permissions::KeyPermission::Other(_) => None,
+        })
+        .collect())
+}
