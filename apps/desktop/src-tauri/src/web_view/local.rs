@@ -4,6 +4,8 @@
 pub mod capture;
 #[cfg(target_os = "macos")]
 pub mod element;
+#[cfg(any(target_os = "macos", test))]
+mod evidence;
 
 use serde::Deserialize;
 use tauri::{Manager, Webview};

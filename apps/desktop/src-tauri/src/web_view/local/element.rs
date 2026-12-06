@@ -7,12 +7,11 @@ use objc2::{MainThreadMarker, runtime::AnyObject};
 use objc2_foundation::{NSError, NSString};
 use objc2_web_kit::WKContentWorld;
 use serde::{Deserialize, Serialize};
-use tauri::{Manager, Webview};
+use tauri::Webview;
 
 use super::capture::address_for_draft;
-use crate::web_view::{
-    Tabs, WebViewError, address::may_navigate, caller, macos_trust::web_view, tabs::TabId,
-};
+use super::evidence::Evidence;
+use crate::web_view::{WebViewError, caller, macos_trust::web_view, tabs::TabId};
 
 const BASIS: u16 = 10_000;
 
@@ -54,31 +53,16 @@ pub async fn web_view_local_element(
     if point.x >= BASIS || point.y >= BASIS {
         return Err(WebViewError::Bounds);
     }
-    let app = webview.app_handle();
     let id = TabId::parse(tab_id)?;
-    let tabs = app.state::<Tabs>();
-    let held = tabs.get(&id)?;
-    if !held.local_preview || held.popped_out {
+    let (view, evidence) = Evidence::begin(&webview, &id)?;
+    if address_for_draft(evidence.url().clone()) != snapshot_url {
         return Err(WebViewError::Arguments);
     }
-    let view = app
-        .get_webview(&id.view_label())
-        .ok_or(WebViewError::UnknownTab)?;
-    let url = view.url().map_err(|_| WebViewError::Native)?;
-    let size = view.size().map_err(|_| WebViewError::Native)?;
-    if address_for_draft(url.clone()) != snapshot_url
-        || !may_navigate(&url, false, Some(&held.url.as_url().origin()))
-    {
-        return Err(WebViewError::Arguments);
-    }
-    let element = inspect(&view, &point).await?;
-    if tabs.get(&id)? != held
-        || view.url().map_err(|_| WebViewError::Native)? != url
-        || view.size().map_err(|_| WebViewError::Native)? != size
-    {
-        return Err(WebViewError::UnknownTab);
-    }
-    Ok(element.filter(|nearby| nearby.contains(&point)))
+    let element = inspect(&view, &point)
+        .await?
+        .filter(|nearby| nearby.contains(&point));
+    evidence.current(&view, &id)?;
+    Ok(element)
 }
 
 fn script(point: &Point) -> String {

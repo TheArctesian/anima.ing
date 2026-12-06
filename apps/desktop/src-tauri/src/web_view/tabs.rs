@@ -85,10 +85,14 @@ impl Tabs {
     }
 
     pub fn get(&self, id: &TabId) -> Result<Tab, WebViewError> {
+        self.reservation(id).map(|(_, tab)| tab)
+    }
+
+    pub fn reservation(&self, id: &TabId) -> Result<(Generation, Tab), WebViewError> {
         self.open()
             .tabs
             .get(id)
-            .map(|(_, tab)| tab.clone())
+            .cloned()
             .ok_or(WebViewError::UnknownTab)
     }
 
