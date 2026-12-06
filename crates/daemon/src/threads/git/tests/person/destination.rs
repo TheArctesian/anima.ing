@@ -27,6 +27,10 @@ async fn remote_check_reports_a_push_made_outside_anima_without_writing_tracking
             &["push", origin.to_str().expect("remote path"), &push_ref],
         )
         .await;
+    let tracking_ref = format!("refs/remotes/origin/{branch}");
+    let tracked_before = bench
+        .git_in(&folder, &["for-each-ref", &tracking_ref])
+        .await;
     let report = bench.call(PERSON, GitAction::AskRemote).await;
     let GitOutcome::RemoteChecked(report) = report else {
         panic!("no remote result: {report:?}");
@@ -37,12 +41,11 @@ async fn remote_check_reports_a_push_made_outside_anima_without_writing_tracking
         bench.status(PERSON).await.remote_check.as_ref(),
         Some(&report)
     );
-    let tracking_ref = format!("refs/remotes/origin/{branch}");
     assert_eq!(
         bench
             .git_in(&folder, &["for-each-ref", &tracking_ref])
             .await,
-        ""
+        tracked_before
     );
 
     bench
