@@ -16,25 +16,31 @@
     calls: TerminalCalls;
     worktree?: string | undefined;
     session?: string | undefined;
+    area?: string;
+    heading?: string;
     onContext?: AddDraftContext | undefined;
     onSessionClosed?: ((session: string) => void) | undefined;
     sideDraft?: boolean;
     onPreview?: ((thread: string, port: string) => void) | undefined;
   }
 
-  const { thread, calls, worktree, session, onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
+  const { thread, calls, worktree, session, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
   const owner = untrack(() => ({ thread, worktree, session }));
   const terminal = new LocalTerminalConnection(owner.thread, ({ thread, ...command }) => {
     if (owner.session === undefined) return calls.call({ thread, ...command });
     const attach = command.kind === 'open' ? { ...command, kind: 'resize' as const } : command;
     return calls.call({ kind: 'session', thread, session: owner.session, command: attach });
   });
-  onDestroy(() => terminal.detach());
   let host = $state<HTMLElement>();
   let finding = $state(false);
   let confirming = $state<{ address: string; port: string | undefined }>();
   let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
+
+  onDestroy(() => {
+    confirming = undefined;
+    terminal.detach();
+  });
 
   const hooks: ScreenHooks = {
     oninput: (bytes) => terminal.input(bytes),
@@ -107,9 +113,9 @@
   }
 </script>
 
-<section class="drawer" aria-label="Worktree terminal">
+<section class="drawer" aria-label={area}>
   <div class="tools">
-    <h2>Terminal</h2>
+    <h2>{heading}</h2>
     {#if terminal.phase === 'opening'}<span role="status">Opening terminal…</span>{/if}
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
     {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
