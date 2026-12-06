@@ -39,6 +39,7 @@
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { CodeDrafts, followNotification } from './notice/activation.svelte';
   import DraftSlot from './notice/DraftSlot.svelte';
+  import { HandoffState } from './handoff/state.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
@@ -71,6 +72,7 @@
   const selected = $derived(store.chosen !== null && (view.engine.started.has(store.chosen) || store.chosen === startedHere));
   const drafts = new CodeDrafts();
   const draft = $derived(drafts.current);
+  const handoff = new HandoffState(() => store.live, () => store.chosen);
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
@@ -184,6 +186,7 @@
     if (started) startedHere = id;
     if (narrow) sheetOpen = false;
     drafts.current = null;
+    handoff.selection = undefined;
     visits.opened(id);
     await store.open(id, started, sent);
     await tick();
@@ -315,9 +318,9 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    <DraftSlot draft={drafts.available} active={draft !== null} {live} projects={drafts.available === null ? [] : projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />
+    <DraftSlot draft={drafts.available} active={draft !== null} {live} projects={drafts.available === null ? [] : projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} onCancelHandoff={() => { drafts.current = null; }} notificationWaiting={store.notificationThread !== null && !drafts.canPark} {handoff} showHandoff={active} onPrepareHandoff={() => { if (drafts.startHandoff(handoff) && narrow) sheetOpen = false; }} />
     {#if draft === null}
-      {#if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />
+      {#if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onHandoff={(selection) => handoff.offer(selection)} />
       {:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}

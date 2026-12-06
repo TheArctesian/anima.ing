@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
+import type { HandoffState } from '../handoff/state.svelte';
 import type { ThreadDraft } from '../../draft/thread-draft.svelte';
 
 export class CodeDrafts {
@@ -15,6 +16,17 @@ export class CodeDrafts {
   addProject(fresh: () => ThreadDraft): void {
     if (this.current === null) this.start(fresh);
     this.current?.addProject();
+  }
+
+  get canPark(): boolean {
+    return this.current === null || (this.parked === null && this.current.sent === null && this.current.handoff === undefined);
+  }
+
+  startHandoff(handoff: HandoffState): boolean {
+    const prepared = handoff.prepare();
+    if (prepared === null) return false;
+    this.current = prepared;
+    return true;
   }
 
   park(): void {
@@ -35,7 +47,7 @@ export function followNotification(store: () => ThreadsStore, drafts: CodeDrafts
   $effect(() => {
     const current = store();
     const id = current.notificationThread;
-    if (id === null || !page.active() || drafts.current?.sent != null || !page.known(id)) return;
+    if (id === null || !page.active() || !drafts.canPark || !page.known(id)) return;
     untrack(() => {
       current.notificationThread = null;
       drafts.park();

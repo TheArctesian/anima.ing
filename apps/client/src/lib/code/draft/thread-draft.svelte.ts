@@ -5,6 +5,7 @@ import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
 import type { MentionSources } from '../composer/mentions/sources';
 import { chosen, draftCatalogue, FIRST_CHOICE, type DraftChoice, type DraftModels } from './choice';
+import { fitsHandoff, HANDOFF_MODE, NO_SCOPE, TARGET, UNCONFIRMED, type LocalHandoff } from '../chat/handoff/local';
 
 /** What a folder's own project files make the program do with no question (THR-046), as read for that folder. */
 export interface FolderNotice {
@@ -21,6 +22,12 @@ const NO_QUEUE = 'The thread has not started: nothing is running for a message t
 const NO_SEARCH = 'The folder is searched after the thread has started.';
 const NO_DICTATE = 'Voice input is not built yet.';
 const NO_COMMAND = 'The runner has no such command yet.';
+
+interface HandoffDraft {
+  readonly selection: LocalHandoff;
+  readonly verify: () => Promise<boolean>;
+  readonly uncertain: () => void;
+}
 
 const SOURCES: MentionSources = {
   commands: builtInCommands({ model: CAN, clear: cannot(NO_COMMAND) }),
@@ -46,13 +53,17 @@ export class ThreadDraft {
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
 
-  constructor(folder: string | null) {
-    this.folder = folder;
-    this.scratch = folder === null;
+  handoffUncertain = $state(false);
+
+  constructor(folder: string | null, readonly handoff?: HandoffDraft) {
+    this.folder = handoff?.selection.worktree ?? folder;
+    this.scratch = this.folder === null;
+    if (handoff !== undefined) this.choice = { program: TARGET, mode: HANDOFF_MODE, model: null, effort: null };
   }
 
   /** The draft starts in `folder`, a project of this computer. */
   inFolder(folder: string): void {
+    if (this.handoff !== undefined) return;
     this.folder = folder;
     this.scratch = false;
   }
@@ -65,17 +76,25 @@ export class ThreadDraft {
 
   /** Opens the "Add project" palette (T3's Sources); the draft is kept. */
   addProject(): this {
-    this.adding = true;
+    if (this.handoff === undefined) this.adding = true;
     return this;
   }
 
   withoutProject(): void {
+    if (this.handoff !== undefined) return;
     this.folder = null;
     this.scratch = true;
   }
 
   /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
   engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, retry?: () => void): ComposerEngine {
+    const picked = draftCatalogue(this.choice, models);
+    const catalogue = this.handoff === undefined ? picked.catalogue : {
+      ...picked.catalogue,
+      providers: picked.catalogue.providers.filter(({ id }) => id === TARGET),
+      models: picked.catalogue.models.filter(({ provider }) => provider === TARGET),
+      modes: picked.catalogue.modes.filter(({ id }) => id === HANDOFF_MODE),
+    };
     return {
       phase: 'idle',
       ended: null,
@@ -91,42 +110,63 @@ export class ThreadDraft {
       unqueue: refused(NO_QUEUE),
       sendQueued: refused(NO_QUEUE),
       pick: CAN,
-      ...draftCatalogue(this.choice, models),
+      catalogue,
+      choice: picked.choice,
       ...(retry === undefined ? {} : { askModels: retry }),
       choose: (next) => {
-        this.choice = chosen(this.choice, next);
+        const choice = chosen(this.choice, next);
+        if (this.handoff !== undefined && (choice.program !== TARGET || choice.mode !== HANDOFF_MODE)) {
+          return Promise.resolve({ ok: false, words: 'This handoff starts in Claude Code Plan mode.' });
+        }
+        this.choice = choice;
         return Promise.resolve({ ok: true });
       },
       sources: SOURCES,
     };
   }
 
-  /**
-   * Starts the thread. The folder is read first: when its files run something by themselves the notice is shown and
-   * the next send starts (OD-THR21: project settings are honoured, with a notice).
-   */
   async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
-    const folder = this.scratch ? '' : this.folder;
+    if (this.handoffUncertain) return { ok: false, words: UNCONFIRMED };
+    const handoff = this.handoff;
+    if (handoff !== undefined && !fitsHandoff(prompt)) return { ok: false, words: 'Shorten the handoff draft before sending.' };
+    const folder = handoff?.selection.worktree ?? (this.scratch ? '' : this.folder);
     if (folder === null) return { ok: false, words: NO_FOLDER };
-    // A scratch folder is new and empty: it has no project files to read.
-    if (folder !== '' && this.notice?.folder !== folder) {
-      const read = await call({ call: 'folder', folder });
-      const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
-      this.notice = { folder, lines };
-      if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
-    }
-    const { program, model, effort, mode, speed } = this.choice;
+    if (!await this.#checkedFolder(folder, call)) return { ok: false, words: SEND_AGAIN };
+    if (handoff !== undefined && !await handoff.verify()) return { ok: false, words: NO_SCOPE };
+    return this.#sendStart(folder, prompt, call, started);
+  }
+
+  /** A folder notice is shown before the next send can start the thread (OD-THR21). */
+  async #checkedFolder(folder: string, call: (action: Action) => Promise<CallResult>): Promise<boolean> {
+    if (folder === '' || this.notice?.folder === folder) return true;
+    const read = await call({ call: 'folder', folder });
+    const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
+    this.notice = { folder, lines };
+    return lines.length === 0;
+  }
+
+  async #sendStart(folder: string, prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
+    const handoff = this.handoff;
+    const choice: DraftChoice = handoff === undefined ? this.choice : { ...this.choice, program: TARGET, mode: HANDOFF_MODE };
+    const { program, model, effort, mode, speed } = choice;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
     const result = await call({ call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) });
-    if (!result.ok || result.outcome.outcome !== 'started') this.sent = null;
+    if (result.ok && result.outcome.outcome === 'started') {
+      started(result.outcome.thread);
+      return { ok: true };
+    }
+    this.sent = null;
+    if (handoff !== undefined && (result.ok || result.delivery === 'unknown')) {
+      this.handoffUncertain = true;
+      handoff.uncertain();
+      return { ok: false, words: UNCONFIRMED };
+    }
     if (!result.ok) {
       // The files can change before the next send: it reads them again.
       this.notice = null;
       return result;
     }
-    if (result.outcome.outcome !== 'started') return { ok: false, words: NOT_STARTED };
-    started(result.outcome.thread);
-    return { ok: true };
+    return { ok: false, words: NOT_STARTED };
   }
 }
