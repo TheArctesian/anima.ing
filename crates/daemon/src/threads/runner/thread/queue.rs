@@ -191,10 +191,15 @@ impl Thread {
             return Vec::new();
         }
         let queued = self.row.queued.remove(at);
-        let Ok(lines) = self.send(&Prompt::plain(&queued.text), false) else {
+        let Ok(mut lines) = self.send(&Prompt::plain(&queued.text), false) else {
             self.row.queued.insert(at, queued);
             return Vec::new();
         };
+        if matches!(self.driver, super::Driver::Claude(_))
+            && let Some(line) = lines.last_mut()
+        {
+            self.expect_queue_receipt(queued.id, line);
+        }
         self.prepared_queue.push(queued.clone());
         let mut steps = vec![Step::SaveQueueDispatch(queued.id)];
         steps.extend(lines.into_iter().map(Step::Write));
