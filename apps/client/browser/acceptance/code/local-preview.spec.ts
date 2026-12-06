@@ -81,4 +81,48 @@ for (const width of [720, 1440]) {
     await expect(panel.getByRole('list', { name: 'Local servers' })).toHaveCount(0);
     await expect(panel.getByRole('textbox', { name: 'Port' })).toHaveValue('');
   });
+  test(`opening a terminal link keeps the excerpt targeted at Side Chat at ${String(width)}px`, async ({ context, page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await installPreviewRoute(context);
+    await page.goto(`${HUB_ORIGIN}/code`);
+    await chooseThread(page, OWNER);
+    await redirectPreviewCalls(page, 'http://localhost:4321/\r\nOnly this exact output\r\n$ ');
+    await fork(page, 'First preview').press('Enter');
+
+    const side = page.getByRole('region', { name: 'Side Chat pane' });
+    await side.getByRole('button', { name: 'Add to message', exact: true }).press('Enter');
+    await side.getByRole('button', { name: 'Terminal excerpt', exact: true }).press('Enter');
+    const terminal = page.getByRole('region', { name: 'Worktree terminal' });
+    await terminal.getByRole('button', { name: 'Open terminal', exact: true }).press('Enter');
+    const input = terminal.getByRole('textbox', { name: 'Terminal input' });
+    await expect(input).toBeFocused();
+    await expect.poll(() => page.evaluate(() => (Reflect.get(window, 'previewProof') as PreviewProof).terminalReads)).toBeGreaterThan(1);
+
+    const screen = terminal.locator('.xterm-screen');
+    const position = { x: 40, y: 8 };
+    await screen.hover({ position });
+    await screen.click({ position });
+    const dialog = page.getByRole('dialog', { name: 'Open this link?' });
+    await expect(dialog.getByText('http://localhost:4321/', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Use port in preview' }).press('Enter');
+    const port = page.getByRole('region', { name: 'Local preview' }).getByRole('textbox', { name: 'Port' });
+    await expect(port).toBeFocused();
+    await expect(port).toHaveValue('4321');
+
+    await input.press('Control+Shift+f');
+    const find = terminal.getByRole('textbox', { name: 'Find in terminal' });
+    await expect(find).toBeFocused();
+    const excerpt = 'this exact output';
+    await find.pressSequentially(excerpt, { delay: 20 });
+    const add = terminal.getByRole('button', { name: 'Add selection to Side Chat draft', exact: true });
+    await expect(add).toBeEnabled();
+    await add.press('Enter');
+
+    const card = side.getByRole('list', { name: 'Draft context' });
+    await card.getByText('Terminal excerpt', { exact: true }).press('Enter');
+    await expect(card.locator('pre')).toHaveJSProperty('textContent', excerpt);
+    const main = page.getByRole('form', { name: 'Composer' }).filter({ has: page.getByRole('textbox', { name: 'Message Local website' }) });
+    await expect(main.getByRole('list', { name: 'Draft context' })).toHaveCount(0);
+  });
+
 }

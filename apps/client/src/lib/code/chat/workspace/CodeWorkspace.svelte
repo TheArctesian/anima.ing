@@ -116,7 +116,6 @@
 
   function previewTerminalPort(owner: string, port: string): void {
     if (owner !== terminalThread || !terminalOn) return;
-    terminalTarget = undefined;
     onPreview?.(owner, port);
   }
 

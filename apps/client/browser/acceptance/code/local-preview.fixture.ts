@@ -37,6 +37,7 @@ export interface PreviewProof {
   opens: { owner: string | undefined; url: string | undefined }[];
   drafts: { call: string; thread: string | undefined }[];
   pending: (() => void) | undefined;
+  terminalReads: number;
 }
 
 function row(id: string, title: string, folder: string) {
@@ -70,9 +71,9 @@ export async function installPreviewRoute(context: BrowserContext): Promise<void
   await (await installSyntheticHub(context)).signIn();
 }
 
-export async function redirectPreviewCalls(page: Page): Promise<void> {
+export async function redirectPreviewCalls(page: Page, output = 'Local test: http://localhost:4321/results?fixture=private\r\n$ '): Promise<void> {
   await redirectPreviewView(page);
-  await redirectPreviewRunner(page);
+  await redirectPreviewRunner(page, output);
 }
 
 async function redirectPreviewView(page: Page): Promise<void> {
@@ -81,7 +82,7 @@ async function redirectPreviewView(page: Page): Promise<void> {
     const original = desktop.invoke.bind(desktop);
     const transform = desktop.transformCallback.bind(desktop);
     const handlers = new Map<number, (value: unknown) => void>();
-    const proof: PreviewProof = { opens: [], drafts: [], pending: undefined };
+    const proof: PreviewProof = { opens: [], drafts: [], pending: undefined, terminalReads: 0 };
     Reflect.set(window, 'previewProof', proof);
     let listener: number | undefined;
     let first = true;
@@ -122,17 +123,17 @@ async function redirectPreviewView(page: Page): Promise<void> {
   }, PNG);
 }
 
-async function redirectPreviewRunner(page: Page): Promise<void> {
+async function redirectPreviewRunner(page: Page, output: string): Promise<void> {
   const parent = row(OWNER, 'Local website', ROOT);
   const child = { ...row(CHILD, 'First inspection', ROOT), lineage: { parent: OWNER, source_turn: FIRST } };
   const replacement = { ...row(REPLACEMENT, 'Later inspection', ROOT), lineage: { parent: OWNER, source_turn: SECOND } };
   const other = row(OTHER, 'Other project', '/work/other');
-  await page.evaluate(({ parent, child, replacement, other }) => {
+  await page.evaluate(({ parent, child, replacement, other, output }) => {
     const desktop = Reflect.get(window, '__TAURI_INTERNALS__') as Desktop;
     const original = desktop.invoke.bind(desktop);
     const proof = Reflect.get(window, 'previewProof') as PreviewProof;
     let forked = false;
-    const terminal = Array.from(new TextEncoder().encode('Local test: http://localhost:4321/results?fixture=private\r\n$ '));
+    const terminal = Array.from(new TextEncoder().encode(output));
 
     function runner(action: RunnerAction): unknown {
       if (action.call === 'side_chat') {
@@ -151,6 +152,7 @@ async function redirectPreviewRunner(page: Page): Promise<void> {
       const request = action.call === 'local_terminal' ? action.terminal : undefined;
       if (request === undefined) return undefined;
       const bytes = request.thread === parent.id ? terminal : [];
+      if (request.kind === 'read') proof.terminalReads += 1;
       const response = request.kind === 'read'
         ? { kind: 'chunk', bytes: request.after === 0 ? bytes : [], next: bytes.length, skipped: false, ended: false }
         : { kind: 'ready' };
@@ -164,5 +166,5 @@ async function redirectPreviewRunner(page: Page): Promise<void> {
       }
       return original(command, args);
     };
-  }, { parent, child, replacement, other });
+  }, { parent, child, replacement, other, output });
 }
