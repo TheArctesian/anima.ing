@@ -144,12 +144,14 @@ impl CodexDecoder {
                 self.open.remove(&id);
                 self.changes.remove(&id);
                 let status = item["status"].as_str().unwrap_or_default();
+                let failed = status != "completed"
+                    || item["exitCode"].as_i64().is_some_and(|code| code != 0);
                 Some(DriveEvent::ToolOutput {
                     id,
                     output: held(&text_of(&item["aggregatedOutput"]), MAX_OUTPUT),
-                    failed: status != "completed"
-                        || item["exitCode"].as_i64().is_some_and(|code| code != 0),
+                    failed,
                     decided_by: (status == "declined").then(|| "user_reject".to_owned()),
+                    changed_paths: changed_paths(item, failed),
                 })
             }
             _ => None,
@@ -164,6 +166,7 @@ impl CodexDecoder {
                 output: "The turn ended before this call ended.".to_owned(),
                 failed: true,
                 decided_by: None,
+                changed_paths: Vec::new(),
             })
             .collect();
         self.changes.clear();
@@ -255,6 +258,24 @@ fn status(status: &Value) -> DriveEvent {
         _ => return unknown("a thread status", false),
     };
     DriveEvent::State { state }
+}
+
+fn changed_paths(item: &Value, failed: bool) -> Vec<String> {
+    if failed || item["type"] != "fileChange" {
+        return Vec::new();
+    }
+    item["changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(32)
+        .filter(|change| matches!(change["kind"]["type"].as_str(), Some("add" | "update")))
+        .filter_map(|change| change["path"].as_str())
+        .filter(|path| {
+            path.starts_with('/') && path.len() <= 4096 && !path.chars().any(char::is_control)
+        })
+        .map(str::to_owned)
+        .collect()
 }
 
 /// The paths and diffs of a file change item, as one text.

@@ -23,8 +23,15 @@ pub(super) async fn run(command: &Command) -> Option<ExitCode> {
 /// THR-113.
 #[cfg(unix)]
 async fn holder(folder: &std::path::Path, limit: usize, channel: bool) -> ExitCode {
-    match anima_daemon::threads::holder::hold_with_channel(folder, limit, channel).await {
+    use anima_daemon::threads::holder::{HolderError, hold_with_channel};
+    use anima_daemon::threads::holder_channel::LOCK_BUSY_EXIT;
+
+    match hold_with_channel(folder, limit, channel).await {
         Ok(()) => ExitCode::SUCCESS,
+        Err(HolderError::AlreadyRunning) if channel => {
+            eprintln!("{}", HolderError::AlreadyRunning);
+            ExitCode::from(LOCK_BUSY_EXIT)
+        }
         Err(error) => failure(&error),
     }
 }

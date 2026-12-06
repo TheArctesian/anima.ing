@@ -1,0 +1,73 @@
+#!/bin/sh
+# Exercise INS-005 on the artifact that will be published, without host FUSE 2.
+set -eu
+
+appimage=$(realpath "$1")
+test -x "$appimage"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' 0
+trap 'exit 1' HUP INT TERM
+cd "$(dirname "$0")/../.."
+
+rustc --edition=2024 -o "$scratch/generate" - <<'RUST'
+mod dispatch { pub const FLAG: &str = "--anima-cli"; }
+#[allow(dead_code)]
+#[path = "apps/desktop/src-tauri/src/command_line/launcher.rs"]
+mod launcher;
+
+fn main() {
+    print!("{}", launcher::script(std::path::Path::new("/anima.AppImage")).unwrap());
+}
+RUST
+"$scratch/generate" > "$scratch/anima"
+
+set --
+image=ubuntu:24.04
+if docker run --rm --platform linux/amd64 --device /dev/fuse "$image" test -c /dev/fuse; then
+    set -- --device /dev/fuse --cap-add SYS_ADMIN
+    if docker info --format '{{json .SecurityOptions}}' | grep -q 'name=apparmor'; then
+        set -- "$@" --security-opt apparmor=unconfined
+    fi
+fi
+
+docker run --rm --platform linux/amd64 "$@" \
+    --mount "type=bind,src=$appimage,dst=/anima.AppImage,readonly" \
+    --mount "type=bind,src=$scratch/anima,dst=/launcher,readonly" \
+    "$image" /bin/sh -eu -c '
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends fuse3 libcap2-bin libgtk-3-0t64 \
+        libwebkit2gtk-4.1-0 libayatana-appindicator3-1 > /tmp/anima-apt.log || {
+        cat /tmp/anima-apt.log >&2
+        exit 1
+    }
+    test "$(command -v fusermount3)" = /usr/bin/fusermount3
+    test -u /usr/bin/fusermount3
+    if [ -L /usr/bin/fusermount ] && [ "$(readlink -f /usr/bin/fusermount)" = /usr/bin/fusermount3 ]; then
+        rm /usr/bin/fusermount
+    fi
+    if command -v fusermount >/dev/null || ldconfig -p | grep -q "libfuse\.so\.2"; then
+        echo "AppImage smoke container unexpectedly has a FUSE 2 entry point" >&2
+        exit 1
+    fi
+
+    unset FUSERMOUNT_PROG APPIMAGE_EXTRACT_AND_RUN
+    install -d -o nobody /tmp/anima-home
+    mkdir /tmp/anima-mount-check
+    if runuser -u nobody -- sh -c "exec 9<>/dev/fuse" 2>/dev/null &&
+        mount -t tmpfs tmpfs /tmp/anima-mount-check 2>/dev/null; then
+        umount /tmp/anima-mount-check
+        timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /anima.AppImage --anima-cli --version
+        timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /bin/sh /launcher --version
+        # The runtime skips helpers without setuid. A file capability keeps the helper
+        # usable while an unprivileged user tests explicit selection by the launcher.
+        chmod u-s /usr/bin/fusermount3
+        setcap cap_sys_admin+ep /usr/bin/fusermount3
+        timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /anima.AppImage --anima-cli --version
+        timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /bin/sh /launcher --version
+    else
+        echo "::warning::Container cannot use FUSE mounts. Checking launcher extract-and-run instead of the native mount."
+    fi
+
+    rm /usr/bin/fusermount3
+    timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /bin/sh /launcher --version
+'

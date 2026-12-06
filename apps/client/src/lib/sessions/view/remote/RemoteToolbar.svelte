@@ -23,6 +23,7 @@
     notice: string | undefined;
     fit?: (() => void) | undefined;
     canFit?: boolean;
+    vnc: boolean;
     displays?: DisplayChoices | undefined;
     switching?: boolean;
     selectDisplay: (id: string) => void;
@@ -32,7 +33,7 @@
     ondismiss: () => void;
   }
 
-  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, canFit = false, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss }: Props = $props();
+  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, canFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss }: Props = $props();
 </script>
 
 <div class="toolbar" class:docked>
@@ -47,12 +48,25 @@
   {/if}
   {#if ready && fit !== undefined}<button type="button" onclick={fit} disabled={!canFit}>Fit</button>{/if}
   {#if ready && displays !== undefined && displays.monitors.length > 1}
-    <select aria-label="Displays" value={displays.active} disabled={switching} onchange={(event) => selectDisplay(event.currentTarget.value)}>
-      <option value="all">All displays</option>
-      {#each displays.monitors as id, index (id)}
-        <option value={id}>Display {index + 1}</option>
-      {/each}
-    </select>
+    {#if docked}
+      <select aria-label="Displays" value={displays.active} disabled={switching} onchange={(event) => selectDisplay(event.currentTarget.value)}>
+        <option value="all">All displays</option>
+        {#each displays.monitors as id, index (id)}
+          <option value={id}>Display {index + 1}</option>
+        {/each}
+      </select>
+    {:else}
+      <div class="displays" role="group" aria-label="Displays">
+        <button type="button" aria-label="All displays" aria-pressed={displays.active === 'all'} disabled={switching} onclick={() => selectDisplay('all')}>All</button>
+        {#each displays.monitors as id, index (id)}
+          <button type="button" class="monitor" aria-label="Display {index + 1}" aria-pressed={displays.active === id} disabled={switching} onclick={() => selectDisplay(id)}>
+            <span aria-hidden="true">{index + 1}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+  {:else if ready && vnc && !docked && !displays?.monitors.length}
+    <span class="display-status" title="The remote session did not report its monitor layout.">Display layout unavailable</span>
   {/if}
   {#if typing !== undefined}<TouchText client={typing} />{/if}
   {#if !docked}<span class="device">{deviceName}</span>{/if}
@@ -105,6 +119,66 @@
 
   button:disabled,
   select:disabled { opacity: var(--opacity-disabled); }
+
+  .displays {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    max-inline-size: 50%;
+    min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: var(--radius-md);
+    background: var(--surface-base);
+    font-family: var(--font-mono);
+  }
+
+  .displays button {
+    flex: none;
+    min-block-size: var(--target-min-desktop);
+    min-inline-size: var(--target-min-desktop);
+    font: inherit;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .displays button:hover,
+  .displays button[aria-pressed="true"] {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .displays button:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
+  .monitor {
+    position: relative;
+  }
+
+  .monitor[aria-pressed="true"] span { visibility: hidden; }
+
+  .monitor[aria-pressed="true"]::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+
+  .display-status {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .cover {
     position: absolute;

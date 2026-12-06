@@ -20,7 +20,7 @@
 
 <HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
   {#snippet extra()}<FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>{/snippet}
-  {#snippet action()}<AddRoute />{/snippet}
+  {#snippet action()}<AddRoute onadd={() => { store.adding = true; }} />{/snippet}
 </HostingToolbar>
 <p class="note">{summary(store.routes)}</p>
 

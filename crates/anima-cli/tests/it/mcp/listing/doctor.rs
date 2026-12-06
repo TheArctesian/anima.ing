@@ -21,7 +21,10 @@ async fn mi7_doctor_uses_the_stored_login_and_makes_no_tool_call() {
     let value = report.json();
     assert_eq!(value["state"], "ready");
     assert!(value["tools"].as_u64().is_some_and(|count| count > 0));
-    assert!(hub.seen().iter().all(|request| request.operation == "Me"));
+    assert!(
+        (hub.seen().iter())
+            .all(|request| matches!(request.operation.as_str(), "Me" | "KeyPermissions"))
+    );
     assert!(!report.stdout.contains(API_KEY));
     assert!(!report.stderr.contains(API_KEY));
 }

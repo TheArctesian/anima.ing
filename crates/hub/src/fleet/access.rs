@@ -49,6 +49,7 @@ pub use guard::{
     Authenticated, BUILDER_FIELDS, BuilderSignedIn, SignInRequired, operator_only, person_only,
 };
 pub use identity::{Identity, client_addr, identify, identify_connection, operator_for_token};
+pub use keys::Permission;
 pub use layer::{Edge, permitted_networks_layer};
 pub use login::browser_ticket::{BrowserTickets, TICKET_BYTES};
 pub use login::hosted::{BrowserSession, HostedDevice, sign_in_hosted, sign_in_hosted_browser};

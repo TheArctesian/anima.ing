@@ -46,6 +46,18 @@ async fn th98_an_older_holder_is_named_kept_while_a_thread_runs_and_replaced_aft
         panic!("the thread started");
     };
     let first = holder_pid(&kit.threads()).expect("a holder");
+    let mut competing = tokio::process::Command::new(&daemon);
+    competing
+        .arg("holder")
+        .arg(kit.threads())
+        .arg("--channel")
+        .env_clear()
+        .kill_on_drop(true);
+    let competing = tokio::time::timeout(Duration::from_secs(5), competing.output())
+        .await
+        .expect("competing protected holder exits")
+        .expect("competing protected holder starts");
+    assert_eq!(competing.status.code(), Some(75), "reports the held lock");
     drop(client);
 
     kit.end_runner();
