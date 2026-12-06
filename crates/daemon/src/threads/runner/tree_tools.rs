@@ -5,7 +5,7 @@ use std::path::Path;
 use agent_threads::control::{Outcome, Refusal, Reply, RunState, ThreadRow};
 use agent_threads::drive::Program;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use serde_json::json;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::{
@@ -16,6 +16,8 @@ use super::{
     start::{NewThread, delegated::ChildBrief},
     thread_mcp,
 };
+
+type TreeReply = tokio::sync::oneshot::Sender<Option<Value>>;
 
 impl Runner {
     pub(super) fn open_tree_mcp(&self, person_socket: bool) -> Option<thread_mcp::Broker> {
@@ -113,39 +115,37 @@ impl Runner {
                 let _ = result.send(reply);
             }
             thread_mcp::Operation::Stop { child } => {
-                self.stop_tree_child(actor, child, result).await
+                self.stop_tree_child(actor, child, result).await;
             }
             thread_mcp::Operation::Start { request, brief } => {
-                let (back, returns) = socket::internal_caller();
-                self.note(
-                    Kind::Start,
-                    Some(actor),
-                    "scoped agent requested a delegated child",
-                );
-                if let Err(why) = self
-                    .start_child(
-                        ChildBrief {
-                            parent: actor,
-                            request,
-                            brief,
-                        },
-                        back.clone(),
-                    )
-                    .await
-                {
-                    self.answer_call(&back, Some(actor), Outcome::Refused { why });
-                }
-                forward_reply(returns, result);
+                self.start_tree_child(
+                    ChildBrief {
+                        parent: actor,
+                        request,
+                        brief,
+                    },
+                    result,
+                )
+                .await;
             }
         }
     }
 
-    async fn stop_tree_child(
-        &mut self,
-        actor: Uuid,
-        child: Uuid,
-        result: tokio::sync::oneshot::Sender<Option<serde_json::Value>>,
-    ) {
+    async fn start_tree_child(&mut self, launch: ChildBrief, result: TreeReply) {
+        let actor = launch.parent;
+        let (back, returns) = socket::internal_caller();
+        self.note(
+            Kind::Start,
+            Some(actor),
+            "scoped agent requested a delegated child",
+        );
+        if let Err(why) = self.start_child(launch, back.clone()).await {
+            self.answer_call(&back, Some(actor), Outcome::Refused { why });
+        }
+        forward_reply(returns, result);
+    }
+
+    async fn stop_tree_child(&mut self, actor: Uuid, child: Uuid, result: TreeReply) {
         let Some(row) = self.direct_child(actor, child) else {
             let _ = result.send(refused_child());
             return;
@@ -177,21 +177,18 @@ impl Runner {
     }
 }
 
-fn child_fact(row: &ThreadRow) -> serde_json::Value {
+fn child_fact(row: &ThreadRow) -> Value {
     json!({"id": row.id, "state": row.state})
 }
 
-fn refused_child() -> Option<serde_json::Value> {
+fn refused_child() -> Option<Value> {
     serde_json::to_value(Outcome::Refused {
         why: Refusal::UnknownThread,
     })
     .ok()
 }
 
-fn forward_reply(
-    mut returns: tokio::sync::mpsc::Receiver<String>,
-    result: tokio::sync::oneshot::Sender<Option<serde_json::Value>>,
-) {
+fn forward_reply(mut returns: tokio::sync::mpsc::Receiver<String>, result: TreeReply) {
     tokio::spawn(async move {
         let reply = returns.recv().await.and_then(|frame| {
             match serde_json::from_str::<Reply>(&frame).ok()? {
