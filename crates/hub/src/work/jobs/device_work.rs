@@ -32,6 +32,31 @@ pub(in crate::work::jobs) fn exclusive(claim: &Claim) -> bool {
     advertised(claim) && claim.types.iter().all(|kind| kind.is_device())
 }
 
+pub(in crate::work::jobs) async fn claim_exclusive(
+    conn: &mut PgConnection,
+    (account, node, claim): (Option<OperatorId>, DeviceId, &Claim),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<Claimed, Error> {
+    let Some(account) = account else {
+        return Ok(Claimed::Nothing);
+    };
+    lock(conn, account).await?;
+    if store::device_work::busy(conn, account, node).await? {
+        return Ok(Claimed::Nothing);
+    }
+    let blocked = store::machine_locked(conn, node)
+        .await?
+        .is_some_and(|known| known.excluded || super::placement::is_off(&known, now));
+    Ok(claim_next(
+        conn,
+        worker(account, node),
+        (claim, !blocked && !claim.unclean),
+        (client, now),
+    )
+    .await?
+    .unwrap_or(Claimed::Nothing))
+}
+
 pub(in crate::work::jobs) async fn claim_next(
     conn: &mut PgConnection,
     worker: Worker,
