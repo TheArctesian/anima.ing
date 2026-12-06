@@ -1,7 +1,7 @@
 //! Queue bindings for the account and lease generation authorized by the device domain.
 
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::wire::{DeviceReport, DeviceScope, WorkState, WorkType};
+use daemon_core::wire::{DeviceReport, DeviceScope, WorkOs, WorkState, WorkType};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, types::Json};
 use uuid::Uuid;
@@ -71,9 +71,31 @@ pub(in crate::work::jobs) async fn busy(
     .await?)
 }
 
+const APPLE_PLACEMENT: &str = "
+    ($6 = 'macos' AND parameters -> 'spec' ->> 'kind' = 'ios_simulator'
+        AND inventory.mobile_tools -> 'apple' -> 'simulatorRuntimes' ->> 'state' = 'read'
+        AND inventory.mobile_tools -> 'apple' -> 'deviceTypes' ->> 'state' = 'read'
+        AND (inventory.mobile_tools -> 'apple' -> 'simulatorRuntimes' -> 'entries') @> jsonb_build_array(
+          jsonb_build_object('identifier', parameters -> 'spec' -> 'runtime', 'available', true)
+        )
+        AND (inventory.mobile_tools -> 'apple' -> 'deviceTypes' -> 'entries') @> jsonb_build_array(
+          jsonb_build_object('identifier', parameters -> 'spec' -> 'device_type')
+        )
+    )";
+
+// Linux's device worker advertises only after initializing the Android adapter.
+const ANDROID_PLACEMENT: &str = "
+    ($6 = 'linux' AND parameters -> 'spec' ->> 'kind' = 'android_emulator'
+        AND inventory.mobile_tools -> 'android' -> 'emulator' ->> 'state' = 'read'
+        AND inventory.mobile_tools -> 'android' -> 'sdkPackages' ->> 'state' = 'read'
+        AND (inventory.mobile_tools -> 'android' -> 'sdkPackages' -> 'entries') @> jsonb_build_array(
+          jsonb_build_object('path', parameters -> 'spec' -> 'image')
+        )
+    )";
+
 pub(in crate::work::jobs) async fn next(
     conn: &mut PgConnection,
-    (account, node): (OperatorId, DeviceId),
+    (account, node, system): (OperatorId, DeviceId, WorkOs),
     (types, now): (&[&str], DateTime<Utc>),
 ) -> Result<Option<Job>, Error> {
     let sql = format!(
@@ -85,16 +107,8 @@ pub(in crate::work::jobs) async fn next(
          )
          AND (work_type = 'device_reclaim' OR EXISTS (
            SELECT 1 FROM metrics.inventories inventory WHERE inventory.device_id = $2
-             AND inventory.found_at > $5 AND inventory.os = 'macos'
-             AND parameters -> 'spec' ->> 'kind' = 'ios_simulator'
-             AND inventory.mobile_tools -> 'apple' -> 'simulatorRuntimes' ->> 'state' = 'read'
-             AND inventory.mobile_tools -> 'apple' -> 'deviceTypes' ->> 'state' = 'read'
-             AND (inventory.mobile_tools -> 'apple' -> 'simulatorRuntimes' -> 'entries') @> jsonb_build_array(
-               jsonb_build_object('identifier', parameters -> 'spec' -> 'runtime', 'available', true)
-             )
-             AND (inventory.mobile_tools -> 'apple' -> 'deviceTypes' -> 'entries') @> jsonb_build_array(
-               jsonb_build_object('identifier', parameters -> 'spec' -> 'device_type')
-             )
+             AND inventory.found_at > $5 AND inventory.os = $6
+             AND ({APPLE_PLACEMENT} OR {ANDROID_PLACEMENT})
          ))
          ORDER BY (work_type = 'device_reclaim') DESC, created_at, id
          LIMIT 1 FOR UPDATE SKIP LOCKED"
@@ -105,6 +119,7 @@ pub(in crate::work::jobs) async fn next(
         .bind(types)
         .bind(now - WAIT)
         .bind(now - INVENTORY_AGE)
+        .bind(system.as_str())
         .fetch_optional(conn)
         .await?;
     row.map(Job::try_from).transpose()

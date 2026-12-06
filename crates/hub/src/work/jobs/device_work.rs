@@ -13,7 +13,7 @@ pub(in crate::work::jobs) use expiry::end_lost;
 pub(crate) use {enqueue::enqueue_in, reports::report_in};
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Claim, DeviceParameters, DeviceScope, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{Claim, DeviceParameters, DeviceScope, WorkKind, WorkType};
 use sqlx::PgConnection;
 
 use super::{Claimed, Error, Job, hosting, lifecycle, store as job_store, trail};
@@ -27,9 +27,7 @@ use crate::{
 };
 
 pub(crate) fn advertised(claim: &Claim) -> bool {
-    claim.os == WorkOs::Macos
-        && claim.kinds.contains(&WorkKind::Host)
-        && claim.types.iter().any(|kind| kind.is_device())
+    claim.kinds.contains(&WorkKind::Host) && claim.types.iter().any(|kind| kind.is_device())
 }
 
 pub(crate) fn exclusive(claim: &Claim) -> bool {
@@ -62,8 +60,12 @@ pub(in crate::work::jobs) async fn offer(
         .map(WorkType::as_str)
         .collect();
 
-    let Some(waiting) =
-        store::next(conn, (worker.account, worker.node), (&types, clock.now())).await?
+    let Some(waiting) = store::next(
+        conn,
+        (worker.account, worker.node, claim.os),
+        (&types, clock.now()),
+    )
+    .await?
     else {
         return Ok(None);
     };
