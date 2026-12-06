@@ -95,6 +95,7 @@ export const KEY_GROUPS: readonly { readonly id: KeyGroup; readonly label: strin
 /** The words for each condition of the default table; a condition not listed here is shown as written. */
 const WHEN_WORDS: Readonly<Record<string, string>> = {
   '!terminalFocus': 'Not in a terminal',
+  'isDesktop && !terminalFocus': 'With Chat mode on, outside the terminal',
   terminalFocus: 'In a terminal',
   previewFocus: 'In the browser',
   '!terminalFocus && !previewFocus': 'Not in a terminal or the browser',

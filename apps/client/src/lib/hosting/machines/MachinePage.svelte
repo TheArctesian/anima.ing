@@ -1,0 +1,127 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import RoutesSection from '$lib/application-routes/RoutesSection.svelte';
+  import CataloguePicker from '$lib/catalogue/CataloguePicker.svelte';
+  import { statusLabel } from '$lib/devices/card/card';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import CopyList from '$lib/model-copies/CopyList.svelte';
+  import PullCopy from '$lib/model-copies/PullCopy.svelte';
+  import ErrorState from '$lib/states/ErrorState.svelte';
+  import LoadingState from '$lib/states/LoadingState.svelte';
+  import HostingList from '../HostingList.svelte';
+  import { MACHINE_TONES } from '../list';
+  import VolumeList from '../storage/VolumeList.svelte';
+  import HourTiles from './HourTiles.svelte';
+  import type { MachinePageStore } from './page.svelte';
+  import { readText } from './tallies';
+
+  /**
+   * HSE-018: the Hosting page of one machine: its name, state and device page; Install here and Pull a model here; the
+   * tiles of its last hour; then its applications, models, volumes and routes in the rows of their sections.
+   */
+  const { store }: { store: MachinePageStore } = $props();
+  let picking = $state(false);
+  let chosen = $state('');
+  const SECTIONS = ['Applications', 'Models', 'Volumes', 'Routes'] as const;
+
+  function install(): void {
+    chosen = store.id;
+    picking = true;
+  }
+</script>
+
+{#if store.status === 'failed'}
+  <ErrorState message={store.problem} onRetry={() => void store.load()} />
+{:else if store.machine === null}
+  <LoadingState label="Loading the machine" />
+{:else}
+  {@const machine = store.machine}
+  <header class="head">
+    <h2>{machine.name}</h2>
+    <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
+    <span class="quiet">{readText(machine.readings, store.readAt)}</span>
+    <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
+    <span class="grow"></span>
+    <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
+    <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
+  </header>
+  <HourTiles {store} />
+  {#each SECTIONS as title (title)}
+    <section aria-labelledby="machine-{title.toLowerCase()}">
+      <h3 id="machine-{title.toLowerCase()}">{title}</h3>
+      {#if title === 'Applications'}
+        <HostingList store={store.applications} oninstall={install} />
+      {:else if title === 'Models'}
+        <CopyList store={store.models} />
+      {:else if title === 'Volumes'}
+        <VolumeList store={store.volumes} />
+      {:else}
+        <RoutesSection store={store.routes} />
+      {/if}
+    </section>
+  {/each}
+  <CataloguePicker store={store.catalogue} machines={store.applications.places} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+{/if}
+
+<style>
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
+  }
+
+  h3 {
+    margin: var(--space-8) 0 var(--space-3);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .quiet {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+
+  /* The dot repeats the word beside it; colour is never the only sign (MAT-005). */
+  .dot {
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--status-unknown);
+  }
+
+  .up .dot {
+    background: var(--status-up);
+  }
+
+  .down .dot {
+    background: var(--status-down);
+  }
+
+  .warning .dot {
+    background: var(--status-warning);
+  }
+</style>

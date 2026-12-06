@@ -1,7 +1,7 @@
 ---
 kind: Task breakdown: native VNC gateway
 state: In progress
-evidence: Its Section 6: T1 to T8, T10 and T11 have commits on `main`. T9 waits for the operator. Its parent plan is [one-click-plan.md](one-click-plan.md).
+evidence: Its Section 6: T1 to T8, T10 and T11 have commits on `main`. T9 waits for the operator. D-1 to D-4 are decided as built (R-686, 2026-12-04). Its parent plan is [one-click-plan.md](one-click-plan.md).
 ---
 
 # S2 task breakdown: native VNC
@@ -301,7 +301,7 @@ Results: [need-human-testing.md](../../need-human-testing.md), section "Checks t
 
 | Item | Why it is open |
 | --- | --- |
-| A Unix socket with owner-only access for the gateway (decision D-2) | The security review of T6 proved that any local user of the Mac can take all 64 session places and keep them: loopback TCP is open to every user. A full gateway now answers `error` 0x0201 (busy), so the hub can tell it from a gateway that is down, but the places stay taken. The fix is the socket, and `ANIMA_GUACD` is `host:port` in K7: a contract change, which needs a ruling. |
+| A Unix socket with owner-only access for the gateway (decision D-2; R-686 keeps it open) | The security review of T6 proved that any local user of the Mac can take all 64 session places and keep them: loopback TCP is open to every user. A full gateway now answers `error` 0x0201 (busy), so the hub can tell it from a gateway that is down, but the places stay taken. The fix is the socket, and `ANIMA_GUACD` is `host:port` in K7: a contract change, which needs a ruling. |
 | T9 live checks | The operator types the password. |
 | The RDP icon: a screen with a lock in it | The pinned Carbon set (`@iconify-json/carbon` 1.2.29, 2802 icons) has no such icon. It has `screen`, `screen-map`, `screen-off`, `virtual-desktop`, `remote-connection` and `locked`. RDP keeps `carbon:remote-connection`. Choices: (1) a `carbon:locked` badge over `carbon:screen`, made by a component from the two table icons; UI-014 and UI-016 do not say that an icon may be made of two, so this needs a line in the spec; (2) another Carbon icon for RDP, for example `carbon:virtual-desktop`. |
 | The gateway in the deployment (`deploy/compose.yaml`, the hub image) | Not changed. The Docker hub keeps `guacd` for both protocols, and a change of the compose file changes what the next deployment to the VPS does (VPS-005). `docs/procedures/setup/native-gateway.md` says how to run the program. The Mac application bundle is plan items S4 and S6. |

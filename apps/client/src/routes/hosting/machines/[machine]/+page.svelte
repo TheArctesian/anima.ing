@@ -1,0 +1,39 @@
+<script lang="ts">
+  import { page } from '$app/state';
+  import { routesApi } from '$lib/application-routes/api';
+  import { catalogueApi } from '$lib/catalogue/api';
+  import { hostingApi } from '$lib/hosting/api';
+  import MachinePage from '$lib/hosting/machines/MachinePage.svelte';
+  import { MachinePageStore } from '$lib/hosting/machines/page.svelte';
+  import { hubIsHosted } from '$lib/hosted/mark';
+  import { useHub } from '$lib/hub/context';
+  import { metricsApi } from '$lib/metrics/api';
+  import { copiesApi } from '$lib/model-copies/api';
+
+  // The Hosting page of one machine (HSE-018, task H51): the name of a machine in Machines opens it.
+  const hub = useHub();
+  const store = $derived(
+    new MachinePageStore(
+      page.params['machine'] ?? '',
+      { hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub) },
+      hubIsHosted(hub.address.origin),
+    ),
+  );
+  // While a model copy waits, downloads or is removed, its rows read again every few seconds, as in Models (PULL-007).
+  const EVERY_MS = 5000;
+
+  $effect(() => {
+    void store.load();
+  });
+
+  $effect(() => {
+    if (!store.models.moving) return;
+    const models = store.models;
+    const timer = setInterval(() => void models.load(true), EVERY_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  });
+</script>
+
+<MachinePage {store} />

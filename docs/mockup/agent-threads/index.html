@@ -1022,7 +1022,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text and pauses Follow Claude Code. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
 </figure>
 
 <figure id="side-chat-workspace">
@@ -1066,15 +1066,22 @@ await continueButton.click();</code></pre>
 
 <figure id="local-preview-fallback">
 <div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Terminal link confirmation">
+    <div class="change-bar"><strong>Open this link?</strong></div>
+    <p><code>http://localhost:4321/</code></p>
+    <button class="btn sm" type="button">Cancel</button>
+    <button class="btn sm" type="button">Use port in preview</button>
+    <button class="btn sm" type="button">Open link</button>
+  </section>
   <section class="changes" aria-label="Local preview">
     <div class="change-bar"><strong>Local preview</strong></div>
-    <p>Open a local dev server in your system browser.</p>
     <label>Port <input type="text" inputmode="numeric" value="4321"></label>
+    <p>Port filled from a link in this thread’s terminal.</p>
     <p><code>http://127.0.0.1:4321/</code></p>
     <button class="btn sm" type="button">Open in browser</button>
   </section>
 </div>
-<figcaption>The registered desktop thread’s Local preview pane opens the person’s chosen numeric loopback port in the system browser.</figcaption>
+<figcaption>A link selected in the registered worktree terminal can fill the local preview port. Open in browser is a separate action.</figcaption>
 </figure>
 
 <figure id="visual-reply-inspector">
@@ -1310,6 +1317,9 @@ await continueButton.click();</code></pre>
           <details open style="flex:1"><summary>gates.ts:2–3</summary><dl style="display:grid; grid-template-columns:auto 1fr; gap:var(--space-1) var(--space-2); margin:var(--space-1) 0"><dt>Source thread</dt><dd style="margin:0">Why does the gates run stop at limits?</dd><dt>Worktree</dt><dd style="margin:0"><code>anima-worktree</code></dd></dl><pre>exact line two
   exact line three</pre></details><button class="btn sm" type="button" aria-label="Remove gates.ts lines 2 and 3">×</button>
         </div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-2); padding:var(--space-1) var(--space-2); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); background:var(--surface-sunken)">
+          <details><summary>Skill · review</summary><dl><dt>Skill scope</dt><dd>Repository</dd><dt>Skill file</dt><dd><code>/work/anima/.agents/skills/review/SKILL.md</code></dd></dl><p>Review the changes in the selected repository.</p></details><button class="btn sm" type="button" aria-label="Remove Skill · review">×</button>
+        </div>
         <p style="padding-inline:var(--space-2)">Check the error handling around these lines.</p>
         <div style="display:flex; align-items:end; gap:var(--space-2)">
           <button class="btn sm" type="button" aria-expanded="true" aria-label="Add to message">＋</button>
@@ -1328,7 +1338,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Code composer (TC4). The add control opens the system pickers and offers the available workspace selectors and tools. Exact workspace excerpts appear above the editor, where they can be opened or removed before the message is sent. Opening a workspace excerpt shows its source thread and worktree. In a docked Side Chat, the same File lines and Diff hunk actions open a picker above the child conversation. Confirming a reply from Side Chat adds a removable quotation to the parent draft.</figcaption>
+<figcaption>Code composer (TC4). The add control opens the system pickers and offers the available workspace selectors and tools. Exact workspace excerpts appear above the editor, where they can be opened or removed before the message is sent. Opening a workspace excerpt shows its source thread and worktree. Choosing a skill from the $ picker in an idle local Codex worktree adds a removable card with its catalog scope and file. In a docked Side Chat, the same File lines and Diff hunk actions open a picker above the child conversation. Confirming a reply from Side Chat adds a removable quotation to the parent draft.</figcaption>
 </figure>
 </body>
 </html>

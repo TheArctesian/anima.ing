@@ -119,3 +119,28 @@ it('offers Ultra for a Codex model that lists it, and only there (the runner tak
   expect(levels('gpt-6.2-sol')).toEqual(['Low', 'Medium', 'High', 'Extra High', 'Max', 'Ultra']);
   expect(catalogue.models.filter((model) => model.provider === 'claude_code').flatMap((model) => model.efforts.map((effort) => effort.id))).not.toContain('ultra');
 });
+
+it('groups models explicitly reported as legacy under Show more', async () => {
+  await openPage(realRunner([], false, () => ({ outcome: 'models', models: [{
+    program: 'codex',
+    models: [
+      { value: 'current', name: 'Current model', efforts: [] },
+      { value: 'legacy', name: 'Earlier model', efforts: [], legacy: true },
+      { value: 'unclassified', name: 'Unclassified model', efforts: [], legacy: 'true' },
+    ],
+  }] })));
+  togglePicker();
+  document.querySelector<HTMLButtonElement>('button[aria-label="Codex"]')?.click();
+  flushSync();
+  const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  const option = (name: string) => options().find((row) => row.textContent?.trim().startsWith(name));
+  expect(option('Current model')).toBeDefined();
+  expect(option('Unclassified model')).toBeDefined();
+  expect(option('Earlier model')).toBeUndefined();
+  (option('Show more') ?? expect.fail('Missing Show more')).click();
+  flushSync();
+  expect(option('Earlier model')).toBeDefined();
+  (option('Show less') ?? expect.fail('Missing Show less')).click();
+  flushSync();
+  expect(option('Earlier model')).toBeUndefined();
+});

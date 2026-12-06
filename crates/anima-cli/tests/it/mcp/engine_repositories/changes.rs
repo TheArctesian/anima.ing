@@ -85,7 +85,7 @@ async fn mcp_002_the_issue_tools_are_change_tools_that_are_off_until_allowed() {
     }
     session.finish().await;
     let operations: Vec<String> = hub.seen().into_iter().map(|seen| seen.operation).collect();
-    assert_eq!(operations, ["Me"]);
+    assert_eq!(operations, ["Me", "KeyPermissions"]);
     let show = [
         "mcp",
         "permissions",
