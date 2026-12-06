@@ -29,6 +29,7 @@ struct Report<'a> {
     result: ResultKind,
 }
 
+#[derive(Clone, Copy)]
 enum FixtureOutput<'a> {
     Exchange(&'a str),
     ProviderUnavailable,
