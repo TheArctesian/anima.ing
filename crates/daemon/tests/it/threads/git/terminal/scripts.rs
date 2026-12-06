@@ -282,6 +282,31 @@ async fn th68_script_receipts_distinguish_close_and_revocation() {
     assert_status(&mut client, workspace, closed, ScriptRunStatus::Closed).await;
 }
 
+#[tokio::test]
+async fn th68_runner_restart_keeps_an_unfinished_script_unconfirmed() {
+    let mut kit = interactive_kit();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    let (thread, root) = start(&mut client, &kit.path("work"), true).await;
+    let workspace = (thread, root.as_path());
+    let saved = save_running_script(&mut client, workspace).await;
+    let session = prepare_and_run(&mut client, workspace, &saved).await;
+    wait_script_started(&mut client, thread, session).await;
+
+    drop(client);
+    kit.end_runner();
+    kit.start();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    assert_status(
+        &mut client,
+        workspace,
+        session,
+        ScriptRunStatus::Unconfirmed,
+    )
+    .await;
+}
+
 async fn save_running_script(client: &mut Client, workspace: Workspace<'_>) -> Script {
     let draft = ScriptDraft {
         id: Uuid::from_u128(27),
