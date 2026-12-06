@@ -194,7 +194,7 @@ pub async fn send(
     } else {
         PrePush::Skipped
     };
-    git.output(transport(worktree, &ready, listed)).await?;
+    git.output(transport(worktree, ready, listed)).await?;
     let sent = checkpoint::pushed_ref(&ready.url, &ready.branch);
     let keep = [
         "update-ref",
