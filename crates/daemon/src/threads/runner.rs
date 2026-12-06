@@ -271,9 +271,7 @@ impl Runner {
     /// [`NotSent::Held`] when a line was held back.
     async fn apply(&mut self, id: Uuid, steps: Vec<Step>) -> Result<Option<u64>, NotSent> {
         let key = id.to_string();
-        let provider = self.threads.get(&id).map(Thread::program);
-        let claude = provider == Some(Program::ClaudeCode);
-        let grok = provider == Some(Program::Grok);
+        let grok = self.threads.get(&id).map(Thread::program) == Some(Program::Grok);
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
         let mut queue_save_failed = false;
@@ -304,12 +302,8 @@ impl Runner {
             if (put_back || (held && grok)) && matches!(step, Step::Change(Change::State { .. })) {
                 continue;
             }
-            if !claude
-                && let Step::Write(line) = &mut step
-                && let Some(queued) = queued_write.take()
-                && let Some(thread) = self.threads.get_mut(&id)
-            {
-                thread.expect_queue_receipt(queued, line);
+            if let Step::Write(line) = &mut step {
+                self.expect_queued_write(id, queued_write.take(), line);
             }
             let Some(action) = step.command(&key) else {
                 if step == Step::SideChatReady && !self.side_chat_ready(id).await {
@@ -332,6 +326,15 @@ impl Runner {
             return Err(NotSent::Held);
         }
         Ok(last_write)
+    }
+
+    fn expect_queued_write(&mut self, id: Uuid, queued: Option<Uuid>, line: &mut String) {
+        if let Some(queued) = queued
+            && let Some(thread) = self.threads.get_mut(&id)
+            && thread.program() != Program::ClaudeCode
+        {
+            thread.expect_queue_receipt(queued, line);
+        }
     }
 
     /// Sends a command to the holder; a closed link is found by the loop and connected again.
