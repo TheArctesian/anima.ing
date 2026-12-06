@@ -23,7 +23,7 @@ export type GitWriteOutcome =
 
 export type PushPreview = PushDestination & { readonly outcome: 'git'; readonly result: 'push_preview'; readonly review: string; readonly commit: string };
 export type Pushed = PushDestination & { readonly outcome: 'git'; readonly result: 'pushed'; readonly previouslyPushed: boolean; readonly prePush: 'passed' | 'no_hook' | 'skipped' | undefined };
-type PushDestination = { readonly remote: string; readonly url: string; readonly branch: string };
+interface PushDestination { readonly remote: string; readonly url: string; readonly branch: string }
 
 const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
