@@ -218,11 +218,9 @@ async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository
         Outcome::Ok
     );
     rejects_the_primary(&mut client, thread, ReviewAction::Remove { id: note_id }).await;
-    assert!(
-        inspected(&mut client, thread, "work", end)
-            .await
-            .2
-            .is_empty()
+    assert_eq!(
+        inspected(&mut client, thread, "work", end).await.2,
+        Vec::<Comment>::new()
     );
     let send = ReviewAction::Send(ReviewSend {
         id: Uuid::now_v7(),
@@ -243,11 +241,9 @@ async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository
         comment(&mut resumed, thread, "documentation", send).await,
         Outcome::Ok
     );
-    assert!(
-        inspected(&mut resumed, thread, "work", end)
-            .await
-            .2
-            .is_empty()
+    assert_eq!(
+        inspected(&mut resumed, thread, "work", end).await.2,
+        Vec::<Comment>::new()
     );
     let notes = inspected(&mut resumed, thread, "documentation", end)
         .await
