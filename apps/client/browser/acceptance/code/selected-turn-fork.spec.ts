@@ -80,7 +80,9 @@ for (const width of [720, 1440]) {
     await expect(composer).toHaveText('Unsent parent draft');
     await expect(page.getByRole('button', { name: 'Create fork' })).toBeFocused();
     expect(await page.evaluate(() => Reflect.get(window, 'forkRequests'))).toEqual([]);
-    await page.screenshot({ path: info.outputPath('selected-turn-fork-review.png') });
+    const opener = page.getByRole('button', { name: 'Open pull request page' });
+    if (await opener.isVisible()) await page.keyboard.press('Escape');
+    await page.screenshot({ animations: 'disabled', path: info.outputPath('selected-turn-fork-review.png') });
     await page.getByRole('button', { name: 'Create fork' }).press('Enter');
     await expect(page.getByText('The fork is still being prepared.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Check fork status' }).press('Enter');
