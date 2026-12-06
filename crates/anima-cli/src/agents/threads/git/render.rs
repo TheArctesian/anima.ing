@@ -46,6 +46,7 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
             show_push(push, output)
         }
         GitOutcome::PullRequest(page) => output.line(&clean(&page.url)),
+        GitOutcome::RecordedPullRequest { context } => show_link(context.as_deref(), output),
         GitOutcome::Removed {
             kept,
             recovery,
@@ -57,6 +58,25 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
         GitOutcome::Trusted => output.line("Git settings accepted."),
         GitOutcome::Refused { why } => Err(super::refused(why.clone())),
     }
+}
+
+fn show_link(
+    context: Option<&agent_threads::git::pull_request::Context>,
+    output: Output,
+) -> Result<(), Failure> {
+    let Some(context) = context else {
+        return output.line("No linked pull request.");
+    };
+    let Some(link) = &context.linked else {
+        return output.line("No linked pull request for the current branch.");
+    };
+    output.line(&format!(
+        "Pull request #{} of {} on {} at {}",
+        link.number,
+        clean(&context.head.repository),
+        clean(&context.head.branch),
+        clean(&context.head.commit)
+    ))
 }
 
 fn show_push(result: &GitOutcome, output: Output) -> Result<(), Failure> {

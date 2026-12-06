@@ -179,6 +179,15 @@ const fn logged(action: &GitAction) -> Option<&'static str> {
         GitAction::Push { .. } | GitAction::ConfirmPush { .. } => Some("git push"),
         GitAction::AskRemote => Some("git ask remote"),
         GitAction::PullRequest => Some("git pull request"),
+        GitAction::RecordedPullRequest { operation } => match operation {
+            agent_threads::git::pull_request::Operation::Read { .. } => None,
+            agent_threads::git::pull_request::Operation::Attach { .. } => {
+                Some("git link pull request")
+            }
+            agent_threads::git::pull_request::Operation::Detach { .. } => {
+                Some("git unlink pull request")
+            }
+        },
         GitAction::Remove => Some("git remove"),
         GitAction::Forget { .. } => Some("git forget"),
         GitAction::Trust { .. } => Some("git trust"),

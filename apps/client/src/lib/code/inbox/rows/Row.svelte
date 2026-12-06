@@ -4,6 +4,7 @@
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import ProgramMark from '../../icons/ProgramMark.svelte';
   import StatusMark from '../../status/StatusMark.svelte';
+  import PullRequestBadge from '../../git/linked/PullRequestBadge.svelte';
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
   import type { InboxRow } from '../inbox';
@@ -109,6 +110,7 @@
       {#if meta}
         <span class="line three">
           <CodeIcon name="git-branch" /><span class="branch">{branch}</span>
+          {#if branch !== null}<PullRequestBadge thread={row.id} {branch} revision={row.last?.getTime() ?? 0} />{/if}
           <span class="program"><ProgramMark program={row.program} /></span>
         </span>
       {/if}

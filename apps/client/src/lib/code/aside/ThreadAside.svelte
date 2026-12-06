@@ -6,6 +6,7 @@
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
   import RemoteBranch from '../git/RemoteBranch.svelte';
+  import LinkedPullRequestControl from '../git/linked/LinkedPullRequestControl.svelte';
   import PushReview from '../git/dialogs/PushReview.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
@@ -96,6 +97,7 @@
       {#if row.localTerminalCapable}
         <RemoteBranch {live} thread={row.id} worktree={row.folder} />
         <PushReview {live} thread={row.id} worktree={row.folder} />
+        <LinkedPullRequestControl thread={row.id} />
       {/if}
       <OpenPullRequest {live} thread={row.id} />
     {/key}

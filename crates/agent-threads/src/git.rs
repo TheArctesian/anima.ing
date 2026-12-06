@@ -3,6 +3,7 @@
 //!
 //! Pure: only the frames. The runner does the work (`anima-daemon`, `threads::git`).
 
+pub mod pull_request;
 pub mod read;
 mod status;
 pub use status::{RemoteCheck, Status};
@@ -61,6 +62,10 @@ pub enum GitAction {
     /// Checks the branch and gives the page of the forge where the person opens the pull
     /// request. For the person only.
     PullRequest,
+    RecordedPullRequest {
+        #[serde(flatten)]
+        operation: pull_request::Operation,
+    },
     /// Saves a private ref and retires the original directory. For the person only.
     Remove,
     /// Removes the checkpoints of the turns before `before`, to free the disk that they use.
@@ -178,6 +183,9 @@ pub enum GitOutcome {
         commit: String,
     },
     PullRequest(PullRequestPage),
+    RecordedPullRequest {
+        context: Option<Box<pull_request::Context>>,
+    },
     Removed {
         kept: Option<String>,
         /// The complete retained directory, when the runner supports retirement.

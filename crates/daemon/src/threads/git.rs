@@ -18,6 +18,7 @@
 pub mod changes;
 pub mod checkpoint;
 pub mod commit;
+mod linked_pull_request;
 pub mod place;
 mod read;
 mod workspace;
@@ -321,6 +322,10 @@ impl Engine {
             GitAction::PullRequest => GitOutcome::PullRequest(
                 pull_request::prepare(&self.home, git, worktree, &listed().await?).await?,
             ),
+            GitAction::RecordedPullRequest { operation } => {
+                self.recorded_pull_request(caller, worktree, operation)
+                    .await?
+            }
             GitAction::Forget { before } => GitOutcome::Checkpoints {
                 checkpoints: checkpoint::forget_before(git, worktree, before).await?,
             },

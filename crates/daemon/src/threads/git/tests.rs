@@ -7,6 +7,7 @@ mod held;
 mod hooks;
 mod late;
 mod left;
+mod linked_pull_request;
 #[cfg(unix)]
 mod links;
 mod person;

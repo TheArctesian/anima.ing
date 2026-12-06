@@ -73,6 +73,8 @@ enum GitCommand {
     /// Print the address of the pull request page for a pushed branch.
     #[command(visible_alias = "pull-request")]
     Pr,
+    /// Show the existing pull request linked to this worktree.
+    LinkedPullRequest,
     /// Save a private ref and move the full worktree to a recovery directory.
     Remove,
     /// Discard checkpoints strictly before this turn.
@@ -224,6 +226,11 @@ impl From<GitCommand> for GitAction {
             GitCommand::PreviewPush => Self::PreviewPush,
             GitCommand::ConfirmPush { review } => Self::ConfirmPush { review },
             GitCommand::Pr => Self::PullRequest,
+            GitCommand::LinkedPullRequest => Self::RecordedPullRequest {
+                operation: agent_threads::git::pull_request::Operation::Read {
+                    only_if_linked: true,
+                },
+            },
             GitCommand::Remove => Self::Remove,
             GitCommand::Forget { before } => Self::Forget { before },
             GitCommand::Trust { shown } => Self::Trust { shown },

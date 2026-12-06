@@ -18,18 +18,7 @@ use super::super::{remote, status};
 #[must_use]
 pub fn page(remote_url: &str, base: &str, head: &str) -> Option<String> {
     let (host, path) = host_and_path(remote_url)?;
-    let path = path.trim_matches('/');
-    let path = path.strip_suffix(".git").unwrap_or(path);
-    let plain = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with('.')
-            && part
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-    };
-    if !path.split('/').all(plain) || path.split('/').count() < 2 {
-        return None;
-    }
+    let path = forge_path(path)?;
     let (base, head) = (in_url(base), in_url(head));
     match host {
         "github.com" if path.split('/').count() == 2 => Some(format!(
@@ -40,6 +29,25 @@ pub fn page(remote_url: &str, base: &str, head: &str) -> Option<String> {
         )),
         _ => None,
     }
+}
+
+pub(in crate::threads::git) fn github_repository(remote_url: &str) -> Option<String> {
+    let (host, path) = host_and_path(remote_url)?;
+    let path = forge_path(path)?;
+    (host == "github.com" && path.split('/').count() == 2).then(|| path.to_ascii_lowercase())
+}
+
+fn forge_path(path: &str) -> Option<&str> {
+    let path = path.trim_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let plain = |part: &str| {
+        !part.is_empty()
+            && !part.starts_with('.')
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    (path.split('/').all(plain) && path.split('/').count() >= 2).then_some(path)
 }
 
 /// The host and the path of a remote: `https://host/path`, `ssh://git@host/path`, `git@host:path`.
