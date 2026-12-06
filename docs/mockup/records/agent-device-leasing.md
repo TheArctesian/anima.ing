@@ -4,7 +4,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Mockup: [agent-device-leasing/index.html](../agent-device-leasing/index.html)
 - Owner: [agent-threads.md](../../proposals/agent-threads.md) Section 4.16 (THR-165 to THR-189; tasks TH141, TH144, TH149); direction decided (R-439), not approved as a whole
-- Screens: None yet. The device tab of Code and the leases of a device are not built (TH144).
+- Screens: The [Test devices pane](../../../apps/client/src/lib/code/panel/device/DevicePane.svelte) in Code (TH144).
 - State: Proposed
-- Compared: Not compared
-- Differences: None known. The mockup is drawn before the screens. Frame 1 shows the hub-token holder and shared taps (R-439, OD-THR78, OD-THR82). Frame 3 shows the person-confirmed phone wipe (R-439, OD-THR80); what the wipe removes is OD-THR84.
+- Compared: `597a3ac5541c4b3bad247ac8baf2a09a2ad741f0` (2026-12-05). Compared the [implemented simulator lease pane](../agent-threads/index.html#device-workspace) with the built Code route at 1440 and 720 px. The pane sits beside the conversation at 1440 px and below its composer at 720 px. The keyboard check uses reported simulator selectors, retries a lost response with the same request ID, and renews and releases the exact generation. The browser used a synthetic hub and desktop shell, and the unsent draft stayed in place.
+- Differences: The first pane covers iOS simulator inventory, requests and lease actions. Frames 1 and 3 also depict the device stream, shared taps and confirmation of a phone wipe. Those flows have separate implementation and verification.
