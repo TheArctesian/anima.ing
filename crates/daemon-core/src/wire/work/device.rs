@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::{WorkState, WorkType};
+use super::{Reported, WorkState, WorkType};
 use crate::inventory::mobile::{offered_identifier, offered_package};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
@@ -260,4 +260,15 @@ impl DeviceReport {
             }
         }
     }
+}
+
+/// K10 device acknowledgement. Progress can authorize work for a bounded interval
+/// measured from the node's local monotonic request start. Final receipts have no permit.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceReported {
+    #[serde(flatten)]
+    pub receipt: Reported,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub permit_ms: Option<u32>,
 }

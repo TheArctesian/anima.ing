@@ -1,7 +1,7 @@
 //! Device reports require the enrolled credential before entering the K10 lease transaction.
 
 use axum::{http::StatusCode, response::Response};
-use daemon_core::wire::{RefusalCode, WorkReport};
+use daemon_core::wire::{DeviceReported, RefusalCode, WorkReport};
 use serde::Deserialize as _;
 use serde_json::Value;
 
@@ -43,7 +43,18 @@ pub(super) async fn report(
         .map_err(failed)?;
     tx.commit().await.map_err(|error| failed(error.into()))?;
     match answer {
-        Reporting::Reported(answer) => Ok(refusals::json(StatusCode::OK, &answer)),
+        Reporting::Reported(receipt) => {
+            let permit_ms = if report.state.is_final() {
+                None
+            } else {
+                let remaining = (receipt.lease.until - state.clock.now()).num_milliseconds();
+                u32::try_from(remaining).ok().filter(|value| *value > 0)
+            };
+            Ok(refusals::json(
+                StatusCode::OK,
+                &DeviceReported { receipt, permit_ms },
+            ))
+        }
         Reporting::NotHolder => Err(refused(RefusalCode::NotHolder)),
         Reporting::Malformed => Err(refused(RefusalCode::Malformed)),
         Reporting::Off => Err(refused(RefusalCode::WorkOff)),

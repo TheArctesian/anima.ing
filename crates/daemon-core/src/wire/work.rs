@@ -20,7 +20,8 @@ mod model;
 pub use claim::{Claim, Free, Held, Switch, WorkArchitecture, WorkOs};
 pub use device::{
     DeviceFailure, DeviceGeneration, DeviceKind, DeviceParameters, DevicePlatform, DevicePrepare,
-    DeviceReclaim, DeviceReport, DeviceScope, DeviceSpec, DeviceStage, InvalidDeviceWork,
+    DeviceReclaim, DeviceReport, DeviceReported, DeviceScope, DeviceSpec, DeviceStage,
+    InvalidDeviceWork,
 };
 pub use model::{
     CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
