@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::runner::{CLAUDE, Client, Kit, change};
 
+mod delegated;
 mod refusals;
 mod scope;
 mod tree_tools;
@@ -21,80 +22,7 @@ const FIRST: &str = "parent-turn-1";
 const SECOND: &str = "parent-turn-2";
 const MODEL: &str = "fixture-model";
 
-const CODEX: &str = r#"#!/usr/bin/perl
-use strict;
-use warnings;
-use JSON::PP qw(decode_json encode_json);
-$| = 1;
-if (($ARGV[0] // '') eq '--version') {
-    print "codex-cli 0.174.0
-";
-    exit 0;
-}
-my $parent = '0190b000-0000-7000-8000-000000000001';
-my $child = '0190b000-0000-7000-8000-000000000002';
-my $model = 'fixture-model';
-my $session = $parent;
-my $count = 0;
-
-sub say_json { print encode_json($_[0]), "\n"; }
-sub reply { say_json({id => $_[0], result => $_[1]}); }
-sub note { say_json({method => $_[0], params => $_[1]}); }
-
-while (my $line = <STDIN>) {
-    my $request = decode_json($line);
-    my $method = $request->{method} // '';
-    my $params = $request->{params} // {};
-    my $id = $request->{id};
-    open my $seen, '>>', 'side-chat-wire.jsonl' or die $!;
-    print $seen $line;
-    close $seen or die $!;
-    next unless defined $id;
-    if ($method eq 'initialize') {
-        my $version = -f 'older-initialize' ? '0.170.0' : '0.174.0';
-        reply($id, {userAgent => "anima/$version (synthetic fixture)"});
-    } elsif ($method eq 'thread/start') {
-        reply($id, {thread => {id => $parent}, model => $model, modelProvider => 'fixture'});
-        note('thread/started', {thread => {id => $parent}});
-    } elsif ($method eq 'turn/start') {
-        my $turn = $session eq $parent ? 'parent-turn-' . ++$count : 'child-turn-1';
-        reply($id, {turn => {id => $turn}});
-        note('turn/started', {threadId => $session, turn => {id => $turn, status => 'inProgress'}});
-        if (-f 'usage-fixture') {
-            my $for = -f 'wrong-usage-session' ? 'different-provider-session' : $session;
-            my $input = $session eq $parent ? $count * 100 : 9000;
-            note('thread/tokenUsage/updated', {threadId => $for, turnId => $turn,
-                tokenUsage => {total => {inputTokens => $input, outputTokens => 12}}});
-        }
-        note('turn/completed', {threadId => $session, turn => {id => $turn, status => 'completed'}});
-    } elsif ($method eq 'config/read') {
-        my $config = -f 'enabled-mcp'
-            ? {mcp_servers => {fixture => {command => '/bin/false', enabled => JSON::PP::true}}}
-            : {};
-        reply($id, {config => $config, origins => {}});
-    } elsif ($method eq 'thread/fork') {
-        $session = $child;
-        my $turns = [{id => 'parent-turn-1', status => 'completed'}];
-        push @$turns, {id => 'parent-turn-2', status => 'completed'} if -f 'shifted-fork';
-        reply($id, {
-            thread => {id => $child, forkedFromId => $parent, turns => $turns},
-            model => $model, modelProvider => 'fixture', approvalPolicy => 'never', cwd => $params->{cwd},
-            sandbox => {type => 'readOnly', networkAccess => (-f 'widened-fork' ? JSON::PP::true : JSON::PP::false)},
-        });
-    } elsif ($method eq 'thread/goal/get') {
-        select(undef, undef, undef, 0.01) until -f 'release-goal';
-        my $goal = -f 'active-goal' ? {status => 'active'} : undef;
-        if (-f 'early-turn') {
-            print encode_json({method => 'turn/started', params => {threadId => $session, turn => {id => 'unsolicited', status => 'inProgress'}}})
-                . "\n" . encode_json({id => $id, result => {goal => $goal}}) . "\n";
-        } else {
-            reply($id, {goal => $goal});
-        }
-    } else {
-        reply($id, {});
-    }
-}
-"#;
+const CODEX: &str = include_str!("side_chat/fixture-code-server.pl");
 
 fn kit() -> Kit {
     let mut kit = Kit::unstarted(CLAUDE);

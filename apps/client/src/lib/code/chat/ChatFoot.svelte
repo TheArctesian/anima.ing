@@ -9,6 +9,7 @@
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
+  import ChildLaunch from './side/ChildLaunch.svelte';
   import Composer from '../composer/Composer.svelte';
   import type { DraftContext } from '../composer/context/context';
   import { replyChartContext } from '../composer/context/reply-context';
@@ -24,9 +25,10 @@
     /** The id of the open thread: the key of its unsent text. */
     id: string;
     sources?: ContextSources | undefined;
+    onChildOpen?: ((child: string) => void) | undefined;
   }
 
-  const { thread, live, id, sources }: Props = $props();
+  const { thread, live, id, sources, onChildOpen }: Props = $props();
   const questions = $derived(thread?.asks.filter((open) => open.ask.kind === 'question') ?? []);
   const NO_RUNNER = { ok: false, words: 'The thread runner is not running.' } as const;
   let lists = $state<ModelLists>({});
@@ -160,6 +162,10 @@
   {/if}
   {#if compactNotice?.thread === id}
     <p class="side" role={compactNotice.warning ? 'alert' : 'status'}>{compactNotice.words}</p>
+  {/if}
+  {#if thread?.row.canDelegate === true && live?.linked === true && onChildOpen !== undefined &&
+    thread.row.state !== 'stopped' && thread.row.state !== 'starting' && thread.row.state !== 'unknown'}
+    {#key id}<ChildLaunch {live} parent={id} onOpen={onChildOpen} />{/key}
   {/if}
   <Composer bind:this={composer}
     row={thread?.row ?? null}

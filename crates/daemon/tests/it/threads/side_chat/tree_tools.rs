@@ -13,6 +13,9 @@ use uuid::Uuid;
 
 use super::{call, kit, parent, request, wire};
 
+mod reports;
+mod start_child;
+
 const NAME: &str = "anima_thread_children";
 
 #[tokio::test]
@@ -192,11 +195,15 @@ fn assert_refused(path: &Path) {
 }
 
 fn probe(path: &Path, arguments: &Value) -> Vec<Value> {
+    probe_tool(path, NAME, arguments)
+}
+
+fn probe_tool(path: &Path, tool: &str, arguments: &Value) -> Vec<Value> {
     let requests = [
         json!({"id": 1, "jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}),
         json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         json!({"id": 2, "jsonrpc": "2.0", "method": "tools/list"}),
-        json!({"id": 3, "jsonrpc": "2.0", "method": "tools/call", "params": {"name": NAME, "arguments": arguments}}),
+        json!({"id": 3, "jsonrpc": "2.0", "method": "tools/call", "params": {"name": tool, "arguments": arguments}}),
     ];
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_anima-daemon"))
         .arg("local-thread-mcp")
@@ -221,6 +228,6 @@ fn probe(path: &Path, arguments: &Value) -> Vec<Value> {
     assert_eq!(replies.len(), 3);
     assert_eq!(replies[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(replies[1]["result"]["tools"][0]["name"], NAME);
-    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 1);
+    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 5);
     replies
 }

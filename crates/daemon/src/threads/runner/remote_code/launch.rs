@@ -141,6 +141,7 @@ impl Runner {
         )?;
         let new = NewThread {
             managed_id: None,
+            delegation: None,
             side_chat: None,
             side_chat_capable: false,
             program: parameters.program,

@@ -1,6 +1,6 @@
 //! The lifetime of the runner socket and its event loop.
 
-use std::time::Duration;
+use std::{path::Path, time::Duration};
 
 use agent_threads::{
     control::{Action, Call, Change, Reply, RunState},
@@ -15,6 +15,13 @@ use super::{
 };
 use crate::threads::local_terminal::ScriptCompletion;
 use crate::threads::wire;
+
+/// Whether the daemon in `daemon_dir` serves a person, so that it may run agents in the login
+/// of that person: never the system unit, which runs as an account of its own (THR-128).
+#[must_use]
+pub fn serves_a_person(daemon_dir: &Path) -> bool {
+    daemon_dir != Path::new(crate::units::plan::SYSTEM_HOME) && !rustix::process::getuid().is_root()
+}
 
 enum Ready {
     Holder(wire::Event),
@@ -108,6 +115,7 @@ impl Runner {
     /// an older holder, and the records of the Git engine.
     async fn look_around(&mut self) {
         self.end_the_silent().await;
+        self.advance_child_reports(chrono::Utc::now()).await;
         self.attached.expire(std::time::Instant::now());
         self.replace_older_holder().await;
         self.git_touch();
@@ -168,7 +176,7 @@ impl Runner {
                 Ready::Completed(result) => self.completed(result),
                 Ready::Script(result) => self.record_script_completion(&result),
                 Ready::Worktree(worktree) => self.worktree_made(*worktree).await,
-                Ready::TreeMcp(request) => self.answer_tree_mcp(request),
+                Ready::TreeMcp(request) => self.answer_tree_mcp(request).await,
                 Ready::Look => self.look_around().await,
                 Ready::Remote(event) => self.remote_event(*event).await,
             }

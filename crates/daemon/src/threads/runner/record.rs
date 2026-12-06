@@ -6,11 +6,13 @@ use std::collections::{BTreeMap, VecDeque};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
+use agent_threads::control::delegation::DelegatedStarts;
 use agent_threads::control::terminal::scripts::Script;
 use agent_threads::control::{Change, Limits, Listing, Project, Queued, RunState, Workspace};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::delegated_reports::DelegatedReports;
 use super::project_runs::ScriptReceipt;
 use super::thread::{Saved, Step, Thread};
 use super::{Runner, RunnerError};
@@ -35,6 +37,10 @@ pub struct Record {
     pub project_scripts: BTreeMap<PathBuf, Vec<Script>>,
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     pub(super) script_receipts: VecDeque<ScriptReceipt>,
+    #[serde(default, skip_serializing_if = "DelegatedStarts::is_empty")]
+    pub delegated_starts: DelegatedStarts,
+    #[serde(default, skip_serializing_if = "DelegatedReports::is_empty")]
+    pub(super) delegated_reports: DelegatedReports,
 }
 
 impl Default for Record {
@@ -46,6 +52,8 @@ impl Default for Record {
             projects: Vec::new(),
             project_scripts: BTreeMap::new(),
             script_receipts: VecDeque::new(),
+            delegated_starts: DelegatedStarts::default(),
+            delegated_reports: DelegatedReports::default(),
         }
     }
 }
@@ -62,6 +70,12 @@ pub fn read(dir: &Path) -> std::io::Result<Record> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Record::default()),
         Err(error) => Err(error),
     }
+}
+
+pub(super) fn read_with_lock(dir: &Path) -> Result<(std::fs::File, Record), RunnerError> {
+    private_folder(dir)?;
+    let lock = lock(dir)?;
+    Ok((lock, read(dir)?))
 }
 
 pub(super) enum RecordSave {
@@ -174,6 +188,14 @@ impl Runner {
                 .terminal_folder(thread.row.id, &thread.row.folder)
                 .is_some();
             let folder = thread.row.folder.clone();
+            thread.row.can_delegate = thread.row.program == agent_threads::drive::Program::Codex
+                && thread.row.lineage.is_none()
+                && thread.row.delegated_from.is_none()
+                && thread.row.provider_address.is_none()
+                && self
+                    .git
+                    .registered_project(thread.row.id, &folder)
+                    .is_some();
             thread
                 .row
                 .workspace
@@ -262,6 +284,8 @@ impl Runner {
             projects: self.projects.clone(),
             project_scripts: self.project_scripts.clone(),
             script_receipts: self.project_runs.receipts(),
+            delegated_starts: self.delegated_starts.clone(),
+            delegated_reports: self.delegated_reports.clone(),
         };
         write_record(&self.dir, &record)
     }

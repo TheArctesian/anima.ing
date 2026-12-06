@@ -179,6 +179,10 @@ impl Codex {
                 prompt,
             )];
         }
+        vec![self.idle_prompt(id, &thread, prompt).1]
+    }
+
+    fn idle_prompt(&mut self, id: i64, thread: &str, prompt: &Prompt) -> (i64, String) {
         // While a turn that leaves the profile waits for its answer, the profile may be gone:
         // this turn sends its policy too, never counting on the profile.
         let keeps = self.keeps && !self.leaving();
@@ -204,7 +208,20 @@ impl Codex {
             keeps,
             writable_roots: &roots,
         };
-        vec![CodexInput::turn_start(id, &thread, prompt, &turn)]
+        (id, CodexInput::turn_start(id, thread, prompt, &turn))
+    }
+
+    pub(super) fn report_prompt(&mut self, prompt: &Prompt) -> Option<(i64, String)> {
+        if self.side_chat || self.steers() || self.leaving() {
+            return None;
+        }
+        let thread = self.thread.clone()?;
+        let id = self.call(Call::Other);
+        Some(self.idle_prompt(id, &thread, prompt))
+    }
+
+    pub(super) fn forget_waiting_report(&mut self, id: i64) -> bool {
+        matches!(self.calls.remove(&id), Some(Call::TurnStart { .. }))
     }
 
     /// Asks for the skills of the folder again (TH117).

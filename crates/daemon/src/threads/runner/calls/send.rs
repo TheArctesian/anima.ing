@@ -28,6 +28,12 @@ pub(in crate::threads::runner) enum Sender {
     Queue(Uuid),
 }
 
+impl Sender {
+    pub(super) const fn from_person(person: bool) -> Self {
+        if person { Self::Person } else { Self::Agent }
+    }
+}
+
 /// A prompt whose last line waits for the holder.
 #[derive(Debug)]
 pub struct SentPrompt {

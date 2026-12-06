@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
+import { delegationFrom, lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -38,6 +38,8 @@ export interface RunRow {
   readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly localTerminalCapable?: boolean;
+  readonly delegatedFrom?: string;
+  readonly canDelegate?: true;
   readonly folder: string;
   readonly mode: Mode;
   readonly model: string | null;
@@ -150,6 +152,7 @@ export type Action =
   | WorkspaceReviewAction
   | VersionAction
   | { readonly call: 'list' }
+  | { readonly call: 'start_child'; readonly parent: string; readonly request: string; readonly brief: string }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
   | StartAction
   | { readonly call: 'start_workspace'; readonly start: StartAction & { readonly worktree: true }; readonly repositories: readonly string[] }
@@ -204,7 +207,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...delegationFrom(value, id, lineage), ...rowCapabilities(value, lineage === null) };
 }
 
 function changeFrom(value: Fields): Change | null {

@@ -15,6 +15,8 @@ use super::{Runner, Waits, login};
 const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 use crate::threads::wire;
 
+pub(super) mod delegated;
+pub(super) mod delegated_receipt;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
@@ -81,13 +83,15 @@ impl Runner {
         }
         let copies = login::copies(new.program, &self.env, login::executable, login::trusted);
         let path = login::chosen_copy(new.program_path.as_deref(), &copies)?;
-        let managed_id = new.managed_id;
+        let id = new
+            .managed_id
+            .or(new.delegation.map(|identity| identity.child));
         let asking = Asking {
             new,
             back,
             path,
             copies,
-            id: managed_id,
+            id,
         };
         match self.silence.kept(&asking.path) {
             Some(true) => self.start_checked(asking).await,
@@ -122,7 +126,15 @@ impl Runner {
     }
 
     fn validate_start(&self, new: &NewThread) -> Result<(), Refusal> {
-        if let Some(id) = new.managed_id
+        if new
+            .managed_id
+            .is_some_and(|id| self.delegated_starts.owner_of(id).is_some())
+        {
+            return Err(Refusal::BadValue);
+        }
+        if let Some(id) = new
+            .managed_id
+            .or(new.delegation.map(|identity| identity.child))
             && (self.threads.contains_key(&id)
                 || self.asks.open.values().any(|asking| asking.id == Some(id))
                 || self.asks.making.contains_key(&id))
@@ -227,7 +239,7 @@ impl Runner {
     /// A start with no project gets its new folder here, after each check that needs no folder,
     /// and loses it again when a later check refuses the start (THR-041).
     async fn start_checked(&mut self, mut asking: Asking) -> Result<(), Refusal> {
-        if asking.new.worktree.is_some() && asking.id.is_none() {
+        if asking.new.worktree.is_some() {
             return self.make_worktree(asking);
         }
         let no_project = asking.new.folder.as_os_str().is_empty();
@@ -253,6 +265,7 @@ impl Runner {
         // The holder or the count can change while the copy is asked.
         self.may_start(0)?;
         let id = id.unwrap_or_else(Uuid::now_v7);
+        self.verify_child(id, &new)?;
         if self.threads.contains_key(&id) {
             return Err(Refusal::BadValue);
         }
@@ -308,6 +321,7 @@ impl Runner {
     /// says which program at which path said nothing (TH97).
     pub(super) async fn end_the_silent(&mut self) {
         self.expire_side_chats().await;
+        self.expire_delegated_briefs();
         let threads: Vec<_> = self
             .threads
             .values()

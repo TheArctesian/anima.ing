@@ -151,6 +151,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         asked_again: None,
         threads: BTreeMap::new(),
         opening_side_chats: BTreeMap::new(),
+        opening_children: BTreeMap::new(),
         terminals: Terminals::default(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
@@ -176,6 +177,8 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         rights,
         git_reads: super::super::git_reads::Reads::default(),
         tree_mcp: None,
+        delegated_starts: agent_threads::control::delegation::DelegatedStarts::default(),
+        delegated_reports: crate::threads::runner::delegated_reports::DelegatedReports::default(),
         remote: super::super::remote_code::Remote::default(),
         git,
     }

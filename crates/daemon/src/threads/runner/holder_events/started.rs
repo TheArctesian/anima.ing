@@ -4,26 +4,73 @@
 use agent_threads::control::{Outcome, Refusal, RunState};
 use uuid::Uuid;
 
-use super::super::Runner;
 use super::super::log::Kind;
 use super::super::socket::Caller;
+use super::super::{Runner, Waits};
 use super::refused;
 use crate::threads::wire::Outcome as HolderOutcome;
 
 impl Runner {
+    /// The starts whose answer the old link lost: a program that the holder holds began; one
+    /// that it does not hold is refused.
+    pub(super) async fn settle_starts(&mut self) {
+        let starts: Vec<u64> = self
+            .waits
+            .for_holder(self.link.origin())
+            .filter(|(_, waits)| matches!(waits, Waits::Start { .. }))
+            .map(|(command, _)| command)
+            .collect();
+        for command in starts {
+            let Some(Waits::Start {
+                thread,
+                back,
+                prompt,
+                files,
+            }) = self.waits.take(command, self.link.origin())
+            else {
+                continue;
+            };
+            let running = self
+                .threads
+                .get(&thread)
+                .is_some_and(|thread| thread.row.state != RunState::Stopped);
+            let result = if running {
+                self.began(thread, (&prompt, &files, &back)).await
+            } else {
+                self.threads.remove(&thread);
+                self.attached.give_back(thread);
+                // The launcher lets go of the seat of the thread at once.
+                self.rights_now();
+                self.finish_child(
+                    thread,
+                    agent_threads::control::delegation::StartState::Refused,
+                );
+                Some(refused(Refusal::Holder))
+            };
+            if let Some(result) = result {
+                self.answer_late(Some(&back), Some(thread), result);
+            }
+        }
+    }
+
     /// The program of a new thread runs: its first prompt goes to it.
-    pub(super) async fn began(&mut self, id: Uuid, prompt: &str, files: &[Uuid]) -> Outcome {
+    pub(super) async fn began(
+        &mut self,
+        id: Uuid,
+        first: (&str, &[Uuid], &Caller),
+    ) -> Option<Outcome> {
+        let (prompt, files, back) = first;
         if self
             .threads
             .get(&id)
             .is_none_or(|thread| thread.row.state == RunState::Stopped)
         {
             self.attached.give_back(id);
-            return refused(Refusal::NotRunning);
+            return Some(refused(Refusal::NotRunning));
         }
         let prompt = self.first_prompt(id, prompt, files);
         let Some(thread) = self.threads.get_mut(&id) else {
-            return refused(Refusal::Holder);
+            return Some(refused(Refusal::Holder));
         };
         let steps = thread.begin_with(&prompt);
         let folder = thread.row.folder.clone();
@@ -37,6 +84,10 @@ impl Runner {
             });
         }
         self.note(Kind::Start, Some(id), "started");
+        let delegated = self.delegated_starts.owner_of(id).is_some();
+        if delegated {
+            self.await_delegated_brief(id, &prompt.text, back);
+        }
         let went = self.apply(id, steps).await.is_ok();
         let taken = if prompt.attachments.is_empty() {
             &[]
@@ -45,7 +96,13 @@ impl Runner {
         };
         self.first_files_went(id, taken, went);
         self.save();
-        Outcome::Started { thread: id, folder }
+        if delegated {
+            if !went {
+                self.delegated_brief_unconfirmed(id);
+            }
+            return None;
+        }
+        Some(Outcome::Started { thread: id, folder })
     }
 
     pub(super) async fn start_done(
@@ -61,6 +118,7 @@ impl Runner {
             thread.receipt_process(Some(*pid));
         }
         if matches!(outcome, HolderOutcome::Refused { .. }) {
+            self.finish_child(id, agent_threads::control::delegation::StartState::Refused);
             self.revoke_tree_mcp(id);
             self.threads.remove(&id);
             self.attached.give_back(id);
@@ -83,7 +141,7 @@ impl Runner {
             self.side_chat_began(id, back.clone()).await;
             None
         } else {
-            Some(self.began(id, prompt, files).await)
+            self.began(id, (prompt, files, back)).await
         }
     }
 }

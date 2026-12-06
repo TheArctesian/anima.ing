@@ -11,6 +11,7 @@ use uuid::Uuid;
 use crate::drive::{Answer, DriveEvent, Effort, Mode, Program, Request};
 
 pub mod attach;
+pub mod delegation;
 mod limits;
 mod listing;
 mod outcome;
@@ -113,6 +114,12 @@ pub enum Action {
     SideChat {
         parent: Uuid,
         source_turn: String,
+    },
+    /// The operator starts a fresh child of this local thread in an isolated worktree.
+    StartChild {
+        parent: Uuid,
+        request: Uuid,
+        brief: String,
     },
     /// A prompt to a thread: to its running turn, or as a new turn, with the files that the
     /// person attached for it (TH111).

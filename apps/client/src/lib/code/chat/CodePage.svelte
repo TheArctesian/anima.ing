@@ -304,7 +304,7 @@
       {#if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onHandoff={(selection) => handoff.offer(selection)} onReviewTurn={surfaces.review} />
       {:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {/if}
-    {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
+    {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} onChildOpen={(child) => { void choose(child, true); }} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}<LocalThreadPreview opening={preview.opening} current={preview.current} endpoints={preview.endpoints}
     onCapture={mac ? preview.capture : undefined} sideThread={sideOpen?.child} />{/snippet}

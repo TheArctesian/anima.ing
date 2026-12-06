@@ -128,6 +128,15 @@ impl Gits {
         self.engine.as_ref().ok().cloned()
     }
 
+    pub(super) fn registered_project(&self, thread: Uuid, listed: &Path) -> Option<PathBuf> {
+        let repository = self.repository_of(thread, listed)?;
+        let worktree = self.home.as_ref()?.worktree(thread, &repository).ok()?;
+        let root = worktree.folder();
+        let expected = worktree.record().folder_id?;
+        (root == listed && FolderId::of(root) == Some(expected))
+            .then(|| worktree.record().project.clone())
+    }
+
     pub(super) fn terminal_folder(
         &self,
         thread: Uuid,

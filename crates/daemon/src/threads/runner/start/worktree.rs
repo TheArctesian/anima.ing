@@ -41,7 +41,7 @@ impl Runner {
         self.may_start(u32::try_from(waiting).unwrap_or(u32::MAX))?;
         let worktree = |why| Refusal::Worktree { why };
         let engine = self.git.engine().map_err(worktree)?.clone();
-        let id = Uuid::now_v7();
+        let id = asking.id.unwrap_or_else(Uuid::now_v7);
         let Some(folder) = self.git.thread_folder(id) else {
             return Err(worktree(GitRefusal::BadPath));
         };
@@ -168,6 +168,7 @@ impl Runner {
             rights.coming.remove(&id);
         }
         self.rights_now();
+        self.finish_child(id, agent_threads::control::delegation::StartState::Refused);
         self.note(
             super::super::log::Kind::Refusal,
             Some(id),

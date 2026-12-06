@@ -75,3 +75,15 @@ export function lineageFrom(value: unknown, id: string): RunLineage | null {
   if (!isRunnerId(parent) || parent === id) return null;
   return typeof sourceTurn === 'string' && sourceTurn.trim() !== '' ? { parent, sourceTurn } : null;
 }
+
+export function delegationFrom(
+  value: Readonly<Record<string, unknown>>,
+  id: string,
+  lineage: RunLineage | null,
+): { readonly delegatedFrom?: string; readonly canDelegate?: true } {
+  if (lineage !== null) return {};
+  if (isRunnerId(value.delegated_from) && value.delegated_from !== id) {
+    return { delegatedFrom: value.delegated_from };
+  }
+  return value.can_delegate === true ? { canDelegate: true } : {};
+}

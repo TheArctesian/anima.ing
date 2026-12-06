@@ -36,8 +36,9 @@ export function relatedOf(forest: Forest, thread: string | null): readonly Relat
   for (const id of parent === undefined ? children : [parent, ...children]) {
     const item = forest.items.get(id);
     if (item === undefined) continue;
+    const childKind = forest.run(id)?.delegatedFrom === thread ? 'subagent' : 'side_chat';
     rows.push({
-      id, kind: id === parent ? 'parent' : 'side_chat', title: shownTitle(item.row), status: STATUS[item.state],
+      id, kind: id === parent ? 'parent' : childKind, title: shownTitle(item.row), status: STATUS[item.state],
       ...(id === parent ? {} : { branchUsage: usageBelow(forest, id) }),
     });
   }

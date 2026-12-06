@@ -122,42 +122,6 @@ impl Runner {
         }
     }
 
-    /// The starts whose answer the old link lost: a program that the holder holds began; one
-    /// that it does not hold is refused.
-    async fn settle_starts(&mut self) {
-        let starts: Vec<u64> = self
-            .waits
-            .for_holder(self.link.origin())
-            .filter(|(_, waits)| matches!(waits, Waits::Start { .. }))
-            .map(|(command, _)| command)
-            .collect();
-        for command in starts {
-            let Some(Waits::Start {
-                thread,
-                back,
-                prompt,
-                files,
-            }) = self.waits.take(command, self.link.origin())
-            else {
-                continue;
-            };
-            let running = self
-                .threads
-                .get(&thread)
-                .is_some_and(|thread| thread.row.state != RunState::Stopped);
-            let result = if running {
-                self.began(thread, &prompt, &files).await
-            } else {
-                self.threads.remove(&thread);
-                self.attached.give_back(thread);
-                // The launcher lets go of the seat of the thread at once.
-                self.rights_now();
-                refused(Refusal::Holder)
-            };
-            self.answer_late(Some(&back), Some(thread), result);
-        }
-    }
-
     async fn lines(&mut self, key: &str, first: u64, lines: Vec<Line>) {
         let Some(id) = Uuid::parse_str(key)
             .ok()
@@ -185,9 +149,14 @@ impl Runner {
                 }
             };
             signed_out |= steps.iter().any(signed_out::not_logged_in);
+            self.observe_delegated_turn(id, &steps);
             // A held-back line is not a lost link: the next lines are read.
             if let Err(super::NotSent::LinkDown) = self.apply(id, steps).await {
                 break;
+            }
+            if line.stream == Stream::Out {
+                self.delegated_brief_reply(id, &line.text);
+                self.child_report_reply(id, &line.text);
             }
         }
         if signed_out {
@@ -239,6 +208,7 @@ impl Runner {
         };
         let _ = self.apply(id, steps).await;
         self.side_chat_ended(id);
+        self.delegated_brief_unconfirmed(id);
         if relayed {
             self.note(Kind::Relay, Some(id), "pass-through ended");
         }

@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::log::{Kind, Line};
 use super::socket::{self, CLIENT_BYTES, CLIENT_QUEUE, Caller, Client, Incoming};
-use super::start::NewThread;
+use super::start::{NewThread, delegated::ChildBrief};
 use super::{Runner, Waits};
 use crate::threads::wire;
 use answer::Answering;
@@ -150,14 +150,7 @@ impl Runner {
         person: bool,
     ) -> Result<(), Refusal> {
         match action {
-            send @ Action::Send { .. } => {
-                let sender = if person {
-                    Sender::Person
-                } else {
-                    Sender::Agent
-                };
-                self.send(send, back, sender).await
-            }
+            send @ Action::Send { .. } => self.send(send, back, Sender::from_person(person)).await,
             Action::SendQueued { thread, queued } => self.send_queued(thread, queued, back).await,
             Action::Answer {
                 thread,
@@ -172,6 +165,21 @@ impl Runner {
                 parent,
                 source_turn,
             } => self.start_side_chat(parent, source_turn, back).await,
+            Action::StartChild {
+                parent,
+                request,
+                brief,
+            } => {
+                self.start_child(
+                    ChildBrief {
+                        parent,
+                        request,
+                        brief,
+                    },
+                    back,
+                )
+                .await
+            }
             Action::Git {
                 thread,
                 repository,

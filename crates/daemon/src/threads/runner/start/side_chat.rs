@@ -102,6 +102,7 @@ fn side_chat(parent: &Thread, turn: String) -> Result<NewThread, Refusal> {
     };
     Ok(NewThread {
         managed_id: None,
+        delegation: None,
         side_chat: Some(SideChatStart {
             lineage,
             source: source.clone(),

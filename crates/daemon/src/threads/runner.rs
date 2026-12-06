@@ -12,6 +12,7 @@ mod attachments;
 mod calls;
 pub mod codex;
 mod completed;
+mod delegated_reports;
 mod git;
 mod git_reads;
 mod grok;
@@ -29,6 +30,7 @@ mod projects;
 pub mod record;
 mod remote_code;
 mod serving;
+pub use serving::serves_a_person;
 mod silence;
 pub mod socket;
 mod start;
@@ -116,6 +118,7 @@ pub struct Runner {
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
     opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
+    opening_children: BTreeMap<Uuid, start::delegated_receipt::FirstBrief>,
     terminals: super::local_terminal::Terminals,
     limits: Limits,
     /// How the person lists each thread (TH46).
@@ -160,14 +163,9 @@ pub struct Runner {
     git: git::Gits,
     git_reads: git_reads::Reads,
     tree_mcp: Option<thread_mcp::Broker>,
+    delegated_starts: agent_threads::control::delegation::DelegatedStarts,
+    delegated_reports: delegated_reports::DelegatedReports,
     remote: remote_code::Remote,
-}
-
-/// Whether the daemon in `daemon_dir` serves a person, so that it may run agents in the login
-/// of that person: never the system unit, which runs as an account of its own (THR-128).
-#[must_use]
-pub fn serves_a_person(daemon_dir: &Path) -> bool {
-    daemon_dir != Path::new(crate::units::plan::SYSTEM_HOME) && !rustix::process::getuid().is_root()
 }
 
 /// Runs the runner of the daemon in `daemon_dir` until `stop` completes. `program` is the path
@@ -185,9 +183,7 @@ pub async fn run(
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
     let dir = link::control_folder(daemon_dir)?;
-    record::private_folder(&dir)?;
-    let _lock = record::lock(&dir)?;
-    let saved = record::read(&dir)?;
+    let (_lock, saved) = record::read_with_lock(&dir)?;
     let env = login::environment(&daemon_env).await;
     let (rights, gits) = git::Gits::make(&env, &daemon_env, &dir);
     tokio::pin!(stop);
@@ -205,6 +201,7 @@ pub async fn run(
         asked_again: None,
         threads: BTreeMap::new(),
         opening_side_chats: BTreeMap::new(),
+        opening_children: BTreeMap::new(),
         terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
         listings: saved
@@ -235,6 +232,8 @@ pub async fn run(
         git: gits,
         git_reads: git_reads::Reads::default(),
         tree_mcp: None,
+        delegated_starts: saved.delegated_starts,
+        delegated_reports: saved.delegated_reports.after_restart(),
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
@@ -333,6 +332,7 @@ impl Runner {
     /// A command that changes a program is kept until the holder answers it, and goes again on
     /// the new link; any other is lost with the link (`None`).
     async fn command(&mut self, action: Action) -> Option<u64> {
+        self.observe_delegated_write(&action);
         if let Action::Stop { thread } = &action {
             if let Ok(thread) = Uuid::parse_str(thread) {
                 self.revoke_tree_mcp(thread);
