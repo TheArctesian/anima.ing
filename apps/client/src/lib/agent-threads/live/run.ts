@@ -294,6 +294,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return workflowFrom(value.workflow);
     case 'selected_fork':
       return selectedForkFrom(value.fork);
+    case 'execution_receipts':
+      return executionFrom(value);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
@@ -316,8 +318,6 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
-    case 'execution_receipts':
-      return executionFrom(value);
     case 'workspace_repositories':
       return repositoriesFrom(value.repositories);
     case 'workspace_search': return workspaceSearchFrom(value.hits, value.limited);
