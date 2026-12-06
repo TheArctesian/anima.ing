@@ -23,7 +23,7 @@ impl Runner {
                     return Some(answer(self.selected_forks.status(parent, ticket)));
                 };
                 if self.written() {
-                    if let Err(why) = self.start(new_thread(start), back).await {
+                    if let Err(why) = Box::pin(self.start(new_thread(start), back)).await {
                         self.fail_selected_fork(ticket);
                         return Some(Outcome::Refused { why });
                     }
