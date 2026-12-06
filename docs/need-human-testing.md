@@ -5155,7 +5155,9 @@ of GitHub.
    shows an ext4 file system with `nosuid,nodev`, and `du -h --apparent-size` and `du -h` of
    `/var/lib/anima-jobs-disk/jobs.ext4` give the same size: the space is kept (SF-NEW-jobsdisk); `cat /sys/fs/cgroup/system.slice/anima-jobs.service/cgroup.subtree_control`
    names `memory`, `pids` and `cpu`, and the program is in the child `supervisor`
-   (SF-NEW-jobscgroup). With the daemon in a folder of the person, `anima-daemon jobs on` must
+   (SF-NEW-jobscgroup). Run `anima-daemon jobs on` a second time and answer `y`; then
+   `systemctl show -p IPAddressDeny anima-jobs` names only the fixed ranges until the next job,
+   and `ls /etc/systemd/system/anima-jobs.service` still shows the unit. With the daemon in a folder of the person, `anima-daemon jobs on` must
    refuse and name the folder; with a link `anima-jobs` beside the daemon to a program of root, it
    must refuse too (SF-NEW-jobsadmin).
 2. Run `sudo -u anima-jobs ls /var/lib/anima-daemon ~/.config/anima-daemon`. Expected: each is
