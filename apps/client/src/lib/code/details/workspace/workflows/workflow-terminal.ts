@@ -7,6 +7,11 @@ interface WorkflowTerminal {
   readonly session: string;
 }
 
+export async function workflowEvidence(calls: TerminalCalls, thread: string): Promise<ReadonlySet<string> | undefined> {
+  const reply = await calls.call({ kind: 'list_session_history', thread });
+  return reply.kind === 'session_history' ? new Set([...reply.running, ...reply.completed]) : undefined;
+}
+
 export async function workflowTerminalStatus(calls: TerminalCalls, { thread, worktree, session }: WorkflowTerminal): Promise<ScriptRunStatus | undefined> {
   const reply = await calls.call({ kind: 'project_scripts', thread, worktree, action: { kind: 'status', session } });
   return reply.kind === 'script_status' && reply.session === session ? reply.status : undefined;

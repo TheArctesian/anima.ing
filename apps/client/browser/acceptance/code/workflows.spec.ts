@@ -16,8 +16,10 @@ const KEY = 'synthetic-runner-workflow';
 interface NativeAction {
   readonly call: string;
   readonly workflow?: { readonly kind: string; readonly id?: string; readonly name?: string; readonly thread: string; readonly step?: string; readonly session?: string; readonly steps?: readonly { name: string; script: string; revision: string }[] };
-  readonly terminal?: { readonly kind: string; readonly thread?: string; readonly worktree?: string; readonly session?: string; readonly command?: { readonly kind: string }; readonly action?: { readonly kind: string; readonly session?: string } };
+  readonly terminal?: { readonly kind: string; readonly thread?: string; readonly worktree?: string; readonly session?: string; readonly command?: { readonly kind: string; readonly after?: number }; readonly action?: { readonly kind: string; readonly session?: string } };
 }
+
+type TerminalFixtureRoute = (call: NativeAction) => Promise<unknown> | undefined;
 
 interface SavedFixture {
   id: string;
@@ -94,8 +96,8 @@ async function installWorkflowRunner(context: BrowserContext, supported: boolean
         return handle(action.workflow);
       }
       if (action.call === 'local_terminal' && action.terminal !== undefined) {
-        const route = Reflect.get(window, 'workflowTestTerminal') as (call: NativeAction) => Promise<unknown> | undefined;
-        const reply = route(action);
+        const route = Reflect.get(window, 'workflowTestTerminal') as TerminalFixtureRoute;
+        const reply = (Reflect.get(window, 'workflowEvidenceTerminal') as TerminalFixtureRoute | undefined)?.(action) ?? route(action);
         if (reply !== undefined) return reply;
         if (action.terminal.kind === 'project_scripts') return terminal({ kind: 'project_scripts', worktree: root, project: root, scripts: [expected] });
       }
@@ -146,7 +148,7 @@ async function installWorkflowTerminal(context: BrowserContext, mode: Mode): Pro
   }, { mode, thread: THREAD, root: ROOT, session: SESSION, key: KEY });
 }
 
-async function openWorkflows(page: Page): Promise<void> {
+async function openDetails(page: Page): Promise<void> {
   const toggle = page.getByRole('button', { name: 'Toggle thread details' });
   if (!(await toggle.isVisible())) {
     const list = page.getByRole('button', { name: /Toggle the thread list/ });
@@ -154,6 +156,10 @@ async function openWorkflows(page: Page): Promise<void> {
     await page.getByRole('button', { name: new RegExp(TITLE) }).click();
   }
   if (!(await page.getByRole('complementary', { name: 'Thread details' }).isVisible())) await toggle.click();
+}
+
+async function openWorkflows(page: Page): Promise<void> {
+  await openDetails(page);
   await page.getByRole('button', { name: 'Workflows', exact: true }).press('Enter');
 }
 
@@ -244,3 +250,61 @@ test('an older runner receives only the workflow capability check', async ({ con
   await expect(page.getByRole('complementary', { name: 'Thread details' }).getByRole('alert')).toHaveText('Workflows require a newer thread runner.');
   expect(await page.evaluate(() => Reflect.get(window, 'workflowRequests'))).toEqual([]);
 });
+
+async function installEvidence(context: BrowserContext, retained: boolean): Promise<void> {
+  await context.addInitScript(({ thread, session, different, retained }) => {
+    const attached: string[] = [];
+    Reflect.set(window, 'workflowEvidenceAttached', attached);
+    const terminal = (body: Record<string, unknown>) => Promise.resolve({ outcome: 'local_terminal', terminal: body });
+    function resolveSession(call: NonNullable<NativeAction['terminal']>): Promise<unknown> | undefined {
+      if (!retained || call.session !== session) return undefined;
+      const command = call.command;
+      if (command?.kind === 'attach' || command?.kind === 'resize') {
+        attached.push(session);
+        return terminal({ kind: 'ready' });
+      }
+      if (command?.kind === 'read') {
+        const bytes = command.after === 0 ? [...new TextEncoder().encode('Workflow terminal evidence\r\n')] : [];
+        return terminal({ kind: 'chunk', next: 1, bytes, skipped: false, ended: true });
+      }
+      return undefined;
+    }
+    Reflect.set(window, 'workflowEvidenceTerminal', (action: NativeAction) => {
+      const call = action.terminal;
+      if (call?.thread !== thread) return undefined;
+      if (call.kind === 'list_session_history') return terminal({ kind: 'session_history', running: [], completed: [retained ? session : different] });
+      if (call.kind === 'project_scripts' && call.action?.kind === 'status' && call.action.session === session) {
+        return terminal({ kind: 'script_status', session, status: { kind: 'unconfirmed' } });
+      }
+      return call.kind === 'session' ? resolveSession(call) : undefined;
+    });
+  }, { thread: THREAD, session: SESSION, different: REVISION, retained });
+}
+
+for (const width of [720, 1440]) {
+  test(`Needs you only links matching retained workflow output at ${String(width)}px`, async ({ context, page }) => {
+    const retained = width === 720;
+    await page.setViewportSize({ width, height: 860 });
+    await install(context, true);
+    await installEvidence(context, retained);
+    await context.addInitScript(({ key, id, step, script, revision, session }) => localStorage.setItem(key, JSON.stringify({
+      id, name: 'Check branch', steps: [{ id: step, draft: { name: 'Build source', script, revision }, state: { state: 'effects_unconfirmed', attempt: session, acknowledged: false } }],
+    })), { key: KEY, id: THREAD, step: STEP, script: SCRIPT, revision: REVISION, session: SESSION });
+    await page.goto(`${HUB_ORIGIN}/code`);
+    await openDetails(page);
+    const attention = page.getByRole('region', { name: 'Workflow steps that need you' });
+    await expect(attention.getByText('Check branch · Effects unconfirmed')).toBeVisible();
+    const output = attention.getByRole('button', { name: 'Open terminal output' });
+    if (retained) {
+      await output.press('Enter');
+      await expect.poll(() => page.evaluate(() => Reflect.get(window, 'workflowEvidenceAttached') as string[])).toContain(SESSION);
+    } else {
+      await expect(attention.getByText('Terminal output unavailable')).toBeVisible();
+      await expect(output).toHaveCount(0);
+    }
+    await attention.getByRole('button', { name: 'Review Build source' }).press('Enter');
+    const steps = page.getByRole('list', { name: 'Workflow steps' });
+    await expect(steps.getByRole('button', { name: 'Continue workflow' })).toBeVisible();
+    expect(await page.evaluate(() => (Reflect.get(window, 'workflowRequests') as NativeAction[]).filter((call) => call.workflow?.kind !== 'list' && call.workflow?.kind !== 'read'))).toEqual([]);
+  });
+}

@@ -9,9 +9,11 @@
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import type { TerminalScriptContext } from '../../../panel/terminal/local/script-context';
   import Control from '../../row/Control.svelte';
+  import { trackEvidence } from './evidence.svelte';
+  import WorkflowAttention from './WorkflowAttention.svelte';
   import WorkflowDraftDialog from './WorkflowDraftDialog.svelte';
   import WorkflowSteps from './WorkflowSteps.svelte';
-  import { cancelWorkflowTerminal, workflowTerminalStatus } from './workflow-terminal';
+  import { cancelWorkflowTerminal } from './workflow-terminal';
 
   interface Props {
     thread: string;
@@ -37,27 +39,17 @@
   let confirmation = $state.raw<Confirm>();
   let add = $state.raw<{ readonly id: string; readonly scripts: readonly ProjectScript[] }>();
   let awaiting = $state.raw<{ readonly id: string; readonly step: string; readonly session: string }>();
-  let closedSessions = $state.raw<ReadonlySet<string>>(new Set());
   let cancellationProblem = $state.raw<{ readonly session: string; readonly words: string }>();
   const flow = $derived(flows.find(({ id }) => id === selected));
   const running = $derived(flow?.steps.find(({ state }) => state.state === 'reserved')?.state);
   const active = $derived(running?.state === 'reserved');
-  const unconfirmedSessions = $derived(flow?.steps.flatMap(({ state }) => state.state === 'effects_unconfirmed' ? [state.attempt] : []).join(' ') ?? '');
-
-  $effect(() => {
-    const sessions = unconfirmedSessions.split(' ').filter(Boolean);
-    let current = true;
-    void Promise.all(sessions.map(async (session) => {
-      const status = await workflowTerminalStatus(terminal.calls, { thread, worktree, session });
-      return status?.kind === 'closed' ? [session] : [];
-    })).then((matches) => { if (current) closedSessions = new Set(matches.flat()); });
-    return () => { current = false; };
-  });
+  const evidence = trackEvidence({ terminal: () => terminal, owner: () => ({ thread, worktree }), workflows: () => flows, selected: () => flow, mounted: () => mounted });
 
   onMount(() => {
     mounted = true;
+    void load();
     const timer = setInterval(() => {
-      if (open && !busy && (active || awaiting !== undefined) && selected !== undefined) void read(selected, true);
+      if (!busy && (active || awaiting !== undefined) && selected !== undefined) void read(selected, true);
     }, 1_000);
     return () => { mounted = false; clearInterval(timer); };
   });
@@ -137,6 +129,12 @@
   function toggle(): void {
     open = !open;
     if (open && !busy) void load();
+  }
+
+  function reviewAttention(id: string): void {
+    open = true;
+    selected = id;
+    void read(id);
   }
 
   async function newWorkflow(): Promise<void> {
@@ -243,6 +241,7 @@
   <CodeIcon name="list-checks" />
   <span class="details-label">Workflows</span>
 </Control>
+<WorkflowAttention workflows={flows} evidence={evidence.sessions} {busy} onReview={reviewAttention} onOutput={(session) => void evidence.open(session)} />
 <div id={region} hidden={!open} class="workflows" aria-busy={busy}>
   {#if capable}
     <div class="actions">
@@ -263,8 +262,8 @@
       <p>No workflows for this worktree.</p>
     {/if}
     {#if flow !== undefined}
-      <WorkflowSteps {flow} {closedSessions} busy={busy || awaiting !== undefined} onPrepare={(step) => void prepare(step)} onCancel={(step) => void cancelStep(step)}
-        onConfirmContinue={reviewUncertain} onOutput={(session) => terminal.attach(thread, worktree, session)} />
+      <WorkflowSteps {flow} closedSessions={evidence.closed} evidence={evidence.sessions} busy={busy || awaiting !== undefined} onPrepare={(step) => void prepare(step)} onCancel={(step) => void cancelStep(step)}
+        onConfirmContinue={reviewUncertain} onOutput={(session) => void evidence.open(session)} />
     {/if}
   {/if}
   {#if problem !== '' && add === undefined}<p role="alert">{problem}</p>{/if}

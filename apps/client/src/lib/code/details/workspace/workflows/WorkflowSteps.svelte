@@ -4,7 +4,8 @@
 
   interface Props {
     flow: Workflow;
-    closedSessions: ReadonlySet<string>;
+    closedSessions: readonly string[];
+    evidence?: ReadonlySet<string> | undefined;
     busy: boolean;
     onPrepare: (step: WorkflowStep) => void;
     onCancel: (step: WorkflowStep) => void;
@@ -12,7 +13,7 @@
     onOutput: (session: string) => void;
   }
 
-  const { flow, closedSessions, busy, onPrepare, onCancel, onConfirmContinue, onOutput }: Props = $props();
+  const { flow, closedSessions, evidence, busy, onPrepare, onCancel, onConfirmContinue, onOutput }: Props = $props();
   const next = $derived(flow.steps.find(({ state }) => !(state.state === 'reported' && state.result === 'passed')
     && !(state.state === 'effects_unconfirmed' && state.acknowledged)));
 </script>
@@ -20,7 +21,7 @@
 <ol class="steps" aria-label="Workflow steps">
   {#each flow.steps as step (step.id)}
     {@const state = step.state}
-    {@const closed = state.state === 'effects_unconfirmed' && closedSessions.has(state.attempt)}
+    {@const closed = state.state === 'effects_unconfirmed' && closedSessions.includes(state.attempt)}
     <li>
       <strong>{step.draft.name}</strong>
       <p>
@@ -34,7 +35,9 @@
       </p>
       {#if state.state !== 'pending'}
         <code class="receipt" title={state.attempt}>Session {state.attempt}</code>
-        {#if !closed}<Control part="meta" tone="muted" onclick={() => onOutput(state.attempt)}>Open terminal output</Control>{/if}
+        {#if !closed && evidence?.has(state.attempt) && (state.state !== 'effects_unconfirmed' || state.acknowledged)}
+          <Control part="meta" tone="muted" onclick={() => onOutput(state.attempt)}>Open terminal output</Control>
+        {/if}
       {/if}
       {#if next?.id === step.id}
         {#if state.state === 'pending'}

@@ -997,6 +997,12 @@ $ </pre>
 <div class="v2 worktree-terminal worktree-terminal-split" data-theme="dark">
   <section class="terminal-frame" aria-label="Workflow in Thread Details">
     <header class="terminal-band"><h2>Workflows</h2></header>
+    <section aria-label="Workflow steps that need you">
+      <h3>Needs you</h3>
+      <p><strong>Smoke test</strong><br>Check preview · Effects unconfirmed</p>
+      <button type="button" class="btn sm ghost">Review Smoke test</button>
+      <p>Terminal output unavailable</p>
+    </section>
     <div class="terminal-actions">
       <button type="button" class="btn sm ghost">New workflow</button>
       <button type="button" class="btn sm ghost">Refresh</button>
@@ -1018,7 +1024,7 @@ $ </pre>
     </div>
   </section>
 </div>
-<figcaption>Workflows (TH152). The operator reviews each script, can cancel its running terminal session and checks any unconfirmed effects before continuing.</figcaption>
+<figcaption>Workflows (TH152). The operator reviews each script and can cancel its running terminal session. Needs you shows unconfirmed effects and links to terminal output when the runner still has that session.</figcaption>
 </figure>
 
 <figure id="changes-workspace">
