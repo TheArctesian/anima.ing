@@ -93,6 +93,7 @@ impl Thread {
             seq: self.seq,
             change,
         };
+        self.execution.observe(self.row.session.as_deref(), &update);
         if let Some(turn) = diff_of(&update.change) {
             // A diff holds the whole turn so far, so it stands for each earlier diff of the turn.
             let mut gone = 0;

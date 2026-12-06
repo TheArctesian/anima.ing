@@ -79,6 +79,10 @@ pub enum Outcome {
     Earlier {
         updates: Vec<Update>,
     },
+    ExecutionReceipts {
+        thread: Uuid,
+        receipts: Vec<super::CommandReceipt>,
+    },
     Projects {
         projects: Vec<Project>,
     },

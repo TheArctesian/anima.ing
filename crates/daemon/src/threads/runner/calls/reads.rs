@@ -29,6 +29,15 @@ impl Runner {
             Action::Accounts => Outcome::Accounts {
                 accounts: self.said.accounts.rows(),
             },
+            Action::ExecutionReceipts { thread } => self.threads.get(thread).map_or(
+                Outcome::Refused {
+                    why: Refusal::UnknownThread,
+                },
+                |running| Outcome::ExecutionReceipts {
+                    thread: *thread,
+                    receipts: running.execution.receipts(),
+                },
+            ),
             Action::ManagedTranscript { thread, after } => self.managed_transcript(*thread, *after),
             Action::ManagedAttention => Outcome::ManagedAttention {
                 waiting_threads: self

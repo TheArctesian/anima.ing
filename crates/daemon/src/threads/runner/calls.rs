@@ -49,7 +49,7 @@ impl Runner {
         } = incoming;
         let back = client.reply_to(id);
         let named = thread_of(&action);
-        if !allowed_socket(&action, managed_owner) {
+        if !allowed_socket(&action, managed_owner) || (agent && for_the_person(&action)) {
             self.answer_call(
                 &back,
                 named,
@@ -68,9 +68,6 @@ impl Runner {
         Some(match self.read(&action) {
             Some(read) => read,
             None => match action {
-                ref asked if agent && for_the_person(asked) => Outcome::Refused {
-                    why: Refusal::FromAnAgent,
-                },
                 Action::Watch => {
                     self.watch(back.call, back.client.clone());
                     return None;
@@ -310,6 +307,7 @@ const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Stop { thread }
         | Action::ChangeListing { thread, .. }
         | Action::Earlier { thread, .. }
+        | Action::ExecutionReceipts { thread }
         | Action::ManagedTranscript { thread, .. }
         | Action::WorkspaceFile { thread, .. }
         | Action::Files { thread, .. }

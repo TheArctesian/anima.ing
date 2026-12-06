@@ -11,6 +11,7 @@ use uuid::Uuid;
 use crate::drive::{Answer, DriveEvent, Effort, Mode, Program, Request};
 
 pub mod attach;
+mod execution;
 mod limits;
 mod listing;
 mod outcome;
@@ -22,6 +23,7 @@ mod shelf;
 pub mod terminal;
 mod thread;
 mod workspace;
+pub use execution::{CommandReceipt, CommandResult};
 pub use limits::{Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
 pub use outcome::Outcome;
@@ -168,6 +170,10 @@ pub enum Action {
         thread: Uuid,
         before: u64,
         most: usize,
+    },
+    /// Bounded command-attempt evidence for the local operator (TH152).
+    ExecutionReceipts {
+        thread: Uuid,
     },
     /// A bounded, redacted transcript projection for the root managed Code owner.
     ManagedTranscript {
