@@ -50,6 +50,7 @@ cli out crates/anima-os-storage/
 cli out crates/anima-os-update/
 cli out crates/anima-os-install/
 cli out crates/anima-database/
+cli out crates/anima-device-avc/
 cli out crates/anima-gateway/
 cli out crates/anima-local-hub/
 cli out crates/catalogue/
@@ -101,6 +102,7 @@ ios out crates/anima-os-storage/
 ios out crates/anima-os-update/
 ios out crates/anima-os-install/
 ios out crates/anima-database/
+ios out crates/anima-device-avc/
 ios out crates/anima-gateway/
 ios out crates/anima-local-hub/
 ios out crates/catalogue/
