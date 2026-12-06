@@ -65,7 +65,7 @@ async fn issue(
         return Ok(super::busy());
     }
     let device_capable = jobs::device_work::advertised(&base);
-    let candidate = if device_capable && offer.threads.is_none() {
+    let candidate = if jobs::device_work::exclusive(&base) && offer.threads.is_none() {
         None
     } else {
         offer_thread(&mut tx, &holder, (&base, &offer), at).await?
@@ -118,7 +118,10 @@ fn allow_recipe(claim: &mut Claim, private_output: bool) -> bool {
     {
         return true;
     }
-    if claim.applications.is_off() && !jobs::device_work::advertised(claim) {
+    if claim.applications.is_off()
+        && !jobs::device_work::advertised(claim)
+        && !jobs::device_work::exclusive(claim)
+    {
         return false;
     }
     claim.build_recipes = None;
