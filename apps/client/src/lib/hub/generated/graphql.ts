@@ -787,6 +787,8 @@ export type IssueCloseReason =
 
 /** A permission that an API key may hold beyond its scope (R-335). Only a login or browser token grants one, only to a key with the scope WRITE, and only when the key is made. */
 export type KeyPermission =
+  /** May hold a test device lease (R-724). Grant with a login or browser token. */
+  | 'DEVICE_LEASE'
   /** May call setDevicePolicy (CAP-010). */
   | 'DEVICE_POLICY';
 
