@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use super::{Source, Tally, days_of, tally};
 use crate::agent_usage::Tokens;
 
+mod evidence;
+
 const TASK: &str = "How many jobs are active in this fixture? active, completed, active";
 const ANSWER: &str = "2";
 const MODEL: &str = "fixture-codex";
