@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use sha2::{Digest as _, Sha256};
 use sqlx::{PgConnection, PgExecutor};
 
+use crate::clock::Clock;
+
 use super::{Admission, Attempt, Check, Key, RECEIPT_AGE, ResultState};
 use crate::fleet::device_leases::{Error, store};
 use crate::ids::OperatorId;
@@ -20,31 +22,34 @@ struct Receipt {
 pub async fn admit_in(
     conn: &mut PgConnection,
     check: Check<'_>,
+    clock: &dyn Clock,
 ) -> Result<Result<Admission, Error>, sqlx::Error> {
     let key = check.key();
     if key.operation.is_nil() || check.request.observation.is_nil() {
         return Ok(Err(Error::Validation));
     }
-    if let Err(error) = store::edit_in(conn, key.account, |book| {
-        book.ready(check.caller, check.scope, check.now)
+    let now = match store::edit_in(conn, key.account, |book| {
+        let now = clock.now();
+        book.ready(check.caller, check.scope, now)?;
+        Ok(now)
     })
     .await?
     {
-        return Ok(Err(error));
-    }
+        Ok(now) => now,
+        Err(error) => return Ok(Err(error)),
+    };
     let fingerprint = fingerprint(check.request);
-    if let Some(prior) = receipt(conn, key, check.now).await? {
+    if let Some(prior) = receipt(conn, key, now).await? {
         return Ok(if prior.fingerprint == fingerprint {
             Ok(Admission::Existing(prior.state))
         } else {
             Err(Error::Conflict)
         });
     }
-    if let Err(error) = check.current() {
+    if let Err(error) = check.current(now) {
         return Ok(Err(error));
     }
-    let expires_at = check
-        .now
+    let expires_at = now
         .checked_add_signed(RECEIPT_AGE)
         .ok_or_else(|| sqlx::Error::Protocol("input receipt expiry is out of range".into()))?;
     let reserved = sqlx::query_scalar::<_, DateTime<Utc>>(
@@ -55,7 +60,7 @@ pub async fn admit_in(
            SET fingerprint = EXCLUDED.fingerprint, result = 'pending', expires_at = EXCLUDED.expires_at \
          WHERE devices.device_lease_input_receipts.expires_at <= $8 RETURNING expires_at",
     ).bind(key.account).bind(key.token).bind(key.scope.lease).bind(key.scope.generation)
-        .bind(key.operation).bind(fingerprint.as_slice()).bind(expires_at).bind(check.now)
+        .bind(key.operation).bind(fingerprint.as_slice()).bind(expires_at).bind(now)
         .fetch_optional(conn).await?;
     let Some(expires_at) = reserved else {
         return Ok(Err(Error::Conflict));
@@ -76,11 +81,11 @@ pub async fn complete_in(
     conn: &mut PgConnection,
     attempt: &Attempt,
     outcome: ResultState,
-    now: DateTime<Utc>,
+    clock: &dyn Clock,
 ) -> Result<Result<ResultState, Error>, sqlx::Error> {
     let key = attempt.key;
     store::lock_in(conn, key.account).await?;
-    let Some(prior) = receipt(conn, key, now).await? else {
+    let Some(prior) = receipt(conn, key, clock.now()).await? else {
         return Ok(Err(Error::NotFound));
     };
     if prior.fingerprint != attempt.fingerprint
