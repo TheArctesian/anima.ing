@@ -93,7 +93,7 @@ impl Runner {
             Err(why) => report_refused(why),
             Ok(true) if !self.written() => {
                 self.delegated_reports = before;
-                report_refused("The runner could not save this report.");
+                report_refused("The runner could not save this report.")
             }
             Ok(_) => json!({"outcome": "waiting_for_turn", "turn": turn}),
         }
