@@ -23,6 +23,7 @@ struct Scope {
     identity: FolderId,
 }
 
+#[derive(Clone, Copy)]
 struct Launch {
     id: Uuid,
     revision: Uuid,
@@ -61,7 +62,7 @@ impl Runner {
                 self.project_script_edit(scope, |scripts| remove(scripts, id, revision))
             }
             ScriptAction::Prepare { id, revision } => {
-                self.prepare_project_script(scope, id, revision)
+                self.prepare_project_script(&scope, id, revision)
             }
             ScriptAction::Run {
                 id,
@@ -70,7 +71,7 @@ impl Runner {
                 rows,
                 cols,
             } => self.run_project_script(
-                scope,
+                &scope,
                 Launch {
                     id,
                     revision,
@@ -141,7 +142,7 @@ impl Runner {
         }
     }
 
-    fn run_project_script(&mut self, scope: Scope, launch: Launch) -> TerminalOutcome {
+    fn run_project_script(&mut self, scope: &Scope, launch: Launch) -> TerminalOutcome {
         if launch.session.is_nil() {
             return refused("This terminal session ID is invalid.");
         }
@@ -149,7 +150,7 @@ impl Runner {
             return size_refused();
         }
         let Some(script) = self
-            .exact_script(&scope, launch.id, launch.revision)
+            .exact_script(scope, launch.id, launch.revision)
             .cloned()
         else {
             return refused(&ScriptProblem::Changed.to_string());
@@ -178,7 +179,7 @@ impl Runner {
         if self.registered_terminal_root(scope.thread) != Some(scope.worktree.as_path()) {
             return no_worktree();
         }
-        self.terminals.run_script(
+        self.terminals.open(
             OpenTerminal {
                 key: TerminalKey {
                     thread: scope.thread,
@@ -187,10 +188,10 @@ impl Runner {
                 root: &scope.worktree,
                 identity: scope.identity,
                 registration: Some(registration),
+                script: Some(&script),
             },
             launch.size,
             &self.env,
-            &script,
         )
     }
 
@@ -203,11 +204,11 @@ impl Runner {
 
     fn prepare_project_script(
         &mut self,
-        scope: Scope,
+        scope: &Scope,
         id: Uuid,
         revision: Uuid,
     ) -> TerminalOutcome {
-        if self.exact_script(&scope, id, revision).is_none() {
+        if self.exact_script(scope, id, revision).is_none() {
             return refused(&ScriptProblem::Changed.to_string());
         }
         self.project_runs

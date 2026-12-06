@@ -8,7 +8,8 @@ use tokio::net::{UnixListener, UnixStream};
 
 use super::*;
 use crate::threads::runner::{
-    accounts, attachments, calls, git, holder_events, log, models, projects, record, silence, start,
+    accounts, attachments, calls, git, holder_events, log, models, project_runs::ProjectRuns,
+    projects, record, silence, start,
 };
 use crate::threads::{holder, link, local_terminal::Terminals};
 
@@ -155,7 +156,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         listings: BTreeMap::new(),
         projects: Vec::new(),
         project_scripts: BTreeMap::new(),
-        project_runs: Default::default(),
+        project_runs: ProjectRuns::default(),
         watchers: Vec::new(),
         waits: crate::threads::runner::Outstanding::new(),
         unanswered: crate::threads::runner::Outstanding::new(),

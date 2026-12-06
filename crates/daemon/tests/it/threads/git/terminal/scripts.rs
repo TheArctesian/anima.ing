@@ -4,11 +4,13 @@ use std::time::Duration;
 use agent_threads::control::terminal::scripts::{Script, ScriptAction, ScriptDraft};
 
 use super::{
-    SessionAction, Term, Terminal, Uuid, interactive_kit, named, start, substitute_folder,
+    Client, SessionAction, Term, Terminal, Uuid, interactive_kit, named, start, substitute_folder,
     terminal, watch,
 };
 
-fn script(thread: Uuid, worktree: &Path, action: ScriptAction) -> Term {
+type Workspace<'a> = (Uuid, &'a Path);
+
+fn script((thread, worktree): Workspace<'_>, action: ScriptAction) -> Term {
     Term::ProjectScripts {
         thread,
         worktree: worktree.to_owned(),
@@ -16,18 +18,56 @@ fn script(thread: Uuid, worktree: &Path, action: ScriptAction) -> Term {
     }
 }
 
+fn launch(workspace: Workspace<'_>, recipe: &Script, session: Uuid) -> Term {
+    script(
+        workspace,
+        ScriptAction::Run {
+            id: recipe.draft.id,
+            revision: recipe.revision,
+            session,
+            rows: 24,
+            cols: 80,
+        },
+    )
+}
+
 #[tokio::test]
-async fn th68_script_launch_requires_the_current_project_recipe_and_worktree_and_keeps_fast_output()
-{
+async fn th68_script_launch_is_bound_to_its_worktree_recipe_and_one_use_ticket() {
     let mut kit = interactive_kit();
     let mut client = kit.client().await;
     watch(&mut client).await;
     let project = kit.path("work");
     let (thread, root) = start(&mut client, &project, true).await;
-    let (other, other_root) = start(&mut client, &project, true).await;
-    let id = Uuid::from_u128(11);
+    let (other_thread, other_root) = start(&mut client, &project, true).await;
+    let workspace = (thread, root.as_path());
+    let other = (other_thread, other_root.as_path());
+    let saved = save_and_check_catalog(&mut client, workspace, other).await;
+    let session = prepare_and_run(&mut client, workspace, &saved).await;
+    verify_retained_output(&mut client, workspace, other.0, session).await;
+    drop(client);
+    kit.end_runner();
+    kit.start();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    assert!(matches!(
+        terminal(&mut client, launch(workspace, &saved, session)).await,
+        Terminal::Refused { words } if words.contains("already submitted")
+    ));
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    assert_eq!(
+        std::fs::read_to_string(root.join("runs")).unwrap(),
+        "launch\n"
+    );
+    assert!(!root.join("escaped").exists());
+}
+
+async fn save_and_check_catalog(
+    client: &mut Client,
+    workspace: Workspace<'_>,
+    other: Workspace<'_>,
+) -> Script {
     let draft = ScriptDraft {
-        id,
+        id: Uuid::from_u128(11),
         name: "Show workspace".into(),
         command: concat!(
             "printf 'SCRIPT=%s X=%s\\n' \"$PWD\" \"${ANIMA_TEST_SECRET-unset}\"\n",
@@ -37,82 +77,67 @@ async fn th68_script_launch_requires_the_current_project_recipe_and_worktree_and
         .into(),
     };
     let save = script(
-        thread,
-        &root,
+        workspace,
         ScriptAction::Save {
-            draft: draft.clone(),
+            draft,
             previous: None,
         },
     );
     let Terminal::ProjectScripts {
         scripts, worktree, ..
-    } = terminal(&mut client, save).await
+    } = terminal(client, save).await
     else {
         panic!("script saved");
     };
-    assert_eq!(worktree, root);
-    let [Script { revision, .. }] = scripts.as_slice() else {
+    assert_eq!(worktree, workspace.1);
+    let [saved] = scripts.as_slice() else {
         panic!("one saved script");
     };
-
-    let wrong_root = script(thread, &other_root, ScriptAction::List);
+    let wrong_root = script((workspace.0, other.1), ScriptAction::List);
     assert!(matches!(
-        terminal(&mut client, wrong_root).await,
+        terminal(client, wrong_root).await,
         Terminal::Refused { .. }
     ));
-    let from_same_project = script(other, &other_root, ScriptAction::List);
     assert!(matches!(
-        terminal(&mut client, from_same_project).await,
+        terminal(client, script(other, ScriptAction::List)).await,
         Terminal::ProjectScripts { scripts: shared, .. } if shared == scripts
     ));
+    saved.clone()
+}
 
+async fn prepare_and_run(client: &mut Client, workspace: Workspace<'_>, saved: &Script) -> Uuid {
     let prepared = script(
-        thread,
-        &root,
+        workspace,
         ScriptAction::Prepare {
-            id,
-            revision: *revision,
+            id: saved.draft.id,
+            revision: saved.revision,
         },
     );
-    let Terminal::ScriptPrepared { session } = terminal(&mut client, prepared).await else {
+    let Terminal::ScriptPrepared { session } = terminal(client, prepared).await else {
         panic!("script launch prepared");
     };
-    let run = |revision, permit| {
-        script(
-            thread,
-            &root,
-            ScriptAction::Run {
-                id,
-                revision,
-                session: permit,
-                rows: 24,
-                cols: 80,
-            },
-        )
-    };
-    assert!(matches!(
-        terminal(&mut client, run(Uuid::from_u128(13), session)).await,
-        Terminal::Refused { .. }
-    ));
-    assert!(matches!(
-        terminal(&mut client, run(*revision, Uuid::from_u128(12))).await,
-        Terminal::Refused { .. }
-    ));
+    let mut old = saved.clone();
+    old.revision = Uuid::from_u128(13);
+    for refused in [
+        launch(workspace, &old, session),
+        launch(workspace, saved, Uuid::from_u128(12)),
+    ] {
+        assert!(matches!(
+            terminal(client, refused).await,
+            Terminal::Refused { .. }
+        ));
+    }
     assert_eq!(
-        terminal(&mut client, run(*revision, session)).await,
+        terminal(client, launch(workspace, saved, session)).await,
         Terminal::Ready
     );
-    let attach = SessionAction::Attach { rows: 24, cols: 80 };
-    let wrong_attach = named(other, session, attach.clone());
-    assert!(matches!(
-        terminal(&mut client, wrong_attach).await,
-        Terminal::Refused { .. }
-    ));
+    session
+}
 
-    let read = named(thread, session, SessionAction::Read { after: 0 });
-    let output = tokio::time::timeout(Duration::from_secs(4), async {
+async fn completed_output(client: &mut Client, read: &Term) -> Vec<u8> {
+    tokio::time::timeout(Duration::from_secs(4), async {
         loop {
-            match terminal(&mut client, read.clone()).await {
+            match terminal(client, read.clone()).await {
                 Terminal::Chunk {
                     bytes, ended: true, ..
                 } => break bytes,
@@ -122,38 +147,51 @@ async fn th68_script_launch_requires_the_current_project_recipe_and_worktree_and
         }
     })
     .await
-    .expect("the short command finished");
+    .expect("the short command finished")
+}
+
+async fn verify_retained_output(
+    client: &mut Client,
+    (thread, root): Workspace<'_>,
+    other: Uuid,
+    session: Uuid,
+) {
+    let attach = SessionAction::Attach { rows: 24, cols: 80 };
+    assert!(matches!(
+        terminal(client, named(other, session, attach.clone())).await,
+        Terminal::Refused { .. }
+    ));
+    let read = named(thread, session, SessionAction::Read { after: 0 });
+    let output = completed_output(client, &read).await;
     assert_eq!(
-        terminal(&mut client, named(thread, session, attach)).await,
+        terminal(client, named(thread, session, attach)).await,
         Terminal::Ready
     );
     assert!(
         String::from_utf8_lossy(&output).contains(&format!("SCRIPT={} X=unset", root.display()))
     );
+    let open = Term::Open {
+        thread: other,
+        rows: 24,
+        cols: 80,
+    };
+    assert_eq!(terminal(client, open).await, Terminal::Ready);
+    assert_eq!(completed_output(client, &read).await, output);
     assert_eq!(
-        terminal(
-            &mut client,
-            Term::Open {
-                thread: other,
-                rows: 24,
-                cols: 80
-            }
-        )
-        .await,
-        Terminal::Ready
+        terminal(client, Term::ListSessionHistory { thread }).await,
+        Terminal::SessionHistory {
+            running: vec![],
+            completed: vec![session]
+        }
     );
-    assert!(matches!(
-        terminal(&mut client, read.clone()).await,
-        Terminal::Chunk { bytes, ended: true, .. } if bytes == output
-    ));
-    assert!(matches!(
-        terminal(&mut client, Term::ListSessionHistory { thread }).await,
-        Terminal::SessionHistory { running, completed } if running.is_empty() && completed == [session]
-    ));
-    substitute_folder(&root);
+    revoke_retained_output(client, root, read).await;
+}
+
+async fn revoke_retained_output(client: &mut Client, root: &Path, read: Term) {
+    substitute_folder(root);
     tokio::time::timeout(Duration::from_secs(6), async {
         while !matches!(
-            terminal(&mut client, read.clone()).await,
+            terminal(client, read.clone()).await,
             Terminal::Refused { .. }
         ) {
             tokio::time::sleep(Duration::from_millis(50)).await;
@@ -162,21 +200,6 @@ async fn th68_script_launch_requires_the_current_project_recipe_and_worktree_and
     .await
     .expect("retained output follows the original worktree registration");
     std::fs::remove_file(root.join(".git")).unwrap();
-    std::fs::remove_dir(&root).unwrap();
-    std::fs::rename(root.with_extension("original"), &root).unwrap();
-    drop(client);
-    kit.end_runner();
-    kit.start();
-    let mut client = kit.client().await;
-    watch(&mut client).await;
-    assert!(matches!(
-        terminal(&mut client, run(*revision, session)).await,
-        Terminal::Refused { words } if words.contains("already submitted")
-    ));
-    tokio::time::sleep(Duration::from_millis(1200)).await;
-    assert_eq!(
-        std::fs::read_to_string(root.join("runs")).unwrap(),
-        "launch\n"
-    );
-    assert!(!root.join("escaped").exists());
+    std::fs::remove_dir(root).unwrap();
+    std::fs::rename(root.with_extension("original"), root).unwrap();
 }

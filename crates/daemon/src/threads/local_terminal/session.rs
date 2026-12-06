@@ -6,7 +6,6 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use agent_threads::control::terminal::scripts::Script;
 use agent_threads::control::terminal::{MAX_READ, Outcome};
 use tokio::sync::mpsc;
 use uuid::Uuid;
@@ -96,11 +95,11 @@ impl Session {
             root,
             identity,
             mut registration,
+            script,
             ..
         }: OpenTerminal<'_>,
         size: (u16, u16),
         env: &[(String, String)],
-        script: Option<&Script>,
     ) -> io::Result<Self> {
         let (process, master) = launch::open((root, identity), size, env, script.is_some())?;
         let output = Arc::new(Mutex::new(Output::default()));

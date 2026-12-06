@@ -35,6 +35,7 @@ pub(super) struct OpenTerminal<'a> {
     pub root: &'a Path,
     pub identity: FolderId,
     pub registration: Option<Registration>,
+    pub script: Option<&'a Script>,
 }
 
 #[derive(Debug, Default)]
@@ -92,32 +93,16 @@ impl Terminals {
         size: (u16, u16),
         env: &[(String, String)],
     ) -> Outcome {
-        self.launch(target, size, env, None)
-    }
-
-    pub fn run_script(
-        &mut self,
-        target: OpenTerminal<'_>,
-        size: (u16, u16),
-        env: &[(String, String)],
-        script: &Script,
-    ) -> Outcome {
-        self.launch(target, size, env, Some(script))
-    }
-
-    fn launch(
-        &mut self,
-        target: OpenTerminal<'_>,
-        size: (u16, u16),
-        env: &[(String, String)],
-        script: Option<&Script>,
-    ) -> Outcome {
         let OpenTerminal {
             key,
             root,
             identity,
+            script,
             ..
         } = target;
+        if script.is_some() && (key.session.is_none() || target.registration.is_none()) {
+            return missing();
+        }
         if let Some(saved) = self.sessions.get(&key).filter(|saved| !saved.stopped()) {
             if key.session.is_some() && (saved.root != root || saved.identity != identity) {
                 return missing();
@@ -137,7 +122,7 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open(target, size, env, script) {
+        match Session::open(target, size, env) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready

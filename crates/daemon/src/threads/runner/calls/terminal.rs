@@ -88,6 +88,7 @@ impl Runner {
                 root: &folder,
                 identity,
                 registration,
+                script: None,
             },
             size,
             &self.env,
