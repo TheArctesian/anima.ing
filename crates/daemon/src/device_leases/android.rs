@@ -1,6 +1,7 @@
 //! TH137. Android emulator leases isolated from the operator's AVD and ADB server.
 
 mod journal;
+mod rotation;
 mod sdk;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -15,6 +16,7 @@ use uuid::Uuid;
 
 use super::screenshot;
 pub use super::screenshot::DeviceScreenshot as EmulatorScreenshot;
+pub use rotation::AndroidDisplayRotation;
 pub use video::AndroidAvccBatch;
 
 use self::{

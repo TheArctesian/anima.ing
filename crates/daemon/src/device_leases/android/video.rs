@@ -8,7 +8,7 @@ use bytes::Bytes;
 use daemon_core::device_screen::avcc::{MAX_MESSAGE_BYTES, Packet, Sequence};
 use tokio::time::{Instant, timeout_at};
 
-use super::{EmulatorError, EmulatorLeases, LeaseKey, Stage, screenshot};
+use super::{AndroidDisplayRotation, EmulatorError, EmulatorLeases, LeaseKey, Stage, screenshot};
 
 const MAX_NALS: usize = 1024;
 const CONFIGURATION: u8 = 1;
@@ -19,6 +19,7 @@ const DELTA_FRAME: u8 = 3;
 pub struct AndroidAvccBatch {
     pub width: NonZeroU16,
     pub height: NonZeroU16,
+    pub rotation: Option<AndroidDisplayRotation>,
     pub packets: Vec<Bytes>,
 }
 
@@ -46,15 +47,16 @@ impl EmulatorLeases {
             .get_mut(&lease.lease)
             .ok_or(EmulatorError::Unconfirmed)?;
         timeout_at(deadline, async {
-            let recording = self.sdk.capture_video(&scope, owned).await?;
-            let packets = tokio::task::spawn_blocking(move || normalize(&recording))
+            let (recording, rotation) = self.sdk.capture_video(&scope, owned).await?;
+            let mut batch = tokio::task::spawn_blocking(move || normalize(&recording))
                 .await
                 .map_err(|_| EmulatorError::Tool)??;
             scope.verify_bound(binding)?;
             if Instant::now() >= deadline {
                 return Err(EmulatorError::Unconfirmed);
             }
-            Ok(packets)
+            batch.rotation = rotation;
+            Ok(batch)
         })
         .await
         .map_err(|_| EmulatorError::Unconfirmed)?
@@ -181,6 +183,7 @@ impl<'a> Recording<'a> {
         Ok(AndroidAvccBatch {
             width,
             height,
+            rotation: None,
             packets: self.packets,
         })
     }
