@@ -14,6 +14,7 @@ macro_rules! db_test {
 }
 
 mod caa;
+mod certificates;
 #[cfg(unix)]
 mod door;
 mod kinds;

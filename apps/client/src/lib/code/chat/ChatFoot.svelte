@@ -7,7 +7,11 @@
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
   import Composer from '../composer/Composer.svelte';
+  import type { DraftContext } from '../composer/context/context';
+  import { replyChartContext } from '../composer/context/reply-context';
+  import type { VisualDraftSelection } from './side/visual-destination';
   import SourceTurn from './side/SourceTurn.svelte';
+  import type { ContextSources } from '../composer/context/sources';
 
   interface Props {
     /** The thread the runner drives; `null` for a thread that is only read from its file. */
@@ -15,9 +19,10 @@
     live: LiveThreads | null;
     /** The id of the open thread: the key of its unsent text. */
     id: string;
+    sources?: ContextSources | undefined;
   }
 
-  const { thread, live, id }: Props = $props();
+  const { thread, live, id, sources }: Props = $props();
   const questions = $derived(thread?.asks.filter((open) => open.ask.kind === 'question') ?? []);
   const NO_RUNNER = { ok: false, words: 'The thread runner is not running.' } as const;
   let lists = $state<ModelLists>({});
@@ -26,8 +31,15 @@
   const lineage = $derived(thread?.row.lineage);
   let composer = $state<Composer>();
 
-  export function addContext(thread: string, text: string): boolean {
+  export function addContext(thread: string, text: string | DraftContext): boolean {
     return thread === id && composer?.addContext(thread, text) === true;
+  }
+
+  export function addReply(selection: VisualDraftSelection, source = id): boolean {
+    if (thread?.row.id !== id || selection.source.thread !== source || live?.linked !== true) return false;
+    return selection.kind === 'reply-image'
+      ? composer?.addReplyImage(id, selection) === true
+      : addContext(id, replyChartContext(selection));
   }
 
   // The runner's model lists (TH104): asked when the foot opens, and again at each change of the run's state while
@@ -60,6 +72,7 @@
   {/if}
   <Composer bind:this={composer}
     row={thread?.row ?? null}
+    {sources}
     draft={id}
     onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
     onAttach={(act, thread) => live?.call({ ...act, thread }) ?? Promise.resolve(NO_RUNNER)}

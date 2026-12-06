@@ -10,6 +10,7 @@
   import { decided } from '../decide';
   import LocalTimeline from '../history/LocalTimeline.svelte';
   import ReplyToParent from './ReplyToParent.svelte';
+  import type { VisualDraftSelection } from './visual-destination';
   import { completedReply, draftReply, MAX_QUOTE_TITLE_CHARS, residentReplies, sameReply, type CompletedReply } from './reply-context';
 
   interface Props {
@@ -18,10 +19,11 @@
     childId: string;
     positions?: Map<string, ReadingPosition>;
     onClose: () => void;
+    useForParentSelections?: boolean;
     onParentContext?: (parentId: string, text: string) => boolean;
   }
 
-  const { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext }: Props = $props();
+  let { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext, useForParentSelections = $bindable(false) }: Props = $props();
 
   function childOf(link: LiveThreads, parent: string, id: string): LiveThread | undefined {
     if (parent === id || link.threads.get(parent)?.row.id !== parent) return undefined;
@@ -30,6 +32,13 @@
   }
 
   const child = $derived(childOf(live, parentId, childId));
+  let foot = $state<ChatFoot>();
+
+  export function addParentReply(selection: VisualDraftSelection): boolean {
+    return useForParentSelections && selection.source.thread === parentId && childOf(live, parentId, childId) !== undefined
+      && foot?.addReply(selection, parentId) === true;
+  }
+
   const title = $derived(child === undefined ? 'Side Chat' : shownTitle(child.row));
   const waiting = $derived(live.threads.get(parentId)?.row.id === parentId && !live.threads.has(childId) && live.linked !== false);
 
@@ -106,6 +115,9 @@
 <section class="pane" aria-label="Side Chat pane" bind:this={pane}>
   <header>
     <h2 title={title}>{title}</h2>
+    {#if child !== undefined && live.linked === true}
+      <label class="destination"><input type="checkbox" bind:checked={useForParentSelections} />Use this draft for parent selections</label>
+    {/if}
     <IconButton label="Close Side Chat pane" icon="x" onclick={onClose} />
   </header>
   {#if child !== undefined}
@@ -127,7 +139,7 @@
           {#key pending}<ReplyToParent title={pending.title} text={pending.quote.text} {current} {problem} onCancel={cancelPreview} onConfirm={confirm} />{/key}
         {/if}
       </div>
-      <div class="foot"><ChatFoot thread={child} {live} id={child.row.id} /></div>
+      <div class="foot"><ChatFoot bind:this={foot} thread={child} {live} id={child.row.id} /></div>
     {/key}
   {:else}
     <p role="status">{waiting ? 'Waiting for Side Chat…' : 'This Side Chat is unavailable.'}</p>
@@ -135,6 +147,16 @@
 </section>
 
 <style>
+  .destination {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+  }
+
+  .destination input { margin: 0; }
+
   .pane {
     display: flex;
     flex: 1;

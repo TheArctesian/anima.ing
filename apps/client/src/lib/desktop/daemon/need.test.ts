@@ -12,7 +12,7 @@ const UNREACHABLE: HubResult<DaemonNeed | null> = { ok: false, error: { code: 'u
 
 function parts(mark: () => KeychainMark, source: HubDevice['metricsSource'] = 'DAEMON') {
   return {
-    linkAddress: vi.fn(() => Promise.resolve({ address: ADDRESS })),
+    address: vi.fn(() => Promise.resolve({ address: ADDRESS })),
     devices: vi.fn(() => Promise.resolve(ok([{ id: 'mac', host: ADDRESS, metricsSource: source }]))),
     keychainMark: vi.fn(() => Promise.resolve(mark())),
     report: vi.fn<DaemonNeedParts['report']>((_, need) => Promise.resolve(ok(need))),

@@ -23,6 +23,7 @@ use super::{
 };
 use store::application_files;
 
+pub(super) mod failed;
 pub(super) mod watch;
 
 const APPLY_SECONDS: u64 = 1800;

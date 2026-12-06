@@ -13,7 +13,7 @@ export type Block =
   | { readonly kind: 'paragraph'; readonly inline: readonly Inline[] }
   | { readonly kind: 'heading'; readonly level: number; readonly inline: readonly Inline[] }
   | { readonly kind: 'list'; readonly ordered: boolean; readonly items: readonly (readonly Inline[])[] }
-  | { readonly kind: 'code'; readonly language: string; readonly text: string }
+  | { readonly kind: 'code'; readonly language: string; readonly text: string; readonly unterminated?: true }
   | { readonly kind: 'table'; readonly head: Cells; readonly rows: readonly Cells[]; readonly align: readonly Alignment[] };
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
@@ -88,7 +88,7 @@ function tableAt(lines: readonly string[], at: number): { blocks: readonly Block
 }
 
 /** A block with no end takes the rest. */
-function fenced(lines: readonly string[], at: number, fence: string): { readonly text: string; readonly next: number } {
+function fenced(lines: readonly string[], at: number, fence: string): { readonly text: string; readonly next: number; readonly unterminated?: true } {
   const body: string[] = [];
   let index = at + 1;
   for (; index < lines.length; index += 1) {
@@ -97,7 +97,7 @@ function fenced(lines: readonly string[], at: number, fence: string): { readonly
     if (close?.[1] !== undefined && close[1].startsWith(fence) && close[2] === '') return { text: body.join('\n'), next: index + 1 };
     body.push(line);
   }
-  return { text: body.join('\n'), next: index };
+  return { text: body.join('\n'), next: index, unterminated: true };
 }
 
 /** A line break in a paragraph stays a line break. */
@@ -147,7 +147,7 @@ export function markdownBlocks(text: string): readonly Block[] {
     }
     close();
     const code = fenced(lines, index, fence[1]);
-    blocks.push({ kind: 'code', language: fence[2] ?? '', text: code.text });
+    blocks.push({ kind: 'code', language: fence[2] ?? '', text: code.text, ...(code.unterminated ? { unterminated: true } : {}) });
     index = code.next;
   }
   close();

@@ -1,6 +1,7 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Attachment } from './attachments/attach';
+import type { ContextCard } from './context/context';
 import { CAN, cannot, type Can } from './draft';
 import { builtInCommands } from './mentions/lists/commands';
 import type { FoundPath, MentionSources } from './mentions/sources';
@@ -17,6 +18,7 @@ export type Outcome = { readonly ok: true } | { readonly ok: false; readonly wor
 export interface Message {
   readonly prompt: string;
   readonly attachments: readonly Attachment[];
+  readonly context?: readonly ContextCard[];
 }
 
 /**

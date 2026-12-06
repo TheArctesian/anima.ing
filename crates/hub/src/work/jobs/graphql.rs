@@ -1,15 +1,16 @@
+mod application_work;
 mod change;
 mod view;
 
 use async_graphql::{Context, ID, Object, Result};
 use daemon_core::wire::StopReason;
 
-use super::store::admin;
+use super::store::{admin, history};
 use super::{Asker, Queue};
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     fleet::{
-        access::{Authenticated, person_only},
+        access::{Authenticated, operator_only, person_only},
         events::{Bus, ClientAddr},
     },
     ids::JobId,
@@ -54,6 +55,36 @@ impl Query {
         let page = view::page(&mut tx, rows, limit).await?;
         tx.commit().await.map_err(internal)?;
         Ok(page)
+    }
+
+    /// The work of one application, newest first (HOST-036). Login or browser token only.
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 fixes the argument list of Query.applicationWork"
+    )]
+    async fn application_work(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        #[graphql(default_with = "Some(20)")] first: Option<i32>,
+        after: Option<String>,
+    ) -> Result<application_work::ApplicationWorkConnection> {
+        operator_only(ctx, "applicationWork")?;
+        let application = application_id
+            .parse::<uuid::Uuid>()
+            .map_err(|_| bad("applicationId"))?;
+        let first = first.unwrap_or(20);
+        let limit = usize::try_from(first)
+            .ok()
+            .filter(|value| (1..=100).contains(value))
+            .ok_or_else(|| bad("first"))?;
+        let after = after.as_deref().map(view::cursor).transpose()?;
+        let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
+        let rows = history::work(&mut conn, application, (i64::from(first) + 1, after))
+            .await
+            .map_err(internal)?;
+        application_work::page(rows, limit)
     }
 
     #[graphql(guard = "Authenticated")]

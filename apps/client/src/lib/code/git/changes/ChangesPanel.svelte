@@ -32,7 +32,7 @@
     saving?: string | undefined;
     markProblem?: string | undefined;
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
-    onHunk?: ((path: string, hunk: string) => void) | undefined;
+    onHunk?: ((path: string, hunk: string, text: string) => void) | undefined;
     contextMessage?: string;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
@@ -182,7 +182,7 @@
               <p class="center">Binary file</p>
             {:else}
               <PatchView path={file.path} patch={file.patch} {wrap} match={current}
-                onHunk={onHunk === undefined ? undefined : (hunk) => onHunk(file.path, hunk)}
+                onHunk={onHunk === undefined ? undefined : (hunk, text) => onHunk(file.path, hunk, text)}
                 onComment={mark !== undefined && file.patch !== undefined && onReview !== undefined ? (side, line) => {
                   if (file.patch !== undefined) {
                     anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch: file.patch, side, line };

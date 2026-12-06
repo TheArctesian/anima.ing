@@ -2,8 +2,8 @@
   import '../git.css';
   import type { Side } from '$lib/agent-threads/workspace/comments';
   import type { PatchMatch } from './find';
-  import { shareableHunk } from './hunk-context';
   import { readPatch } from './patch';
+  import { hunkContexts } from './hunk-context';
 
   interface Props {
     /** The path of the file, for the name of the region. */
@@ -13,12 +13,13 @@
     /** Long lines wrap, or the view scrolls sideways. */
     wrap?: boolean;
     match?: PatchMatch | undefined;
-    onHunk?: ((hunk: string) => void) | undefined;
+    onHunk?: ((hunk: string, text: string) => void) | undefined;
     onComment?: ((side: Side, line: number) => void) | undefined;
   }
 
-  const { path, patch, wrap = false, match, onHunk, onComment }: Props = $props();
+  const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
+  const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
 </script>
 
 {#snippet textOf(text: string, row: number)}
@@ -47,10 +48,10 @@
       <tbody>
         {#each view.lines as line, index (index)}
           {#if line.kind === 'hunk' || line.kind === 'note'}
-            {@const hunk = line.kind === 'hunk' && onHunk !== undefined ? shareableHunk(view, index) : null}
+            {@const excerpt = hunks?.get(index)}
             <tr class={line.kind}><td colspan="4">
               {@render textOf(line.text, index)}
-              {#if hunk !== null}<button class="add-hunk" type="button" onclick={() => onHunk?.(hunk)}>Add hunk to draft</button>{/if}
+              {#if excerpt !== undefined}<button class="add-hunk" type="button" onclick={() => onHunk?.(line.text, excerpt)}>Add hunk to draft</button>{/if}
             </td></tr>
           {:else}
             <tr class={line.kind}>
@@ -116,7 +117,13 @@
   }
 
   .add-hunk {
-    margin-inline-start: var(--space-2);
+    display: block;
+    min-block-size: var(--control-sm);
+    margin-block-start: var(--space-1);
+    padding-inline: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
     color: var(--text);
     font: inherit;
   }
