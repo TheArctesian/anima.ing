@@ -296,21 +296,12 @@ impl Engine {
                 files,
                 new_branch,
             } => {
-                let listed = listed().await?;
-                let hooks = hooks::of(caller.access, self.as_thread.as_ref(), (worktree, &listed));
-                trust::accepted(worktree, &listed, hooks.as_ref())?;
-                let asked = commit::Asked {
-                    message: &message,
-                    reviewed: &reviewed,
-                    files: files.as_deref(),
-                    new_branch: new_branch.as_deref(),
-                    who: &run::settings::person(&listed),
-                    hooks: hooks.as_ref(),
-                };
-                // A branch that this call makes is written to the record as one of the thread.
-                let own = |name: &str| self.rewrite(worktree, |r| r.branches.push(name.to_owned()));
-                let (commit, branch) = commit::make(git, worktree, asked, &own).await?;
-                GitOutcome::Committed { commit, branch }
+                self.commit(
+                    (caller, git, worktree),
+                    (&message, &reviewed),
+                    (files.as_deref(), new_branch.as_deref()),
+                )
+                .await?
             }
             GitAction::PullRequest => GitOutcome::PullRequest(
                 pull_request::prepare(git, worktree, &listed().await?).await?,

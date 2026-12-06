@@ -10,9 +10,7 @@ import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
-import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
-import { restoreFrom, type RestoreAction, type RestoreOutcome } from '../workspace/restore';
-import { gitWriteFrom, type GitWriteAction, type GitWriteOutcome } from '../workspace/git-write';
+import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
@@ -110,9 +108,7 @@ export type Outcome =
   | WorkspaceFileOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
-  | PullRequestOutcome
-  | RestoreOutcome
-  | GitWriteOutcome
+  | GitOutcome
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
@@ -141,9 +137,7 @@ export type Action =
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
-  | WorkspacePullRequestAction
-  | RestoreAction
-  | GitWriteAction
+  | GitAction
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
@@ -321,7 +315,7 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     case 'local_terminal':
       return terminalFrom(value.terminal);
     default:
-      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value) ?? restoreFrom(value) ?? gitWriteFrom(value);
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
 }
 
