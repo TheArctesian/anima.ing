@@ -188,7 +188,8 @@ function screenOf(terminal: Terminal, fit: FitAddon, search: SearchAddon, hooks:
       terminal.clearSelection();
     },
     selection: () => terminal.getSelection(),
-    jumpToLive: () => terminal.scrollToBottom(),
+    // After a split resizes, the displayed scroll offset can lag the buffer position.
+    jumpToLive: () => terminal.scrollLines(terminal.buffer.active.length),
     dispose: () => {
       terminal.dispose();
     },
