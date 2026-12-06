@@ -86,7 +86,7 @@ const FAULTS: [Fault, string[]][] = [
   ["root-deleteDevice-allowed", ["refused-root-deleteDevice"]],
   ["socket-down", ["socket-foreign-cookie"]],
   ["cookie-set", ["graphql-foreign-cookie"]],
-  ["roots-read-only", [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS].filter((root) => !refusals.QUERY_ROOTS.includes(root)).map((root) => `refused-root-${root}`)],
+  ["roots-read-only", [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS].filter((root) => refusals.refusedRootOperation(root) === "mutation").map((root) => `refused-root-${root}`)],
 ];
 
 describe("spawned probe against a hub that answers wrong", () => {

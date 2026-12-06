@@ -119,6 +119,20 @@ async fn d_23_an_api_key_is_refused_any_root_fragment() {
 }
 
 #[tokio::test]
+async fn r_724_device_lease_probe_forms_refuse_an_unpermitted_key_before_validation() {
+    for document in [
+        "query { deviceLeases(animaProbeOnly: true) }",
+        "subscription { deviceLeaseChanged(animaProbeOnly: true) }",
+        "mutation { requestDeviceLease(animaProbeOnly: true) }",
+        "mutation { renewDeviceLease(animaProbeOnly: true) }",
+        "mutation { releaseDeviceLease(animaProbeOnly: true) }",
+    ] {
+        let response = run(TokenKind::ApiKey, Scope::Write, Request::new(document)).await;
+        assert_refused(&response, KIND_REFUSED, document);
+    }
+}
+
+#[tokio::test]
 async fn d_23_login_and_browser_tokens_keep_every_root() {
     for kind in [TokenKind::Login, TokenKind::Browser] {
         let response = run(
