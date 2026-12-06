@@ -33,12 +33,8 @@ async fn a_reviewed_push_refuses_a_new_destination_and_sends_only_the_reviewed_c
         bench.call(PERSON, GitAction::ConfirmPush { review }).await,
         GitOutcome::Refused { .. }
     ));
-    assert!(
-        bench
-            .git_in(&other, &["for-each-ref", "refs/heads"])
-            .await
-            .is_empty()
-    );
+    let heads = bench.git_in(&other, &["for-each-ref", "refs/heads"]).await;
+    assert_eq!(heads, "");
 
     let GitOutcome::PushPreview { review, .. } = bench.call(PERSON, GitAction::PreviewPush).await
     else {
