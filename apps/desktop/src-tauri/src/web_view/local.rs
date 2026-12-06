@@ -2,6 +2,8 @@
 
 #[cfg(target_os = "macos")]
 pub mod capture;
+#[cfg(target_os = "macos")]
+pub mod element;
 
 use serde::Deserialize;
 use tauri::{Manager, Webview};

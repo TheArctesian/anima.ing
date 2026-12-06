@@ -90,6 +90,7 @@ const APP_COMMANDS: &[&str] = &[
     "web_view_open",
     "web_view_local_control",
     "web_view_local_capture",
+    "web_view_local_element",
     "web_view_preview_handoff",
     "workspace_forward_start",
     "workspace_forward_stop",
