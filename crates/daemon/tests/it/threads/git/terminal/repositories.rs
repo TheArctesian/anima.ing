@@ -1,8 +1,8 @@
 use agent_threads::control::terminal::RepositoryAction;
 
 use super::{
-    SessionAction, Term, Terminal, Uuid, interactive_kit, one_commit, read_until, start, terminal,
-    watch,
+    SessionAction, Term, Terminal, Uuid, interactive_kit, named, one_commit, read_until, start,
+    terminal, watch,
 };
 
 fn scope(thread: Uuid, repository: &str, terminal: RepositoryAction) -> Term {
@@ -82,7 +82,7 @@ async fn the_exact_registered_repository_owns_a_named_terminal_and_its_output() 
 async fn a_multi_repo_thread_can_open_the_selected_sibling_without_rebinding_its_primary_terminal()
 {
     use super::super::workspace_set::{CODEX, start_registered};
-    use super::{CLAUDE_TURNS, Kit, choose_test_shell, named};
+    use super::{CLAUDE_TURNS, Kit, choose_test_shell};
 
     let mut kit = Kit::unstarted(CLAUDE_TURNS);
     choose_test_shell(&kit);
@@ -123,5 +123,56 @@ async fn a_multi_repo_thread_can_open_the_selected_sibling_without_rebinding_its
     assert_eq!(
         terminal(&mut client, command("documentation", SessionAction::Close)).await,
         Terminal::Ready
+    );
+}
+
+#[tokio::test]
+async fn primary_receipts_and_explicit_repository_sessions_stay_separate_at_the_same_root() {
+    let kit = interactive_kit();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    let (thread, _) = start(&mut client, &kit.path("work"), true).await;
+    let primary = Uuid::now_v7();
+    let repository = Uuid::now_v7();
+    let open = SessionAction::Open { rows: 24, cols: 80 };
+    let specific = |session, command| {
+        scope(
+            thread,
+            "work",
+            RepositoryAction::Session { session, command },
+        )
+    };
+    assert_eq!(
+        terminal(&mut client, named(thread, primary, open.clone())).await,
+        Terminal::Ready
+    );
+    assert_eq!(
+        terminal(&mut client, specific(repository, open.clone())).await,
+        Terminal::Ready
+    );
+    refused(&mut client, specific(primary, open.clone())).await;
+    refused(&mut client, named(thread, repository, open)).await;
+    refused(
+        &mut client,
+        specific(primary, SessionAction::Read { after: 0 }),
+    )
+    .await;
+    refused(&mut client, named(thread, repository, SessionAction::Close)).await;
+    assert_eq!(
+        terminal(&mut client, Term::ListSessionHistory { thread }).await,
+        Terminal::SessionHistory {
+            running: vec![primary],
+            completed: vec![]
+        },
+    );
+    assert_eq!(
+        terminal(
+            &mut client,
+            scope(thread, "work", RepositoryAction::ListSessions)
+        )
+        .await,
+        Terminal::Sessions {
+            sessions: vec![repository]
+        },
     );
 }

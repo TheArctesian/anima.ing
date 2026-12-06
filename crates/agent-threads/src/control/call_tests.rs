@@ -229,10 +229,11 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceRepository(_) => 43,
         Action::StartWorkspace { .. } => 44,
         Action::WorkspaceRepositoryViewed(_) => 45,
+        Action::LocalWorkflow { .. } => 46,
     }
 }
 
-const KINDS: usize = 46;
+const KINDS: usize = 47;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -258,6 +259,12 @@ fn th109_each_call_reads_back_from_its_frame() {
         .chain(git::view_marks())
         .chain([
             git::review_send(),
+            Action::LocalWorkflow {
+                workflow: super::workflow::Action::Read {
+                    id: Uuid::nil(),
+                    thread: Uuid::nil(),
+                },
+            },
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
                 thread: Uuid::nil(),
             }),
@@ -271,19 +278,13 @@ fn th109_each_call_reads_back_from_its_frame() {
         }])
     {
         named[kind(&action)] = true;
-        let call = Call {
-            id: 42,
-            action: action.clone(),
-        };
+        let call = Call { id: 42, action };
         let frame = serde_json::to_string(&call).expect("a frame");
         let read: Call =
             serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
         assert_eq!(read, call, "{frame}");
     }
-    assert!(
-        named.iter().all(|named| *named),
-        "each kind of call is in a list"
-    );
+    assert_eq!(named, [true; KINDS]);
 }
 
 mod git;

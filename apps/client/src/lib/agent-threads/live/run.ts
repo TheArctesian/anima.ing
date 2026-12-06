@@ -14,6 +14,7 @@ import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcom
 import { repositoryStatusFrom, type RepositoryStatusOutcome } from '../workspace/repository-status';
 import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
+import { workflowFrom, type WorkflowAction, type WorkflowOutcome } from '../workspace/workflows';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
@@ -96,6 +97,7 @@ export type Outcome =
   | WorkspaceSearchOutcome
   | RepositoryStatusOutcome
   | TerminalOutcome
+  | WorkflowOutcome
   | WorkspaceChangesOutcome
   | GitOutcome
   | VersionOutcome
@@ -139,6 +141,7 @@ export type Action =
   | WorkspaceRepositoryAction
   | WorkspaceRepositoryViewedAction
   | TerminalAction
+  | WorkflowAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
@@ -270,6 +273,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return earlierFrom(value.updates, updateFrom);
     case 'local_terminal':
       return terminalFrom(value.terminal);
+    case 'local_workflow':
+      return workflowFrom(value.workflow);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }

@@ -15,6 +15,9 @@ use super::{
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum Outcome {
+    LocalWorkflow {
+        workflow: super::workflow::Outcome,
+    },
     LocalTerminal {
         terminal: terminal::Outcome,
     },
@@ -125,6 +128,8 @@ pub enum Outcome {
         workspace_changes: bool,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         workspace_start: bool,
+        #[serde(default)]
+        workflow_runs: bool,
     },
     Refused {
         why: Refusal,

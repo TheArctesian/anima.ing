@@ -25,6 +25,7 @@ impl Runner {
             Action::Version => Outcome::Version {
                 workspace_changes: true,
                 workspace_start: true,
+                workflow_runs: true,
                 version: env!("CARGO_PKG_VERSION").to_owned(),
             },
             Action::Accounts => Outcome::Accounts {

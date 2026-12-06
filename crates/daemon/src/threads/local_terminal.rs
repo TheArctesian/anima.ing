@@ -1,28 +1,32 @@
 //! A native terminal for a person, bound to the runner's registered worktree.
 
 use std::collections::{BTreeMap, VecDeque};
-use std::io;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::path::Path;
 use std::time::Duration;
 
-use agent_threads::control::terminal::{MAX_INPUT, MAX_READ, Outcome};
+use agent_threads::control::terminal::scripts::Script;
+use agent_threads::control::terminal::{MAX_INPUT, Outcome};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::git::run::folder::FolderId;
 
 mod launch;
+mod lifecycle;
 mod registration;
+mod session;
+use session::{Control, Session};
 mod worker;
 pub use launch::helper;
+pub(super) use lifecycle::ScriptCompletion;
+use lifecycle::StopReason;
 pub(super) use registration::Registration;
 
 const MOST_TERMINALS: usize = 8;
 const MOST_PER_THREAD: usize = 4;
 const RECENTLY_ENDED: usize = 64;
-const KEPT: usize = 256 * 1024;
+const KEPT_SCRIPTS: usize = 8;
+const KEPT_SCRIPTS_PER_THREAD: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct TerminalKey {
@@ -35,82 +39,117 @@ pub(super) struct OpenTerminal<'a> {
     pub root: &'a Path,
     pub identity: FolderId,
     pub registration: Option<Registration>,
-}
-
-#[derive(Debug, Default)]
-pub(super) struct Terminals {
-    sessions: BTreeMap<TerminalKey, Session>,
-    retired: VecDeque<TerminalKey>,
+    pub repository: Option<&'a str>,
+    pub script: Option<&'a Script>,
 }
 
 #[derive(Debug)]
-struct Session {
-    root: PathBuf,
-    identity: FolderId,
-    output: Arc<Mutex<Output>>,
-    input: mpsc::Sender<Control>,
-    close: Arc<AtomicBool>,
+pub(super) struct Terminals {
+    sessions: BTreeMap<TerminalKey, Session>,
+    retired: VecDeque<TerminalKey>,
+    scripts: VecDeque<(TerminalKey, Session)>,
+    completed: mpsc::Receiver<ScriptCompletion>,
+    results: mpsc::Sender<ScriptCompletion>,
 }
 
-impl Drop for Session {
-    fn drop(&mut self) {
-        self.request_close();
+impl Default for Terminals {
+    fn default() -> Self {
+        let (results, completed) = mpsc::channel(MOST_TERMINALS * 2);
+        Self {
+            sessions: BTreeMap::new(),
+            retired: VecDeque::new(),
+            scripts: VecDeque::new(),
+            completed,
+            results,
+        }
     }
-}
-
-#[derive(Debug, Default)]
-struct Output {
-    bytes: VecDeque<u8>,
-    first: u64,
-    ended: bool,
-}
-
-enum Control {
-    Write(Vec<u8>),
-    Resize(u16, u16),
 }
 
 impl Terminals {
-    pub fn list(&self, thread: Uuid, root: &Path) -> Outcome {
-        let sessions = self
+    pub fn list(&self, thread: Uuid, root: &Path, repository: Option<&str>) -> Outcome {
+        Outcome::Sessions {
+            sessions: self.running_named(thread, root, repository),
+        }
+    }
+
+    fn running_named(&self, thread: Uuid, root: &Path, repository: Option<&str>) -> Vec<Uuid> {
+        self.sessions
+            .iter()
+            .filter(|(key, saved)| {
+                key.thread == thread
+                    && saved.root == root
+                    && saved.repository.as_deref() == repository
+                    && saved.running()
+            })
+            .filter_map(|(key, _)| key.session)
+            .collect()
+    }
+
+    pub fn history(&self, thread: Uuid, root: &Path) -> Outcome {
+        let completed = self
             .sessions
             .iter()
-            .filter(|(key, saved)| key.thread == thread && saved.root == root && saved.running())
+            .rev()
+            .chain(
+                self.scripts
+                    .iter()
+                    .rev()
+                    .map(|(key, session)| (key, session)),
+            )
+            .filter(|(key, saved)| {
+                key.thread == thread
+                    && saved.root == root
+                    && saved.repository.is_none()
+                    && saved.stopped()
+                    && saved.listed()
+            })
             .filter_map(|(key, _)| key.session)
+            .take(KEPT_SCRIPTS_PER_THREAD)
             .collect();
-        Outcome::Sessions { sessions }
+        Outcome::SessionHistory {
+            running: self.running_named(thread, root, None),
+            completed,
+        }
     }
 
     pub fn owns(&self, key: TerminalKey, root: &Path) -> bool {
-        self.sessions
-            .get(&key)
-            .is_some_and(|saved| saved.root == root)
+        self.get(key)
+            .is_some_and(|saved| saved.root == root && saved.repository.is_none())
     }
 
     pub fn owns_repository(&self, key: TerminalKey, repository: &str) -> bool {
         self.sessions
             .get(&key)
-            .is_some_and(|saved| saved.root.file_name() == Some(std::ffi::OsStr::new(repository)))
+            .is_some_and(|saved| saved.repository.as_deref() == Some(repository))
     }
 
     pub fn open(
         &mut self,
-        OpenTerminal {
-            key,
-            root,
-            identity,
-            registration,
-        }: OpenTerminal<'_>,
+        target: OpenTerminal<'_>,
         size: (u16, u16),
         env: &[(String, String)],
     ) -> Outcome {
-        if let Some(saved) = self
-            .sessions
-            .get(&key)
-            .filter(|saved| !saved.input.is_closed())
-        {
-            if key.session.is_some() && (saved.root != root || saved.identity != identity) {
+        let OpenTerminal {
+            key,
+            root,
+            identity,
+            repository,
+            script,
+            ..
+        } = target;
+        if script.is_some() && (key.session.is_none() || target.registration.is_none()) {
+            return missing();
+        }
+        if let Some(saved) = self.sessions.get(&key).filter(|saved| !saved.stopped()) {
+            if key.session.is_some()
+                && (saved.root != root
+                    || saved.identity != identity
+                    || saved.repository.as_deref() != repository)
+            {
                 return missing();
+            }
+            if saved.script_revision != script.map(|script| script.revision) {
+                return refused("This terminal ID belongs to a different launch.");
             }
             if !saved.running() {
                 return refused("The previous terminal is closing. Try again in a moment.");
@@ -124,7 +163,8 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open((root, identity), size, env, registration) {
+        let report = script.map(|_| (key, self.results.clone()));
+        match Session::open(target, size, env, report) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready
@@ -136,19 +176,43 @@ impl Terminals {
         }
     }
 
+    pub fn attach(&self, key: TerminalKey, rows: u16, cols: u16) -> Outcome {
+        self.active(key).map_or_else(missing, |session| {
+            session.send(
+                Control::Resize(rows, cols),
+                session.script_revision.is_some(),
+            )
+        })
+    }
+
     fn forget_stopped(&mut self) {
-        self.sessions.retain(|key, saved| {
-            if !saved.input.is_closed() {
-                return true;
-            }
+        for (key, saved) in self.sessions.extract_if(.., |_, saved| saved.stopped()) {
             if key.session.is_some() {
-                self.retired.push_back(*key);
+                self.retired.push_back(key);
                 if self.retired.len() > RECENTLY_ENDED {
                     self.retired.pop_front();
                 }
             }
-            false
-        });
+            if saved.script_revision.is_some() && saved.listed() {
+                let matching = self
+                    .scripts
+                    .iter()
+                    .filter(|(each, _)| each.thread == key.thread)
+                    .count();
+                if matching >= KEPT_SCRIPTS_PER_THREAD
+                    && let Some(oldest) = self
+                        .scripts
+                        .iter()
+                        .position(|(each, _)| each.thread == key.thread)
+                {
+                    self.scripts.remove(oldest);
+                }
+                self.scripts.push_back((key, saved));
+                if self.scripts.len() > KEPT_SCRIPTS {
+                    self.scripts.pop_front();
+                }
+            }
+        }
     }
 
     fn at_thread_limit(&self, thread: Uuid) -> bool {
@@ -160,13 +224,8 @@ impl Terminals {
     }
 
     pub fn read(&self, key: TerminalKey, after: u64) -> Outcome {
-        self.active(key).map_or_else(missing, |session| {
-            session
-                .output
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .read(after)
-        })
+        self.active(key)
+            .map_or_else(missing, |session| session.read(after))
     }
 
     pub fn write(&self, key: TerminalKey, bytes: Vec<u8>) -> Outcome {
@@ -182,116 +241,59 @@ impl Terminals {
 
     pub fn close(&mut self, key: TerminalKey) {
         if let Some(session) = self.sessions.get(&key) {
-            session.request_close();
+            session.request_close(StopReason::Closed);
         }
+        self.scripts.retain(|(each, _)| *each != key);
     }
 
     pub fn close_thread(&mut self, thread: Uuid) {
         for (key, session) in &self.sessions {
             if key.thread == thread {
-                session.request_close();
+                session.request_close(StopReason::Lost);
             }
         }
+        self.scripts.retain(|(key, _)| key.thread != thread);
     }
 
     pub async fn shutdown(&mut self) {
         for session in self.sessions.values() {
-            session.request_close();
+            session.request_close(StopReason::Lost);
         }
         let _ = tokio::time::timeout(Duration::from_secs(4), async {
             for session in self.sessions.values() {
-                session.input.closed().await;
+                session.wait_closed().await;
             }
         })
         .await;
         self.sessions.clear();
         self.retired.clear();
+        self.scripts.clear();
+    }
+
+    pub async fn script_completed(&mut self) -> Option<ScriptCompletion> {
+        self.completed.recv().await
+    }
+
+    pub fn script_submitted(&self, key: TerminalKey) -> bool {
+        self.get(key)
+            .is_some_and(|session| session.script_revision.is_some())
+    }
+
+    fn get(&self, key: TerminalKey) -> Option<&Session> {
+        self.sessions.get(&key).or_else(|| {
+            self.scripts
+                .iter()
+                .find_map(|(each, session)| (*each == key).then_some(session))
+        })
     }
 
     fn active(&self, key: TerminalKey) -> Option<&Session> {
-        self.sessions
-            .get(&key)
-            .filter(|session| !session.close.load(Ordering::Relaxed))
+        self.get(key).filter(|session| !session.closed())
     }
 
     fn tell(&self, key: TerminalKey, command: Control) -> Outcome {
         self.active(key)
-            .map_or_else(missing, |session| match session.input.try_send(command) {
-                Ok(()) => Outcome::Ready,
-                Err(mpsc::error::TrySendError::Full(_)) => {
-                    refused("The terminal input is full. Try again.")
-                }
-                Err(mpsc::error::TrySendError::Closed(_)) => missing(),
-            })
-    }
-}
-
-impl Session {
-    fn request_close(&self) {
-        self.close.store(true, Ordering::Relaxed);
-    }
-
-    fn running(&self) -> bool {
-        !self.close.load(Ordering::Relaxed) && !self.input.is_closed()
-    }
-
-    fn open(
-        folder: (&Path, FolderId),
-        size: (u16, u16),
-        env: &[(String, String)],
-        registration: Option<Registration>,
-    ) -> io::Result<Self> {
-        let (process, master) = launch::open(folder, size, env)?;
-        let output = Arc::new(Mutex::new(Output::default()));
-        let close = Arc::new(AtomicBool::new(false));
-        let (input, commands) = mpsc::channel(32);
-        tokio::spawn(
-            worker::Worker {
-                child: process,
-                master,
-                output: output.clone(),
-                commands,
-                close: close.clone(),
-                registration,
-            }
-            .run(),
-        );
-        Ok(Self {
-            root: folder.0.to_owned(),
-            identity: folder.1,
-            output,
-            input,
-            close,
-        })
-    }
-}
-
-impl Output {
-    fn append(&mut self, bytes: &[u8]) {
-        self.bytes.extend(bytes);
-        let over = self.bytes.len().saturating_sub(KEPT);
-        self.bytes.drain(..over);
-        self.first += u64::try_from(over).unwrap_or(0);
-    }
-
-    fn read(&self, after: u64) -> Outcome {
-        let tail = self.first + u64::try_from(self.bytes.len()).unwrap_or(0);
-        let at = after.clamp(self.first, tail);
-        let offset = usize::try_from(at - self.first).unwrap_or(self.bytes.len());
-        let bytes: Vec<_> = self
-            .bytes
-            .iter()
-            .skip(offset)
-            .take(MAX_READ)
-            .copied()
-            .collect();
-        let next = at + u64::try_from(bytes.len()).unwrap_or(0);
-        Outcome::Chunk {
-            bytes,
-            next,
-            skipped: after < self.first,
-            ended: self.ended && next == tail,
-        }
+            .map_or_else(missing, |session| session.send(command, false))
     }
 }
 

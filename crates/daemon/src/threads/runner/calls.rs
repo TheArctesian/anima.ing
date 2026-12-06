@@ -21,18 +21,20 @@ mod folders;
 mod permissions;
 mod queue;
 mod terminal;
-use permissions::{allowed_socket, for_the_person};
+use permissions::{allowed_socket, for_the_person, thread_of};
 mod reads;
 mod refusal_lines;
 mod repositories;
 pub(super) mod send;
 mod set;
 mod transcript;
+mod workflows;
 pub(super) use commands::FolderSkills;
 pub(super) use files::Walked;
 pub(super) use refusal_lines::{RefusalLines, refusal_word};
 use refusal_lines::{refusal_to_daemon_log, thread_of};
 pub(super) use send::SentPrompt;
+pub(super) use workflows::WorkflowConfirmations;
 
 /// What the runner can see of the source of a call: the local socket (THR-044).
 const SOURCE: &str = "local socket";
@@ -80,6 +82,7 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::LocalWorkflow { workflow } => self.local_workflow(workflow),
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::WorkspaceRepositoryViewed(request) => self.mark_repository_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),

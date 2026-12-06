@@ -7,7 +7,7 @@ use tokio::process::Command;
 
 use super::super::super::{
     Runner, accounts, attachments, calls, git, git_reads, holder_events, launcher, log, models,
-    projects, silence, start, thread,
+    project_runs::ProjectRuns, projects, silence, start, thread,
 };
 use super::{REPOSITORY, THREAD};
 use crate::config::home::HOME_VARIABLE;
@@ -40,6 +40,9 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         limits: Limits::FIRST,
         listings: BTreeMap::new(),
         projects: Vec::new(),
+        project_scripts: BTreeMap::new(),
+        project_runs: ProjectRuns::default(),
+        workflow_confirmations: calls::WorkflowConfirmations::default(),
         watchers: Vec::new(),
         waits: crate::threads::runner::Outstanding::new(),
         unanswered: crate::threads::runner::Outstanding::new(),

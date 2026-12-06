@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { setContext, tick, type Snippet } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
@@ -19,6 +19,7 @@
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
+  import { TERMINAL_SCRIPT_CONTEXT, type TerminalScriptContext } from '../../panel/terminal/local/script-context';
 
   interface Props {
     live: LiveThreads | null;
@@ -62,10 +63,13 @@
   const showPreview = $derived(terminalThread !== null && previewPane !== undefined);
   const open = $derived(sidePane !== undefined || devicePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
+  let scriptOpening = $state.raw<{ thread: string; root: string; session: string }>();
+  const scriptSession = $derived(scriptOpening !== undefined && scriptOpening.thread === terminalThread && scriptOpening.root === row?.workspace?.top ? scriptOpening.session : undefined);
   let terminalTarget = $state<string>();
   const restoreStatuses = $state<Partial<Record<string, RestoreStatus>>>({});
   const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
   const terminalRepositories: Partial<Record<string, { repository?: string | undefined }>> = {};
+  let terminalRepositoryPicker = $state<RepositoryPicker>();
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
@@ -124,7 +128,19 @@
     });
   });
 
+  function openScriptTerminal(owner: string, root: string, session: string): void {
+    if (owner !== terminalThread || root !== row?.folder || root !== row.workspace?.top) return;
+    const remembered = terminalRepositories[owner];
+    if (remembered !== undefined) remembered.repository = undefined;
+    terminalRepositoryPicker?.usePrimary();
+    terminalChoice(owner, root).history = true;
+    terminalTarget = undefined;
+    scriptOpening = { thread: owner, root, session };
+    drawerFor = owner;
+  }
+
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
+  setContext<TerminalScriptContext>(TERMINAL_SCRIPT_CONTEXT, { calls: terminalCalls, attach: openScriptTerminal });
 
   function terminalChoice(owner: string, root: string | undefined) {
     const key = JSON.stringify([owner, root]);
@@ -135,6 +151,7 @@
     if (drawerFor !== terminalThread) {
       drawerFor = null;
       terminalTarget = undefined;
+      scriptOpening = undefined;
     }
   });
 
@@ -164,7 +181,7 @@
       <IconButton label="Toggle test devices" icon="monitor" pressed={devicePane !== undefined} onclick={onDevices} />
     {/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; scriptOpening = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
 {/snippet}
 
 {#snippet fileOrChange(file: boolean, add: AddDraftContext, completion?: number)}
@@ -218,12 +235,13 @@
   {#if terminalThread !== null && live !== null}
     {@const owner = terminalThread}
     {#key owner}
-      <RepositoryPicker {live} thread={owner} registeredFolder={row?.folder} label="Terminal repository" remembered={terminalRepositories[owner] ??= {}}>
+      <RepositoryPicker {live} thread={owner} registeredFolder={row?.folder} label="Terminal repository" bind:this={terminalRepositoryPicker} remembered={terminalRepositories[owner] ??= {}}>
         {#snippet children(repository)}
           {@const root = repository?.folder ?? row?.workspace?.top}
           <WorkspaceTerminal thread={owner} calls={repository === undefined ? terminalCalls : terminalCalls.forRepository(repository.name)} worktree={root}
             onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined}
             onPreview={repository !== undefined || onPreview === undefined ? undefined : previewTerminalPort}
+            requestedSession={repository === undefined ? scriptSession : undefined}
             remembered={terminalChoice(owner, root)} namedOnly={repository !== undefined} />
         {/snippet}
       </RepositoryPicker>

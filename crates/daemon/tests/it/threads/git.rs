@@ -17,6 +17,7 @@ use super::runner::{Client, Kit, state_is};
 mod agent_reads;
 mod pull_request;
 mod terminal;
+mod workflow;
 mod workspace;
 mod workspace_set;
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { getContext, untrack } from 'svelte';
+  import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import type { Related, Server } from '../details/model';
@@ -11,6 +12,9 @@
   import DetailsCard from '../details/DetailsCard.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
   import type { DetailsShown } from './shown.svelte';
+  import ThreadProjectScripts from '../details/workspace/ThreadProjectScripts.svelte';
+  import ThreadWorkflows from '../details/workspace/workflows/ThreadWorkflows.svelte';
+  import { TERMINAL_SCRIPT_CONTEXT, type TerminalScriptContext } from '../panel/terminal/local/script-context';
 
   interface Props {
     /** The run of the open thread. */
@@ -76,6 +80,7 @@
   /** A popover closes on Escape and on a press outside it, as T3's does. */
   function dismiss(node: HTMLElement): () => void {
     const press = (event: PointerEvent): void => {
+      if (overlayCovers()) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target !== null && !node.contains(target) && target.closest('[data-details-toggle], [role="dialog"], [role="alertdialog"]') === null) shown.closePopover();
     };
@@ -91,6 +96,9 @@
       node.removeEventListener('keydown', key);
     };
   }
+
+  const terminal = getContext<TerminalScriptContext | undefined>(TERMINAL_SCRIPT_CONTEXT);
+  const scriptsWorktree = $derived(terminal !== undefined && mayOpenPullRequest && row.localTerminalCapable === true && row.workspace?.top === row.folder ? row.folder : undefined);
 </script>
 
 {#snippet gitRows()}
@@ -113,6 +121,7 @@
       <DetailsCard
         {details}
         git={mayOpenPullRequest ? gitRows : undefined}
+        projectScripts={scriptsWorktree === undefined ? undefined : scriptRows}
         choices={shown.choices}
         onChoices={(next) => shown.choose(next)}
         on={{ openThread: onOpen, openServer: onOpenServer, copy: (text) => void navigator.clipboard.writeText(text).catch(() => undefined) }}
@@ -120,6 +129,17 @@
     </div>
   {/if}
 </div>
+
+{#snippet scriptRows()}
+  {#if terminal !== undefined && scriptsWorktree !== undefined}
+    {#key row.id}
+      {#key scriptsWorktree}
+        <ThreadProjectScripts thread={row.id} worktree={scriptsWorktree} calls={terminal.calls} onLaunch={terminal.attach} />
+        {#if live != null}<ThreadWorkflows thread={row.id} worktree={scriptsWorktree} {live} {terminal} />{/if}
+      {/key}
+    {/key}
+  {/if}
+{/snippet}
 
 <style>
   .frame {

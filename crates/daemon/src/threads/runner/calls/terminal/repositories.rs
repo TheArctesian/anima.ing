@@ -25,7 +25,7 @@ impl Runner {
         self.git
             .terminal_repository(thread, repository)
             .map_or_else(no_worktree, |(folder, _)| {
-                self.terminals.list(thread, &folder)
+                self.terminals.list(thread, &folder, Some(repository))
             })
     }
 
@@ -45,7 +45,7 @@ impl Runner {
             let Some(folder) = self.git.terminal_repository(key.thread, repository) else {
                 return no_worktree();
             };
-            return self.open_terminal_at(key, (rows, cols), folder);
+            return self.open_terminal_at(key, (rows, cols), folder, Some(repository));
         }
         if !self.terminals.owns_repository(key, repository) {
             return refused("This terminal is closed or belongs to another repository.");

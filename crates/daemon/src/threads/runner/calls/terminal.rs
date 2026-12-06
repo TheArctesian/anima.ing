@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::Outcome;
+use agent_threads::control::terminal::scripts::ScriptAction;
 use agent_threads::control::terminal::{Action, Outcome as TerminalOutcome, SessionAction};
 use uuid::Uuid;
 
@@ -14,6 +15,7 @@ use crate::threads::{
 use super::super::Runner;
 
 mod repositories;
+mod scripts;
 
 impl Runner {
     pub(super) fn local_terminal_call(&mut self, action: Action) -> Outcome {
@@ -25,7 +27,10 @@ impl Runner {
         let terminal = match action {
             Action::ListSessions { .. } => self
                 .registered_terminal_root(thread)
-                .map_or_else(no_worktree, |root| self.terminals.list(thread, root)),
+                .map_or_else(no_worktree, |root| self.terminals.list(thread, root, None)),
+            Action::ListSessionHistory { .. } => self
+                .registered_terminal_root(thread)
+                .map_or_else(no_worktree, |root| self.terminals.history(thread, root)),
             Action::Session {
                 session, command, ..
             } => self.named_terminal(thread, session, command),
@@ -34,6 +39,14 @@ impl Runner {
                 terminal,
                 ..
             } => self.repository_terminal(thread, &repository, terminal),
+            Action::ProjectScripts {
+                worktree,
+                action: ScriptAction::Status { session },
+                ..
+            } => self.project_script_status(thread, &worktree, session),
+            Action::ProjectScripts {
+                worktree, action, ..
+            } => self.project_script_call(thread, &worktree, action),
             Action::Open { rows, cols, .. } => self.open_terminal(key, (rows, cols)),
             Action::Read { after, .. } => self.terminal_command(key, SessionAction::Read { after }),
             Action::Write { bytes, .. } => {
@@ -67,7 +80,7 @@ impl Runner {
         let Some((folder, identity)) = self.terminal_folder(key.thread) else {
             return no_worktree();
         };
-        self.open_terminal_at(key, size, (folder, identity))
+        self.open_terminal_at(key, size, (folder, identity), None)
     }
 
     fn open_terminal_at(
@@ -75,6 +88,7 @@ impl Runner {
         key: TerminalKey,
         size: (u16, u16),
         (folder, identity): (PathBuf, FolderId),
+        repository: Option<&str>,
     ) -> TerminalOutcome {
         let registration = if key.session.is_some() {
             let Some(registration) = self
@@ -96,6 +110,8 @@ impl Runner {
                 root: &folder,
                 identity,
                 registration,
+                repository,
+                script: None,
             },
             size,
             &self.env,
@@ -129,10 +145,13 @@ impl Runner {
             SessionAction::Open { rows, cols } => self.open_terminal(key, (rows, cols)),
             SessionAction::Read { after } => self.terminals.read(key, after),
             SessionAction::Write { bytes } => self.terminals.write(key, bytes),
+            SessionAction::Attach { rows, cols } if fits(rows, cols) => {
+                self.terminals.attach(key, rows, cols)
+            }
             SessionAction::Resize { rows, cols } if fits(rows, cols) => {
                 self.terminals.resize(key, rows, cols)
             }
-            SessionAction::Resize { .. } => size_refused(),
+            SessionAction::Attach { .. } | SessionAction::Resize { .. } => size_refused(),
             SessionAction::Close => {
                 self.terminals.close(key);
                 TerminalOutcome::Ready

@@ -31,6 +31,8 @@
     if (remembered !== undefined) remembered.repository = name === primary?.name ? undefined : name;
   }
 
+  export function usePrimary(): void { select(undefined); }
+
   $effect(() => {
     const folder = registeredFolder;
     if (folder === undefined) {

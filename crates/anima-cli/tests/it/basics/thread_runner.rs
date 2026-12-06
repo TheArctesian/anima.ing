@@ -78,6 +78,7 @@ fn older_version(id: u64) -> Vec<u8> {
             version: env!("CARGO_PKG_VERSION").to_owned(),
             workspace_changes: false,
             workspace_start: false,
+            workflow_runs: false,
         },
     };
     let mut frame = serde_json::to_vec(&reply).expect("write version reply");

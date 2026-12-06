@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod scripts;
+
 pub const MAX_INPUT: usize = 4_096;
 pub const MAX_READ: usize = 16_384;
 
@@ -33,6 +35,9 @@ pub enum Action {
     ListSessions {
         thread: Uuid,
     },
+    ListSessionHistory {
+        thread: Uuid,
+    },
     Session {
         thread: Uuid,
         session: Uuid,
@@ -43,6 +48,11 @@ pub enum Action {
         repository: String,
         terminal: RepositoryAction,
     },
+    ProjectScripts {
+        thread: Uuid,
+        worktree: std::path::PathBuf,
+        action: scripts::ScriptAction,
+    },
 }
 
 /// A separate frame keeps older runners from applying a request to the default terminal.
@@ -50,6 +60,7 @@ pub enum Action {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SessionAction {
     Open { rows: u16, cols: u16 },
+    Attach { rows: u16, cols: u16 },
     Read { after: u64 },
     Write { bytes: Vec<u8> },
     Resize { rows: u16, cols: u16 },
@@ -77,6 +88,8 @@ impl Action {
             | Self::Resize { thread, .. }
             | Self::Close { thread }
             | Self::ListSessions { thread }
+            | Self::ListSessionHistory { thread }
+            | Self::ProjectScripts { thread, .. }
             | Self::Session { thread, .. }
             | Self::Repository { thread, .. } => thread,
         }
@@ -89,6 +102,22 @@ pub enum Outcome {
     Ready,
     Sessions {
         sessions: Vec<Uuid>,
+    },
+    SessionHistory {
+        running: Vec<Uuid>,
+        completed: Vec<Uuid>,
+    },
+    ProjectScripts {
+        project: std::path::PathBuf,
+        worktree: std::path::PathBuf,
+        scripts: Vec<scripts::Script>,
+    },
+    ScriptPrepared {
+        session: Uuid,
+    },
+    ScriptStatus {
+        session: Uuid,
+        status: scripts::ScriptRunStatus,
     },
     Chunk {
         bytes: Vec<u8>,

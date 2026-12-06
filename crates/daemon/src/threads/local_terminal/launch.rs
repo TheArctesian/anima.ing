@@ -2,6 +2,7 @@
 
 use std::fs::File;
 use std::io::{self, Write as _};
+use std::os::fd::AsRawFd as _;
 use std::os::fd::OwnedFd;
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::CommandExt as _;
@@ -20,6 +21,7 @@ pub(super) fn open(
     (folder, identity): (&Path, FolderId),
     size: (u16, u16),
     env: &[(String, String)],
+    script: bool,
 ) -> io::Result<(Child, OwnedFd)> {
     let (device, number) = identity.coordinates();
     let _directory = verified(folder, device, number)?;
@@ -32,7 +34,8 @@ pub(super) fn open(
     rustix::pty::unlockpt(&master)?;
     let slave = rustix::pty::ptsname(&master, Vec::new())?;
     let slave = slave.to_str().map_err(io::Error::other)?;
-    let child = TokioCommand::new(std::env::current_exe()?)
+    let mut child = TokioCommand::new(std::env::current_exe()?);
+    child
         .kill_on_drop(true)
         .arg("local-terminal-helper")
         .arg(folder)
@@ -48,11 +51,17 @@ pub(super) fn open(
                 .map(|(key, value)| (key, value)),
         )
         .env("TERM", "xterm-256color")
-        .stdin(Stdio::null())
+        .stdin(if script {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
-    Ok((child, master))
+        .stderr(Stdio::null());
+    if script {
+        child.arg("script");
+    }
+    Ok((child.spawn()?, master))
 }
 
 fn environment(name: &str) -> bool {
@@ -102,11 +111,20 @@ pub fn helper(args: &[String]) -> ExitCode {
 }
 
 fn start_shell(args: &[String]) -> io::Result<()> {
-    let [folder, device, inode, slave, rows, cols] = args else {
+    let [folder, device, inode, slave, rows, cols, command @ ..] = args else {
         return Err(io::ErrorKind::InvalidInput.into());
     };
     let numbers = |value: &str| value.parse::<u64>().map_err(io::Error::other);
     let dimensions = |value: &str| value.parse::<u16>().map_err(io::Error::other);
+    let source = match command {
+        [] => None,
+        [mode] if mode == "script" => {
+            let descriptor = rustix::io::dup(rustix::stdio::stdin())?;
+            rustix::io::fcntl_setfd(&descriptor, rustix::io::FdFlags::empty())?;
+            Some(descriptor)
+        }
+        _ => return Err(io::ErrorKind::InvalidInput.into()),
+    };
     let directory = verified(Path::new(folder), numbers(device)?, numbers(inode)?)?;
     if !Path::new(slave).starts_with("/dev") {
         return Err(io::ErrorKind::InvalidInput.into());
@@ -129,5 +147,11 @@ fn start_shell(args: &[String]) -> io::Result<()> {
     let program = shell
         .as_deref()
         .unwrap_or_else(|| std::ffi::OsStr::new("/bin/sh"));
-    Err(Command::new(program).arg("-i").exec())
+    let mut shell = Command::new(program);
+    if let Some(descriptor) = &source {
+        shell.arg(format!("/dev/fd/{}", descriptor.as_raw_fd()));
+    } else {
+        shell.arg("-i");
+    }
+    Err(shell.exec())
 }
