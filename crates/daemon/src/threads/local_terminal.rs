@@ -1,21 +1,19 @@
 //! A native terminal for a person, bound to the runner's registered worktree.
 
 use std::collections::{BTreeMap, VecDeque};
-use std::io;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::path::Path;
 use std::time::Duration;
 
 use agent_threads::control::terminal::scripts::Script;
-use agent_threads::control::terminal::{MAX_INPUT, MAX_READ, Outcome};
-use tokio::sync::mpsc;
+use agent_threads::control::terminal::{MAX_INPUT, Outcome};
 use uuid::Uuid;
 
 use super::git::run::folder::FolderId;
 
 mod launch;
 mod registration;
+mod session;
+use session::{Control, Session};
 mod worker;
 pub use launch::helper;
 pub(super) use registration::Registration;
@@ -25,7 +23,6 @@ const MOST_PER_THREAD: usize = 4;
 const RECENTLY_ENDED: usize = 64;
 const KEPT_SCRIPTS: usize = 8;
 const KEPT_SCRIPTS_PER_THREAD: usize = 2;
-const KEPT: usize = 256 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct TerminalKey {
@@ -47,45 +44,42 @@ pub(super) struct Terminals {
     scripts: VecDeque<(TerminalKey, Session)>,
 }
 
-#[derive(Debug)]
-struct Session {
-    root: PathBuf,
-    identity: FolderId,
-    output: Arc<Mutex<Output>>,
-    input: mpsc::Sender<Control>,
-    close: Arc<AtomicBool>,
-    script_revision: Option<Uuid>,
-    revocation: Option<tokio::task::JoinHandle<()>>,
-}
-
-impl Drop for Session {
-    fn drop(&mut self) {
-        self.request_close();
-    }
-}
-
-#[derive(Debug, Default)]
-struct Output {
-    bytes: VecDeque<u8>,
-    first: u64,
-    ended: bool,
-}
-
-enum Control {
-    Write(Vec<u8>),
-    Resize(u16, u16),
-}
-
 impl Terminals {
     pub fn list(&self, thread: Uuid, root: &Path) -> Outcome {
-        let sessions = self
+        Outcome::Sessions {
+            sessions: self.running_named(thread, root),
+        }
+    }
+
+    fn running_named(&self, thread: Uuid, root: &Path) -> Vec<Uuid> {
+        self.sessions
+            .iter()
+            .filter(|(key, saved)| key.thread == thread && saved.root == root && saved.running())
+            .filter_map(|(key, _)| key.session)
+            .collect()
+    }
+
+    pub fn history(&self, thread: Uuid, root: &Path) -> Outcome {
+        let completed = self
             .sessions
             .iter()
-            .chain(self.scripts.iter().map(|(key, session)| (key, session)))
-            .filter(|(key, saved)| key.thread == thread && saved.root == root && saved.listed())
+            .rev()
+            .chain(
+                self.scripts
+                    .iter()
+                    .rev()
+                    .map(|(key, session)| (key, session)),
+            )
+            .filter(|(key, saved)| {
+                key.thread == thread && saved.root == root && saved.stopped() && saved.listed()
+            })
             .filter_map(|(key, _)| key.session)
+            .take(KEPT_SCRIPTS_PER_THREAD)
             .collect();
-        Outcome::Sessions { sessions }
+        Outcome::SessionHistory {
+            running: self.running_named(thread, root),
+            completed,
+        }
     }
 
     pub fn owns(&self, key: TerminalKey, root: &Path) -> bool {
@@ -113,21 +107,18 @@ impl Terminals {
 
     fn launch(
         &mut self,
-        OpenTerminal {
-            key,
-            root,
-            identity,
-            registration,
-        }: OpenTerminal<'_>,
+        target: OpenTerminal<'_>,
         size: (u16, u16),
         env: &[(String, String)],
         script: Option<&Script>,
     ) -> Outcome {
-        if let Some(saved) = self
-            .sessions
-            .get(&key)
-            .filter(|saved| !saved.input.is_closed())
-        {
+        let OpenTerminal {
+            key,
+            root,
+            identity,
+            ..
+        } = target;
+        if let Some(saved) = self.sessions.get(&key).filter(|saved| !saved.stopped()) {
             if key.session.is_some() && (saved.root != root || saved.identity != identity) {
                 return missing();
             }
@@ -146,7 +137,7 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open((root, identity), size, env, registration, script) {
+        match Session::open(target, size, env, script) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready
@@ -168,10 +159,7 @@ impl Terminals {
     }
 
     fn forget_stopped(&mut self) {
-        for (key, saved) in self
-            .sessions
-            .extract_if(.., |_, saved| saved.input.is_closed())
-        {
+        for (key, saved) in self.sessions.extract_if(.., |_, saved| saved.stopped()) {
             if key.session.is_some() {
                 self.retired.push_back(key);
                 if self.retired.len() > RECENTLY_ENDED {
@@ -209,13 +197,8 @@ impl Terminals {
     }
 
     pub fn read(&self, key: TerminalKey, after: u64) -> Outcome {
-        self.active(key).map_or_else(missing, |session| {
-            session
-                .output
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .read(after)
-        })
+        self.active(key)
+            .map_or_else(missing, |session| session.read(after))
     }
 
     pub fn write(&self, key: TerminalKey, bytes: Vec<u8>) -> Outcome {
@@ -251,7 +234,7 @@ impl Terminals {
         }
         let _ = tokio::time::timeout(Duration::from_secs(4), async {
             for session in self.sessions.values() {
-                session.input.closed().await;
+                session.wait_closed().await;
             }
         })
         .await;
@@ -269,116 +252,12 @@ impl Terminals {
     }
 
     fn active(&self, key: TerminalKey) -> Option<&Session> {
-        self.get(key)
-            .filter(|session| !session.close.load(Ordering::Relaxed))
+        self.get(key).filter(|session| !session.closed())
     }
 
     fn tell(&self, key: TerminalKey, command: Control) -> Outcome {
         self.active(key)
             .map_or_else(missing, |session| session.send(command, false))
-    }
-}
-
-impl Session {
-    fn send(&self, command: Control, attach_after_exit: bool) -> Outcome {
-        match self.input.try_send(command) {
-            Ok(()) => Outcome::Ready,
-            Err(mpsc::error::TrySendError::Full(_)) => {
-                refused("The terminal input is full. Try again.")
-            }
-            Err(mpsc::error::TrySendError::Closed(_)) if attach_after_exit => Outcome::Ready,
-            Err(mpsc::error::TrySendError::Closed(_)) => missing(),
-        }
-    }
-
-    fn request_close(&self) {
-        self.close.store(true, Ordering::Relaxed);
-        if let Some(revocation) = &self.revocation {
-            revocation.abort();
-        }
-    }
-
-    fn running(&self) -> bool {
-        !self.close.load(Ordering::Relaxed) && !self.input.is_closed()
-    }
-
-    fn listed(&self) -> bool {
-        !self.close.load(Ordering::Relaxed)
-            && (self.script_revision.is_some() || !self.input.is_closed())
-    }
-
-    fn open(
-        folder: (&Path, FolderId),
-        size: (u16, u16),
-        env: &[(String, String)],
-        mut registration: Option<Registration>,
-        script: Option<&Script>,
-    ) -> io::Result<Self> {
-        let (process, master) = launch::open(folder, size, env, script.is_some())?;
-        let output = Arc::new(Mutex::new(Output::default()));
-        let close = Arc::new(AtomicBool::new(false));
-        let revocation = if script.is_some() {
-            registration.take().map(|registration| {
-                let close = close.clone();
-                tokio::spawn(async move {
-                    registration.until_revoked().await;
-                    close.store(true, Ordering::Relaxed);
-                })
-            })
-        } else {
-            None
-        };
-        let (input, commands) = mpsc::channel(32);
-        tokio::spawn(
-            worker::Worker {
-                child: process,
-                script: script.map(|entry| entry.draft.command.as_bytes().to_vec()),
-                master,
-                output: output.clone(),
-                commands,
-                close: close.clone(),
-                registration,
-            }
-            .run(),
-        );
-        Ok(Self {
-            root: folder.0.to_owned(),
-            identity: folder.1,
-            output,
-            input,
-            close,
-            script_revision: script.map(|entry| entry.revision),
-            revocation,
-        })
-    }
-}
-
-impl Output {
-    fn append(&mut self, bytes: &[u8]) {
-        self.bytes.extend(bytes);
-        let over = self.bytes.len().saturating_sub(KEPT);
-        self.bytes.drain(..over);
-        self.first += u64::try_from(over).unwrap_or(0);
-    }
-
-    fn read(&self, after: u64) -> Outcome {
-        let tail = self.first + u64::try_from(self.bytes.len()).unwrap_or(0);
-        let at = after.clamp(self.first, tail);
-        let offset = usize::try_from(at - self.first).unwrap_or(self.bytes.len());
-        let bytes: Vec<_> = self
-            .bytes
-            .iter()
-            .skip(offset)
-            .take(MAX_READ)
-            .copied()
-            .collect();
-        let next = at + u64::try_from(bytes.len()).unwrap_or(0);
-        Outcome::Chunk {
-            bytes,
-            next,
-            skipped: after < self.first,
-            ended: self.ended && next == tail,
-        }
     }
 }
 

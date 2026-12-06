@@ -11,7 +11,10 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::process::Child;
 use tokio::sync::mpsc;
 
-use super::{Control, Output, Registration, launch};
+use super::{
+    Registration, launch,
+    session::{Control, Output},
+};
 
 const ACTIVE: Duration = Duration::from_millis(16);
 const IDLE: Duration = Duration::from_millis(125);

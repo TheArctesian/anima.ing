@@ -35,6 +35,9 @@ pub enum Action {
     ListSessions {
         thread: Uuid,
     },
+    ListSessionHistory {
+        thread: Uuid,
+    },
     Session {
         thread: Uuid,
         session: Uuid,
@@ -69,6 +72,7 @@ impl Action {
             | Self::Resize { thread, .. }
             | Self::Close { thread }
             | Self::ListSessions { thread }
+            | Self::ListSessionHistory { thread }
             | Self::ProjectScripts { thread, .. }
             | Self::Session { thread, .. } => thread,
         }
@@ -81,6 +85,10 @@ pub enum Outcome {
     Ready,
     Sessions {
         sessions: Vec<Uuid>,
+    },
+    SessionHistory {
+        running: Vec<Uuid>,
+        completed: Vec<Uuid>,
     },
     ProjectScripts {
         project: std::path::PathBuf,

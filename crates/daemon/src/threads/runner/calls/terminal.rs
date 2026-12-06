@@ -26,6 +26,9 @@ impl Runner {
             Action::ListSessions { .. } => self
                 .registered_terminal_root(thread)
                 .map_or_else(no_worktree, |root| self.terminals.list(thread, root)),
+            Action::ListSessionHistory { .. } => self
+                .registered_terminal_root(thread)
+                .map_or_else(no_worktree, |root| self.terminals.history(thread, root)),
             Action::Session {
                 session, command, ..
             } => self.named_terminal(thread, session, command),

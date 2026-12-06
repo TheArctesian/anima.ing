@@ -3,7 +3,10 @@ use std::time::Duration;
 
 use agent_threads::control::terminal::scripts::{Script, ScriptAction, ScriptDraft};
 
-use super::{SessionAction, Term, Terminal, Uuid, interactive_kit, named, start, terminal, watch};
+use super::{
+    SessionAction, Term, Terminal, Uuid, interactive_kit, named, start, substitute_folder,
+    terminal, watch,
+};
 
 fn script(thread: Uuid, worktree: &Path, action: ScriptAction) -> Term {
     Term::ProjectScripts {
@@ -140,9 +143,27 @@ async fn th68_script_launch_requires_the_current_project_recipe_and_worktree_and
         Terminal::Ready
     );
     assert!(matches!(
-        terminal(&mut client, read).await,
+        terminal(&mut client, read.clone()).await,
         Terminal::Chunk { bytes, ended: true, .. } if bytes == output
     ));
+    assert!(matches!(
+        terminal(&mut client, Term::ListSessionHistory { thread }).await,
+        Terminal::SessionHistory { running, completed } if running.is_empty() && completed == [session]
+    ));
+    substitute_folder(&root);
+    tokio::time::timeout(Duration::from_secs(6), async {
+        while !matches!(
+            terminal(&mut client, read.clone()).await,
+            Terminal::Refused { .. }
+        ) {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("retained output follows the original worktree registration");
+    std::fs::remove_file(root.join(".git")).unwrap();
+    std::fs::remove_dir(&root).unwrap();
+    std::fs::rename(root.with_extension("original"), &root).unwrap();
     drop(client);
     kit.end_runner();
     kit.start();
