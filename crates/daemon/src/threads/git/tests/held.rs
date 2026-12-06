@@ -4,6 +4,7 @@
 //! ([`refused`]).
 
 mod refused;
+mod workspace_set;
 
 use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 use uuid::Uuid;
