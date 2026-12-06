@@ -4,7 +4,7 @@ use std::{fs, io, path::Path};
 
 use agent_threads::startup::{FILE, StartupIssue};
 
-use super::LinkError;
+use super::{HolderLink, LinkError};
 use crate::config::private_file;
 use crate::token_store::TokenStoreError;
 
@@ -59,6 +59,17 @@ fn issue(error: &LinkError) -> Option<StartupIssue> {
     reason.downcast_ref::<StartupIssue>().copied()
 }
 
+/// Stop a bootstrap attempt when the existing Keychain call still needs the operator.
+pub(super) fn connection_attempt(
+    attempted: Result<HolderLink, LinkError>,
+) -> Result<Option<HolderLink>, LinkError> {
+    match attempted {
+        Ok(link) => Ok(Some(link)),
+        Err(error) if issue(&error) == Some(StartupIssue::KeychainWait) => Err(error),
+        Err(_) => Ok(None),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,8 +79,22 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(FILE);
         let startup = Startup::new(dir.path());
-        startup.failed(&io::Error::other(TokenStoreError::KeychainWaits).into());
+        let blocked =
+            connection_attempt(Err(io::Error::other(TokenStoreError::KeychainWaits).into()));
+        let Err(blocked) = blocked else {
+            panic!("waiting for Keychain must end the bootstrap attempt");
+        };
+        startup.failed(&blocked);
         assert_eq!(fs::read_to_string(&path).unwrap(), "\"keychain_wait\"");
+
+        let unavailable = io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "holder channel credential unavailable",
+        );
+        assert!(matches!(
+            connection_attempt(Err(unavailable.into())),
+            Ok(None)
+        ));
 
         startup.failed(&io::Error::from(io::ErrorKind::WouldBlock).into());
         assert!(!path.exists());

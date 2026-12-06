@@ -33,6 +33,7 @@ it('shows a newer startup reason for the same broken link and clears it when the
     link('keychain_wait');
     expect(live.linked).toBe(false);
     expect(live.daemon).toContain('macOS Keychain');
+    expect(live.daemon).toContain('Always Allow');
     link('holder_locked');
     expect(live.linked).toBe(false);
     expect(live.daemon).toContain('existing holder');

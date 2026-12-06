@@ -33,7 +33,7 @@ function problemOf(reason: unknown): RunnerProblem {
 }
 
 function startupWords(reason: unknown): string | undefined {
-  if (reason === 'keychain_wait') return 'The Code runner is waiting for permission. Allow the Anima daemon in the macOS Keychain prompt.';
+  if (reason === 'keychain_wait') return 'The Code runner needs Keychain access. In the macOS Keychain prompt for the Anima daemon, click Always Allow.';
   if (reason === 'holder_locked') return 'An existing holder still owns the Code runner lock. The daemon will retry when the holder exits.';
   return undefined;
 }

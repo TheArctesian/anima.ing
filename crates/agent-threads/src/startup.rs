@@ -13,7 +13,7 @@ pub const MAX_AGE: Duration = Duration::from_secs(90);
 #[serde(rename_all = "snake_case")]
 pub enum StartupIssue {
     #[error(
-        "The Code runner is waiting for permission. Allow the Anima daemon in the macOS Keychain prompt."
+        "The Code runner needs Keychain access. In the macOS Keychain prompt for the Anima daemon, click Always Allow."
     )]
     KeychainWait,
     #[error(

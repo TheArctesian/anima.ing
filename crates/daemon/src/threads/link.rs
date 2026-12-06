@@ -267,7 +267,7 @@ async fn connect_runner(dir: &Path) -> Result<HolderLink, LinkError> {
 /// # Errors
 /// [`LinkError::NoHolder`] when no holder answers within a few seconds of its start.
 pub async fn reach(program: &Path, dir: &Path) -> Result<HolderLink, LinkError> {
-    if let Ok(link) = connect_runner(dir).await {
+    if let Some(link) = startup::connection_attempt(connect_runner(dir).await)? {
         return Ok(link);
     }
     let program = program.to_owned();
@@ -277,7 +277,7 @@ pub async fn reach(program: &Path, dir: &Path) -> Result<HolderLink, LinkError> 
         .map_err(io::Error::other)??;
     for _ in 0..100 {
         tokio::time::sleep(Duration::from_millis(50)).await;
-        if let Ok(link) = connect_runner(dir).await {
+        if let Some(link) = startup::connection_attempt(connect_runner(dir).await)? {
             return Ok(link);
         }
     }
