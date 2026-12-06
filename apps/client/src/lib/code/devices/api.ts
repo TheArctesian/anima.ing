@@ -15,11 +15,17 @@ const INVENTORY = graphql(`
   query CodeDeviceInventory {
     capabilities {
       device { id name }
+      os
+      foundAt
       mobileTools {
         receivedAt
         apple {
           simulatorRuntimes { state entries { identifier version available } }
           deviceTypes { state entries { identifier } }
+        }
+        android {
+          sdkPackages { state entries { path } }
+          emulator { state }
         }
       }
     }
@@ -81,6 +87,33 @@ export function simulatorRuntimes(inventory: CodeDeviceInventoryQuery, now: numb
     value, label: `iOS ${runtime.version}`,
     devices: [...runtime.devices].sort().map((id) => ({ value: id, label: deviceModel(id) })),
   })).sort((a, b) => b.label.localeCompare(a.label, undefined, { numeric: true }));
+}
+
+interface AndroidImage extends Choice {
+  readonly hosts: number;
+}
+
+const ANDROID_IMAGE = /^system-images;([A-Za-z0-9][A-Za-z0-9._-]{0,95});([A-Za-z0-9][A-Za-z0-9._-]{0,95});([A-Za-z0-9][A-Za-z0-9._-]{0,95})$/;
+
+/** Installed images on supported hosts. K8 reports tooling, not lease readiness or AVD hardware profiles. */
+export function androidImages(inventory: CodeDeviceInventoryQuery, now: number): AndroidImage[] {
+  const images = new Map<string, { label: string; nodes: Set<string> }>();
+  for (const { device, os, foundAt, mobileTools } of inventory.capabilities) {
+    if (os !== 'linux' || mobileTools === null || !freshAt(foundAt, now) || !freshAt(mobileTools.receivedAt, now)) continue;
+    const { sdkPackages, emulator } = mobileTools.android;
+    if (sdkPackages.state !== 'READ' || emulator.state !== 'READ') continue;
+    for (const { path } of sdkPackages.entries ?? []) {
+      const fields = ANDROID_IMAGE.exec(path);
+      if (fields === null) continue;
+      const [, platform, flavor, architecture] = fields;
+      const label = [platform?.replace(/^android-/, 'Android '), flavor?.replaceAll('_', ' '), architecture].join(' · ');
+      const image = images.get(path) ?? { label, nodes: new Set<string>() };
+      image.nodes.add(device.id);
+      images.set(path, image);
+    }
+  }
+  return [...images].map(([value, image]) => ({ value, label: image.label, hosts: image.nodes.size }))
+    .sort((left, right) => right.label.localeCompare(left.label, undefined, { numeric: true }));
 }
 
 function freshAt(received: string, now: number): boolean {
