@@ -1,6 +1,7 @@
 import { LIMITS } from './attachments/attach';
 import { promptWithPreview } from './context/preview-evidence';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
+import { dictationCapability } from './voice/native';
 import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Attachment } from './attachments/attach';
@@ -129,7 +130,6 @@ function searching(search: FileSearch, lists: MentionSources): MentionSources {
 
 const NO_ATTACH = 'The runner takes no attachments yet.';
 const NO_FILES_QUEUED: Outcome = { ok: false, words: 'A message that waits in the queue takes no files yet. Remove the files, or send the message into the running turn.' };
-const NO_DICTATE = 'Voice input is not built yet.';
 const NO_QUEUE_WORDS = 'The runner keeps no queue yet: a message goes into the running turn.';
 const STOPPED_TURN = 'The last turn was stopped, so the queue waits. Send a message, or press Send now.';
 const FAILED_TURN = 'The last turn failed, so the queue waits. Send a message, or press Send now.';
@@ -214,7 +214,7 @@ function queueOf(queue: HeldQueue, running: boolean, send: (prompt: string) => P
 
 /**
  * The engine of a chat that the runner of this computer drives (TH14). It sends, steers and interrupts. It queues in
- * the runner when the page gives the runner's queue calls, else in this window. It attaches when the page gives the runner's file calls; it has no dictation; it changes the
+ * the runner when the page gives the runner's queue calls, else in this window. It attaches when the page gives the runner's file calls; voice input comes from the desktop shell; it changes the
  * mode and the effort when the page gives the runner's `set` call; it searches the chat's folder when the page gives it the runner's file list.
  *
  * The queue is given, not looked up here: state that is made inside the computation that reads it is not followed.
@@ -254,7 +254,7 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     },
     attach: attach === undefined ? cannot(NO_ATTACH) : CAN,
     ...(attach === undefined ? {} : { upload: (file, mime, watch) => upload(attach, file, mime, watch), discard: (remote) => void attach({ call: 'unattach', attachment: remote }).catch(() => undefined) }),
-    dictate: cannot(NO_DICTATE),
+    dictate: dictationCapability(),
     steer: CAN,
     ...queued,
     // The queue of the runner and the one of this window hold words only. With no turn on, a message that would wait goes now, with its files.

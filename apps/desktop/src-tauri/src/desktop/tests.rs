@@ -44,6 +44,10 @@ const NOT_ON_WINDOWS: &[(&str, &str)] = &[
         "selects a local Code preview region in the macOS WKWebView isolated content world (TH68)",
     ),
     (
+        "dictation::code_dictation",
+        "Code dictation uses macOS Speech and an on-device microphone session (TH69)",
+    ),
+    (
         "model_chat::model_chat_models",
         "the model address uses same-user model runtimes on macOS and Linux",
     ),

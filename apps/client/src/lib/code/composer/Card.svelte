@@ -29,8 +29,8 @@
   import { enterSends, showsSend, showsStop } from './primary/send';
   import QueuedMessages from './queue/QueuedMessages.svelte';
   import { labelled, queueKeys, sendsFirst } from './queue/queue';
-  import MicButton from './voice/MicButton.svelte';
   import { insertSavedPrompt } from './stash/insert';
+  import Dictation, { appendDictation } from './voice/Dictation.svelte';
   import './composer.css';
   import './mentions/mentions.css';
 
@@ -275,8 +275,7 @@
         draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
-        <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
-        {#if engine.dictate.can}<MicButton can={engine.dictate} onStart={() => undefined} />{/if}
+        {#if engine.dictate.can && engine.phase !== 'ended'}<Dictation onDraft={(text) => appendDictation(editor, card.prompt, text)} onProblem={(reason) => (card.problem = reason)} />{/if}
         {#if showsSend(card.turn)}<SendButton face={card.face} onPress={(alternate) => pressed(() => card.submit(alternate))} />{/if}
         {#if showsStop(card.turn, card.stop)}<StopButton pending={card.stop === 'pending'} onStop={() => pressed(() => card.interrupt())} />{/if}
       </div>
