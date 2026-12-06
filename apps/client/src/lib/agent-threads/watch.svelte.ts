@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import { page } from '$app/state';
 import { showsSignedOutPage } from '$lib/access/navigation';
 import { desktopRunnerShell, watchThreadNotice } from '$lib/desktop/agent-threads/runner';
 import { desktopThreadsShell } from '$lib/desktop/agent-threads/shell';
@@ -26,11 +27,11 @@ export function threadsStore(): ThreadsStore {
     live.daemonWords = daemonUpdateWords;
     void live.begin();
     void watchThreadNotice((thread) => {
-      if (showsSignedOutPage(new URL(location.href)) || !live.threads.has(thread)
+      if (showsSignedOutPage(page.url) || !live.threads.has(thread)
           || live.listings.get(thread)?.removed === true) return;
       const route = resolve('/code');
       store.notificationThread = thread;
-      if (location.pathname !== route) {
+      if (page.url.pathname !== route) {
         void goto(route).catch(() => {
           if (store.notificationThread === thread) store.notificationThread = null;
         });
