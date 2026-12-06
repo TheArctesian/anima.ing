@@ -51,6 +51,7 @@ async fn a_lost_runner_reply_leaves_send_delivery_unknown() {
                         result: Outcome::Version {
                             version: env!("CARGO_PKG_VERSION").to_owned(),
                             workspace_changes: false,
+                            execution_receipts: false,
                         },
                     };
                     let mut frame = serde_json::to_vec(&reply).expect("write version reply");
