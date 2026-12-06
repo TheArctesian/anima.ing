@@ -173,6 +173,8 @@ mod tests {
                     window: Some(1000),
                     input: 5,
                     output: 6,
+                    cached_input: None,
+                    cache_write_input: None,
                     cost_usd: None,
                     session_total: false,
                     provider_session: None,
