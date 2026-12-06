@@ -15,20 +15,21 @@
   import { onMount, tick } from 'svelte';
   import type { TerminalReply } from '$lib/agent-threads/workspace/terminal';
   import type { AddDraftContext } from '../../../composer/context/context';
-  import type { TerminalCalls } from './calls';
+  import type { TerminalCaller } from './calls';
   import LocalTerminalDrawer from './LocalTerminalDrawer.svelte';
 
   interface Props {
     thread: string;
     worktree: string | undefined;
-    calls: TerminalCalls;
+    calls: TerminalCaller;
     onContext: AddDraftContext;
     sideDraft: boolean;
     onPreview: ((thread: string, port: string) => void) | undefined;
     remembered: TerminalLayout;
+    namedOnly?: boolean;
   }
 
-  const { thread, worktree, calls, onContext, sideDraft, onPreview, remembered }: Props = $props();
+  const { thread, worktree, calls, onContext, sideDraft, onPreview, remembered, namedOnly = false }: Props = $props();
   const fieldId = $props.id();
   let drawer = $state<LocalTerminalDrawer>();
   let splitDrawer = $state<LocalTerminalDrawer>();
@@ -63,7 +64,11 @@
 
   async function refresh(): Promise<readonly string[] | undefined> {
     const result = await calls.call({ kind: 'list_sessions', thread });
-    if (!current || result.kind !== 'sessions') return undefined;
+    if (!current) return undefined;
+    if (result.kind !== 'sessions') {
+      if (namedOnly) problem = result.kind === 'refused' ? result.words : 'This repository’s terminal sessions are unavailable.';
+      return undefined;
+    }
     sessions = result.sessions;
     return result.sessions;
   }
@@ -149,7 +154,7 @@
       <div class="session-choice">
         <label for={fieldId}>Terminal session</label>
         <select id={fieldId} value={chosen ?? ''} disabled={creating} data-own-keys onchange={(event) => void choose(event.currentTarget.value || undefined)}>
-          <option value="">Default terminal</option>
+          <option value="">{namedOnly ? 'Choose a terminal session' : 'Default terminal'}</option>
           {#each sessions.filter((session) => session !== split) as session (session)}<option value={session}>Terminal {session.slice(-8)}</option>{/each}
         </select>
       </div>
@@ -159,7 +164,7 @@
         <button type="button" disabled={creating || sessions.length >= 4} onclick={() => void openNamed('chosen')}>New terminal</button>
       {/if}
       {#if split === undefined}
-        <button type="button" bind:this={splitButton} disabled={creating || unresolved !== undefined} onclick={() => void openSplit()}>Split terminal</button>
+        <button type="button" bind:this={splitButton} disabled={creating || unresolved !== undefined || (namedOnly && chosen === undefined)} onclick={() => void openSplit()}>Split terminal</button>
       {:else}
         <div class="session-choice">
           <label for={`${fieldId}-split`}>Split session</label>
@@ -170,13 +175,15 @@
         <button type="button" disabled={creating} onclick={() => void hideSplit()}>Hide split</button>
       {/if}
       {#if creating}<span role="status">Opening terminal…</span>{/if}
-      {#if problem !== undefined}<span role="alert">{problem}</span>{/if}
     </div>
   {/if}
+  {#if problem !== undefined}<p class="session-problem" role="alert">{problem}</p>{/if}
   <div class="terminal-panes" class:split={split !== undefined}>
-    {#key chosen}
-      <LocalTerminalDrawer bind:this={drawer} {thread} {worktree} {calls} {onContext} {sideDraft} {onPreview} session={chosen} onSessionClosed={closed} />
-    {/key}
+    {#if !namedOnly || chosen !== undefined}
+      {#key chosen}
+        <LocalTerminalDrawer bind:this={drawer} {thread} {worktree} {calls} {onContext} {sideDraft} {onPreview} session={chosen} onSessionClosed={closed} />
+      {/key}
+    {/if}
     {#if split !== undefined}
       {#key split}
         <div class="split-pane">
@@ -261,5 +268,5 @@
   }
 
   button:disabled { opacity: var(--opacity-disabled); }
-  span[role='alert'] { color: var(--status-down-text); }
+  .session-problem { color: var(--status-down-text); }
 </style>

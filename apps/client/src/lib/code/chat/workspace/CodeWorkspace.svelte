@@ -14,6 +14,7 @@
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import RepositoryWorkspace from './RepositoryWorkspace.svelte';
+  import RepositoryPicker from './RepositoryPicker.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
@@ -57,6 +58,7 @@
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
   const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
+  const terminalRepositories: Partial<Record<string, { repository?: string | undefined }>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
@@ -182,9 +184,18 @@
 {/snippet}
 
 {#snippet drawer()}
-  {#if terminalThread !== null}
-    {#key terminalThread}
-      {#key row?.workspace?.top}<WorkspaceTerminal thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} remembered={terminalChoice(terminalThread, row?.workspace?.top)} />{/key}
+  {#if terminalThread !== null && live !== null}
+    {@const owner = terminalThread}
+    {#key owner}
+      <RepositoryPicker {live} thread={owner} registeredFolder={row?.folder} label="Terminal repository" remembered={terminalRepositories[owner] ??= {}}>
+        {#snippet children(repository)}
+          {@const root = repository?.folder ?? row?.workspace?.top}
+          <WorkspaceTerminal thread={owner} calls={repository === undefined ? terminalCalls : terminalCalls.forRepository(repository.name)} worktree={root}
+            onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined}
+            onPreview={repository !== undefined || onPreview === undefined ? undefined : previewTerminalPort}
+            remembered={terminalChoice(owner, root)} namedOnly={repository !== undefined} />
+        {/snippet}
+      </RepositoryPicker>
     {/key}
   {/if}
 {/snippet}
