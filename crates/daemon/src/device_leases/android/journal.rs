@@ -182,6 +182,16 @@ impl Journal {
             })
             .collect()
     }
+
+    pub(super) fn screen_ready(&self) -> impl Iterator<Item = LeaseKey> + '_ {
+        self.entries.iter().filter_map(|(lease, entry)| {
+            (!self.blocked && entry.binding.is_some() && matches!(entry.stage, Stage::Ready { .. }))
+                .then_some(LeaseKey {
+                    lease: *lease,
+                    generation: entry.generation,
+                })
+        })
+    }
 }
 
 fn owned_dir(path: &Path) -> Result<(), EmulatorError> {

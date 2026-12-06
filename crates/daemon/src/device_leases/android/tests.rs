@@ -74,6 +74,7 @@ async fn th137_uses_private_android_tools_and_fences_cleanup_before_reuse() {
     let fixture = Fixture::new();
     let mut leases = fixture.open();
     let mut stages = vec![];
+    assert_eq!(leases.screen_ready().next(), None);
     leases
         .prepare(key(1), spec(), |stage| stages.push(stage))
         .await
@@ -82,6 +83,7 @@ async fn th137_uses_private_android_tools_and_fences_cleanup_before_reuse() {
         stages,
         [EmulatorStage::Provisioning, EmulatorStage::Booting]
     );
+    assert_eq!(leases.screen_ready().collect::<Vec<_>>(), [key(1)]);
     leases
         .prepare(key(1), spec(), |_| panic!("already ready"))
         .await
@@ -107,6 +109,7 @@ async fn th137_uses_private_android_tools_and_fences_cleanup_before_reuse() {
         .await
         .unwrap();
     assert!(owned.absent().unwrap());
+    assert_eq!(leases.screen_ready().next(), None);
     assert_eq!(stages.last(), Some(&EmulatorStage::Reclaiming));
     assert_eq!(
         leases.prepare(key(1), spec(), |_| {}).await,
