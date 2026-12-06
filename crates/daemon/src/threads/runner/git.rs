@@ -134,6 +134,17 @@ impl Gits {
         (worktree.folder() == listed).then(|| (worktree.folder().to_owned(), registered))
     }
 
+    pub(super) fn terminal_repository(
+        &self,
+        thread: Uuid,
+        repository: &str,
+    ) -> Option<(PathBuf, FolderId)> {
+        let worktree = self.home.as_ref()?.worktree(thread, repository).ok()?;
+        let folder = worktree.folder();
+        let identity = worktree.record().folder_id?;
+        (FolderId::of(folder) == Some(identity)).then(|| (folder.to_owned(), identity))
+    }
+
     pub(super) fn terminal_registration(
         &self,
         thread: Uuid,
