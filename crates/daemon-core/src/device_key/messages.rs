@@ -4,7 +4,7 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
 use uuid::Uuid;
 
-use crate::device_key::{Proof, PublicKey, Signature};
+use super::{Proof, PublicKey, Signature};
 
 /// The one algorithm of a device key (K10 Section 15.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

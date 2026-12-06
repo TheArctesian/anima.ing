@@ -6,7 +6,6 @@ mod batteries;
 mod bodies;
 mod build_recipes;
 mod check;
-mod device_key;
 mod inventory;
 mod keys;
 mod refusal;
@@ -20,6 +19,9 @@ mod update;
 mod work;
 pub use build_recipes::{BuildRecipes, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT};
 
+pub use crate::device_key::messages::{
+    DeviceKeyRequest, DeviceKeyState, KeyAlgorithm, KeyKind, KeyOffer, KeyState,
+};
 pub use agent_usage::{BatchAccount, BatchAgentUsage, BatchLimit, BatchModel, BatchSessionDay};
 pub use batch::{
     Announcements, Batch, BatchDrive, BatchGpu, BatchPoint, BatchSeries, DriveKind, GpuVendor,
@@ -29,7 +31,6 @@ pub use bodies::{
     DEVICE_NAME_CHARS, EnrolRequest, Enrolled, RenewRequest, Renewed, is_device_name,
 };
 pub use check::Accepted;
-pub use device_key::{DeviceKeyRequest, DeviceKeyState, KeyAlgorithm, KeyKind, KeyOffer, KeyState};
 pub use inventory::{BatchInventory, BatchTool};
 pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,

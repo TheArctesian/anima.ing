@@ -109,6 +109,7 @@ pub struct Mutation(
     links::graphql::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::Mutation,
+    metrics::graphql::device_keys::Mutation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,
     projects::graphql::Mutation,

@@ -56,7 +56,7 @@ pub fn detail(node: &Value) -> Value {
         "vnc": { "enabled": false, "port": 5900, "credentialStored": false },
         "checks": [{ "id": "0190a000-0000-7000-8003-000000000001", "name": "ping", "type": "PING",
                      "status": "UP", "paused": false }],
-        "uptime": 0.9991, "batteries": [],
+        "uptime": 0.9991, "batteries": [], "deviceKeys": [],
         "createdAt": "2026-11-01T09:00:00+00:00", "updatedAt": "2026-11-02T09:00:00+00:00",
     });
     for (key, value) in extra.as_object().expect("an object") {

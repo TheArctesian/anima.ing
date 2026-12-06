@@ -5,6 +5,7 @@
 
 pub mod accounts;
 mod batch;
+mod device_key;
 mod inventory;
 pub mod pacing;
 pub mod renewal;
@@ -103,6 +104,8 @@ pub struct Pusher {
     marks: Option<Home>,
     /// Whether this pusher put the mark.
     marked: bool,
+    /// The key of the device; `None` for a pusher that signs nothing.
+    device_keys: Option<device_key::DeviceKeys>,
 }
 
 impl Pusher {
@@ -130,6 +133,7 @@ impl Pusher {
             unstored: None,
             marks: None,
             marked: false,
+            device_keys: None,
         }
     }
 
@@ -245,6 +249,7 @@ impl Pusher {
                     self.limit = pacing::grown(count);
                     self.recovered();
                     if let Answer::Accepted(Some(accepted)) = answer {
+                        self.follow_rotation(accepted.rotate_key);
                         self.usage.take_salt(accepted.account_salt.as_deref());
                         #[cfg(unix)]
                         self.accept_thread_summaries(&batch, &accepted).await;

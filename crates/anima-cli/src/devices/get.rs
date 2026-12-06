@@ -117,6 +117,10 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
         let words = crate::daemons::need::need_words(&enum_name(need));
         table.pair("Daemon needs", Cell::toned(words, Tone::Bad));
     }
+    for key in &device.device_keys {
+        let state = enum_name(&key.state).to_lowercase();
+        table.pair("Device key", format!("{} ({state})", key.key_id));
+    }
     table.pair(
         "Uptime 24 h",
         device

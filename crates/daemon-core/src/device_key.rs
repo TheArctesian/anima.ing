@@ -6,6 +6,7 @@
 
 mod file;
 mod header;
+pub(crate) mod messages;
 mod public;
 mod text;
 

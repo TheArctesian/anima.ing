@@ -30,7 +30,15 @@ async fn source_download_requires_the_right_operator_and_completed_attempt(pool:
         offer.job, offer.attempt
     );
 
-    let sent = send(&app, upload(&token, &offer, Body::from("abc")), PERMITTED).await;
+    let sent = send(
+        &app,
+        work.daemons
+            .signers
+            .sign(upload(&token, &offer, Body::from("abc")), work.now())
+            .await,
+        PERMITTED,
+    )
+    .await;
     assert_eq!(sent.status(), StatusCode::OK);
     let receipt: Receipt =
         serde_json::from_slice(&sent.into_body().collect().await.unwrap().to_bytes()).unwrap();
@@ -42,6 +50,7 @@ async fn source_download_requires_the_right_operator_and_completed_attempt(pool:
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .body(Body::from(report_of(&job, "done").to_string()))
         .unwrap();
+    let done = work.daemons.signers.sign(done, work.now()).await;
     assert_eq!(send(&app, done, PERMITTED).await.status(), StatusCode::OK);
 
     let denied = read(&app, &uri, &token, false).await;

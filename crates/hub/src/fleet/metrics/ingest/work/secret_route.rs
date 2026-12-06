@@ -7,11 +7,11 @@ use daemon_core::wire::{DaemonToken, REPOSITORY_TOKEN, RefusalCode, SecretReques
 
 use super::super::{
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     routes::DaemonState,
     turns::Turn,
 };
-use super::{Asked, SECRET_LIMIT, asked, failed, secret_response};
+use super::{Asked, SECRET, SECRET_LIMIT, Signed, asked, failed, secret_response};
 use crate::{
     fleet::events::ClientAddr,
     ids::DeviceId,
@@ -27,8 +27,16 @@ pub(super) async fn serve(
     (address, client, issuer): (Turn<IpAddr>, ClientAddr, Option<checkout::Issuer>),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
-    let asked: Asked<SecretRequest> =
-        asked(state, (headers, body), address, (SECRET_LIMIT, now)).await?;
+    let asked: Asked<SecretRequest> = asked(
+        state,
+        (headers, body),
+        address,
+        (Some(SECRET), SECRET_LIMIT, now),
+    )
+    .await?;
+    if asked.signed == Signed::NoKey {
+        return Err(refused(asked.device));
+    }
     if asked.body.purpose != REPOSITORY_TOKEN {
         return application_file(state, client, &asked).await;
     }
@@ -79,7 +87,10 @@ async fn issue(
     ticket: checkout::Ticket,
 ) -> Result<Response, Stop> {
     let token = issuer.mint(&ticket).await.map_err(|_| refused(device))?;
-    let authorization = readmit(&state, &credential, (device, client)).await;
+    let authorization = match readmit(&state, &credential, (device, client)).await {
+        Ok(admitted) => still_keyed(&state, device).await.map(|()| admitted),
+        refused => refused,
+    };
     let database_turn = state.turns.request().await;
     let can_release = authorization.is_ok() && database_turn.is_some();
     let result = issuer
@@ -122,6 +133,15 @@ pub(super) async fn readmit(
         return Err(Stop::Refused(RefusalCode::TokenRefused, None));
     }
     Ok(admitted)
+}
+
+/// A key removed while the credential was made releases nothing (K10 Section 15.8).
+async fn still_keyed(state: &DaemonState, device: DeviceId) -> Result<(), Stop> {
+    let _request = state.turns.request().await.ok_or(Stop::Busy)?;
+    let confirmed = device_key::store::confirmed(&state.db, device)
+        .await
+        .map_err(|error| Stop::Failed(error.into()))?;
+    confirmed.map(|_| ()).ok_or_else(|| refused(device))
 }
 
 pub(super) fn refused(device: DeviceId) -> Stop {

@@ -34,7 +34,15 @@ async fn only_a_permitted_operator_gets_the_verified_image_of_the_completed_atte
     offer.archive_digest = digest(&archive);
     offer.manifest_digest = manifest.clone();
 
-    let sent = send(&app, upload(&token, &offer, Body::from(archive)), PERMITTED).await;
+    let sent = send(
+        &app,
+        work.daemons
+            .signers
+            .sign(upload(&token, &offer, Body::from(archive)), work.now())
+            .await,
+        PERMITTED,
+    )
+    .await;
     assert_eq!(sent.status(), StatusCode::OK);
     let receipt: Receipt =
         serde_json::from_slice(&sent.into_body().collect().await.unwrap().to_bytes()).unwrap();
@@ -50,6 +58,7 @@ async fn only_a_permitted_operator_gets_the_verified_image_of_the_completed_atte
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .body(Body::from(report_of(&job, "done").to_string()))
         .unwrap();
+    let done = work.daemons.signers.sign(done, work.now()).await;
     assert_eq!(send(&app, done, PERMITTED).await.status(), StatusCode::OK);
 
     assert_denied(&app, &uri, operator).await;

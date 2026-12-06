@@ -45,6 +45,10 @@ impl FileKey {
         &self.pkcs8
     }
 
+    /// The public part.
+    ///
+    /// # Panics
+    /// Never: ring gives an uncompressed P-256 point.
     #[must_use]
     pub fn public(&self) -> PublicKey {
         PublicKey::from_point(self.pair.public_key().as_ref())

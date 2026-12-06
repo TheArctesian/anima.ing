@@ -2,6 +2,8 @@
 //! R-364, D-9). Each mutation writes its change, one audit entry and one event in one
 //! transaction; neither entry holds the code.
 
+pub mod device_keys;
+
 use async_graphql::futures_util::stream::{self, Stream};
 use async_graphql::{Context, Error as GraphQlError, ID, Object, Result, Subscription};
 use serde_json::json;
@@ -71,7 +73,7 @@ impl Mutation {
         let device = device_of(ctx, wanted(&device_id)?).await?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
-        let had_token = ingest::revoke(&mut tx, device.id)
+        let had_token = ingest::revoke(&mut tx, device.id, trail.now)
             .await
             .map_err(ingest_error)?;
         let entry = token_revoked(&device, had_token);

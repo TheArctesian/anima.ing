@@ -85,6 +85,9 @@ pub struct Wrapped {
 
 impl Wrapped {
     /// The two parts, each after its length in two bytes.
+    ///
+    /// # Panics
+    /// Never: the TPM gives each part in a TPM2B, whose length fits two bytes.
     #[must_use]
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(4 + self.private.len() + self.public.len());

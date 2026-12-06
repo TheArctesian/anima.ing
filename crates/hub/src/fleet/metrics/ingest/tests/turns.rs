@@ -16,13 +16,12 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::{task::JoinHandle, time::Instant};
 use tower::ServiceExt as _;
 
-use super::{database_now, enrolled, enrolled_pve, enrolment::waits_for_locks, pve};
+use super::{database_now, enrolled, enrolled_pve, enrolment::waits_for_locks, pve, renewed};
 use crate::{
     clock::{Clock, FixedClock},
     fleet::{
         events::{Bus, ClientAddr},
         metrics::ingest::{
-            renewal::renew,
             routes::{Deadlines, daemon_router_within},
             turns::{ADDRESS_REQUESTS, DAEMON_REQUESTS, Turns},
         },
@@ -140,7 +139,7 @@ async fn renewed_pve(pool: &PgPool, now: DateTime<Utc>) -> DaemonToken {
     let current = enrolled_pve(pool, now, 1).await;
     let next = DaemonToken::from_random([9; 32]);
     let presented = DaemonToken::parse(next.expose()).unwrap();
-    renew(pool, &current, next, now).await.unwrap().unwrap();
+    renewed(pool, (&current, next), now).await.unwrap();
     presented
 }
 

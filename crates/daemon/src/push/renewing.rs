@@ -14,6 +14,9 @@ use crate::token_store::Credential;
 impl Pusher {
     /// While the save of a renewed token waits in the Keychain, only that save is tried again (R-322).
     pub(super) async fn renew_if_due(&mut self, now: DateTime<Utc>) {
+        // The renewal needs the signature of a `confirmed` key, so a daemon with no key at the
+        // hub gives it first (K8 Section 12).
+        self.offer_key_once().await;
         if let Some(unstored) = self.unstored.take() {
             let store = self.store.clone();
             let stored = keychain_wait::off_loop(move || {
@@ -23,11 +26,16 @@ impl Pusher {
             self.settle(stored);
             return;
         }
-        if !renewal::due(self.credential.expires_at, now, self.renewal_tried) {
+        let rested = self
+            .renewal_tried
+            .is_none_or(|tried| now - tried >= renewal::MIN_GAP);
+        let rotate = self.rotation_asked() && rested;
+        if !rotate && !renewal::due(self.credential.expires_at, now, self.renewal_tried) {
             return;
         }
         self.renewal_tried = Some(now);
-        match self.hub.renew(&self.credential.token).await {
+        let key = self.next_key();
+        match self.hub.renew(&self.credential.token, key).await {
             Answer::Accepted(renewed) => self.keep_renewed(renewed, now).await,
             Answer::Refused(code) => report::renewal_refused(code),
             Answer::Failed(cause) => report::renewal_failed(cause),
@@ -48,6 +56,7 @@ impl Pusher {
         match stored {
             Stored::Yes(next) => {
                 self.credential = next;
+                self.key_renewed();
                 report::renewed();
             }
             Stored::Later(unstored) => self.unstored = Some(unstored),

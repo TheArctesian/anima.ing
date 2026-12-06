@@ -104,7 +104,7 @@ fn w7_the_header_reads_back_only_in_its_one_form() {
     assert_eq!(back.key, header.key);
     assert_eq!(back.time, header.time);
     assert_eq!(back.nonce, header.nonce);
-    assert!(back.signature == header.signature);
+    assert_eq!(back.signature.encode(), header.signature.encode());
     assert!(Header::parse(&text.replace("; ", ";")).is_none());
     assert!(Header::parse(&text.replace("v1", "v2")).is_none());
     assert!(Header::parse(&format!("{text}; extra=1")).is_none());

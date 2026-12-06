@@ -32,7 +32,9 @@
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
+/// Confirming, rotating or removing the key of a device is a trust decision: login or browser
+/// token only (K10 Section 15.10, R-NEW-w7key).
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 95] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -55,6 +57,9 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "acceptWebCertificate",
     "updateDevice",
     "deleteDevice",
+    "confirmDeviceKey",
+    "rotateDeviceKey",
+    "removeDeviceKey",
     "setRetention",
     "enrolBuilder",
     "revokeBuilder",

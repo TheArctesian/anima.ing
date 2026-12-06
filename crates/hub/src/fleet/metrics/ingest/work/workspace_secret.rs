@@ -31,7 +31,7 @@ pub(super) async fn serve(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<CheckoutRequest> =
-        asked(state, (headers, body), address, (SECRET_LIMIT, now)).await?;
+        asked(state, (headers, body), address, (None, SECRET_LIMIT, now)).await?;
     let issuer = issuer.ok_or_else(|| refused(asked.device))?;
     let credential = credential::bearer(headers).ok_or_else(|| refused(asked.device))?;
     let ticket = {

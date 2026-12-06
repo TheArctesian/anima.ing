@@ -23,8 +23,8 @@ fn w7_a_made_key_is_kept_and_reads_back_as_the_same_key() {
         {
             use std::os::unix::fs::PermissionsExt as _;
             let path = store.home.dir().join("device-key");
-            let mode = std::fs::metadata(path).unwrap().permissions().mode();
-            assert_eq!(mode & 0o777, 0o600);
+            let bits = std::fs::metadata(path).unwrap().permissions().mode();
+            assert_eq!(bits & 0o777, 0o600);
         }
     }
 }
@@ -56,10 +56,8 @@ fn w7_a_signed_request_checks_with_the_public_part_and_the_seven_lines() {
     let time = "2026-12-05T10:00:10.75Z".parse().unwrap();
     let value = sign_request(
         &key,
-        hub,
-        device,
-        ("POST", "/work/v1/claim"),
-        Subject::Body(b"{}"),
+        (hub, device),
+        ("POST", "/work/v1/claim", Subject::Body(b"{}")),
         time,
     )
     .unwrap();
@@ -84,10 +82,8 @@ fn w7_a_signed_request_checks_with_the_public_part_and_the_seven_lines() {
     assert!(key.public().verifies(&text, &header.signature));
     let again = sign_request(
         &key,
-        hub,
-        device,
-        ("POST", "/work/v1/claim"),
-        Subject::Body(b"{}"),
+        (hub, device),
+        ("POST", "/work/v1/claim", Subject::Body(b"{}")),
         time,
     )
     .unwrap();
@@ -129,5 +125,8 @@ fn w7_the_clock_follows_the_date_of_the_hub() {
     let ahead = clock.now() - chrono::Utc::now();
     assert!((ahead.num_seconds() - 300).abs() <= 1, "{ahead}");
     clock.observe("Sat, 05 Dec 2026 10:00:01 GMT", received);
+    assert!((clock.now() - chrono::Utc::now()).num_seconds().abs() <= 1);
+    // A date more than an hour off is not taken.
+    clock.observe("Sat, 05 Dec 2026 12:00:00 GMT", received);
     assert!((clock.now() - chrono::Utc::now()).num_seconds().abs() <= 1);
 }

@@ -8511,3 +8511,43 @@ This check observes a real GitHub rerun by the conductor.
    from the disconnect to the final outcome.
 
 Result: Open.
+
+## HT-NEW-w7tpm — The device key in the TPM of a real Linux machine
+
+Status: Open. Requirement: R-NEW-w7key, K10 Section 15.3 (task W7 of projects-and-builds-plan.md).
+
+The daemon makes its key in the TPM 2.0 at `/dev/tpmrm0` when it can open it, else in the file `device-key`.
+The tests use `swtpm`, a software TPM. They do not use a real TPM, the group `tss` or AnimaOS.
+
+1. On a Linux machine of the one-line installation that has a TPM 2.0, make a new enrolment code on the
+   device's page in Anima and enrol the daemon with it. Expected: the daemon folder holds `device-key.tpm`
+   with mode `0600`, and no file `device-key`.
+2. Run `anima daemon key show <device>`. Expected: one key, kind `hardware`, state `confirmed`, and a time
+   of the last signed request that moves forward with each push.
+3. Repeat steps 1 and 2 on AnimaOS. Expected: the same result.
+4. On a Linux machine with no TPM, or where the user of the daemon cannot open `/dev/tpmrm0`, enrol again.
+   Expected: the daemon folder holds `device-key` with mode `0600`, and the kind is `file`.
+
+Result: Open.
+
+## HT-NEW-w7flow — Rotate and remove the key of a real daemon
+
+Status: Open. Requirement: R-NEW-w7key, K10 Sections 15.4, 15.7 and 15.8 (task W7 of projects-and-builds-plan.md).
+
+The tests run the hub routes and the mutations with a test hub. They do not run a real daemon against a
+real hub for the days of a token, nor a daemon that enrolled before task W7. A daemon that lost its key, or
+that enrolled before task W7, cannot give the hub a new key in this build (OD-W-NEW-w7hubid and
+OD-W-NEW-w7loss of projects-and-builds-plan.md), so this check does not include `anima daemon key confirm`.
+
+1. On a device whose daemon enrolled before task W7, install the daemon of this build. Expected: the daemon
+   log says that it cannot give the hub a key and that the device needs a new enrolment code.
+2. Make a new code on the device's page and enrol the daemon again. Expected: its log gives the key
+   identifier, and `anima daemon key show <device>` shows that key as `confirmed`.
+3. Run `anima daemon key rotate <device>` and wait for the next push. Expected: the daemon renews its
+   token, `anima daemon key show` shows a different key identifier, still `confirmed`, and the daemon goes
+   on pushing.
+4. Run `anima daemon key remove <device>`. Expected: no key is shown, and the device gets no work and no
+   secret. Its pushes go on.
+5. Enrol the daemon again with a new code. Expected: a new key is `confirmed`.
+
+Result: Open.

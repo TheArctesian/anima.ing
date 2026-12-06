@@ -257,6 +257,20 @@ impl Device {
             .map_err(internal)
     }
 
+    /// The `confirmed` and the `waiting` key of the device's daemon, the `confirmed` key first;
+    /// empty for any other source (K10 Section 15.10).
+    async fn device_keys(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<metrics::graphql::device_keys::DeviceKey>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(Vec::new());
+        }
+        metrics::graphql::device_keys::device_keys(schema_dependency::<PgPool>(ctx)?, self.id)
+            .await
+            .map_err(internal)
+    }
+
     /// Most sessions open at once; null is no limit (RA-036).
     async fn session_limit(&self) -> Option<i32> {
         self.session_limit.map(|limit| i32::from(limit.get()))
