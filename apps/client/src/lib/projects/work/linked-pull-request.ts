@@ -30,13 +30,25 @@ export async function connectedRepository(hub: Asker, slug: string, expected?: s
   }
 }
 
-export const CHECKS_RUNNING = 30_000;
+const PR_METADATA = 15_000;
+const CHECKS_RUNNING = 30_000;
 const CHECKS_SETTLED = 600_000;
+const OTHER_ROWS = 120_000;
+
+type Check = NonNullable<LinkedPullRequest['checks']>;
+type Read = HubResult<LinkedPullRequest | null>;
+
+interface CachedChecks {
+  readonly head: string;
+  readonly value: Check | null;
+  readonly until: number;
+}
 
 interface Entry {
-  pending?: Promise<HubResult<LinkedPullRequest | null>>;
-  reply?: HubResult<LinkedPullRequest | null>;
-  until: number;
+  pending?: { readonly fresh: boolean; readonly read: Promise<Read> };
+  reply?: Read;
+  metadataUntil: number;
+  checks?: CachedChecks;
 }
 
 export class LinkedPullRequests {
@@ -47,24 +59,63 @@ export class LinkedPullRequests {
     this.#hub = hub;
   }
 
-  load(repository: string, number: number, fresh = false): Promise<HubResult<LinkedPullRequest | null>> {
+  load(repository: string, number: number, fresh = false): Promise<Read> {
     const rows = this.#cache.get(repository) ?? new Map<number, Entry>();
     this.#cache.set(repository, rows);
-    const entry: Entry = rows.get(number) ?? { until: 0 };
+    const entry: Entry = rows.get(number) ?? { metadataUntil: 0 };
     rows.set(number, entry);
-    if (entry.pending !== undefined) return entry.pending;
-    if (!fresh && entry.reply !== undefined && entry.until > Date.now()) return Promise.resolve(entry.reply);
-    entry.pending = readLinkedPullRequest(this.#hub, { repository, number, fresh }).then((result) => {
-      entry.pending = undefined;
-      entry.reply = result;
-      entry.until = Date.now() + checksDelay(result.ok ? result.value : null);
-      return result;
-    });
-    return entry.pending;
+    if (entry.pending !== undefined) {
+      if (!fresh || entry.pending.fresh) return entry.pending.read;
+      return entry.pending.read.then(() => this.load(repository, number, true));
+    }
+    if (!fresh && usable(entry, Date.now()) && entry.reply !== undefined) return Promise.resolve(entry.reply);
+    const read = this.#read(entry, repository, number, fresh).finally(() => { delete entry.pending; });
+    entry.pending = { fresh, read };
+    return read;
+  }
+
+  async #read(entry: Entry, repository: string, number: number, fresh: boolean): Promise<Read> {
+    const request = (withChecks: boolean) => readLinkedPullRequest(this.#hub, { repository, number, fresh, withChecks });
+    const cached = entry.checks;
+    const expired = cached === undefined || cached.until <= Date.now();
+    const previous = entry.reply;
+    const noOpenPull = previous?.ok === true && previous.value?.state !== 'OPEN';
+    let withChecks = fresh || (!noOpenPull && expired);
+    let reply = await request(withChecks);
+    if (!withChecks && reply.ok && reply.value?.state === 'OPEN' && (expired || reply.value.headSha !== cached?.head)) {
+      withChecks = true;
+      reply = await request(true);
+    }
+    const now = Date.now();
+    entry.metadataUntil = now + PR_METADATA;
+    entry.reply = reply.ok && reply.value !== null
+      ? { ok: true, value: withSavedChecks(entry, reply.value, withChecks, now) }
+      : reply;
+    return entry.reply;
   }
 }
 
-export function checksDelay(request: LinkedPullRequest | null): number {
-  const state = request?.checks?.state;
+function withSavedChecks(entry: Entry, pull: LinkedPullRequest, withChecks: boolean, now: number): LinkedPullRequest {
+  if (withChecks) {
+    const check = pull.checks != null && pull.checks.sha === pull.headSha ? pull.checks : null;
+    entry.checks = { head: pull.headSha, value: check, until: now + checksDelay(check) };
+  }
+  const confirmed = entry.checks;
+  const checks = confirmed?.head === pull.headSha ? confirmed.value : null;
+  return { ...pull, checks };
+}
+
+function usable(entry: Entry, now: number): boolean {
+  if (entry.metadataUntil <= now) return false;
+  const reply = entry.reply;
+  return reply?.ok !== true || reply.value?.state !== 'OPEN' || (entry.checks?.until ?? 0) > now;
+}
+
+function checksDelay(check: Check | null): number {
+  const state = check?.state;
   return state === 'PASSED' || state === 'FAILED' || state === 'NONE' ? CHECKS_SETTLED : CHECKS_RUNNING;
+}
+
+export function rowChecksDelay(open: boolean, failures: number): number {
+  return Math.min(CHECKS_SETTLED, (open ? CHECKS_RUNNING : OTHER_ROWS) * 2 ** Math.min(5, failures));
 }

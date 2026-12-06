@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { CHECKS_RUNNING, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
+  import { untrack } from 'svelte';
+  import { rowChecksDelay, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
   import { usePullRequestChecks } from './context';
   import { checkCounts, checkLabel } from './labels';
 
-  const { thread, branch }: { thread: string; branch: string | null } = $props();
+  const { thread, branch, open }: { thread: string; branch: string | null; open: boolean } = $props();
   const checks = usePullRequestChecks();
+  const available = $derived(checks?.available(thread) === true);
   let visible = $state(false);
   let front = $state(document.visibilityState === 'visible');
   let request = $state<LinkedPullRequest | null>(null);
@@ -19,33 +21,39 @@
   $effect(() => {
     void checks?.versions.get(thread);
     void branch;
-    if (!visible || !front || checks?.available(thread) !== true) return;
+    const current = open;
+    if (!visible || !front || !available || checks === undefined) return;
+    const source = checks;
     let active = true;
+    const watching = (): boolean => active && visible && document.visibilityState === 'visible';
     let next: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     request = null;
 
     async function read(): Promise<void> {
-      if (!active || !visible || !front || checks === undefined) return;
-      const found = await checks.state(thread, { pr: 'read', only_if_linked: true });
-      if (!active || !visible || document.visibilityState !== 'visible') return;
+      if (!watching()) return;
+      const found = await source.state(thread, { pr: 'read', only_if_linked: true });
+      if (!watching()) return;
       if (found.ok && found.value?.linked != null) {
-        const checked = await checks.checks(found.value);
-        if (!active || !visible || document.visibilityState !== 'visible') return;
+        const checked = await source.checks(found.value);
+        if (!watching()) return;
         request = checked;
+        failures = checked === null ? failures + 1 : 0;
       } else {
         request = null;
         if (found.ok) return;
+        failures += 1;
       }
-      next = setTimeout(() => { void read(); }, CHECKS_RUNNING);
+      next = setTimeout(() => { void read(); }, rowChecksDelay(current, failures));
     }
 
-    void read();
+    untrack(() => { void read(); });
     return () => { active = false; clearTimeout(next); };
   });
 </script>
 
 <svelte:document onvisibilitychange={() => { front = document.visibilityState === 'visible'; }} />
-{#if checks?.available(thread) === true}
+{#if available}
   <span class="pr-checks" {@attach track}>
     {#if request?.state === 'OPEN'}
       <span title={checkCounts(request)}>PR #{request.number} · {checkLabel(request)}</span>

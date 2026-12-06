@@ -83,7 +83,7 @@ void graphql(`
 `);
 
 const LINKED_PULL_REQUEST = graphql(`
-  query ForgeLinkedPullRequest($repository: ID!, $number: Int!, $fresh: Boolean) {
+  query ForgeLinkedPullRequest($repository: ID!, $number: Int!, $fresh: Boolean, $withChecks: Boolean!) {
     pullRequest(repository: $repository, number: $number, fresh: $fresh) {
       repository
       number
@@ -93,7 +93,7 @@ const LINKED_PULL_REQUEST = graphql(`
       headRepository
       fromFork
       url
-      checks {
+      checks @include(if: $withChecks) {
         sha
         state
         passed
@@ -106,7 +106,7 @@ const LINKED_PULL_REQUEST = graphql(`
   }
 `);
 
-export function readLinkedPullRequest(hub: Asker, variables: { repository: string; number: number; fresh: boolean }) {
+export function readLinkedPullRequest(hub: Asker, variables: { repository: string; number: number; fresh: boolean; withChecks: boolean }) {
   return field(hub, LINKED_PULL_REQUEST, 'pullRequest', variables);
 }
 
