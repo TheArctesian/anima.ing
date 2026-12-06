@@ -15,6 +15,7 @@
   import { startFolder, type ProjectFormSource } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
   import type { ThreadDraft } from './thread-draft.svelte';
+  import type { CommandSearch } from '../composer/mentions/sources';
 
   interface Props {
     draft: ThreadDraft;
@@ -38,7 +39,27 @@
   const saved = $derived([...projects, ...registered.filter((project) => !projects.some((known) => known.folder === project.folder)).map((project) => ({ ...project, count: 0 }))]);
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
-  const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels));
+  const commandFolder = $derived(!draft.scratch && draft.choice.program === 'claude_code' ? draft.folder : null);
+  const onCommands = $derived.by((): CommandSearch | undefined => {
+    const runner = live;
+    const folder = commandFolder;
+    if (!runner.linked || folder === null) return undefined;
+    return async () => {
+      if (runner !== live || !runner.linked || commandFolder !== folder) return null;
+      const answer = await runner.call({ call: 'commands', program: 'claude_code', folder });
+      if (runner !== live || !runner.linked || commandFolder !== folder) return null;
+      return answer.ok && answer.outcome.outcome === 'commands' ? answer.outcome : null;
+    };
+  });
+  function selectProviderCommand(name: string): boolean {
+    const folder = commandFolder;
+    if (folder === null || !live.linked) return false;
+    draft.selectClaudeCommand(folder, name);
+    return true;
+  }
+
+  const commands = $derived(onCommands === undefined ? undefined : { onCommands, onProviderCommand: selectProviderCommand });
+  const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels, commands));
   const notice = $derived(draft.notice !== null && draft.notice.folder === draft.folder && draft.notice.lines.length > 0 ? draft.notice.lines : null);
 
   let asks = 0;

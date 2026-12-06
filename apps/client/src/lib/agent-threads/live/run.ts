@@ -171,6 +171,7 @@ export type Action =
   | { readonly call: 'files'; readonly thread: string; readonly query: string; readonly most: number }
   | { readonly call: 'models' }
   | { readonly call: 'commands'; readonly thread: string }
+  | { readonly call: 'commands'; readonly program: Program; readonly folder: string }
   /** The queue of a thread (TH109): only the person changes it. */
   | { readonly call: 'queue'; readonly thread: string; readonly text: string }
   | { readonly call: 'requeue'; readonly thread: string; readonly queued: string; readonly text: string }

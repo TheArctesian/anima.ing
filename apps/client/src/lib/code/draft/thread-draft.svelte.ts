@@ -3,7 +3,7 @@ import type { Action } from '$lib/agent-threads/live/run';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
-import type { MentionSources } from '../composer/mentions/sources';
+import type { CommandSearch, MentionSources } from '../composer/mentions/sources';
 import { chosen, draftCatalogue, FIRST_CHOICE, type DraftChoice, type DraftModels } from './choice';
 
 /** What a folder's own project files make the program do with no question (THR-046), as read for that folder. */
@@ -21,6 +21,14 @@ const NO_QUEUE = 'The thread has not started: nothing is running for a message t
 const NO_SEARCH = 'The folder is searched after the thread has started.';
 const NO_DICTATE = 'Voice input is not built yet.';
 const NO_COMMAND = 'The runner has no such command yet.';
+const COMMAND_UNAVAILABLE = 'This Claude command is unavailable in the selected project. Open the command menu to select it again, or edit the draft.';
+
+type CommandSources = Pick<MentionSources, 'onCommands' | 'onProviderCommand'>;
+
+interface SelectedClaudeCommand {
+  readonly folder: string;
+  readonly name: string;
+}
 
 const SOURCES: MentionSources = {
   commands: builtInCommands({ model: CAN, clear: cannot(NO_COMMAND) }),
@@ -43,6 +51,7 @@ export class ThreadDraft {
    */
   scratch = $state(false);
   choice = $state<DraftChoice>(FIRST_CHOICE);
+  #command: SelectedClaudeCommand | null = null;
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
 
@@ -74,12 +83,26 @@ export class ThreadDraft {
     this.scratch = true;
   }
 
+  selectClaudeCommand(folder: string, name: string): void {
+    this.#command = { folder, name };
+  }
+
+  #commandFits(command: SelectedClaudeCommand): boolean {
+    return this.#command === command && !this.scratch && this.folder === command.folder && this.choice.program === 'claude_code';
+  }
+
+  async #checkCommand(command: SelectedClaudeCommand, search?: CommandSearch): Promise<boolean> {
+    if (!this.#commandFits(command) || search === undefined) return false;
+    const listed = await search().catch(() => null);
+    return this.#commandFits(command) && listed !== null && !listed.pending && listed.commands.some((row) => row.name === command.name);
+  }
+
   /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
-  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, retry?: () => void): ComposerEngine {
+  engine(call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, models: DraftModels, retry?: () => void, commands?: CommandSources): ComposerEngine {
     return {
       phase: 'idle',
       ended: null,
-      send: async (message) => (message.attachments.length > 0 ? { ok: false, words: NO_FILES } : this.#start(message.prompt, call, started)),
+      send: async (message) => (message.attachments.length > 0 ? { ok: false, words: NO_FILES } : this.#start(message.prompt, call, started, commands?.onCommands)),
       interrupt: () => Promise.resolve({ ok: true }),
       attach: cannot(NO_FILES),
       dictate: cannot(NO_DICTATE),
@@ -97,7 +120,7 @@ export class ThreadDraft {
         this.choice = chosen(this.choice, next);
         return Promise.resolve({ ok: true });
       },
-      sources: SOURCES,
+      sources: commands === undefined ? SOURCES : { ...SOURCES, ...commands },
     };
   }
 
@@ -105,15 +128,24 @@ export class ThreadDraft {
    * Starts the thread. The folder is read first: when its files run something by themselves the notice is shown and
    * the next send starts (OD-THR21: project settings are honoured, with a notice).
    */
-  async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
+  async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void, onCommands?: CommandSearch): Promise<Outcome> {
     const folder = this.scratch ? '' : this.folder;
     if (folder === null) return { ok: false, words: NO_FOLDER };
+    const token = prompt.split(/\s/u, 1)[0];
+    if (this.#command !== null && token !== '/' + this.#command.name) this.#command = null;
+    const command = this.#command;
+    if (command !== null && !(await this.#checkCommand(command, onCommands))) {
+      return { ok: false, words: COMMAND_UNAVAILABLE };
+    }
     // A scratch folder is new and empty: it has no project files to read.
     if (folder !== '' && this.notice?.folder !== folder) {
       const read = await call({ call: 'folder', folder });
       const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
       this.notice = { folder, lines };
       if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
+    }
+    if (command !== null && !this.#commandFits(command)) {
+      return { ok: false, words: COMMAND_UNAVAILABLE };
     }
     const { program, model, effort, mode, speed } = this.choice;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
