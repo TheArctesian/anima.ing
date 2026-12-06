@@ -1,7 +1,8 @@
-use chrono::{DateTime, TimeDelta, Utc};
+mod setup;
+
+use chrono::{TimeDelta, Utc};
 use daemon_core::wire::{
-    Claim, DeviceGeneration, DeviceReport, DeviceStage, Free, Switch, WorkArchitecture, WorkKind,
-    WorkOs, WorkReport, WorkState, WorkType,
+    DeviceGeneration, DeviceReport, DeviceStage, WorkReport, WorkState, WorkType,
 };
 use serde_json::json;
 use sqlx::PgPool;
@@ -10,149 +11,13 @@ use uuid::Uuid;
 use super::{enqueue_in, leases, report_in, worker};
 use crate::{
     fleet::{
-        access::Scope,
-        device_leases::{
-            Caller, EndReason, Holder, HolderKind, Kind, LeaseScope, Platform, Request, Spec, Stage,
-        },
-        events::{Bus, Operator},
+        device_leases::{EndReason, Stage},
+        events::Operator,
     },
-    ids::{DeviceId, JobId},
-    work::jobs::{self, Claimed, Dispatch, Reporting, State, store, trail::HUB_ADDRESS},
+    ids::JobId,
+    work::jobs::{Claimed, Reporting, State, store, trail::HUB_ADDRESS},
 };
-
-const RUNTIME: &str = "com.apple.CoreSimulator.SimRuntime.iOS-18-2";
-const SIMULATOR: &str = "com.apple.CoreSimulator.SimDeviceType.iPhone-16";
-const MAC_A: &str = "0190a000-0000-7000-8002-00000000000a";
-const MAC_B: &str = "0190a000-0000-7000-8002-00000000000b";
-
-async fn operator(pool: &PgPool) -> Caller {
-    let account = Uuid::now_v7().into();
-    sqlx::query("INSERT INTO access.operators (id,username,password_hash,created_at) VALUES ($1,'device-test','fixture',now())")
-        .bind(account).execute(pool).await.expect("test operator");
-    Caller::authenticated(
-        Holder {
-            account,
-            token: Uuid::now_v7().into(),
-            kind: HolderKind::Login,
-            name: None,
-        },
-        Scope::Write,
-        false,
-    )
-    .expect("authenticated device operator")
-}
-
-async fn queue(pool: &PgPool, caller: &Caller, now: DateTime<Utc>) -> (LeaseScope, JobId) {
-    let account = caller.holder().account;
-    let request = Request {
-        request_id: Uuid::now_v7(),
-        platform: Platform::Ios,
-        kind: Kind::Simulator,
-        spec: Spec::IosSimulator {
-            runtime: RUNTIME.into(),
-            device_type: SIMULATOR.into(),
-        },
-    };
-    let mut tx = pool.begin().await.expect("request transaction");
-    let scope = leases::store::edit_in(&mut tx, account, |book| {
-        Ok(book.request(caller, request, Uuid::now_v7(), now)?.scope)
-    })
-    .await
-    .expect("request insert")
-    .expect("lease request");
-    let asker = (Operator::hub(), HUB_ADDRESS);
-    let id = enqueue_in(&mut tx, (account, scope), (asker.clone(), now))
-        .await
-        .expect("prepare queue");
-    assert_eq!(
-        enqueue_in(&mut tx, (account, scope), (asker, now))
-            .await
-            .expect("replay"),
-        id
-    );
-    tx.commit().await.expect("commit request");
-    (scope, id)
-}
-
-async fn inventory(pool: &PgPool, node: DeviceId, runtime: &str, now: DateTime<Utc>) {
-    let data = json!({
-        "apple": {
-            "simulatorRuntimes": {
-                "state": "read",
-                "entries": [{"identifier": runtime, "available": true, "version": "18.2"}]
-            },
-            "deviceTypes": {"state": "read", "entries": [{"identifier": SIMULATOR}]}
-        },
-        "android": {
-            "sdkPackages": {"state": "missing"},
-            "emulator": {"state": "missing"}
-        }
-    });
-    sqlx::query(
-        "INSERT INTO metrics.inventories (device_id,architecture,os,os_version,found_at,mobile_tools)
-         VALUES ($1,'aarch64','macos','15.2',$2,$3)
-         ON CONFLICT (device_id) DO UPDATE SET found_at=$2,mobile_tools=$3",
-    )
-    .bind(node).bind(now).bind(data).execute(pool).await.expect("catalogue");
-}
-
-async fn claim(
-    pool: &PgPool,
-    (caller, node): (&Caller, DeviceId),
-    (kind, now): (WorkType, DateTime<Utc>),
-) -> Claimed {
-    let offered = Claim {
-        build_recipes: None,
-        device: node.into(),
-        switch: Switch::Off,
-        applications: Switch::Off,
-        types: vec![kind],
-        kinds: vec![WorkKind::Host],
-        os: WorkOs::Macos,
-        architecture: WorkArchitecture::Aarch64,
-        free: Free {
-            slots: 0,
-            memory_bytes: 0,
-            disk_bytes: 0,
-        },
-        holds: vec![],
-        unclean: false,
-    };
-    let mut tx = pool.begin().await.expect("claim transaction");
-    let answer = jobs::claim_in(
-        &mut tx,
-        &Bus::new(1),
-        (node, "test-mac", &offered),
-        (
-            HUB_ADDRESS,
-            now,
-            Dispatch {
-                device_account: Some(caller.holder().account),
-                ..Default::default()
-            },
-        ),
-    )
-    .await
-    .expect("claim response");
-    tx.commit().await.expect("commit claimed work");
-    answer
-}
-
-fn node(text: &str) -> DeviceId {
-    Uuid::parse_str(text).expect("fixture device").into()
-}
-
-fn report((id, state): (JobId, WorkState), device: DeviceReport) -> WorkReport {
-    WorkReport {
-        id: id.into(),
-        attempt: 1,
-        state,
-        log: None,
-        result: None,
-        progress: None,
-        device: Some(device),
-    }
-}
+use setup::{MAC_A, MAC_B, RUNTIME, claim, inventory, node, operator, queue, report};
 
 #[sqlx::test(
     migrations = "./migrations",
@@ -327,4 +192,76 @@ async fn th133_a_queue_wait_is_ended_with_no_worker_and_cannot_be_claimed_later(
     .expect("inspect lease");
     assert_eq!(lease.end.expect("ended lease").reason, EndReason::NoWorker);
     tx.commit().await.expect("commit expiry");
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn th133_lost_prepare_attempt_never_publishes_ready_and_leaves_exact_reclaim(pool: PgPool) {
+    let now = Utc::now();
+    let who = operator(&pool).await;
+    let (scope, prepare) = queue(&pool, &who, now).await;
+    let account = who.holder().account;
+    let first = node(MAC_A);
+    inventory(&pool, first, RUNTIME, now).await;
+    assert!(matches!(
+        claim(&pool, (&who, first), (WorkType::DevicePrepare, now)).await,
+        Claimed::Host(_)
+    ));
+
+    let deadline = now + TimeDelta::seconds(90);
+    let ready = report(
+        (prepare, WorkState::Done),
+        DeviceReport::Ready {
+            lease: scope.lease,
+            generation: DeviceGeneration::try_from(scope.generation).expect("positive generation"),
+        },
+    );
+    let mut tx = pool.begin().await.expect("expiry transaction");
+    assert_eq!(
+        report_in(
+            &mut tx,
+            worker(account, first),
+            &ready,
+            (HUB_ADDRESS, deadline)
+        )
+        .await
+        .expect("late receipt"),
+        Reporting::NotHolder
+    );
+    assert_eq!(
+        super::end_lost(&mut tx, deadline)
+            .await
+            .expect("lost attempt"),
+        1
+    );
+    assert_eq!(
+        super::end_lost(&mut tx, deadline)
+            .await
+            .expect("no duplicate reclaim"),
+        0
+    );
+    let view = leases::store::edit_in(&mut tx, account, |book| {
+        book.inspect(&who, scope.lease, deadline)
+    })
+    .await
+    .expect("lease after attempted effect")
+    .expect("known lease");
+    assert_eq!(view.stage, Stage::Releasing);
+    tx.commit().await.expect("commit loss plus enqueue reclaim");
+
+    assert!(matches!(
+        claim(
+            &pool,
+            (&who, node(MAC_B)),
+            (WorkType::DeviceReclaim, deadline)
+        )
+        .await,
+        Claimed::Nothing
+    ));
+    assert!(matches!(
+        claim(&pool, (&who, first), (WorkType::DeviceReclaim, deadline)).await,
+        Claimed::Host(_)
+    ));
 }
