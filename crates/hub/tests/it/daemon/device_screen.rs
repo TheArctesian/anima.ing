@@ -7,7 +7,7 @@ use std::{
 
 use axum::Extension;
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::device_screen::wire::{HubControl, NODE_PATH, NodeControl, PROTOCOL};
+use daemon_core::device_screen::wire::{HubControl, NodeControl, PROTOCOL};
 use daemon_core::wire::DaemonToken;
 use futures_util::{SinkExt as _, StreamExt as _};
 use serde_json::json;
