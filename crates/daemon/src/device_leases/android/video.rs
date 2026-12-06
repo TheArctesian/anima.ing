@@ -1,5 +1,9 @@
 //! Normalize bounded Android SDK Annex B recordings into K4 AVCC packets.
 
+mod sps;
+
+use std::num::NonZeroU16;
+
 use bytes::Bytes;
 use daemon_core::device_screen::avcc::{MAX_MESSAGE_BYTES, Packet, Sequence};
 use tokio::time::{Instant, timeout_at};
@@ -11,6 +15,13 @@ const CONFIGURATION: u8 = 1;
 const KEY_FRAME: u8 = 2;
 const DELTA_FRAME: u8 = 3;
 
+#[derive(Debug)]
+pub struct AndroidAvccBatch {
+    pub width: NonZeroU16,
+    pub height: NonZeroU16,
+    pub packets: Vec<Bytes>,
+}
+
 impl EmulatorLeases {
     /// Collects one short, read-only recording from the running owned AVD. The caller holds
     /// a current K4 viewing permit and must recheck it before publishing the returned packets.
@@ -21,7 +32,7 @@ impl EmulatorLeases {
         &mut self,
         lease: LeaseKey,
         authority_until: Instant,
-    ) -> Result<Vec<Bytes>, EmulatorError> {
+    ) -> Result<AndroidAvccBatch, EmulatorError> {
         let deadline = screenshot::deadline(authority_until).ok_or(EmulatorError::Ended)?;
         let entry = self.journal.exact(lease)?;
         if !matches!(entry.stage, Stage::Ready { .. }) {
@@ -50,7 +61,7 @@ impl EmulatorLeases {
     }
 }
 
-fn normalize(mut input: &[u8]) -> Result<Vec<Bytes>, EmulatorError> {
+fn normalize(mut input: &[u8]) -> Result<AndroidAvccBatch, EmulatorError> {
     if input.len() > MAX_MESSAGE_BYTES {
         return Err(EmulatorError::Tool);
     }
@@ -157,12 +168,21 @@ impl<'a> Recording<'a> {
         Ok(())
     }
 
-    fn finish(mut self) -> Result<Vec<Bytes>, EmulatorError> {
+    fn finish(mut self) -> Result<AndroidAvccBatch, EmulatorError> {
         self.flush_picture()?;
         if self.sequence != Sequence::Decoding {
             return Err(EmulatorError::Tool);
         }
-        Ok(self.packets)
+        let (width, height) = self
+            .parameter_sets
+            .0
+            .and_then(sps::dimensions)
+            .ok_or(EmulatorError::Tool)?;
+        Ok(AndroidAvccBatch {
+            width,
+            height,
+            packets: self.packets,
+        })
     }
 }
 

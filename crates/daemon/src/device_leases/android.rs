@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use super::screenshot;
 pub use super::screenshot::DeviceScreenshot as EmulatorScreenshot;
+pub use video::AndroidAvccBatch;
 
 use self::{
     journal::{Entry, Journal, Stage},
@@ -114,6 +115,13 @@ impl EmulatorLeases {
     #[must_use]
     pub fn can_prepare(&self) -> bool {
         self.sdk.can_prepare()
+    }
+
+    /// Owned lease generations that can be considered for a fresh screen permit.
+    pub fn screen_ready(&self) -> impl Iterator<Item = LeaseKey> + '_ {
+        self.journal
+            .screen_ready()
+            .filter(|key| self.running.contains_key(&key.lease))
     }
 
     /// # Errors
