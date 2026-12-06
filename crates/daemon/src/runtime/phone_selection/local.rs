@@ -15,13 +15,13 @@ use crate::config::{home::Home, private_file};
 const SOCKET: &str = "test-phone.sock";
 const LOCK: &str = "test-phone.lock";
 
-pub(super) struct Service {
+pub(super) struct SelectionListener {
     pub(super) listener: UnixListener,
     path: PathBuf,
     _lock: File,
 }
 
-impl Service {
+impl SelectionListener {
     pub(super) fn bind(home: &Home) -> io::Result<Self> {
         if !private_file::folder_private(home.dir())? {
             return Err(unavailable());
@@ -48,7 +48,7 @@ impl Service {
     }
 }
 
-impl Drop for Service {
+impl Drop for SelectionListener {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.path);
     }

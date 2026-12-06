@@ -48,10 +48,10 @@ pub(super) async fn run(home: Home, target: HubTarget) {
     if uid == 0 {
         return;
     }
-    let Ok(service) = local::Service::bind(&home) else {
+    let Ok(binding) = local::SelectionListener::bind(&home) else {
         return;
     };
-    while let Ok((mut peer, _)) = service.listener.accept().await {
+    while let Ok((mut peer, _)) = binding.listener.accept().await {
         if !local::same_user(&peer, uid) {
             continue;
         }
