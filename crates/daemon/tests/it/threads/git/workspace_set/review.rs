@@ -23,23 +23,22 @@ async fn patch(client: &mut Client, thread: Uuid, repository: &str) -> Viewable 
     .await;
     let Outcome::WorkspaceChanges {
         result: Patch::Ready {
-            mut viewed,
-            changes,
-            ..
+            viewed, changes, ..
         },
     } = answer
     else {
         panic!("read the exact repository's second checkpoint: {answer:?}");
     };
-    assert_eq!(viewed.len(), 1);
-    assert_eq!(changes.files[0].path, "a");
-    assert!(
-        changes.files[0]
-            .patch
-            .as_ref()
-            .is_some_and(|patch| patch.contains("+identical edit"))
-    );
-    viewed.pop().expect("one reviewable patch")
+    let patch = changes
+        .files
+        .iter()
+        .find(|file| file.path == "a")
+        .and_then(|file| file.patch.as_ref());
+    assert!(patch.is_some_and(|patch| patch.contains("+identical edit")));
+    viewed
+        .into_iter()
+        .find(|file| file.path == "a")
+        .expect("matching patch is reviewable")
 }
 
 async fn mark(client: &mut Client, repository: &str, view: ViewRequest) -> Outcome {

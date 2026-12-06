@@ -241,7 +241,7 @@ impl Runner {
 
 /// Bounds the encoded digest, scope, and worst-case JSON escaping of the path.
 fn record_cost(path: &str, repository: Option<&RepositoryReview>) -> usize {
-    200 + 6 * path.len() + repository.map_or(0, |scoped| 100 + scoped.repository.len())
+    200 + 6 * path.len() + repository.map_or(0, |scoped| 100 + 6 * scoped.repository.len())
 }
 
 fn refresh_required() -> Refusal {

@@ -33,9 +33,10 @@ impl Runner {
             .repository_of(thread, listed)
             .ok_or_else(unavailable)?;
         let engine = self.git.read_engine().ok_or_else(unavailable)?;
-        let marks = matches!(request.read, Read::Changes { scope: Some(_), .. })
-            .then(|| stored.viewed.clone())
-            .unwrap_or_default();
+        let marks = match request.read {
+            Read::Changes { scope: Some(_), .. } => stored.viewed.clone(),
+            _ => Vec::new(),
+        };
         let listed = listed.clone();
         let private = self.dir.parent().unwrap_or(&self.dir).to_owned();
         let permit = REPOSITORY_READS.try_acquire().map_err(|_| unavailable())?;
