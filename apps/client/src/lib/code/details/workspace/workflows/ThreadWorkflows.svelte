@@ -4,6 +4,7 @@
   import type { ProjectScript } from '$lib/agent-threads/workspace/project-scripts';
   import type { StepDraft, Workflow, WorkflowAction, WorkflowReply, WorkflowStep } from '$lib/agent-threads/workspace/workflows';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import type { TerminalScriptContext } from '../../../panel/terminal/local/script-context';
@@ -222,12 +223,14 @@
     </div>
     {#if flows.length > 0}
       <label for={`${region}-selected`}>Workflow</label>
-      <select id={`${region}-selected`} value={selected} disabled={busy} onchange={(event) => {
-        selected = event.currentTarget.value;
-        void read(selected);
-      }}>
-        {#each flows as item (item.id)}<option value={item.id}>{item.name}</option>{/each}
-      </select>
+      <div class="selector">
+        <Select id={`${region}-selected`} value={selected} disabled={busy} onchange={(event) => {
+          selected = event.currentTarget.value;
+          void read(selected);
+        }}>
+          {#each flows as item (item.id)}<option value={item.id}>{item.name}</option>{/each}
+        </Select>
+      </div>
     {:else if !busy}
       <p>No workflows for this worktree.</p>
     {/if}
@@ -270,16 +273,9 @@
     justify-content: space-between;
   }
 
-  select {
-    display: block;
-    inline-size: 100%;
+  .selector {
+    display: grid;
     margin-block-start: var(--space-1);
-    padding: var(--space-1);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--surface-overlay);
-    color: var(--text);
-    font: inherit;
   }
 
   code,

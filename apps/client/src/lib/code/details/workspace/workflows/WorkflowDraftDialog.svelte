@@ -2,6 +2,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import type { ProjectScript } from '$lib/agent-threads/workspace/project-scripts';
   import type { StepDraft } from '$lib/agent-threads/workspace/workflows';
@@ -48,10 +49,10 @@
     </ol>
     <label for={`${formId}-script`}>Project script</label>
     <div class="add">
-      <select id={`${formId}-script`} bind:value={chosen} disabled={busy || steps.length >= 8}>
+      <Select id={`${formId}-script`} bind:value={chosen} disabled={busy || steps.length >= 8}>
         <option value="">Choose a script</option>
         {#each scripts as script (script.id)}<option value={script.id}>{script.name}</option>{/each}
-      </select>
+      </Select>
       <FormButton type="button" disabled={busy || selected === undefined || steps.length >= 8} onclick={add}>Add step</FormButton>
     </div>
     {#if problem !== ''}<p role="alert">{problem}</p>{/if}
@@ -82,19 +83,9 @@
   }
 
   .add {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
     align-items: center;
-  }
-
-  select {
-    flex: 1;
-    min-inline-size: 0;
-    padding: var(--space-2);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--surface-overlay);
-    color: var(--text);
-    font: inherit;
   }
 </style>

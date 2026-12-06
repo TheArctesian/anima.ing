@@ -75,7 +75,6 @@
     display: block;
     margin-block-end: var(--space-1);
     color: var(--text-muted);
-    font-size: var(--code-text-xs, inherit);
     overflow-wrap: anywhere;
   }
 </style>
