@@ -18,6 +18,11 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "Code app browser/native handoff only: returns a one-use secret transferred directly to the isolated preview origin (contracts/managed-code.md)",
     ),
     (
+        "Mutation.openDeviceLeaseScreen",
+        "the visible Code device panel uses the single-use ticket for its exact lease generation \
+         (THR-178, TH144); the lease commands in THR-176 do not open a viewer",
+    ),
+    (
         "Mutation.hostedDeviceInvite",
         "the Anima.ing cloud only: takes the cloud key, a secret (R-129)",
     ),
