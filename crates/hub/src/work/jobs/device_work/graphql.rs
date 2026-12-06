@@ -46,6 +46,7 @@ impl Query {
         enrollment::listed(ctx).await
     }
 
+    /// Read the itemized cleanup receipt for an ended test-phone lease. Login or browser token only (D-23).
     #[graphql(guard = "Authenticated")]
     async fn device_lease_phone_cleanup_receipt(
         &self,

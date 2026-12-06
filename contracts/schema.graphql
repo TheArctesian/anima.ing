@@ -4741,6 +4741,7 @@ input RequestDeviceLeaseInput {
 }
 
 type Query {
+  "Read the itemized cleanup receipt for an ended test-phone lease. Login or browser token only (D-23)."
   deviceLeasePhoneCleanupReceipt(id: ID!, generation: Int!): DevicePhoneCleanupReceipt
   "List enrolled test phones. Login or browser token only (D-23)."
   enrolledTestPhones: [EnrolledTestPhone!]!
