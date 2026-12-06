@@ -38,13 +38,14 @@
     refsTotal?: number | undefined;
     /** The Git rows of the Git stage (the quick action, "Changes", the repositories) in Version Control. */
     git?: Snippet<[Density]> | undefined;
+    projectScripts?: Snippet | undefined;
   }
 
-  const { details, choices, onChoices, density = 'full', on = {}, refs = [], refsLoading, refsTotal, git }: Props = $props();
+  const { details, choices, onChoices, density = 'full', on = {}, refs = [], refsLoading, refsTotal, git, projectScripts }: Props = $props();
   const show = $derived({
     run: details.runContext !== undefined && shows(choices, 'environment') && fits(density, 'runContext'),
     openIn: details.openIn !== undefined && shows(choices, 'openIn') && fits(density, 'openIn'),
-    scripts: details.scripts !== undefined && shows(choices, 'scripts'),
+    scripts: (details.scripts !== undefined || projectScripts !== undefined) && shows(choices, 'scripts'),
     branch: shows(choices, 'branch'),
     git: git !== undefined && (shows(choices, 'gitActions') || shows(choices, 'changes')),
     related: details.draft !== true && fits(density, 'related'),
@@ -86,7 +87,10 @@
     <Section label="Workspace" separated={false}>
       {#if show.run && details.runContext !== undefined}<RunContextRow context={details.runContext} onEnvironment={on.environment} onMode={on.mode} onCopyPath={on.copy} />{/if}
       {#if show.openIn && details.openIn !== undefined}<OpenInRow openIn={details.openIn} shortcut={on.openShortcut} onOpen={on.openEditor} onPrefer={on.preferEditor} />{/if}
-      {#if show.scripts && details.scripts !== undefined}<ScriptsRow scripts={details.scripts} onRun={on.runScript} onAdd={on.addScript} onEdit={on.editScript} />{/if}
+      {#if show.scripts}
+        {#if projectScripts !== undefined}{@render projectScripts()}
+        {:else if details.scripts !== undefined}<ScriptsRow scripts={details.scripts} onRun={on.runScript} onAdd={on.addScript} onEdit={on.editScript} />{/if}
+      {/if}
     </Section>
   {/if}
   {#if version}

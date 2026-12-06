@@ -56,6 +56,8 @@
   const showPreview = $derived(terminalThread !== null && previewPane !== undefined);
   const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
+  let scriptOpening = $state.raw<{ thread: string; root: string; session: string }>();
+  const scriptSession = $derived(scriptOpening !== undefined && scriptOpening.thread === terminalThread && scriptOpening.root === row?.workspace?.top ? scriptOpening.session : undefined);
   let terminalTarget = $state<string>();
   const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
@@ -108,6 +110,14 @@
     onPreview?.(owner, port);
   }
 
+  function openScriptTerminal(owner: string, root: string, session: string): void {
+    if (owner !== terminalThread || root !== row?.workspace?.top) return;
+    terminalChoice(owner, root).history = true;
+    terminalTarget = undefined;
+    scriptOpening = { thread: owner, root, session };
+    drawerFor = owner;
+  }
+
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
 
   function terminalChoice(owner: string, root: string | undefined) {
@@ -119,6 +129,7 @@
     if (drawerFor !== terminalThread) {
       drawerFor = null;
       terminalTarget = undefined;
+      scriptOpening = undefined;
     }
   });
 
@@ -145,7 +156,7 @@
       <IconButton label="Toggle local preview" icon="globe" pressed={showPreview} onclick={() => { if (terminalThread !== null) onPreview?.(terminalThread); }} />
     {/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; scriptOpening = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
 {/snippet}
 
 {#snippet fileOrChange(file: boolean, add: AddDraftContext)}
@@ -186,7 +197,7 @@
 {#snippet drawer()}
   {#if terminalThread !== null}
     {#key terminalThread}
-      {#key row?.workspace?.top}<WorkspaceTerminal thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} remembered={terminalChoice(terminalThread, row?.workspace?.top)} />{/key}
+      {#key row?.workspace?.top}<WorkspaceTerminal thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} requestedSession={scriptSession} remembered={terminalChoice(terminalThread, row?.workspace?.top)} />{/key}
     {/key}
   {/if}
 {/snippet}
@@ -194,7 +205,7 @@
 <ChatColumn bind:this={column} {notice} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet composer()}{@render compose({ offered: destinations, open: (source) => void showContext(source) })}{/snippet}
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} scriptCalls={terminalCalls} onLaunchScript={openScriptTerminal} />{/if}{/snippet}
 </ChatColumn>
 
 <style>

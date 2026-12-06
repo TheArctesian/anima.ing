@@ -20,7 +20,7 @@ export class TerminalCalls {
   }
 
   call(request: TerminalRequest): Promise<TerminalReply> {
-    if (request.kind === 'read' || request.kind === 'list_sessions' || (request.kind === 'session' && request.command.kind === 'read')) return this.#call(request);
+    if (request.kind === 'read' || request.kind === 'list_sessions' || request.kind === 'list_session_history' || (request.kind === 'session' && request.command.kind === 'read')) return this.#call(request);
     const terminal = request.kind === 'session' ? `${request.thread}/${request.session}` : request.thread;
     const previous = this.pending.get(terminal) ?? Promise.resolve();
     const current = previous.then(() => this.#call(request));

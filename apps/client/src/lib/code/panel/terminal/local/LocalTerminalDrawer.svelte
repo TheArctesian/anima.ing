@@ -16,6 +16,7 @@
     calls: TerminalCalls;
     worktree?: string | undefined;
     session?: string | undefined;
+    withHistory?: boolean;
     area?: string;
     heading?: string;
     onContext?: AddDraftContext | undefined;
@@ -24,11 +25,11 @@
     onPreview?: ((thread: string, port: string) => void) | undefined;
   }
 
-  const { thread, calls, worktree, session, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
+  const { thread, calls, worktree, session, withHistory = false, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
   const owner = untrack(() => ({ thread, worktree, session }));
   const terminal = new LocalTerminalConnection(owner.thread, ({ thread, ...command }) => {
     if (owner.session === undefined) return calls.call({ thread, ...command });
-    const attach = command.kind === 'open' ? { ...command, kind: 'resize' as const } : command;
+    const attach = command.kind === 'open' ? { ...command, kind: withHistory ? 'attach' as const : 'resize' as const } : command;
     return calls.call({ kind: 'session', thread, session: owner.session, command: attach });
   });
   let host = $state<HTMLElement>();

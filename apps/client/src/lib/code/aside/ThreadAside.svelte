@@ -2,7 +2,9 @@
   import { untrack } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
+  import type { TerminalCalls } from '../panel/terminal/local/calls';
   import type { Related } from '../details/model';
+  import ThreadProjectScripts from '../details/workspace/ThreadProjectScripts.svelte';
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
@@ -17,14 +19,17 @@
     shown: DetailsShown;
     related?: readonly Related[];
     onOpen?: (row: Related, other: boolean) => void;
+    scriptCalls?: TerminalCalls;
+    onLaunchScript?: ((thread: string, worktree: string, session: string) => void) | undefined;
   }
 
-  const { row, live, shown, related = [], onOpen }: Props = $props();
+  const { row, live, shown, related = [], onOpen, scriptCalls, onLaunchScript }: Props = $props();
   let frame = $state<HTMLElement>();
   /** The width of the canvas, in px, as last measured. */
   let width = $state(0);
   const open = $derived(shown.open(row.id));
   const mayOpenPullRequest = $derived(live != null && row.lineage == null && row.workspace?.kind === 'worktree');
+  const scriptsWorktree = $derived(mayOpenPullRequest && row.localTerminalCapable === true ? row.workspace?.top : undefined);
   const details = $derived({ ...detailsOf(row), related, threadUsage: threadUsage(row, related) });
 
   // A popover belongs to the thread it was opened on: another thread closes it.
@@ -101,6 +106,7 @@
       <DetailsCard
         {details}
         git={mayOpenPullRequest ? gitRows : undefined}
+        projectScripts={scriptsWorktree === undefined ? undefined : scriptRows}
         choices={shown.choices}
         onChoices={(next) => shown.choose(next)}
         on={{ openThread: onOpen, copy: (text) => void navigator.clipboard.writeText(text).catch(() => undefined) }}
@@ -108,6 +114,14 @@
     </div>
   {/if}
 </div>
+
+{#snippet scriptRows()}
+  {#if scriptCalls !== undefined && scriptsWorktree !== undefined && onLaunchScript !== undefined}
+    {#key row.id}
+      {#key scriptsWorktree}<ThreadProjectScripts thread={row.id} worktree={scriptsWorktree} calls={scriptCalls} onLaunch={onLaunchScript} />{/key}
+    {/key}
+  {/if}
+{/snippet}
 
 <style>
   .frame {

@@ -1,4 +1,8 @@
+import { projectScriptsFrom, scriptPreparedFrom, type ProjectScriptsReply, type ProjectScriptsRequest, type ScriptPreparedReply } from './project-scripts';
+import { terminalIdentifier } from './terminal-id';
+
 export const TERMINAL_WRITE_LIMIT = 4096;
+export const LIVE_TERMINAL_LIMIT = 4;
 const TERMINAL_CHUNK_LIMIT = 16_384;
 const TERMINAL_DIMENSION_LIMIT = 500;
 
@@ -17,9 +21,9 @@ export type DefaultTerminalRequest = TerminalCommand & { readonly thread: string
 
 export type TerminalRequest = (
   | TerminalCommand
-  | { readonly kind: 'list_sessions' }
-  | { readonly kind: 'session'; readonly session: string; readonly command: TerminalCommand }
-) & { readonly thread: string };
+  | { readonly kind: 'list_sessions' | 'list_session_history' }
+  | { readonly kind: 'session'; readonly session: string; readonly command: TerminalCommand | ({ readonly kind: 'attach' } & TerminalSize) }
+) & { readonly thread: string } | ProjectScriptsRequest;
 
 export interface TerminalAction {
   readonly call: 'local_terminal';
@@ -37,7 +41,10 @@ export interface TerminalChunk {
 export type TerminalReply =
   | { readonly kind: 'ready' }
   | { readonly kind: 'sessions'; readonly sessions: readonly string[] }
+  | { readonly kind: 'session_history'; readonly running: readonly string[]; readonly completed: readonly string[] }
   | TerminalChunk
+  | ProjectScriptsReply
+  | ScriptPreparedReply
   | { readonly kind: 'refused'; readonly words: string; readonly delivery?: 'unknown' | undefined };
 
 export interface TerminalOutcome {
@@ -60,11 +67,16 @@ function chunkFrom(value: Record<string, unknown>): TerminalChunk | null {
   return bytes === null ? null : { kind: 'chunk', bytes, next, skipped, ended };
 }
 
-function sessionsFrom(value: unknown): TerminalReply | null {
-  if (!Array.isArray(value) || value.length > 4) return null;
+function sessionsFrom(value: unknown, limit: number): readonly string[] | null {
+  if (!Array.isArray(value) || value.length > limit) return null;
   const ids = value as unknown[];
-  if (!ids.every((id): id is string => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id) && id !== '00000000-0000-0000-0000-000000000000')) return null;
-  return new Set(ids).size === ids.length ? { kind: 'sessions', sessions: ids } : null;
+  return ids.every(terminalIdentifier) && new Set(ids).size === ids.length ? ids : null;
+}
+
+function historyFrom(record: Record<string, unknown>): TerminalReply | null {
+  const running = sessionsFrom(record.running, LIVE_TERMINAL_LIMIT);
+  const completed = sessionsFrom(record.completed, 2);
+  return running === null || completed === null || completed.some((session) => running.includes(session)) ? null : { kind: 'session_history', running, completed };
 }
 
 function replyFrom(value: unknown): TerminalReply | null {
@@ -73,12 +85,20 @@ function replyFrom(value: unknown): TerminalReply | null {
   switch (record.kind) {
     case 'ready':
       return { kind: 'ready' };
-    case 'sessions':
-      return sessionsFrom(record.sessions);
+    case 'sessions': {
+      const sessions = sessionsFrom(record.sessions, LIVE_TERMINAL_LIMIT);
+      return sessions === null ? null : { kind: 'sessions', sessions };
+    }
+    case 'session_history':
+      return historyFrom(record);
     case 'refused':
       return typeof record.words === 'string' && record.words.trim() !== '' ? { kind: 'refused', words: record.words.slice(0, 512) } : null;
     case 'chunk':
       return chunkFrom(record);
+    case 'project_scripts':
+      return projectScriptsFrom(record);
+    case 'script_prepared':
+      return scriptPreparedFrom(record);
     default:
       return null;
   }
