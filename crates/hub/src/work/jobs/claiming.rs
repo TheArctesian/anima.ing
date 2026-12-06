@@ -57,6 +57,10 @@ pub(crate) async fn claim_in(
     let device_worker = dispatch
         .device_account
         .filter(|_| device_work::advertised(claim));
+    if device_work::exclusive(claim) {
+        return device_work::claim_exclusive(conn, (device_worker, device, claim), (client, now))
+            .await;
+    }
     if let Some(account) = device_worker {
         device_work::lock(conn, account).await?;
     }
@@ -74,9 +78,6 @@ pub(crate) async fn claim_in(
         .await?
     {
         return Ok(work);
-    }
-    if device_work::exclusive(claim) {
-        return Ok(Claimed::Nothing);
     }
     if hosting::can_take(claim)
         && let Some(host) =
@@ -166,10 +167,6 @@ async fn reconcile(
     let mut slots = Slots::default();
     let model_advertised = model_work::advertised(claim);
     let model_exclusive = model_work::exclusive(claim);
-    let device_exclusive = device_work::exclusive(claim);
-    if device_exclusive {
-        return Ok(slots);
-    }
     for held in store::held_by(conn, device).await? {
         let host = held.asked.kind == WorkKind::Host;
         let model = held.asked.kind == WorkKind::Model;
