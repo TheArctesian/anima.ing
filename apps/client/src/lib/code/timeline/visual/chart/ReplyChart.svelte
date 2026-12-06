@@ -5,9 +5,10 @@
   interface Props {
     chart: Chart;
     onSelection?: ((value: ChartSelection) => boolean) | undefined;
+    parentDraft?: boolean;
   }
 
-  const { chart, onSelection }: Props = $props();
+  const { chart, onSelection, parentDraft = false }: Props = $props();
   let selected = $state<readonly ChartPoint[]>([]);
   let detail = $state('');
   let problem = $state('');
@@ -115,7 +116,7 @@
   </div>
   {#if detail !== ''}<p class="detail">{detail}</p>{/if}
   {#if onSelection !== undefined}
-    <FormButton size="sm" disabled={selected.length === 0} onclick={send}>Add selected points to chat</FormButton>
+    <FormButton size="sm" disabled={selected.length === 0} onclick={send}>{parentDraft ? 'Add selected points to parent draft' : 'Add selected points to chat'}</FormButton>
     {#if problem !== ''}<p role="alert">{problem}</p>{/if}
   {/if}
   <details>

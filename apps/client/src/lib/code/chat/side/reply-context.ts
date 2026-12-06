@@ -11,16 +11,21 @@ export interface CompletedReply {
 }
 
 export function completedReply(turn: Turn): CompletedReply | null {
+  const reply = completedAnswer(turn);
+  return reply !== null && boundedExcerpt(reply.text) ? reply : null;
+}
+
+function completedAnswer(turn: Turn): CompletedReply | null {
   if (turn.running || turn.stopped || turn.ended === null || turn.sourceTurn === undefined) return null;
   const reply = folded(turn).answer;
-  if (reply?.kind !== 'reply' || reply.streaming || !boundedExcerpt(reply.text)) return null;
+  if (reply?.kind !== 'reply' || reply.streaming) return null;
   return { source: turn.sourceTurn, key: reply.key, text: reply.text };
 }
 
 export function residentReplies(entries: readonly LiveEntry[]): ReadonlyMap<string, CompletedReply> {
   const resident = new Map<string, CompletedReply>();
   for (const turn of turnsOf(entries, { streaming: '', asks: [], working: false })) {
-    const reply = completedReply(turn);
+    const reply = completedAnswer(turn);
     if (reply !== null) resident.set(reply.key, reply);
   }
   return resident;

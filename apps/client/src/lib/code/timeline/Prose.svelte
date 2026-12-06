@@ -33,7 +33,7 @@
       {@const reply = visual}
       {#if entry.kind === 'chart'}
         <div class="fresh dataset">
-          <ReplyChart chart={entry.chart} onSelection={reply.selection?.onChartSelection === undefined ? undefined : (points) => addChartPoints(reply.reply, reply.selection, points)} />
+          <ReplyChart chart={entry.chart} parentDraft={reply.selection?.parentDraft === true} onSelection={reply.selection?.onChartSelection === undefined ? undefined : (points) => addChartPoints(reply.reply, reply.selection, points)} />
           <FormButton size="sm" tone="ghost" onclick={(event) => reply.inspect({ kind: 'chart', chart: entry.chart, reply: reply.reply, selection: reply.selection, trigger: event.currentTarget })}>Open chart</FormButton>
         </div>
       {:else if entry.kind === 'diagram'}

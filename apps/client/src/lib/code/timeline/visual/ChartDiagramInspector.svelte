@@ -24,7 +24,7 @@
     <FormButton size="sm" onclick={onClose}>Close {title.toLowerCase()}</FormButton>
   </header>
   {#if opened.kind === 'chart'}
-    <ReplyChart chart={opened.chart} onSelection={opened.selection?.onChartSelection === undefined ? undefined : (points) => addChartPoints(opened.reply, opened.selection, points)} />
+    <ReplyChart chart={opened.chart} parentDraft={opened.selection?.parentDraft === true} onSelection={opened.selection?.onChartSelection === undefined ? undefined : (points) => addChartPoints(opened.reply, opened.selection, points)} />
   {:else}
     <ReplyDiagram layout={opened.layout} source={opened.source} />
   {/if}

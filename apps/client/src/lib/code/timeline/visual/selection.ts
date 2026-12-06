@@ -25,6 +25,8 @@ export interface ReplyChartSelection {
 
 export interface ReplySelectionHost {
   readonly thread: string;
+  readonly parentDraft?: boolean;
+  readonly canSelect?: (reply: string) => boolean;
   readonly onSelection?: ((selection: ReplyImageSelection) => boolean) | undefined;
   readonly onChartSelection?: ((selection: ReplyChartSelection) => boolean) | undefined;
 }

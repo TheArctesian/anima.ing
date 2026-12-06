@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PreviewCapture } from '../../composer/context/preview-evidence';
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
@@ -9,6 +9,7 @@
   import type { AddDraftContext, DraftContext } from '../../composer/context/context';
   import type { ContextSources } from '../../composer/context/sources';
   import { positionFor, type ReadingPosition } from '../../timeline/history/anchor';
+  import type { ReplySelectionHost } from '../../timeline/visual/selection';
   import ChatFoot from '../ChatFoot.svelte';
   import { decided } from '../decide';
   import LocalTimeline from '../history/LocalTimeline.svelte';
@@ -25,9 +26,10 @@
     sources?: ContextSources | undefined;
     useForParentSelections?: boolean;
     onParentContext?: AddDraftContext;
+    onParentVisual?: (parent: string, selection: VisualDraftSelection) => boolean;
   }
 
-  let { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext, sources, useForParentSelections = $bindable(false) }: Props = $props();
+  let { live, parentId, childId, positions = new Map<string, ReadingPosition>(), onClose, onParentContext, onParentVisual, sources, useForParentSelections = $bindable(false) }: Props = $props();
 
   function childOf(link: LiveThreads, parent: string, id: string): LiveThread | undefined {
     if (parent === id || link.threads.get(parent)?.row.id !== parent) return undefined;
@@ -75,9 +77,22 @@
   let problem = $state<string | null>(null);
   let opener: HTMLButtonElement | undefined;
   let pane = $state<HTMLElement>();
-  const entries = $derived(onParentContext === undefined ? undefined : child?.entries);
+  const entries = $derived(onParentContext === undefined && onParentVisual === undefined ? undefined : child?.entries);
   const replies = $derived(entries === undefined ? undefined : residentReplies(entries));
   const current = $derived(pending !== undefined && isCurrent(pending));
+  let closed = false;
+  onDestroy(() => { closed = true; });
+
+  const replySelection = $derived.by((): ReplySelectionHost | undefined => {
+    const [link, parent, owner, available, receive] = [live, parentId, childId, replies, onParentVisual] as const;
+    if (link.linked !== true || available === undefined || receive === undefined) return undefined;
+    const add = (selection: VisualDraftSelection): boolean => {
+      if (closed || link !== live || link.linked !== true || parent !== parentId || owner !== childId || selection.source.thread !== owner) return false;
+      const expected = available.get(selection.source.reply);
+      return expected !== undefined && sameReply(expected, replies?.get(expected.key)) && receive(parent, selection);
+    };
+    return { thread: owner, parentDraft: true, canSelect: (reply) => available.has(reply), onSelection: add, onChartSelection: add };
+  });
 
   $effect(() => {
     if (pending !== undefined && (pending.link !== live || pending.parent !== parentId || pending.child !== childId || child === undefined)) {
@@ -146,10 +161,10 @@
     {#key child.row.id}
       <div class="transcript">
         <div class="messages" hidden={pending !== undefined}>
-          <LocalTimeline thread={child} {live} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide}>
+          <LocalTimeline thread={child} {live} {replySelection} sent={null} position={positionFor(positions, child.row.id)} onDecide={decide}>
             {#snippet afterTurn(turn)}
               {@const quote = completedReply(turn)}
-              {#if quote !== null && title.length <= MAX_QUOTE_TITLE_CHARS && sameReply(quote, replies?.get(quote.key))}
+              {#if onParentContext !== undefined && quote !== null && title.length <= MAX_QUOTE_TITLE_CHARS && sameReply(quote, replies?.get(quote.key))}
                 <div class="reply-action">
                   <FormButton size="sm" tone="ghost" onclick={(event) => preview(quote, event.currentTarget)}>Add reply to parent draft</FormButton>
                 </div>

@@ -127,7 +127,7 @@
   const positions = new Map<string, ReadingPosition>();
   $effect(() => find.changed(lineageId));
 
-  const { addWorkspaceContext, addSideReplyToParent, addSideWorkspaceContext } = bindWorkspaceDestinations(() => ({
+  const { addWorkspaceContext, addSideReplyToParent, addSideVisualToParent, addSideWorkspaceContext } = bindWorkspaceDestinations(() => ({
     thread: lineageId, child: sideOpen?.child, main: foot, side: sideFoot,
   }));
 
@@ -310,7 +310,7 @@
     onCapture={mac ? preview.capture : undefined} sideThread={sideOpen?.child} />{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
-      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
+      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onParentVisual={addSideVisualToParent} onClose={() => closeBeside(true)} />{/key}
     {/if}
   {/snippet}
 </div>

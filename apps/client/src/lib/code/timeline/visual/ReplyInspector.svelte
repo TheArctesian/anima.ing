@@ -74,7 +74,7 @@
     {/if}
     <FormButton size="sm" disabled={preview !== 'ready' || cropping} onclick={() => (large = !large)}>{large ? 'Fit image' : 'Zoom in'}</FormButton>
     {#if opened.selection?.onSelection !== undefined}
-      <FormButton size="sm" disabled={preview !== 'ready' || cropping} onclick={() => offer()}>Add image to draft</FormButton>
+      <FormButton size="sm" disabled={preview !== 'ready' || cropping} onclick={() => offer()}>{opened.selection.parentDraft ? 'Add image to parent draft' : 'Add image to draft'}</FormButton>
       <FormButton size="sm" disabled={preview !== 'ready'} aria-expanded={cropping} onclick={(event) => {
         cropTrigger = event.currentTarget;
         if (cropping) stopCropping();
@@ -86,7 +86,7 @@
     <ReplyThumbnails {presentation} selected={index} onSelect={show} />
   {/if}
   {#if cropping}
-    <RegionCrop {image} onCrop={offer} onCancel={stopCropping} />
+    <RegionCrop {image} onCrop={offer} onCancel={stopCropping} actionLabel={opened.selection?.parentDraft ? 'Add region to parent draft' : 'Add region to chat'} />
   {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="viewport" class:large tabindex="0" role="region" aria-label="Enlarged image" data-own-keys>

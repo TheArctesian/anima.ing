@@ -34,7 +34,9 @@
   const newestWork = $derived(turn.parts.findLast((part) => part.kind === 'work')?.key);
 
   function visual(reply: string): VisualReply | undefined {
-    return inspectReply === undefined ? undefined : { reply, inspect: inspectReply, selection: replySelection };
+    if (inspectReply === undefined) return undefined;
+    const selection = replySelection?.canSelect?.(reply) === false ? undefined : replySelection;
+    return { reply, inspect: inspectReply, selection };
   }
 
   const APPROVALS: Readonly<Record<Exclude<OpenAsk['ask']['kind'], 'question'>, ApprovalKind>> = {
