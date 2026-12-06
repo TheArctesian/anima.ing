@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { removePrompt, savePrompt, savedPrompts, type SavedPrompt, type StashScope } from './store';
 
   const { scope, draft, onInsert }: {
@@ -61,10 +61,9 @@
     }
   }
 
-  async function prune(row: SavedPrompt): Promise<void> {
-    await act((owner) => removePrompt(owner, row.id), 'Saved prompt removed.');
-    await tick();
+  function prune(row: SavedPrompt): void {
     box?.querySelector('summary')?.focus();
+    void act((owner) => removePrompt(owner, row.id), 'Saved prompt removed.');
   }
 
   function load(row: SavedPrompt): void {
@@ -91,7 +90,7 @@
           <li>
             <p class="prompt">{row.text}</p>
             <button type="button" aria-label={'Insert saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => load(row)}>Insert</button>
-            <button type="button" aria-label={'Remove saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => { void prune(row); }}>Remove</button>
+            <button type="button" aria-label={'Remove saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => prune(row)}>Remove</button>
           </li>
         {/each}
       </ul>
