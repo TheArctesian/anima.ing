@@ -7275,3 +7275,13 @@ The ruling accepts the [TH133 device lease contract](research/agent-threads/th13
 under CON-001. Device work uses the existing hub listener and work queue. Screen and input bind
 to the lease holder, and a reclaimed test phone needs separate operator confirmation before it
 is eligible again. TH145 owns the separate implementation security review before agent input is exposed.
+
+## R-NEW-testphoneenrolment — Test-phone enrollment and cleanup receipts
+
+The operator answered first-hand in this chat: “Approve enrollment and itemized receipts”.
+
+This approves the [test-phone enrollment and return amendment](research/agent-threads/th133-device-contract-candidate.md#test-phone-enrollment-and-return).
+The operator may enroll or remove an explicitly selected test phone. Enrollment uses an expiring
+reference from the enrolled machine. The hub provides no inventory of unregistered phones.
+The return receipt lists only the apps and files introduced by the exact lease generation.
+The operator confirms that receipt separately before the phone can be leased again.
