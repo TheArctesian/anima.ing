@@ -33,13 +33,7 @@ async fn th82_delegated_brief_uses_a_private_child_worktree_once() {
     };
     ended(&mut watch, child, FIRST).await;
     assert_ne!(parent, child);
-    assert_ne!(parent_folder, child_folder);
-    assert_ne!(project, child_folder);
-    let child_turns = wire(&child_folder, "turn/start");
-    assert_eq!(child_turns.len(), 1);
-    assert!(child_turns[0].to_string().contains("child brief only"));
-    assert!(!child_turns[0].to_string().contains("parent prompt only"));
-    assert_eq!(wire(&parent_folder, "turn/start").len(), 1);
+    assert_one_isolated_brief(&project, &parent_folder, &child_folder);
     assert_eq!(
         call(&mut calls, start("child brief only")).await,
         child_start
@@ -73,6 +67,20 @@ async fn th82_delegated_brief_uses_a_private_child_worktree_once() {
         "a delegated writer is separate from a read-only fork"
     );
     assert_eq!(matches[0].mode, Mode::FullAccess);
+}
+
+fn assert_one_isolated_brief(
+    project: &std::path::Path,
+    parent_folder: &std::path::Path,
+    child_folder: &std::path::Path,
+) {
+    assert_ne!(parent_folder, child_folder);
+    assert_ne!(project, child_folder);
+    let child_turns = wire(child_folder, "turn/start");
+    assert_eq!(child_turns.len(), 1);
+    assert!(child_turns[0].to_string().contains("child brief only"));
+    assert!(!child_turns[0].to_string().contains("parent prompt only"));
+    assert_eq!(wire(parent_folder, "turn/start").len(), 1);
 }
 
 #[tokio::test]
