@@ -136,7 +136,7 @@ impl Runner {
                             .and_then(|frame| {
                                 match serde_json::from_str::<Reply>(&frame).ok()? {
                                     Reply::Done { result, .. } => serde_json::to_value(result).ok(),
-                                    _ => None,
+                                    Reply::Update(_) => None,
                                 }
                             });
                     let _ = result.send(reply);
