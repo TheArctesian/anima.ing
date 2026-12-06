@@ -10,7 +10,7 @@ export const ENTRY_LIMIT = 2_000;
 export type LiveEntry = (
   | Exclude<Entry, { kind: 'tool' | 'turn_end' }>
   | (Extract<Entry, { kind: 'turn_end' }> & { readonly sourceTurn?: string })
-  | { readonly kind: 'tool'; readonly at: Date | null; readonly tool: ToolCall; readonly call: string }
+  | { readonly kind: 'tool'; readonly at: Date | null; readonly tool: ToolCall; readonly call: string; readonly completedSeq?: number }
   | { readonly kind: 'notice'; readonly at: Date | null; readonly text: string }
 ) & { readonly seq?: number };
 
@@ -94,11 +94,11 @@ function withEntry(thread: LiveThread, entry: LiveEntry): LiveThread {
   return { ...thread, entries: over > 0 ? entries.slice(over) : entries, dropped: thread.dropped + over };
 }
 
-function withTool(entries: readonly LiveEntry[], call: string, change: (tool: ToolCall) => ToolCall): readonly LiveEntry[] {
+function withTool(entries: readonly LiveEntry[], call: string, change: (tool: ToolCall) => ToolCall, completedSeq?: number): readonly LiveEntry[] {
   const at = entries.findLastIndex((entry) => entry.kind === 'tool' && entry.call === call);
   const entry = entries[at];
   if (entry?.kind !== 'tool') return entries;
-  return entries.with(at, { ...entry, tool: change(entry.tool) });
+  return entries.with(at, { ...entry, tool: change(entry.tool), ...(completedSeq === undefined ? {} : { completedSeq }) });
 }
 
 function said(thread: LiveThread, event: Said, at: Date): LiveThread {
@@ -115,7 +115,7 @@ function said(thread: LiveThread, event: Said, at: Date): LiveThread {
     case 'tool_output_delta':
       return { ...thread, entries: withTool(thread.entries, event.id, (tool) => ({ ...tool, output: capped((tool.output ?? '') + event.text) })) };
     case 'tool_output':
-      return { ...thread, entries: withTool(thread.entries, event.id, (tool) => ({ ...tool, output: capped(event.output), failed: event.failed })) };
+      return { ...thread, entries: withTool(thread.entries, event.id, (tool) => ({ ...tool, output: capped(event.output), failed: event.failed }), thread.seq) };
     case 'turn_ended':
       return { ...withEntry(thread, { kind: 'turn_end', at, stopped: event.outcome === 'interrupted', ...(event.sourceTurn === undefined ? {} : { sourceTurn: event.sourceTurn }) }), streaming: '' };
     case 'notice':

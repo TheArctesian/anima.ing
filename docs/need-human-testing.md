@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
@@ -4356,7 +4357,7 @@ These checks were open before this document. The document in the column "Steps",
 | Group | Checks | Passed | Deferred | Blocks |
 | --- | --- | --- | --- | --- |
 | Phase 2 (O-1 to O-9) | 9 | 1 | 3 | The Phase 2 live criteria, and the Phase 3 acceptance run (work plan Section 4, tier 0) |
-| Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). What that run is on a hosted hub is open (OD-W25) |
+| Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). On a hosted hub the run is the nine checks that stay (R-745) |
 | One-click (S1 to S8) | 26 | 0 | 0 | The task of each row |
 | Command line and MCP | 6 | 0 | 0 | The register row of [cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | A real release | 1 | 0 | 0 | OD-16 to OD-18 of the design specification |
@@ -6631,9 +6632,9 @@ Windows or on Linux, so each step below is the first run.
 10. Make the window less than 1100 wide and stop the hub, so that the banner "Not on the network" shows.
     Expected: the banner is the top of the window, and the strip with the three buttons is below it.
 11. Press and move the pointer on the top of the navigation bar, beside "Anima.ing".
-    Expected, a known limit: with the bar at its full width this does not move the window; only the strip over the
-    page does. The correction is one attribute in `apps/client/src/lib/nav/Nav.svelte` (`data-tauri-drag-region="deep"`
-    on the brand row). It is not in this branch, because that file belongs to two mockup records.
+    Expected: on Windows and Linux, the brand area moves the window and a double click toggles maximisation. The
+    collapse and expand buttons still act as buttons. WebKit with a synthetic desktop shell checks that dragging and
+    double-clicking the expanded brand request the native commands. Repeat on both installed systems.
 12. On a Mac, start the application.
     Expected: nothing changed: the three window buttons of macOS are over the bar, and no drawn buttons show.
 
@@ -8431,6 +8432,36 @@ installer links after nightly publication has passed the isolation check in HT-2
 3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
    from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.
 
+## HT-308 — The Hosting page of one machine
+
+Built on the branch `hosted/h51-machine-page` (task H51, HSE-018): the name of a machine in Hosting > Machines opens
+its page at `/hosting/machines/<machine>`. The page has the name, the status, the age of the last reading, the link
+Device page, Pull a model here and Install here; four tiles of the last hour from the device metrics; then the
+applications, models, volumes and routes of that machine in the rows of their sections. The tests use a fake hub;
+nobody has seen the page with a real machine.
+
+1. In the desktop application of this build, signed in to a hub with a machine that has SSH on and has sent metrics for
+   an hour (for example `pop-os`), open Hosting > Machines and select the name of the machine.
+   Expected: the page of the machine opens below Machines, with its name, the status words of Devices and the age of
+   the last reading. Device page opens the device page of the same machine.
+2. Read the tiles.
+   Expected: Processor, Memory, the disk of the reading (for example Disk /) and, on a machine with a GPU that has its
+   own memory, VRAM. Each tile has a value now, a line of the last hour and "Peak in the last hour" with a value that is
+   the highest point of the 1 hour charts of the device page.
+3. Compare the lists with the sections of Hosting.
+   Expected: Applications, Models, Volumes and Routes show the same rows as Hosting > Applications, Models, Storage and
+   Routes with only this machine; no row of a different machine is shown.
+4. Select Install here.
+   Expected: the catalogue picker opens with the title "Install on" and the name of the machine; its Machine choice has
+   this machine.
+5. Select Pull a model here on a machine that takes model work, choose a variant and select Pull.
+   Expected: the dialog opens with this machine chosen; the copy appears in Models of this page and in Hosting > Models.
+   On a machine that never asked the hub for model work, the dialog says so and Pull stays off.
+6. Open the page of a machine whose daemon sends no metrics.
+   Expected: in place of the tiles, "No metrics in the last hour. The device page says how to turn them on."
+
+Result: Open.
+
 ## HT-261 — The fit of a catalogue entry on each machine
 
 Status: Open. Requirement: HSE-023 (task H56 of hosted-applications-plan.md).
@@ -8481,9 +8512,33 @@ The conductor reads the jobs of an active train run. The tests cover the verdict
 They do not exercise cancellation with the GitHub Actions token.
 
 1. After B8q lands, open the next train run of two or more branches where a required job
-   fails while another job is still running. Note the failed job and its time.
+   fails while another job is still running. Use a failure other than a confirmed
+   hosted runner disconnect. Note the failed job and its time.
 2. Open the running `merge-to-dev` workflow. Expected: the conductor names the failed
    job, retires the train ref and requests cancellation of the failed run. The next
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+Result: Open.
+
+## HT-307 — Retry a disconnected runner on the same train
+
+Status: Open. Requirement: R-252 (task B8s of projects-and-builds-plan.md).
+
+The tests exercise the retry decision from synthetic job results and annotations.
+This check observes a real GitHub rerun by the conductor.
+
+1. After B8s lands, wait for GitHub to report a hosted runner disconnect on a train
+   whose other required jobs can still pass. Record the run URL, train SHA,
+   failed job and the failure time.
+2. Read the conductor summary and the next attempt of the gates run.
+   Expected: the train ref stays in place while the other jobs finish. The
+   conductor retries the interrupted job on the same run and SHA, GitHub
+   reruns its dependents, and the other completed jobs keep their results.
+3. Check the aggregate gate and `dev`. Expected: a passing aggregate lets the
+   conductor land the tested tree under the normal train rules. A failed
+   retry follows the split rule without a third attempt. Record the time
+   from the disconnect to the final outcome.
+
+Result: Open.
