@@ -50,6 +50,9 @@
       "events",
       "credentials"
     ],
+    "device_leases": [
+      "access"
+    ],
     "trust": [
       "devices",
       "events"
