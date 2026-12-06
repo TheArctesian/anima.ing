@@ -6,16 +6,19 @@ use std::{
 };
 
 use anima_hub::fleet::{device_leases::edit_in, events::ClientAddr};
-use daemon_core::{device_screen::wire::NODE_PATH, wire::DaemonToken};
+use daemon_core::{
+    device_screen::wire::{HubControl, NODE_PATH},
+    wire::DaemonToken,
+};
 use futures_util::StreamExt as _;
 use sqlx::PgPool;
 use tokio::time::timeout;
-use tokio_tungstenite::tungstenite::{Error as SocketError, http::StatusCode};
+use tokio_tungstenite::tungstenite::{Error as SocketError, Message, http::StatusCode};
 
 use super::super::harness::{Daemons, pushing_now};
 use super::{
-    PVE_01, ScreenRequest, Socket, assert_closed, holder, join, listen, open, prove_frames, ready,
-    refuse_unpermitted_picture, send_picture,
+    PVE_01, ScreenRequest, Socket, WAIT, assert_closed, holder, join, listen, open, prove_frames,
+    ready, refuse_unpermitted_picture, send_picture,
 };
 
 #[sqlx::test(
@@ -91,8 +94,29 @@ async fn fenced_pictures(pool: PgPool, loss: AuthorityLoss) {
     assert_buffered_picture_waits(&mut node, &mut viewer).await;
     ending.commit().await.unwrap();
     assert_closed(&mut viewer).await;
-    assert_closed(&mut node).await;
+    assert_publisher_stopped(&mut node).await;
     serve.abort();
+}
+
+async fn assert_publisher_stopped(node: &mut Socket) {
+    let next = timeout(WAIT, node.next())
+        .await
+        .expect("the node receives audience exit or closes");
+    match next {
+        Some(Ok(Message::Text(text))) => {
+            assert_eq!(
+                serde_json::from_str::<HubControl>(&text).unwrap(),
+                HubControl::Audience {
+                    viewers: 0,
+                    joins: 1
+                },
+                "an ended publisher may receive only the final audience update"
+            );
+            assert_closed(node).await;
+        }
+        None | Some(Ok(Message::Close(_)) | Err(_)) => {}
+        other => panic!("unexpected publisher message after authority ended: {other:?}"),
+    }
 }
 
 async fn assert_buffered_picture_waits(node: &mut Socket, viewer: &mut Socket) {
