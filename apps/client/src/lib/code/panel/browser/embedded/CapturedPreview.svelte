@@ -4,13 +4,14 @@
   import type { CroppedRegion } from '../../../timeline/visual/crop/region';
   import type { ReplyImage } from '../../../timeline/visual/images';
   import { onMount } from 'svelte';
+  import type { LocalCapture } from './capture';
   import { suggestRegion } from './element';
   import type { PreviewCapture, PreviewRecipient, SendPreview } from '../../../composer/context/preview-evidence';
 
   const { tabId, thread, capture, capturedSide, sideThread, onAdd, onCancel }: {
     tabId: string;
     thread: string;
-    capture: PreviewCapture;
+    capture: LocalCapture;
     capturedSide: string | undefined;
     sideThread: string | undefined;
     onAdd: SendPreview;
@@ -27,10 +28,11 @@
   const sideChanged = $derived(capturedSide !== sideThread);
 
   function suggest(x: number, y: number, width: number, height: number) {
-    if (performance.now() - capturedAt > 30_000) {
+    const ticket = capture.pickTicket;
+    if (ticket === undefined || performance.now() - capturedAt > 30_000) {
       throw new Error('Take a new capture to pick an element.');
     }
-    return suggestRegion(tabId, capture.provenance.url, { x, y }, { width, height });
+    return suggestRegion(tabId, { url: capture.provenance.url, ticket }, { x, y }, { width, height });
   }
 
   onMount(() => {
@@ -68,7 +70,7 @@
 
 <div class="capture">
   {#if cropping && fullImage !== undefined}
-    <RegionCrop image={fullImage} onCrop={useRegion} onCancel={() => (cropping = false)} actionLabel="Use selected region" maxPngBytes={MOST_IMAGE_BYTES} onSuggest={suggest} />
+    <RegionCrop image={fullImage} onCrop={useRegion} onCancel={() => (cropping = false)} actionLabel="Use selected region" maxPngBytes={MOST_IMAGE_BYTES} onSuggest={capture.pickTicket === undefined ? undefined : suggest} />
   {:else}
   {#if image !== undefined}<img src={region?.dataUrl ?? image} alt="Captured local preview" onload={readSize} />{/if}
   <p>{capture.provenance.url} · {capture.provenance.width} × {capture.provenance.height}</p>

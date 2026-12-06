@@ -1,17 +1,11 @@
 //! Read only the visible bounds of the element selected in the local preview.
 
-use std::{cell::RefCell, time::Duration};
-
-use block2::RcBlock;
-use objc2::{MainThreadMarker, runtime::AnyObject};
-use objc2_foundation::{NSError, NSString};
-use objc2_web_kit::WKContentWorld;
 use serde::{Deserialize, Serialize};
 use tauri::Webview;
+use uuid::Uuid;
 
-use super::capture::address_for_draft;
-use super::evidence::Evidence;
-use crate::web_view::{WebViewError, caller, macos_trust::web_view, tabs::TabId};
+use super::{capture::address_for_draft, evaluate::evaluate, evidence::Evidence, pick_stamp};
+use crate::web_view::{WebViewError, caller, tabs::TabId};
 
 const BASIS: u16 = 10_000;
 
@@ -31,6 +25,13 @@ pub struct Element {
     bottom: u16,
 }
 
+#[derive(Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+enum Pick {
+    Current { element: Option<Element> },
+    Changed,
+}
+
 impl Element {
     fn contains(&self, point: &Point) -> bool {
         self.left <= point.x
@@ -47,6 +48,7 @@ pub async fn web_view_local_element(
     webview: Webview,
     tab_id: &str,
     snapshot_url: &str,
+    ticket: Uuid,
     point: Point,
 ) -> Result<Option<Element>, WebViewError> {
     caller(webview.label())?;
@@ -58,22 +60,25 @@ pub async fn web_view_local_element(
     if address_for_draft(evidence.url().clone()) != snapshot_url {
         return Err(WebViewError::Arguments);
     }
-    let element = inspect(&view, &point)
-        .await?
-        .filter(|nearby| nearby.contains(&point));
+    let pick = evaluate(&view, script(&point, ticket)).await?;
     evidence.current(&view, &id)?;
-    Ok(element)
+    match pick {
+        Pick::Current { element } => Ok(element.filter(|nearby| nearby.contains(&point))),
+        Pick::Changed => Err(WebViewError::UnknownTab),
+    }
 }
 
-fn script(point: &Point) -> String {
+fn script(point: &Point, ticket: Uuid) -> String {
     format!(
         r"(() => {{
+          if (!{check}) return JSON.stringify({{ status: 'changed' }});
+          const current = (element) => JSON.stringify({{ status: 'current', element }});
           const w = innerWidth, h = innerHeight;
           const x = {x} * w / {basis}, y = {y} * h / {basis};
           const element = document.elementFromPoint(x, y);
-          if (!element || element === document.body || element === document.documentElement) return 'null';
+          if (!element || element === document.body || element === document.documentElement) return current(null);
           const r = element.getBoundingClientRect();
-          return JSON.stringify({{
+          return current({{
             left: Math.max(0, Math.floor(r.left * {basis} / w)),
             top: Math.max(0, Math.floor(r.top * {basis} / h)),
             right: Math.min({basis}, Math.ceil(r.right * {basis} / w)),
@@ -83,48 +88,6 @@ fn script(point: &Point) -> String {
         x = point.x,
         y = point.y,
         basis = BASIS,
+        check = pick_stamp::predicate(ticket),
     )
-}
-
-#[expect(
-    unsafe_code,
-    reason = "TH68: WebKit evaluation and its borrowed reply are on the main thread"
-)]
-async fn inspect(view: &Webview, point: &Point) -> Result<Option<Element>, WebViewError> {
-    let source = script(point);
-    let (send, receive) = tokio::sync::oneshot::channel();
-    view.with_webview(move |platform| {
-        let (Ok(view), Some(main)) = (web_view(&platform), MainThreadMarker::new()) else {
-            return;
-        };
-        let pending = RefCell::new(Some(send));
-        let finish = RcBlock::new(move |raw: *mut AnyObject, _error: *mut NSError| {
-            // WebKit keeps the result object alive for this call.
-            let value = unsafe { raw.as_ref() }
-                .and_then(AnyObject::downcast_ref::<NSString>)
-                .map(ToString::to_string)
-                .filter(|text| text.len() <= 120)
-                .and_then(|text| serde_json::from_str::<Option<Element>>(&text).ok());
-            if let Some(reply) = pending.borrow_mut().take() {
-                let _ = reply.send(value);
-            }
-        });
-        // The fixed script runs in the isolated client world of the top frame.
-        unsafe {
-            let world = WKContentWorld::defaultClientWorld(main);
-            view.evaluateJavaScript_inFrame_inContentWorld_completionHandler(
-                &NSString::from_str(&source),
-                None,
-                &world,
-                Some(&finish),
-            );
-        }
-    })
-    .map_err(|_| WebViewError::Native)?;
-    tokio::time::timeout(Duration::from_secs(3), receive)
-        .await
-        .ok()
-        .and_then(Result::ok)
-        .flatten()
-        .ok_or(WebViewError::Native)
 }

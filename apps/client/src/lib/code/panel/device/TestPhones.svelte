@@ -108,7 +108,7 @@
           </Select>
         </label>
         <label>Selection reference <input bind:value={selection} oninput={edit} disabled={busy} autocomplete="off" spellcheck="false" /></label>
-        <p>Use the reference shown on the selected machine for a connected, trusted test phone. Returning a phone removes the apps and files added by its lease.</p>
+        <p>Use the reference shown on the selected machine for a connected, trusted test phone. A lease may install apps and create files. Returning a phone removes only what the lease added.</p>
         <FormButton type="submit" size="sm" disabled={busy || node === '' || !uuid.test(selection.trim())}>Confirm enrollment</FormButton>
         <FormButton size="sm" tone="ghost" disabled={busy} onclick={() => (panel = false)}>Close enrollment</FormButton>
       </form>

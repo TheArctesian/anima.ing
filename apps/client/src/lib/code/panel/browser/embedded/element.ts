@@ -5,7 +5,7 @@ const BASIS = 10_000;
 
 export async function suggestRegion(
   tabId: string,
-  url: string,
+  source: { url: string; ticket: string },
   point: { x: number; y: number },
   image: { width: number; height: number },
 ): Promise<ImageRegion | null> {
@@ -13,7 +13,7 @@ export async function suggestRegion(
   const y = Math.floor((point.y + 0.5) * BASIS / image.height);
   let value: unknown;
   try {
-    value = await inspectLocalElement(tabId, url, { x, y });
+    value = await inspectLocalElement(tabId, source.url, source.ticket, { x, y });
   } catch {
     throw new Error('Could not pick an element. Check the page and take a new capture.');
   }

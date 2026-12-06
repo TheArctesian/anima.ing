@@ -9,8 +9,9 @@ use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSImage};
 use objc2_foundation::{NSDictionary, NSError, NSNumber};
 use serde::Serialize;
 use tauri::{Url, Webview};
+use uuid::Uuid;
 
-use super::evidence::Evidence;
+use super::{evidence::Evidence, pick_stamp};
 use crate::web_view::{WebViewError, caller, macos_trust::web_view, tabs::TabId};
 
 const MAX_SIDE: u32 = 4_096;
@@ -23,6 +24,8 @@ pub struct Capture {
     url: String,
     width: u32,
     height: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pick_ticket: Option<Uuid>,
 }
 
 #[tauri::command]
@@ -34,14 +37,22 @@ pub async fn web_view_local_capture(
     let id = TabId::parse(tab_id)?;
     let (view, evidence) = Evidence::begin(&webview, &id)?;
     let viewport = evidence.viewport(MAX_SIDE)?;
+    let ticket = Uuid::now_v7();
+    let marked = pick_stamp::mark(&view, ticket).await;
     let bytes = snapshot(&view, viewport.width.min(1_200)).await?;
     let png = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let pick_ticket = if marked && pick_stamp::present(&view, ticket).await {
+        Some(ticket)
+    } else {
+        None
+    };
     evidence.current(&view, &id)?;
     Ok(Capture {
         png,
         url: address_for_draft(evidence.url().clone()),
         width: viewport.width,
         height: viewport.height,
+        pick_ticket,
     })
 }
 

@@ -9,7 +9,7 @@
     onCancel: () => void;
     actionLabel?: string;
     maxPngBytes?: number;
-    onSuggest?: (x: number, y: number, width: number, height: number) => Promise<ImageRegion | null>;
+    onSuggest?: ((x: number, y: number, width: number, height: number) => Promise<ImageRegion | null>) | undefined;
   }
 
   const { image, onCrop, onCancel, onSuggest, actionLabel = 'Add region to chat', maxPngBytes = REPLY_PNG_BYTES_MAX }: Props = $props();

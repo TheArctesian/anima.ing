@@ -4,7 +4,7 @@
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import type { Bounds, WebViewEvent, WebViewStep } from '$lib/web-interfaces/shell/shell';
   import { boundsOf, hasArea, nativeView, type ViewState } from '$lib/web-interfaces/tab/view';
-  import type { PreviewCapture, SendPreview } from '../../../composer/context/preview-evidence';
+  import type { SendPreview } from '../../../composer/context/preview-evidence';
   import LocalAddress from './LocalAddress.svelte';
   import { PRESETS } from '../viewport';
   import type { LocalPreviewObservation } from './observations';
@@ -13,7 +13,7 @@
   import { fitViewport, previewAddress } from './control';
   import { rememberPreview, rememberedPreview, type LocalPreviewOwner } from './memory';
   import CapturedPreview from './CapturedPreview.svelte';
-  import { capturePreview } from './capture';
+  import { capturePreview, type LocalCapture } from './capture';
   import IconButton from '../../../kit/IconButton.svelte';
   import Tooltip from '../../../kit/Tooltip.svelte';
 
@@ -38,7 +38,7 @@
   let phase = $state<ViewState>('none');
   let loaded = $state(false);
   let failure = $state('');
-  let capture = $state.raw<{ frame: PreviewCapture; sideThread: string | undefined }>();
+  let capture = $state.raw<{ frame: LocalCapture; sideThread: string | undefined }>();
   let captureProblem = $state('');
   let capturing = $state(false);
   let pending: ReturnType<typeof setTimeout> | undefined;
