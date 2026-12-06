@@ -28,7 +28,7 @@ pub(crate) async fn enqueue_in(
     (account, scope): (OperatorId, LeaseScope),
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<JobId, Error> {
-    let work = leases::store::edit_in(conn, account, |book| {
+    let work = leases::edit_in(conn, account, |book| {
         let work = book.work_to_queue(account, scope, now)?;
         if matches!(work, QueueWork::Prepare { .. }) {
             book.queued(account, scope, now)?;
@@ -45,7 +45,7 @@ pub(super) async fn enqueue_if_releasing(
     (account, scope): (OperatorId, LeaseScope),
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<(), Error> {
-    let work = leases::store::edit_in(conn, account, |book| {
+    let work = leases::edit_in(conn, account, |book| {
         book.work_to_queue(account, scope, now)
     })
     .await?;

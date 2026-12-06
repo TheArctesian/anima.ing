@@ -42,7 +42,7 @@ async fn expire(
     if let Some(node) = job.holder {
         let claim = attempt(worker(account, node), job)?;
         // The lease may already be releasing. In that case the old prepare loses its authority.
-        let _ = leases::store::edit_in(conn, account, |book| {
+        let _ = leases::edit_in(conn, account, |book| {
             if reclaim {
                 book.reclaim_finished(scope, claim, ReclaimOutcome::Failed, now)
             } else {
@@ -65,7 +65,7 @@ async fn expire(
                 .await?;
         }
     } else {
-        let _ = leases::store::edit_in(conn, account, |book| {
+        let _ = leases::edit_in(conn, account, |book| {
             book.queue_timed_out(account, scope, reclaim, now)
         })
         .await?;

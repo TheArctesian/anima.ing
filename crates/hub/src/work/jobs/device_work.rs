@@ -86,7 +86,7 @@ pub(in crate::work::jobs) async fn claim_next(
         return Err(Error::Unreadable);
     }
     let claim = attempt(worker, &job)?;
-    let accepted = leases::store::edit_in(conn, worker.account, |book| match job.asked.work_type {
+    let accepted = leases::edit_in(conn, worker.account, |book| match job.asked.work_type {
         WorkType::DevicePrepare => book.bind_prepare(lease_scope(scope), claim, now),
         WorkType::DeviceReclaim => book.bind_reclaim(lease_scope(scope), claim, now),
         _ => Err(leases::Error::Validation),
@@ -113,7 +113,7 @@ pub(in crate::work::jobs) async fn lock(
     conn: &mut PgConnection,
     account: OperatorId,
 ) -> Result<(), Error> {
-    Ok(leases::store::lock_in(conn, account).await?)
+    Ok(leases::lock_in(conn, account).await?)
 }
 
 fn attempt(worker: Worker, job: &Job) -> Result<leases::Claim, Error> {

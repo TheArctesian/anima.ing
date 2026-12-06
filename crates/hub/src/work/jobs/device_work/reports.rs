@@ -76,7 +76,7 @@ pub(in crate::work::jobs) async fn report_in(
     };
     let scope = lease_scope(device.scope());
     let claim = attempt(worker, &job)?;
-    let accepted = leases::store::edit_in(conn, worker.account, |book| {
+    let accepted = leases::edit_in(conn, worker.account, |book| {
         apply(book, (scope, claim, kind), (device, now))
     })
     .await?;
