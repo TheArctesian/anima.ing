@@ -141,7 +141,10 @@ pub(super) async fn claim_on(
         types: vec![kind],
         kinds: vec![WorkKind::Host],
         os: system,
-        architecture: WorkArchitecture::Aarch64,
+        architecture: match system {
+            WorkOs::Linux => WorkArchitecture::X86_64,
+            WorkOs::Macos => WorkArchitecture::Aarch64,
+        },
         free: Free {
             slots: 0,
             memory_bytes: 0,
