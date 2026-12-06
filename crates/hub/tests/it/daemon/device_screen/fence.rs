@@ -5,13 +5,15 @@ use std::{
     time::Duration,
 };
 
+use anima_hub::fleet::device_leases::{Caller, LeaseScope};
 use anima_hub::fleet::{device_leases::edit_in, events::ClientAddr};
+use chrono::{DateTime, Utc};
 use daemon_core::{
     device_screen::wire::{HubControl, NODE_PATH},
     wire::DaemonToken,
 };
 use futures_util::StreamExt as _;
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::{Error as SocketError, Message, http::StatusCode};
 
@@ -43,6 +45,35 @@ enum AuthorityLoss {
     Return,
 }
 
+impl AuthorityLoss {
+    async fn begin(
+        self,
+        pool: &PgPool,
+        caller: &Caller,
+        (lease, now): (LeaseScope, DateTime<Utc>),
+    ) -> Transaction<'static, Postgres> {
+        let mut ending = pool.begin().await.unwrap();
+        match self {
+            Self::Revoke => {
+                sqlx::query("DELETE FROM access.api_tokens WHERE id=$1")
+                    .bind(caller.holder().token)
+                    .execute(&mut *ending)
+                    .await
+                    .unwrap();
+            }
+            Self::Return => {
+                edit_in(&mut ending, caller.holder().account, |book| {
+                    book.release(caller, lease, now)
+                })
+                .await
+                .unwrap()
+                .unwrap();
+            }
+        }
+        ending
+    }
+}
+
 async fn fenced_pictures(pool: PgPool, loss: AuthorityLoss) {
     let now = pushing_now(&pool).await;
     let enrolled = Daemons::at(&pool, now).await.token_for(PVE_01).await;
@@ -53,11 +84,7 @@ async fn fenced_pictures(pool: PgPool, loss: AuthorityLoss) {
     let (origin, live, serve) = listen(pool.clone(), now, client).await;
     let left = format!("{origin}{NODE_PATH}?lease={}", lease.lease);
     if matches!(loss, AuthorityLoss::Revoke) {
-        assert!(
-            matches!(open(&format!("{left}&generation=2"), Some(&daemon)).await, Err(SocketError::Http(reply))
-            if reply.status() == StatusCode::FORBIDDEN)
-        );
-        refuse_unpermitted_picture(&format!("{left}&generation=1"), &daemon).await;
+        assert_screen_admission(&left, &daemon).await;
     }
     let mut node = open(&format!("{left}&generation=1"), Some(&daemon))
         .await
@@ -73,29 +100,20 @@ async fn fenced_pictures(pool: PgPool, loss: AuthorityLoss) {
     )
     .await;
     prove_frames(&mut node, &mut viewer).await;
-    let mut ending = pool.begin().await.unwrap();
-    match loss {
-        AuthorityLoss::Revoke => {
-            sqlx::query("DELETE FROM access.api_tokens WHERE id=$1")
-                .bind(caller.holder().token)
-                .execute(&mut *ending)
-                .await
-                .unwrap();
-        }
-        AuthorityLoss::Return => {
-            edit_in(&mut ending, caller.holder().account, |book| {
-                book.release(&caller, lease, now)
-            })
-            .await
-            .unwrap()
-            .unwrap();
-        }
-    }
+    let ending = loss.begin(&pool, &caller, (lease, now)).await;
     assert_buffered_picture_waits(&mut node, &mut viewer).await;
     ending.commit().await.unwrap();
     assert_closed(&mut viewer).await;
     assert_publisher_stopped(&mut node).await;
     serve.abort();
+}
+
+async fn assert_screen_admission(address: &str, token: &DaemonToken) {
+    assert!(
+        matches!(open(&format!("{address}&generation=2"), Some(token)).await, Err(SocketError::Http(reply))
+        if reply.status() == StatusCode::FORBIDDEN)
+    );
+    refuse_unpermitted_picture(&format!("{address}&generation=1"), token).await;
 }
 
 async fn assert_publisher_stopped(node: &mut Socket) {
