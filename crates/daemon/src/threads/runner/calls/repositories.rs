@@ -100,7 +100,7 @@ async fn read(
                 thread,
                 repository: &repository,
             };
-            changes(engine, target, &worktree, (scope, turn_end), &marks).await
+            changes(engine, (target, &worktree), (scope, turn_end), &marks).await
         }
         Read::Search { query, .. } => Ok(search::search(root, folder, private, &query)),
         Read::List => unreachable!("list handled without a selected repository"),
@@ -109,8 +109,7 @@ async fn read(
 
 async fn changes(
     engine: &Engine,
-    target: Target<'_>,
-    worktree: &Worktree,
+    (target, worktree): (Target<'_>, &Worktree),
     (scope, turn_end): (Option<Scope>, Option<u64>),
     marks: &[Mark],
 ) -> Result<Outcome, Refusal> {
