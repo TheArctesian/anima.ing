@@ -7,13 +7,13 @@
   import type { HandoffState } from '../handoff/state.svelte';
 
   const {
-    draft, live, projects, active, onStarted, onCancelHandoff, notificationWaiting,
+    drafts, current, live, projects, onStarted, onCancelHandoff, notificationWaiting,
     handoff, showHandoff, onPrepareHandoff,
   }: {
-    draft: ThreadDraft | null;
+    drafts: readonly ThreadDraft[];
+    current: ThreadDraft | null;
     live: LiveThreads | null;
     projects: readonly Project[];
-    active: boolean;
     onStarted: (id: string) => void;
     onCancelHandoff: () => void;
     notificationWaiting: boolean;
@@ -23,11 +23,14 @@
   } = $props();
 </script>
 
-{#if draft !== null && live !== null}
-  <div class="slot" hidden={!active} inert={!active}>
-    {#if notificationWaiting}<p class="notice" role="status">Finish or close this draft to open the notified thread.</p>{/if}
-    <DraftThread {draft} {live} {projects} {active} {onStarted} {onCancelHandoff} />
-  </div>
+{#if live !== null}
+  {#each drafts as draft (draft)}
+    {@const active = draft === current}
+    <div class="slot" hidden={!active} inert={!active}>
+      {#if active && notificationWaiting}<p class="notice" role="status">Finish or close this draft to open the notified thread.</p>{/if}
+      <DraftThread {draft} {live} {projects} {active} {onStarted} {onCancelHandoff} />
+    </div>
+  {/each}
 {/if}
 
 {#if showHandoff && handoff.selection !== undefined}
