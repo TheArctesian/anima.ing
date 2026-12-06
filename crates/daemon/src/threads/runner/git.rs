@@ -31,6 +31,7 @@ use crate::threads::git::run::folder::FolderId;
 use crate::threads::git::run::hooks::Access;
 use crate::threads::git::wired::{self, Places, Unwired};
 use crate::threads::git::{Caller as Asker, Engine, Target};
+use crate::threads::local_terminal::Registration;
 
 mod comments;
 mod pull_request;
@@ -129,6 +130,20 @@ impl Gits {
         let worktree = self.home.as_ref()?.worktree(thread, &repository).ok()?;
         let registered = worktree.record().folder_id?;
         (worktree.folder() == listed).then(|| (worktree.folder().to_owned(), registered))
+    }
+
+    pub(super) fn terminal_registration(
+        &self,
+        thread: Uuid,
+        root: &Path,
+        identity: FolderId,
+    ) -> Option<Registration> {
+        Some(Registration {
+            home: self.home.clone()?,
+            thread,
+            repository: root.file_name()?.to_str()?.to_owned(),
+            folder: (root.to_owned(), identity),
+        })
     }
 
     /// The repository of the worktree that `folder` is, when it is a worktree of `thread`.

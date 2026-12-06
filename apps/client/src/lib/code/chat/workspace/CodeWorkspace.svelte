@@ -10,7 +10,7 @@
   import type { Related } from '../../details/model';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
-  import LocalTerminalDrawer from '../../panel/terminal/local/LocalTerminalDrawer.svelte';
+  import WorkspaceTerminal from '../../panel/terminal/local/WorkspaceTerminal.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
@@ -57,6 +57,7 @@
   const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
+  const terminalChoices: Partial<Record<string, { chosen?: string | undefined; unresolved?: string | undefined }>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
@@ -108,6 +109,11 @@
   }
 
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
+
+  function terminalChoice(owner: string, root: string | undefined) {
+    const key = JSON.stringify([owner, root]);
+    return terminalChoices[key] ??= {};
+  }
 
   $effect(() => {
     if (drawerFor !== terminalThread) {
@@ -179,7 +185,9 @@
 
 {#snippet drawer()}
   {#if terminalThread !== null}
-    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} />{/key}
+    {#key terminalThread}
+      {#key row?.workspace?.top}<WorkspaceTerminal thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} remembered={terminalChoice(terminalThread, row?.workspace?.top)} />{/key}
+    {/key}
   {/if}
 {/snippet}
 

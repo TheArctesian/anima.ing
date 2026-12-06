@@ -15,6 +15,15 @@ const FILE_LINE: &str = "appimage=";
 /// The largest launcher this app writes is far below this; a larger file is not one.
 pub const SIZE_LIMIT: u64 = 4096;
 
+const FUSE_SETUP: &str = r#"if [ "${FUSERMOUNT_PROG+x}" != x ] && ! command -v fusermount >/dev/null 2>&1; then
+  if fuse3=$(command -v fusermount3); then
+    case "$fuse3" in /*) ;; *) fuse3="$(pwd -P)/$fuse3" ;; esac
+    export FUSERMOUNT_PROG="$fuse3"
+  elif [ "${APPIMAGE_EXTRACT_AND_RUN+x}" != x ]; then
+    export APPIMAGE_EXTRACT_AND_RUN=1
+  fi
+fi"#;
+
 /// `text` in single quotes for `sh`: a `'` inside becomes `'\''`.
 fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
@@ -45,7 +54,7 @@ pub fn script(appimage: &Path) -> Option<String> {
     if !appimage.is_absolute() || path.chars().any(char::is_control) {
         return None;
     }
-    Some(format!(
+    let script = format!(
         "#!/bin/sh\n\
          {MARK}\n\
          # It runs the anima program inside the AppImage below. Remove it in Anima.ing:\n\
@@ -55,9 +64,11 @@ pub fn script(appimage: &Path) -> Option<String> {
          echo \"anima: the Anima.ing AppImage is not at $appimage. It was moved or deleted. Open Anima.ing and install the command line tool again (Settings > Updates).\" >&2\n  \
          exit 127\n\
          fi\n\
+         {FUSE_SETUP}\n\
          exec \"$appimage\" {FLAG} \"$@\"\n",
         quoted(path)
-    ))
+    );
+    (u64::try_from(script.len()).ok()? <= SIZE_LIMIT).then_some(script)
 }
 
 /// The `AppImage` a launcher this app wrote runs, or `None` when `text` is not such a launcher.

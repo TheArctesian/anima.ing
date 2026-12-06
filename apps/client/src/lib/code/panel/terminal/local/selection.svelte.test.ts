@@ -44,7 +44,7 @@ function select(text: string): void {
   flushSync();
 }
 
-it('adds only an explicit, bounded terminal selection to the owning draft', async () => {
+it.each([undefined, '0190a000-0000-7000-8000-000000000002'])('adds only an explicit, bounded terminal selection to the owning draft for session %s', async (session) => {
   vi.stubGlobal('ResizeObserver', class {
     observe = vi.fn();
     disconnect = vi.fn();
@@ -53,15 +53,16 @@ it('adds only an explicit, bounded terminal selection to the owning draft', asyn
   vi.stubGlobal('navigator', { clipboard: { writeText: clipboard } });
   const runner = vi.fn((request: TerminalRequest) => Promise.resolve({
     ok: true as const,
-    outcome: { outcome: 'local_terminal' as const, terminal: request.kind === 'read'
+    outcome: { outcome: 'local_terminal' as const, terminal: (request.kind === 'session' ? request.command.kind : request.kind) === 'read'
       ? { kind: 'chunk' as const, bytes: new Uint8Array(), next: 0, skipped: false, ended: false }
       : { kind: 'ready' as const } },
   }));
   const onContext = vi.fn(() => true);
   const thread = '0190a000-0000-7000-8000-000000000001';
-  app = mount(LocalTerminalDrawer, { target: document.body, props: { thread, calls: new TerminalCalls(runner), onContext } });
+  const worktree = '/projects/synthetic/worktree';
+  app = mount(LocalTerminalDrawer, { target: document.body, props: { thread, session, worktree, calls: new TerminalCalls(runner), onContext } });
   flushSync();
-  button('Open terminal').click();
+  button(session === undefined ? 'Open terminal' : 'Attach to terminal').click();
   await vi.waitFor(() => expect(button('Add selection to draft').disabled).toBe(true));
 
   select('a'.repeat(4001));
@@ -78,10 +79,10 @@ it('adds only an explicit, bounded terminal selection to the owning draft', asyn
   add.click();
   flushSync();
   expect(onContext).toHaveBeenCalledExactlyOnceWith(thread, {
-    kind: 'terminal-excerpt', sourceThread: thread, terminal: thread, worktree: undefined, text: 'before\n```\uFFFD\tend',
+    kind: 'terminal-excerpt', sourceThread: thread, terminal: session ?? thread, worktree, text: 'before\n```\uFFFD\tend',
   });
   expect(document.body.textContent).toContain('Terminal selection added to draft.');
-  expect(runner.mock.calls.every(([request]) => request.kind !== 'write')).toBe(true);
+  expect(runner.mock.calls.every(([request]) => (request.kind === 'session' ? request.command.kind : request.kind) !== 'write')).toBe(true);
   expect(clipboard).not.toHaveBeenCalled();
 
   select('');

@@ -46,6 +46,7 @@ const EMPTY: Record<TriggerKind, string> = {
 /** The words of a list with no rows, drawn in the popup and said by its status line (03 "Popup design", states). */
 export function emptyWords(kind: TriggerKind, state: ListState): string {
   if (state === 'loading') return LOADING[kind];
+  if (state === 'failed' && kind === 'skill') return 'Provider skills could not be loaded.';
   if (state === 'failed' && kind === 'slash-command') return 'Provider commands could not be loaded.';
   // The source shows the empty words when its search fails; we say that it failed.
   return state === 'failed' && kind === 'path' ? 'Workspace files could not be searched.' : EMPTY[kind];
