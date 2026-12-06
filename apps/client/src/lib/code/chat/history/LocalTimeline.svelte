@@ -8,6 +8,7 @@
   import Timeline from '../../timeline/Timeline.svelte';
   import type { ReplySelectionHost } from '../../timeline/visual/selection';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
+  import ExecutionEvidence from './ExecutionEvidence.svelte';
   import RetainedSession from './RetainedSession.svelte';
   import { works, type Turn } from '../../timeline/turns';
 
@@ -65,6 +66,7 @@
         }}
       />
     {/if}
+    <ExecutionEvidence {turn} thread={thread.row} />
     {@render afterTurn?.(turn)}
   {/snippet}
   {#snippet earlier(beforeAppend, pauseFollowing)}

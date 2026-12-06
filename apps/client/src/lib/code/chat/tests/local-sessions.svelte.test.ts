@@ -120,6 +120,42 @@ function sidebarThread(id: string): HTMLElement {
   return document.querySelector<HTMLElement>(`[data-thread="${id}"]`) ?? expect.fail(`Missing row ${id}`);
 }
 
+it('TH152 keeps a build, test and interrupted review distinguishable after local Code replay', async () => {
+  const thread = lineageId(30);
+  const row = run(thread, 'Build, test and review', 'stopped');
+  const { live } = await open(thread, { running: [row] });
+  const events = [
+    { kind: 'tool_call', id: 'build', name: 'command', input: 'bun run build' },
+    { kind: 'tool_output', id: 'build', output: '', failed: false },
+    { kind: 'tool_call', id: 'test', name: 'command', input: 'bun test' },
+    { kind: 'tool_output', id: 'test', output: 'One test failed', failed: true },
+    { kind: 'tool_call', id: 'review', name: 'command', input: 'git diff --check' },
+    { kind: 'tool_output_delta', id: 'review', text: 'Partial review output' },
+    { kind: 'turn_ended', outcome: 'interrupted' },
+  ];
+  const replay = async () => {
+    for (const [index, event] of events.entries()) {
+      const update = updateFrom({ thread, seq: index + 1, change: 'said', event });
+      if (update === null) expect.fail('Invalid runner receipt fixture');
+      live.take(update);
+    }
+    await settle();
+  };
+  await replay();
+  const evidence = document.querySelector<HTMLDetailsElement>('details[aria-label="Execution evidence"]') ?? expect.fail('Execution evidence is unavailable');
+  evidence.open = true;
+  await settle();
+  const steps = [...evidence.querySelectorAll('li')].map((step) => step.textContent);
+  expect(evidence.textContent).toContain('/projects/sample');
+  expect(evidence.textContent).toContain('Codex');
+  expect(steps).toHaveLength(3);
+  expect(steps[0]).toMatch(/bun run build.*Provider reported success/s);
+  expect(steps[1]).toMatch(/bun test.*Provider reported failure.*One test failed/s);
+  expect(steps[2]).toMatch(/git diff --check.*Effects unconfirmed.*Partial review output/s);
+  await replay();
+  expect(evidence.querySelectorAll('li')).toHaveLength(3);
+});
+
 it('THR-066 shows a nested waiting thread under its renamed ancestor and lets the person collapse and follow that branch', async () => {
   const [parent, child, grandchild] = [lineageId(1), lineageId(2), lineageId(3)];
   const listings = [{ thread: parent, title: 'Renamed ancestor', settled_at: NOW.toISOString() }];
