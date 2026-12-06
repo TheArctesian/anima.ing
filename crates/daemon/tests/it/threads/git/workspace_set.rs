@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit};
 
-const CODEX: &str = r#"#!/usr/bin/perl
+pub(super) const CODEX: &str = r#"#!/usr/bin/perl
 use strict;
 use warnings;
 use JSON::PP qw(decode_json encode_json);
@@ -120,7 +120,11 @@ async fn listed(client: &mut Client, thread: Uuid) -> Vec<PathBuf> {
         .collect()
 }
 
-async fn start_registered(client: &mut Client, primary: &Path, docs: &Path) -> (Uuid, PathBuf) {
+pub(super) async fn start_registered(
+    client: &mut Client,
+    primary: &Path,
+    docs: &Path,
+) -> (Uuid, PathBuf) {
     let request = workspace(primary.to_owned(), vec![docs.to_owned()]);
     assert!(matches!(
         call(client, request.clone()).await,
