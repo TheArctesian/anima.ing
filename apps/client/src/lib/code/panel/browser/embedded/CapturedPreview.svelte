@@ -5,12 +5,14 @@
   import type { ReplyImage } from '../../../timeline/visual/images';
   import { onMount } from 'svelte';
   import { suggestRegion } from './element';
-  import type { PreviewCapture, SendPreview } from '../../../composer/context/preview-evidence';
+  import type { PreviewCapture, PreviewRecipient, SendPreview } from '../../../composer/context/preview-evidence';
 
-  const { tabId, capture, sideVisible, onAdd, onCancel }: {
+  const { tabId, thread, capture, capturedSide, sideThread, onAdd, onCancel }: {
     tabId: string;
+    thread: string;
     capture: PreviewCapture;
-    sideVisible: boolean;
+    capturedSide: string | undefined;
+    sideThread: string | undefined;
     onAdd: SendPreview;
     onCancel: () => void;
   } = $props();
@@ -22,6 +24,7 @@
   let note = $state('');
   let failed = $state(false);
   const capturedAt = performance.now();
+  const sideChanged = $derived(capturedSide !== sideThread);
 
   function suggest(x: number, y: number, width: number, height: number) {
     if (performance.now() - capturedAt > 30_000) {
@@ -36,9 +39,9 @@
     return () => URL.revokeObjectURL(url);
   });
 
-  function add(destination: 'main' | 'side'): void {
+  function add(recipient: PreviewRecipient): void {
     const evidence = region === undefined ? capture : cropEvidence(region);
-    failed = !onAdd(evidence, note.trim(), destination);
+    failed = !onAdd(evidence, note.trim(), recipient);
     if (!failed) onCancel();
   }
   function cropEvidence(chosen: CroppedRegion): PreviewCapture {
@@ -77,10 +80,13 @@
   {/if}
   <label>Note <input type="text" maxlength="500" bind:value={note} /></label>
   <div class="actions">
-    <button type="button" onclick={() => add('main')}>Add to Code draft</button>
-    {#if sideVisible}<button type="button" onclick={() => add('side')}>Add to Side Chat draft</button>{/if}
+    <button type="button" onclick={() => add({ kind: 'main', thread })}>Add to Code draft</button>
+    {#if capturedSide !== undefined && !sideChanged}
+      <button type="button" onclick={() => add({ kind: 'side', thread: capturedSide })}>Add to Side Chat draft</button>
+    {/if}
     <button type="button" onclick={onCancel}>Cancel</button>
   </div>
+  {#if sideChanged}<p role="status">Side Chat changed. Take a new capture to use that draft.</p>{/if}
   {#if failed}<p role="alert">This draft could not accept the capture. Check the thread and its attachment support.</p>{/if}
   {/if}
 </div>

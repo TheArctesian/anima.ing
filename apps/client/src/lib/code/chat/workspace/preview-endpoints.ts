@@ -2,13 +2,9 @@ import { setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Server } from '../../details/model';
+import { previewOwnerKey, type LocalPreviewOwner } from '../../panel/browser/embedded/memory';
 import type { LocalPreviewObservation } from '../../panel/browser/embedded/observations';
 import { TERMINAL_PORT_CONTEXT, type ReportedTerminalPort, type ReportTerminalPort } from '../../panel/terminal/local/reported-ports';
-
-export interface LocalPreviewOwner {
-  readonly thread: string;
-  readonly worktree: string;
-}
 
 export interface LocalPreviewOpening extends LocalPreviewOwner {
   readonly port?: string | undefined;
@@ -28,10 +24,6 @@ function samePreviewOwner(opening: LocalPreviewOwner | null, owner: LocalPreview
   return opening !== null && owner !== undefined && opening.thread === owner.thread && opening.worktree === owner.worktree;
 }
 
-function ownerKey(owner: LocalPreviewOwner): string {
-  return JSON.stringify([owner.thread, owner.worktree]);
-}
-
 /** A window's last observed local preview outcomes, kept by exact registered thread and worktree. */
 export class LocalPreviewEndpoints {
   readonly #worktrees = new SvelteMap<string, readonly LocalServer[]>();
@@ -43,7 +35,7 @@ export class LocalPreviewEndpoints {
   }
 
   for(owner: LocalPreviewOwner | undefined): readonly LocalServer[] {
-    return owner === undefined ? [] : this.#worktrees.get(ownerKey(owner)) ?? [];
+    return owner === undefined ? [] : this.#worktrees.get(previewOwnerKey(owner)) ?? [];
   }
 
   workspace(opening: LocalPreviewOpening | null, owner: LocalPreviewOwner | undefined): { open: boolean; servers: readonly Server[] } {
@@ -64,7 +56,7 @@ export class LocalPreviewEndpoints {
   }
 
   #keep(owner: LocalPreviewOwner, server: LocalServer): void {
-    const key = ownerKey(owner);
+    const key = previewOwnerKey(owner);
     const previous = this.for(owner).filter((entry) => entry.port !== server.port);
     this.#worktrees.delete(key);
     this.#worktrees.set(key, [server, ...previous].slice(0, MOST_ENDPOINTS));

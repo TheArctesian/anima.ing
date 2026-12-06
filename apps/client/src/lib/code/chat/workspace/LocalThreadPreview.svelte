@@ -8,17 +8,17 @@
     current: (opening: LocalPreviewOpening) => boolean;
     endpoints: LocalPreviewEndpoints;
     onCapture?: SendPreview | undefined;
-    sideVisible: boolean;
+    sideThread: string | undefined;
   }
 
-  const { opening, current, endpoints, onCapture, sideVisible }: Props = $props();
+  const { opening, current, endpoints, onCapture, sideThread }: Props = $props();
 </script>
 
 {#if opening !== null}
   {@const selected = opening}
   {#key selected}
-    <LocalPreview thread={selected.thread} terminalPort={selected.port} openPort={selected.openPort} {sideVisible}
-      onCapture={onCapture === undefined ? undefined : (destination, capture, note) => current(selected) && onCapture(destination, capture, note)}
+    <LocalPreview owner={selected} terminalPort={selected.port} openPort={selected.openPort} {sideThread}
+      onCapture={onCapture === undefined ? undefined : (capture, note, recipient) => current(selected) && onCapture(capture, note, recipient)}
       onObservation={(entry) => { if (current(selected)) endpoints.observe(selected, entry); }} />
   {/key}
 {/if}

@@ -29,7 +29,7 @@
   import InboxRail from '../shell/InboxRail.svelte';
   import InboxToggle from '../shell/InboxToggle.svelte';
   import { applyReader, storedReader } from '../settings/reader';
-  import type { PreviewCapture } from '../composer/context/preview-evidence';
+  import type { PreviewCapture, PreviewRecipient } from '../composer/context/preview-evidence';
   import LocalThreadPreview from './workspace/LocalThreadPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import { LocalPreviewEndpoints, localPreviewOwner, type LocalPreviewOpening } from './workspace/preview-endpoints';
@@ -139,11 +139,11 @@
     preview = next;
   }
 
-  function addPreviewCapture(capture: PreviewCapture, note: string, destination: 'main' | 'side'): boolean {
+  function addPreviewCapture(capture: PreviewCapture, note: string, recipient: PreviewRecipient): boolean {
     if (preview === null || !previewState.open) return false;
-    return destination === 'side'
-      ? sideOpen !== null && sideFoot?.addPreviewCapture(capture, note) === true
-      : foot?.addPreviewCapture(preview.thread, capture, note) === true;
+    return recipient.kind === 'side'
+      ? sideOpen?.child === recipient.thread && sideFoot?.addPreviewCapture(recipient.thread, capture, note) === true
+      : preview.thread === recipient.thread && foot?.addPreviewCapture(recipient.thread, preview.thread, capture, note) === true;
   }
 
   function closeWorkspace(): void {
@@ -326,7 +326,7 @@
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}<LocalThreadPreview opening={preview} current={(opening) => preview === opening && previewState.open} {endpoints}
-    onCapture={mac ? addPreviewCapture : undefined} sideVisible={sideOpen !== null} />{/snippet}
+    onCapture={mac ? addPreviewCapture : undefined} sideThread={sideOpen?.child} />{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
       {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}

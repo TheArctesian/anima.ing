@@ -6,11 +6,11 @@
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewAddress } from './address';
   import type { LocalPreviewObservation } from './embedded/observations';
-  import { rememberPreview, rememberedPreview } from './embedded/memory';
+  import { rememberPreview, rememberedPreview, type LocalPreviewOwner } from './embedded/memory';
 
-  const { thread, terminalPort, openPort, sideVisible = false, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
-    thread?: string | undefined;
-    sideVisible?: boolean;
+  const { owner, terminalPort, openPort, sideThread, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+    owner?: LocalPreviewOwner | undefined;
+    sideThread?: string | undefined;
     onCapture?: SendPreview | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
     terminalPort?: string | undefined;
@@ -21,13 +21,13 @@
   const id = $props.id();
   const portProblem = 'Enter a port from 1 to 65535 using digits only.';
   let embedded = $state<string>();
-  let port = $state(untrack(() => openPort === undefined ? terminalPort ?? (thread === undefined ? '' : rememberedPreview(thread).port ?? '') : String(openPort)));
+  let port = $state(untrack(() => openPort === undefined ? terminalPort ?? (rememberedPreview(owner).port ?? '') : String(openPort)));
   let field = $state<HTMLInputElement>();
   let problem = $state('');
   let busy = $state(false);
   let active = true;
   const address = $derived(localPreviewAddress(port));
-  const canEmbed = $derived(thread !== undefined && capabilities().webViewTabs);
+  const canEmbed = $derived(owner !== undefined && capabilities().webViewTabs);
 
   $effect(() => {
     if (terminalPort !== undefined) field?.focus();
@@ -44,7 +44,7 @@
   function openEmbedded(): void {
     if (address === null) { problem = portProblem; return; }
     problem = '';
-    if (thread !== undefined) rememberPreview(thread, { port });
+    rememberPreview(owner, { port });
     embedded = address;
   }
 
@@ -56,11 +56,13 @@
     }
     busy = true;
     problem = '';
+    const selected = owner;
+    const requestedPort = port;
     try {
       await openBrowser(address);
-      if (active) {
-        if (thread !== undefined) rememberPreview(thread, { port });
-        onObservation?.({ port: Number(port), phase: 'opened_externally' });
+      if (active && selected === owner) {
+        rememberPreview(selected, { port: requestedPort });
+        onObservation?.({ port: Number(requestedPort), phase: 'opened_externally' });
       }
     } catch {
       if (active) problem = 'The system browser could not open the preview. Try again.';
@@ -74,8 +76,8 @@
   <header data-surface-subheader>
     <h2 id="{id}-title">Local preview</h2>
   </header>
-  {#if embedded !== undefined && thread !== undefined}
-    <LocalEmbeddedView address={embedded} {thread} {onCapture} {sideVisible} {onObservation} onClose={() => (embedded = undefined)} />
+  {#if embedded !== undefined && owner !== undefined}
+    <LocalEmbeddedView address={embedded} {owner} {onCapture} {sideThread} {onObservation} onClose={() => (embedded = undefined)} />
   {:else}
   <form novalidate onsubmit={(event) => {
     event.preventDefault();

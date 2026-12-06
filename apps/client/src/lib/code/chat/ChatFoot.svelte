@@ -79,9 +79,9 @@
     return thread === id && composer?.addContext(thread, context) === true;
   }
 
-  export function addPreviewCapture(source: string, capture: PreviewCapture, note: string): boolean {
-    return thread?.row.id === id && (source === id || source === lineage?.parent) && live?.linked === true &&
-      composer?.addPreviewCapture(id, capture, note) === true;
+  export function addPreviewCapture(target: string, source: string, capture: PreviewCapture, note: string): boolean {
+    return target === id && thread?.row.id === id && (source === id || source === lineage?.parent) && live?.linked === true &&
+      composer?.addPreviewCapture(target, capture, note) === true;
   }
 
   export function addReply(selection: VisualDraftSelection, source = id): boolean {

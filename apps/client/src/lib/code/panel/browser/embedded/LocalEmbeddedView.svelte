@@ -11,21 +11,21 @@
   import { localPreviewPort } from '../address';
   import { drivePreview } from '$lib/desktop/web-view/local-control';
   import { fitViewport, previewAddress } from './control';
-  import { rememberPreview, rememberedPreview } from './memory';
+  import { rememberPreview, rememberedPreview, type LocalPreviewOwner } from './memory';
   import CapturedPreview from './CapturedPreview.svelte';
   import { capturePreview } from './capture';
   import IconButton from '../../../kit/IconButton.svelte';
   import Tooltip from '../../../kit/Tooltip.svelte';
 
-  const { address, thread, onClose, onCapture, sideVisible, onObservation }: {
-    address: string; thread: string; onClose: () => void; onCapture?: SendPreview | undefined; sideVisible: boolean;
+  const { address, owner, onClose, onCapture, sideThread, onObservation }: {
+    address: string; owner: LocalPreviewOwner; onClose: () => void; onCapture?: SendPreview | undefined; sideThread: string | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
   } = $props();
   const shell = webViewShell();
   const tabId = `code-local-${crypto.randomUUID()}`;
   const loadFailed = 'The preview did not load. Check that the server is running, then retry.';
   let apparentAddress = $state(untrack(() => new URL(address).href));
-  let selectedPreset = $state(untrack(() => rememberedPreview(thread).preset ?? ''));
+  let selectedPreset = $state(untrack(() => rememberedPreview(owner).preset ?? ''));
   let zoom = $state(1);
   let sentZoom: number | undefined;
   let navigationProblem = $state('');
@@ -38,7 +38,7 @@
   let phase = $state<ViewState>('none');
   let loaded = $state(false);
   let failure = $state('');
-  let capture = $state.raw<PreviewCapture>();
+  let capture = $state.raw<{ frame: PreviewCapture; sideThread: string | undefined }>();
   let captureProblem = $state('');
   let capturing = $state(false);
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -145,7 +145,7 @@
     if (ready && areaVisible && bounds !== undefined && phase === 'none' && failure === '') {
       startWaiting();
       sentZoom = undefined;
-      view.open({ deviceId: thread, url: address, pin: null, localPreview: true }, bounds);
+      view.open({ deviceId: owner.thread, url: address, pin: null, localPreview: true }, bounds);
     }
   });
   $effect(() => { if (phase === 'open') view.show(pageVisible && areaVisible && bounds !== undefined && !overlayCovers() && failure === '' && capture === undefined && !stopped && zoom >= 0.1); });
@@ -169,7 +169,7 @@
 
   function selectPreset(id: string): void {
     selectedPreset = id;
-    rememberPreview(thread, { preset: id });
+    rememberPreview(owner, { preset: id });
     navigationProblem = '';
     measure();
   }
@@ -187,9 +187,10 @@
     if (capturing || capture !== undefined || !loaded) return;
     capturing = true;
     captureProblem = '';
+    const recipient = sideThread;
     try {
-      const next = await capturePreview(tabId, address);
-      if (alive) capture = next;
+      const frame = await capturePreview(tabId, address);
+      if (alive) capture = { frame, sideThread: recipient };
     } catch {
       if (alive) captureProblem = 'Could not capture this page. Try again.';
     } finally {
@@ -221,7 +222,7 @@
   {#if navigationProblem !== ''}<p role="alert">{navigationProblem}</p>{/if}
   <div class="area" bind:this={area}>
     {#if capture !== undefined && onCapture !== undefined}
-      <CapturedPreview {tabId} {capture} {sideVisible} onAdd={onCapture} onCancel={() => (capture = undefined)} />
+      <CapturedPreview {tabId} thread={owner.thread} capture={capture.frame} capturedSide={capture.sideThread} {sideThread} onAdd={onCapture} onCancel={() => (capture = undefined)} />
     {:else if failure !== ''}
       <div class="notice"><p role="alert">{failure}</p><button type="button" onclick={retry}>{ready ? 'Retry' : 'Back to port'}</button></div>
     {:else if stopped}

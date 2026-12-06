@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { Terminal } from '@xterm/xterm';
 import { renderedLine } from '$lib/sessions/screen/operator/rendered-line';
 import { LocalPreviewEndpoints } from './preview-endpoints';
+import { rememberPreview, rememberedPreview } from '../../panel/browser/embedded/memory';
 import { serverLine } from '../../details/labels';
 import { reportedPorts } from '../../panel/terminal/local/reported-ports';
 
@@ -19,6 +20,19 @@ it('keeps the latest preview result for each numeric port in the exact worktree 
   expect(endpoints.for(first).map(serverLine)).toEqual(['Last preview failed']);
   expect(endpoints.for(second).map(serverLine)).toEqual(['Opened in system browser']);
   expect(endpoints.for(moved)).toEqual([]);
+});
+
+it('restores port and viewport only for their original thread and registered worktree', () => {
+  const first = { thread: 'memory-thread', worktree: '/project/primary' };
+  const second = { thread: 'memory-thread', worktree: '/project/secondary' };
+  const foreign = { thread: 'unrelated-thread', worktree: first.worktree };
+  rememberPreview(first, { port: '4323', preset: 'iphone-14-pro-max' });
+  expect(rememberedPreview(second)).toEqual({});
+  expect(rememberedPreview(foreign)).toEqual({});
+
+  rememberPreview(second, { port: '4520' });
+  expect(rememberedPreview(first)).toEqual({ port: '4323', preset: 'iphone-14-pro-max' });
+  expect(rememberedPreview(second)).toEqual({ port: '4520' });
 });
 
 it('reports a complete rendered loopback endpoint in the owning worktree without upgrading its availability', async () => {
