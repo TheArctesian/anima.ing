@@ -194,7 +194,7 @@ struct MediaPermit {
 }
 
 enum Media {
-    Relay,
+    Relay(u64),
     Drain,
     Refuse,
 }
@@ -250,7 +250,7 @@ impl Capture {
         match &self.permit {
             Some(permit) if Instant::now() < permit.until => {
                 if audience.viewers > 0 && audience.joins == permit.joins {
-                    Media::Relay
+                    Media::Relay(permit.joins)
                 } else {
                     Media::Drain
                 }
@@ -293,7 +293,7 @@ fn read(
         Message::Text(text) if header.is_none() && text.len() <= MAX_HEADER => {
             match serde_json::from_slice(text.as_bytes()).ok()? {
                 NodeText::Frame(frame) => match media {
-                    Media::Relay => *header = Some(frame),
+                    Media::Relay(_) => *header = Some(frame),
                     Media::Drain => {}
                     Media::Refuse => return None,
                 },
@@ -305,8 +305,8 @@ fn read(
         Message::Binary(bytes) => {
             let frame = header.take();
             match media {
-                Media::Relay => node
-                    .publish(frame, bytes.as_ref().into(), Instant::now())
+                Media::Relay(joins) => node
+                    .publish(frame, bytes.as_ref().into(), (Instant::now(), joins))
                     .ok()?,
                 Media::Drain => {}
                 Media::Refuse => return None,
