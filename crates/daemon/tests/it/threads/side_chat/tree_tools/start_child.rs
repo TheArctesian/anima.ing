@@ -68,10 +68,20 @@ async fn th82_agent_start_has_no_parent_selector_and_replays_one_bound_child() {
     assert_eq!(scoped[0].id, child);
     assert_eq!(scoped[0].delegated_from, Some(one));
 
-    let stale = one_credential.with_file_name("copied-start-fixture");
-    write_private(&stale, &std::fs::read(&one_credential).unwrap());
+    child_controls(&one_credential, &two_credential, child, one).await;
+    check_revocation(&mut calls, &one_credential, one, brief).await;
+}
+
+async fn check_revocation(
+    calls: &mut crate::threads::side_chat::Client,
+    credential: &std::path::Path,
+    parent: Uuid,
+    brief: &str,
+) {
+    let stale = credential.with_file_name("copied-start-fixture");
+    write_private(&stale, &std::fs::read(credential).unwrap());
     assert!(matches!(
-        call(&mut calls, Action::Stop { thread: one }).await,
+        call(calls, Action::Stop { thread: parent }).await,
         Outcome::Stopped { .. }
     ));
     let rejected = probe_tool(
@@ -80,6 +90,43 @@ async fn th82_agent_start_has_no_parent_selector_and_replays_one_bound_child() {
         &json!({"request": Uuid::now_v7(), "brief": brief}),
     );
     assert_eq!(rejected[2]["result"]["isError"], true);
+}
+
+async fn child_controls(
+    owner: &std::path::Path,
+    other: &std::path::Path,
+    child: Uuid,
+    parent: Uuid,
+) {
+    const READ: &str = "anima_read_child";
+    const STOP: &str = "anima_stop_child";
+    let args = json!({"child": child});
+    let read = payload(&probe_tool(owner, READ, &args));
+    assert_eq!(read["child"]["id"], child.to_string());
+    let unknown = payload(&probe_tool(owner, READ, &json!({"child": Uuid::now_v7()})));
+    assert_eq!(payload(&probe_tool(other, READ, &args)), unknown);
+    assert_eq!(payload(&probe_tool(other, STOP, &args)), unknown);
+    assert_eq!(
+        payload(&probe_tool(owner, STOP, &json!({"child": parent}))),
+        unknown
+    );
+    let stopped = payload(&probe_tool(owner, STOP, &args));
+    assert_eq!(stopped["outcome"], "stopped");
+    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        loop {
+            let read = payload(&probe_tool(owner, READ, &args));
+            if read["child"]["state"] == "stopped" {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the exact child stopped");
+    assert_eq!(
+        payload(&probe_tool(owner, STOP, &args))["outcome"],
+        "already_stopped"
+    );
 }
 
 fn payload(replies: &[Value]) -> Value {

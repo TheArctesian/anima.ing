@@ -227,6 +227,6 @@ fn probe_tool(path: &Path, tool: &str, arguments: &Value) -> Vec<Value> {
     assert_eq!(replies.len(), 3);
     assert_eq!(replies[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(replies[1]["result"]["tools"][0]["name"], NAME);
-    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 2);
+    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 4);
     replies
 }

@@ -10,6 +10,8 @@ use super::REQUEST_TIME;
 
 const LIST: &str = "anima_thread_children";
 const START: &str = "anima_start_child";
+const READ: &str = "anima_read_child";
+const STOP: &str = "anima_stop_child";
 const MAX_BRIEF_BYTES: usize = 16_384;
 pub(super) const OPERATION_BYTES: u64 = 100_000;
 
@@ -18,6 +20,8 @@ pub(super) const OPERATION_BYTES: u64 = 100_000;
 pub(in crate::threads) enum Operation {
     Children,
     Start { request: Uuid, brief: String },
+    Read { child: Uuid },
+    Stop { child: Uuid },
 }
 
 impl Operation {
@@ -42,7 +46,9 @@ impl Operation {
                     "additionalProperties": false
                 },
                 "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": false}
-            }
+            },
+            child_tool(READ, "Read the state of a direct delegated child by its runner ID.", true),
+            child_tool(STOP, "Stop the running program of a direct delegated child by its runner ID.", false)
         ]})
     }
 
@@ -61,6 +67,15 @@ impl Operation {
                 let start = Self::Start { request, brief };
                 start.valid().then_some(start)
             }
+            name @ (READ | STOP) => {
+                let args = arguments.filter(|value| value.len() == 1)?;
+                let child: Uuid = args.get("child")?.as_str()?.parse().ok()?;
+                (!child.is_nil()).then_some(if name == READ {
+                    Self::Read { child }
+                } else {
+                    Self::Stop { child }
+                })
+            }
             _ => None,
         }
     }
@@ -68,6 +83,7 @@ impl Operation {
     pub(super) fn valid(&self) -> bool {
         match self {
             Self::Children => true,
+            Self::Read { child } | Self::Stop { child } => !child.is_nil(),
             Self::Start { request, brief } => {
                 !request.is_nil() && !brief.trim().is_empty() && brief.len() <= MAX_BRIEF_BYTES
             }
@@ -76,8 +92,22 @@ impl Operation {
 
     pub(super) const fn deadline(&self) -> Duration {
         match self {
-            Self::Children => REQUEST_TIME,
-            Self::Start { .. } => Duration::from_secs(40),
+            Self::Children | Self::Read { .. } => REQUEST_TIME,
+            Self::Start { .. } | Self::Stop { .. } => Duration::from_secs(40),
         }
     }
+}
+
+fn child_tool(name: &str, description: &str, read_only: bool) -> Value {
+    json!({
+        "name": name,
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": { "child": {"type": "string", "format": "uuid"} },
+            "required": ["child"],
+            "additionalProperties": false
+        },
+        "annotations": {"readOnlyHint": read_only, "openWorldHint": false}
+    })
 }
