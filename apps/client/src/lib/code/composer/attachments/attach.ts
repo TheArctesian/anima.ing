@@ -8,7 +8,7 @@ export type AttachmentKind = 'image' | 'video' | 'text' | 'file';
 /** Whether the file can be sent: read, still being read (`sent`: the bytes that the runner has so far), or failed with the words to show. */
 export type AttachmentState = { readonly state: 'ready' } | { readonly state: 'reading'; readonly sent?: number } | { readonly state: 'failed'; readonly words: string };
 
-const SOURCE_LABELS = { 'file-picker': 'File picker', 'photo-picker': 'Photo picker', clipboard: 'Clipboard', drop: 'Dropped file' } as const;
+const SOURCE_LABELS = { 'file-picker': 'File picker', 'photo-picker': 'Photo picker', clipboard: 'Clipboard', drop: 'Dropped file', 'device-screen': 'Device screen' } as const;
 export type AttachmentSource = keyof typeof SOURCE_LABELS;
 
 export function attachmentSourceLabel(source: AttachmentSource): string {

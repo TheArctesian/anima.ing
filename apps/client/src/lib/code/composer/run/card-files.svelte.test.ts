@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CardState } from '../card-state.svelte';
-import { CAN } from '../draft';
+import { CAN, cannot } from '../draft';
+import { attachDraftImage } from '../context/reply-context';
 import type { ComposerEngine, Message } from '../engine';
 import { FIXTURE_SOURCES } from '../mentions/fixture';
 import { pickerCatalogue, pickerChoice } from '../picker/fixture';
@@ -55,6 +56,24 @@ const settle = async (): Promise<void> => {
 };
 
 describe('the files of the composer card', () => {
+  it('keeps a device screenshot in the selected draft and reports attachment refusals', async () => {
+    const { engine, going, sent } = engineOf();
+    const card = new CardState(() => engine, 'device-main', '⌘');
+    const image = { kind: 'device-screenshot', file: new File(['fixture'], 'Device.png', { type: 'image/png' }) } as const;
+    card.prompt = 'Keep this draft';
+    expect(attachDraftImage(card, engine, 'other-chat', image)).toBe('The conversation draft is unavailable.');
+    expect(attachDraftImage(card, { ...engine, attach: cannot('Images are unavailable.') }, 'device-main', image)).toBe('Images are unavailable.');
+    expect(going).toHaveLength(0);
+    expect(attachDraftImage(card, engine, 'device-main', image)).toBeNull();
+    await settle();
+    expect(going.map((file) => file.name)).toEqual(['Device.png']);
+    going[0]?.end({ state: 'sent', id: 'device-file' });
+    await settle();
+    expect(card.attachments).toMatchObject([{ name: 'Device.png', source: 'device-screen', remote: 'device-file' }]);
+    expect(card.prompt).toBe('Keep this draft');
+    expect(sent).toHaveLength(0);
+  });
+
   it('sends the files one after the other, shows how far each is, and sends the message with their ids', async () => {
     const { engine, going, sent } = engineOf();
     const card = new CardState(() => engine, undefined, '⌘');

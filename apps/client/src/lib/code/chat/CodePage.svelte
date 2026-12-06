@@ -301,7 +301,7 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  {#snippet devicePane()}<DevicePane />{/snippet}
+  {#snippet devicePane()}<DevicePane onScreenshot={deviceOpen && lineageId !== null ? foot?.addDeviceScreenshot.bind(null, lineageId) : undefined} />{/snippet}
   <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
     devicePane={deviceOpen ? devicePane : undefined} onDevices={lineageId === null ? undefined : toggleDevices}

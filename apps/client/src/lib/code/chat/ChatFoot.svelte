@@ -78,6 +78,13 @@
     return thread === id && composer?.addContext(thread, context) === true;
   }
 
+  export function addDeviceScreenshot(target: string, file: File): string | null {
+    if (target !== id || thread?.row.id !== id || live?.linked !== true || composer === undefined) {
+      return 'The conversation draft is unavailable.';
+    }
+    return composer.addDeviceScreenshot(target, file);
+  }
+
   export function addReply(selection: VisualDraftSelection, source = id): boolean {
     if (thread?.row.id !== id || selection.source.thread !== source || live?.linked !== true) return false;
     return selection.kind === 'reply-image'

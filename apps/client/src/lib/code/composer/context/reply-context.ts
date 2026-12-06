@@ -4,6 +4,8 @@ import type { DraftContext } from './context';
 import type { CardState } from '../card-state.svelte';
 import type { ComposerEngine } from '../engine';
 
+export type DraftImage = ReplyImageSelection | { readonly kind: 'device-screenshot'; readonly file: File };
+
 export type ReplyImageProvenance = Pick<ReplyImageSelection, 'source' | 'label' | 'region'>;
 
 const PREFIX = 'data:image/png;base64,';
@@ -49,10 +51,20 @@ function replyImageFile(selection: ReplyImageSelection): File | null {
   }
 }
 
-export function attachReplyImage(card: CardState, engine: ComposerEngine, target: string, selection: ReplyImageSelection): boolean {
-  if (!card.canAddContext(target) || !engine.attach.can || engine.upload === undefined) return false;
-  const file = replyImageFile(selection);
-  if (file === null) return false;
-  const { source, label, region } = selection;
-  return card.add([file], 0, { source, label, ...(region === undefined ? {} : { region }) });
+export function attachDraftImage(card: CardState, engine: ComposerEngine, target: string, image: DraftImage): string | null {
+  if (!card.canAddContext(target)) return 'The conversation draft is unavailable.';
+  if (!engine.attach.can) return engine.attach.reason;
+  if (engine.upload === undefined) return 'The runner takes no attachments yet.';
+  if (image.kind === 'device-screenshot') {
+    if (image.file.type !== 'image/png') return 'The device screenshot could not be read.';
+    return added(card, card.add([image.file], 0, 'device-screen'));
+  }
+  const file = replyImageFile(image);
+  if (file === null) return 'The reply image could not be read.';
+  const { source, label, region } = image;
+  return added(card, card.add([file], 0, { source, label, ...(region === undefined ? {} : { region }) }));
+}
+
+function added(card: CardState, ok: boolean): string | null {
+  return ok ? null : (card.problem ?? 'The image could not be attached.');
 }
