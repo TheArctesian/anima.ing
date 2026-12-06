@@ -129,6 +129,14 @@ async fn th117_a_folder_lists_the_claude_command_files_of_the_folder_then_of_the
         "work/.claude/skills/tidy/SKILL.md",
         "---\nname: tidy\ndescription: Tidy up\n---\n",
     );
+    write(
+        "work/.claude/skills/background/SKILL.md",
+        "---\nname: background\nuser-invocable: false # used by Claude\n---\n",
+    );
+    write(
+        "work/.claude/skills/manual/SKILL.md",
+        "---\nname: manual\ndisable-model-invocation: true\n---\n",
+    );
     write("secret.txt", "a secret line\n");
     std::os::unix::fs::symlink(
         kit.path("secret.txt"),
@@ -152,8 +160,8 @@ async fn th117_a_folder_lists_the_claude_command_files_of_the_folder_then_of_the
     assert!(!pending);
     assert_eq!(
         names(&lists),
-        ["deploy", "front:page", "tidy", "home-only"],
-        "no bad name, no link, no linked folder; the folder wins over the home"
+        ["deploy", "front:page", "manual", "tidy", "home-only"],
+        "only user-invocable commands and no linked files; the folder wins over the home"
     );
     assert_eq!(lists.commands[0].description.as_deref(), Some("Deploy it"));
     assert_eq!(

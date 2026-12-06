@@ -162,6 +162,15 @@ fn codex_skill(skill: &Value) -> Option<SkillRow> {
 #[must_use]
 pub fn claude_file(name: &str, text: &str) -> Option<CommandRow> {
     let (front, body) = frontmatter(text);
+    if front.iter().any(|(name, value)| {
+        *name == "user-invocable"
+            && value
+                .split_ascii_whitespace()
+                .next()
+                .is_some_and(|value| unquoted(value).eq_ignore_ascii_case("false"))
+    }) {
+        return None;
+    }
     let field = |wanted: &str| {
         front.iter().find_map(|(field, value)| {
             (*field == wanted).then(|| line(&Value::from(unquoted(value))))?
