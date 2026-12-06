@@ -68,7 +68,13 @@ async fn closed_and_replaced_screens_fence_their_own_generation() {
             .is_err()
     );
     let mut viewer = registry.view(binding).unwrap();
-    assert_eq!(*viewers.borrow(), 1);
+    assert_eq!(
+        *viewers.borrow(),
+        Audience {
+            viewers: 1,
+            joins: 1
+        }
+    );
     node.publish(None, Arc::from(CONFIG), now).unwrap();
     node.publish(Some(frame()), Arc::from(KEY), now).unwrap();
     assert_eq!(viewer.next().await.unwrap().bytes.as_ref(), CONFIG);
@@ -84,4 +90,29 @@ async fn closed_and_replaced_screens_fence_their_own_generation() {
     registry.close(scope);
     assert!(*replacement.closed().borrow());
     assert!(registry.view(binding).is_err());
+}
+
+#[test]
+fn replacing_a_viewer_changes_join_count_even_when_viewer_count_matches() {
+    let registry = Screens::default();
+    let binding = binding();
+    let node = registry.attach(Scope::from(binding)).unwrap();
+    let mut audience = node.viewers();
+    let view = registry.view(binding).unwrap();
+    assert_eq!(
+        *audience.borrow_and_update(),
+        Audience {
+            viewers: 1,
+            joins: 1
+        }
+    );
+    drop(view);
+    let _replacement = registry.view(binding).unwrap();
+    assert_eq!(
+        *audience.borrow(),
+        Audience {
+            viewers: 1,
+            joins: 2
+        }
+    );
 }

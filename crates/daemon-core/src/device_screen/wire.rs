@@ -18,7 +18,7 @@ pub enum NodeControl {
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum HubControl {
-    Audience { viewers: u32 },
+    Audience { viewers: u32, joins: u64 },
     CapturePermit { challenge: u32, permit_ms: u32 },
 }
 

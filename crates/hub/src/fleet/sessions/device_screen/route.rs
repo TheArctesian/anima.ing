@@ -20,7 +20,7 @@ use zeroize::Zeroizing;
 
 use super::{
     Binding, PATH, PROTOCOL, Presented, Refused,
-    relay::{Scope, Video, Viewer},
+    relay::{Scope, Video},
 };
 use crate::{
     clock::Clock,
@@ -65,7 +65,7 @@ async fn open(
     ) else {
         return StatusCode::FORBIDDEN.into_response();
     };
-    let Some((binding, deadline, viewer)) = state
+    let Some(binding) = state
         .admit(Presented {
             token,
             client,
@@ -86,23 +86,18 @@ async fn open(
     upgrade
         .max_message_size(MAX_VIEWER_MESSAGE)
         .max_frame_size(MAX_VIEWER_MESSAGE)
-        .on_upgrade(move |socket| viewing(socket, state, (binding, deadline), viewer))
+        .on_upgrade(move |socket| viewing(socket, state, binding))
 }
 
 impl Access {
-    async fn admit(&self, presented: Presented<'_>) -> Option<(Binding, DateTime<Utc>, Viewer)> {
-        let mut deadline = None;
-        let binding = self
-            .live
+    async fn admit(&self, presented: Presented<'_>) -> Option<Binding> {
+        self.live
             .device_screens()
             .redeem(presented, self.clock.as_ref(), async |binding| {
-                deadline = self.current(binding).await;
-                deadline.is_some()
+                self.current(binding).await.is_some()
             })
             .await
-            .ok()?;
-        let viewer = self.live.device_screen_streams().view(binding).ok()?;
-        Some((binding, deadline?, viewer))
+            .ok()
     }
 
     async fn current(&self, binding: Binding) -> Option<DateTime<Utc>> {
@@ -193,13 +188,14 @@ pub async fn node_deadline_in(
         .ok_or(Refused)
 }
 
-async fn viewing(
-    mut socket: WebSocket,
-    state: Access,
-    (binding, mut deadline): (Binding, DateTime<Utc>),
-    mut viewer: Viewer,
-) {
-    let mut check = time::interval(RECHECK);
+async fn viewing(mut socket: WebSocket, state: Access, binding: Binding) {
+    let Some(mut deadline) = state.current(binding).await else {
+        return;
+    };
+    let Ok(mut viewer) = state.live.device_screen_streams().view(binding) else {
+        return;
+    };
+    let mut check = time::interval_at(time::Instant::now() + RECHECK, RECHECK);
     check.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
         tokio::select! {
@@ -217,12 +213,10 @@ async fn viewing(
             }
             video = viewer.next() => {
                 let Ok(video) = video else { break };
-                if state.clock.now() >= deadline
-                    || !matches!(
-                        time::timeout(WRITE_WAIT, send_picture(&mut socket, video)).await,
-                        Ok(Some(()))
-                    )
-                {
+                let Ok(left) = (deadline - state.clock.now()).to_std() else { break };
+                if left.is_zero() || !matches!(
+                    time::timeout(WRITE_WAIT.min(left), send_picture(&mut socket, video)).await, Ok(Some(()))
+                ) {
                     break;
                 }
             }
