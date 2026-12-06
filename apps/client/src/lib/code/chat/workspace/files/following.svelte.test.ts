@@ -28,10 +28,10 @@ function content(text: string): Outcome {
   return decoded({ outcome: 'workspace_file', result: { result: 'text', text, truncated: false } });
 }
 
-async function openFiles(reply: (path: string) => Promise<Outcome> = async (path) => content('Content of ' + path)) {
+async function openFiles(reply: (path: string) => Promise<Outcome> = async (path) => content('Content of ' + path), program = 'claude_code') {
   let update: ((value: Update) => void) | undefined;
   const files: string[] = [];
-  const row = { program: 'claude_code', title: 'Example', state: 'working', folder: ROOT, mode: 'ask',
+  const row = { program, title: 'Example', state: 'working', folder: ROOT, mode: 'ask',
     started: NOW.toISOString(), open: [], workspace: { kind: 'worktree', top: ROOT }, preview_files: true, local_terminal_capable: true };
   const live = new LiveThreads({
     call: async (action) => {
@@ -144,4 +144,23 @@ it('jumps to the latest completed file operation when tools finish out of order'
   button('Jump to live').click();
   await vi.waitFor(() => { expect(document.body.textContent).toContain('Content of slower.ts'); });
   expect(files).toEqual(['quicker.ts', 'slower.ts']);
+});
+
+it('follows completed Codex file changes within the selected worktree', async () => {
+  const { files, send } = await openFiles(undefined, 'codex');
+  button('Follow Codex').click();
+  const complete = (id: string, changedPaths: string[], failed = false, name = 'patch') => {
+    send({ kind: 'tool_call', id, name, input: ROOT + '/unverified.ts' });
+    send({ kind: 'tool_output', id, output: ROOT + '/unverified.ts', failed, changedPaths });
+  };
+  complete('failed-patch', [ROOT + '/failed.ts'], true);
+  complete('shell', [ROOT + '/shell.ts'], false, 'command');
+  complete('text-only', []);
+  complete('other-root', [ROOT + '-sibling/other.ts', ROOT + '/../escape.ts', 'relative.ts']);
+  await tick();
+  expect(files).toEqual([]);
+
+  complete('edit', [ROOT + '-sibling/other.ts', ROOT + '/source.ts']);
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('Content of source.ts'); });
+  expect(files).toEqual(['source.ts']);
 });
