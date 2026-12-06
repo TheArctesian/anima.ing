@@ -1,7 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Server } from '../../details/model';
-import type { LocalPreviewObservation } from '../../panel/browser/observations';
+import type { LocalPreviewObservation } from '../../panel/browser/embedded/observations';
 
 export interface LocalPreviewOwner {
   readonly thread: string;

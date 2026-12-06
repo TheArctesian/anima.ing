@@ -1,5 +1,5 @@
 import type { CodeIconName } from '../icons/icons';
-import type { LocalPreviewObservation } from '../panel/browser/observations';
+import type { LocalPreviewObservation } from '../panel/browser/embedded/observations';
 import type { CountedUsage, ThreadUsage } from './meters/thread-usage';
 
 /**
