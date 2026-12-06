@@ -7,6 +7,7 @@ import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { outcomeFrom, updateFrom, type Action } from '$lib/agent-threads/live/run';
 import type { Thread } from '$lib/agent-threads/thread';
 import CodePage from '../CodePage.svelte';
+import { replayExecution } from './execution-evidence.fixture';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -124,24 +125,8 @@ it('TH152 keeps a build, test and interrupted review distinguishable after local
   const thread = lineageId(30);
   const row = run(thread, 'Build, test and review', 'stopped');
   const { live } = await open(thread, { running: [row] });
-  const events = [
-    { kind: 'tool_call', id: 'build', name: 'command', input: 'bun run build' },
-    { kind: 'tool_output', id: 'build', output: '', failed: false },
-    { kind: 'tool_call', id: 'test', name: 'command', input: 'bun test' },
-    { kind: 'tool_output', id: 'test', output: 'One test failed', failed: true },
-    { kind: 'tool_call', id: 'review', name: 'command', input: 'git diff --check' },
-    { kind: 'tool_output_delta', id: 'review', text: 'Partial review output' },
-    { kind: 'turn_ended', outcome: 'interrupted' },
-  ];
-  const replay = async () => {
-    for (const [index, event] of events.entries()) {
-      const update = updateFrom({ thread, seq: index + 1, change: 'said', event });
-      if (update === null) expect.fail('Invalid runner receipt fixture');
-      live.take(update);
-    }
-    await settle();
-  };
-  await replay();
+  replayExecution(live, thread);
+  await settle();
   const evidence = document.querySelector<HTMLDetailsElement>('details[aria-label="Execution evidence"]') ?? expect.fail('Execution evidence is unavailable');
   evidence.open = true;
   await settle();
@@ -152,7 +137,8 @@ it('TH152 keeps a build, test and interrupted review distinguishable after local
   expect(steps[0]).toMatch(/bun run build.*Provider reported success/s);
   expect(steps[1]).toMatch(/bun test.*Provider reported failure.*One test failed/s);
   expect(steps[2]).toMatch(/git diff --check.*Effects unconfirmed.*Partial review output/s);
-  await replay();
+  replayExecution(live, thread);
+  await settle();
   expect(evidence.querySelectorAll('li')).toHaveLength(3);
 });
 
