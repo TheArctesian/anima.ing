@@ -29,7 +29,10 @@ impl WorkflowConfirmations {
 
     fn take(&mut self, target: &Location, session: Uuid, (step, revision): (Uuid, u32)) -> bool {
         let valid = self.0.get(&session).is_some_and(|prepared| {
-            prepared.expires > Instant::now() && prepared.target == *target && prepared.step == step
+            prepared.expires > Instant::now()
+                && prepared.target == *target
+                && prepared.step == step
+                && prepared.revision == revision
         });
         if valid {
             self.0.remove(&session);
