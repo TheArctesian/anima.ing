@@ -21,6 +21,7 @@ pub use model::{
     Platform, Policy, Request, Spec, Stage, View,
 };
 pub use phone::EnrolledPhone;
+pub use store::{due, edit_in, lock_in};
 pub use work::{Attempt, Claim, PrepareOutcome, Progress, QueueWork, ReclaimOutcome, Worker};
 
 use phone::Phone;
