@@ -1,31 +1,8 @@
-import { graphql } from '$lib/hub/generated';
 import type { ForgeLinkedPullRequestQuery } from '$lib/hub/generated/graphql';
 import type { HubResult } from '$lib/hub/hub';
 import { projectsApi, type ProjectRepository } from '../api';
-import { field, type Asker } from '../forge/request';
-
-const LINKED_PULL_REQUEST = graphql(`
-  query ForgeLinkedPullRequest($repository: ID!, $number: Int!, $fresh: Boolean) {
-    pullRequest(repository: $repository, number: $number, fresh: $fresh) {
-      repository
-      number
-      headBranch
-      headSha
-      headRepository
-      fromFork
-      url
-      checks {
-        sha
-        state
-        passed
-        failed
-        pending
-        other
-        partial
-      }
-    }
-  }
-`);
+import type { Asker } from '../forge/request';
+import { readLinkedPullRequest } from './api';
 
 export type LinkedPullRequest = NonNullable<ForgeLinkedPullRequestQuery['pullRequest']>;
 
@@ -69,7 +46,7 @@ export class LinkedPullRequests {
     rows.set(number, entry);
     if (entry.pending !== undefined) return entry.pending;
     if (!fresh && entry.reply !== undefined && entry.until > Date.now()) return Promise.resolve(entry.reply);
-    entry.pending = field(this.#hub, LINKED_PULL_REQUEST, 'pullRequest', { repository, number, fresh }).then((result) => {
+    entry.pending = readLinkedPullRequest(this.#hub, { repository, number, fresh }).then((result) => {
       entry.pending = undefined;
       entry.reply = result;
       entry.until = Date.now() + checksDelay(result.ok ? result.value : null);

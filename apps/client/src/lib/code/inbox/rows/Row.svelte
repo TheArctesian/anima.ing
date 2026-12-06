@@ -105,12 +105,13 @@
       </span>
       <span class="line two">
         <RowTitle {title} {renaming} {onRename} />
+        {#if !meta}<PullRequestBadge thread={row.id} {branch} />{/if}
         {#if !meta}<span class="program"><ProgramMark program={row.program} /></span>{/if}
       </span>
       {#if meta}
         <span class="line three">
           <CodeIcon name="git-branch" /><span class="branch">{branch}</span>
-          {#if branch !== null}<PullRequestBadge thread={row.id} {branch} revision={row.last?.getTime() ?? 0} />{/if}
+          <PullRequestBadge thread={row.id} {branch} />
           <span class="program"><ProgramMark program={row.program} /></span>
         </span>
       {/if}

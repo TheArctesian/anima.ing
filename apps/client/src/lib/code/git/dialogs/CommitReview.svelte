@@ -7,6 +7,7 @@
   import CommitDialog, { type CommitAsk } from './CommitDialog.svelte';
   import ReviewGitSettings from './ReviewGitSettings.svelte';
   import { gitRefusalWords } from '../git';
+  import { usePullRequestChecks } from '../linked/context';
 
   let { live, thread, worktree, onChanged, notice = $bindable() }: {
     live: LiveThreads;
@@ -18,6 +19,7 @@
   const repository = $derived(worktree.split('/').at(-1) ?? '');
   const idle = $derived(live.threads.get(thread)?.row.state === 'idle' || live.threads.get(thread)?.row.state === 'stopped');
   let busy = $state(false);
+  const linkedPullRequest = usePullRequestChecks();
   let active = true;
   let problem = $state<string>();
   let patch = $state<Changes>();
@@ -89,6 +91,7 @@
     if (reply?.result !== 'committed') return;
     close();
     notice = 'Committed ' + reply.commit.slice(0, 12);
+    linkedPullRequest?.changed(thread);
     onChanged();
   }
 

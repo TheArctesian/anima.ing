@@ -1,6 +1,7 @@
 import { getContext, setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+import type { RunRow } from '$lib/agent-threads/live/run';
 import type { PullRequestContext, PullRequestHead, PullRequestLink, PullRequestOperation } from '$lib/agent-threads/workspace/recorded-pull-request';
 import type { Hub } from '$lib/hub/hub';
 import { LinkedPullRequests, projectRepository, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
@@ -20,6 +21,11 @@ function matches(request: LinkedPullRequest, project: string, number: number, he
     && request.url.toLowerCase() === `https://github.com/${head.repository}/pull/${number}`;
 }
 
+function worktreeRepository(row: RunRow | undefined): string | undefined {
+  if (row?.localTerminalCapable !== true || row.workspace?.kind !== 'worktree' || row.lineage != null) return undefined;
+  return row.folder.split('/').at(-1) || undefined;
+}
+
 export class PullRequestChecks {
   readonly #hub: Hub;
   readonly #forge: LinkedPullRequests;
@@ -32,11 +38,14 @@ export class PullRequestChecks {
     this.#live = live;
   }
 
+  available(thread: string): boolean {
+    return worktreeRepository(this.#live()?.threads.get(thread)?.row) !== undefined;
+  }
+
   async state(thread: string, operation: PullRequestOperation): Promise<Reply<PullRequestContext | null>> {
     const live = this.#live();
-    const row = live?.threads.get(thread)?.row;
-    const repository = row?.folder.split('/').at(-1);
-    if (live == null || row?.localTerminalCapable !== true || row.workspace?.kind !== 'worktree' || row.lineage != null || repository == null || repository === '') {
+    const repository = worktreeRepository(live?.threads.get(thread)?.row);
+    if (live === null || repository === undefined) {
       return { ok: false, words: 'Open a registered local worktree first.' };
     }
     const result = await live.call({ call: 'git_v2', git: 'recorded_pull_request', thread, repository, ...operation });
