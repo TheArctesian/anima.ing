@@ -4,6 +4,7 @@
   import type { RunRow } from '$lib/agent-threads/live/run';
   import type { WorkspaceRepository } from '$lib/agent-threads/workspace/repositories';
   import type { AddDraftContext } from '../../composer/context/context';
+  import type { RestoreStatus } from '../../git/dialogs/FileRestore.svelte';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import ThreadFiles from './files/ThreadFiles.svelte';
 
@@ -13,10 +14,13 @@
     row: RunRow | undefined;
     file: boolean;
     fileRow: RunRow | undefined;
+    reviewEnd?: number | undefined;
     onContext: AddDraftContext;
+    restoreFor: (worktree: string | undefined) => RestoreStatus | undefined;
+    onRestore: (worktree: string, status: RestoreStatus) => void;
   }
 
-  const { live, thread, row, file, fileRow, onContext }: Props = $props();
+  const { live, thread, row, file, fileRow, reviewEnd, onContext, restoreFor, onRestore }: Props = $props();
   const picker = $props.id();
   let repositories = $state.raw<readonly WorkspaceRepository[]>([]);
   let remembered = $state<string>();
@@ -58,7 +62,8 @@
       {#if file && fileRow !== undefined}
         <ThreadFiles {live} row={fileRow} repository={selected} {primary} {onContext} />
       {:else}
-        <ThreadChanges {live} {thread} worktree={selected?.folder ?? row?.workspace?.top} repository={selected?.name} {onContext} />
+        {@const worktree = selected?.folder ?? row?.workspace?.top}
+        <ThreadChanges {live} {thread} {worktree} repository={selected?.name} {reviewEnd} {onContext} restoreStatus={restoreFor(worktree)} {onRestore} />
       {/if}
     {/key}
   </div>

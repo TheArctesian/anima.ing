@@ -319,7 +319,7 @@ async fn filled(
     let files = ["reset", "--hard", "--quiet", new.at, "--"];
     git.output(Run::new(worktree.folder(), files)).await?;
     own::follow(git, &worktree, new.at).await?;
-    checkpoint::capture(git, &worktree, 0).await?;
+    checkpoint::capture(git, &worktree, 0, None).await?;
     Ok(worktree)
 }
 

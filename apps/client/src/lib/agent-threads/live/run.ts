@@ -12,6 +12,7 @@ import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type Wor
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction, type WorkspaceSearchOutcome, type WorkspaceRepositoryViewedAction } from '../workspace/repositories';
+import { restoreFrom, type RestoreAction, type RestoreOutcome } from '../workspace/restore';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
@@ -96,6 +97,7 @@ export type Outcome =
   | TerminalOutcome
   | WorkspaceChangesOutcome
   | PullRequestOutcome
+  | RestoreOutcome
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
@@ -141,6 +143,7 @@ export type Action =
   | EarlierAction
   | WorkspaceChangesAction
   | WorkspacePullRequestAction
+  | RestoreAction
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
@@ -269,7 +272,7 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     case 'local_terminal':
       return terminalFrom(value.terminal);
     default:
-      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value);
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value) ?? restoreFrom(value);
   }
 }
 

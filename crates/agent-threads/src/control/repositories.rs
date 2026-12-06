@@ -31,6 +31,8 @@ pub enum Read {
         repository: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         scope: Option<Scope>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        turn_end: Option<u64>,
     },
     Search {
         repository: String,

@@ -13,6 +13,7 @@
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
+  import type { RestoreStatus } from '../../git/dialogs/FileRestore.svelte';
   import RepositoryWorkspace from './RepositoryWorkspace.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
@@ -32,6 +33,7 @@
     onDetails: () => void;
     sidePane?: Snippet<[ContextSources]> | undefined;
     sideThread?: string | undefined;
+    reviewingTurn?: { thread: string; completion: number } | undefined;
     previewPane?: Snippet | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
@@ -44,7 +46,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -56,6 +58,7 @@
   const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
+  const restoreStatuses = $state<Partial<Record<string, RestoreStatus>>>({});
   const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
@@ -107,6 +110,14 @@
     onPreview?.(owner, port);
   }
 
+  $effect(() => {
+    const selected = reviewingTurn;
+    if (selected === undefined || selected.thread !== thread || !showChanges) return;
+    void tick().then(() => {
+      if (selected === reviewingTurn && selected.thread === thread && showChanges) column?.focusContext('workspace');
+    });
+  });
+
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
 
   function terminalChoice(owner: string, root: string | undefined) {
@@ -147,10 +158,13 @@
     keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
 {/snippet}
 
-{#snippet fileOrChange(file: boolean, add: AddDraftContext)}
+{#snippet fileOrChange(file: boolean, add: AddDraftContext, completion?: number)}
   {#if live !== null && thread !== null}
     {#key thread}
-      <RepositoryWorkspace {live} {thread} {row} {file} {fileRow} onContext={add} />
+      {@const owner = thread}
+      <RepositoryWorkspace {live} {thread} {row} {file} {fileRow} reviewEnd={completion} onContext={add}
+        restoreFor={(worktree) => restoreStatuses[JSON.stringify([owner, worktree])]}
+        onRestore={(worktree, status) => { restoreStatuses[JSON.stringify([owner, worktree])] = status; }} />
     {/key}
   {/if}
 {/snippet}
@@ -177,7 +191,7 @@
   {:else if showPreview && previewPane !== undefined}
     {#key terminalThread}{@render previewPane()}{/key}
   {:else}
-    {@render fileOrChange(showFiles, onContext)}
+    {#key reviewingTurn}{@render fileOrChange(showFiles, onContext, reviewingTurn?.thread === thread ? reviewingTurn?.completion : undefined)}{/key}
   {/if}
 {/snippet}
 

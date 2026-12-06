@@ -128,6 +128,7 @@ pub(super) fn workspace_calls() -> Vec<Action> {
         Action::WorkspaceChanges(crate::git::workspace::Request {
             thread,
             scope: Scope::Uncommitted,
+            turn_end: None,
         }),
         Action::Git {
             thread,

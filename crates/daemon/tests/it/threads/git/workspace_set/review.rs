@@ -1,34 +1,40 @@
 use agent_threads::control::repositories::{Read, Request, ViewedRequest};
-use agent_threads::git::Scope;
 use agent_threads::git::workspace::{
     Outcome as Patch, ViewRequest, ViewScope, ViewState, Viewable,
 };
+use agent_threads::git::{GitAction, GitOutcome, Scope};
 
 use super::{
     Action, CLAUDE_TURNS, CODEX, Client, Kit, Outcome, Uuid, call, checkpoint, one_commit,
     start_registered,
 };
 
-async fn patch(client: &mut Client, thread: Uuid, repository: &str) -> Viewable {
+async fn patch(client: &mut Client, thread: Uuid, repository: &str, end: u64) -> Viewable {
     let answer = call(
         client,
         Action::WorkspaceRepository(Request {
             thread,
             read: Read::Changes {
                 repository: repository.into(),
-                scope: Some(Scope::Turn { turn: 2 }),
+                scope: Some(Scope::Thread),
+                turn_end: Some(end),
             },
         }),
     )
     .await;
     let Outcome::WorkspaceChanges {
-        result: Patch::Ready {
-            viewed, changes, ..
-        },
+        result:
+            Patch::Ready {
+                viewed,
+                changes,
+                checkpoint: Some(checkpoint),
+                ..
+            },
     } = answer
     else {
         panic!("read the exact repository's second checkpoint: {answer:?}");
     };
+    assert_eq!((checkpoint.turn, checkpoint.turn_end), (2, Some(end)));
     let patch = changes
         .files
         .iter()
@@ -52,7 +58,7 @@ async fn mark(client: &mut Client, repository: &str, view: ViewRequest) -> Outco
     .await
 }
 
-async fn checkpoint_matching_patches(kit: &mut Kit) -> (Client, Uuid) {
+async fn checkpoint_matching_patches(kit: &mut Kit) -> (Client, Uuid, u64) {
     std::fs::write(kit.path("bin/codex"), CODEX).expect("fixture provider");
     let (primary, docs) = (kit.path("work"), kit.path("documentation"));
     std::fs::create_dir(&docs).expect("second project");
@@ -81,17 +87,37 @@ async fn checkpoint_matching_patches(kit: &mut Kit) -> (Client, Uuid) {
     );
     assert!(checkpoint(&mut client, thread, "work", 2).await);
     assert!(checkpoint(&mut client, thread, "documentation", 2).await);
-    (client, thread)
+    let answer = call(
+        &mut client,
+        Action::Git {
+            thread,
+            repository: "work".to_owned(),
+            action: GitAction::Checkpoints,
+        },
+    )
+    .await;
+    let Outcome::Git {
+        result: GitOutcome::Checkpoints { checkpoints },
+    } = answer
+    else {
+        panic!("read primary turn checkpoints: {answer:?}");
+    };
+    let end = checkpoints
+        .iter()
+        .find(|item| item.turn == 2)
+        .and_then(|item| item.turn_end)
+        .expect("completed source turn in the primary checkpoint");
+    (client, thread, end)
 }
 
 #[tokio::test]
 async fn a_viewed_mark_follows_its_repository_through_a_runner_restart() {
     let mut kit = Kit::unstarted(CLAUDE_TURNS);
-    let (mut client, thread) = checkpoint_matching_patches(&mut kit).await;
-    let first = patch(&mut client, thread, "documentation").await;
+    let (mut client, thread, end) = checkpoint_matching_patches(&mut kit).await;
+    let first = patch(&mut client, thread, "documentation", end).await;
     assert_eq!(first.state, ViewState::Unviewed);
     assert_eq!(
-        patch(&mut client, thread, "work").await.state,
+        patch(&mut client, thread, "work", end).await.state,
         ViewState::Unviewed
     );
     let view = ViewRequest {
@@ -121,11 +147,13 @@ async fn a_viewed_mark_follows_its_repository_through_a_runner_restart() {
         Outcome::Refused { .. }
     ));
     assert_eq!(
-        patch(&mut resumed, thread, "documentation").await.state,
+        patch(&mut resumed, thread, "documentation", end)
+            .await
+            .state,
         ViewState::Viewed
     );
     assert_eq!(
-        patch(&mut resumed, thread, "work").await.state,
+        patch(&mut resumed, thread, "work", end).await.state,
         ViewState::Unviewed
     );
 }

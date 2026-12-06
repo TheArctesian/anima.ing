@@ -48,7 +48,11 @@ impl Thread {
         let used = self.row.usage.clone();
         let mut steps: Vec<_> = receipt.into_iter().collect();
         for event in events {
+            let checkpoint = matches!(event, DriveEvent::TurnEnded { .. });
             steps.extend(self.event(event, text, new_id));
+            if checkpoint {
+                steps.push(Step::Checkpoint);
+            }
         }
         if let Driver::Grok(grok) = &mut self.driver {
             steps.extend(

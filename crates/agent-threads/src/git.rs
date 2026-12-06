@@ -24,6 +24,11 @@ pub enum GitAction {
     },
     /// Puts the files back as they were at the checkpoint of `turn`. For the person only.
     Revert { turn: u32 },
+    /// Reviews and restores files while preserving the thread and its checkpoints.
+    RestoreFiles {
+        #[serde(flatten)]
+        restore: RestoreFiles,
+    },
     /// Commits all files, or the chosen ones, as they are in the snapshot that the person
     /// looked at. For the person only.
     Commit {
@@ -77,6 +82,7 @@ impl GitAction {
         matches!(
             self,
             Self::Revert { .. }
+                | Self::RestoreFiles { .. }
                 | Self::Remove
                 | Self::Forget { .. }
                 | Self::Commit { .. }
@@ -84,6 +90,22 @@ impl GitAction {
                 | Self::Trust { .. }
         )
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "restore", rename_all = "snake_case")]
+pub enum RestoreFiles {
+    Preview {
+        turn: u32,
+    },
+    Apply {
+        turn: u32,
+        preview: String,
+        checkpoint: String,
+    },
+    Undo {
+        receipt: String,
+    },
 }
 
 /// Which changes to show.
@@ -111,6 +133,16 @@ pub enum GitOutcome {
         turn: u32,
         undo: String,
     },
+    RestorePreview {
+        turn: u32,
+        checkpoint: String,
+        preview: Option<String>,
+        changes: Changes,
+    },
+    FilesRestored {
+        receipt: String,
+    },
+    RestoreUndone,
     Committed {
         commit: String,
         branch: Option<String>,
@@ -243,6 +275,8 @@ pub struct Status {
 pub struct Checkpoint {
     pub turn: u32,
     pub commit: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_end: Option<u64>,
     /// Seconds since 1970.
     pub at: i64,
 }

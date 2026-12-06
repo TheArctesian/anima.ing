@@ -90,15 +90,26 @@ async fn read(
         Read::File { path, .. } => Ok(Outcome::WorkspaceFile {
             result: preview_file(root, folder, &path, private),
         }),
-        Read::Changes { repository, scope } => {
+        Read::Changes {
+            repository,
+            scope,
+            turn_end,
+        } => {
             let target = Target {
                 thread,
                 repository: &repository,
             };
             let scope = scope.unwrap_or(Scope::Uncommitted);
             let identity = RepositoryReview::of(&repository, &worktree).ok_or_else(unavailable)?;
-            let mut result = engine.workspace_changes(target, scope).await;
-            if let Some(scope) = ViewScope::of(scope) {
+            let mut result = engine.workspace_changes(target, (scope, turn_end)).await;
+            let reviewed = match &result {
+                workspace::Outcome::Ready {
+                    checkpoint: Some(found),
+                    ..
+                } => Some(ViewScope::Turn { turn: found.turn }),
+                _ => ViewScope::of(scope),
+            };
+            if let Some(scope) = reviewed {
                 if !matches!(engine.selected_repository(target), Ok(current)
                     if RepositoryReview::of(&repository, &current).as_ref() == Some(&identity))
                 {

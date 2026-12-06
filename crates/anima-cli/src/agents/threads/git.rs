@@ -3,7 +3,7 @@
 mod render;
 
 use agent_threads::control::{Action, Outcome, Refusal};
-use agent_threads::git::{GitAction, GitOutcome, GitRefusal, Scope};
+use agent_threads::git::{GitAction, GitOutcome, GitRefusal, RestoreFiles, Scope};
 use uuid::Uuid;
 
 use crate::agents::runner::{self, RunnerLink};
@@ -32,6 +32,18 @@ enum GitCommand {
     Changes(ChangesArgs),
     /// Restore the files at a checkpoint.
     Revert { turn: u32 },
+    /// Preview a file-only restore, leaving the conversation and checkpoints unchanged.
+    RestorePreview { turn: u32 },
+    /// Apply a reviewed file-only restore.
+    RestoreFiles {
+        turn: u32,
+        #[arg(long)]
+        preview: String,
+        #[arg(long)]
+        checkpoint: String,
+    },
+    /// Undo the last file restore while the worktree still matches it.
+    UndoRestore { receipt: String },
     /// Commit the snapshot shown by `changes`. Without --file, commit every file in it.
     Commit {
         #[arg(long, short)]
@@ -132,6 +144,14 @@ impl GitCommand {
             Self::Revert { turn } => {
                 format!("Restore {repository} in thread {thread} to turn {turn}?")
             }
+            Self::RestoreFiles { turn, .. } => {
+                format!(
+                    "Restore the reviewed files of {repository} in thread {thread} to checkpoint {turn}?"
+                )
+            }
+            Self::UndoRestore { .. } => {
+                format!("Undo the most recent file restore of {repository} in thread {thread}?")
+            }
             Self::Remove => {
                 format!(
                     "Save a private ref and move the {repository} worktree of thread {thread} to a recovery directory?"
@@ -158,6 +178,23 @@ impl From<GitCommand> for GitAction {
                 ignore_whitespace: args.ignore_whitespace,
             },
             GitCommand::Revert { turn } => Self::Revert { turn },
+            GitCommand::RestorePreview { turn } => Self::RestoreFiles {
+                restore: RestoreFiles::Preview { turn },
+            },
+            GitCommand::RestoreFiles {
+                turn,
+                preview,
+                checkpoint,
+            } => Self::RestoreFiles {
+                restore: RestoreFiles::Apply {
+                    turn,
+                    preview,
+                    checkpoint,
+                },
+            },
+            GitCommand::UndoRestore { receipt } => Self::RestoreFiles {
+                restore: RestoreFiles::Undo { receipt },
+            },
             GitCommand::Commit {
                 message,
                 reviewed,

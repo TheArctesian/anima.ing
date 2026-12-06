@@ -37,7 +37,7 @@ async fn patch(bench: &Bench, target: Target<'_>, folder: &Path, line: &str) -> 
     std::fs::write(folder.join("a.txt"), format!("{line}\n")).expect("a change");
     let Outcome::Ready { changes, .. } = bench
         .engine
-        .workspace_changes(target, Scope::Uncommitted)
+        .workspace_changes(target, (Scope::Uncommitted, None))
         .await
     else {
         panic!("expected a change from the selected repository");
