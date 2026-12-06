@@ -37,6 +37,7 @@
   interface Props {
     engine: ComposerEngine;
     sources?: ContextSources | undefined;
+    onCompact?: (() => Promise<void>) | undefined;
     /** The key under which the unsent text of this chat is kept. */
     draft?: string | undefined;
     /** The chat's title, for the editor's name: "Message Fix the gate". */
@@ -52,7 +53,7 @@
    * footer with the paperclip, the model, the microphone and the round send. The card is opaque and shows a focus
    * ring while the editor has focus: T3's is glass with no ring (R-354, D7 and D9).
    */
-  const { engine, sources, draft, title, start, contextStrip = false }: Props = $props();
+  const { engine, sources, onCompact, draft, title, start, contextStrip = false }: Props = $props();
   const menuId = $props.id();
   // The chat column mounts one composer for each chat (`{#key}` in Composer.svelte), so the key is read once.
   // svelte-ignore state_referenced_locally
@@ -117,8 +118,11 @@
     const insertion = insertionOf(trigger, choice, card.prompt);
     watch = NO_TRIGGER;
     if (insertion === null) return;
+    const asksCompact = choice.kind === 'command' && choice.command.name === 'compact' && choice.command.effect === 'act';
+    if (asksCompact && onCompact === undefined) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
     if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+    if (asksCompact) void onCompact?.();
   }
 
   function chooseTool(asked: ToolEntry): void {
@@ -218,7 +222,7 @@
     {#snippet body(prompt)}<p class="queued">{labelled(prompt, chips(prompt))}</p>{/snippet}
   </QueuedMessages>
   {#if trigger !== null}
-    <MentionMenu bind:this={menu} id={menuId} {trigger} body={surface} anchor={caret} sources={engine.sources} bind:activeOption onChoose={choose} onClose={() => (watch = afterEscape(trigger))} />
+    <MentionMenu bind:this={menu} id={menuId} {trigger} body={surface} anchor={caret} sources={engine.sources} compactAvailable={onCompact !== undefined} bind:activeOption onChoose={choose} onClose={() => (watch = afterEscape(trigger))} />
   {/if}
   <form
     class="card"
