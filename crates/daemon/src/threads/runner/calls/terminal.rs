@@ -80,15 +80,14 @@ impl Runner {
         let Some((folder, identity)) = self.terminal_folder(key.thread) else {
             return no_worktree();
         };
-        self.open_terminal_at(key, size, (folder, identity), None)
+        self.open_terminal_at(key, size, (folder, identity, None))
     }
 
     fn open_terminal_at(
         &mut self,
         key: TerminalKey,
         size: (u16, u16),
-        (folder, identity): (PathBuf, FolderId),
-        repository: Option<&str>,
+        (folder, identity, repository): (PathBuf, FolderId, Option<&str>),
     ) -> TerminalOutcome {
         let registration = if key.session.is_some() {
             let Some(registration) = self

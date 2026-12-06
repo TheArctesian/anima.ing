@@ -42,10 +42,11 @@ impl Runner {
             if !fits(rows, cols) {
                 return size_refused();
             }
-            let Some(folder) = self.git.terminal_repository(key.thread, repository) else {
+            let Some((folder, identity)) = self.git.terminal_repository(key.thread, repository)
+            else {
                 return no_worktree();
             };
-            return self.open_terminal_at(key, (rows, cols), folder, Some(repository));
+            return self.open_terminal_at(key, (rows, cols), (folder, identity, Some(repository)));
         }
         if !self.terminals.owns_repository(key, repository) {
             return refused("This terminal is closed or belongs to another repository.");
