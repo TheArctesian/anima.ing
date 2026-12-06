@@ -1187,6 +1187,7 @@ Send a prompt to a thread that this computer runs
 | `<THREAD>` |  |
 | `<TEXT>` | The prompt: to the running turn, or as a new turn |
 | `--attach <FILE>` | A file to send with the prompt; give it again for each file. An image (png, jpeg, gif, webp) is at most 10 MiB, a different file at most 50 MiB You can give it more than once. |
+| `--skill <NAME>` | A project or system skill listed for this Codex thread. Give it again for each skill You can give it more than once. |
 
 ## anima code queue
 
@@ -2143,6 +2144,7 @@ Make an API key and print its secret, once
 | `--name <NAME>` | A name for the key, 1 to 64 characters and unique Required. |
 | `--scope <SCOPE>` | What the key may do: read, or read and change Values: `read`, `write`. Default: `read`. |
 | `--for <MADE_FOR>` | Who uses the key: a script you run (user) or an AI agent (agent). The hub records each change made with an agent key as the work of an AI agent. It cannot change later Values: `user`, `agent`. Required. |
+| `--permission <PERMISSIONS>` | What the key may do beyond its scope: `device-policy` lets it set the device policy of a device. Only a write key may hold one. Repeat the flag for more than one. It cannot change later Values: `device-policy`. You can give it more than once. |
 | `--expires <EXPIRES>` | When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z), at most a year from now Required. |
 
 ## anima key revoke
