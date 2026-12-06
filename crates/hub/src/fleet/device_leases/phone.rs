@@ -21,6 +21,9 @@ pub(super) struct Phone {
 }
 
 impl LeaseBook {
+    /// # Errors
+    /// Returns `Forbidden` for a non-operator, `Validation` for an invalid reference, or `Conflict`
+    /// if the reference has a different enrollment.
     pub fn enroll_phone(&mut self, caller: &Caller, enrolled: EnrolledPhone) -> Result<(), Error> {
         if !caller.is_operator() {
             return Err(Error::Forbidden);
@@ -58,6 +61,9 @@ impl LeaseBook {
             .is_some_and(|phone| phone.enrolled.platform == platform)
     }
 
+    /// # Errors
+    /// Returns `Forbidden` for a non-operator, `NotFound` for an unowned lease, or `Conflict` when
+    /// this phone has no clean reclaim awaiting confirmation.
     pub fn confirm_phone_cleanup(
         &mut self,
         caller: &Caller,

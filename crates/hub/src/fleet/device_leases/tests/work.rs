@@ -40,6 +40,10 @@ fn worker_node_attempt_and_generation_have_to_match_for_every_transition() {
         book.prepare_finished(scope, replacement, PrepareOutcome::Ready, at(2)),
         Err(Error::Conflict)
     );
+    check_reclaim_fence(book, &holder, scope, worker);
+}
+
+fn check_reclaim_fence(mut book: LeaseBook, holder: &Caller, scope: LeaseScope, worker: Claim) {
     assert_eq!(
         book.bind_reclaim(scope, claim(1, 31, 50, 1), at(2)),
         Err(Error::Conflict)
@@ -58,7 +62,7 @@ fn worker_node_attempt_and_generation_have_to_match_for_every_transition() {
         Ok(ended)
     );
     assert_eq!(
-        book.audit(&holder)
+        book.audit(holder)
             .filter(|event| matches!(event.kind, AuditKind::Reclaimed { .. }))
             .count(),
         1

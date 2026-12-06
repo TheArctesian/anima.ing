@@ -141,6 +141,8 @@ impl Default for Policy {
 }
 
 impl Policy {
+    /// # Errors
+    /// Returns `Validation` for a nonpositive maximum age.
     pub fn new(maximum_age: TimeDelta) -> Result<Self, Error> {
         if maximum_age <= TimeDelta::zero() {
             return Err(Error::Validation);

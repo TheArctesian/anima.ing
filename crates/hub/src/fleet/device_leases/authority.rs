@@ -25,6 +25,9 @@ pub struct Caller(Holder);
 
 impl Caller {
     /// The lease permission is supplied by the authenticated token lookup, never by a request.
+    ///
+    /// # Errors
+    /// Returns `Forbidden` unless the authenticated token has device lease authority.
     pub fn authenticated(holder: Holder, scope: Scope, device_lease: bool) -> Result<Self, Error> {
         match (holder.kind, scope, device_lease) {
             (HolderKind::Login | HolderKind::Browser, Scope::Write, _)
@@ -33,6 +36,8 @@ impl Caller {
         }
     }
 
+    /// # Errors
+    /// Returns `Forbidden` for a token kind that cannot hold a lease.
     pub fn kind(kind: TokenKind) -> Result<HolderKind, Error> {
         match kind {
             TokenKind::Login => Ok(HolderKind::Login),

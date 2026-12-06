@@ -1,4 +1,4 @@
-use chrono::{TimeZone as _, Utc};
+use chrono::{TimeDelta, TimeZone as _, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -126,7 +126,7 @@ async fn ready_lease(pool: &PgPool, caller: &Caller) -> LeaseScope {
 async fn input_receipts_survive_transactions_and_a_lazy_lapse_fences_further_input(pool: PgPool) {
     let holder = operator(&pool).await;
     let scope = ready_lease(&pool, &holder).await;
-    let now = at(1);
+    let now = at(1) + TimeDelta::nanoseconds(123);
     let observation = Observation {
         scope,
         id: Uuid::now_v7(),
@@ -205,6 +205,19 @@ async fn complete_and_replay(pool: &PgPool, check: Check<'_>, attempt: &InputAtt
             .await
             .expect("result written"),
         Ok(ResultState::PossiblySent)
+    );
+    let other_observation = Check {
+        request: input::Request {
+            observation: Uuid::now_v7(),
+            ..check.request
+        },
+        ..check
+    };
+    assert_eq!(
+        admit_in(&mut tx, other_observation)
+            .await
+            .expect("stored observation"),
+        Err(Error::Conflict)
     );
     tx.commit().await.expect("commit delivery result");
 

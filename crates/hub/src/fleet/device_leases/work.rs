@@ -73,6 +73,9 @@ pub enum ReclaimOutcome {
 }
 
 impl LeaseBook {
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease, `Validation` for an invalid attempt, or `Conflict`
+    /// for a stale or ineligible worker.
     pub fn bind_prepare(
         &mut self,
         scope: LeaseScope,
@@ -108,6 +111,13 @@ impl LeaseBook {
         Ok(row.view(self.policy))
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` when the attempt is stale or has
+    /// already finished.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The lease fence, actual claim, reported progress and server clock are independent."
+    )]
     pub fn prepare_progress(
         &mut self,
         scope: LeaseScope,
@@ -125,6 +135,13 @@ impl LeaseBook {
         Ok(row.view(self.policy))
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` when the attempt cannot finish this
+    /// generation.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The lease fence, actual claim, reported outcome and server clock are independent."
+    )]
     pub fn prepare_finished(
         &mut self,
         scope: LeaseScope,
@@ -145,12 +162,15 @@ impl LeaseBook {
                 row.estimate_seconds = None;
             }
             PrepareOutcome::Failed => {
-                self.stop(scope.lease, EndReason::PreparationFailed, None, now)?
+                self.stop(scope.lease, (now, EndReason::PreparationFailed), None)?;
             }
         }
         Ok(self.checked(claim.worker.account, scope)?.view(self.policy))
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease, `Validation` for an invalid attempt, or `Conflict`
+    /// for an ineligible worker.
     pub fn bind_reclaim(
         &mut self,
         scope: LeaseScope,
@@ -180,6 +200,9 @@ impl LeaseBook {
         Ok(row.view(self.policy))
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` for a stale or finished reclaim
+    /// attempt.
     pub fn reclaim_progress(
         &mut self,
         scope: LeaseScope,
@@ -196,6 +219,13 @@ impl LeaseBook {
         Ok(row.view(self.policy))
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` when this attempt cannot finish the
+    /// reclaim.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The lease fence, actual claim, reported outcome and server clock are independent."
+    )]
     pub fn reclaim_finished(
         &mut self,
         scope: LeaseScope,
@@ -221,12 +251,12 @@ impl LeaseBook {
         }
         let row = self.leases.get_mut(&scope.lease).ok_or(Error::NotFound)?;
         row.stage = Stage::Ended;
-        row.attention = if !clean {
-            Some(Attention::ReclaimFailed)
-        } else {
+        row.attention = if clean {
             row.request
                 .phone()
                 .map(|_| Attention::WaitingForConfirmation)
+        } else {
+            Some(Attention::ReclaimFailed)
         };
         self.audit
             .push(event(row, None, AuditKind::Reclaimed { clean }, now));
