@@ -61,7 +61,7 @@
   async function review(action: ReviewAction): Promise<boolean> {
     const current = answer;
     const choice = scope;
-    if (current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
+    if (repository !== undefined || current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
     reviewing = true;
     markProblem = undefined;
     const result = await live.call({ call: 'workspace_review', thread, review: action });
@@ -85,8 +85,10 @@
 
   async function readChanges(choice: Scope, name: string | undefined): Promise<WorkspaceChanges | { result: 'unsupported' }> {
     if (name === undefined) return live.workspaceChanges(thread, choice);
-    const answer = await live.call({ call: 'workspace_repository', thread, read: 'changes', repository: name,
-      ...(choice.scope === 'uncommitted' ? {} : { scope: choice }), });
+    const answer = await live.call({
+      call: 'workspace_repository', thread, read: 'changes', repository: name,
+      ...(choice.scope === 'uncommitted' ? {} : { scope: choice }),
+    });
     return answer.ok && answer.outcome.outcome === 'workspace_changes' ? answer.outcome.result : { result: 'refused', why: 'unavailable' };
   }
 
@@ -111,7 +113,7 @@
 
 <ChangesPanel {scope} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
   viewed={scope.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
-  comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
+  comments={repository === undefined && answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={repository === undefined && answer?.result === 'ready' && answer.commentable === true ? review : undefined}
   onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
   {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
   onScope={(next) => { scope = next; }}
