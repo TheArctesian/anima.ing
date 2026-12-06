@@ -7,7 +7,7 @@ use std::{
 
 use axum::Extension;
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::device_screen::wire::{HubControl, NODE_PATH, NodeControl, PROTOCOL};
+use daemon_core::device_screen::wire::{HubControl, NodeControl, PROTOCOL};
 use daemon_core::wire::DaemonToken;
 use futures_util::{SinkExt as _, StreamExt as _};
 use serde_json::json;
@@ -18,13 +18,11 @@ use tokio::{
 };
 use tokio_tungstenite::{
     MaybeTlsStream, WebSocketStream, connect_async,
-    tungstenite::{
-        Error as SocketError, Message, client::IntoClientRequest as _, http::StatusCode,
-    },
+    tungstenite::{Error as SocketError, Message, client::IntoClientRequest as _},
 };
 use uuid::Uuid;
 
-use super::harness::{Daemons, PVE_01, pushing_now};
+use super::harness::PVE_01;
 use anima_hub::{
     clock::{Clock, FixedClock},
     fleet::events::{Bus, ClientAddr},
@@ -48,28 +46,24 @@ const WAIT: Duration = Duration::from_secs(5);
 const CONFIG: &[u8] = &[0, 0, 0, 8, 1, 1, 66, 0, 30, 0xff, 0, 0];
 const KEY: &[u8] = &[0, 0, 0, 7, 2, 0, 0, 0, 2, 0x65, 0x80];
 
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn k4_screen_stream_is_bound_to_a_live_generation_and_holder(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let enrolled = Daemons::at(&pool, now).await.token_for(PVE_01).await;
-    let daemon = DaemonToken::parse(&enrolled).expect("fixture enrolment");
-    let caller = holder(&pool).await;
-    let lease = ready(&pool, &caller, now).await;
-    let client = ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
-    let (origin, live, serve) = listen(pool.clone(), now, client).await;
-    let wrong = format!("{origin}{NODE_PATH}?lease={}&generation=2", lease.lease);
-    assert!(
-        matches!(open(&wrong, Some(&daemon)).await, Err(SocketError::Http(reply))
-        if reply.status() == StatusCode::FORBIDDEN)
-    );
-    let address = format!("{origin}{NODE_PATH}?lease={}&generation=1", lease.lease);
-    refuse_unpermitted_picture(&address, &daemon).await;
-    let mut node = open(&address, Some(&daemon)).await.unwrap();
+mod fence;
+
+struct ScreenRequest<'a> {
+    origin: &'a str,
+    caller: &'a Caller,
+    lease: LeaseScope,
+    now: DateTime<Utc>,
+}
+
+async fn join((live, node): (&Live, &mut Socket), requested: ScreenRequest<'_>) -> Socket {
+    let ScreenRequest {
+        origin,
+        caller,
+        lease,
+        now,
+    } = requested;
     assert_eq!(
-        control(&mut node).await,
+        control(node).await,
         HubControl::Audience {
             viewers: 0,
             joins: 0
@@ -83,30 +77,22 @@ async fn k4_screen_stream_is_bound_to_a_live_generation_and_holder(pool: PgPool)
         generation: NonZeroU32::MIN,
         node: pve(),
         access: Access::Holder,
-        client,
+        client: ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST)),
     };
     let ticket = live
         .device_screens()
         .issue(binding, now, now + TimeDelta::minutes(15))
         .unwrap();
     let address = format!("{origin}{}?token={}", device_screen::PATH, ticket.token());
-    let mut viewer = open(&address, None).await.unwrap();
+    let viewer = open(&address, None).await.unwrap();
     assert_eq!(
-        control(&mut node).await,
+        control(node).await,
         HubControl::Audience {
             viewers: 1,
             joins: 1
         }
     );
-    prove_frames(&mut node, &mut viewer).await;
-    sqlx::query("DELETE FROM access.api_tokens WHERE id=$1")
-        .bind(caller.holder().token)
-        .execute(&pool)
-        .await
-        .unwrap();
-    assert_closed(&mut viewer).await;
-    assert_closed(&mut node).await;
-    serve.abort();
+    viewer
 }
 
 async fn refuse_unpermitted_picture(address: &str, daemon: &DaemonToken) {
@@ -145,20 +131,28 @@ async fn prove_frames(node: &mut Socket, viewer: &mut Socket) {
             permit_ms: 1..=4000
         }
     ));
-    let header = json!({
-        "reference":{"observation":Uuid::from_u128(37),"generation":1,"number":1},
-        "display":{"width":600,"height":900,"orientation":"portrait"}
-    });
     node.send(Message::Binary(CONFIG.into())).await.unwrap();
+    send_picture(node, 1).await;
+    assert_eq!(receive(viewer).await.into_data().as_ref(), CONFIG);
+    let actual: serde_json::Value =
+        serde_json::from_slice(&receive(viewer).await.into_data()).unwrap();
+    assert_eq!(actual, picture_header(1));
+    assert_eq!(receive(viewer).await.into_data().as_ref(), KEY);
+}
+
+async fn send_picture(node: &mut Socket, number: u32) {
+    let header = picture_header(number);
     node.send(Message::Text(header.to_string().into()))
         .await
         .unwrap();
     node.send(Message::Binary(KEY.into())).await.unwrap();
-    assert_eq!(receive(viewer).await.into_data().as_ref(), CONFIG);
-    let actual: serde_json::Value =
-        serde_json::from_slice(&receive(viewer).await.into_data()).unwrap();
-    assert_eq!(actual, header);
-    assert_eq!(receive(viewer).await.into_data().as_ref(), KEY);
+}
+
+fn picture_header(number: u32) -> serde_json::Value {
+    json!({
+        "reference":{"observation":Uuid::from_u128(u128::from(number)),"generation":1,"number":number},
+        "display":{"width":600,"height":900,"orientation":"portrait"}
+    })
 }
 
 async fn listen(

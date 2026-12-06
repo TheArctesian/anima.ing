@@ -114,20 +114,18 @@ impl Publisher {
             generation: requested.generation,
             node: holder.device,
         };
-        node_deadline_in(&mut transaction, scope, state.clock.as_ref())
-            .await
-            .ok()?;
+        let ready = node_deadline_in(&mut transaction, scope, state.clock.as_ref()).await;
         transaction.commit().await.ok()?;
+        ready.ok()?;
         Some(Self { holder, scope })
     }
 
     async fn deadline(&self, state: &DaemonState) -> Option<DateTime<Utc>> {
         let (mut transaction, _) = self.holder.locked(state).await.ok()?;
-        let end = node_deadline_in(&mut transaction, self.scope, state.clock.as_ref())
-            .await
-            .ok()?;
+        let end = node_deadline_in(&mut transaction, self.scope, state.clock.as_ref()).await;
+        // Commit the lease book's lapse even if the current screen permit is refused.
         transaction.commit().await.ok()?;
-        Some(end)
+        end.ok()
     }
 }
 
@@ -222,7 +220,7 @@ impl Capture {
         message: Message,
     ) -> Option<()> {
         if state.clock.now() >= self.deadline {
-            return None;
+            self.deadline = current(state, publisher).await?;
         }
         let media = self.media(self.node.audience()?);
         match read(&mut self.node, &mut self.header, message, media)? {

@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::phone::Phone;
 use super::requests::RecordedRequest;
-use super::{Error, Lease, LeaseBook, Policy};
+use super::{Caller, Error, Holder, Lease, LeaseBook, LeaseScope, Policy, Stage, View};
 use crate::ids::{OperatorId, TokenId};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,8 +52,7 @@ impl Snapshot {
                 "device leases belong to a different account".into(),
             ));
         }
-        let policy = TimeDelta::try_milliseconds(self.maximum_age_millis)
-            .and_then(|time| Policy::new(time).ok())
+        let policy = policy(self.maximum_age_millis)
             .ok_or_else(|| sqlx::Error::Protocol("invalid stored device lease policy".into()))?;
         Ok(LeaseBook {
             policy,
@@ -77,6 +76,10 @@ impl Snapshot {
             audit: Vec::new(),
         })
     }
+}
+
+fn policy(milliseconds: i64) -> Option<Policy> {
+    TimeDelta::try_milliseconds(milliseconds).and_then(|time| Policy::new(time).ok())
 }
 
 /// Lock the owning account before touching a job row. Do not hold this lock outside a
@@ -103,6 +106,46 @@ pub async fn lock_in(conn: &mut PgConnection, account: OperatorId) -> Result<(),
     .fetch_one(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// Read the exact ready generation under a shared lock until the caller commits.
+///
+/// # Errors
+/// Returns a SQL error outside a transaction or for unreadable state, or an inner denial
+/// for an unavailable or expired lease.
+pub(crate) async fn ready_in(
+    conn: &mut PgConnection,
+    caller: &Caller,
+    scope: LeaseScope,
+    now: impl FnOnce() -> DateTime<Utc>,
+) -> Result<Result<(Holder, View), Error>, sqlx::Error> {
+    if PgTransactionManager::get_transaction_depth(conn) == 0 {
+        return Err(sqlx::Error::Protocol(
+            "device authority requires a transaction".into(),
+        ));
+    }
+    let locked = sqlx::query_as::<_, (i64, Json<Lease>)>(
+        "WITH book AS MATERIALIZED (
+            SELECT state FROM devices.device_lease_books WHERE account_id = $1 FOR SHARE
+         )
+         SELECT (state->>'maximum_age_millis')::bigint, lease
+         FROM book, jsonb_array_elements(state->'leases') AS lease
+         WHERE lease->'scope'->>'lease' = $2::uuid::text",
+    )
+    .bind(caller.holder().account)
+    .bind(scope.lease)
+    .fetch_optional(conn)
+    .await?;
+    Ok(locked.map_or(Err(Error::NotFound), |(age, Json(lease))| {
+        if lease.scope != scope || !caller.sees(&lease.holder, true) {
+            return Err(Error::NotFound);
+        }
+        let view = lease.view(policy(age).ok_or(Error::Conflict)?);
+        if view.stage != Stage::Ready || view.ends_at.is_none_or(|end| now() >= end) {
+            return Err(Error::Conflict);
+        }
+        Ok((lease.holder, view))
+    }))
 }
 
 /// The inner result is the domain answer. A refusal can record a lapse, so the caller

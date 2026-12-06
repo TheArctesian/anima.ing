@@ -1,6 +1,6 @@
 //! Recheck the stored holder before granting device effects for queued work or a live ticket.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{FromRow, PgConnection, Postgres, TransactionManager as _};
 
 use crate::{
@@ -23,14 +23,27 @@ struct Grant {
 /// The caller did not provide a transaction, or the token row cannot be read.
 pub(crate) async fn lease_token_is_active(
     conn: &mut PgConnection,
-    (account, token, kind): (OperatorId, TokenId, TokenKind),
+    holder: (OperatorId, TokenId, TokenKind),
     clock: &dyn Clock,
 ) -> Result<bool, sqlx::Error> {
+    Ok(lease_token_deadline(conn, holder, clock).await?.is_some())
+}
+
+/// The locked token's earliest expiry, or the latest representable instant for a live unbounded
+/// token. The caller clips a pending effect to this deadline.
+///
+/// # Errors
+/// The holder cannot be read inside the caller's transaction.
+pub(crate) async fn lease_token_deadline(
+    conn: &mut PgConnection,
+    (account, token, kind): (OperatorId, TokenId, TokenKind),
+    clock: &dyn Clock,
+) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
     if !matches!(
         kind,
         TokenKind::Login | TokenKind::Browser | TokenKind::ApiKey
     ) {
-        return Ok(false);
+        return Ok(None);
     }
     if <Postgres as sqlx::Database>::TransactionManager::get_transaction_depth(conn) == 0 {
         return Err(sqlx::Error::Protocol(
@@ -49,8 +62,22 @@ pub(crate) async fn lease_token_is_active(
     .fetch_optional(conn)
     .await?;
     let now = clock.now();
-    Ok(grant.is_some_and(|row| {
-        row.expires_at.is_none_or(|at| usable(at, now))
-            && !idled_out(row.idle_seconds, row.last_used_at, now)
-    }))
+    Ok(grant
+        .filter(|row| {
+            row.expires_at.is_none_or(|at| usable(at, now))
+                && !idled_out(row.idle_seconds, row.last_used_at, now)
+        })
+        .map(|row| {
+            let idle_expiry = row
+                .idle_seconds
+                .zip(row.last_used_at)
+                .and_then(|(seconds, used)| {
+                    used.checked_add_signed(TimeDelta::seconds(i64::from(seconds)))
+                });
+            [row.expires_at, idle_expiry]
+                .into_iter()
+                .flatten()
+                .min()
+                .unwrap_or(DateTime::<Utc>::MAX_UTC)
+        }))
 }
