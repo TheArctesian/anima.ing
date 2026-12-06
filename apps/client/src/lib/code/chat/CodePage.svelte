@@ -118,6 +118,14 @@
     return lineageId === thread && context.sourceThread === thread && foot?.addContext(thread, context) === true;
   }
 
+  function quoteMainReply(context: DraftContext, destination: 'main' | 'side'): boolean {
+    const parent = lineageId;
+    if (parent === null || context.kind !== 'quoted-turn' || context.sourceThread !== parent || live?.linked !== true) return false;
+    return destination === 'main'
+      ? foot?.addContext(parent, context) === true
+      : sideOpen !== null && sideFoot?.addWorkspaceContext(context) === true;
+  }
+
   function addSideReplyToParent(thread: string, context: DraftContext): boolean {
     return lineageId === thread && context.kind === 'quoted-turn' && context.sourceThread === sideOpen?.child
       && foot?.addContext(thread, context) === true;
@@ -312,7 +320,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} quoteSide={sideOpen !== null} onQuote={quoteMainReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}

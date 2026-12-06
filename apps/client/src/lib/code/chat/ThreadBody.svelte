@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { shownTitle } from '$lib/agent-threads/thread';
+  import type { DraftContext } from '../composer/context/context';
+  import QuoteReply from './side/QuoteReply.svelte';
+  import { completedReply, MAX_QUOTE_TITLE_CHARS } from './side/reply-context';
   import { threadState } from '$lib/agent-threads/state';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
   import { storedTimeline, withSent } from '$lib/agent-threads/live/timeline';
@@ -17,10 +21,12 @@
     positions?: Map<string, ReadingPosition>;
     body?: HTMLElement | undefined;
     onReply?: ((selection: ReplyImageSelection | ReplyChartSelection) => boolean) | undefined;
+    quoteSide?: boolean;
+    onQuote?: (quote: DraftContext, destination: 'main' | 'side') => boolean;
     onSideStarted?: (thread: string) => void;
   }
 
-  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReply, body = $bindable() }: Props = $props();
+  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReply, quoteSide = false, onQuote, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -50,7 +56,17 @@
     {#key thread.row.id}
       <LocalTimeline {thread} {live} {sent} {replySelection} position={positionFor(positions, thread.row.id)} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
         if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
-      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
+      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)}>
+        {#snippet afterTurn(turn)}
+          {@const quote = completedReply(turn)}
+          {@const title = shownTitle(thread.row)}
+          {#if quote !== null && onQuote !== undefined && live?.linked === true &&
+            thread.row.state !== 'stopped' && thread.row.state !== 'unknown' && title.length <= MAX_QUOTE_TITLE_CHARS}
+            <QuoteReply quote={{ kind: 'quoted-turn', sourceThread: thread.row.id, sourceTitle: title, replyId: quote.source, text: quote.text }}
+              side={quoteSide} onAdd={onQuote} />
+          {/if}
+        {/snippet}
+      </LocalTimeline>
     {/key}
   {:else if store.threadProblem !== null}
     <ErrorState message={store.threadProblem} onRetry={() => (store.chosen === null ? undefined : void store.open(store.chosen))} />
