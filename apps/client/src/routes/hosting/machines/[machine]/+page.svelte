@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { addApi } from '$lib/application-routes/adding/api';
   import { routesApi } from '$lib/application-routes/api';
   import { catalogueApi } from '$lib/catalogue/api';
   import { hostingApi } from '$lib/hosting/api';
@@ -36,4 +37,4 @@
   });
 </script>
 
-<MachinePage {store} />
+<MachinePage {store} adder={addApi(hub)} />
