@@ -10,7 +10,7 @@
 #   ANIMA_RELEASE_BUILD   1 (release workflow only): the application has the updater; on macOS it needs SIGN_IDENTITY.
 #   SIGN_IDENTITY         macOS only. Unset or empty: an ad hoc signature; else the Developer ID identity (R-179).
 #
-# Needs what the gates need, the tools of database-tree/build.sh and, on macOS, both Rust targets.
+# Needs what the gates need, the tools of database-tree/build.sh, Docker on Linux, and both Rust targets on macOS.
 set -eu
 
 MARKS_ONLY=false
@@ -98,6 +98,8 @@ Linux)
     WAYVNC='"linux":{"appimage":{"files":{"/usr/libexec/anima/wayvnc":"wayvnc"}}}'
     triple=$(rustc -vV | sed -n 's/^host: //p')
     case "$triple" in x86_64-*) go_arch=amd64 ;; aarch64-*) go_arch=arm64 ;; *) echo "trial-bundle: no build for $triple" >&2; exit 1 ;; esac
+    runtime="$TARGET_FOLDER/appimage-runtime/runtime-$go_arch"
+    /bin/sh "$HERE/appimage-runtime/build.sh" "$go_arch" "$runtime"
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"
     /bin/sh "$ROOT/link/build.sh"
     cargo_build --package anima-applications --bin anima-applications --bin anima-hosting-settings
@@ -105,8 +107,17 @@ Linux)
     for name in $RUST_PROGRAMS $LINUX_PROGRAMS; do cp "$TARGET_FOLDER/release/$name" "$STAGE/$name-$triple"; done
     cp "$ROOT/link/bin/anima-link-linux-$go_arch" "$STAGE/anima-link-$triple"
     tauri build --no-bundle --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"
-    APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \
+    LDAI_RUNTIME_FILE="$runtime" APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \
         --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false,$WAYVNC,$CARRIED}}"
+    set -- "$TARGET_FOLDER/release/bundle/appimage/"*"_$VERSION"_*.AppImage
+    [ "$#" -eq 1 ] && [ -f "$1" ]
+    # appimagetool fills this 16-byte digest slot, so compare around it.
+    digest_offset=$(objdump -h "$runtime" | awk '$2 == ".digest_md5" && $3 ~ /^0*10$/ { print $6 }')
+    test -n "$digest_offset"
+    digest_start=$((0x$digest_offset))
+    digest_end=$((digest_start + 16))
+    cmp -n "$digest_start" "$runtime" "$1"
+    cmp -i "$digest_end:$digest_end" -n "$(($(wc -c < "$runtime") - digest_end))" "$runtime" "$1"
     echo "trial-bundle: $TARGET_FOLDER/release/bundle/appimage"
     ;;
 *)

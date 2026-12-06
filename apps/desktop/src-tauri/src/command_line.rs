@@ -110,18 +110,43 @@ fn login_shell() -> Option<PathBuf> {
         .filter(|shell| shell.is_absolute() && shell.is_file())
 }
 
-async fn here() -> Result<Here, CommandLineError> {
-    let carrier = carrier()?;
-    let home = std::env::var_os("HOME")
+fn home() -> Result<PathBuf, CommandLineError> {
+    std::env::var_os("HOME")
         .map(PathBuf::from)
         .filter(|home| home.is_absolute())
-        .ok_or(CommandLineError::NoHome)?;
+        .ok_or(CommandLineError::NoHome)
+}
+
+async fn here() -> Result<Here, CommandLineError> {
+    let carrier = carrier()?;
+    let home = home()?;
     let path = login_path::folders(login_shell().as_deref(), std::env::var_os("PATH")).await;
     Ok(Here {
         carrier,
         home,
         path,
     })
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn refresh_launchers(home: &Path, carrier: &Carrier) -> io::Result<()> {
+    let mut result = Ok(());
+    for folder in directory::candidates(home) {
+        result = placing::refresh_launcher(&folder.join(PROGRAM), carrier).and(result);
+    }
+    result
+}
+
+/// An updater may have replaced the `AppImage` at its existing path since the launcher was written.
+#[cfg(target_os = "linux")]
+pub fn refresh_at_start() {
+    tauri::async_runtime::spawn_blocking(|| {
+        if let (Ok(home), Ok(carrier)) = (home(), carrier())
+            && refresh_launchers(&home, &carrier).is_err()
+        {
+            log::warn!("the command line launcher could not be refreshed");
+        }
+    });
 }
 
 /// The installed `anima` of this app, with the home folder and the folders of the login `PATH`.
@@ -168,7 +193,10 @@ fn install_in(here: &Here, folder: &Path) -> Result<(), CommandLineError> {
         placing::make_folder(folder).map_err(|_| CommandLineError::Unwritable)?;
     }
     let replace = match fit(look(&destination), &here.carrier) {
-        Fit::Current => return Ok(()),
+        Fit::Current => {
+            return placing::refresh_launcher(&destination, &here.carrier)
+                .map_err(|_| CommandLineError::Unwritable);
+        }
         Fit::Foreign(occupant) => return Err(CommandLineError::Occupied(occupant)),
         Fit::Absent => false,
         Fit::Elsewhere(_) => true,
