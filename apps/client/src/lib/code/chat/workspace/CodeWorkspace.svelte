@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { setContext, tick, type Snippet } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
@@ -18,6 +18,7 @@
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
+  import { TERMINAL_SCRIPT_CONTEXT, type TerminalScriptContext } from '../../panel/terminal/local/script-context';
 
   interface Props {
     live: LiveThreads | null;
@@ -119,6 +120,7 @@
   }
 
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
+  setContext<TerminalScriptContext>(TERMINAL_SCRIPT_CONTEXT, { calls: terminalCalls, attach: openScriptTerminal });
 
   function terminalChoice(owner: string, root: string | undefined) {
     const key = JSON.stringify([owner, root]);
@@ -205,7 +207,7 @@
 <ChatColumn bind:this={column} {notice} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet composer()}{@render compose({ offered: destinations, open: (source) => void showContext(source) })}{/snippet}
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} scriptCalls={terminalCalls} onLaunchScript={openScriptTerminal} />{/if}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
 </ChatColumn>
 
 <style>
