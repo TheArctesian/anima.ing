@@ -250,9 +250,7 @@ fn refused(why: GitRefusal) -> Failure {
         GitRefusal::DetachedHead => "Check out a branch first. HEAD is detached.",
         GitRefusal::NoRemote => "This repository has no push remote.",
         GitRefusal::Behind => "The branch is behind its upstream. Pull or rebase before pushing.",
-        GitRefusal::PushReviewChanged => {
-            "The branch review expired or changed. Review the push again."
-        }
+        GitRefusal::PushReviewChanged => "Push review expired or changed. Review it again.",
         GitRefusal::DefaultBranch => {
             return Failure::Forbidden {
                 message: "This is the default branch.".to_owned(),
