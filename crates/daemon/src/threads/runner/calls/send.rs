@@ -1,9 +1,8 @@
 //! The call `send`: a prompt to a thread, with the files that the person attached for it (TH111)
 //! and the skills that the person chose for it (TH117).
 
-use agent_threads::Program;
 use agent_threads::control::{Action, Outcome, Queued, Refusal};
-use agent_threads::drive::Prompt;
+use agent_threads::drive::{Program, Prompt};
 use uuid::Uuid;
 
 use super::super::holder_events::taken;
