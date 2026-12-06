@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import { useHub } from '$lib/hub/context';
   import { androidImages, simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
+  import ConfirmPhoneCleanup from './ConfirmPhoneCleanup.svelte';
   import DeviceScreen from './DeviceScreen.svelte';
 
   const { onScreenshot, screenshotLabel }: {
@@ -21,6 +22,8 @@
   let asking = $state(false);
   let requestId = $state<string>();
   let changing = $state<string>();
+  let phoneStatus = $state('');
+  let endedSummary = $state<HTMLElement>();
   let shownScreen = $state<string>();
   const choices = $derived(runtimes?.find((item) => item.value === runtime)?.devices ?? []);
   const active = $derived(leases?.filter((lease) => lease.stage !== 'ENDED') ?? []);
@@ -99,6 +102,16 @@
     await refresh();
   }
 
+  async function phoneConfirmed(confirmed: DeviceLease): Promise<void> {
+    refreshId += 1;
+    leases = leases?.map((lease) => screenKey(lease) === screenKey(confirmed)
+      ? { ...lease, attention: null }
+      : lease);
+    phoneStatus = 'Cleanup confirmed. The test phone can return to the pool.';
+    await tick();
+    if (mounted) endedSummary?.focus();
+  }
+
   function screenKey(lease: DeviceLease): string {
     return `${lease.id}:${String(lease.generation)}`;
   }
@@ -175,11 +188,15 @@
 
   {#if ended.length > 0}
     <details>
-      <summary>Ended leases ({ended.length})</summary>
+      <summary bind:this={endedSummary}>Ended leases ({ended.length})</summary>
+      {#if phoneStatus !== ''}<p role="status">{phoneStatus}</p>{/if}
       <ul>
         {#each ended as lease (lease.id)}
           <li>{lease.kind === 'TEST_PHONE' ? 'Test phone' : lease.platform === 'IOS' ? 'iOS simulator' : 'Android emulator'}
             {#if lease.attention?.kind === 'WAITING_FOR_CONFIRMATION'} · Awaiting cleanup confirmation
+              {#if lease.kind === 'TEST_PHONE' && lease.attention.reason === 'PHONE_CLEANUP_CONFIRMATION'}
+                {#key lease.generation}<ConfirmPhoneCleanup {lease} onConfirmed={(confirmed) => void phoneConfirmed(confirmed)} />{/key}
+              {/if}
             {:else if lease.attention?.reason === 'NO_WORKER'} · No eligible worker
             {:else if lease.attention?.kind === 'NEEDS_ATTENTION'} · Needs attention{/if}</li>
         {/each}
