@@ -39,19 +39,7 @@ impl Runner {
             brief,
         } = child_brief;
         let project = self.delegation_project(parent)?;
-        if self.delegated_starts.owner_of(parent).is_some() {
-            return Err(Refusal::CannotChange {
-                said: "Choose the root thread to start another delegated child.".into(),
-            });
-        }
-        if !self.delegated_starts.contains_request(request)
-            && self.delegated_starts.count(parent)
-                >= usize::try_from(self.limits.children).unwrap_or(usize::MAX)
-        {
-            return Err(Refusal::OverLimit {
-                limits: self.limits,
-            });
-        }
+        self.delegation_slot(parent, request)?;
         let row = &self.threads.get(&parent).ok_or(Refusal::UnknownThread)?.row;
         if brief.trim().is_empty() || brief.len() > MAX_BRIEF {
             return Err(Refusal::BadValue);
@@ -66,7 +54,7 @@ impl Runner {
         let child = match reservation {
             Reservation::Fresh(receipt) => receipt.child,
             Reservation::Existing(receipt) => {
-                return self.existing_child(receipt.child, receipt.state, back);
+                return self.existing_child(receipt.child, receipt.state, &back);
             }
         };
         let new = NewThread {
@@ -97,18 +85,35 @@ impl Runner {
         Ok(())
     }
 
+    fn delegation_slot(&self, parent: Uuid, request: Uuid) -> Result<(), Refusal> {
+        if self.delegated_starts.owner_of(parent).is_some() {
+            return Err(Refusal::CannotChange {
+                said: "Choose the root thread to start another delegated child.".into(),
+            });
+        }
+        if !self.delegated_starts.contains_request(request)
+            && self.delegated_starts.count(parent)
+                >= usize::try_from(self.limits.children).unwrap_or(usize::MAX)
+        {
+            return Err(Refusal::OverLimit {
+                limits: self.limits,
+            });
+        }
+        Ok(())
+    }
+
     fn existing_child(
         &mut self,
         child: Uuid,
         state: StartState,
-        back: Caller,
+        back: &Caller,
     ) -> Result<(), Refusal> {
         match state {
             StartState::Started => {
                 let row = &self.threads.get(&child).ok_or(Refusal::UnknownThread)?.row;
                 let folder = row.folder.clone();
                 self.answer_call(
-                    &back,
+                    back,
                     Some(child),
                     Outcome::Started {
                         thread: child,

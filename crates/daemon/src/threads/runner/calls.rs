@@ -145,14 +145,7 @@ impl Runner {
         person: bool,
     ) -> Result<(), Refusal> {
         match action {
-            send @ Action::Send { .. } => {
-                let sender = if person {
-                    Sender::Person
-                } else {
-                    Sender::Agent
-                };
-                self.send(send, back, sender).await
-            }
+            send @ Action::Send { .. } => self.send(send, back, Sender::from_person(person)).await,
             Action::SendQueued { thread, queued } => self.send_queued(thread, queued, back).await,
             Action::Answer {
                 thread,

@@ -323,9 +323,6 @@ impl Runner {
                 self.own_step(id, step, last_write);
                 continue;
             };
-            if let Action::Write { line, .. } = &action {
-                self.wrote_delegated_brief(id, line);
-            }
             let write = matches!(action, Action::Write { .. });
             let command = self.command(action).await.ok_or(NotSent::LinkDown)?;
             if write {
@@ -342,6 +339,7 @@ impl Runner {
     /// A command that changes a program is kept until the holder answers it, and goes again on
     /// the new link; any other is lost with the link (`None`).
     async fn command(&mut self, action: Action) -> Option<u64> {
+        self.observe_delegated_write(&action);
         if let Action::Stop { thread } = &action {
             if let Ok(thread) = Uuid::parse_str(thread) {
                 self.revoke_tree_mcp(thread);
