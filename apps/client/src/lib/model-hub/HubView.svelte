@@ -11,7 +11,7 @@
   import type { HubStore } from './store.svelte';
 
   /**
-   * Hosting > Models > Hugging Face (task L1-NEW-browse of compute-plan.md; LIBM-004; Frame 14 of the hosting mockup): the
+   * Hosting > Models > Hugging Face (task L1-NEW-browse of compute-plan.md; LIBM-004; Frame 16 of the hosting mockup): the
    * search of the approved organisations, or of each owner when the community search is on, the sort, the featured list of
    * Anima, and the selected repository with its add to the library, its variants, their fit and Pull.
    */

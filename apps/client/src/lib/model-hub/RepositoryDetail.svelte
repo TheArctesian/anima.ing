@@ -6,7 +6,7 @@
   import type { HubStore } from './store.svelte';
 
   /**
-   * The selected repository of Hugging Face (Frame 14 of the hosting mockup). In the library: its variants with the fit of
+   * The selected repository of Hugging Face (Frame 16 of the hosting mockup). In the library: its variants with the fit of
    * each on the machines and Pull (the Library's own detail; FIT-005, PULL-001). Not in the library: Add to library
    * (LIBM-004). A repository of an organisation that is not trusted asks the person to confirm first, as its files come
    * from an owner that no one checked (SEC-C-009). Below: the setting of the community search.

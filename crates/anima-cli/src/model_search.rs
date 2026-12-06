@@ -1,5 +1,5 @@
 //! `anima model search`, `featured` and `community`: the search of Hugging Face that the hub
-//! makes (R-NEW-modelbrowse; compute plan Section 4.1.1; LIBM-004). Each text of a result comes
+//! makes (R-746; compute plan Section 4.1.1; LIBM-004). Each text of a result comes
 //! from Hugging Face (MCP-008).
 
 pub mod documents;

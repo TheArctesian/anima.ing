@@ -77,6 +77,12 @@ enum MadeFor {
   AGENT
 }
 
+"A permission that an API key may hold beyond its scope (R-335). Only a login or browser token grants one, only to a key with the scope WRITE, and only when the key is made."
+enum KeyPermission {
+  "May call setDevicePolicy (CAP-010)."
+  DEVICE_POLICY
+}
+
 type ApiKey {
   id: ID!
   "1..64 characters, unique."
@@ -84,6 +90,8 @@ type ApiKey {
   scope: TokenScope!
   "(operator, 2026-11-13, LOG-012 to LOG-020; ruling number to be assigned) It never changes. Each request with an AGENT key is recorded as AGENT (LOG-015, LOG-017)."
   madeFor: MadeFor!
+  "What the key may do beyond its scope. It is empty unless the operator gave the key a permission when making it, and it never changes (R-335, task L1-5b)."
+  permissions: [KeyPermission!]!
   "The first 12 characters of the secret, for example anima_Ab12Cd, so the operator can tell keys apart."
   prefix: String!
   expiresAt: DateTime!
@@ -108,6 +116,8 @@ input ApiKeyInput {
   scope: TokenScope!
   "Required; it cannot change later (operator, 2026-11-13, LOG-012 to LOG-020; ruling number to be assigned) (LOG-015)."
   madeFor: MadeFor!
+  "None when left out. VALIDATION on `permissions` when the scope is READ (R-335)."
+  permissions: [KeyPermission!]! = []
   "Required; at most one year from now (D-23)."
   expiresAt: DateTime!
 }
@@ -1853,7 +1863,7 @@ enum ModelFormat {
   SAFETENSORS
 }
 
-"Where a search of Hugging Face looks (LIBM-004, R-NEW-modelbrowse)."
+"Where a search of Hugging Face looks (LIBM-004, R-746)."
 enum ModelHubScope {
   "The approved organisations only (LIBM-003), at most 8: unsloth and mlx-community first when they are approved, then the others in name order."
   APPROVED
@@ -4692,6 +4702,8 @@ type Query {
   agentThread(id: ID!): AgentThreadSnapshot
 
   me: Operator!
+  "The permissions of the API key that signs this request, so a program can tell what it may do before it tries. Empty for any other token (R-335, task L1-5b)."
+  keyPermissions: [KeyPermission!]!
 
   sites: [Site!]!
   device(id: ID!): Device
@@ -4788,7 +4800,7 @@ type Query {
   approvedModelSources: [String!]!
   "How the publisher of a base model gets onto the approved sources. Open to a read key."
   modelPublisherApproval: ModelPublisherApproval!
-  # The search of Hugging Face (R-NEW-modelbrowse; LIBM-004)
+  # The search of Hugging Face (R-746; LIBM-004)
   "Searches the public models of Hugging Face: text (0 to 80 characters after the trim, no control character; empty lists the most popular), at most first (1 to 50) repositories in the order of sort, largest or newest first. The hub reads https://huggingface.co/api/models with no token, and keeps each answer 10 minutes (compute plan Section 4.1.1). VALIDATION on text for a bad text, on first out of range, on scope for COMMUNITY when modelHubCommunitySearch is off. UNAVAILABLE when Hugging Face does not answer or the hub reached its limit (60 reads of Hugging Face a minute, 10 searches for one operator) and has no kept answer. Open to a read key."
   modelHubSearch(text: String! = "", scope: ModelHubScope! = APPROVED, sort: ModelHubSort! = DOWNLOADS, first: Int! = 30): ModelHubSearch!
   "The featured list of Anima: a short fixed list of repositories of approved organisations, in the hub program. It reads no network. Open to a read key."
@@ -5052,8 +5064,8 @@ type Mutation {
   "Login or browser token only (D-23, R-100)."
   setRetention(subject: RetentionSubject!, days: Int!): RetentionPeriod!
 
-  # The device policy of a compute node (CAP-010 to CAP-012). Waits for a ruling: R-335.
-  "Replaces the device policy of a device. It sets no switch: the one switch \"takes work\" stays at the machine (USE-004, OD-C8). VALIDATION names the field out of range; NOT_FOUND for an unknown device. Login or browser token only (R-335), until a key permission for the device policy exists."
+  # The device policy of a compute node (CAP-010 to CAP-012), decided by R-335.
+  "Replaces the device policy of a device. It sets no switch: the one switch \"takes work\" stays at the machine (USE-004, OD-C8). VALIDATION names the field out of range; NOT_FOUND for an unknown device. An API key needs the permission DEVICE_POLICY and gets FORBIDDEN without it (R-335, task L1-5b)."
   setDevicePolicy(deviceId: ID!, input: DevicePolicyInput!): DevicePolicy!
 
   # The copies of the model variants on the machines (PULL-001, PULL-009; compute plan task L1-7). An API key or an agent may ask, with its actor (R-326).
@@ -5301,7 +5313,7 @@ type Mutation {
   addApprovedModelSource(organisation: String!): [String!]!
   "Changes how the publisher of a base model gets onto the approved sources. FORBIDDEN for an agent. Login or browser token only (D-23, R-343)."
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
-  "Turns the community search of modelHubSearch on or off and returns the setting (R-NEW-modelbrowse). FORBIDDEN for an agent. Login or browser token only (D-23)."
+  "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
   setModelHubCommunitySearch(on: Boolean!): Boolean!
 }
 

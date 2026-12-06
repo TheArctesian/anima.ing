@@ -1,4 +1,4 @@
-import { terminalSize, TERMINAL_WRITE_LIMIT, type TerminalReply, type TerminalRequest, type TerminalSize } from '$lib/agent-threads/workspace/terminal';
+import { terminalSize, TERMINAL_WRITE_LIMIT, type DefaultTerminalRequest, type TerminalReply, type TerminalSize } from '$lib/agent-threads/workspace/terminal';
 import type { TerminalScreen } from '$lib/sessions/screen/screen';
 
 type Phase = 'closed' | 'opening' | 'ready' | 'closing' | 'ended' | 'failed';
@@ -31,7 +31,7 @@ export class LocalTerminalConnection {
 
   constructor(
     private readonly thread: string,
-    private readonly call: (request: TerminalRequest) => Promise<TerminalReply>,
+    private readonly call: (request: DefaultTerminalRequest) => Promise<TerminalReply>,
   ) {}
 
   get canOpen(): boolean {

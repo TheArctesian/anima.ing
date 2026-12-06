@@ -36,6 +36,11 @@ pub struct Session {
 
 /// A hub that accepts the token at start (`me`).
 pub async fn hub() -> FakeHub {
+    hub_holding(json!([])).await
+}
+
+/// The same hub, which says that the API key holds `permissions` (R-335).
+pub async fn hub_holding(permissions: serde_json::Value) -> FakeHub {
     let hub = FakeHub::start().await;
     hub.answer(
         "Me",
@@ -43,6 +48,10 @@ pub async fn hub() -> FakeHub {
             json!({ "me": { "id": "0190a000-0000-7000-8000-000000000001",
                              "username": "operator", "totpEnabled": true } }),
         ),
+    );
+    hub.answer(
+        "KeyPermissions",
+        data(json!({ "keyPermissions": permissions })),
     );
     hub
 }

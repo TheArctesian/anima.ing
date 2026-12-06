@@ -64,7 +64,7 @@ pub(super) async fn set_publisher_approval(
     Ok(())
 }
 
-/// The hub setting of the community search (R-NEW-modelbrowse); the migration stores its one row.
+/// The hub setting of the community search (R-746); the migration stores its one row.
 pub(super) async fn community_search(db: impl PgExecutor<'_>) -> Result<bool, Error> {
     Ok(
         sqlx::query_scalar("SELECT community_search FROM compute.library_settings")

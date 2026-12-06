@@ -2,7 +2,7 @@
   import type { HubRepository } from './api';
   import { shortCount, type HubStore } from './store.svelte';
 
-  /** One group of the results of Hugging Face (Frame 14 of the hosting mockup). Each text is data, shown as text only. */
+  /** One group of the results of Hugging Face (Frame 16 of the hosting mockup). Each text is data, shown as text only. */
   const { store, title, repositories }: { store: HubStore; title: string; repositories: readonly HubRepository[] } = $props();
 </script>
 

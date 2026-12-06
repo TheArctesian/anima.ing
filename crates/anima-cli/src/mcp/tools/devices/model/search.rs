@@ -1,4 +1,4 @@
-//! The MCP tool of the search of Hugging Face (R-NEW-modelbrowse; LIBM-004). Each text of the
+//! The MCP tool of the search of Hugging Face (R-746; LIBM-004). Each text of the
 //! result comes from Hugging Face: the server cleans and caps it (MCP-008).
 
 use rmcp::model::JsonObject;

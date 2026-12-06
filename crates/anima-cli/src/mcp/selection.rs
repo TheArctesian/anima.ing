@@ -2,7 +2,7 @@
 //! narrows, except that `--allow-write` allows the change tools with no saved choice: a saved `off`
 //! or `ask` is never weakened by a flag.
 
-use super::catalogue::{Kind, ToolSet};
+use super::catalogue::{KeyPermission, Kind, ToolSet};
 use super::permissions::{Permissions, State};
 use super::tools::Entry;
 use crate::hub::TokenKind;
@@ -13,6 +13,8 @@ pub struct Flags {
     /// `Some(empty)` means every set.
     pub allow_write: Option<Vec<ToolSet>>,
     pub read_only: bool,
+    /// What the API key of this run holds beyond its scope (R-335); empty for a login token.
+    pub held: Vec<KeyPermission>,
 }
 
 #[derive(Clone, Debug)]
@@ -51,7 +53,8 @@ fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &F
         .toolsets
         .as_ref()
         .is_some_and(|sets| !sets.contains(&entry.set));
-    let barred = token == Some(TokenKind::ApiKey) && entry.definition.access.needs_sign_in();
+    let barred =
+        token == Some(TokenKind::ApiKey) && !entry.definition.access.open_to_key(&flags.held);
     if outside || barred || (flags.read_only && kind == Kind::Change) {
         State::Off
     } else if raised {
@@ -76,7 +79,9 @@ pub fn statement(rows: &[Row]) -> String {
          call: {}. Off, not listed: {}. The hub token is still the final limit: an API key \
          with read scope cannot change anything, and the tools that need a login token \
          (device update and delete, release create, build cancel, VPN route approval, \
-         retention set, extension set, source account removal) are never listed for an API key.",
+         retention set, extension set, source account removal) are never listed for an API key, \
+         and the tool that sets a device policy is listed only for a key that holds the \
+         permission DEVICE_POLICY.",
         super::catalogue::joined(&sets),
         grouped(rows, |row| {
             row.state == State::Allow && row.entry.kind() == Kind::Change
@@ -221,6 +226,26 @@ mod tests {
         assert_eq!(state_of(&login, "anima_retention_set"), State::Allow);
         let shown = select(catalogue(), None, &saved, &Flags::default());
         assert_eq!(state_of(&shown, "anima_retention_set"), State::Allow);
+    }
+
+    #[test]
+    fn r_335_the_policy_tool_is_listed_for_a_key_only_when_it_holds_the_permission() {
+        const SET: &str = "anima_compute_policy_set";
+        let saved = Permissions {
+            change: Some(State::Allow),
+            ..Permissions::default()
+        };
+        let none = run(TokenKind::ApiKey, &saved, &Flags::default());
+        assert_eq!(state_of(&none, SET), State::Off);
+        let holding = Flags {
+            held: vec![KeyPermission::DevicePolicy],
+            ..Flags::default()
+        };
+        let held = run(TokenKind::ApiKey, &saved, &holding);
+        assert_eq!(state_of(&held, SET), State::Allow);
+        assert_eq!(state_of(&held, "anima_retention_set"), State::Off);
+        let login = run(TokenKind::Login, &saved, &Flags::default());
+        assert_eq!(state_of(&login, SET), State::Allow);
     }
 
     #[test]

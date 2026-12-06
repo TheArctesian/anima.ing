@@ -1,4 +1,4 @@
-//! The GraphQL roots of the search of Hugging Face (K1; R-NEW-modelbrowse, Section 4.1.1).
+//! The GraphQL roots of the search of Hugging Face (K1; R-746, Section 4.1.1).
 //! `setModelHubCommunitySearch` writes its change, audit entry and event in one transaction.
 
 use std::sync::{LazyLock, Mutex};

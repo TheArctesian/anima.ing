@@ -29,6 +29,8 @@ type Documents = {
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": typeof types.ApiKeysDocument,
     "\n  mutation CreateApiKey($input: ApiKeyInput!) {\n    createApiKey(input: $input) {\n      key {\n        id\n        name\n        scope\n        madeFor\n        prefix\n        expiresAt\n        createdAt\n        lastUsedAt\n      }\n      secret\n    }\n  }\n": typeof types.CreateApiKeyDocument,
     "\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n": typeof types.RevokeApiKeyDocument,
+    "\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.RouteMachinesDocument,
+    "\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n": typeof types.AddApplicationRouteDocument,
     "\n  fragment RouteFields on ApplicationRoute {\n    id\n    name\n    kind\n    access\n    applicationId\n    deviceId\n    port\n    listenPort\n    protocol\n    redirectTo\n    proof\n    failedReads\n    proofRecordName\n    proofRecordValue\n    machineConsent\n    certificateNotAfter\n    waitsFor\n    checkedAt\n    requests\n    bytesIn\n    bytesOut\n    refused\n    createdAt\n  }\n": typeof types.RouteFieldsFragmentDoc,
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": typeof types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": typeof types.CheckApplicationRouteDocument,
@@ -96,6 +98,7 @@ type Documents = {
     "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.CodeWorkspaceRepositoriesDocument,
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": typeof types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
+    "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": typeof types.CodeMobileInventoryDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
@@ -270,6 +273,8 @@ type Documents = {
     "\n  mutation AcceptWebInterfaceSuggestion($checkId: ID!) {\n    acceptWebInterfaceSuggestion(checkId: $checkId) {\n      ...WebInterfaceFields\n    }\n  }\n": typeof types.AcceptWebInterfaceSuggestionDocument,
     "\n  mutation DismissWebInterfaceSuggestion($checkId: ID!) {\n    dismissWebInterfaceSuggestion(checkId: $checkId)\n  }\n": typeof types.DismissWebInterfaceSuggestionDocument,
     "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n": typeof types.AcceptWebCertificateDocument,
+    "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n": typeof types.RunningJobFragmentDoc,
+    "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n": typeof types.RunningWorkDocument,
 };
 const documents: Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n    }\n  }\n": types.LoginDocument,
@@ -287,6 +292,8 @@ const documents: Documents = {
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": types.ApiKeysDocument,
     "\n  mutation CreateApiKey($input: ApiKeyInput!) {\n    createApiKey(input: $input) {\n      key {\n        id\n        name\n        scope\n        madeFor\n        prefix\n        expiresAt\n        createdAt\n        lastUsedAt\n      }\n      secret\n    }\n  }\n": types.CreateApiKeyDocument,
     "\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n": types.RevokeApiKeyDocument,
+    "\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.RouteMachinesDocument,
+    "\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n": types.AddApplicationRouteDocument,
     "\n  fragment RouteFields on ApplicationRoute {\n    id\n    name\n    kind\n    access\n    applicationId\n    deviceId\n    port\n    listenPort\n    protocol\n    redirectTo\n    proof\n    failedReads\n    proofRecordName\n    proofRecordValue\n    machineConsent\n    certificateNotAfter\n    waitsFor\n    checkedAt\n    requests\n    bytesIn\n    bytesOut\n    refused\n    createdAt\n  }\n": types.RouteFieldsFragmentDoc,
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": types.CheckApplicationRouteDocument,
@@ -354,6 +361,7 @@ const documents: Documents = {
     "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.CodeWorkspaceRepositoriesDocument,
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
+    "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": types.CodeMobileInventoryDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
@@ -528,6 +536,8 @@ const documents: Documents = {
     "\n  mutation AcceptWebInterfaceSuggestion($checkId: ID!) {\n    acceptWebInterfaceSuggestion(checkId: $checkId) {\n      ...WebInterfaceFields\n    }\n  }\n": types.AcceptWebInterfaceSuggestionDocument,
     "\n  mutation DismissWebInterfaceSuggestion($checkId: ID!) {\n    dismissWebInterfaceSuggestion(checkId: $checkId)\n  }\n": types.DismissWebInterfaceSuggestionDocument,
     "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n": types.AcceptWebCertificateDocument,
+    "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n": types.RunningJobFragmentDoc,
+    "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n": types.RunningWorkDocument,
 };
 
 /**
@@ -604,6 +614,14 @@ export function graphql(source: "\n  mutation CreateApiKey($input: ApiKeyInput!)
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n"): (typeof documents)["\n  mutation RevokeApiKey($id: ID!) {\n    revokeApiKey(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query RouteMachines {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n"): (typeof documents)["\n  mutation AddApplicationRoute($input: ApplicationRouteInput!) {\n    addApplicationRoute(input: $input) {\n      route {\n        ...RouteFields\n      }\n      sameSiteAsHub\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -872,6 +890,10 @@ export function graphql(source: "\n  subscription CodeNodeProviderLogin($device:
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }"): (typeof documents)["mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1568,6 +1590,14 @@ export function graphql(source: "\n  mutation DismissWebInterfaceSuggestion($che
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n"): (typeof documents)["\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n"): (typeof documents)["\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

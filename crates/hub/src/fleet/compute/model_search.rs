@@ -1,4 +1,4 @@
-//! The search of Hugging Face for the Models page (R-NEW-modelbrowse; compute plan Section 4.1.1;
+//! The search of Hugging Face for the Models page (R-746; compute plan Section 4.1.1;
 //! LIBM-004). The hub reads `/api/models` of `huggingface.co` through [`Source`], keeps each
 //! answer 10 minutes in [`Memory`] and limits the searches. Each text of an answer is data
 //! (MCP-008). Messages in [`Error`] hold no input value and no search text (LOG-007).
