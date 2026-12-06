@@ -2,6 +2,7 @@
 
 mod hub_device;
 mod link_presence;
+mod routes;
 
 use std::{sync::Arc, time::Duration};
 
@@ -153,6 +154,7 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         sources::spawn_scheduler(source_schedule.clone()),
         checkout::spawn(source_schedule),
     ];
+    loops.extend(routes::spawn(dependencies));
     let reading = vpn::Reading {
         pool: pool.clone(),
         bus: bus.clone(),
