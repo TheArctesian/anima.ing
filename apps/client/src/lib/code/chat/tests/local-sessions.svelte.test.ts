@@ -154,7 +154,7 @@ it('THR-066 shows a nested waiting thread under its renamed ancestor and lets th
 
 it('TH85 shows measured use and coverage in the visible lineage', async () => {
   const [root, child, grandchild, hidden] = [lineageId(26), lineageId(27), lineageId(28), lineageId(29)];
-  const measured = { input: 1_000, output: 42, session_total: true };
+  const measured = { input: 1_000, output: 42, cached_input: 600, cache_write_input: 20, session_total: true };
   const rootRow = { ...run(root, 'Measured root', 'idle'), session: 'provider-root', usage: measured };
   const args = {
     listings: [{ thread: hidden, archived: true }],
@@ -172,6 +172,11 @@ it('TH85 shows measured use and coverage in the visible lineage', async () => {
   expect(details.textContent).toContain('1,042 tokens');
   expect(details.textContent).toContain('Measured on 1 of 3 visible threads.');
   expect(details.textContent).toContain('Cost estimate unavailable.');
+  expect(details.querySelector('summary')?.textContent).toContain('Token breakdown for this thread');
+  expect(details.textContent).toContain('Uncached input380');
+  expect(details.textContent).toContain('Cache reads600');
+  expect(details.textContent).toContain('Cache writes20');
+  expect(details.textContent).toContain('Output42');
   expect(details.textContent).not.toContain('10,041');
   const state = { thread: root, change: 'state', state: 'idle', row: { ...rootRow, usage: { ...measured, input: 2_000 } } };
   const stale = { ...state, row: rootRow };

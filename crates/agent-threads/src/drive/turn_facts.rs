@@ -41,6 +41,11 @@ pub struct Usage {
     /// tokens: of the thread for Codex, of the last turn for Claude Code.
     pub input: u64,
     pub output: u64,
+    /// Separate provider counters. Absence means the provider did not report the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_input: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_write_input: Option<u64>,
     /// A provider-reported US dollar estimate. Codex reports no cost.
     pub cost_usd: Option<f64>,
     /// On the runner row, the counts are a verified total of this native provider session.
@@ -82,8 +87,9 @@ pub fn codex_plan(params: &Value) -> DriveEvent {
 /// `thread/tokenUsage/updated` of Codex: `total` is the thread, `last` the last request.
 pub fn codex_usage(params: &Value) -> DriveEvent {
     let usage = &params["tokenUsage"];
-    let input = usage["total"]["inputTokens"].as_u64();
-    let output = usage["total"]["outputTokens"].as_u64();
+    let total = &usage["total"];
+    let input = total["inputTokens"].as_u64();
+    let output = total["outputTokens"].as_u64();
     let session = params["threadId"].as_str().filter(|id| !id.is_empty());
     let provider_session = match (input, output, session) {
         (Some(_), Some(_), Some(id)) => Some(id.to_owned()),
@@ -95,6 +101,8 @@ pub fn codex_usage(params: &Value) -> DriveEvent {
             window: usage["modelContextWindow"].as_u64(),
             input: input.unwrap_or(0),
             output: output.unwrap_or(0),
+            cached_input: total["cachedInputTokens"].as_u64(),
+            cache_write_input: total["cacheWriteInputTokens"].as_u64(),
             cost_usd: None,
             session_total: false,
             provider_session,
@@ -127,6 +135,8 @@ pub fn claude_usage(value: &Value, scope: ClaudeUsageScope) -> Option<DriveEvent
         window,
         input: sent(usage),
         output: number(&usage["output_tokens"]),
+        cached_input: usage["cache_read_input_tokens"].as_u64(),
+        cache_write_input: usage["cache_creation_input_tokens"].as_u64(),
         cost_usd: value["total_cost_usd"].as_f64(),
         session_total: false,
         provider_session: None,

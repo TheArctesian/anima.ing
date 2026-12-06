@@ -8,6 +8,10 @@
     style: 'currency', currency: 'USD', currencyDisplay: 'code', maximumFractionDigits: 6,
   });
 
+  const reported = $derived(usage.reported);
+  const uncached = $derived(reported?.cachedInput === undefined || reported.cacheWriteInput === undefined
+    ? undefined : reported.input - reported.cachedInput - reported.cacheWriteInput);
+
   function shown(count: CountedUsage): string {
     return count.measured === 0 ? 'Unavailable' : `${count.tokens.toLocaleString()} tokens`;
   }
@@ -20,6 +24,17 @@
       <div><dt>With visible child threads</dt><dd>{shown(usage.branch)}</dd></div>
     {/if}
   </dl>
+  {#if reported !== undefined}
+    <details>
+      <summary>Token breakdown for this thread</summary>
+      <dl>
+        <div><dt>Uncached input</dt><dd>{uncached?.toLocaleString() ?? 'Unavailable'}</dd></div>
+        <div><dt>Cache reads</dt><dd>{reported.cachedInput?.toLocaleString() ?? 'Unavailable'}</dd></div>
+        <div><dt>Cache writes</dt><dd>{reported.cacheWriteInput?.toLocaleString() ?? 'Unavailable'}</dd></div>
+        <div><dt>Output</dt><dd>{reported.output.toLocaleString()}</dd></div>
+      </dl>
+    </details>
+  {/if}
   {#if usage.branch.visible > 1}
     <p>Measured on {usage.branch.measured} of {usage.branch.visible} visible threads.</p>
   {/if}
@@ -32,6 +47,7 @@
 </Section>
 
 <style>
+  details,
   dl,
   p {
     margin: 0;

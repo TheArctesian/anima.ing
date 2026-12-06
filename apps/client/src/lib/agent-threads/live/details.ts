@@ -19,6 +19,8 @@ export interface RunUsage {
   readonly window: number | null;
   readonly input: number;
   readonly output: number;
+  readonly cachedInput?: number;
+  readonly cacheWriteInput?: number;
   readonly costUsd: number | null;
   readonly sessionTotal?: true;
 }
@@ -45,7 +47,16 @@ export function usageFrom(value: unknown): RunUsage | null {
   const output = count(value.output);
   if (input === null || output === null) return null;
   const cost = typeof value.cost_usd === 'number' && Number.isFinite(value.cost_usd) ? value.cost_usd : null;
-  return { context: count(value.context), window: count(value.window), input, output, costUsd: cost, ...(value.session_total === true ? { sessionTotal: true as const } : {}) };
+  const cacheRead = count(value.cached_input);
+  const cachedInput = cacheRead !== null && cacheRead <= input ? cacheRead : undefined;
+  const cacheWrite = count(value.cache_write_input);
+  const cacheWriteInput = cacheWrite !== null && cacheWrite <= input - (cachedInput ?? 0) ? cacheWrite : undefined;
+  return {
+    context: count(value.context), window: count(value.window), input, output, costUsd: cost,
+    ...(cachedInput === undefined ? {} : { cachedInput }),
+    ...(cacheWriteInput === undefined ? {} : { cacheWriteInput }),
+    ...(value.session_total === true ? { sessionTotal: true as const } : {}),
+  };
 }
 
 /** The native runner’s durable link to the precise source of a child thread. */

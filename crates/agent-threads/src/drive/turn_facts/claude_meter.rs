@@ -21,17 +21,17 @@ pub(super) fn cumulative(value: &Value, scope: ClaudeUsageScope, turn: &Usage) -
     if models.is_empty() || models.len() > MAX_MODELS {
         return None;
     }
-    let (input, output) = models
-        .values()
-        .try_fold((0_u64, 0_u64), |(input, output), model| {
-            Some((
-                input
-                    .checked_add(model["inputTokens"].as_u64()?)?
-                    .checked_add(model["cacheReadInputTokens"].as_u64()?)?
-                    .checked_add(model["cacheCreationInputTokens"].as_u64()?)?,
-                output.checked_add(model["outputTokens"].as_u64()?)?,
-            ))
-        })?;
+    let sum = |field: &str| {
+        models.values().try_fold(0_u64, |total, model| {
+            total.checked_add(model[field].as_u64()?)
+        })
+    };
+    let cached_input = sum("cacheReadInputTokens")?;
+    let cache_write_input = sum("cacheCreationInputTokens")?;
+    let input = sum("inputTokens")?
+        .checked_add(cached_input)?
+        .checked_add(cache_write_input)?;
+    let output = sum("outputTokens")?;
     if input < turn.input
         || output < turn.output
         || input > MAX_SAFE_COUNT
@@ -42,6 +42,8 @@ pub(super) fn cumulative(value: &Value, scope: ClaudeUsageScope, turn: &Usage) -
     Some(Usage {
         input,
         output,
+        cached_input: Some(cached_input),
+        cache_write_input: Some(cache_write_input),
         cost_usd: turn.cost_usd.and_then(|total| list_price(models, total)),
         // The runner binds the provider session to the Anima-assigned ID before projection.
         provider_session: Some(session.to_owned()),

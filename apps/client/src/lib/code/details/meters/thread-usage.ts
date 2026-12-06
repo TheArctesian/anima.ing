@@ -1,3 +1,4 @@
+import type { RunUsage } from '$lib/agent-threads/live/details';
 import type { RunRow } from '$lib/agent-threads/live/run';
 
 export interface CountedUsage {
@@ -10,6 +11,7 @@ export interface ThreadUsage {
   readonly own: CountedUsage;
   readonly branch: CountedUsage;
   readonly ownCostUsd: number | null;
+  readonly reported?: RunUsage;
 }
 
 export function ownUsage(row: RunRow | undefined): CountedUsage {
@@ -28,5 +30,6 @@ export function threadUsage(row: RunRow, related: readonly { readonly branchUsag
   const own = ownUsage(row);
   const branch = related.reduce((total, child) => child.branchUsage === undefined ? total : addUsage(total, child.branchUsage), own);
   const ownCostUsd = row.program === 'claude_code' && own.measured > 0 ? row.usage?.costUsd ?? null : null;
-  return own.measured > 0 || related.length > 0 ? { own, branch, ownCostUsd } : undefined;
+  if (own.measured === 0 && related.length === 0) return undefined;
+  return { own, branch, ownCostUsd, ...(own.measured > 0 && row.usage ? { reported: row.usage } : {}) };
 }
