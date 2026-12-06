@@ -193,6 +193,7 @@ struct MediaPermit {
     joins: u64,
 }
 
+#[derive(Clone, Copy)]
 enum Media {
     Relay(u64),
     Drain,
