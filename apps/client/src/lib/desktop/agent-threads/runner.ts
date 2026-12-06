@@ -34,7 +34,7 @@ function problemOf(reason: unknown): RunnerProblem {
 
 function startupWords(reason: unknown): string | undefined {
   if (reason === 'keychain_wait') return 'The Code runner needs Keychain access. In the macOS Keychain prompt for the Anima daemon, click Always Allow.';
-  if (reason === 'holder_locked') return 'An existing holder still owns the Code runner lock. The daemon will retry when the holder exits.';
+  if (reason === 'holder_locked') return 'An existing Code holder still owns holder.lock. Finish or save its active sessions before ending the holder. The daemon will retry after it exits.';
   return undefined;
 }
 

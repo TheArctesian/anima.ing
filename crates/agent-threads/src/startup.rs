@@ -17,7 +17,7 @@ pub enum StartupIssue {
     )]
     KeychainWait,
     #[error(
-        "An existing holder still owns the Code runner lock. The daemon will retry when the holder exits."
+        "An existing Code holder still owns holder.lock. Finish or save its active sessions before ending the holder. The daemon will retry after it exits."
     )]
     HolderLocked,
 }

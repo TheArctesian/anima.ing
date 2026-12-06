@@ -36,7 +36,8 @@ it('shows a newer startup reason for the same broken link and clears it when the
     expect(live.daemon).toContain('Always Allow');
     link('holder_locked');
     expect(live.linked).toBe(false);
-    expect(live.daemon).toContain('existing holder');
+    expect(live.daemon).toContain('owns holder.lock');
+    expect(live.daemon).toContain('Finish or save its active sessions');
     link({ private: 'unexpected text' });
     expect(live.daemon).toBe('Anima updated the daemon.');
     link('holder_locked');
