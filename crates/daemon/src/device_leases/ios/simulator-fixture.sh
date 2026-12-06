@@ -49,7 +49,7 @@ case "$1" in
     io)
         [ "$#" = 5 ] && [ "$3" = screenshot ] && [ "$4" = --type=png ] || exit 104
         case "$5" in /*/screen.png) ;; *) exit 104 ;; esac
-        [ "$(dirname "$5")/.." -ef . ] && [ "$(cat power)" = Booted ]
+        [ "$(dirname "$5")/.." -ef ../screenshot-staging ] && [ "$(cat power)" = Booted ]
         cp test-screen.png "$5"
         ;;
 
