@@ -13,7 +13,6 @@ pub mod saved;
 pub mod screen_sharing;
 pub mod settings;
 pub mod test;
-mod test_phone;
 pub mod trust;
 pub mod update;
 pub mod uptime;
@@ -58,7 +57,7 @@ pub enum DeviceCommand {
     Lease(lease::LeaseCommand),
     /// Manage explicitly selected test phones.
     #[command(subcommand)]
-    TestPhone(test_phone::TestPhoneCommand),
+    TestPhone(lease::phones::TestPhoneCommand),
     /// Set up VNC on a Linux device with a password that nobody types, or show the setup.
     #[command(subcommand)]
     ScreenSharing(screen_sharing::ScreenSharingCommand),

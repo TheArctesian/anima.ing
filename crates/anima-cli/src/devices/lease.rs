@@ -15,6 +15,7 @@ use crate::{
 };
 
 mod documents;
+pub(super) mod phones;
 use documents::{
     AndroidEmulatorOffers, DeviceLeaseConfirmPhone, DeviceLeaseList, DeviceLeasePhoneReceipt,
     DeviceLeaseRelease, DeviceLeaseRenew, DeviceLeaseRequest, DeviceLeaseWatch,

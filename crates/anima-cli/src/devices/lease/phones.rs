@@ -12,7 +12,7 @@ macro_rules! documents {
         #[derive(GraphQLQuery)]
         #[graphql(
             schema_path = "schema.graphql",
-            query_path = "src/devices/test_phone/operations.graphql",
+            query_path = "src/devices/lease/phones.graphql",
             response_derives = "Serialize"
         )]
         struct $name;

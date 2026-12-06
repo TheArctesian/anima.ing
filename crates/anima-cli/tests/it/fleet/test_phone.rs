@@ -36,7 +36,7 @@ async fn test_phone_enrollment_discloses_cleanup_and_requires_exact_confirmation
     let refused = cli.run(&args).await;
     assert_ne!(refused.code, 0, "{refused:?}");
     assert!(refused.stderr.contains("--yes"), "{refused:?}");
-    assert!(hub.seen().is_empty());
+    assert_eq!(hub.seen().len(), 0, "nothing sent without a confirmation");
 
     hub.answer(
         "TestPhoneEnroll",

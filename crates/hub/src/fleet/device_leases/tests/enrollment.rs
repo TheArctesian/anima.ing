@@ -48,7 +48,7 @@ fn removing_a_phone_ends_its_lease_and_keeps_the_enrollment_receipt() {
         book.inspect(&operator, lease.lease, at(1)).unwrap().stage,
         Stage::Releasing
     );
-    assert!(book.enrolled_phones(&operator).unwrap().is_empty());
+    assert_eq!(book.enrolled_phones(&operator).unwrap(), [enrolled; 0]);
     assert_eq!(
         book.enrollment_receipt(&operator, request),
         Ok(Some(enrolled))
