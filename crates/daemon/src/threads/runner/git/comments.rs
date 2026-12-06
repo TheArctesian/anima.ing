@@ -28,7 +28,7 @@ impl Runner {
             .transpose()?;
         match request.review {
             ReviewAction::Send(send) => {
-                self.send_workspace_review(thread, repository.as_ref(), send, back)
+                self.send_workspace_review((thread, repository.as_ref()), send, back)
                     .await
             }
             action => {
@@ -58,7 +58,7 @@ impl Runner {
             }
             ReviewAction::Remove { id } => next.remove_draft(id, repository)?,
             ReviewAction::SetHandled { id, handled } => {
-                next.set_handled(id, handled, repository)?
+                next.set_handled(id, handled, repository)?;
             }
             ReviewAction::Send(_) => return Err(Refusal::BadValue),
         }
@@ -78,8 +78,7 @@ impl Runner {
 
     async fn send_workspace_review(
         &mut self,
-        thread: Uuid,
-        repository: Option<&RepositoryReview>,
+        (thread, repository): (Uuid, Option<&RepositoryReview>),
         send: ReviewSend,
         back: Caller,
     ) -> Result<(), Refusal> {
