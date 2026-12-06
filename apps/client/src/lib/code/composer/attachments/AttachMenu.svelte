@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { press } from '$lib/motion/roles/press';
   import Tooltip from '../../kit/Tooltip.svelte';
@@ -16,10 +16,11 @@
     onTool: (entry: ToolEntry) => void;
     sources?: ContextSources | undefined;
     workspace?: (() => void) | undefined;
+    saved?: Snippet | undefined;
   }
 
-  const { can, onFiles, tools, onTool, workspace, sources }: Props = $props();
-  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined || (sources?.offered.length ?? 0) > 0);
+  const { can, onFiles, tools, onTool, workspace, sources, saved }: Props = $props();
+  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined || saved !== undefined || (sources?.offered.length ?? 0) > 0);
   const label = $derived(!offered && !can.can ? `Add to message. ${can.reason}` : 'Add to message');
   const presentations = {
     files: { label: 'File lines', icon: 'file-text' },
@@ -43,7 +44,7 @@
     if (open) { close(true); return; }
     open = true;
     await tick();
-    panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    panel?.querySelector<HTMLElement>('button:not(:disabled), summary')?.focus();
   }
 
   function choose(input: HTMLInputElement | undefined): void {
@@ -84,7 +85,7 @@
       close(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const children = [...(panel?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+      const children = [...(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), summary') ?? [])];
       const at = children.findIndex((button) => button === document.activeElement);
       children[(at + (event.key === 'ArrowDown' ? 1 : -1) + children.length) % children.length]?.focus();
     }
@@ -114,6 +115,7 @@
         </button>
       {/each}
       <ComposerTools entries={tools} choose={tool} />
+      {@render saved?.()}
     </div>
   {/if}
 </div>

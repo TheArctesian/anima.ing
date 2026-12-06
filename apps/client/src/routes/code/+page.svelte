@@ -10,9 +10,19 @@
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
   import { capabilities } from '$lib/platform/platform';
   import NodeCode from '$lib/code/nodes/NodeCode.svelte';
+  import { accessApi } from '$lib/access/api';
+  import { useHub } from '$lib/hub/context';
+  import { providePromptStash, stashKey } from '$lib/code/composer/stash/store';
 
   const client = capabilities();
   const here = client.agentThreads;
+  const hub = useHub();
+  const access = accessApi(hub);
+  providePromptStash(async () => {
+    const result = await access.me();
+    const id = result.ok ? result.value.id : undefined;
+    return typeof id === 'string' && id.trim() !== '' && id.length <= 128 ? stashKey(hub.address.origin, id) : null;
+  });
   const mobile = isMobile(navigator);
   const phone = client.deviceLink && mobile;
   const store = threadsStore();
