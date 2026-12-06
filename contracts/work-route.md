@@ -869,6 +869,13 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 - **Retry and storage.** Start with version 2's proposed 32 outstanding commands per device, with at most 31 ordinary prompts to leave room for control. At capacity refuse fresh admission with `COMMANDS_FULL` before creating an intent. Identical retries and reconciliation still proceed. Expire an undelivered command after ten minutes. Never expire an uncertain effect. Keep terminal retry records without content. Once delivery is provably closed, a compact retired ID returns `retired` on a later client retry and cannot create a new effect. While its namespace still accepts requests, retain that ID. At the configured storage budget apply backpressure and measure actual receipt sizes. Evicting an old record solely by age would permit duplicate execution.
 - **Questions.** Reuse the runner's key/choice pairs and validation in `crates/agent-threads/src/drive/request.rs`. Accept exactly one of an approval decision and structured question answers, for the exact live request and process. Limit encoded answers to 64 KiB before admission. Reject a mismatched form with `invalid_answer`. Apply prompt redaction and deletion rules to answer content. Refuse an ordinary follow-up presented as a question answer.
 
+### 6.6 Device lease work (TH133)
+
+R-NEW-th133device accepts the [K10 device work amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k10-work-items).
+The existing work queue dispatches `device_prepare` and `device_reclaim` to eligible
+same-account nodes that explicitly advertise the type. The lease, generation, and
+work attempt fence progress and completion. The work does not take a build slot.
+
 ## 7. Report, log and stop
 
 For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-threads-th30).

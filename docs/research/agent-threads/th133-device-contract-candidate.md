@@ -1,15 +1,17 @@
-# Code device lease contract candidate (TH133)
+# Code device lease contract (TH133)
 
-Status is proposed for the operator’s review under CON-001. The contract owners are
-[K1](../../../contracts/schema.graphql), [K10](../../../contracts/work-route.md) and
-[K4](../../../contracts/tunnel.md). This record applies the device lease decisions in R-439,
-R-640, R-649, R-722, R-724 and R-727 of [rulings.md](../../rulings.md). The operator’s
-decision on these exact additions is pending. The accepted mobile-tool inventory stays in
+The operator approved this contract under CON-001 on 2026-12-05 (America/Los_Angeles).
+The first-hand answer was “Approve the proposed contract” (R-NEW-th133device). The contract
+owners are [K1](../../../contracts/schema.graphql),
+[K10 Section 6.6](../../../contracts/work-route.md#66-device-lease-work-th133), and
+[K4 Section 13](../../../contracts/tunnel.md#13-device-lease-screen-th133).
+This record applies the device lease decisions in R-439, R-640, R-649, R-722, R-724,
+and R-727 of [rulings.md](../../rulings.md). The mobile-tool inventory is in
 [K8 Section 10](../../../contracts/daemon-push.md#10-proposed-amendment-installed-mobile-tools-th135).
 
 ## K1 lease operations
 
-Proposed query `deviceLeases` lists leases held by the caller’s token. Login or browser
+The query `deviceLeases` lists leases held by the caller’s token. Login or browser
 authentication with ownership of the account may also list leases of the account’s tokens.
 All lease and node IDs are UUIDs. Each item returns `id: ID!`, `generation: Int!`, `platform: DeviceLeasePlatform!`,
 `kind: DeviceLeaseKind!`, `stage: DeviceLeaseStage!`, `nodeId: ID`, `displayName: String`,
