@@ -20,6 +20,10 @@ change, which branch to start from, and which gates must pass.
 The name and the logo of Anima are trademarks. If you share a fork, read the
 [trademark policy](TRADEMARKS.md) first.
 
+## Device leasing ports
+
+Record each copied or ported file in [Third-party notices](THIRD_PARTY_NOTICES.md). Read the pinned upstream license and any source or vendor NOTICE at the time of the port. Keep the copyright and permission text for MIT sources. Keep applicable Apache 2.0 notices, mark the changed files and credit the upstream source in the commit message.
+
 ## Development and release branches
 
 Start a short-lived branch from `dev` and use `dev` as the target for your pull request.
