@@ -17,8 +17,8 @@
   import IconButton from '../../../kit/IconButton.svelte';
   import Tooltip from '../../../kit/Tooltip.svelte';
 
-  const { address, thread, onClose, onCapture, sideVisible, onObservation }: {
-    address: string; thread: string; onClose: () => void; onCapture?: SendPreview | undefined; sideVisible: boolean;
+  const { address, thread, onClose, onCapture, sideThread, onObservation }: {
+    address: string; thread: string; onClose: () => void; onCapture?: SendPreview | undefined; sideThread: string | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
   } = $props();
   const shell = webViewShell();
@@ -38,7 +38,7 @@
   let phase = $state<ViewState>('none');
   let loaded = $state(false);
   let failure = $state('');
-  let capture = $state.raw<PreviewCapture>();
+  let capture = $state.raw<{ frame: PreviewCapture; sideThread: string | undefined }>();
   let captureProblem = $state('');
   let capturing = $state(false);
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -187,9 +187,10 @@
     if (capturing || capture !== undefined || !loaded) return;
     capturing = true;
     captureProblem = '';
+    const recipient = sideThread;
     try {
-      const next = await capturePreview(tabId, address);
-      if (alive) capture = next;
+      const frame = await capturePreview(tabId, address);
+      if (alive) capture = { frame, sideThread: recipient };
     } catch {
       if (alive) captureProblem = 'Could not capture this page. Try again.';
     } finally {
@@ -221,7 +222,7 @@
   {#if navigationProblem !== ''}<p role="alert">{navigationProblem}</p>{/if}
   <div class="area" bind:this={area}>
     {#if capture !== undefined && onCapture !== undefined}
-      <CapturedPreview {tabId} {capture} {sideVisible} onAdd={onCapture} onCancel={() => (capture = undefined)} />
+      <CapturedPreview {tabId} {thread} capture={capture.frame} capturedSide={capture.sideThread} {sideThread} onAdd={onCapture} onCancel={() => (capture = undefined)} />
     {:else if failure !== ''}
       <div class="notice"><p role="alert">{failure}</p><button type="button" onclick={retry}>{ready ? 'Retry' : 'Back to port'}</button></div>
     {:else if stopped}

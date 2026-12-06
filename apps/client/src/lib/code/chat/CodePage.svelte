@@ -29,7 +29,7 @@
   import InboxRail from '../shell/InboxRail.svelte';
   import InboxToggle from '../shell/InboxToggle.svelte';
   import { applyReader, storedReader } from '../settings/reader';
-  import type { PreviewCapture } from '../composer/context/preview-evidence';
+  import type { PreviewCapture, PreviewRecipient } from '../composer/context/preview-evidence';
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
@@ -136,11 +136,11 @@
     preview = next;
   }
 
-  function addPreviewCapture(capture: PreviewCapture, note: string, destination: 'main' | 'side'): boolean {
+  function addPreviewCapture(capture: PreviewCapture, note: string, recipient: PreviewRecipient): boolean {
     if (preview === null || preview.thread !== lineageId) return false;
-    return destination === 'side'
-      ? sideOpen !== null && sideFoot?.addPreviewCapture(capture, note) === true
-      : foot?.addPreviewCapture(preview.thread, capture, note) === true;
+    return recipient.kind === 'side'
+      ? sideOpen?.child === recipient.thread && sideFoot?.addPreviewCapture(capture, note) === true
+      : preview.thread === recipient.thread && foot?.addPreviewCapture(recipient.thread, capture, note) === true;
   }
 
   function closeWorkspace(): void {
@@ -321,7 +321,7 @@
     {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
-  {#snippet previewPane()}{#key preview}<LocalPreview thread={preview?.thread} terminalPort={preview?.port} onCapture={mac ? addPreviewCapture : undefined} sideVisible={sideOpen !== null} />{/key}{/snippet}
+  {#snippet previewPane()}{#key preview}<LocalPreview thread={preview?.thread} terminalPort={preview?.port} onCapture={mac ? addPreviewCapture : undefined} sideThread={sideOpen?.child} />{/key}{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
       {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}

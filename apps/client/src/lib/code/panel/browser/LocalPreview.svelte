@@ -8,9 +8,9 @@
   import type { LocalPreviewObservation } from './embedded/observations';
   import { rememberPreview, rememberedPreview } from './embedded/memory';
 
-  const { thread, terminalPort, sideVisible = false, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { thread, terminalPort, sideThread, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
     thread?: string | undefined;
-    sideVisible?: boolean;
+    sideThread?: string | undefined;
     onCapture?: SendPreview | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
     terminalPort?: string | undefined;
@@ -68,7 +68,7 @@
     <h2 id="{id}-title">Local preview</h2>
   </header>
   {#if embedded !== undefined && thread !== undefined}
-    <LocalEmbeddedView address={embedded} {thread} {onCapture} {sideVisible} {onObservation} onClose={() => (embedded = undefined)} />
+    <LocalEmbeddedView address={embedded} {thread} {onCapture} {sideThread} {onObservation} onClose={() => (embedded = undefined)} />
   {:else}
   <form novalidate onsubmit={(event) => {
     event.preventDefault();

@@ -15,7 +15,12 @@ export interface PreviewCapture {
   readonly provenance: Omit<PreviewProvenance, 'note'>;
 }
 
-export type SendPreview = (capture: PreviewCapture, note: string, destination: 'main' | 'side') => boolean;
+export interface PreviewRecipient {
+  readonly kind: 'main' | 'side';
+  readonly thread: string;
+}
+
+export type SendPreview = (capture: PreviewCapture, note: string, recipient: PreviewRecipient) => boolean;
 
 export function promptWithPreview(prompt: string, attachments: readonly Attachment[]): string {
   const captured = attachments.flatMap(({ capture }) => capture === undefined ? [] : [
