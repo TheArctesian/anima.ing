@@ -3,7 +3,9 @@
 use agent_threads::drive::Program;
 use tokio::sync::mpsc;
 
+use super::record::RecordSave;
 use super::{Runner, git_reads, models, projects};
+use crate::threads::local_terminal::ScriptCompletion;
 
 pub(super) enum Completed {
     Models(Program, models::Listed),
@@ -24,6 +26,18 @@ pub(super) async fn next(
 }
 
 impl Runner {
+    pub(super) fn record_script_completion(&mut self, result: &ScriptCompletion) {
+        let Some(session) = result.key.session else {
+            return;
+        };
+        let thread = result.key.thread;
+        if self.project_runs.finish(thread, session, result.status)
+            && !matches!(self.save_record(), RecordSave::Synced)
+        {
+            self.project_runs.unconfirm(thread, session);
+        }
+    }
+
     pub(super) fn completed(&mut self, result: Completed) {
         match result {
             Completed::Models(program, listed) => self.models_asked(program, listed),

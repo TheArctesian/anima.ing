@@ -1,4 +1,4 @@
-import { projectScriptsFrom, scriptPreparedFrom, type ProjectScriptsReply, type ProjectScriptsRequest, type ScriptPreparedReply } from './project-scripts';
+import { projectScriptsFrom, scriptPreparedFrom, scriptStatusFrom, type ProjectScriptsReply, type ProjectScriptsRequest, type ScriptPreparedReply, type ScriptStatusReply } from './project-scripts';
 import { terminalIdentifier } from './terminal-id';
 
 export const TERMINAL_WRITE_LIMIT = 4096;
@@ -45,6 +45,7 @@ export type TerminalReply =
   | TerminalChunk
   | ProjectScriptsReply
   | ScriptPreparedReply
+  | ScriptStatusReply
   | { readonly kind: 'refused'; readonly words: string; readonly delivery?: 'unknown' | undefined };
 
 export interface TerminalOutcome {
@@ -99,6 +100,8 @@ function replyFrom(value: unknown): TerminalReply | null {
       return projectScriptsFrom(record);
     case 'script_prepared':
       return scriptPreparedFrom(record);
+    case 'script_status':
+      return scriptStatusFrom(record);
     default:
       return null;
   }

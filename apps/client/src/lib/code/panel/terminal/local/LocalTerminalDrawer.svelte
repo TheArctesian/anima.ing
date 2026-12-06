@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { checkLink, linkRefusalText } from '$lib/sessions/screen/remote/links';
   import type { ScreenHooks } from '$lib/sessions/screen/screen';
+  import type { ScriptRunStatus } from '$lib/agent-threads/workspace/project-scripts';
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
@@ -10,6 +11,7 @@
   import { LocalTerminalConnection } from './connection.svelte';
   import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
   import type { AddDraftContext } from '../../../composer/context/context';
+  import { observeScriptResult, scriptResultWords } from './script-result';
 
   interface Props {
     thread: string;
@@ -17,6 +19,7 @@
     worktree?: string | undefined;
     session?: string | undefined;
     withHistory?: boolean;
+    scriptReceipt?: boolean;
     area?: string;
     heading?: string;
     onContext?: AddDraftContext | undefined;
@@ -25,12 +28,24 @@
     onPreview?: ((thread: string, port: string) => void) | undefined;
   }
 
-  const { thread, calls, worktree, session, withHistory = false, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
+  const { thread, calls, worktree, session, withHistory = false, scriptReceipt = false, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
   const owner = untrack(() => ({ thread, worktree, session }));
+  let scriptStatus = $state.raw<ScriptRunStatus>();
   const terminal = new LocalTerminalConnection(owner.thread, ({ thread, ...command }) => {
     if (owner.session === undefined) return calls.call({ thread, ...command });
     const attach = command.kind === 'open' ? { ...command, kind: withHistory ? 'attach' as const : 'resize' as const } : command;
     return calls.call({ kind: 'session', thread, session: owner.session, command: attach });
+  });
+
+  $effect(() => {
+    const { thread, session, worktree } = owner;
+    const phase = terminal.phase;
+    if (!scriptReceipt || session === undefined || worktree === undefined || (phase !== 'ready' && phase !== 'ended' && phase !== 'failed')) return;
+    return observeScriptResult({
+      session, settled: phase !== 'ready',
+      read: () => calls.call({ kind: 'project_scripts', thread, worktree, action: { kind: 'status', session } }),
+      update: (status) => (scriptStatus = status),
+    });
   });
   let host = $state<HTMLElement>();
   let finding = $state(false);
@@ -119,7 +134,8 @@
     <h2>{heading}</h2>
     {#if terminal.phase === 'opening'}<span role="status">Opening terminal…</span>{/if}
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
-    {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
+    {#if scriptStatus !== undefined}<span role="status">{scriptResultWords(scriptStatus)}</span>
+    {:else if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
     <div class="actions">
       {#if terminal.canOpen}<button type="button" onclick={open}>{session === undefined ? 'Open terminal' : 'Attach to terminal'}</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}

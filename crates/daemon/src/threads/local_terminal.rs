@@ -6,16 +6,20 @@ use std::time::Duration;
 
 use agent_threads::control::terminal::scripts::Script;
 use agent_threads::control::terminal::{MAX_INPUT, Outcome};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::git::run::folder::FolderId;
 
 mod launch;
+mod lifecycle;
 mod registration;
 mod session;
 use session::{Control, Session};
 mod worker;
 pub use launch::helper;
+pub(super) use lifecycle::ScriptCompletion;
+use lifecycle::StopReason;
 pub(super) use registration::Registration;
 
 const MOST_TERMINALS: usize = 8;
@@ -38,11 +42,26 @@ pub(super) struct OpenTerminal<'a> {
     pub script: Option<&'a Script>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(super) struct Terminals {
     sessions: BTreeMap<TerminalKey, Session>,
     retired: VecDeque<TerminalKey>,
     scripts: VecDeque<(TerminalKey, Session)>,
+    completed: mpsc::Receiver<ScriptCompletion>,
+    results: mpsc::Sender<ScriptCompletion>,
+}
+
+impl Default for Terminals {
+    fn default() -> Self {
+        let (results, completed) = mpsc::channel(MOST_TERMINALS * 2);
+        Self {
+            sessions: BTreeMap::new(),
+            retired: VecDeque::new(),
+            scripts: VecDeque::new(),
+            completed,
+            results,
+        }
+    }
 }
 
 impl Terminals {
@@ -122,7 +141,8 @@ impl Terminals {
         if self.sessions.len() >= MOST_TERMINALS || self.at_thread_limit(key.thread) {
             return refused("Close another terminal before opening this one.");
         }
-        match Session::open(target, size, env) {
+        let report = script.map(|_| (key, self.results.clone()));
+        match Session::open(target, size, env, report) {
             Ok(session) => {
                 self.sessions.insert(key, session);
                 Outcome::Ready
@@ -199,7 +219,7 @@ impl Terminals {
 
     pub fn close(&mut self, key: TerminalKey) {
         if let Some(session) = self.sessions.get(&key) {
-            session.request_close();
+            session.request_close(StopReason::Closed);
         }
         self.scripts.retain(|(each, _)| *each != key);
     }
@@ -207,7 +227,7 @@ impl Terminals {
     pub fn close_thread(&mut self, thread: Uuid) {
         for (key, session) in &self.sessions {
             if key.thread == thread {
-                session.request_close();
+                session.request_close(StopReason::Lost);
             }
         }
         self.scripts.retain(|(key, _)| key.thread != thread);
@@ -215,7 +235,7 @@ impl Terminals {
 
     pub async fn shutdown(&mut self) {
         for session in self.sessions.values() {
-            session.request_close();
+            session.request_close(StopReason::Lost);
         }
         let _ = tokio::time::timeout(Duration::from_secs(4), async {
             for session in self.sessions.values() {
@@ -226,6 +246,15 @@ impl Terminals {
         self.sessions.clear();
         self.retired.clear();
         self.scripts.clear();
+    }
+
+    pub async fn script_completed(&mut self) -> Option<ScriptCompletion> {
+        self.completed.recv().await
+    }
+
+    pub fn script_submitted(&self, key: TerminalKey) -> bool {
+        self.get(key)
+            .is_some_and(|session| session.script_revision.is_some())
     }
 
     fn get(&self, key: TerminalKey) -> Option<&Session> {

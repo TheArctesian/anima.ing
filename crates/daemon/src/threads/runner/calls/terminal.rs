@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::Outcome;
+use agent_threads::control::terminal::scripts::ScriptAction;
 use agent_threads::control::terminal::{Action, Outcome as TerminalOutcome, SessionAction};
 use uuid::Uuid;
 
@@ -32,6 +33,11 @@ impl Runner {
             Action::Session {
                 session, command, ..
             } => self.named_terminal(thread, session, command),
+            Action::ProjectScripts {
+                worktree,
+                action: ScriptAction::Status { session },
+                ..
+            } => self.project_script_status(thread, &worktree, session),
             Action::ProjectScripts {
                 worktree, action, ..
             } => self.project_script_call(thread, &worktree, action),

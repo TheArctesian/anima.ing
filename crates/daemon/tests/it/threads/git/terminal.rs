@@ -11,7 +11,7 @@ use super::{CLAUDE_TURNS, Client, Kit, one_commit, workspace::start};
 
 mod scripts;
 
-async fn terminal(client: &mut Client, terminal: Term) -> Terminal {
+pub(super) async fn terminal(client: &mut Client, terminal: Term) -> Terminal {
     let call = client.call(Action::LocalTerminal { terminal }).await;
     let Outcome::LocalTerminal { terminal } = client.done(call).await else {
         panic!("a terminal reply");
@@ -19,7 +19,7 @@ async fn terminal(client: &mut Client, terminal: Term) -> Terminal {
     terminal
 }
 
-async fn watch(client: &mut Client) {
+pub(super) async fn watch(client: &mut Client) {
     let id = client.call(Action::Watch).await;
     client.done(id).await;
 }
@@ -74,7 +74,7 @@ async fn th49_the_terminal_runs_in_the_registered_folder_and_reattaches() {
     ));
 }
 
-fn interactive_kit() -> Kit {
+pub(super) fn interactive_kit() -> Kit {
     let mut kit = Kit::unstarted(CLAUDE_TURNS);
     let shell = kit.path("bin/login-shell");
     let source = std::fs::read_to_string(&shell).expect("the synthetic login");

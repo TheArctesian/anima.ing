@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use agent_threads::control::MAX_PROJECTS;
 use agent_threads::control::terminal::scripts::{
-    Script, ScriptAction, ScriptProblem, remove, save,
+    Script, ScriptAction, ScriptProblem, ScriptRunStatus, remove, save,
 };
 use uuid::Uuid;
 
@@ -55,6 +55,9 @@ impl Runner {
         };
         match action {
             ScriptAction::List => self.project_script_list(scope),
+            ScriptAction::Status { session } => {
+                self.project_script_status(thread, worktree, session)
+            }
             ScriptAction::Save { draft, previous } => self.project_script_edit(scope, |scripts| {
                 save(scripts, draft, previous, Uuid::now_v7())
             }),
@@ -80,6 +83,31 @@ impl Runner {
                 },
             ),
         }
+    }
+
+    pub(super) fn project_script_status(
+        &self,
+        thread: Uuid,
+        worktree: &Path,
+        session: Uuid,
+    ) -> TerminalOutcome {
+        if self.registered_terminal_root(thread) != Some(worktree) {
+            return no_worktree();
+        }
+        let Some(saved) = self.project_runs.status(thread, worktree, session) else {
+            return refused("No project script receipt exists for this session.");
+        };
+        let key = TerminalKey {
+            thread,
+            session: Some(session),
+        };
+        let status = if saved == ScriptRunStatus::Submitted && !self.terminals.script_submitted(key)
+        {
+            ScriptRunStatus::Unconfirmed
+        } else {
+            saved
+        };
+        TerminalOutcome::ScriptStatus { session, status }
     }
 
     fn script_scope(&self, thread: Uuid, expected: &Path) -> Option<Scope> {

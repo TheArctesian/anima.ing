@@ -98,6 +98,10 @@ pub enum Outcome {
     ScriptPrepared {
         session: Uuid,
     },
+    ScriptStatus {
+        session: Uuid,
+        status: scripts::ScriptRunStatus,
+    },
     Chunk {
         bytes: Vec<u8>,
         next: u64,

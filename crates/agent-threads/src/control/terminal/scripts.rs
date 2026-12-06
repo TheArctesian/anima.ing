@@ -20,6 +20,20 @@ pub struct Script {
     pub revision: Uuid,
 }
 
+/// The receipt of one script PTY. Only a natural exit carries a process code.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ScriptRunStatus {
+    #[default]
+    Submitted,
+    Exited {
+        code: i32,
+    },
+    Closed,
+    Revoked,
+    Unconfirmed,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ScriptAction {
@@ -36,6 +50,9 @@ pub enum ScriptAction {
     Prepare {
         id: Uuid,
         revision: Uuid,
+    },
+    Status {
+        session: Uuid,
     },
     Run {
         id: Uuid,

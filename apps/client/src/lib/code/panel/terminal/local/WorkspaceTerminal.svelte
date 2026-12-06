@@ -213,12 +213,12 @@
   {#if problem !== undefined}<span role="alert" class="problem">{problem}</span>{/if}
   <div class="terminal-panes" class:split={split !== undefined}>
     {#key chosen}
-      <LocalTerminalDrawer bind:this={drawer} {thread} {worktree} {calls} {onContext} {sideDraft} {onPreview} {withHistory} session={chosen} onSessionClosed={closed} />
+      <LocalTerminalDrawer bind:this={drawer} {thread} {worktree} {calls} {onContext} {sideDraft} {onPreview} {withHistory} scriptReceipt={chosen !== undefined && (chosen === requestedSession || completed.includes(chosen))} session={chosen} onSessionClosed={closed} />
     {/key}
     {#if split !== undefined}
       {#key split}
         <div class="split-pane">
-          <LocalTerminalDrawer bind:this={splitDrawer} {thread} {worktree} {calls} {onContext} {sideDraft} {onPreview} {withHistory} session={split} onSessionClosed={closed} area="Split worktree terminal" heading="Split terminal" />
+          <LocalTerminalDrawer bind:this={splitDrawer} {thread} {worktree} {calls} {onContext} {sideDraft} {onPreview} {withHistory} scriptReceipt={completed.includes(split)} session={split} onSessionClosed={closed} area="Split worktree terminal" heading="Split terminal" />
         </div>
       {/key}
     {/if}

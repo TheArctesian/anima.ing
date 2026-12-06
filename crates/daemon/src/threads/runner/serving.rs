@@ -11,6 +11,7 @@ use tokio::time::Interval;
 use uuid::Uuid;
 
 use super::{Runner, RunnerError, completed, models, silence, socket, start, thread_mcp};
+use crate::threads::local_terminal::ScriptCompletion;
 use crate::threads::wire;
 
 enum Ready {
@@ -18,6 +19,7 @@ enum Ready {
     Call(socket::Incoming),
     Answers(u64, silence::Answers),
     Completed(completed::Completed),
+    Script(ScriptCompletion),
     Worktree(Box<start::WorktreeMade>),
     TreeMcp(thread_mcp::Request),
     Look,
@@ -48,6 +50,7 @@ impl Sources {
                 Some(request) = next_tree_request(runner.tree_mcp.as_mut()) => return Ready::TreeMcp(request),
                 Some((id, answers)) = self.asked.recv() => return Ready::Answers(id, answers),
                 result = completed::next(&mut self.listed, &mut runner.project_creations, &mut self.git_reads) => return Ready::Completed(result),
+                Some(result) = runner.terminals.script_completed() => return Ready::Script(result),
                 Some(worktree) = self.made.recv() => return Ready::Worktree(Box::new(worktree)),
                 _ = self.look.tick() => return Ready::Look,
                 Some(event) = super::remote_code::next(&mut self.remote, &mut self.tick), if self.person => return Ready::Remote(Box::new(event)),
@@ -142,6 +145,7 @@ impl Runner {
                 Ready::Call(call) => self.incoming(call).await,
                 Ready::Answers(id, answers) => self.asked(id, answers).await,
                 Ready::Completed(result) => self.completed(result),
+                Ready::Script(result) => self.record_script_completion(&result),
                 Ready::Worktree(worktree) => self.worktree_made(*worktree).await,
                 Ready::TreeMcp(request) => self.answer_tree_mcp(request),
                 Ready::Look => self.look_around().await,

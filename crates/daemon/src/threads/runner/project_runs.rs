@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use agent_threads::control::terminal::scripts::ScriptRunStatus;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -29,6 +30,8 @@ pub(super) struct ScriptReceipt {
     worktree: PathBuf,
     id: Uuid,
     revision: Uuid,
+    #[serde(default)]
+    status: ScriptRunStatus,
 }
 
 #[derive(Debug, Default)]
@@ -89,9 +92,47 @@ impl ProjectRuns {
             worktree: scope.worktree,
             id: scope.id,
             revision: scope.revision,
+            status: ScriptRunStatus::Submitted,
         });
         self.receipts.truncate(MOST_RECEIPTS);
         Consume::Fresh
+    }
+
+    pub fn status(
+        &self,
+        thread: Uuid,
+        worktree: &std::path::Path,
+        session: Uuid,
+    ) -> Option<ScriptRunStatus> {
+        let receipt = self.receipts.iter().find(|receipt| {
+            receipt.thread == thread && receipt.worktree == worktree && receipt.session == session
+        })?;
+        Some(receipt.status)
+    }
+
+    pub fn finish(&mut self, thread: Uuid, session: Uuid, status: ScriptRunStatus) -> bool {
+        if status == ScriptRunStatus::Submitted {
+            return false;
+        }
+        let Some(receipt) = self.receipts.iter_mut().find(|receipt| {
+            receipt.thread == thread
+                && receipt.session == session
+                && receipt.status == ScriptRunStatus::Submitted
+        }) else {
+            return false;
+        };
+        receipt.status = status;
+        true
+    }
+
+    pub fn unconfirm(&mut self, thread: Uuid, session: Uuid) {
+        if let Some(receipt) = self
+            .receipts
+            .iter_mut()
+            .find(|receipt| receipt.thread == thread && receipt.session == session)
+        {
+            receipt.status = ScriptRunStatus::Unconfirmed;
+        }
     }
 }
 

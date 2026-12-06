@@ -23,3 +23,11 @@ it('TH68 refuses ambiguous terminal IDs in project script history', () => {
   expect(outcome({ ...history, completed: [terminal] })).toBeNull();
   expect(outcome({ ...history, running: [terminal, terminal] })).toBeNull();
 });
+
+it('TH68 retains an exact script exit and rejects malformed results', () => {
+  const session = '0190b000-0000-7000-8000-000000000066';
+  const outcome = (status: unknown) => outcomeFrom({ outcome: 'local_terminal', terminal: { kind: 'script_status', session, status } });
+  const exact = { kind: 'exited', code: 7 };
+  expect(outcome(exact)).toEqual({ outcome: 'local_terminal', terminal: { kind: 'script_status', session, status: exact } });
+  for (const code of [undefined, '0', 1.5, -1, 256]) expect(outcome({ kind: 'exited', code })).toBeNull();
+});

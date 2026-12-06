@@ -3,14 +3,16 @@
 use std::collections::VecDeque;
 use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use agent_threads::control::terminal::{MAX_READ, Outcome};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-use super::{FolderId, OpenTerminal, launch, missing, refused, worker};
+use super::lifecycle::{StopReason, StopSignal};
+use super::{
+    FolderId, OpenTerminal, ScriptCompletion, TerminalKey, launch, missing, refused, worker,
+};
 
 const KEPT: usize = 256 * 1024;
 
@@ -20,14 +22,14 @@ pub(super) struct Session {
     pub(super) identity: FolderId,
     output: Arc<Mutex<Output>>,
     input: mpsc::Sender<Control>,
-    close: Arc<AtomicBool>,
+    close: Arc<StopSignal>,
     pub(super) script_revision: Option<Uuid>,
     revocation: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        self.request_close();
+        self.request_close(StopReason::Lost);
     }
 }
 
@@ -55,19 +57,19 @@ impl Session {
         }
     }
 
-    pub(super) fn request_close(&self) {
-        self.close.store(true, Ordering::Relaxed);
+    pub(super) fn request_close(&self, reason: StopReason) {
+        self.close.request(reason);
         if let Some(revocation) = &self.revocation {
             revocation.abort();
         }
     }
 
     pub(super) fn running(&self) -> bool {
-        !self.close.load(Ordering::Relaxed) && !self.input.is_closed()
+        !self.closed() && !self.input.is_closed()
     }
 
     pub(super) fn closed(&self) -> bool {
-        self.close.load(Ordering::Relaxed)
+        self.close.stopped()
     }
 
     pub(super) fn stopped(&self) -> bool {
@@ -86,8 +88,7 @@ impl Session {
     }
 
     pub(super) fn listed(&self) -> bool {
-        !self.close.load(Ordering::Relaxed)
-            && (self.script_revision.is_some() || !self.input.is_closed())
+        !self.closed() && (self.script_revision.is_some() || !self.input.is_closed())
     }
 
     pub(super) fn open(
@@ -100,16 +101,17 @@ impl Session {
         }: OpenTerminal<'_>,
         size: (u16, u16),
         env: &[(String, String)],
+        report: Option<(TerminalKey, mpsc::Sender<ScriptCompletion>)>,
     ) -> io::Result<Self> {
         let (process, master) = launch::open((root, identity), size, env, script.is_some())?;
         let output = Arc::new(Mutex::new(Output::default()));
-        let close = Arc::new(AtomicBool::new(false));
+        let close = Arc::new(StopSignal::default());
         let revocation = if script.is_some() {
             registration.take().map(|registration| {
                 let close = close.clone();
                 tokio::spawn(async move {
                     registration.until_revoked().await;
-                    close.store(true, Ordering::Relaxed);
+                    close.request(StopReason::Revoked);
                 })
             })
         } else {
@@ -125,6 +127,7 @@ impl Session {
                 commands,
                 close: close.clone(),
                 registration,
+                report,
             }
             .run(),
         );

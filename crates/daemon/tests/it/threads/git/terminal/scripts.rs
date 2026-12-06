@@ -1,7 +1,9 @@
 use std::path::Path;
 use std::time::Duration;
 
-use agent_threads::control::terminal::scripts::{Script, ScriptAction, ScriptDraft};
+use agent_threads::control::terminal::scripts::{
+    Script, ScriptAction, ScriptDraft, ScriptRunStatus,
+};
 
 use super::{
     Client, SessionAction, Term, Terminal, Uuid, interactive_kit, named, start, substitute_folder,
@@ -44,6 +46,13 @@ async fn th68_script_launch_is_bound_to_its_worktree_recipe_and_one_use_ticket()
     let saved = save_and_check_catalog(&mut client, workspace, other).await;
     let session = prepare_and_run(&mut client, workspace, &saved).await;
     verify_retained_output(&mut client, workspace, other.0, session).await;
+    assert_status(
+        &mut client,
+        workspace,
+        session,
+        ScriptRunStatus::Exited { code: 7 },
+    )
+    .await;
     drop(client);
     kit.end_runner();
     kit.start();
@@ -53,6 +62,13 @@ async fn th68_script_launch_is_bound_to_its_worktree_recipe_and_one_use_ticket()
         terminal(&mut client, launch(workspace, &saved, session)).await,
         Terminal::Refused { words } if words.contains("already submitted")
     ));
+    assert_status(
+        &mut client,
+        workspace,
+        session,
+        ScriptRunStatus::Exited { code: 7 },
+    )
+    .await;
     tokio::time::sleep(Duration::from_millis(1100)).await;
     assert_eq!(
         std::fs::read_to_string(root.join("runs")).unwrap(),
@@ -73,6 +89,7 @@ async fn save_and_check_catalog(
             "printf 'SCRIPT=%s X=%s\\n' \"$PWD\" \"${ANIMA_TEST_SECRET-unset}\"\n",
             "printf 'launch\\n' >> runs\n",
             "(trap '' HUP; sleep 1; touch escaped) &\n",
+            "exit 7\n",
         )
         .into(),
     };
@@ -202,4 +219,85 @@ async fn revoke_retained_output(client: &mut Client, root: &Path, read: Term) {
     std::fs::remove_file(root.join(".git")).unwrap();
     std::fs::remove_dir(root).unwrap();
     std::fs::rename(root.with_extension("original"), root).unwrap();
+}
+
+async fn assert_status(
+    client: &mut Client,
+    workspace: Workspace<'_>,
+    session: Uuid,
+    expected: ScriptRunStatus,
+) {
+    let status_call = script(workspace, ScriptAction::Status { session });
+    tokio::time::timeout(Duration::from_secs(6), async {
+        loop {
+            match terminal(client, status_call.clone()).await {
+                Terminal::ScriptStatus {
+                    session: reply,
+                    status,
+                } if reply == session => {
+                    if status == expected {
+                        return;
+                    }
+                    assert_eq!(status, ScriptRunStatus::Submitted);
+                }
+                other => panic!("script status: {other:?}"),
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .expect("script recorded its result");
+}
+
+#[tokio::test]
+async fn th68_script_receipts_distinguish_close_and_revocation() {
+    let kit = interactive_kit();
+    let mut client = kit.client().await;
+    watch(&mut client).await;
+    let project = kit.path("work");
+    let (thread, root) = start(&mut client, &project, true).await;
+    let (other_thread, other_root) = start(&mut client, &project, true).await;
+    let workspace = (thread, root.as_path());
+    let saved = save_running_script(&mut client, workspace).await;
+    let closed = prepare_and_run(&mut client, workspace, &saved).await;
+    let foreign = script(
+        (other_thread, &other_root),
+        ScriptAction::Status { session: closed },
+    );
+    assert!(matches!(
+        terminal(&mut client, foreign).await,
+        Terminal::Refused { .. }
+    ));
+    assert_eq!(
+        terminal(&mut client, named(thread, closed, SessionAction::Close)).await,
+        Terminal::Ready
+    );
+    assert_status(&mut client, workspace, closed, ScriptRunStatus::Closed).await;
+
+    let revoked = prepare_and_run(&mut client, workspace, &saved).await;
+    substitute_folder(&root);
+    assert_status(&mut client, workspace, revoked, ScriptRunStatus::Revoked).await;
+    assert_status(&mut client, workspace, closed, ScriptRunStatus::Closed).await;
+}
+
+async fn save_running_script(client: &mut Client, workspace: Workspace<'_>) -> Script {
+    let draft = ScriptDraft {
+        id: Uuid::from_u128(27),
+        name: "Wait for stop".into(),
+        command: "sleep 600".into(),
+    };
+    let save = script(
+        workspace,
+        ScriptAction::Save {
+            draft,
+            previous: None,
+        },
+    );
+    let Terminal::ProjectScripts { scripts, .. } = terminal(client, save).await else {
+        panic!("script saved");
+    };
+    let [saved] = scripts.as_slice() else {
+        panic!("one saved script");
+    };
+    saved.clone()
 }

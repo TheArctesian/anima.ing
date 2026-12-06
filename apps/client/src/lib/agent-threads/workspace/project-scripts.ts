@@ -16,6 +16,7 @@ type ScriptAction =
   | { readonly kind: 'save'; readonly draft: ScriptDraft; readonly previous?: string }
   | { readonly kind: 'remove'; readonly id: string; readonly revision: string }
   | { readonly kind: 'prepare'; readonly id: string; readonly revision: string }
+  | { readonly kind: 'status'; readonly session: string }
   | ({ readonly kind: 'run'; readonly id: string; readonly revision: string; readonly session: string } & TerminalSize);
 
 export interface ProjectScriptsRequest {
@@ -35,6 +36,16 @@ export interface ProjectScriptsReply {
 export interface ScriptPreparedReply {
   readonly kind: 'script_prepared';
   readonly session: string;
+}
+
+export type ScriptRunStatus =
+  | { readonly kind: 'submitted' | 'closed' | 'revoked' | 'unconfirmed' }
+  | { readonly kind: 'exited'; readonly code: number };
+
+export interface ScriptStatusReply {
+  readonly kind: 'script_status';
+  readonly session: string;
+  readonly status: ScriptRunStatus;
 }
 
 function scriptFrom(value: unknown): ProjectScript | null {
@@ -61,4 +72,15 @@ export function projectScriptsFrom(record: Record<string, unknown>): ProjectScri
 
 export function scriptPreparedFrom(record: Record<string, unknown>): ScriptPreparedReply | null {
   return terminalIdentifier(record.session) ? { kind: 'script_prepared', session: record.session } : null;
+}
+
+export function scriptStatusFrom(record: Record<string, unknown>): ScriptStatusReply | null {
+  const { session, status } = record;
+  if (!terminalIdentifier(session) || status === null || typeof status !== 'object' || Array.isArray(status)) return null;
+  const { kind, code } = status as Record<string, unknown>;
+  if (kind === 'submitted' || kind === 'closed' || kind === 'revoked' || kind === 'unconfirmed') return { kind: 'script_status', session, status: { kind } };
+  if (kind === 'exited' && typeof code === 'number' && Number.isInteger(code) && code >= 0 && code <= 255) {
+    return { kind: 'script_status', session, status: { kind, code } };
+  }
+  return null;
 }
