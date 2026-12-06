@@ -35,6 +35,7 @@
   let finding = $state(false);
   let confirming = $state<{ address: string; port: string | undefined }>();
   let hasSelection = $state(false);
+  let atLiveEdge = $state(true);
   let actionWords = $state<string | null>(null);
 
   onDestroy(() => {
@@ -49,6 +50,7 @@
     onoverflow: () => terminal.overflow(),
     onfind: () => (finding = true),
     onselectionchange: (selected) => (hasSelection = selected),
+    onLiveEdge: (atEdge) => (atLiveEdge = atEdge),
     allows: () => ({ copy: true, paste: terminal.phase === 'ready' }),
     oncopy: (text) => {
       void navigator.clipboard.writeText(text).catch(() => (actionWords = 'Could not copy to your clipboard.'));
@@ -66,7 +68,14 @@
     actionWords = null;
     finding = false;
     hasSelection = false;
+    atLiveEdge = true;
     void terminal.open(async () => (await import('$lib/sessions/screen/screen')).openScreen(surface, hooks));
+  }
+
+  function jumpToLive(): void {
+    const screen = terminal.screen;
+    screen?.jumpToLive();
+    screen?.focus();
   }
 
   async function close(): Promise<void> {
@@ -120,6 +129,9 @@
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
     {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
     <div class="actions">
+      {#if terminal.screen !== null && !atLiveEdge}
+        <button type="button" onclick={jumpToLive}>{terminal.phase === 'ended' ? 'Jump to latest output' : 'Jump to live'}</button>
+      {/if}
       {#if terminal.canOpen}<button type="button" onclick={open}>{session === undefined ? 'Open terminal' : 'Attach to terminal'}</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}
         <button type="button" onclick={() => void close()}>Close terminal</button>

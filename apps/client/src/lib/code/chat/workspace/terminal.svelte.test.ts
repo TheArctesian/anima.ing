@@ -24,6 +24,7 @@ vi.mock('$lib/sessions/screen/screen', () => ({
     input.addEventListener('terminal-input', (event) => hooks.oninput((event as CustomEvent<Uint8Array<ArrayBuffer>>).detail));
     input.addEventListener('terminal-resize', (event) => hooks.onresize((event as CustomEvent<{ rows: number; cols: number }>).detail));
     input.addEventListener('terminal-link', (event) => hooks.onlink((event as CustomEvent<string>).detail));
+    input.addEventListener('terminal-viewport', (event) => hooks.onLiveEdge?.((event as CustomEvent<boolean>).detail));
     return Promise.resolve({
       size: () => ({ rows: 900, cols: 80 }),
       write: (bytes) => (text.textContent += decoder.decode(bytes, { stream: true })),
@@ -34,6 +35,7 @@ vi.mock('$lib/sessions/screen/screen', () => ({
       paste: () => undefined,
       find: () => false,
       clearFind: () => undefined,
+      jumpToLive: () => hooks.onLiveEdge?.(true),
       selection: () => '',
       dispose: () => host.replaceChildren(),
     });
@@ -259,6 +261,18 @@ it('TH68 splits the drawer without sharing terminal output, keyboard input or cl
   const second = () => document.querySelector('[aria-label="Split worktree terminal"]');
   await vi.waitFor(() => expect(second()?.querySelector('pre')?.textContent).toBe('S'));
 
+  const mainInput = drawer().querySelector('textarea') ?? expect.fail('Missing primary input');
+  const splitInput = second()?.querySelector('textarea') ?? expect.fail('Missing split input');
+  for (const input of [mainInput, splitInput]) input.dispatchEvent(new CustomEvent('terminal-viewport', { detail: false }));
+  flushSync();
+  const jump = (pane: Element | null) => [...(pane?.querySelectorAll('button') ?? [])].find((action) => action.textContent.trim() === 'Jump to live');
+  const splitJump = jump(second()) ?? expect.fail('Missing split Jump to live');
+  splitJump.click();
+  flushSync();
+  expect(document.activeElement).toBe(splitInput);
+  expect(jump(second())).toBeUndefined();
+  expect(jump(drawer())).toBeDefined();
+
   function input(pane: Element | null, byte: number): void {
     const field = pane?.querySelector('textarea') ?? expect.fail('Missing attached terminal');
     field.dispatchEvent(new CustomEvent('terminal-input', { detail: new Uint8Array([byte]) }));
@@ -275,6 +289,8 @@ it('TH68 splits the drawer without sharing terminal output, keyboard input or cl
   expect(calls.some((request) => request.kind === 'close' || (request.kind === 'session' && request.command.kind === 'close'))).toBe(false);
   button('Split terminal').click();
   await vi.waitFor(() => expect(second()?.querySelector('pre')?.textContent).toBe('S'));
+  expect(jump(second())).toBeUndefined();
+  expect(jump(drawer())).toBeDefined();
   expect(calls.filter((request) => request.kind === 'session' && request.command.kind === 'open')).toHaveLength(1);
   const close = [...(second()?.querySelectorAll('button') ?? [])].find((action) => action.textContent.trim() === 'Close terminal') ?? expect.fail('Missing split close');
   close.click();
