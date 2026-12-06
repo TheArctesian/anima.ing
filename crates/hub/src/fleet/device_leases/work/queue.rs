@@ -21,6 +21,10 @@ pub enum QueueWork {
 
 impl LeaseBook {
     /// Derive K10 work from the authenticated lease and its recorded worker.
+    ///
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` if the lease generation or stage does
+    /// not allow work.
     pub fn work_to_queue(
         &mut self,
         account: OperatorId,
@@ -52,6 +56,8 @@ impl LeaseBook {
         }
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` if the lease cannot enter the queue.
     pub fn queued(
         &mut self,
         account: OperatorId,
@@ -68,6 +74,14 @@ impl LeaseBook {
     }
 
     /// The K10 queue timed out before any worker claimed this item.
+    ///
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` when this unclaimed timeout does not
+    /// match its state.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K10 supplies its account, lease scope, expired work type and server clock independently."
+    )]
     pub fn queue_timed_out(
         &mut self,
         account: OperatorId,

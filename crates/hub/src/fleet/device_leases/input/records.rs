@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use sha2::{Digest as _, Sha256};
 use sqlx::{PgConnection, PgExecutor};
 
 use super::{Admission, Attempt, Check, Key, RECEIPT_AGE, ResultState};
@@ -12,6 +13,10 @@ struct Receipt {
 }
 
 /// Admission and its receipt share the lease transaction. No input is sent inside it.
+///
+/// # Errors
+/// Returns a storage error when the receipt cannot be checked or committed. The inner error
+/// means the lease or observation cannot accept this operation.
 pub async fn admit_in(
     conn: &mut PgConnection,
     check: Check<'_>,
@@ -27,8 +32,9 @@ pub async fn admit_in(
     {
         return Ok(Err(error));
     }
+    let fingerprint = fingerprint(check.request);
     if let Some(prior) = receipt(conn, key, check.now).await? {
-        return Ok(if prior.fingerprint == check.request.fingerprint {
+        return Ok(if prior.fingerprint == fingerprint {
             Ok(Admission::Existing(prior.state))
         } else {
             Err(Error::Conflict)
@@ -41,20 +47,19 @@ pub async fn admit_in(
         .now
         .checked_add_signed(RECEIPT_AGE)
         .ok_or_else(|| sqlx::Error::Protocol("input receipt expiry is out of range".into()))?;
-    let fingerprint = check.request.fingerprint;
-    let reserved = sqlx::query(
+    let reserved = sqlx::query_scalar::<_, DateTime<Utc>>(
         "INSERT INTO devices.device_lease_input_receipts \
          (account_id,token_id,lease_id,generation,operation_id,fingerprint,result,expires_at) \
          VALUES ($1,$2,$3,$4,$5,$6,'pending',$7) \
          ON CONFLICT (account_id,token_id,lease_id,generation,operation_id) DO UPDATE \
            SET fingerprint = EXCLUDED.fingerprint, result = 'pending', expires_at = EXCLUDED.expires_at \
-         WHERE devices.device_lease_input_receipts.expires_at <= $8",
+         WHERE devices.device_lease_input_receipts.expires_at <= $8 RETURNING expires_at",
     ).bind(key.account).bind(key.token).bind(key.scope.lease).bind(key.scope.generation)
         .bind(key.operation).bind(fingerprint.as_slice()).bind(expires_at).bind(check.now)
-        .execute(conn).await?;
-    if reserved.rows_affected() != 1 {
+        .fetch_optional(conn).await?;
+    let Some(expires_at) = reserved else {
         return Ok(Err(Error::Conflict));
-    }
+    };
     Ok(Ok(Admission::Dispatch(Attempt {
         key,
         fingerprint,
@@ -63,6 +68,10 @@ pub async fn admit_in(
 }
 
 /// Preserve the first settled result. Completing a receipt can never schedule a new action.
+///
+/// # Errors
+/// Returns a storage error on persistence failure. The inner error means the result is invalid
+/// or the retained operation no longer matches.
 pub async fn complete_in(
     conn: &mut PgConnection,
     attempt: &Attempt,
@@ -89,6 +98,13 @@ pub async fn complete_in(
     ).bind(key.account).bind(key.token).bind(key.scope.lease).bind(key.scope.generation)
         .bind(key.operation).bind(outcome.as_str()).execute(conn).await?;
     Ok(Ok(outcome))
+}
+
+fn fingerprint(request: super::Request) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update(request.observation.as_bytes());
+    hash.update(request.fingerprint);
+    hash.finalize().into()
 }
 
 async fn receipt(
@@ -122,6 +138,8 @@ async fn receipt(
         .transpose()
 }
 
+/// # Errors
+/// Returns an error if expired receipts could not be removed.
 pub async fn reap<'e>(
     executor: impl PgExecutor<'e>,
     account: OperatorId,

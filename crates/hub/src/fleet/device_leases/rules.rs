@@ -12,6 +12,8 @@ use crate::ids::OperatorId;
 const QUEUE_WAIT: TimeDelta = TimeDelta::minutes(10);
 
 impl LeaseBook {
+    /// # Errors
+    /// Returns `NotFound` when this caller cannot see the lease.
     pub fn inspect(
         &mut self,
         caller: &Caller,
@@ -51,6 +53,9 @@ impl LeaseBook {
         result
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` for an old generation, a lapse, or a
+    /// lease without a grant.
     pub fn renew(
         &mut self,
         caller: &Caller,
@@ -70,6 +75,9 @@ impl LeaseBook {
     }
 
     /// The shared gate for screen-ticket creation, upgrade and device input.
+    ///
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` for a lease that is no longer ready.
     pub fn ready(
         &mut self,
         caller: &Caller,
@@ -85,6 +93,9 @@ impl LeaseBook {
         Ok(row.view(policy))
     }
 
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` for a different generation or an
+    /// already ended lease without a release receipt.
     pub fn release(
         &mut self,
         caller: &Caller,
@@ -99,7 +110,11 @@ impl LeaseBook {
             return Ok(receipt);
         }
         self.live(caller.holder().account, scope, now)?;
-        self.stop(scope.lease, EndReason::Released, Some(caller.holder()), now)?;
+        self.stop(
+            scope.lease,
+            (now, EndReason::Released),
+            Some(caller.holder()),
+        )?;
         let policy = self.policy;
         let row = self.leases.get_mut(&scope.lease).ok_or(Error::NotFound)?;
         let receipt = row.view(policy);
@@ -192,16 +207,15 @@ impl LeaseBook {
             return;
         };
         if let Some((at, reason)) = deadline(row, self.policy).filter(|(at, _)| now >= *at) {
-            let _ = self.stop(id, reason, None, at);
+            let _ = self.stop(id, (at, reason), None);
         }
     }
 
     pub(super) fn stop(
         &mut self,
         id: Uuid,
-        reason: EndReason,
+        (now, reason): (DateTime<Utc>, EndReason),
         actor: Option<&Holder>,
-        now: DateTime<Utc>,
     ) -> Result<(), Error> {
         let row = self.leases.get_mut(&id).ok_or(Error::NotFound)?;
         if row.end.is_some() {
@@ -227,16 +241,6 @@ impl LeaseBook {
         self.audit
             .push(event(row, actor, AuditKind::Ended(end), now));
         Ok(())
-    }
-
-    pub(super) fn audit_row(
-        &mut self,
-        row: &Lease,
-        actor: Option<&Holder>,
-        kind: AuditKind,
-        now: DateTime<Utc>,
-    ) {
-        self.audit.push(event(row, actor, kind, now));
     }
 }
 

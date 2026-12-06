@@ -71,8 +71,12 @@ fn operator_and_holder_share_only_the_authorized_account_lease() {
         .release(&operator, scope, at(1))
         .expect("account release");
     assert_eq!(book.release(&holder, scope, at(2)), Ok(release));
+    assert_release_audit(&book, &operator, &holder);
+}
+
+fn assert_release_audit(book: &LeaseBook, operator: &Caller, holder: &Caller) {
     let record = book
-        .audit(&operator)
+        .audit(operator)
         .find(|event| matches!(event.kind, AuditKind::Ended(_)))
         .expect("audit receipt");
     assert_eq!(record.holder.token, holder.holder().token);
