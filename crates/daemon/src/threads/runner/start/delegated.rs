@@ -21,14 +21,23 @@ pub(in crate::threads::runner) struct Identity {
     pub child: Uuid,
 }
 
+pub(in crate::threads::runner) struct ChildBrief {
+    pub parent: Uuid,
+    pub request: Uuid,
+    pub brief: String,
+}
+
 impl Runner {
     pub(in crate::threads::runner) async fn start_child(
         &mut self,
-        parent: Uuid,
-        request: Uuid,
-        brief: String,
+        child_brief: ChildBrief,
         back: Caller,
     ) -> Result<(), Refusal> {
+        let ChildBrief {
+            parent,
+            request,
+            brief,
+        } = child_brief;
         let project = self.delegation_project(parent)?;
         if self.delegated_starts.owner_of(parent).is_some() {
             return Err(Refusal::CannotChange {

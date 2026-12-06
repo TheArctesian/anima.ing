@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::log::{Kind, Line};
 use super::socket::{self, CLIENT_BYTES, CLIENT_QUEUE, Caller, Client, Incoming};
-use super::start::NewThread;
+use super::start::{NewThread, delegated::ChildBrief};
 use super::{Runner, Waits};
 use crate::threads::wire;
 use answer::Answering;
@@ -171,7 +171,17 @@ impl Runner {
                 parent,
                 request,
                 brief,
-            } => self.start_child(parent, request, brief, back).await,
+            } => {
+                self.start_child(
+                    ChildBrief {
+                        parent,
+                        request,
+                        brief,
+                    },
+                    back,
+                )
+                .await
+            }
             Action::Git {
                 thread,
                 repository,
