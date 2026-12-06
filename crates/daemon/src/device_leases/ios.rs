@@ -20,13 +20,17 @@ use simulator::Simctl;
 
 const PREFIX: &str = "Anima Lease ";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct LeaseGeneration {
     lease: Uuid,
     generation: NonZeroU32,
 }
 
 impl LeaseGeneration {
+    pub(crate) const fn ids(self) -> (Uuid, NonZeroU32) {
+        (self.lease, self.generation)
+    }
+
     /// # Errors
     /// Refuses an invalid lease identifier or generation.
     pub const fn new(lease: Uuid, generation: NonZeroU32) -> Result<Self, SimulatorError> {
@@ -137,6 +141,10 @@ pub struct SimulatorLeases {
 }
 
 impl SimulatorLeases {
+    pub(crate) fn screen_ready(&self) -> impl Iterator<Item = LeaseGeneration> + '_ {
+        self.store.screen_ready()
+    }
+
     /// # Errors
     /// Refuses an insecure, busy, or unreadable simulator store.
     pub fn open(home: &Home) -> Result<Self, SimulatorError> {
@@ -301,6 +309,16 @@ impl SimulatorLeases {
             results.push((lease, self.reclaim(lease, |_| {}).await));
         }
         results
+    }
+
+    /// # Errors
+    /// A mismatched generation or unreadable ledger cannot identify the owner.
+    pub fn owns(&self, lease: LeaseGeneration) -> Result<bool, SimulatorError> {
+        match self.store.reclaim_entry(lease) {
+            Ok(_) => Ok(true),
+            Err(SimulatorError::Lease) => Ok(false),
+            Err(error) => Err(error),
+        }
     }
 
     /// The private device set for trusted node-local consumers of a checked target.

@@ -114,7 +114,7 @@ pub enum ApplicationHealth {
 }
 
 /// A host item has no repository member, even when serialized by the same work route as jobs.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HostWork {
     pub id: Uuid,
     #[serde(rename = "type")]

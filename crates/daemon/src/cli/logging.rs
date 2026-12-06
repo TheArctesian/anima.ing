@@ -1,3 +1,9 @@
+use tracing_subscriber::{
+    EnvFilter,
+    fmt::{self, MakeWriter},
+    prelude::*,
+};
+
 use anima_daemon::{
     readers::Platform,
     report::{self, log_file},
@@ -12,13 +18,29 @@ pub(super) fn start() {
         Platform::current() == Platform::Macos,
     );
     let opened = path.map(|path| log_file::LogFile::open(path, log_file::BOUND));
-    let log = tracing_subscriber::fmt().with_env_filter(filter);
     match opened {
-        Some(Ok(file)) => log.with_writer(std::sync::Mutex::new(file)).init(),
-        None => log.with_writer(std::io::stderr).init(),
+        Some(Ok(file)) => start_writer(filter, std::sync::Mutex::new(file)),
+        None => start_writer(filter, std::io::stderr),
         Some(Err(error)) => {
-            log.with_writer(std::io::stderr).init();
+            start_writer(filter, std::io::stderr);
             report::log_file_refused(&error);
         }
     }
+}
+
+fn start_writer<W>(filter: EnvFilter, writer: W)
+where
+    W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
+{
+    // The WebSocket codec's trace and debug messages can include screen frame contents.
+    let private_frames = tracing_subscriber::filter::filter_fn(|metadata| {
+        !matches!(
+            metadata.target().split("::").next(),
+            Some("tungstenite" | "tokio_tungstenite")
+        )
+    });
+    tracing_subscriber::registry()
+        .with(filter)
+        .with(fmt::layer().with_writer(writer).with_filter(private_frames))
+        .init();
 }

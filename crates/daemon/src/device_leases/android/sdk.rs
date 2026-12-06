@@ -49,6 +49,18 @@ impl Sdk {
         })
     }
 
+    pub(super) fn can_prepare(&self) -> bool {
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        {
+            matches!(
+                crate::readers::mobile::sdk::read(&self.root),
+                Probe::Read(images) if images.entries.iter().any(|image| image.path.starts_with("system-images;"))
+            )
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        false
+    }
+
     pub(super) async fn require_installed(
         &self,
         scope: &Scope,

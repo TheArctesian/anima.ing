@@ -3,6 +3,8 @@
 mod agent_usage;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod jobs;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod device_work;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;
@@ -141,14 +143,15 @@ pub async fn run(
         sender.clone(),
         Arc::clone(&stopping),
     ));
-    let source = sampling::source(hosted_hub);
     #[cfg(unix)]
     let publishing = pusher.publish_threads(home.clone(), sender.clone(), |name| {
         std::env::var(name).ok()
     });
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
-    let mut sampling = tokio::spawn(sampling::sample(source, sender));
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    let leased_devices = tokio::spawn(device_work::run(home.clone(), pusher.runtime_target()));
+    let mut sampling = tokio::spawn(sampling::sample(sampling::source(hosted_hub), sender));
     report::running(device);
     let outcome = tokio::select! {
         ended = push(pusher, receiver, refusal_ends) => match ended {
@@ -177,6 +180,8 @@ pub async fn run(
     model_work::end(model).await;
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     managed.abort_all();
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    leased_devices.abort();
     outcome
 }
 

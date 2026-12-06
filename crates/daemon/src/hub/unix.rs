@@ -117,7 +117,7 @@ impl Local {
     }
 }
 
-struct Connection(tokio::task::AbortHandle);
+pub(super) struct Connection(pub(super) tokio::task::AbortHandle);
 
 impl Drop for Connection {
     fn drop(&mut self) {

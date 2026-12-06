@@ -5,8 +5,8 @@ use tempfile::TempDir;
 
 use super::*;
 
-const IMAGE: &str = "system-images;android-36;google_apis;arm64-v8a";
-const PROFILE: &str = "pixel_9";
+pub(crate) const IMAGE: &str = "system-images;android-36;google_apis;arm64-v8a";
+pub(crate) const PROFILE: &str = "pixel_9";
 
 static FIXTURE_PORTS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -14,7 +14,7 @@ pub(crate) async fn fixture_port_guard() -> tokio::sync::MutexGuard<'static, ()>
     FIXTURE_PORTS.lock().await
 }
 
-struct Fixture {
+pub(crate) struct Fixture {
     _temp: TempDir,
     home: Home,
     sdk: PathBuf,
@@ -22,7 +22,7 @@ struct Fixture {
 }
 
 impl Fixture {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
         let home = Home::at(temp.path().join("daemon"));
         let sdk = temp.path().join("sdk");
@@ -52,7 +52,7 @@ impl Fixture {
         }
     }
 
-    fn open(&self) -> EmulatorLeases {
+    pub(crate) fn open(&self) -> EmulatorLeases {
         EmulatorLeases::open(&self.home, &self.sdk, &self.java).unwrap()
     }
 }
