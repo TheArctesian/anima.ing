@@ -61,7 +61,12 @@ export async function installPreviewRoute(context: BrowserContext): Promise<void
       { thread: OWNER, seq: 6, change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: SECOND } },
     ],
   });
-  await context.addInitScript(() => Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined }));
+  await context.addInitScript(() => {
+    Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
+    // Simulate the macOS native bridge while retaining the browser engine under test.
+    const agent = navigator.userAgent.replace(/\([^)]*\)/u, '(Macintosh; Intel Mac OS X 14_0)');
+    Object.defineProperty(navigator, 'userAgent', { value: agent });
+  });
   await (await installSyntheticHub(context)).signIn();
 }
 

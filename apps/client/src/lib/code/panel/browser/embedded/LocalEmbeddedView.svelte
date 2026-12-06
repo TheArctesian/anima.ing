@@ -187,12 +187,12 @@
   async function takeCapture(recipient?: PreviewRecipient): Promise<void> {
     if (capturing || capture !== undefined || !loaded || onCapture === undefined) return;
     capturing = true;
-    captureProblem = '';
-    captureNotice = '';
     const capturedSide = sideThread;
     try {
       const frame = await capturePreview(tabId, address);
       if (!alive) return;
+      captureProblem = '';
+      captureNotice = '';
       if (recipient === undefined) {
         capture = { frame, sideThread: capturedSide };
       } else if (recipient.kind === 'side' && recipient.thread !== sideThread) {
@@ -203,7 +203,10 @@
         captureProblem = 'This draft could not accept the capture. Check the thread and its attachment support.';
       }
     } catch {
-      if (alive) captureProblem = 'Could not capture this page. Try again.';
+      if (alive) {
+        captureNotice = '';
+        captureProblem = 'Could not capture this page. Try again.';
+      }
     } finally {
       if (alive) capturing = false;
     }
@@ -243,6 +246,8 @@
     </div>
   {/if}
 
+  {#if captureProblem !== ''}<p class="capture-feedback" role="alert">{captureProblem}</p>
+  {:else if captureNotice !== ''}<p class="capture-feedback" role="status">{captureNotice}</p>{/if}
   <div class="area" bind:this={area}>
     {#if capture !== undefined && onCapture !== undefined}
       <CapturedPreview {tabId} thread={owner.thread} capture={capture.frame} capturedSide={capture.sideThread} {sideThread} onAdd={onCapture} onCancel={() => (capture = undefined)} />
@@ -256,7 +261,6 @@
       <p class="notice" role="status">Loading preview…</p>
     {/if}
   </div>
-  {#if captureProblem !== ''}<p class="notice" role="alert">{captureProblem}</p>{:else if captureNotice !== ''}<p class="notice" role="status">{captureNotice}</p>{/if}
 </div>
 
 <style>
@@ -267,6 +271,8 @@
   .capture-targets button { min-block-size: var(--control-sm); padding-inline: var(--space-2); color: inherit; font: inherit; background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); }
   .capture-targets button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
   .capture-targets [aria-disabled="true"] { opacity: var(--opacity-disabled); }
+  .capture-feedback { margin: 0; color: var(--text-secondary); font-size: var(--code-text-meta); }
+  .capture-feedback[role="alert"] { color: var(--status-down-text); }
   .area { flex: 1; min-block-size: 8rem; background: var(--surface-sunken); border: var(--border-thin) solid var(--code-line); }
   .notice { margin: 0; padding: var(--space-3); color: var(--text-secondary); font-size: var(--code-text-body); }
   .notice p { margin-block: 0 var(--space-2); }

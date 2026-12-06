@@ -62,3 +62,22 @@ it('opens only an explicitly submitted numeric loopback destination and can retr
   await vi.waitFor(() => expect(inputPort().readOnly).toBe(false));
   expect(document.querySelector('[role="alert"]')).toBeNull();
 });
+
+it('opens a reported port in the system browser only while its workspace still owns the preview', async () => {
+  const openBrowser = vi.fn<(address: string) => Promise<void>>().mockResolvedValue(undefined);
+  let current = false;
+  app = mount(LocalPreview, { target: document.body, props: {
+    openBrowser,
+    ownerIsCurrent: () => current,
+    servers: [{ id: 'reported', port: 4321, observation: 'terminal_reported' }],
+  } });
+  flushSync();
+  const server = document.querySelector<HTMLButtonElement>('[aria-label="Open port 4321 in browser"]')
+    ?? expect.fail('The candidate needs an explicit browser action');
+  server.click();
+  expect(openBrowser).not.toHaveBeenCalled();
+
+  current = true;
+  server.click();
+  await vi.waitFor(() => expect(openBrowser).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:4321/'));
+});
