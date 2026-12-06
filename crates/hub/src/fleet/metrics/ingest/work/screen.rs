@@ -29,7 +29,7 @@ use super::{ClientAddr, DaemonState, client_of, remote_threads};
 use crate::{
     fleet::sessions::device_screen::{
         PROTOCOL, node_deadline_in,
-        relay::{NodeScreen, Scope, Screens},
+        relay::{Audience, NodeScreen, Scope, Screens},
     },
     ids::OperatorId,
 };
@@ -151,12 +151,10 @@ async fn publish(
         node,
         deadline,
         header: None,
+        permit_until: None,
     };
-    let count = *viewers.borrow_and_update();
-    if send_control(&mut socket, HubControl::Audience { viewers: count })
-        .await
-        .is_none()
-    {
+    let audience = *viewers.borrow_and_update();
+    if stream.audience(&mut socket, audience).await.is_none() {
         return;
     }
     loop {
@@ -168,15 +166,14 @@ async fn publish(
                 None => break,
             },
             Ok(()) = viewers.changed() => {
-                let count = *viewers.borrow_and_update();
-                if send_control(&mut socket, HubControl::Audience { viewers: count }).await.is_none() {
+                let audience = *viewers.borrow_and_update();
+                if stream.audience(&mut socket, audience).await.is_none() {
                     break;
                 }
             }
             message = socket.recv() => {
                 let Some(Ok(message)) = message else { break };
-                let count = *viewers.borrow();
-                if stream.receive(&mut socket, (&state, &publisher), (message, count)).await.is_none() {
+                if stream.receive(&mut socket, (&state, &publisher), message).await.is_none() {
                     break;
                 }
             }
@@ -188,23 +185,54 @@ struct Capture {
     node: NodeScreen,
     deadline: DateTime<Utc>,
     header: Option<ScreenFrame>,
+    permit_until: Option<Instant>,
 }
 
 impl Capture {
+    async fn audience(&mut self, socket: &mut WebSocket, audience: Audience) -> Option<()> {
+        if audience.viewers == 0 {
+            self.permit_until = None;
+            self.node.pause();
+        }
+        send_control(
+            socket,
+            HubControl::Audience {
+                viewers: audience.viewers,
+                joins: audience.joins,
+            },
+        )
+        .await
+    }
+
     async fn receive(
         &mut self,
         socket: &mut WebSocket,
         (state, publisher): (&DaemonState, &Publisher),
-        (message, count): (Message, u32),
+        message: Message,
     ) -> Option<()> {
         if state.clock.now() >= self.deadline {
             return None;
         }
-        match read(&mut self.node, &mut self.header, message, count)? {
+        let media_allowed = self.node.audience()?.viewers > 0
+            && self
+                .permit_until
+                .is_some_and(|until| Instant::now() < until);
+        match read(&mut self.node, &mut self.header, message, media_allowed)? {
             Received::Picture => Some(()),
             Received::Permit(challenge) => {
                 self.deadline = current(state, publisher).await?;
-                send_permit(socket, state, self.deadline, (challenge, count)).await
+                let viewers = self.node.audience()?.viewers;
+                let permit_ms = permit_time(state.clock.now(), self.deadline, viewers);
+                self.permit_until = (permit_ms > 0)
+                    .then(|| Instant::now() + Duration::from_millis(u64::from(permit_ms)));
+                send_control(
+                    socket,
+                    HubControl::CapturePermit {
+                        challenge,
+                        permit_ms,
+                    },
+                )
+                .await
             }
         }
     }
@@ -216,26 +244,13 @@ async fn current(state: &DaemonState, publisher: &Publisher) -> Option<DateTime<
         .ok()?
 }
 
-async fn send_permit(
-    socket: &mut WebSocket,
-    state: &DaemonState,
-    deadline: DateTime<Utc>,
-    (challenge, viewers): (u32, u32),
-) -> Option<()> {
-    let remaining = (deadline - state.clock.now()).num_milliseconds();
-    let permit_ms = if viewers == 0 {
+fn permit_time(now: DateTime<Utc>, deadline: DateTime<Utc>, viewers: u32) -> u32 {
+    let remaining = (deadline - now).num_milliseconds();
+    if viewers == 0 {
         0
     } else {
-        u32::try_from(remaining.max(0).min(i64::from(CAPTURE_WINDOW_MS))).ok()?
-    };
-    send_control(
-        socket,
-        HubControl::CapturePermit {
-            challenge,
-            permit_ms,
-        },
-    )
-    .await
+        u32::try_from(remaining.clamp(0, i64::from(CAPTURE_WINDOW_MS))).unwrap_or_default()
+    }
 }
 
 async fn send_control(socket: &mut WebSocket, control: HubControl) -> Option<()> {
@@ -250,23 +265,22 @@ fn read(
     node: &mut NodeScreen,
     header: &mut Option<ScreenFrame>,
     message: Message,
-    viewers: u32,
+    media_allowed: bool,
 ) -> Option<Received> {
     match message {
         Message::Text(text) if header.is_none() && text.len() <= MAX_HEADER => {
             match serde_json::from_slice(text.as_bytes()).ok()? {
-                NodeText::Frame(frame) => *header = Some(frame),
+                NodeText::Frame(frame) if media_allowed => *header = Some(frame),
+                NodeText::Frame(_) => return None,
                 NodeText::Control(NodeControl::CapturePermit { challenge }) => {
                     return Some(Received::Permit(challenge));
                 }
             }
         }
-        Message::Binary(bytes) => {
+        Message::Binary(bytes) if media_allowed => {
             let frame = header.take();
-            if viewers > 0 {
-                node.publish(frame, bytes.as_ref().into(), Instant::now())
-                    .ok()?;
-            }
+            node.publish(frame, bytes.as_ref().into(), Instant::now())
+                .ok()?;
         }
         Message::Ping(_) | Message::Pong(_) => {}
         _ => return None,

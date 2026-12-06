@@ -47,9 +47,15 @@ pub struct Video {
     pub bytes: Arc<[u8]>,
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Audience {
+    pub viewers: u32,
+    pub joins: u64,
+}
+
 struct Channel {
     pictures: broadcast::Sender<Video>,
-    viewers: watch::Sender<u32>,
+    viewers: watch::Sender<Audience>,
     closed: watch::Sender<bool>,
     configuration: Mutex<Option<Video>>,
 }
@@ -64,7 +70,7 @@ impl Channel {
     fn new() -> Self {
         Self {
             pictures: broadcast::channel(FRAME_BACKLOG).0,
-            viewers: watch::channel(0).0,
+            viewers: watch::channel(Audience::default()).0,
             closed: watch::channel(false).0,
             configuration: Mutex::default(),
         }
@@ -115,13 +121,16 @@ impl Screens {
         let scope = Scope::from(binding);
         let held = self.held();
         let channel = held.get(&scope).ok_or(Refused)?;
-        if *channel.viewers.borrow() >= VIEWERS_PER_SCREEN {
+        if channel.viewers.borrow().viewers >= VIEWERS_PER_SCREEN {
             return Err(Refused);
         }
         let frames = channel.pictures.subscribe();
         let closed = channel.closed.subscribe();
         let first = channel.configuration().clone();
-        channel.viewers.send_modify(|count| *count += 1);
+        channel.viewers.send_modify(|state| {
+            state.viewers += 1;
+            state.joins = state.joins.saturating_add(1);
+        });
         Ok(Viewer {
             registry: self.clone(),
             scope,
@@ -151,8 +160,20 @@ pub struct NodeScreen {
 
 impl NodeScreen {
     #[must_use]
-    pub fn viewers(&self) -> watch::Receiver<u32> {
+    pub fn viewers(&self) -> watch::Receiver<Audience> {
         self.channel.viewers.subscribe()
+    }
+
+    #[must_use]
+    pub fn audience(&self) -> Option<Audience> {
+        let held = self.registry.held();
+        let live = held.get(&self.scope)?;
+        Arc::ptr_eq(live, &self.channel).then(|| *live.viewers.borrow())
+    }
+
+    pub fn pause(&mut self) {
+        self.sequence = Sequence::default();
+        self.channel.configuration().take();
     }
 
     #[must_use]
@@ -178,7 +199,7 @@ impl NodeScreen {
         {
             return Err(Refused);
         }
-        if *self.channel.viewers.borrow() == 0 {
+        if self.channel.viewers.borrow().viewers == 0 {
             self.sequence = Sequence::default();
             return Ok(());
         }
@@ -265,7 +286,7 @@ impl Drop for Viewer {
         {
             channel
                 .viewers
-                .send_modify(|count| *count = count.saturating_sub(1));
+                .send_modify(|state| state.viewers = state.viewers.saturating_sub(1));
         }
     }
 }

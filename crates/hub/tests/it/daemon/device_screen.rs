@@ -66,10 +66,14 @@ async fn k4_screen_stream_is_bound_to_a_live_generation_and_holder(pool: PgPool)
         if reply.status() == StatusCode::FORBIDDEN)
     );
     let address = format!("{origin}{NODE_PATH}?lease={}&generation=1", lease.lease);
+    refuse_unpermitted_picture(&address, &daemon).await;
     let mut node = open(&address, Some(&daemon)).await.unwrap();
     assert_eq!(
         control(&mut node).await,
-        HubControl::Audience { viewers: 0 }
+        HubControl::Audience {
+            viewers: 0,
+            joins: 0
+        }
     );
     let binding = Binding {
         account: caller.holder().account,
@@ -89,7 +93,10 @@ async fn k4_screen_stream_is_bound_to_a_live_generation_and_holder(pool: PgPool)
     let mut viewer = open(&address, None).await.unwrap();
     assert_eq!(
         control(&mut node).await,
-        HubControl::Audience { viewers: 1 }
+        HubControl::Audience {
+            viewers: 1,
+            joins: 1
+        }
     );
     prove_frames(&mut node, &mut viewer).await;
     sqlx::query("DELETE FROM access.api_tokens WHERE id=$1")
@@ -102,10 +109,35 @@ async fn k4_screen_stream_is_bound_to_a_live_generation_and_holder(pool: PgPool)
     serve.abort();
 }
 
-async fn prove_frames(node: &mut Socket, viewer: &mut Socket) {
-    let request = serde_json::to_string(&NodeControl::CapturePermit { challenge: 47 }).unwrap();
+async fn refuse_unpermitted_picture(address: &str, daemon: &DaemonToken) {
+    let mut node = open(address, Some(daemon)).await.unwrap();
+    assert_eq!(
+        control(&mut node).await,
+        HubControl::Audience {
+            viewers: 0,
+            joins: 0
+        }
+    );
+    let permit = request_capture(&mut node, 14).await;
+    assert_eq!(
+        permit,
+        HubControl::CapturePermit {
+            challenge: 14,
+            permit_ms: 0
+        }
+    );
+    node.send(Message::Binary(CONFIG.into())).await.unwrap();
+    assert_closed(&mut node).await;
+}
+
+async fn request_capture(node: &mut Socket, challenge: u32) -> HubControl {
+    let request = serde_json::to_string(&NodeControl::CapturePermit { challenge }).unwrap();
     node.send(Message::Text(request.into())).await.unwrap();
-    let permit = control(node).await;
+    control(node).await
+}
+
+async fn prove_frames(node: &mut Socket, viewer: &mut Socket) {
+    let permit = request_capture(node, 47).await;
     assert!(matches!(
         permit,
         HubControl::CapturePermit {
@@ -239,7 +271,7 @@ async fn ready(pool: &PgPool, caller: &Caller, now: DateTime<Utc>) -> LeaseScope
                 node: pve(),
             },
             attempt: Attempt {
-                job: Uuid::now_v7(),
+                job: Uuid::now_v7().into(),
                 attempt: 1,
             },
         };
