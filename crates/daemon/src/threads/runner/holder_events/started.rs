@@ -4,13 +4,55 @@
 use agent_threads::control::{Outcome, Refusal, RunState};
 use uuid::Uuid;
 
-use super::super::Runner;
 use super::super::log::Kind;
 use super::super::socket::Caller;
+use super::super::{Runner, Waits};
 use super::refused;
 use crate::threads::wire::Outcome as HolderOutcome;
 
 impl Runner {
+    /// The starts whose answer the old link lost: a program that the holder holds began; one
+    /// that it does not hold is refused.
+    pub(super) async fn settle_starts(&mut self) {
+        let starts: Vec<u64> = self
+            .waits
+            .for_holder(self.link.origin())
+            .filter(|(_, waits)| matches!(waits, Waits::Start { .. }))
+            .map(|(command, _)| command)
+            .collect();
+        for command in starts {
+            let Some(Waits::Start {
+                thread,
+                back,
+                prompt,
+                files,
+            }) = self.waits.take(command, self.link.origin())
+            else {
+                continue;
+            };
+            let running = self
+                .threads
+                .get(&thread)
+                .is_some_and(|thread| thread.row.state != RunState::Stopped);
+            let result = if running {
+                self.began(thread, &prompt, &files, &back).await
+            } else {
+                self.threads.remove(&thread);
+                self.attached.give_back(thread);
+                // The launcher lets go of the seat of the thread at once.
+                self.rights_now();
+                self.finish_child(
+                    thread,
+                    agent_threads::control::delegation::StartState::Refused,
+                );
+                Some(refused(Refusal::Holder))
+            };
+            if let Some(result) = result {
+                self.answer_late(Some(&back), Some(thread), result);
+            }
+        }
+    }
+
     /// The program of a new thread runs: its first prompt goes to it.
     pub(super) async fn began(
         &mut self,

@@ -23,7 +23,7 @@ it('checks the original child request and opens it only when the operator choose
   const calls: Action[] = [];
   const outcomes: Outcome[] = [
     { outcome: 'refused', why: 'cannot_change', said: 'The original start is unconfirmed.' },
-    { outcome: 'started', thread: CHILD, folder: '/separate/worktree' },
+    { outcome: 'started', thread: CHILD },
   ];
   const live = new LiveThreads({
     call: (action) => {
