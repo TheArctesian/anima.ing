@@ -5,7 +5,11 @@
   import { simulatorApi, type DeviceLease } from '../../devices/api';
   import { viewScreen, type Status } from './screen';
 
-  const { lease, onScreenshot }: { lease: DeviceLease; onScreenshot?: ((file: File) => string | null) | undefined } = $props();
+  const { lease, onScreenshot, screenshotLabel }: {
+    lease: DeviceLease;
+    onScreenshot?: ((file: File) => string | null) | undefined;
+    screenshotLabel?: string | undefined;
+  } = $props();
   const hub = useHub();
   const api = simulatorApi(hub);
   let canvas: HTMLCanvasElement;
@@ -87,7 +91,7 @@
   {:else if status === 'unsupported'}
     <p role="status">This window does not support the device video format.</p>
   {:else if status === 'live' && onScreenshot !== undefined}
-    <FormButton size="sm" aria-disabled={taking} aria-busy={taking} onclick={() => void addScreenshot()}>Add screenshot to draft</FormButton>
+    <FormButton size="sm" aria-disabled={taking} aria-busy={taking} onclick={() => void addScreenshot()}>{screenshotLabel ?? 'Add screenshot to draft'}</FormButton>
     <p role="status">{feedback}</p>
   {:else if status === 'ended' || status === 'unavailable'}
     <p role="status">{status === 'ended' ? 'The device screen disconnected.' : 'The device screen is unavailable.'}</p>

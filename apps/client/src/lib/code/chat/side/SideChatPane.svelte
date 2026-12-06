@@ -47,6 +47,13 @@
       && foot?.addContext(childId, source) === true;
   }
 
+  export function addDeviceScreenshot(target: string, file: File): string | null {
+    if (!useForParentSelections || target !== childId || childOf(live, parentId, childId) === undefined || foot === undefined) {
+      return 'The Side Chat draft is unavailable.';
+    }
+    return foot.addDeviceScreenshot(target, file);
+  }
+
   const title = $derived(child === undefined ? 'Side Chat' : shownTitle(child.row));
   const waiting = $derived(live.threads.get(parentId)?.row.id === parentId && !live.threads.has(childId) && live.linked !== false);
 

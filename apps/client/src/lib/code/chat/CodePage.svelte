@@ -35,7 +35,7 @@
   import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
-  import { bindVisualDestination } from './side/visual-destination';
+  import { bindScreenshotDraft, bindVisualDestination } from './side/visual-destination';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
@@ -109,6 +109,7 @@
     lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
   })));
+  const screenshot = $derived(bindScreenshotDraft(() => ({ parent: deviceOpen ? lineageId : null, child: sideVisualTarget ? sideOpen?.child ?? null : null, parentDraft: foot, childDraft: sideFoot })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
@@ -301,7 +302,7 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  {#snippet devicePane()}<DevicePane onScreenshot={deviceOpen && lineageId !== null ? foot?.addDeviceScreenshot.bind(null, lineageId) : undefined} />{/snippet}
+  {#snippet devicePane()}<DevicePane onScreenshot={screenshot?.attach} screenshotLabel={screenshot?.label} />{/snippet}
   <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
     devicePane={deviceOpen ? devicePane : undefined} onDevices={lineageId === null ? undefined : toggleDevices}

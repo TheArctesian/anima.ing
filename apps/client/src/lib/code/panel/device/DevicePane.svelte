@@ -6,7 +6,10 @@
   import { simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
   import DeviceScreen from './DeviceScreen.svelte';
 
-  const { onScreenshot }: { onScreenshot?: ((file: File) => string | null) | undefined } = $props();
+  const { onScreenshot, screenshotLabel }: {
+    onScreenshot?: ((file: File) => string | null) | undefined;
+    screenshotLabel?: string | undefined;
+  } = $props();
   const api = simulatorApi(useHub());
   let leases = $state<readonly DeviceLease[]>();
   let runtimes = $state<readonly SimulatorRuntime[]>();
@@ -123,7 +126,7 @@
             {#if lease.stage !== 'RELEASING' && lease.stage !== 'RECLAIMING'}<FormButton size="sm" tone="ghost" disabled={changing !== undefined} onclick={() => void change(lease, 'release')}>Release</FormButton>{/if}
           </div>
           {#if lease.stage === 'READY' && shownScreen === screenKey(lease)}
-            {#key shownScreen}<DeviceScreen {lease} {onScreenshot} />{/key}
+            {#key shownScreen}<DeviceScreen {lease} {onScreenshot} {screenshotLabel} />{/key}
           {/if}
         </div>
       {/each}
