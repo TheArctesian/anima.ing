@@ -119,7 +119,7 @@ async fn accept(
         .await?;
     }
     if kind == WorkType::DevicePrepare && matches!(incoming.device, DeviceReport::Failed { .. }) {
-        enqueue::enqueue_if_releasing(
+        super::enqueue_in(
             conn,
             (worker.account, scope),
             ((Operator::hub(), client), now),
