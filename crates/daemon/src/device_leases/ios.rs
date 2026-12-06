@@ -271,21 +271,20 @@ impl SimulatorLeases {
             boot_failed,
         };
         self.store.save(lease.lease, &entry)?;
-        let device = match device {
-            Some(device) => device,
-            None => {
-                let observed = self
-                    .tool
-                    .find(&entry, None)
-                    .await?
-                    .ok_or(SimulatorError::Unconfirmed)?;
-                entry.state = State::Reclaiming {
-                    device: Some(observed.udid),
-                    boot_failed,
-                };
-                self.store.save(lease.lease, &entry)?;
-                observed.udid
-            }
+        let device = if let Some(device) = device {
+            device
+        } else {
+            let observed = self
+                .tool
+                .find(&entry, None)
+                .await?
+                .ok_or(SimulatorError::Unconfirmed)?;
+            entry.state = State::Reclaiming {
+                device: Some(observed.udid),
+                boot_failed,
+            };
+            self.store.save(lease.lease, &entry)?;
+            observed.udid
         };
         self.tool.delete_owned(&entry, device).await?;
         entry.state = State::Clean { boot_failed };
