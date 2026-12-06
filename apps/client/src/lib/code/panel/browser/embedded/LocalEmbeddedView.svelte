@@ -7,7 +7,7 @@
   import type { PreviewCapture, SendPreview } from '../../../composer/context/preview-evidence';
   import LocalAddress from './LocalAddress.svelte';
   import { PRESETS } from '../viewport';
-  import type { LocalPreviewObservation } from '../observations';
+  import type { LocalPreviewObservation } from './observations';
   import { localPreviewPort } from '../address';
   import { drivePreview } from '$lib/desktop/web-view/local-control';
   import { fitViewport, previewAddress } from './control';
