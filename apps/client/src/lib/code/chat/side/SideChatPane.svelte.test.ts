@@ -176,3 +176,25 @@ it('withholds a staged quotation after its source leaves retained live entries',
   expect(onParentContext).not.toHaveBeenCalled();
   expect(calls).toEqual([]);
 });
+
+it('shows the exact inherited turn and excludes newer parent replies', () => {
+  const { live } = runner();
+  state(live, PARENT, 1);
+  apply(live, PARENT, 2, { change: 'prompt', source: 'person', text: 'Source line one\n  source line two' });
+  apply(live, PARENT, 3, { change: 'said', event: { kind: 'message', text: 'Anchor result', parent: null } });
+  apply(live, PARENT, 4, { change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'source-completed' } });
+  apply(live, PARENT, 5, { change: 'prompt', source: 'person', text: 'A newer prompt' });
+  apply(live, PARENT, 6, { change: 'said', event: { kind: 'message', text: 'Newer parent result', parent: null } });
+  state(live, CHILD, 1, PARENT);
+  app = mount(SideChatPane, { target: document.body, props: { live, parentId: PARENT, childId: CHILD, onClose: vi.fn() } });
+  flushSync();
+
+  const source = [...document.querySelectorAll('details')].find((each) => each.querySelector('summary')?.textContent === 'Source turn')
+    ?? expect.fail('Missing source turn');
+  source.open = true;
+  source.dispatchEvent(new Event('toggle'));
+  flushSync();
+  expect(source.querySelector('[aria-label="Source prompt"]')?.textContent).toBe('Source line one\n  source line two');
+  expect(source.querySelector('[aria-label="Source replies"]')?.textContent).toContain('Anchor result');
+  expect(source.textContent).not.toContain('Newer parent result');
+});

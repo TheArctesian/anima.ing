@@ -1040,7 +1040,7 @@ await continueButton.click();</code></pre>
         <div class="timeline"><p>Send a message to start the conversation.</p></div>
         <div class="composer">
           <span class="sec">Read-only Side Chat</span>
-          <details open><summary>Source turn</summary><blockquote>Review the first completed turn.</blockquote></details>
+          <details open><summary>Source turn</summary><p>This Side Chat starts from the parent conversation through this completed turn.</p><h3>Prompt</h3><blockquote>Review the first completed turn.</blockquote><h3>Replies in the loaded history</h3><blockquote>The parser test is the next step.</blockquote></details>
           <span class="sec">Reply region.png</span>
           <details><summary>Reply excerpt</summary><pre class="out">{ "series": "Comparison", "value": 215 }</pre></details>
           <textarea rows="2" aria-label="Side Chat message">Unsent child draft</textarea>
@@ -1171,7 +1171,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. Source turn shows an excerpt from the selected parent prompt while it is loaded. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
+<figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. Source turn identifies the completed parent turn and shows its loaded prompt and replies. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
 </figure>
 
 <figure id="find-in-thread">
