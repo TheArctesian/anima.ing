@@ -4,7 +4,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{
-    Claimed, Error, Queue, ended, hosting, lifecycle,
+    Claimed, Error, Queue, device_work, ended, hosting, lifecycle,
     model::{Job, Machine},
     model_work,
     placement::{self, Around, Offer},
@@ -12,7 +12,7 @@ use super::{
 };
 use crate::{
     fleet::events::{Bus, ClientAddr},
-    ids::{DeviceId, JobId},
+    ids::{DeviceId, JobId, OperatorId},
 };
 
 /// Answers the claim of `device` (K10 Section 4); `claim.device` is already known to be `device`.
@@ -38,6 +38,7 @@ pub async fn claim(
 
 #[derive(Default)]
 pub(crate) struct Dispatch {
+    pub device_account: Option<OperatorId>,
     pub thread_at: Option<DateTime<Utc>>,
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
@@ -53,9 +54,31 @@ pub(crate) async fn claim_in(
     (device, name, claim): (DeviceId, &str, &Claim),
     (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch),
 ) -> Result<Claimed, Error> {
+    let device_worker = dispatch
+        .device_account
+        .filter(|_| device_work::advertised(claim));
+    if let Some(account) = device_worker {
+        device_work::lock(conn, account).await?;
+    }
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
+    if let Some(account) = device_worker
+        && !slots.device
+        && !machine.unclean
+        && let Some(work) = device_work::claim_next(
+            conn,
+            device_work::worker(account, device),
+            (claim, !work_off && !machine.excluded),
+            (client, now),
+        )
+        .await?
+    {
+        return Ok(work);
+    }
+    if device_work::exclusive(claim) {
+        return Ok(Claimed::Nothing);
+    }
     if hosting::can_take(claim)
         && let Some(host) =
             hosting::claim_next(conn, (&machine, slots.mutation, claim), (client, now)).await?
@@ -132,6 +155,7 @@ async fn record_offer(
 #[derive(Default)]
 struct Slots {
     job: bool,
+    device: bool,
     mutation: bool,
     model: model_work::Slots,
 }
@@ -144,7 +168,15 @@ async fn reconcile(
     let mut slots = Slots::default();
     let model_advertised = model_work::advertised(claim);
     let model_exclusive = model_work::exclusive(claim);
+    let device_exclusive = device_work::exclusive(claim);
     for held in store::held_by(conn, device).await? {
+        if held.asked.work_type.is_device() {
+            slots.device = true;
+            continue;
+        }
+        if device_exclusive {
+            continue;
+        }
         let host = held.asked.kind == WorkKind::Host;
         let model = held.asked.kind == WorkKind::Model;
         if model && !model_advertised || !model && model_exclusive || !host && !jobs_on {

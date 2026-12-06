@@ -4,6 +4,7 @@
 mod application_apply;
 mod artifacts;
 mod claiming;
+pub(crate) mod device_work;
 mod enqueue;
 pub mod graphql;
 mod hosting;
@@ -247,6 +248,9 @@ pub async fn stop_in(
     let Some(job) = store::job_locked(conn, id).await? else {
         return Ok(None);
     };
+    if job.asked.work_type.is_device() {
+        return Err(Error::Invalid("release the device lease to stop this work"));
+    }
     let Some(next) = lifecycle::stop_asked(&job, reason, now) else {
         return Ok(None);
     };

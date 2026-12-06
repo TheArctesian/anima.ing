@@ -1,5 +1,7 @@
 //! The pure rules of a job (K10 Sections 4, 5 and 7).
 
+pub(super) mod device;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{
     MAX_LOG_PART_BYTES, StopReason, WorkKind, WorkReport, WorkResult, WorkState, WorkType,

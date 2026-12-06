@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::{
     fleet::agent_threads::remote::{self, Error, Pair},
+    ids::OperatorId,
     work::jobs::{self, Claimed},
 };
 
@@ -66,14 +67,24 @@ async fn issue(
             .as_ref()
             .is_some_and(|recipes| recipes.supports("source_image_v1"))
     {
-        if base.applications.is_off() {
+        if base.applications.is_off() && !jobs::device_work::advertised(&base) {
             return Ok(super::busy());
         }
         base.build_recipes = None;
         base.free.slots = 0;
     }
-    let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
+    let device_capable = jobs::device_work::advertised(&base);
+    let candidate = if device_capable && offer.threads.is_none() {
+        None
+    } else {
+        offer_thread(&mut tx, &holder, (&base, &offer), at).await?
+    };
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
+    let device_account = if device_capable {
+        Some(OperatorId::from(holder.owner(&mut tx).await?.account))
+    } else {
+        None
+    };
     let regular = jobs::claim_in(
         &mut tx,
         &state.bus,
@@ -82,6 +93,7 @@ async fn issue(
             client,
             state.clock.now(),
             jobs::Dispatch {
+                device_account,
                 thread_at,
                 threads_on: offer.threads == Some(Switch::On),
                 model_policy: policy,
