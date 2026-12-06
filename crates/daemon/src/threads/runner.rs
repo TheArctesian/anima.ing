@@ -115,6 +115,7 @@ pub struct Runner {
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
     opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
+    opening_children: BTreeMap<Uuid, start::delegated_receipt::FirstBrief>,
     terminals: super::local_terminal::Terminals,
     limits: Limits,
     /// How the person lists each thread (TH46).
@@ -202,6 +203,7 @@ pub async fn run(
         asked_again: None,
         threads: BTreeMap::new(),
         opening_side_chats: BTreeMap::new(),
+        opening_children: BTreeMap::new(),
         terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
         listings: saved
@@ -321,6 +323,9 @@ impl Runner {
                 self.own_step(id, step, last_write);
                 continue;
             };
+            if let Action::Write { line, .. } = &action {
+                self.wrote_delegated_brief(id, line);
+            }
             let write = matches!(action, Action::Write { .. });
             let command = self.command(action).await.ok_or(NotSent::LinkDown)?;
             if write {

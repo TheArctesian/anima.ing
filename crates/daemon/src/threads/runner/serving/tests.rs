@@ -150,6 +150,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         asked_again: None,
         threads: BTreeMap::new(),
         opening_side_chats: BTreeMap::new(),
+        opening_children: BTreeMap::new(),
         terminals: Terminals::default(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),

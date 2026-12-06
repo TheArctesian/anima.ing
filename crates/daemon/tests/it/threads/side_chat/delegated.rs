@@ -15,32 +15,7 @@ async fn th82_delegated_brief_uses_a_private_child_worktree_once() {
     let mut calls = kit.client().await;
     let mut watch = kit.client().await;
     assert_eq!(call(&mut watch, Action::Watch).await, Outcome::Ok);
-    let parent_start = call(
-        &mut calls,
-        Action::Start {
-            program: Program::Codex,
-            provider_address: None,
-            folder: project.clone(),
-            mode: Mode::FullAccess,
-            model: Some(MODEL.to_owned()),
-            effort: None,
-            speed: None,
-            prompt: "parent prompt only".to_owned(),
-            program_path: None,
-            draft: None,
-            attachments: Vec::new(),
-            worktree: true,
-            base: None,
-        },
-    )
-    .await;
-    let Outcome::Started {
-        thread: parent,
-        folder: parent_folder,
-    } = parent_start
-    else {
-        panic!("start the parent in a worktree: {parent_start:?}");
-    };
+    let (parent, parent_folder) = start_parent(&mut calls, project.clone()).await;
     ended(&mut watch, parent, FIRST).await;
     let request = Uuid::now_v7();
     let start = |brief: &str| Action::StartChild {
@@ -98,4 +73,79 @@ async fn th82_delegated_brief_uses_a_private_child_worktree_once() {
         "a delegated writer is separate from a read-only fork"
     );
     assert_eq!(matches[0].mode, Mode::FullAccess);
+}
+
+#[tokio::test]
+async fn th82_an_unrelated_provider_reply_does_not_confirm_the_brief() {
+    let mut kit = kit();
+    let project = kit.path("work");
+    one_commit(&project);
+    let mut calls = kit.client().await;
+    let mut watch = kit.client().await;
+    assert_eq!(call(&mut watch, Action::Watch).await, Outcome::Ok);
+    let (parent, _) = start_parent(&mut calls, project).await;
+    ended(&mut watch, parent, FIRST).await;
+
+    let start = Action::StartChild {
+        parent,
+        request: Uuid::now_v7(),
+        brief: "reject the delegated brief".to_owned(),
+    };
+    let uncertain = call(&mut calls, start.clone()).await;
+    assert!(
+        matches!(
+            &uncertain,
+            Outcome::Refused { why: Refusal::CannotChange { said } }
+                if said.contains("unconfirmed")
+        ),
+        "{uncertain:?}"
+    );
+    assert_eq!(call(&mut calls, start.clone()).await, uncertain);
+
+    kit.end_runner();
+    kit.start();
+    let mut calls = kit.client().await;
+    assert_eq!(call(&mut calls, start).await, uncertain);
+    let Outcome::Threads { threads, .. } = call(&mut calls, Action::List).await else {
+        panic!("list the original child with its unconfirmed brief");
+    };
+    let children: Vec<_> = threads
+        .into_iter()
+        .filter(|row| row.delegated_from == Some(parent))
+        .collect();
+    assert_eq!(children.len(), 1);
+    assert_eq!(wire(&children[0].folder, "turn/start").len(), 1);
+}
+
+async fn start_parent(
+    calls: &mut super::Client,
+    project: std::path::PathBuf,
+) -> (Uuid, std::path::PathBuf) {
+    let parent_start = call(
+        calls,
+        Action::Start {
+            program: Program::Codex,
+            provider_address: None,
+            folder: project,
+            mode: Mode::FullAccess,
+            model: Some(MODEL.to_owned()),
+            effort: None,
+            speed: None,
+            prompt: "parent prompt only".to_owned(),
+            program_path: None,
+            draft: None,
+            attachments: Vec::new(),
+            worktree: true,
+            base: None,
+        },
+    )
+    .await;
+    let Outcome::Started {
+        thread: parent,
+        folder: parent_folder,
+    } = parent_start
+    else {
+        panic!("start the parent in a worktree: {parent_start:?}");
+    };
+    (parent, parent_folder)
 }

@@ -12,18 +12,24 @@ use crate::threads::wire::Outcome as HolderOutcome;
 
 impl Runner {
     /// The program of a new thread runs: its first prompt goes to it.
-    pub(super) async fn began(&mut self, id: Uuid, prompt: &str, files: &[Uuid]) -> Outcome {
+    pub(super) async fn began(
+        &mut self,
+        id: Uuid,
+        prompt: &str,
+        files: &[Uuid],
+        back: &Caller,
+    ) -> Option<Outcome> {
         if self
             .threads
             .get(&id)
             .is_none_or(|thread| thread.row.state == RunState::Stopped)
         {
             self.attached.give_back(id);
-            return refused(Refusal::NotRunning);
+            return Some(refused(Refusal::NotRunning));
         }
         let prompt = self.first_prompt(id, prompt, files);
         let Some(thread) = self.threads.get_mut(&id) else {
-            return refused(Refusal::Holder);
+            return Some(refused(Refusal::Holder));
         };
         let steps = thread.begin_with(&prompt);
         let folder = thread.row.folder.clone();
@@ -37,6 +43,10 @@ impl Runner {
             });
         }
         self.note(Kind::Start, Some(id), "started");
+        let delegated = self.delegated_starts.owner_of(id).is_some();
+        if delegated {
+            self.await_delegated_brief(id, &prompt.text, back);
+        }
         let went = self.apply(id, steps).await.is_ok();
         let taken = if prompt.attachments.is_empty() {
             &[]
@@ -44,17 +54,14 @@ impl Runner {
             files
         };
         self.first_files_went(id, taken, went);
-        if self.delegated_starts.owner_of(id).is_some() {
-            if !went
-                || !self.finish_child(id, agent_threads::control::delegation::StartState::Started)
-            {
-                self.save();
-                return refused(super::super::start::delegated::unconfirmed(id));
+        self.save();
+        if delegated {
+            if !went {
+                self.delegated_brief_unconfirmed(id);
             }
-        } else {
-            self.save();
+            return None;
         }
-        Outcome::Started { thread: id, folder }
+        Some(Outcome::Started { thread: id, folder })
     }
 
     pub(super) async fn start_done(
@@ -88,7 +95,7 @@ impl Runner {
             self.side_chat_began(id, back.clone()).await;
             None
         } else {
-            Some(self.began(id, prompt, files).await)
+            self.began(id, prompt, files, back).await
         }
     }
 }

@@ -59,6 +59,11 @@ while (my $line = <STDIN>) {
         note('thread/started', {thread => {id => $parent}});
     } elsif ($method eq 'turn/start') {
         my $turn = $session eq $parent ? 'parent-turn-' . ++$count : 'child-turn-1';
+        if (($params->{input}[0]{text} // '') eq 'reject the delegated brief') {
+            reply($id + 500, {turn => {id => 'unrelated-turn'}});
+            say_json({id => $id, error => {code => -32602, message => 'fixture denied input'}});
+            next;
+        }
         reply($id, {turn => {id => $turn}});
         note('turn/started', {threadId => $session, turn => {id => $turn, status => 'inProgress'}});
         if (-f 'usage-fixture') {

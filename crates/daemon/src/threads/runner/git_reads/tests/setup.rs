@@ -36,6 +36,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         asked_again: None,
         threads: [(THREAD, thread::Thread::new(row, None, None))].into(),
         opening_side_chats: BTreeMap::new(),
+        opening_children: BTreeMap::new(),
         terminals: crate::threads::local_terminal::Terminals::default(),
         limits: Limits::FIRST,
         listings: BTreeMap::new(),

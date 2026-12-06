@@ -146,15 +146,21 @@ impl Runner {
                 .get(&thread)
                 .is_some_and(|thread| thread.row.state != RunState::Stopped);
             let result = if running {
-                self.began(thread, &prompt, &files).await
+                self.began(thread, &prompt, &files, &back).await
             } else {
                 self.threads.remove(&thread);
                 self.attached.give_back(thread);
                 // The launcher lets go of the seat of the thread at once.
                 self.rights_now();
-                refused(Refusal::Holder)
+                self.finish_child(
+                    thread,
+                    agent_threads::control::delegation::StartState::Refused,
+                );
+                Some(refused(Refusal::Holder))
             };
-            self.answer_late(Some(&back), Some(thread), result);
+            if let Some(result) = result {
+                self.answer_late(Some(&back), Some(thread), result);
+            }
         }
     }
 
@@ -188,6 +194,9 @@ impl Runner {
             // A held-back line is not a lost link: the next lines are read.
             if let Err(super::NotSent::LinkDown) = self.apply(id, steps).await {
                 break;
+            }
+            if line.stream == Stream::Out {
+                self.delegated_brief_reply(id, &line.text);
             }
         }
         if signed_out {
@@ -239,6 +248,7 @@ impl Runner {
         };
         let _ = self.apply(id, steps).await;
         self.side_chat_ended(id);
+        self.delegated_brief_unconfirmed(id);
         if relayed {
             self.note(Kind::Relay, Some(id), "pass-through ended");
         }

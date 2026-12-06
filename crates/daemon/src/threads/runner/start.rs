@@ -16,6 +16,7 @@ const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
 use crate::threads::wire;
 
 pub(super) mod delegated;
+pub(super) mod delegated_receipt;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
@@ -320,6 +321,7 @@ impl Runner {
     /// says which program at which path said nothing (TH97).
     pub(super) async fn end_the_silent(&mut self) {
         self.expire_side_chats().await;
+        self.expire_delegated_briefs();
         let threads: Vec<_> = self
             .threads
             .values()
