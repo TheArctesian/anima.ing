@@ -32,7 +32,9 @@
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 93] = [
+/// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
+/// it, and any other key may not (R-335, `Permission::gating`).
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -113,8 +115,6 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 93] = [
     "setModelPublisherApproval",
     // The community search of Hugging Face: only a person turns it on (R-NEW-modelbrowse).
     "setModelHubCommunitySearch",
-    // The device policy: closed until a key permission for it exists (R-335).
-    "setDevicePolicy",
     // What a daemon waits for: set by the app of its computer (R-364).
     "setDaemonNeed",
     "agentThreadStartTargets",

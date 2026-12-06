@@ -141,3 +141,58 @@ fn ins_005_a_moved_or_deleted_appimage_is_told_with_exit_127() {
     );
     assert!(said.contains("moved or deleted"), "{said}");
 }
+
+#[test]
+fn ins_005_the_launcher_selects_a_fuse_fallback_without_overriding_the_caller() {
+    let stage = stage();
+    let appimage = stage.folder.join("Anima.AppImage");
+    write_mode(
+        &appimage,
+        "#!/bin/sh\nprintf '%s\\n' \"${FUSERMOUNT_PROG-unset}\" \"${APPIMAGE_EXTRACT_AND_RUN-unset}\"\n",
+        0o755,
+    );
+    let launcher = stage.folder.join("anima");
+    let text = script(&appimage).unwrap();
+    assert!(u64::try_from(text.len()).unwrap() <= crate::command_line::launcher::SIZE_LIMIT);
+    write_mode(&launcher, &text, 0o755);
+    let tools = stage.folder.join("fuse tools");
+    fs::create_dir(&tools).unwrap();
+    let fuse3 = tools.join("fusermount3");
+    let fuse2 = tools.join("fusermount");
+    let run = |path: &Path, vars: &[(&str, &str)]| {
+        let output = Command::new("/bin/sh")
+            .arg(&launcher)
+            .current_dir(&stage.folder)
+            .env_clear()
+            .env("PATH", path)
+            .envs(vars.iter().copied())
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(run(&tools, &[]), "unset\n1\n");
+    assert_eq!(
+        run(&tools, &[("APPIMAGE_EXTRACT_AND_RUN", "0")]),
+        "unset\n0\n"
+    );
+    assert_eq!(run(&tools, &[("FUSERMOUNT_PROG", "")]), "\nunset\n");
+    write_mode(&fuse3, "#!/bin/sh\nexit 97\n", 0o755);
+    assert_eq!(run(&tools, &[]), format!("{}\nunset\n", fuse3.display()));
+    assert_eq!(
+        run(Path::new("fuse tools"), &[]),
+        format!("{}\nunset\n", fuse3.canonicalize().unwrap().display())
+    );
+    assert_eq!(
+        run(
+            &tools,
+            &[
+                ("FUSERMOUNT_PROG", "/custom/helper"),
+                ("APPIMAGE_EXTRACT_AND_RUN", "0")
+            ]
+        ),
+        "/custom/helper\n0\n"
+    );
+    write_mode(&fuse2, "#!/bin/sh\nexit 97\n", 0o755);
+    assert_eq!(run(&tools, &[]), "unset\nunset\n");
+}

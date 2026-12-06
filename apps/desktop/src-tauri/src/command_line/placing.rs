@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::{carrier::Carrier, launcher};
+use super::{carrier::Carrier, found, launcher};
 
 /// The launcher's mode: the user runs it, everyone may read and run it (INS-005).
 const LAUNCHER_MODE: u32 = 0o755;
@@ -22,6 +22,16 @@ pub fn make_folder(folder: &Path) -> io::Result<()> {
         .recursive(true)
         .mode(FOLDER_MODE)
         .create(folder)
+}
+
+/// Replaces an older launcher for this exact `AppImage`.
+pub fn refresh_launcher(destination: &Path, carrier: &Carrier) -> io::Result<()> {
+    if let Carrier::AppImage { file } = carrier
+        && found::launcher_needs_refresh(destination, file)
+    {
+        put(destination, carrier, true)?;
+    }
+    Ok(())
 }
 
 /// Puts this app's link or launcher at `destination`. With `replace`, an entry already there is
