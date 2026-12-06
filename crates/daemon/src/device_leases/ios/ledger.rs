@@ -81,9 +81,16 @@ impl Entry {
 pub(super) struct Store {
     dir: PathBuf,
     set: PathBuf,
-    _lock: File,
+    lock: File,
     records: BTreeMap<Uuid, Entry>,
     blocked: bool,
+}
+
+impl Drop for Store {
+    fn drop(&mut self) {
+        // A child between fork and exec can briefly hold the same open file description.
+        let _ = rustix::fs::flock(&self.lock, rustix::fs::FlockOperation::Unlock);
+    }
 }
 
 impl Store {
@@ -131,7 +138,7 @@ impl Store {
         Ok(Self {
             dir,
             set,
-            _lock: lock,
+            lock,
             records,
             blocked: false,
         })
