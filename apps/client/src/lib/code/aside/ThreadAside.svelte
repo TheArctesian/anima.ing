@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { RunRow } from '$lib/agent-threads/live/run';
-  import type { Related } from '../details/model';
+  import type { Related, Server } from '../details/model';
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
@@ -17,15 +17,17 @@
     shown: DetailsShown;
     related?: readonly Related[];
     onOpen?: (row: Related, other: boolean) => void;
+    servers?: readonly Server[];
+    onOpenServer?: ((server: Server) => void) | undefined;
   }
 
-  const { row, live, shown, related = [], onOpen }: Props = $props();
+  const { row, live, shown, related = [], onOpen, servers, onOpenServer }: Props = $props();
   let frame = $state<HTMLElement>();
   /** The width of the canvas, in px, as last measured. */
   let width = $state(0);
   const open = $derived(shown.open(row.id));
   const mayOpenPullRequest = $derived(live != null && row.lineage == null && row.workspace?.kind === 'worktree');
-  const details = $derived({ ...detailsOf(row), related, threadUsage: threadUsage(row, related) });
+  const details = $derived({ ...detailsOf(row), related, servers, threadUsage: threadUsage(row, related) });
 
   // A popover belongs to the thread it was opened on: another thread closes it.
   $effect(() => {
@@ -103,7 +105,7 @@
         git={mayOpenPullRequest ? gitRows : undefined}
         choices={shown.choices}
         onChoices={(next) => shown.choose(next)}
-        on={{ openThread: onOpen, copy: (text) => void navigator.clipboard.writeText(text).catch(() => undefined) }}
+        on={{ openThread: onOpen, openServer: onOpenServer, copy: (text) => void navigator.clipboard.writeText(text).catch(() => undefined) }}
       />
     </div>
   {/if}
