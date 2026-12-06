@@ -4682,6 +4682,21 @@ type DeviceLeaseHolder {
   displayName: String
 }
 
+enum DevicePhoneRemovalKind {
+  APP
+  FILE
+}
+
+type DevicePhoneRemoval {
+  kind: DevicePhoneRemovalKind!
+  label: String!
+}
+
+type DevicePhoneCleanupReceipt {
+  id: ID!
+  removed: [DevicePhoneRemoval!]!
+}
+
 type DeviceLease {
   id: ID!
   generation: Int!
@@ -4708,6 +4723,7 @@ input RequestDeviceLeaseInput {
 }
 
 type Query {
+  deviceLeasePhoneCleanupReceipt(id: ID!, generation: Int!): DevicePhoneCleanupReceipt
   deviceLeases: [DeviceLease!]!
   "List work in descending creation order. First is from 1 to 100."
   jobs(first: Int = 50, after: String, state: WorkJobState): WorkJobPage!
@@ -4965,7 +4981,7 @@ type Mutation {
   renewDeviceLease(id: ID!, generation: Int!): DeviceLease!
   releaseDeviceLease(id: ID!, generation: Int!): DeviceLease!
   "Confirm cleanup for a returned test phone. Login or browser token only (D-23)."
-  confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!): DeviceLease!
+  confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!, receiptId: ID): DeviceLease!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."

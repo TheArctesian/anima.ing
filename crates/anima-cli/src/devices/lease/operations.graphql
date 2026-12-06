@@ -28,8 +28,15 @@ mutation DeviceLeaseRelease($id: ID!, $generation: Int!) {
   releaseDeviceLease(id: $id, generation: $generation) { ...DeviceLeaseFields }
 }
 
-mutation DeviceLeaseConfirmPhone($id: ID!, $generation: Int!) {
-  confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation) { ...DeviceLeaseFields }
+query DeviceLeasePhoneReceipt($id: ID!, $generation: Int!) {
+  deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {
+    id
+    removed { kind label }
+  }
+}
+
+mutation DeviceLeaseConfirmPhone($id: ID!, $generation: Int!, $receipt: ID!) {
+  confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { ...DeviceLeaseFields }
 }
 
 subscription DeviceLeaseWatch($id: ID!) {

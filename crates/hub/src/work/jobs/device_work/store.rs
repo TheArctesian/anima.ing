@@ -133,7 +133,7 @@ pub(in crate::work::jobs) struct Receipt {
     pub report: Option<Json<Recorded>>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub(in crate::work::jobs) struct Recorded {
     pub state: WorkState,
     pub device: DeviceReport,
@@ -166,7 +166,7 @@ pub(in crate::work::jobs) async fn save_report(
     conn: &mut PgConnection,
     job: JobId,
     account: OperatorId,
-    report: Recorded,
+    report: &Recorded,
 ) -> Result<(), Error> {
     let scope = report.device.scope();
     let updated = sqlx::query(

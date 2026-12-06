@@ -16,9 +16,10 @@ use crate::{
 
 mod documents;
 use documents::{
-    DeviceLeaseConfirmPhone, DeviceLeaseList, DeviceLeaseRelease, DeviceLeaseRenew,
-    DeviceLeaseRequest, DeviceLeaseWatch, device_lease_confirm_phone, device_lease_list,
-    device_lease_release, device_lease_renew, device_lease_request, device_lease_watch,
+    DeviceLeaseConfirmPhone, DeviceLeaseList, DeviceLeasePhoneReceipt, DeviceLeaseRelease,
+    DeviceLeaseRenew, DeviceLeaseRequest, DeviceLeaseWatch, device_lease_confirm_phone,
+    device_lease_list, device_lease_phone_receipt, device_lease_release, device_lease_renew,
+    device_lease_request, device_lease_watch,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -33,8 +34,10 @@ pub enum LeaseCommand {
     Renew(LeaseArgs),
     /// End the exact generation of a lease and queue cleanup when needed.
     Release(LeaseArgs),
+    /// Read the itemized cleanup receipt of a returned test phone.
+    PhoneCleanupReceipt(LeaseArgs),
     /// Confirm cleanup before a returned test phone is available again.
-    ConfirmPhoneCleanup(LeaseArgs),
+    ConfirmPhoneCleanup(PhoneConfirmation),
 }
 
 #[derive(Debug, clap::Args)]
@@ -49,6 +52,15 @@ pub struct LeaseArgs {
     id: Uuid,
     #[arg(long)]
     generation: i32,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct PhoneConfirmation {
+    #[command(flatten)]
+    lease: LeaseArgs,
+    /// The receipt ID shown by phone-cleanup-receipt.
+    #[arg(long)]
+    receipt: Uuid,
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -147,11 +159,21 @@ impl LeaseCommand {
                     .await?;
                 show(invocation, result.release_device_lease)
             }
+            Self::PhoneCleanupReceipt(args) => {
+                let result = hub
+                    .run::<DeviceLeasePhoneReceipt>(device_lease_phone_receipt::Variables {
+                        id: args.id.to_string(),
+                        generation: i64::from(args.generation),
+                    })
+                    .await?;
+                show(invocation, result.device_lease_phone_cleanup_receipt)
+            }
             Self::ConfirmPhoneCleanup(args) => {
                 let result = hub
                     .run::<DeviceLeaseConfirmPhone>(device_lease_confirm_phone::Variables {
-                        id: args.id.to_string(),
-                        generation: i64::from(args.generation),
+                        id: args.lease.id.to_string(),
+                        generation: i64::from(args.lease.generation),
+                        receipt: args.receipt.to_string(),
                     })
                     .await?;
                 show(invocation, result.confirm_device_lease_phone_cleanup)

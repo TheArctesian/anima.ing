@@ -66,9 +66,10 @@ pub enum PrepareOutcome {
     Failed,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ReclaimOutcome {
     Clean,
+    PhoneClean(daemon_core::wire::PhoneCleanupReceipt),
     Failed,
 }
 
@@ -237,8 +238,17 @@ impl LeaseBook {
         if row.reclaim != Some(claim) {
             return Err(Error::Conflict);
         }
-        let clean = outcome == ReclaimOutcome::Clean;
+        let phone = row.request.phone().is_some();
+        let (clean, receipt) = match outcome {
+            ReclaimOutcome::Clean => (!phone, None),
+            ReclaimOutcome::PhoneClean(receipt) if phone && receipt.valid() => {
+                (true, Some(receipt))
+            }
+            ReclaimOutcome::PhoneClean(_) => return Err(Error::Validation),
+            ReclaimOutcome::Failed => (false, None),
+        };
         if row.stage == Stage::Ended
+            && row.phone_cleanup == receipt
             && row
                 .attention
                 .is_none_or(|attention| attention != Attention::ReclaimFailed)
@@ -250,6 +260,7 @@ impl LeaseBook {
             return Err(Error::Conflict);
         }
         let row = self.leases.get_mut(&scope.lease).ok_or(Error::NotFound)?;
+        row.phone_cleanup = receipt;
         row.stage = Stage::Ended;
         row.attention = if clean {
             row.request

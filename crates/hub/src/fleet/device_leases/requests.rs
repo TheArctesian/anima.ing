@@ -101,6 +101,7 @@ impl LeaseBook {
             reclaim: None,
             end: None,
             release_receipt: None,
+            phone_cleanup: None,
         };
         let result = row.view(self.policy);
         self.audit.push(event(

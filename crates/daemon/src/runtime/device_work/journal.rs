@@ -40,7 +40,7 @@ pub(super) struct Work {
     pub(super) complete: Option<Completed>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Completed {
     pub(super) state: WorkState,
@@ -69,7 +69,7 @@ impl Journal {
                 || work.id.is_nil()
                 || work.attempt == 0
                 || work.parameters().is_none()
-                || work.complete.is_some_and(|report| {
+                || work.complete.as_ref().is_some_and(|report| {
                     !report.state.is_final()
                         || !report.device.fits(work.kind, report.state)
                         || work

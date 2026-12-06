@@ -20,5 +20,6 @@ documents!(
     DeviceLeaseRenew,
     DeviceLeaseRelease,
     DeviceLeaseConfirmPhone,
+    DeviceLeasePhoneReceipt,
     DeviceLeaseWatch,
 );

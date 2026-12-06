@@ -104,6 +104,8 @@ type Documents = {
     "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.CodeWorkspaceRepositoriesDocument,
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": typeof types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
+    "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n": typeof types.CodeTestPhoneReceiptDocument,
+    "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n": typeof types.CodeConfirmTestPhoneReceiptDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
@@ -367,6 +369,8 @@ const documents: Documents = {
     "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.CodeWorkspaceRepositoriesDocument,
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
+    "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n": types.CodeTestPhoneReceiptDocument,
+    "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n": types.CodeConfirmTestPhoneReceiptDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
@@ -914,6 +918,14 @@ export function graphql(source: "\n  subscription CodeNodeProviderLogin($device:
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }"): (typeof documents)["mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n"): (typeof documents)["\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n"): (typeof documents)["\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

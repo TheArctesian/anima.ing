@@ -20,8 +20,10 @@ use crate::{
 };
 
 mod model;
+mod phone;
 mod watch;
 use model::{DeviceLease, RequestDeviceLeaseInput};
+use phone::DevicePhoneCleanupReceipt;
 pub use watch::Subscription;
 
 #[derive(Default)]
@@ -29,6 +31,27 @@ pub struct Query;
 
 #[Object(name = "DeviceLeasesQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn device_lease_phone_cleanup_receipt(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+        generation: i32,
+    ) -> Result<Option<DevicePhoneCleanupReceipt>> {
+        let scope = scope(&id, generation)?;
+        let call = Call::from_context(ctx)?;
+        let mut transaction = begin(ctx).await?;
+        call.authorize(&mut transaction).await?;
+        let result = edit_in(&mut transaction, call.account(), |book| {
+            book.phone_cleanup_receipt(&call.caller, scope)
+                .map(|receipt| receipt.map(DevicePhoneCleanupReceipt::from))
+        })
+        .await
+        .map_err(internal)?;
+        commit(transaction).await?;
+        result.map_err(domain_error)
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn device_leases(&self, ctx: &Context<'_>) -> Result<Vec<DeviceLease>> {
         let call = Call::from_context(ctx)?;
@@ -99,20 +122,28 @@ impl Mutation {
     }
 
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 preserves the existing lease and generation arguments beside the receipt"
+    )]
     async fn confirm_device_lease_phone_cleanup(
         &self,
         ctx: &Context<'_>,
         id: ID,
         generation: i32,
+        receipt_id: Option<ID>,
     ) -> Result<DeviceLease> {
-        mutation(ctx, scope(&id, generation)?, Action::ConfirmPhone).await
+        let receipt = receipt_id
+            .and_then(|id| id.parse::<Uuid>().ok())
+            .unwrap_or_default();
+        mutation(ctx, scope(&id, generation)?, Action::ConfirmPhone(receipt)).await
     }
 }
 
 enum Action {
     Renew,
     Release,
-    ConfirmPhone,
+    ConfirmPhone(Uuid),
 }
 
 impl Action {
@@ -125,7 +156,9 @@ impl Action {
         match self {
             Self::Renew => book.renew(caller, scope, now),
             Self::Release => book.release(caller, scope, now),
-            Self::ConfirmPhone => book.confirm_phone_cleanup(caller, scope, now),
+            Self::ConfirmPhone(receipt) => {
+                book.confirm_phone_cleanup(caller, (scope, *receipt), now)
+            }
         }
     }
 }

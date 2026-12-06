@@ -36,11 +36,11 @@ pub(super) async fn deliver(
     target: HubTarget,
     mut work: Work,
 ) -> Next {
-    if let Some(complete) = work.complete {
+    if let Some(complete) = &work.complete {
         if journal.save(Some(&work)).is_err() {
             return Next::Replay(work);
         }
-        let receipt = report(&work, complete.state, complete.device);
+        let receipt = report(&work, complete.state, complete.device.clone());
         return acknowledged(&journal, &target, &receipt)
             .await
             .map_or(Next::Replay(work), |()| Next::Complete);
@@ -82,11 +82,11 @@ pub(super) async fn deliver(
     };
 
     let completed = terminal(work.kind, scope, result);
+    let receipt = report(&work, completed.state, completed.device.clone());
     work.complete = Some(completed);
     if journal.save(Some(&work)).is_err() {
         return Next::Replay(work);
     }
-    let receipt = report(&work, completed.state, completed.device);
     acknowledged(&journal, &target, &receipt)
         .await
         .map_or(Next::Replay(work), |()| Next::Complete)

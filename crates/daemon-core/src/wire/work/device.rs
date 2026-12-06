@@ -1,5 +1,6 @@
 //! The fixed request and reporting fields of a K10 device lease.
 
+mod phone;
 #[cfg(test)]
 mod tests;
 
@@ -9,6 +10,7 @@ use uuid::Uuid;
 
 use super::{Reported, WorkState, WorkType};
 use crate::inventory::mobile::{offered_identifier, offered_package};
+pub use phone::{PhoneCleanupReceipt, PhoneRemoval};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "i32", into = "i32")]
@@ -193,7 +195,7 @@ pub enum DeviceFailure {
     Unconfirmed,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DeviceReport {
     Progress {
@@ -211,6 +213,11 @@ pub enum DeviceReport {
         lease: Uuid,
         generation: DeviceGeneration,
     },
+    PhoneClean {
+        lease: Uuid,
+        generation: DeviceGeneration,
+        receipt: PhoneCleanupReceipt,
+    },
     Failed {
         lease: Uuid,
         generation: DeviceGeneration,
@@ -220,13 +227,16 @@ pub enum DeviceReport {
 
 impl DeviceReport {
     #[must_use]
-    pub const fn scope(self) -> DeviceScope {
-        let (lease, generation) = match self {
+    pub const fn scope(&self) -> DeviceScope {
+        let (lease, generation) = match *self {
             Self::Progress {
                 lease, generation, ..
             }
             | Self::Ready { lease, generation }
             | Self::Clean { lease, generation }
+            | Self::PhoneClean {
+                lease, generation, ..
+            }
             | Self::Failed {
                 lease, generation, ..
             } => (lease, generation),
@@ -235,8 +245,8 @@ impl DeviceReport {
     }
 
     #[must_use]
-    pub fn fits(self, work_type: WorkType, state: WorkState) -> bool {
-        match self {
+    pub fn fits(&self, work_type: WorkType, state: WorkState) -> bool {
+        match *self {
             Self::Progress {
                 stage,
                 estimate_seconds,
@@ -251,6 +261,9 @@ impl DeviceReport {
             }
             Self::Ready { .. } => work_type == WorkType::DevicePrepare && state == WorkState::Done,
             Self::Clean { .. } => work_type == WorkType::DeviceReclaim && state == WorkState::Done,
+            Self::PhoneClean { ref receipt, .. } => {
+                work_type == WorkType::DeviceReclaim && state == WorkState::Done && receipt.valid()
+            }
             Self::Failed { .. } => {
                 work_type.is_device()
                     && matches!(
