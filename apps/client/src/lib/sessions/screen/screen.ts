@@ -27,6 +27,7 @@ export interface ScreenHooks extends EscapeHooks {
   readonly onoverflow: () => void;
   /** Whether the session lets text be copied out and pasted in now (RA-033); asked at each copy and paste. */
   readonly allows: () => SessionTransfer;
+  readonly onLiveEdge?: ((atLiveEdge: boolean) => void) | undefined;
 }
 
 /** The only surface over xterm.js outside this folder. */
@@ -42,6 +43,7 @@ export interface TerminalScreen {
   find(text: string, backwards: boolean, incremental: boolean): boolean;
   clearFind(): void;
   selection(): string;
+  jumpToLive(): void;
   dispose(): void;
 }
 
@@ -101,6 +103,15 @@ function wireEvents(terminal: Terminal, hooks: ScreenHooks): void {
   terminal.onResize(({ cols, rows }) => {
     hooks.onresize({ cols, rows });
   });
+  if (hooks.onLiveEdge !== undefined) {
+    const observe = (): void => {
+      const buffer = terminal.buffer.active;
+      hooks.onLiveEdge?.(buffer.viewportY === buffer.baseY);
+    };
+    terminal.onScroll(observe);
+    terminal.onResize(observe);
+    terminal.buffer.onBufferChange(observe);
+  }
   terminal.attachCustomKeyEventHandler((event) => {
     const action = shortcutOf(event);
     if (action === undefined) return true;
@@ -185,6 +196,8 @@ function screenOf(terminal: Terminal, fit: FitAddon, search: SearchAddon, hooks:
       terminal.clearSelection();
     },
     selection: () => terminal.getSelection(),
+    // After a split resizes, the displayed scroll offset can lag the buffer position.
+    jumpToLive: () => terminal.scrollLines(terminal.buffer.active.length),
     dispose: () => {
       terminal.dispose();
     },

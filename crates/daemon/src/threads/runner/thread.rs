@@ -91,6 +91,7 @@ pub struct Thread {
     kept: VecDeque<(Update, usize)>,
     kept_bytes: usize,
     pub(super) local_workflows: record::Workflows,
+    pub(super) execution: record::Execution,
     controls: u64,
     /// The holder started the program: a line may be written to it.
     held: bool,
@@ -145,6 +146,7 @@ impl Thread {
             kept: VecDeque::new(),
             kept_bytes: 0,
             local_workflows: record::Workflows::default(),
+            execution: record::Execution::default(),
             controls: 0,
             held: false,
             last_error: None,

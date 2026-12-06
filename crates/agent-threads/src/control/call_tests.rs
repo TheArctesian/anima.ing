@@ -217,6 +217,9 @@ fn th109_each_call_reads_back_from_its_frame() {
                     thread: Uuid::nil(),
                 },
             },
+            Action::ExecutionReceipts {
+                thread: Uuid::nil(),
+            },
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
                 thread: Uuid::nil(),
             }),

@@ -53,7 +53,8 @@ pub(super) const fn kind(action: &Action) -> usize {
         Action::LocalWorkflow { .. } => 46,
         Action::StartChild { .. } => 47,
         Action::SelectedFork { .. } => 48,
+        Action::ExecutionReceipts { .. } => 49,
     }
 }
 
-pub(super) const KINDS: usize = 49;
+pub(super) const KINDS: usize = 50;

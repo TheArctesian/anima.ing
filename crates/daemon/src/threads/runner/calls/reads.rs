@@ -26,11 +26,21 @@ impl Runner {
                 workspace_changes: true,
                 workspace_start: true,
                 workflow_runs: true,
+                execution_receipts: true,
                 version: env!("CARGO_PKG_VERSION").to_owned(),
             },
             Action::Accounts => Outcome::Accounts {
                 accounts: self.said.accounts.rows(),
             },
+            Action::ExecutionReceipts { thread } => self.threads.get(thread).map_or(
+                Outcome::Refused {
+                    why: Refusal::UnknownThread,
+                },
+                |running| Outcome::ExecutionReceipts {
+                    thread: *thread,
+                    receipts: running.execution.receipts(),
+                },
+            ),
             Action::ManagedTranscript { thread, after } => self.managed_transcript(*thread, *after),
             Action::ManagedAttention => Outcome::ManagedAttention {
                 waiting_threads: self

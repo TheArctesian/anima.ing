@@ -112,6 +112,7 @@ pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Stop { thread }
         | Action::ChangeListing { thread, .. }
         | Action::Earlier { thread, .. }
+        | Action::ExecutionReceipts { thread }
         | Action::ManagedTranscript { thread, .. }
         | Action::WorkspaceFile { thread, .. }
         | Action::Files { thread, .. }

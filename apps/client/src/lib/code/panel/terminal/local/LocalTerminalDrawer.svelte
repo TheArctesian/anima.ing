@@ -52,6 +52,7 @@
   let finding = $state(false);
   let confirming = $state<{ address: string; port: string | undefined }>();
   let hasSelection = $state(false);
+  let atLiveEdge = $state(true);
   let actionWords = $state<string | null>(null);
 
   const reportPort = getContext<ReportTerminalPort | undefined>(TERMINAL_PORT_CONTEXT);
@@ -72,6 +73,7 @@
     onoverflow: () => terminal.overflow(),
     onfind: () => (finding = true),
     onselectionchange: (selected) => (hasSelection = selected),
+    onLiveEdge: (atEdge) => (atLiveEdge = atEdge),
     allows: () => ({ copy: true, paste: terminal.phase === 'ready' }),
     oncopy: (text) => {
       void navigator.clipboard.writeText(text).catch(() => (actionWords = 'Could not copy to your clipboard.'));
@@ -89,7 +91,14 @@
     actionWords = null;
     finding = false;
     hasSelection = false;
+    atLiveEdge = true;
     void terminal.open(async () => (await import('$lib/sessions/screen/screen')).openScreen(surface, hooks));
+  }
+
+  function jumpToLive(): void {
+    const screen = terminal.screen;
+    screen?.jumpToLive();
+    screen?.focus();
   }
 
   async function close(): Promise<void> {
@@ -158,7 +167,12 @@
   {/if}
   {#if terminal.problem !== null}<p role="alert">{terminal.problem}</p>{/if}
   {#if terminal.notice !== null || actionWords !== null}<p role="status">{actionWords ?? terminal.notice}</p>{/if}
-  <div class="terminal" data-code-terminal-keys bind:this={host} {@attach measure}></div>
+  <div class="display">
+    <div class="terminal" data-code-terminal-keys bind:this={host} {@attach measure}></div>
+    {#if terminal.screen !== null && !atLiveEdge}
+      <button type="button" class="jump" onclick={jumpToLive}>{terminal.phase === 'ended' ? 'Jump to latest output' : 'Jump to live'}</button>
+    {/if}
+  </div>
 </section>
 <LinkConfirm address={confirming?.address} onopen={openConfirmed} oncancel={() => (confirming = undefined)}
   alternative={confirming?.port !== undefined && onPreview !== undefined ? { label: 'Use port in preview', choose: usePreview } : undefined} />
@@ -213,6 +227,19 @@
 
   button:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
+  }
+
+  .display {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .jump {
+    position: absolute;
+    inset-inline-end: var(--space-5);
+    inset-block-end: var(--space-4);
   }
 
   .terminal {
