@@ -220,28 +220,9 @@ impl Engine {
             return GitOutcome::Refused { why };
         }
         let done = match self.home.worktree(target.thread, target.repository) {
-            Ok(worktree) if own_thread => match action {
-                GitAction::Push {
-                    default_branch_allowed,
-                } => {
-                    let asked = (
-                        caller,
-                        PushRequest::Direct {
-                            default_branch_allowed,
-                        },
-                    );
-                    self.push(asked, &worktree, index).await
-                }
-                GitAction::PreviewPush => {
-                    self.push((caller, PushRequest::Preview), &worktree, index)
-                        .await
-                }
-                GitAction::ConfirmPush { review } => {
-                    self.push((caller, PushRequest::Confirm(review)), &worktree, index)
-                        .await
-                }
-                action => self.act(caller, &worktree, action).await,
-            },
+            Ok(worktree) if own_thread => {
+                self.in_worktree((caller, index), &worktree, action).await
+            }
             Ok(_) => Err(GitRefusal::NoWorktree),
             // A worktree that is not whole is still removed, so that it holds nothing.
             Err(_) if own_thread && action == GitAction::Remove && !caller.running => {
@@ -251,6 +232,36 @@ impl Engine {
             Err(bad) => Err(bad.into()),
         };
         done.unwrap_or_else(|why| GitOutcome::Refused { why })
+    }
+
+    async fn in_worktree(
+        &self,
+        (caller, index): (Caller, tokio::sync::OwnedMutexGuard<()>),
+        worktree: &Worktree,
+        action: GitAction,
+    ) -> Result<GitOutcome, GitRefusal> {
+        match action {
+            GitAction::Push {
+                default_branch_allowed,
+            } => {
+                let asked = (
+                    caller,
+                    PushRequest::Direct {
+                        default_branch_allowed,
+                    },
+                );
+                self.push(asked, worktree, index).await
+            }
+            GitAction::PreviewPush => {
+                self.push((caller, PushRequest::Preview), worktree, index)
+                    .await
+            }
+            GitAction::ConfirmPush { review } => {
+                self.push((caller, PushRequest::Confirm(review)), worktree, index)
+                    .await
+            }
+            action => self.act(caller, worktree, action).await,
+        }
     }
 
     /// The lock of the index of the runner for the worktree of `target`.

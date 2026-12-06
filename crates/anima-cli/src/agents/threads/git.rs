@@ -251,7 +251,7 @@ fn refused(why: GitRefusal) -> Failure {
         GitRefusal::NoRemote => "This repository has no push remote.",
         GitRefusal::Behind => "The branch is behind its upstream. Pull or rebase before pushing.",
         GitRefusal::PushReviewChanged => {
-            "The push review expired or the commit, destination or accepted settings changed. Review the push again."
+            "The branch review expired or changed. Review the push again."
         }
         GitRefusal::DefaultBranch => {
             return Failure::Forbidden {

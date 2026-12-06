@@ -66,8 +66,7 @@ impl Reviews {
         &mut self,
         id: Uuid,
         worktree: &Worktree,
-        settings: &str,
-        ready: &Ready,
+        (settings, ready): (&str, &Ready),
     ) -> Result<(), GitRefusal> {
         let at = self.0.iter().position(|review| {
             review.id == id

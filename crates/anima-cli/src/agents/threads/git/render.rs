@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use agent_threads::git::{ChangedFile, Changes, GitOutcome, Status};
+use agent_threads::git::{ChangedFile, Changes, GitOutcome, PrePush, Status};
 
 use crate::failure::Failure;
 use crate::output::{
@@ -41,12 +41,31 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
                 .map_or_else(String::new, |branch| format!(" on {}", clean(branch)));
             output.line(&format!("Committed {}{branch}", clean(commit)))
         }
+        push @ (GitOutcome::Pushed { .. } | GitOutcome::PushPreview { .. }) => {
+            show_push(push, output)
+        }
+        GitOutcome::PullRequest(page) => output.line(&clean(&page.url)),
+        GitOutcome::Removed {
+            kept,
+            recovery,
+            original,
+        } => show_removed(
+            (kept.as_deref(), recovery.as_deref(), original.as_deref()),
+            output,
+        ),
+        GitOutcome::Trusted => output.line("Git settings accepted."),
+        GitOutcome::Refused { why } => Err(super::refused(why.clone())),
+    }
+}
+
+fn show_push(result: &GitOutcome, output: Output) -> Result<(), Failure> {
+    match result {
         GitOutcome::Pushed {
             remote,
             branch,
             url,
             up_to_date,
-            ..
+            pre_push,
         } => {
             let verb = if *up_to_date { "Up to date" } else { "Pushed" };
             output.line(&format!(
@@ -54,9 +73,16 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
                 clean(branch),
                 clean(remote),
                 visible_text(url)
-            ))
+            ))?;
+            match pre_push {
+                Some(PrePush::Passed) => output.line("The pre-push hook passed."),
+                Some(PrePush::NoHook) => output.line("No executable pre-push hook was found."),
+                Some(PrePush::Skipped) => {
+                    output.line("Pre-push hooks were skipped for this thread.")
+                }
+                None => Ok(()),
+            }
         }
-        GitOutcome::PullRequest(page) => output.line(&clean(&page.url)),
         GitOutcome::PushPreview {
             review,
             remote,
@@ -70,16 +96,7 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
             clean(remote),
             visible_text(url)
         )),
-        GitOutcome::Removed {
-            kept,
-            recovery,
-            original,
-        } => show_removed(
-            (kept.as_deref(), recovery.as_deref(), original.as_deref()),
-            output,
-        ),
-        GitOutcome::Trusted => output.line("Git settings accepted."),
-        GitOutcome::Refused { why } => Err(super::refused(why.clone())),
+        _ => Ok(()),
     }
 }
 

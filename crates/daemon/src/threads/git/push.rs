@@ -36,8 +36,10 @@ impl Engine {
                 default_branch_allowed: true
             }
         );
-        let ready = ready(git, worktree, listed, allowed).await?;
+        let mut ready = ready(git, worktree, listed, allowed).await?;
         if !matches!(request, PushRequest::Direct { .. }) {
+            // An earlier receipt cannot say what the remote has at confirmation time.
+            ready.up_to_date = false;
             let settings = trust::digest(&trust::seen(worktree, listed, hooks.as_ref()));
             let mut reviews = self
                 .push_reviews
@@ -46,7 +48,7 @@ impl Engine {
             match request {
                 PushRequest::Preview => return Ok(reviews.prepare(worktree, settings, ready)),
                 PushRequest::Confirm(review) => {
-                    reviews.consume(review, worktree, &settings, &ready)?
+                    reviews.consume(review, worktree, (&settings, &ready))?;
                 }
                 PushRequest::Direct { .. } => {}
             }
@@ -186,6 +188,19 @@ pub async fn send(
     } else {
         PrePush::Skipped
     };
+    git.output(transport(worktree, &ready, listed)).await?;
+    let sent = checkpoint::pushed_ref(&ready.url, &ready.branch);
+    let keep = [
+        "update-ref",
+        "--no-deref",
+        sent.as_str(),
+        ready.commit.as_str(),
+    ];
+    git.output(Run::new(dir, keep)).await?;
+    Ok(pushed(false, Some(pre_push)))
+}
+
+fn transport<'a>(worktree: &'a Worktree, ready: &Ready, listed: &[Setting]) -> Run<'a> {
     let target = format!("{}:refs/heads/{}", ready.commit, ready.branch);
     // The program at the remote is the one of git; no tag, no submodule and no option goes
     // with the branch, and the remote is asked for nothing first.
@@ -210,7 +225,7 @@ pub async fn send(
     ];
     // A push needs the history, which only the repository of the person has; the remote
     // checks each object that it gets.
-    let mut push = Run::new(dir, push)
+    let mut push = Run::new(worktree.folder(), push)
         .for_the_person()
         .with_time(REMOTE_TIME)
         // Pin the URL shown for consent. Keep login helpers from the settings we already read.
@@ -221,16 +236,7 @@ pub async fn send(
     for (key, value) in settings::push_auth(listed) {
         push = push.with_setting(key, value);
     }
-    git.output(push).await?;
-    let sent = checkpoint::pushed_ref(&ready.url, &ready.branch);
-    let keep = [
-        "update-ref",
-        "--no-deref",
-        sent.as_str(),
-        ready.commit.as_str(),
-    ];
-    git.output(Run::new(dir, keep)).await?;
-    Ok(pushed(false, Some(pre_push)))
+    push
 }
 
 /// The name of the remote of one push in the configuration of that run alone.
