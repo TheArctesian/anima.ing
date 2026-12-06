@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use super::*;
+use agent_threads::git::{GitAction, GitOutcome, GitRefusal, RestoreFiles};
+
+use super::super::{Bench, Caller, PERSON, THREAD, Target, checkpoint, refused, target, worktree};
 
 const SIBLING: Target<'static> = Target {
     thread: THREAD,
@@ -48,7 +50,7 @@ async fn the_restore_authority_requires_both_the_listed_root_and_the_selected_re
         restore: RestoreFiles::Preview { turn: 1 },
     };
     let answer = bench.engine.call(running, SIBLING, action).await;
-    assert_eq!(super::refused(&answer), Some(&GitRefusal::Running));
+    assert_eq!(refused(&answer), Some(&GitRefusal::Running));
     assert_eq!(
         bench
             .engine
@@ -126,16 +128,16 @@ async fn preview_and_undo_proofs_stay_with_the_worktree_even_for_matching_edits(
     let sibling_file = edits(&bench, SIBLING, &sibling).await;
     let primary_plan = preview(&bench, target()).await;
     let sibling_plan = preview(&bench, SIBLING).await;
-    let refused = restore(&bench, SIBLING, primary_plan.clone()).await;
-    assert_eq!(super::refused(&refused), Some(&GitRefusal::NotReviewed));
+    let refusal = restore(&bench, SIBLING, primary_plan.clone()).await;
+    assert_eq!(refused(&refusal), Some(&GitRefusal::NotReviewed));
     assert_eq!(
         std::fs::read_to_string(&sibling_file).expect("sibling file"),
         "second"
     );
     let primary_undo = apply(&bench, target(), primary_plan).await;
     let sibling_undo = apply(&bench, SIBLING, sibling_plan).await;
-    let refused = restore(&bench, SIBLING, primary_undo).await;
-    assert_eq!(super::refused(&refused), Some(&GitRefusal::NotReviewed));
+    let refusal = restore(&bench, SIBLING, primary_undo).await;
+    assert_eq!(refused(&refusal), Some(&GitRefusal::NotReviewed));
     assert_eq!(
         restore(&bench, SIBLING, sibling_undo).await,
         GitOutcome::RestoreUndone
