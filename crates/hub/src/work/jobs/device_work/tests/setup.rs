@@ -59,7 +59,6 @@ pub(super) async fn queue(
     caller: &Caller,
     now: DateTime<Utc>,
 ) -> (LeaseScope, JobId) {
-    let account = caller.holder().account;
     let request = Request {
         request_id: Uuid::now_v7(),
         platform: Platform::Ios,
@@ -69,6 +68,15 @@ pub(super) async fn queue(
             device_type: SIMULATOR.into(),
         },
     };
+    queue_request(pool, caller, (request, now)).await
+}
+
+pub(super) async fn queue_request(
+    pool: &PgPool,
+    caller: &Caller,
+    (request, now): (Request, DateTime<Utc>),
+) -> (LeaseScope, JobId) {
+    let account = caller.holder().account;
     let mut tx = pool.begin().await.expect("request transaction");
     let scope = leases::edit_in(&mut tx, account, |book| {
         Ok(book.request(caller, request, Uuid::now_v7(), now)?.scope)
@@ -117,6 +125,14 @@ pub(super) async fn claim(
     (caller, node): (&Caller, DeviceId),
     (kind, now): (WorkType, DateTime<Utc>),
 ) -> Claimed {
+    claim_on(pool, (caller, node), (kind, WorkOs::Macos, now)).await
+}
+
+pub(super) async fn claim_on(
+    pool: &PgPool,
+    (caller, node): (&Caller, DeviceId),
+    (kind, system, now): (WorkType, WorkOs, DateTime<Utc>),
+) -> Claimed {
     let offered = Claim {
         build_recipes: None,
         device: node.into(),
@@ -124,7 +140,7 @@ pub(super) async fn claim(
         applications: Switch::Off,
         types: vec![kind],
         kinds: vec![WorkKind::Host],
-        os: WorkOs::Macos,
+        os: system,
         architecture: WorkArchitecture::Aarch64,
         free: Free {
             slots: 0,
