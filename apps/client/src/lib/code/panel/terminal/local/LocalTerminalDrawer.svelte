@@ -6,14 +6,14 @@
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewPort } from '../../browser/address';
-  import type { TerminalCalls } from './calls';
+  import type { TerminalCaller } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
   import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
   import type { AddDraftContext } from '../../../composer/context/context';
 
   interface Props {
     thread: string;
-    calls: TerminalCalls;
+    calls: TerminalCaller;
     worktree?: string | undefined;
     session?: string | undefined;
     area?: string;

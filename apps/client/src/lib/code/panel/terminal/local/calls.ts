@@ -1,6 +1,8 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { TerminalReply, TerminalRequest } from '$lib/agent-threads/workspace/terminal';
 
+export type TerminalCaller = Pick<TerminalCalls, 'call'>;
+
 const FAILED: TerminalReply = { kind: 'refused', words: 'The local terminal did not answer.' };
 
 /** Mutations stay in order for the same PTY even when its screen detaches and reopens. */
@@ -19,9 +21,19 @@ export class TerminalCalls {
     }
   }
 
+  forRepository(repository: string): TerminalCaller {
+    return { call: (request) => {
+      const { thread, ...terminal } = request;
+      return terminal.kind === 'session' || terminal.kind === 'list_sessions'
+        ? this.call({ kind: 'repository', thread, repository, terminal })
+        : Promise.resolve({ kind: 'refused', words: 'Choose a named session in this repository.' });
+    } };
+  }
+
   call(request: TerminalRequest): Promise<TerminalReply> {
-    if (request.kind === 'read' || request.kind === 'list_sessions' || (request.kind === 'session' && request.command.kind === 'read')) return this.#call(request);
-    const terminal = request.kind === 'session' ? `${request.thread}/${request.session}` : request.thread;
+    const command = request.kind === 'repository' ? request.terminal : request;
+    if (command.kind === 'read' || command.kind === 'list_sessions' || (command.kind === 'session' && command.command.kind === 'read')) return this.#call(request);
+    const terminal = command.kind === 'session' ? `${request.thread}/${command.session}` : request.thread;
     const previous = this.pending.get(terminal) ?? Promise.resolve();
     const current = previous.then(() => this.#call(request));
     this.pending.set(terminal, current);
