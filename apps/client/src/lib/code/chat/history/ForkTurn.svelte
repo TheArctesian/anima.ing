@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ForkCheckpoint, SelectedForkAction } from '$lib/agent-threads/live/wire/selected-fork';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -16,10 +16,11 @@
   let pending = $state(false);
   let problem = $state<string | null>(null);
   let ticket = $state<string | null>(null);
+  let root = $state<HTMLDivElement>();
   let mounted = true;
   onDestroy(() => { mounted = false; });
 
-  async function review(): Promise<void> {
+  async function review(trigger: HTMLButtonElement): Promise<void> {
     pending = true;
     problem = null;
     try {
@@ -29,7 +30,9 @@
         problem = 'This turn has no verified worktree checkpoint.';
         return;
       }
+      const focused = trigger.ownerDocument.activeElement === trigger;
       checkpoint = { source_turn: source, turn_end: completion, commit: files.checkpoint.commit };
+      if (focused) void focusButton('[data-fork-confirm]');
     } finally {
       pending = false;
     }
@@ -57,12 +60,24 @@
         onStarted(receipt.child);
         break;
       case 'unconfirmed':
+        ticket = receipt.child;
         problem = 'The runner could not confirm the fork. The original request was kept for status checks.';
         break;
       case 'expired':
         problem = 'The runner no longer has a receipt for this request.';
         break;
     }
+  }
+
+  async function focusButton(selector: string): Promise<void> {
+    await tick();
+    if (mounted) root?.querySelector<HTMLButtonElement>(selector)?.focus();
+  }
+
+  function cancel(): void {
+    checkpoint = null;
+    problem = null;
+    void focusButton('[data-fork-review]');
   }
 
   async function confirm(): Promise<void> {
@@ -77,14 +92,14 @@
   }
 </script>
 
-<div class="fork">
+<div class="fork" bind:this={root}>
   {#if checkpoint === null}
-    <FormButton size="sm" tone="ghost" disabled={pending} onclick={() => void review()}>Fork from here</FormButton>
+    <FormButton size="sm" tone="ghost" busy={pending} data-fork-review onclick={(event) => void review(event.currentTarget)}>Fork from here</FormButton>
   {:else}
     <p>Use this completed turn and recorded files from checkpoint <code>{checkpoint.commit.slice(0, 12)}</code> in a new writable worktree. Unrecorded files stay in the original worktree.</p>
     <div class="actions">
-      <FormButton size="sm" disabled={pending} onclick={() => void confirm()}>{ticket === null ? 'Create fork' : 'Check fork status'}</FormButton>
-      {#if ticket === null}<FormButton size="sm" tone="ghost" disabled={pending} onclick={() => { checkpoint = null; problem = null; }}>Cancel</FormButton>{/if}
+      <FormButton size="sm" busy={pending} data-fork-confirm onclick={() => void confirm()}>{ticket === null ? 'Create fork' : 'Check fork status'}</FormButton>
+      {#if ticket === null}<FormButton size="sm" tone="ghost" disabled={pending} onclick={cancel}>Cancel</FormButton>{/if}
     </div>
   {/if}
   {#if problem !== null}<p role="status">{problem}</p>{/if}

@@ -73,7 +73,7 @@ impl SelectedForks {
         if let Some(receipt) = self.receipts.iter().find(|receipt| {
             receipt.parent == parent
                 && receipt.checkpoint == start.checkpoint
-                && receipt.state == State::Creating
+                && receipt.state != State::Ready
         }) {
             return Some(receipt.outcome());
         }
@@ -84,7 +84,7 @@ impl SelectedForks {
                 ticket: existing.child,
             });
         }
-        if self.pending.len() >= MOST_PENDING {
+        if self.pending.len() >= MOST_PENDING || !self.receipt_room() {
             return None;
         }
         let ticket = start.child;
@@ -96,7 +96,7 @@ impl SelectedForks {
         let valid = self.pending.get(&ticket).is_some_and(|(expires, start)| {
             *expires > Instant::now() && start.origin.parent == parent
         });
-        if !valid {
+        if !valid || !self.receipt_room() {
             return None;
         }
         let (_, start) = self.pending.remove(&ticket)?;
@@ -106,7 +106,14 @@ impl SelectedForks {
             checkpoint: start.checkpoint.clone(),
             state: State::Creating,
         });
-        self.receipts.truncate(MOST_RECEIPTS);
+        if self.receipts.len() > MOST_RECEIPTS
+            && let Some(old) = self
+                .receipts
+                .iter()
+                .rposition(|receipt| receipt.state == State::Ready)
+        {
+            self.receipts.remove(old);
+        }
         Some(start)
     }
 
@@ -127,6 +134,14 @@ impl SelectedForks {
 
     pub fn lose_receipt(&mut self, child: Uuid) {
         let _ = self.transition(child, State::Ready, State::Unconfirmed);
+    }
+
+    fn receipt_room(&self) -> bool {
+        self.receipts.len() < MOST_RECEIPTS
+            || self
+                .receipts
+                .iter()
+                .any(|receipt| receipt.state == State::Ready)
     }
 
     fn transition(&mut self, child: Uuid, from: State, to: State) -> bool {
@@ -220,7 +235,7 @@ mod tests {
         assert!(original.consume(other, child).is_none());
         assert!(original.consume(parent, child).is_some());
         assert_eq!(
-            original.prepare(start),
+            original.prepare(start.clone()),
             Some(Outcome::Creating { ticket: child })
         );
         assert!(original.consume(parent, child).is_none());
@@ -231,6 +246,13 @@ mod tests {
         );
         assert_eq!(restored.status(other, child), Outcome::Expired);
         assert!(restored.consume(parent, child).is_none());
+        assert_eq!(
+            restored.prepare(ForkStart {
+                child: Uuid::now_v7(),
+                ..start
+            }),
+            Some(Outcome::Unconfirmed { child })
+        );
         assert!(!restored.finish(child));
     }
 }
