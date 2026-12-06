@@ -14,6 +14,8 @@ use super::{accepted, simple};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 
+mod skills;
+
 #[derive(Debug, clap::Args)]
 pub struct SendArgs {
     thread: Uuid,
@@ -23,13 +25,16 @@ pub struct SendArgs {
     /// webp) is at most 10 MiB, a different file at most 50 MiB.
     #[arg(long = "attach", value_name = "FILE")]
     attach: Vec<PathBuf>,
+    /// A project or system skill listed for this Codex thread. Give it again for each skill.
+    #[arg(long, value_name = "NAME", value_parser = skills::name)]
+    skill: Vec<String>,
 }
 
 impl SendArgs {
     /// # Errors
     /// [`Failure`] for a file that cannot be read and for a refusal of the runner.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        if self.attach.is_empty() {
+        if self.attach.is_empty() && self.skill.is_empty() {
             let action = Action::Send {
                 thread: self.thread,
                 text: self.text,
@@ -45,6 +50,7 @@ impl SendArgs {
             });
         }
         let mut link = RunnerLink::connect().await?;
+        let skills = skills::resolve(&mut link, self.thread, &self.skill).await?;
         let mut attachments = Vec::new();
         for path in &self.attach {
             match attach_file(&mut link, self.thread, path).await {
@@ -59,7 +65,7 @@ impl SendArgs {
             thread: self.thread,
             text: self.text,
             attachments: attachments.clone(),
-            skills: Vec::new(),
+            skills,
         };
         if let Err(failure) = link.call(send).await.and_then(accepted) {
             unattach(&mut link, self.thread, attachments).await;

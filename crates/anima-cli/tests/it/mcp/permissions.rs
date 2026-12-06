@@ -242,5 +242,9 @@ async fn mcp_003_an_api_key_never_lists_a_sign_in_tool_even_when_saved_allow() {
     let said = answer["content"][0]["text"].as_str().unwrap_or_default();
     assert!(said.contains("needs the operator's own sign-in"), "{said}");
     session.finish().await;
-    assert_eq!(hub.seen().len(), 1, "only the token check");
+    assert_eq!(
+        hub.seen().len(),
+        2,
+        "only the token check and the key permissions"
+    );
 }
