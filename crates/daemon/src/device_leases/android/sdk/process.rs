@@ -180,15 +180,48 @@ impl Sdk {
         scope: &Scope,
         owned: &mut EmulatorProcess,
     ) -> Result<Vec<u8>, EmulatorError> {
+        self.capture_bytes::<MAX_BYTES>(scope, owned, &["screencap", "-p"])
+            .await
+    }
+
+    pub(in super::super) async fn capture_video(
+        &self,
+        scope: &Scope,
+        owned: &mut EmulatorProcess,
+    ) -> Result<Vec<u8>, EmulatorError> {
+        const LIMIT: usize = daemon_core::device_screen::avcc::MAX_MESSAGE_BYTES;
+        self.capture_bytes::<LIMIT>(
+            scope,
+            owned,
+            &[
+                "screenrecord",
+                "--output-format=h264",
+                "--time-limit",
+                "1",
+                "--bit-rate",
+                "2000000",
+                "-",
+            ],
+        )
+        .await
+    }
+
+    async fn capture_bytes<const LIMIT: usize>(
+        &self,
+        scope: &Scope,
+        owned: &mut EmulatorProcess,
+        capture: &[&str],
+    ) -> Result<Vec<u8>, EmulatorError> {
         self.confirm_ready(scope, owned).await?;
         let port = owned.pair.server.to_string();
         let serial = format!("emulator-{}", owned.pair.console);
         let mut command = self.command(scope, &self.adb);
         scoped_adb(&mut command, owned.pair.server);
-        command.args(["-P", &port, "-s", &serial, "exec-out", "screencap", "-p"]);
-        let png = run_bytes::<MAX_BYTES>(&mut command, Duration::from_secs(5), None).await?;
+        command.args(["-P", &port, "-s", &serial, "exec-out"]);
+        command.args(capture);
+        let bytes = run_bytes::<LIMIT>(&mut command, Duration::from_secs(5), None).await?;
         self.confirm_ready(scope, owned).await?;
-        Ok(png)
+        Ok(bytes)
     }
 
     pub(in super::super) async fn confirm_ready(
