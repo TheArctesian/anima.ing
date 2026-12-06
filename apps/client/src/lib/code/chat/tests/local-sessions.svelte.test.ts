@@ -177,6 +177,9 @@ it('TH85 shows measured use and coverage in the visible lineage', async () => {
   expect(details.textContent).toContain('Cache reads600');
   expect(details.textContent).toContain('Cache writes20');
   expect(details.textContent).toContain('Output42');
+  const branch = Array.from(details.querySelectorAll('details')).find((panel) => panel.querySelector('summary')?.textContent?.includes('with visible child threads'));
+  expect(branch?.textContent).toContain('Cache reads600 from 1 of 3');
+  expect(branch?.textContent).toContain('Output42 from 1 of 3');
   expect(details.textContent).not.toContain('10,041');
   const state = { thread: root, change: 'state', state: 'idle', row: { ...rootRow, usage: { ...measured, input: 2_000 } } };
   const stale = { ...state, row: rootRow };

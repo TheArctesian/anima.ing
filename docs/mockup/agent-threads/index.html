@@ -1235,7 +1235,16 @@ await continueButton.click();</code></pre>
                 <div style="display:flex;justify-content:space-between"><dt>Output</dt><dd>42</dd></div>
               </dl>
             </details>
-            <p class="sec" style="font-size:var(--t-sm)">Measured on 1 of 2 visible threads.<br>Cost estimate unavailable.</p>
+            <p class="sec" style="font-size:var(--t-sm)">Measured on 1 of 2 visible threads.</p>
+            <details open><summary>Token breakdown with visible child threads</summary>
+              <dl style="font-size:var(--t-sm)">
+                <div style="display:flex;justify-content:space-between"><dt>Uncached input</dt><dd>380 from 1 of 2</dd></div>
+                <div style="display:flex;justify-content:space-between"><dt>Cache reads</dt><dd>600 from 1 of 2</dd></div>
+                <div style="display:flex;justify-content:space-between"><dt>Cache writes</dt><dd>20 from 1 of 2</dd></div>
+                <div style="display:flex;justify-content:space-between"><dt>Output</dt><dd>42 from 1 of 2</dd></div>
+              </dl>
+            </details>
+            <p class="sec" style="font-size:var(--t-sm)">Cost estimate unavailable.</p>
           </section>
         </aside>
       </div>

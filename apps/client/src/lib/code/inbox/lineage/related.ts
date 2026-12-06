@@ -2,7 +2,7 @@ import type { ThreadState } from '$lib/agent-threads/state';
 import { shownTitle } from '$lib/agent-threads/thread';
 import type { Related, RelatedStatus } from '../../details/model';
 import type { Forest } from './forest';
-import { addUsage, ownUsage, type CountedUsage } from '../../details/meters/thread-usage';
+import { combinedUsage, ownUsage, type CountedUsage } from '../../details/meters/thread-usage';
 
 const STATUS: Record<ThreadState, RelatedStatus> = {
   asks: 'waiting',
@@ -16,16 +16,16 @@ const STATUS: Record<ThreadState, RelatedStatus> = {
 };
 
 function usageBelow(forest: Forest, root: string): CountedUsage {
-  let total = ownUsage(forest.run(root));
+  const contributions = [ownUsage(forest.run(root))];
   const seen = new Set([root]);
   const branch = [...(forest.children.get(root) ?? [])];
   for (const id of branch) {
     if (seen.has(id)) continue;
     seen.add(id);
-    total = addUsage(total, ownUsage(forest.run(id)));
+    contributions.push(ownUsage(forest.run(id)));
     branch.push(...(forest.children.get(id) ?? []));
   }
-  return total;
+  return combinedUsage(contributions);
 }
 
 export function relatedOf(forest: Forest, thread: string | null): readonly Related[] {
