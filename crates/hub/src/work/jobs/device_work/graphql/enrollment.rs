@@ -30,9 +30,9 @@ pub(super) struct EnrolledTestPhone {
 impl From<EnrolledPhone> for EnrolledTestPhone {
     fn from(phone: EnrolledPhone) -> Self {
         Self {
-            id: ID::new(phone.reference.to_string()),
+            id: ID(phone.reference.to_string()),
             platform: phone.platform.into(),
-            node_id: ID::new(phone.node.to_string()),
+            node_id: ID(phone.node.to_string()),
         }
     }
 }
@@ -95,17 +95,23 @@ pub(super) async fn enroll(
     };
     let mut transaction = begin(ctx).await?;
     call.authorize(&mut transaction).await?;
+    let offers = schema_dependency::<PhoneOffers>(ctx)?;
     let receipt = edit_in(&mut transaction, call.account(), |book| {
-        book.enrollment_receipt(&call.caller, request)
+        let receipt = book.enrollment_receipt(&call.caller, request)?;
+        if receipt.is_none() {
+            offers.admits(&call.caller, request, call.clock.now())?;
+            book.reserve_enrollment(&call.caller, request)?;
+        }
+        Ok(receipt)
     })
     .await
     .map_err(internal)?
-    .map_err(domain_error)?;
+    .map_err(enrollment_error)?;
     commit(transaction).await?;
     if let Some(phone) = receipt {
         return Ok(phone.into());
     }
-    let mut result = schema_dependency::<PhoneOffers>(ctx)?
+    let mut result = offers
         .request(call.caller, request, call.clock.now())
         .map_err(enrollment_error)?;
     let reply = timeout(RECHECK_WAIT, result.wait_for(Option::is_some))

@@ -132,10 +132,13 @@ async fn finish(
     (state, node): (&DaemonState, &Holder),
     (offer, pending): (PhoneOffer, SelectionRequest),
 ) {
-    let outcome = if checked(socket, offer, state).await {
-        timeout(SHORT_WAIT, enrolled(state, node, (offer, &pending)))
-            .await
-            .unwrap_or(Err(Error::NotFound))
+    let outcome = if let Some(eligible) = checked(socket, offer, state).await {
+        timeout(
+            SHORT_WAIT,
+            enrolled(state, node, (offer, &pending, eligible)),
+        )
+        .await
+        .unwrap_or(Err(Error::NotFound))
     } else {
         Err(Error::NotFound)
     };
@@ -149,9 +152,9 @@ async fn finish(
     .await;
 }
 
-async fn checked(socket: &mut WebSocket, offer: PhoneOffer, state: &DaemonState) -> bool {
+async fn checked(socket: &mut WebSocket, offer: PhoneOffer, state: &DaemonState) -> Option<bool> {
     if state.clock.now() >= offer.ends_at {
-        return false;
+        return None;
     }
     let nonce = Uuid::new_v4();
     if send(
@@ -164,17 +167,16 @@ async fn checked(socket: &mut WebSocket, offer: PhoneOffer, state: &DaemonState)
     .await
     .is_none()
     {
-        return false;
+        return None;
     }
-    read::<Rechecked>(socket)
-        .await
-        .is_some_and(|reply| reply.nonce == nonce && reply.eligible)
+    let reply = read::<Rechecked>(socket).await?;
+    (reply.nonce == nonce).then_some(reply.eligible)
 }
 
 async fn enrolled(
     state: &DaemonState,
     node: &Holder,
-    (offer, pending): (PhoneOffer, &SelectionRequest),
+    (offer, pending, eligible): (PhoneOffer, &SelectionRequest, bool),
 ) -> Result<EnrolledPhone, Error> {
     let (mut transaction, _) = node.locked(state).await.map_err(|_| Error::NotFound)?;
     let owner = node
@@ -184,10 +186,15 @@ async fn enrolled(
     if OperatorId::from(owner.account) != offer.account || node.device != offer.node {
         return Err(Error::NotFound);
     }
-    let result =
-        accept_enrollment_in(&mut transaction, offer, pending, state.clock.as_ref()).await?;
+    let result = accept_enrollment_in(
+        &mut transaction,
+        (offer, eligible),
+        pending,
+        state.clock.as_ref(),
+    )
+    .await?;
     transaction.commit().await.map_err(|_| Error::NotFound)?;
-    Ok(result)
+    result
 }
 
 async fn read<T: DeserializeOwned>(socket: &mut WebSocket) -> Option<T> {

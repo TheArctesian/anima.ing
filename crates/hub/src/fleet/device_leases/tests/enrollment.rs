@@ -19,8 +19,9 @@ fn removing_a_phone_ends_its_lease_and_keeps_the_enrollment_receipt() {
         node: offer.node,
         selection: offer.selection,
     };
+    book.reserve_enrollment(&operator, request).unwrap();
     let enrolled = book
-        .enroll_selection(&operator, (request, offer), at(0))
+        .enroll_selection(&operator, (request, offer), (true, at(0)))
         .unwrap();
     let lease = book
         .request(&agent, requested_phone(phone, 10), id(20), at(0))
@@ -56,8 +57,9 @@ fn removing_a_phone_ends_its_lease_and_keeps_the_enrollment_receipt() {
         id: id(72),
         ..request
     };
+    book.reserve_enrollment(&operator, replacement).unwrap();
     assert_eq!(
-        book.enroll_selection(&operator, (replacement, offer), at(1)),
+        book.enroll_selection(&operator, (replacement, offer), (true, at(1))),
         Err(Error::Conflict)
     );
 }
@@ -88,8 +90,9 @@ fn a_fresh_selection_cannot_create_a_second_enrollment_for_the_same_opaque_phone
         node: offer.node,
         selection: offer.selection,
     };
+    book.reserve_enrollment(&operator, first).unwrap();
     let enrolled = book
-        .enroll_selection(&operator, (first, offer), at(0))
+        .enroll_selection(&operator, (first, offer), (true, at(0)))
         .unwrap();
     let next = PhoneOffer {
         selection: id(31),
@@ -100,8 +103,9 @@ fn a_fresh_selection_cannot_create_a_second_enrollment_for_the_same_opaque_phone
         selection: next.selection,
         ..first
     };
+    book.reserve_enrollment(&operator, request).unwrap();
     assert_eq!(
-        book.enroll_selection(&operator, (request, next), at(1)),
+        book.enroll_selection(&operator, (request, next), (true, at(1))),
         Ok(enrolled)
     );
     assert_eq!(book.enrolled_phones(&operator).unwrap(), vec![enrolled]);
@@ -109,13 +113,24 @@ fn a_fresh_selection_cannot_create_a_second_enrollment_for_the_same_opaque_phone
         id: id(52),
         ..request
     };
+    book.reserve_enrollment(&operator, expired).unwrap();
     assert_eq!(
-        book.enroll_selection(&operator, (expired, next), at(2)),
+        book.reserve_enrollment(
+            &operator,
+            Enrollment {
+                selection: id(90),
+                ..expired
+            }
+        ),
+        Err(Error::Conflict)
+    );
+    assert_eq!(
+        book.enroll_selection(&operator, (expired, next), (true, at(2))),
         Err(Error::NotFound)
     );
     let foreign = caller(2, 6, HolderKind::Login);
     assert_eq!(
-        book.enroll_selection(&foreign, (expired, next), at(1)),
+        book.enroll_selection(&foreign, (expired, next), (true, at(1))),
         Err(Error::NotFound)
     );
 }

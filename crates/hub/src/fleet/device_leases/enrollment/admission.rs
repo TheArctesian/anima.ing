@@ -13,10 +13,10 @@ use crate::{
 
 pub(crate) async fn accept_enrollment_in(
     conn: &mut PgConnection,
-    offer: PhoneOffer,
+    (offer, eligible): (PhoneOffer, bool),
     pending: &SelectionRequest,
     clock: &dyn Clock,
-) -> Result<EnrolledPhone, Error> {
+) -> Result<Result<EnrolledPhone, Error>, Error> {
     lock_in(conn, offer.account)
         .await
         .map_err(|_| Error::NotFound)?;
@@ -33,8 +33,12 @@ pub(crate) async fn accept_enrollment_in(
         return Err(Error::Forbidden);
     }
     edit_in(conn, offer.account, |book| {
-        book.enroll_selection(&pending.caller, (pending.request, offer), clock.now())
+        book.enroll_selection(
+            &pending.caller,
+            (pending.request, offer),
+            (eligible, clock.now()),
+        )
     })
     .await
-    .map_err(|_| Error::NotFound)?
+    .map_err(|_| Error::NotFound)
 }

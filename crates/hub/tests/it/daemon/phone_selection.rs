@@ -218,10 +218,11 @@ async fn th148_refuses_a_node_that_can_no_longer_admit_the_exact_phone(pool: PgP
     let mut socket = site.offer(offer).await;
     let named = arguments(PVE_01, offer, Uuid::new_v4());
     let (refused, ()) = tokio::join!(
-        site.graphql(ENROLL, named),
+        site.graphql(ENROLL, named.clone()),
         answer(&mut socket, offer.selection, false)
     );
     assert!(refused["errors"].is_array());
+    assert_eq!(site.graphql(ENROLL, named).await, refused);
     assert_eq!(
         site.graphql(LIST, json!({})).await["data"]["enrolledTestPhones"],
         json!([])

@@ -135,4 +135,25 @@ impl PhoneOffers {
         exact.waiting = Some((request, response.clone()));
         Ok(response)
     }
+
+    pub(crate) fn admits(
+        &self,
+        caller: &Caller,
+        request: Enrollment,
+        now: DateTime<Utc>,
+    ) -> Result<(), Error> {
+        let offers = self.locked();
+        let exact = offers
+            .get(&(caller.holder().account, request.node, request.selection))
+            .filter(|entry| entry.offer.matches(caller, request, now))
+            .ok_or(Error::NotFound)?;
+        if let Some((previous, _)) = &exact.waiting {
+            return if *previous == request {
+                Ok(())
+            } else {
+                Err(Error::Conflict)
+            };
+        }
+        exact.live().then_some(()).ok_or(Error::NotFound)
+    }
 }

@@ -29,7 +29,7 @@ impl Enrollment {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct EnrolledRequest {
     pub(super) request: Enrollment,
-    phone: EnrolledPhone,
+    result: Option<Result<EnrolledPhone, Error>>,
 }
 
 impl LeaseBook {
@@ -55,22 +55,38 @@ impl LeaseBook {
             return Err(Error::Validation);
         }
         match self.enrollments.get(&(caller.holder().account, request.id)) {
-            Some(receipt) if receipt.request == request => Ok(Some(receipt.phone)),
+            Some(receipt) if receipt.request == request => receipt.result.transpose(),
             Some(_) => Err(Error::Conflict),
             None => Ok(None),
         }
+    }
+
+    pub(crate) fn reserve_enrollment(
+        &mut self,
+        caller: &Caller,
+        request: Enrollment,
+    ) -> Result<(), Error> {
+        let _ = self.enrollment_receipt(caller, request)?;
+        self.enrollments
+            .entry((caller.holder().account, request.id))
+            .or_insert(EnrolledRequest {
+                request,
+                result: None,
+            });
+        Ok(())
     }
 
     pub(crate) fn enroll_selection(
         &mut self,
         caller: &Caller,
         (request, offer): (Enrollment, PhoneOffer),
-        now: DateTime<Utc>,
+        (eligible, now): (bool, DateTime<Utc>),
     ) -> Result<EnrolledPhone, Error> {
         if let Some(receipt) = self.enrollment_receipt(caller, request)? {
             return Ok(receipt);
         }
-        if !offer.matches(caller, request, now) {
+        let key = (caller.holder().account, request.id);
+        if !offer.matches(caller, request, now) || !self.enrollments.contains_key(&key) {
             return Err(Error::NotFound);
         }
         let phone = EnrolledPhone {
@@ -78,12 +94,19 @@ impl LeaseBook {
             platform: offer.platform,
             node: offer.node,
         };
-        self.enroll_phone(caller, phone)?;
+        let result = if eligible {
+            self.enroll_phone(caller, phone).map(|()| phone)
+        } else {
+            Err(Error::NotFound)
+        };
         self.enrollments.insert(
-            (caller.holder().account, request.id),
-            EnrolledRequest { request, phone },
+            key,
+            EnrolledRequest {
+                request,
+                result: Some(result),
+            },
         );
-        Ok(phone)
+        result
     }
 
     pub(crate) fn remove_enrolled_phone(
