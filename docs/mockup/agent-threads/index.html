@@ -1382,13 +1382,14 @@ The sign-in test now waits for Continue.</pre>
     <div class="change-bar"><strong>Local preview</strong><button type="button" class="btn sm">Capture preview</button></div>
     <label>Preview address <input value="http://127.0.0.1:4321/results"></label><button class="btn sm" type="button">Go</button>
     <label>Preview viewport <select><option>Fit panel</option><option>iPhone SE</option></select></label>
+    <p><button type="button" class="btn sm" aria-label="Capture to Code draft">Capture to Code</button> <button type="button" class="btn sm" aria-label="Capture to Side Chat draft">Capture to Side Chat</button></p>
     <p>Viewport · 520 × 340</p>
     <p><button type="button" class="btn sm">Select region</button> <button type="button" class="btn sm">Fit region to center element</button></p>
     <label>Note <input value="The filter dropdown clips the last option."></label>
     <p><button type="button" class="btn sm">Add to Code draft</button> <button type="button" class="btn sm">Add to Side Chat draft</button> <button type="button" class="btn sm">Cancel</button></p>
   </section>
 </div>
-<figcaption>The operator can draw a region on any capture. Fitting it to the element at its center is available while the captured page is still current. The confirmed crop can go to the main draft or to the Side Chat open when capture started, with its source, viewport and note.</figcaption>
+<figcaption>The operator can draw a region on any capture. Fitting it to the element at its center is available while the captured page is still current. Opening Side Chat keeps the current preview mounted. A direct capture adds the full image to the chosen draft. The confirmed crop can go to the main draft or to the Side Chat open when capture started, with its source, viewport and note.</figcaption>
 </figure>
 
 <figure id="local-preview-servers">
@@ -1398,14 +1399,15 @@ The sign-in test now waits for Continue.</pre>
     <p>Keep the filter dropdown in view.</p>
     <label>Message <input value="Check this change again."></label>
   </section>
-  <section class="changes" aria-label="Thread details">
-    <div class="change-bar"><strong>Servers</strong></div>
-    <p><button type="button" class="btn sm" aria-label="Open localhost:4323 in preview">localhost:4323</button> Reported by terminal</p>
-    <p><button type="button" class="btn sm" aria-label="Open localhost:4322 in preview">localhost:4322</button> Last preview failed</p>
-    <p><button type="button" class="btn sm" aria-label="Open localhost:4321 in preview">localhost:4321</button> Last preview loaded</p>
+  <section class="changes" aria-label="Local preview">
+    <div class="change-bar"><strong>Local preview</strong></div>
+    <p><button type="button" class="btn sm" aria-label="Open port 4323 in preview">:4323</button> Reported by terminal</p>
+    <p><button type="button" class="btn sm" aria-label="Open port 4322 in preview">:4322</button> Last preview failed</p>
+    <p><button type="button" class="btn sm" aria-label="Open port 4321 in preview">:4321</button> Last preview loaded</p>
+    <label>Port <input type="text" inputmode="numeric"></label>
   </section>
 </div>
-<figcaption>Details lists ports reported by this worktree’s terminal and shows the last result of explicitly opened previews.</figcaption>
+<figcaption>Local preview and Details list ports reported by this worktree’s terminal. Choosing a port opens it and shows the last result in both places.</figcaption>
 </figure>
 
 <figure id="visual-reply-inspector">

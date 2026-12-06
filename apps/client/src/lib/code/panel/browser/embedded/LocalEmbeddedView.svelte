@@ -4,7 +4,7 @@
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import type { Bounds, WebViewEvent, WebViewStep } from '$lib/web-interfaces/shell/shell';
   import { boundsOf, hasArea, nativeView, type ViewState } from '$lib/web-interfaces/tab/view';
-  import type { SendPreview } from '../../../composer/context/preview-evidence';
+  import type { PreviewRecipient, SendPreview } from '../../../composer/context/preview-evidence';
   import LocalAddress from './LocalAddress.svelte';
   import { PRESETS } from '../viewport';
   import type { LocalPreviewObservation } from './observations';
@@ -17,8 +17,8 @@
   import IconButton from '../../../kit/IconButton.svelte';
   import Tooltip from '../../../kit/Tooltip.svelte';
 
-  const { address, owner, onClose, onCapture, sideThread, onObservation }: {
-    address: string; owner: LocalPreviewOwner; onClose: () => void; onCapture?: SendPreview | undefined; sideThread: string | undefined;
+  const { address, focusAddress = false, owner, onClose, onCapture, sideThread, onObservation }: {
+    address: string; focusAddress?: boolean; owner: LocalPreviewOwner; onClose: () => void; onCapture?: SendPreview | undefined; sideThread: string | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
   } = $props();
   const shell = webViewShell();
@@ -40,6 +40,7 @@
   let failure = $state('');
   let capture = $state.raw<{ frame: LocalCapture; sideThread: string | undefined }>();
   let captureProblem = $state('');
+  let captureNotice = $state('');
   let capturing = $state(false);
   let pending: ReturnType<typeof setTimeout> | undefined;
   let alive = false;
@@ -183,14 +184,24 @@
   }
 
 
-  async function takeCapture(): Promise<void> {
-    if (capturing || capture !== undefined || !loaded) return;
+  async function takeCapture(recipient?: PreviewRecipient): Promise<void> {
+    if (capturing || capture !== undefined || !loaded || onCapture === undefined) return;
     capturing = true;
     captureProblem = '';
-    const recipient = sideThread;
+    captureNotice = '';
+    const capturedSide = sideThread;
     try {
       const frame = await capturePreview(tabId, address);
-      if (alive) capture = { frame, sideThread: recipient };
+      if (!alive) return;
+      if (recipient === undefined) {
+        capture = { frame, sideThread: capturedSide };
+      } else if (recipient.kind === 'side' && recipient.thread !== sideThread) {
+        captureProblem = 'Side Chat changed. Take a new capture to use that draft.';
+      } else if (onCapture(frame, '', recipient)) {
+        captureNotice = recipient.kind === 'main' ? 'Capture added to Code draft.' : 'Capture added to Side Chat draft.';
+      } else {
+        captureProblem = 'This draft could not accept the capture. Check the thread and its attachment support.';
+      }
     } catch {
       if (alive) captureProblem = 'Could not capture this page. Try again.';
     } finally {
@@ -218,8 +229,20 @@
     {#if onCapture !== undefined}<Tooltip text="Capture preview" side="below"><IconButton label="Capture preview" icon="image" disabled={!loaded || capturing || capture !== undefined} onclick={() => { void takeCapture(); }} /></Tooltip>{/if}
     <Tooltip text="Close preview" side="below"><IconButton label="Close preview" icon="x" onclick={onClose} /></Tooltip>
   </div>
-  <LocalAddress url={apparentAddress} preset={selectedPreset} busy={phase !== 'open'} onNavigate={(typed) => { void navigate(typed); }} onPreset={selectPreset} />
+  <LocalAddress focusOnMount={focusAddress} url={apparentAddress} preset={selectedPreset} busy={phase !== 'open'} onNavigate={(typed) => { void navigate(typed); }} onPreset={selectPreset} />
   {#if navigationProblem !== ''}<p role="alert">{navigationProblem}</p>{/if}
+  {#if onCapture !== undefined}
+    <div class="capture-targets" role="group" aria-label="Capture directly to draft">
+      <button type="button" aria-label="Capture to Code draft" aria-disabled={!loaded || capturing || capture !== undefined}
+        onclick={() => { void takeCapture({ kind: 'main', thread: owner.thread }); }}>Capture to Code</button>
+      {#if sideThread !== undefined}
+        {@const child = sideThread}
+        <button type="button" aria-label="Capture to Side Chat draft" aria-disabled={!loaded || capturing || capture !== undefined}
+          onclick={() => { void takeCapture({ kind: 'side', thread: child }); }}>Capture to Side Chat</button>
+      {/if}
+    </div>
+  {/if}
+
   <div class="area" bind:this={area}>
     {#if capture !== undefined && onCapture !== undefined}
       <CapturedPreview {tabId} thread={owner.thread} capture={capture.frame} capturedSide={capture.sideThread} {sideThread} onAdd={onCapture} onCancel={() => (capture = undefined)} />
@@ -233,13 +256,17 @@
       <p class="notice" role="status">Loading preview…</p>
     {/if}
   </div>
-  {#if captureProblem !== ''}<p class="notice" role="alert">{captureProblem}</p>{/if}
+  {#if captureProblem !== ''}<p class="notice" role="alert">{captureProblem}</p>{:else if captureNotice !== ''}<p class="notice" role="status">{captureNotice}</p>{/if}
 </div>
 
 <style>
   .surface { display: flex; flex: 1; flex-direction: column; min-block-size: 0; padding: var(--space-2); gap: var(--space-2); }
   .tools { display: flex; gap: var(--space-1); }
   .tools :global(> :last-child) { margin-inline-start: auto; }
+  .capture-targets { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+  .capture-targets button { min-block-size: var(--control-sm); padding-inline: var(--space-2); color: inherit; font: inherit; background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); }
+  .capture-targets button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .capture-targets [aria-disabled="true"] { opacity: var(--opacity-disabled); }
   .area { flex: 1; min-block-size: 8rem; background: var(--surface-sunken); border: var(--border-thin) solid var(--code-line); }
   .notice { margin: 0; padding: var(--space-3); color: var(--text-secondary); font-size: var(--code-text-body); }
   .notice p { margin-block: 0 var(--space-2); }

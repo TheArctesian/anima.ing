@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
+  import { serverLine } from '../../details/labels';
+  import type { Server } from '../../details/model';
   import type { SendPreview } from '../../composer/context/preview-evidence';
   import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
@@ -8,11 +10,13 @@
   import type { LocalPreviewObservation } from './embedded/observations';
   import { rememberPreview, rememberedPreview, type LocalPreviewOwner } from './embedded/memory';
 
-  const { owner, terminalPort, openPort, sideThread, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { owner, terminalPort, openPort, servers = [], sideThread, onCapture, onObservation, ownerIsCurrent = () => true, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
     owner?: LocalPreviewOwner | undefined;
     sideThread?: string | undefined;
     onCapture?: SendPreview | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
+    servers?: readonly Server[];
+    ownerIsCurrent?: () => boolean;
     terminalPort?: string | undefined;
     openPort?: number | undefined;
     openBrowser?: (address: string) => Promise<void>;
@@ -21,6 +25,7 @@
   const id = $props.id();
   const portProblem = 'Enter a port from 1 to 65535 using digits only.';
   let embedded = $state<string>();
+  let focusAddress = $state(false);
   let port = $state(untrack(() => openPort === undefined ? terminalPort ?? (rememberedPreview(owner).port ?? '') : String(openPort)));
   let field = $state<HTMLInputElement>();
   let problem = $state('');
@@ -41,15 +46,24 @@
 
   onDestroy(() => { active = false; });
 
-  function openEmbedded(): void {
+  function chooseServer(server: Server): void {
+    if (busy || !servers.includes(server)) return;
+    port = String(server.port);
+    if (canEmbed) openEmbedded(true);
+    else void openExternal();
+  }
+
+  function openEmbedded(focus = false): void {
+    if (!ownerIsCurrent()) return;
     if (address === null) { problem = portProblem; return; }
     problem = '';
     rememberPreview(owner, { port });
+    focusAddress = focus;
     embedded = address;
   }
 
   async function openExternal(): Promise<void> {
-    if (busy) return;
+    if (busy || !ownerIsCurrent()) return;
     if (address === null) {
       problem = portProblem;
       return;
@@ -77,13 +91,24 @@
     <h2 id="{id}-title">Local preview</h2>
   </header>
   {#if embedded !== undefined && owner !== undefined}
-    <LocalEmbeddedView address={embedded} {owner} {onCapture} {sideThread} {onObservation} onClose={() => (embedded = undefined)} />
+    <LocalEmbeddedView address={embedded} {focusAddress} {owner} {onCapture} {sideThread} {onObservation} onClose={() => (embedded = undefined)} />
   {:else}
   <form novalidate onsubmit={(event) => {
     event.preventDefault();
     if (canEmbed) openEmbedded();
     else void openExternal();
   }}>
+    {#if servers.length > 0}
+      <ul class="servers" aria-label="Local servers">
+        {#each servers as server (server.id)}
+          <li>
+            <button type="button" aria-label={`Open port ${String(server.port)} ${canEmbed ? 'in preview' : 'in browser'}`} disabled={busy}
+              onclick={() => chooseServer(server)}>:{server.port}</button>
+            <span>{serverLine(server)}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
     <label for="{id}-port">Port</label>
     <input
       id="{id}-port"
@@ -142,6 +167,10 @@
     padding: var(--space-3);
     font-size: var(--code-text-body);
   }
+
+  .servers { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  .servers li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+  .servers span { color: var(--text-secondary); font-size: var(--code-text-meta); }
 
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 

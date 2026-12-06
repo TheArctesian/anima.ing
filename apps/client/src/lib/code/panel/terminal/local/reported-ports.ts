@@ -1,4 +1,4 @@
-import { localPreviewPort } from '../../browser/address';
+import { localPreviewAddress } from '../../browser/address';
 
 export const TERMINAL_PORT_CONTEXT = Symbol('terminal-reported local ports');
 
@@ -17,7 +17,8 @@ interface TranscriptOwner {
   readonly session?: string | undefined;
 }
 
-const LOOPBACK = /(?:^|[\s([<])(http:\/\/(?:localhost|127\.0\.0\.1):[1-9][0-9]{0,4}\/?)(?=$|[\s)\]>]|[.,](?:$|\s))/giu;
+// Capture only the port. Paths, query strings and fragments in terminal output stay in the terminal.
+const LOOPBACK = /(?:^|[\s([<])http:\/\/(?:localhost|127\.0\.0\.1):([1-9][0-9]{0,4})(?:[/?#][^\s<>"'\x60\\)\]]*)?(?=$|[\s)\]>]|[.,](?:$|\s))/giu;
 
 /** Projects addresses printed by a worktree terminal into port candidates. */
 export function reportedPorts(owner: TranscriptOwner, report: ReportTerminalPort, mounted: () => boolean): ((line: string) => void) | undefined {
@@ -26,8 +27,8 @@ export function reportedPorts(owner: TranscriptOwner, report: ReportTerminalPort
   return (line) => {
     if (!mounted()) return;
     for (const match of line.matchAll(LOOPBACK)) {
-      const port = localPreviewPort(match[1] ?? '');
-      if (port !== undefined) report({ thread, worktree, terminal: session, port: Number(port) });
+      const port = match[1] ?? '';
+      if (localPreviewAddress(port) !== null) report({ thread, worktree, terminal: session, port: Number(port) });
     }
   };
 }

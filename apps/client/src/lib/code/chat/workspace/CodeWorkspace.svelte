@@ -196,14 +196,16 @@
 {/snippet}
 
 {#snippet diff()}
-  {#if sidePane !== undefined}
-    <div class="side-stack" class:picking={picking !== undefined} class:with-device={devicePane !== undefined} class:with-preview={showPreview && picking === undefined}>
+  {#if sidePane !== undefined || devicePane !== undefined || (showPreview && previewPane !== undefined)}
+    <div class="side-stack" class:picking={sidePane !== undefined && picking !== undefined}
+      class:with-device={sidePane !== undefined && devicePane !== undefined}
+      class:with-preview={sidePane !== undefined && showPreview && picking === undefined}>
       {#if devicePane !== undefined}
         <div class="device-content">
           {#key thread}{@render devicePane()}{/key}
         </div>
       {/if}
-      {#if picking !== undefined}
+      {#if sidePane !== undefined && picking !== undefined}
         {@const choice = picking}
         <section class="side-picker" aria-label="Workspace context for Side Chat" tabindex="-1" bind:this={sidePicker}>
           <div class="side-actions">
@@ -214,18 +216,16 @@
         </section>
       {/if}
       {#if showPreview && previewPane !== undefined && picking === undefined}
-        <div class="side-content">{#key terminalThread}{@render previewPane()}{/key}</div>
+        <div class="side-content preview-content">{#key terminalThread}{@render previewPane()}{/key}</div>
       {/if}
-      <div class="side-content" bind:this={sideContent}>
-        {@render sidePane({ offered: destinations, open: (source) => {
-          if (sideThread !== undefined) void showContext(source, sideThread);
-        } })}
-      </div>
+      {#if sidePane !== undefined}
+        <div class="side-content" bind:this={sideContent}>
+          {@render sidePane({ offered: destinations, open: (source) => {
+            if (sideThread !== undefined) void showContext(source, sideThread);
+          } })}
+        </div>
+      {/if}
     </div>
-  {:else if devicePane !== undefined}
-    {#key thread}{@render devicePane()}{/key}
-  {:else if showPreview && previewPane !== undefined}
-    {#key terminalThread}{@render previewPane()}{/key}
   {:else}
     {#key reviewingTurn}{@render fileOrChange(showFiles, onContext, reviewingTurn?.thread === thread ? reviewingTurn?.completion : undefined)}{/key}
   {/if}
@@ -258,12 +258,14 @@
 <style>
   .panels { display: flex; align-items: center; }
   .side-stack { display: grid; min-block-size: 0; block-size: 100%; grid-template-rows: minmax(0, 1fr); }
-  .side-stack.with-preview { grid-template-rows: minmax(12rem, 1fr) minmax(14rem, 1fr); overflow: auto; }
+  .side-stack.with-preview { grid-template-rows: minmax(21rem, 1fr) minmax(14rem, 1fr); overflow: auto; }
   .side-stack.picking { grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
   .side-stack.with-device { grid-template-rows: minmax(10rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
   .side-stack.picking.with-device { grid-template-rows: minmax(10rem, 2fr) minmax(9rem, 2fr) minmax(14rem, 3fr); }
-  .device-content { display: flex; min-block-size: 0; min-inline-size: 0; border-block-end: var(--border-thin) solid var(--code-composer-line); }
+  .device-content { display: flex; min-block-size: 0; min-inline-size: 0; }
+  .with-device .device-content { border-block-end: var(--border-thin) solid var(--code-composer-line); }
   .side-content { display: flex; min-block-size: 0; min-inline-size: 0; }
+  .preview-content { overflow: auto; }
   .side-picker { display: flex; flex-direction: column; min-block-size: 0; overflow: auto; border-block-end: var(--border-thin) solid var(--code-composer-line); }
   .side-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); font-size: var(--code-text-meta); }
 </style>

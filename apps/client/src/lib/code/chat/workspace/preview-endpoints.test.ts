@@ -50,8 +50,11 @@ it('reports a complete rendered loopback endpoint in the owning worktree without
   try {
     await write('Server listening: \u001b[32mhttp://localhost:43');
     expect(endpoints.for(owner)).toEqual([]);
-    await write('21/\u001b[0m\r\nhttp://localhost:4322/path\r\nhttp://127.0.0.1:4323@bad.test\r\nhttp://localhost:65536\r\n');
-    expect(endpoints.for(owner)).toEqual([{ id: 'preview-4321', port: 4321, observation: 'terminal_reported', reportedBy: 'script' }]);
+    await write('21/\u001b[0m\r\nhttp://localhost:4322/path?fixture=opaque\r\nhttp://127.0.0.1:4323@bad.test\r\nhttp://localhost:65536\r\n');
+    expect(endpoints.for(owner)).toEqual([
+      { id: 'preview-4322', port: 4322, observation: 'terminal_reported', reportedBy: 'script' },
+      { id: 'preview-4321', port: 4321, observation: 'terminal_reported', reportedBy: 'script' },
+    ]);
     expect(endpoints.for(other)).toEqual([]);
 
     endpoints.report(other, { ...owner, terminal: 'script', port: 4324 });
@@ -59,7 +62,7 @@ it('reports a complete rendered loopback endpoint in the owning worktree without
     await write('http://localhost:4321/\r\n');
     mounted = false;
     await write('http://localhost:4325/\r\n');
-    expect(endpoints.for(owner).map(serverLine)).toEqual(['Last preview failed']);
+    expect(endpoints.for(owner).map(serverLine)).toEqual(['Last preview failed', 'Reported by terminal']);
     expect(endpoints.for(other)).toEqual([]);
   } finally {
     terminal.dispose();
