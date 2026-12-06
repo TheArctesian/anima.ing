@@ -1,0 +1,16 @@
+# The root step of the network rule of the jobs (R-NEW-jobspublic; PRO-064). The path unit
+# `anima-jobs-deny.path` starts it when the jobs program writes its request. It adds the public
+# addresses of the request, of the computer and of the hub to the fixed ranges, and sets the rule of
+# `anima-jobs.service` for this boot with `systemctl set-property --runtime`.
+[Unit]
+Description=Anima jobs: the network rule that the jobs program asks for
+ConditionPathExists=/etc/anima/jobs.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/anima/anima-jobs deny /etc/anima/jobs.json /run/anima-jobs/deny
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6

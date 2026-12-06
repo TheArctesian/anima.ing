@@ -1,6 +1,8 @@
 //! `anima-daemon run`: sampling, probing, usage reading and pushing are separate tasks, so a slow one never delays sampling (MET-014, K8 Section 7).
 
 mod agent_usage;
+#[cfg(target_os = "linux")]
+mod jobs;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;
@@ -172,6 +174,7 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     tasks.spawn(workspaces::run(home.clone(), target.clone()));
     tasks.spawn(workspaces::handoffs::run(target.clone()));
     tasks.spawn(source_work::run(home.clone(), target.clone()));
+    tasks.spawn(jobs::run(home.clone(), target.clone()));
     tasks.spawn(managed_transcripts::run(home.clone(), target));
     tasks
 }
