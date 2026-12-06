@@ -7,6 +7,8 @@
   import type { PreviewCapture, SendPreview } from '../../../composer/context/preview-evidence';
   import LocalAddress from './LocalAddress.svelte';
   import { PRESETS } from '../viewport';
+  import type { LocalPreviewObservation } from '../observations';
+  import { localPreviewPort } from '../address';
   import { drivePreview } from '$lib/desktop/web-view/local-control';
   import { fitViewport, previewAddress } from './control';
   import { rememberPreview, rememberedPreview } from './memory';
@@ -15,8 +17,9 @@
   import IconButton from '../../../kit/IconButton.svelte';
   import Tooltip from '../../../kit/Tooltip.svelte';
 
-  const { address, thread, onClose, onCapture, sideVisible }: {
+  const { address, thread, onClose, onCapture, sideVisible, onObservation }: {
     address: string; thread: string; onClose: () => void; onCapture?: SendPreview | undefined; sideVisible: boolean;
+    onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
   } = $props();
   const shell = webViewShell();
   const tabId = `code-local-${crypto.randomUUID()}`;
@@ -57,9 +60,15 @@
     }
   }
 
+  function observe(phase: 'connected' | 'failed'): void {
+    const numeric = localPreviewPort(address);
+    if (numeric !== undefined) onObservation?.({ port: Number(numeric), phase });
+  }
+
   function failed(): void {
     clearTimeout(pending);
     failure = loadFailed;
+    observe('failed');
   }
 
   function startWaiting(): void {
@@ -93,6 +102,7 @@
       clearTimeout(pending);
       failure = '';
       apparentAddress = event.url;
+      observe('connected');
       loaded = true;
       stopped = false;
     } else if (event.kind === 'LOADING') {

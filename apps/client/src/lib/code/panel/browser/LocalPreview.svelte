@@ -5,12 +5,14 @@
   import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewAddress } from './address';
+  import type { LocalPreviewObservation } from './observations';
   import { rememberPreview, rememberedPreview } from './embedded/memory';
 
-  const { thread, terminalPort, sideVisible = false, onCapture, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { thread, terminalPort, sideVisible = false, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
     thread?: string | undefined;
     sideVisible?: boolean;
     onCapture?: SendPreview | undefined;
+    onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
     terminalPort?: string | undefined;
     openBrowser?: (address: string) => Promise<void>;
   } = $props();
@@ -49,7 +51,10 @@
     problem = '';
     try {
       await openBrowser(address);
-      if (active && thread !== undefined) rememberPreview(thread, { port });
+      if (active) {
+        if (thread !== undefined) rememberPreview(thread, { port });
+        onObservation?.({ port: Number(port), phase: 'opened_externally' });
+      }
     } catch {
       if (active) problem = 'The system browser could not open the preview. Try again.';
     } finally {
@@ -63,7 +68,7 @@
     <h2 id="{id}-title">Local preview</h2>
   </header>
   {#if embedded !== undefined && thread !== undefined}
-    <LocalEmbeddedView address={embedded} {thread} {onCapture} {sideVisible} onClose={() => (embedded = undefined)} />
+    <LocalEmbeddedView address={embedded} {thread} {onCapture} {sideVisible} {onObservation} onClose={() => (embedded = undefined)} />
   {:else}
   <form novalidate onsubmit={(event) => {
     event.preventDefault();
