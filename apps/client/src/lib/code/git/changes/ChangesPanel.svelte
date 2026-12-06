@@ -34,7 +34,7 @@
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
     onHunk?: ((path: string, hunk: string, text: string) => void) | undefined;
     contextMessage?: string;
-    onScope: (scope: Scope) => void;
+    onScope?: ((scope: Scope) => void) | undefined;
     onRefresh: () => void;
   }
 
@@ -121,7 +121,7 @@
 -->
 <section class="panel" aria-label="Changes">
   <ChangesToolbar {scope} {turns} {changes} {phase} {wrap} {finding} {query} {find}
-    onScope={(chosen) => { index = 0; expanded = null; anchor = null; onScope(chosen); }}
+    onScope={onScope === undefined ? undefined : (chosen) => { index = 0; expanded = null; anchor = null; onScope(chosen); }}
     onWrap={() => { wrap = !wrap; }}
     onRefresh={() => { expanded = null; anchor = null; onRefresh(); }}
     onFind={() => { finding = true; }} onCloseFind={closeFind} onQuery={setQuery} onStep={step} />

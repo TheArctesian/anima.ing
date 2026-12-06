@@ -100,7 +100,7 @@ impl Rights {
             return Err(denied("the thread does not run in this runner"));
         };
         let dir = std::fs::canonicalize(&run.dir)?;
-        if !dir.starts_with(std::fs::canonicalize(&seat.folder)?) {
+        if !seat.allows(&dir)? {
             return Err(denied(
                 "the folder of the run is not in the folder of the thread",
             ));
@@ -342,19 +342,24 @@ impl Runner {
             .threads
             .values()
             .filter(|thread| thread.row.state != RunState::Stopped)
-            .map(|thread| (&thread.row, self.tmp_of(thread.row.id)))
+            .map(|thread| (thread, self.tmp_of(thread.row.id)))
             .collect();
         let mut rights = self.rights.lock().unwrap_or_else(PoisonError::into_inner);
         let live: BTreeMap<Uuid, Seat> = running
             .into_iter()
-            .map(|(row, tmp)| {
+            .map(|(thread, tmp)| {
+                let row = &thread.row;
                 let confinement = Confinement {
                     mode: row.mode,
                     program: row.program,
                     codex: rights.copies.get(&row.id).cloned(),
                     kept: crate::threads::notice::held_anima(&row.folder, daemon),
                 };
-                (row.id, Seat::new(row.folder.clone(), confinement, tmp))
+                (
+                    row.id,
+                    Seat::new(row.folder.clone(), confinement, tmp)
+                        .with_workspace_roots(thread.workspace_roots()),
+                )
             })
             .collect();
         let rights = &mut *rights;

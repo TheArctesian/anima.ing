@@ -8,6 +8,7 @@
   import { MODELS_WAITING, type DraftModels } from './choice';
   import { noticeParts } from './notice';
   import { draftProjects, headingOf } from './project';
+  import WorkspaceRepositories from './WorkspaceRepositories.svelte';
   import ProjectPicker from './ProjectPicker.svelte';
   import ProjectForm from '../add-project/ProjectForm.svelte';
   import type { LocalProject } from '$lib/agent-threads/projects/projects';
@@ -33,12 +34,14 @@
   let added = $state<string | null>(null);
   let projectForm = $state<ProjectFormSource | null>(null);
   let registered = $state<readonly LocalProject[]>([]);
+  let multiRepo = $state(false);
   let projectProblem = $state<string | null>(null);
   let projectAsk = 0;
   const saved = $derived([...projects, ...registered.filter((project) => !projects.some((known) => known.folder === project.folder)).map((project) => ({ ...project, count: 0 }))]);
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
   const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels));
+  const repositories = $derived(registered.filter((project) => project.folder !== draft.folder));
   const notice = $derived(draft.notice !== null && draft.notice.folder === draft.folder && draft.notice.lines.length > 0 ? draft.notice.lines : null);
 
   let asks = 0;
@@ -64,6 +67,15 @@
   $effect(() => {
     untrack(loadModels);
     untrack(loadProjects);
+  });
+
+  $effect(() => {
+    if (live.linked !== true || draft.folder === null || repositories.length === 0) return;
+    let active = true;
+    void live.call({ call: 'version' }).then((answer) => {
+      if (active) multiRepo = answer.ok && answer.outcome.outcome === 'version' && answer.outcome.workspaceStart === true;
+    });
+    return () => { active = false; };
   });
 
   async function loadProjects(): Promise<void> {
@@ -123,6 +135,9 @@
           <button type="button" class="quiet" onclick={() => draft.withoutProject()}>or start without a project</button>
         {/if}
       </p>
+      {#if multiRepo && draft.folder !== null && repositories.length > 0}
+        <WorkspaceRepositories projects={repositories} {draft} />
+      {/if}
     </div>
     {/if}
     {#if projectProblem !== null}

@@ -5,6 +5,8 @@ use agent_threads::git::{GitRefusal, Scope};
 
 use super::{Engine, Target, changes, checkpoint};
 
+mod repositories;
+
 const MOST_TURNS: usize = 100;
 const MOST_FILES: usize = 400;
 const MOST_PATCH_BYTES: usize = 256 * 1024;

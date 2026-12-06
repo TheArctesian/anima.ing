@@ -9,10 +9,11 @@
     live: LiveThreads;
     thread: string;
     worktree?: string | undefined;
+    repository?: string | undefined;
     onContext?: AddDraftContext | undefined;
   }
 
-  const { live, thread, worktree, onContext }: Props = $props();
+  const { live, thread, worktree, repository, onContext }: Props = $props();
   let observedScope = $state.raw<Scope>();
   let observedWorktree = $state<string>();
   let scope = $state<Scope>({ scope: 'uncommitted' });
@@ -44,7 +45,10 @@
     if (current?.result !== 'ready' || current.viewed === undefined || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return;
     saving = file.path;
     markProblem = undefined;
-    const result = await live.call({ call: 'workspace_viewed', thread, scope: choice, path: file.path, proof: file.proof, viewed });
+    const view = { thread, scope: choice, path: file.path, proof: file.proof, viewed };
+    const result = await live.call(repository === undefined
+      ? { call: 'workspace_viewed', ...view }
+      : { call: 'workspace_repository_viewed', repository, view });
     saving = undefined;
     if (answer !== current) return;
     if (!result.ok || result.outcome.outcome !== 'ok') {
@@ -57,7 +61,7 @@
   async function review(action: ReviewAction): Promise<boolean> {
     const current = answer;
     const choice = scope;
-    if (current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
+    if (repository !== undefined || current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
     reviewing = true;
     markProblem = undefined;
     const result = await live.call({ call: 'workspace_review', thread, review: action });
@@ -79,6 +83,15 @@
       : 'This hunk could not be added to the message draft.';
   }
 
+  async function readChanges(choice: Scope, name: string | undefined): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+    if (name === undefined) return live.workspaceChanges(thread, choice);
+    const answer = await live.call({
+      call: 'workspace_repository', thread, read: 'changes', repository: name,
+      ...(choice.scope === 'uncommitted' ? {} : { scope: choice }),
+    });
+    return answer.ok && answer.outcome.outcome === 'workspace_changes' ? answer.outcome.result : { result: 'refused', why: 'unavailable' };
+  }
+
   $effect(() => {
     const choice = scope;
     const requested = refresh;
@@ -87,7 +100,7 @@
     answer = undefined;
     markProblem = undefined;
     contextMessage = '';
-    void live.workspaceChanges(thread, choice).then((read) => {
+    void readChanges(choice, repository).then((read) => {
       if (!current || scope !== choice || refresh !== requested || root !== worktree) return;
       if (read.result === 'ready') turns = read.turns;
       observedScope = choice;
@@ -100,7 +113,7 @@
 
 <ChangesPanel {scope} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
   viewed={scope.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
-  comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
+  comments={repository === undefined && answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={repository === undefined && answer?.result === 'ready' && answer.commentable === true ? review : undefined}
   onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
   {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
   onScope={(next) => { scope = next; }}

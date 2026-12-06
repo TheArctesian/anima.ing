@@ -36,7 +36,9 @@ use crate::threads::local_terminal::Registration;
 mod comments;
 mod pull_request;
 mod review;
-pub(super) use review::Mark;
+mod workspace_roots;
+pub(super) use review::{Mark, RepositoryReview, repository_viewed};
+pub(super) use workspace_roots::WorkspaceRoot;
 
 /// How often the records are touched, so that the system does not clear them as old.
 const TOUCH_EVERY: Duration = Duration::from_hours(24);
@@ -247,6 +249,12 @@ impl Runner {
         let Some(repository) = self.git.repository_of(thread, &row.row.folder) else {
             return;
         };
+        let secondary = row
+            .workspace_roots()
+            .iter()
+            .filter_map(WorkspaceRoot::current)
+            .filter_map(|root| self.git.repository_of(thread, root))
+            .collect::<Vec<_>>();
         let engine = engine.clone();
         let one_at_a_time = Arc::clone(self.git.turns.entry(thread).or_default());
         tokio::spawn(async move {
@@ -268,9 +276,17 @@ impl Runner {
                 _ => None,
             };
             let turn = last.map_or(1, |last| last.saturating_add(1));
-            // The answer of `git` can hold text of the repository: only the fact is logged.
-            if engine.turn_ended(target, turn).await.is_err() {
-                tracing::warn!(%thread, turn, "the checkpoint of a turn was not taken");
+            for repository in
+                std::iter::once(repository.as_str()).chain(secondary.iter().map(String::as_str))
+            {
+                // The answer of `git` can hold text of the repository: only the fact is logged.
+                if engine
+                    .turn_ended(Target { thread, repository }, turn)
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!(%thread, turn, "the checkpoint of a turn was not taken");
+                }
             }
         });
     }

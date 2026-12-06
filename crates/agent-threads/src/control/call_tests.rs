@@ -7,7 +7,6 @@ use uuid::Uuid;
 
 use super::{Action, Call, ListingChange, Outcome, ProjectChange, Reply};
 use crate::drive::{Answer, ChosenSkill, Mode, Program};
-use crate::git::{GitAction, GitOutcome, Scope};
 
 /// One of each call that reads, or that starts or drives a thread.
 fn reads() -> Vec<Action> {
@@ -177,36 +176,6 @@ fn files() -> Vec<Action> {
             thread,
             attachment: other,
         },
-        Action::GitRead(crate::git::read::Request {
-            repository: "app".to_owned(),
-            read: crate::git::read::Read::Status,
-        }),
-        Action::WorkspaceFile {
-            thread,
-            path: "src/main.rs".to_owned(),
-        },
-        Action::WorkspaceChanges(crate::git::workspace::Request {
-            thread,
-            scope: Scope::Uncommitted,
-        }),
-        Action::Git {
-            thread,
-            repository: "app".to_owned(),
-            action: GitAction::Changes {
-                scope: Scope::Turn { turn: 3 },
-                ignore_whitespace: true,
-            },
-        },
-        Action::Git {
-            thread,
-            repository: "app".to_owned(),
-            action: GitAction::Commit {
-                message: "words".to_owned(),
-                reviewed: "a1".to_owned(),
-                files: Some(vec!["src/a.rs".to_owned()]),
-                new_branch: None,
-            },
-        },
     ]
 }
 
@@ -257,32 +226,36 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceViewed(_) => 40,
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
+        Action::WorkspaceRepository(_) => 43,
+        Action::StartWorkspace { .. } => 44,
+        Action::WorkspaceRepositoryViewed(_) => 45,
     }
 }
 
-const KINDS: usize = 43;
+const KINDS: usize = 46;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
     let mut named = [false; KINDS];
+    let mut start = reads()[2].clone();
+    if let Action::Start { worktree, .. } = &mut start {
+        *worktree = true;
+    }
     for action in reads()
         .into_iter()
         .chain(changes())
         .chain(lists())
         .chain(files())
+        .chain(git::workspace_calls())
+        .chain([Action::StartWorkspace {
+            start: Box::new(start),
+            repositories: vec!["/work/docs".into()],
+        }])
         .chain([Action::SideChat {
             parent: Uuid::nil(),
             source_turn: "selected-turn".into(),
         }])
-        .chain([Action::WorkspaceViewed(
-            crate::git::workspace::ViewRequest {
-                thread: Uuid::nil(),
-                scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
-                path: "note.txt".to_owned(),
-                proof: "proof".to_owned(),
-                viewed: true,
-            },
-        )])
+        .chain(git::view_marks())
         .chain([
             git::review_send(),
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {

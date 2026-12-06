@@ -8,13 +8,12 @@
   import type { ContextSource, ContextSources } from '../../composer/context/sources';
   import ThreadAside from '../../aside/ThreadAside.svelte';
   import type { Related } from '../../details/model';
-  import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
   import WorkspaceTerminal, { type TerminalLayout } from '../../panel/terminal/local/WorkspaceTerminal.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
-  import ThreadFiles from './files/ThreadFiles.svelte';
+  import RepositoryWorkspace from './RepositoryWorkspace.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
@@ -151,8 +150,7 @@
 {#snippet fileOrChange(file: boolean, add: AddDraftContext)}
   {#if live !== null && thread !== null}
     {#key thread}
-      {#if file && fileRow !== undefined}<ThreadFiles {live} row={fileRow} onContext={add} />
-      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} onContext={add} />{/if}
+      <RepositoryWorkspace {live} {thread} {row} {file} {fileRow} onContext={add} />
     {/key}
   {/if}
 {/snippet}

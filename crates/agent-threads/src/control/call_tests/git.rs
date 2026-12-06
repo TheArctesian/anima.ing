@@ -1,4 +1,5 @@
 use super::*;
+use crate::git::{GitAction, GitOutcome, Scope};
 
 #[test]
 fn th116_a_git_answer_reads_back_from_its_frame() {
@@ -96,4 +97,75 @@ pub(super) fn review_send() -> Action {
             notes: vec![Uuid::max()],
         }),
     })
+}
+
+pub(super) fn workspace_calls() -> Vec<Action> {
+    let thread = Uuid::from_u128(7);
+    vec![
+        Action::GitRead(crate::git::read::Request {
+            repository: "app".to_owned(),
+            read: crate::git::read::Read::Status,
+        }),
+        Action::WorkspaceRepository(crate::control::repositories::Request {
+            thread,
+            read: crate::control::repositories::Read::Files {
+                repository: "app".to_owned(),
+                query: "readme".to_owned(),
+                most: 20,
+            },
+        }),
+        Action::WorkspaceRepository(crate::control::repositories::Request {
+            thread,
+            read: crate::control::repositories::Read::Search {
+                repository: "app".to_owned(),
+                query: "needle".to_owned(),
+            },
+        }),
+        Action::WorkspaceFile {
+            thread,
+            path: "src/main.rs".to_owned(),
+        },
+        Action::WorkspaceChanges(crate::git::workspace::Request {
+            thread,
+            scope: Scope::Uncommitted,
+        }),
+        Action::Git {
+            thread,
+            repository: "app".to_owned(),
+            action: GitAction::Changes {
+                scope: Scope::Turn { turn: 3 },
+                ignore_whitespace: true,
+            },
+        },
+        Action::Git {
+            thread,
+            repository: "app".to_owned(),
+            action: GitAction::Commit {
+                message: "words".to_owned(),
+                reviewed: "a1".to_owned(),
+                files: Some(vec!["src/a.rs".to_owned()]),
+                new_branch: None,
+            },
+        },
+    ]
+}
+
+pub(super) fn view_marks() -> [Action; 2] {
+    let primary = crate::git::workspace::ViewRequest {
+        thread: Uuid::nil(),
+        scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
+        path: "note.txt".to_owned(),
+        proof: "proof".to_owned(),
+        viewed: true,
+    };
+    [
+        Action::WorkspaceViewed(primary.clone()),
+        Action::WorkspaceRepositoryViewed(crate::control::repositories::ViewedRequest {
+            repository: "other".into(),
+            view: crate::git::workspace::ViewRequest {
+                scope: crate::git::workspace::ViewScope::Thread,
+                ..primary
+            },
+        }),
+    ]
 }
