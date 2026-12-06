@@ -137,17 +137,21 @@ async fn publish(
     publisher: Publisher,
     screens: Screens,
 ) {
-    let Some(mut deadline) = current(&state, &publisher).await else {
+    let Some(deadline) = current(&state, &publisher).await else {
         return;
     };
-    let Ok(mut node) = screens.attach(publisher.scope) else {
+    let Ok(node) = screens.attach(publisher.scope) else {
         return;
     };
     let mut closed = node.closed();
     let mut viewers = node.viewers();
     let mut check = time::interval(CHECK_EVERY);
     check.set_missed_tick_behavior(MissedTickBehavior::Skip);
-    let mut header = None;
+    let mut stream = Capture {
+        node,
+        deadline,
+        header: None,
+    };
     let count = *viewers.borrow_and_update();
     if send_control(&mut socket, HubControl::Audience { viewers: count })
         .await
@@ -160,7 +164,7 @@ async fn publish(
             biased;
             _ = closed.changed() => break,
             _ = check.tick() => match current(&state, &publisher).await {
-                Some(end) => deadline = end,
+                Some(end) => stream.deadline = end,
                 None => break,
             },
             Ok(()) = viewers.changed() => {
@@ -171,19 +175,36 @@ async fn publish(
             }
             message = socket.recv() => {
                 let Some(Ok(message)) = message else { break };
-                if state.clock.now() >= deadline { break; }
                 let count = *viewers.borrow();
-                match read(&mut node, &mut header, message, count) {
-                    Some(Received::Picture) => {}
-                    Some(Received::Permit(challenge)) => {
-                        let Some(until) = current(&state, &publisher).await else { break };
-                        deadline = until;
-                        if send_permit(&mut socket, &state, deadline, (challenge, count)).await.is_none() {
-                            break;
-                        }
-                    }
-                    None => break,
+                if stream.receive(&mut socket, (&state, &publisher), (message, count)).await.is_none() {
+                    break;
                 }
+            }
+        }
+    }
+}
+
+struct Capture {
+    node: NodeScreen,
+    deadline: DateTime<Utc>,
+    header: Option<ScreenFrame>,
+}
+
+impl Capture {
+    async fn receive(
+        &mut self,
+        socket: &mut WebSocket,
+        (state, publisher): (&DaemonState, &Publisher),
+        (message, count): (Message, u32),
+    ) -> Option<()> {
+        if state.clock.now() >= self.deadline {
+            return None;
+        }
+        match read(&mut self.node, &mut self.header, message, count)? {
+            Received::Picture => Some(()),
+            Received::Permit(challenge) => {
+                self.deadline = current(state, publisher).await?;
+                send_permit(socket, state, self.deadline, (challenge, count)).await
             }
         }
     }
