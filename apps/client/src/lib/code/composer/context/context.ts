@@ -39,7 +39,7 @@ export function contextLabel(source: DraftContext): string {
     case 'diff-hunk':
       return `Diff hunk · ${source.path}`;
     case 'terminal-excerpt':
-      return 'Terminal excerpt';
+      return source.terminal === source.sourceThread ? 'Terminal excerpt' : `Terminal ${source.terminal.slice(-8)} excerpt`;
     case 'reply':
       return 'Reply excerpt';
     case 'quoted-turn':

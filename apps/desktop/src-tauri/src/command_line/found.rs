@@ -44,6 +44,15 @@ pub fn look(path: &Path) -> Found {
         .map_or(Found::Other(Occupant::File), Found::Launcher)
 }
 
+/// Whether a recognized launcher for this `AppImage` differs from the current script.
+pub fn launcher_needs_refresh(path: &Path, appimage: &Path) -> bool {
+    let Some(text) = small_text(path) else {
+        return false;
+    };
+    launcher::appimage_of(&text).as_deref() == Some(appimage)
+        && launcher::script(appimage).is_some_and(|current| current != text)
+}
+
 /// The text of a small regular file, or `None` when it is larger than any launcher or not UTF-8.
 /// Opened without following a link and without blocking, so a pipe put there meanwhile is not
 /// waited on.

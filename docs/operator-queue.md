@@ -243,7 +243,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-228 | Settings navigation and editable file |
 | HT-229 | Bundled WayVNC in an existing Hyprland session |
 | HT-181 | the runner relay with real agent programs (TH118) |
-| HT-186 | one VNC monitor at a time on iPad |
+| HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
