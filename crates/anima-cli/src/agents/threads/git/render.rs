@@ -32,6 +32,9 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
         GitOutcome::Reverted { turn, undo } => {
             output.line(&format!("Restored turn {turn}. Undo: {}", clean(undo)))
         }
+        restore @ (GitOutcome::RestorePreview { .. }
+        | GitOutcome::FilesRestored { .. }
+        | GitOutcome::RestoreUndone) => show_restore(restore, output),
         GitOutcome::Committed { commit, branch } => {
             let branch = branch
                 .as_deref()
@@ -63,6 +66,33 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
         ),
         GitOutcome::Trusted => output.line("Git settings accepted."),
         GitOutcome::Refused { why } => Err(super::refused(why.clone())),
+    }
+}
+
+fn show_restore(result: &GitOutcome, output: Output) -> Result<(), Failure> {
+    match result {
+        GitOutcome::RestorePreview {
+            turn,
+            checkpoint,
+            preview,
+            changes,
+        } => {
+            show_changes(changes, output)?;
+            if let Some(preview) = preview {
+                output.line(&format!(
+                    "Turn {turn}; checkpoint {}; preview {}",
+                    clean(checkpoint),
+                    clean(preview)
+                ))
+            } else {
+                output.line("No complete textual restore preview is available.")
+            }
+        }
+        GitOutcome::FilesRestored { receipt } => {
+            output.line(&format!("Files restored. Undo receipt: {}", clean(receipt)))
+        }
+        GitOutcome::RestoreUndone => output.line("The file restore was undone."),
+        _ => unreachable!("the caller selects a restore result"),
     }
 }
 

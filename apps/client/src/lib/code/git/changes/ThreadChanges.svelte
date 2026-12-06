@@ -4,6 +4,7 @@
   import type { ReviewAction } from '$lib/agent-threads/workspace/comments';
   import type { Scope, Viewable, WorkspaceChanges } from '$lib/agent-threads/workspace/changes';
   import type { AddDraftContext } from '../../composer/context/context';
+  import FileRestore from '../dialogs/FileRestore.svelte';
   import ChangesPanel, { type PanelState } from './ChangesPanel.svelte';
 
   interface Props {
@@ -25,6 +26,8 @@
   let reviewing = $state(false);
   let markProblem = $state<string>();
   let contextMessage = $state('');
+  let restoreReceipt = $state<string>();
+  let restoreNotice = $state<string>();
   let answer = $state<WorkspaceChanges | { result: 'unsupported' }>();
   const checkpoint = $derived(answer?.result === 'ready' ? answer.checkpoint : undefined);
   const shown = $derived<Scope>(selectedEnd !== undefined && checkpoint !== undefined ? { scope: 'turn', turn: checkpoint.turn } : scope);
@@ -117,4 +120,10 @@
   {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
   onScope={(next) => { selectedEnd = undefined; scope = next; }}
   onRefresh={() => { refresh += 1; }}
-/>
+>
+  {#snippet actions()}
+    {#if checkpoint !== undefined && worktree !== undefined && shown.scope === 'turn' && live.linked === true}
+      <FileRestore {live} {thread} {worktree} {checkpoint} bind:receipt={restoreReceipt} bind:notice={restoreNotice} onChanged={() => { refresh += 1; }} />
+    {/if}
+  {/snippet}
+</ChangesPanel>

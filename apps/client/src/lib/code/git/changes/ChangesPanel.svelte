@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import type { FindState } from '../../details/FindBar.svelte';
   import '../git.css';
   import type { CommentAnchor, ReviewAction, ReviewComment } from '$lib/agent-threads/workspace/comments';
@@ -36,11 +36,12 @@
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
     onHunk?: ((path: string, hunk: string, text: string) => void) | undefined;
     contextMessage?: string;
+    actions?: Snippet;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, checkpoint, worktree, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, contextMessage = '', onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, checkpoint, worktree, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, contextMessage = '', actions, onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
   const changedWords = 'This file changed since you marked it Viewed.';
   let anchor = $state<CommentAnchor | null>(null);
@@ -129,6 +130,7 @@
     onFind={() => { finding = true; }} onCloseFind={closeFind} onQuery={setQuery} onStep={step} />
 
   <div class="banners">
+    {@render actions?.()}
     {#if checkpoint !== undefined}
       <p class="banner">
         Checkpoint <code title={checkpoint.commit}>{checkpoint.commit.slice(0, 12)}</code>

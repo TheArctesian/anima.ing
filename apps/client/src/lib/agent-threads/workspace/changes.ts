@@ -94,13 +94,20 @@ export function workspaceChangesFrom(frame: Readonly<Record<string, unknown>>): 
 function readyFrom(value: Record<string, unknown>): WorkspaceChangesOutcome | null {
   const { turns, changes } = value;
   if (value.result !== 'ready' || !Array.isArray(turns) || !turns.every(count) || !record(changes)) return null;
-  const { files, additions, deletions, truncated } = changes;
+  const parsed = changesFrom(changes);
+  if (parsed === null) return null;
+  const marks = parsed.truncated ? [] : viewsFrom(value.viewed, parsed.files);
+  const checkpoint = checkpointFrom(value.checkpoint);
+  return { outcome: 'workspace_changes', result: { result: 'ready', turns, ...(checkpoint === undefined ? {} : { checkpoint }), changes: parsed, ...(marks.length === 0 ? {} : { viewed: marks }), ...reviewFrom(value, parsed.truncated) } };
+}
+
+export function changesFrom(raw: unknown): Changes | null {
+  if (!record(raw)) return null;
+  const { files, additions, deletions, truncated } = raw;
   if (!Array.isArray(files) || !count(additions) || !count(deletions) || typeof truncated !== 'boolean') return null;
   const parsed = files.map(fileFrom);
   if (!parsed.every((file): file is ChangedFile => file !== null)) return null;
-  const marks = truncated ? [] : viewsFrom(value.viewed, parsed);
-  const checkpoint = checkpointFrom(value.checkpoint);
-  return { outcome: 'workspace_changes', result: { result: 'ready', turns, ...(checkpoint === undefined ? {} : { checkpoint }), changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }), ...reviewFrom(value, truncated) } };
+  return { files: parsed, additions, deletions, truncated };
 }
 
 function checkpointFrom(raw: unknown): Checkpoint | undefined {

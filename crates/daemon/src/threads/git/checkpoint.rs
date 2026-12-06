@@ -20,7 +20,7 @@ mod staged;
 use staged::{Lists, Staged, Staging, fitted};
 
 /// Who a checkpoint commit says it is from: never the person.
-const WHO: [(&str, &str); 4] = [
+pub(super) const WHO: [(&str, &str); 4] = [
     ("GIT_AUTHOR_NAME", "Anima"),
     ("GIT_AUTHOR_EMAIL", "checkpoint@anima.invalid"),
     ("GIT_COMMITTER_NAME", "Anima"),
@@ -57,6 +57,14 @@ fn old_reviewed_refs(thread: Uuid) -> [String; 2] {
         format!("{under}/reviewed"),
         format!("{under}/reviewed-complete"),
     ]
+}
+
+pub(super) fn restore_preview_ref(thread: Uuid) -> String {
+    format!("{}/restore-preview", refs_of(thread))
+}
+
+pub(super) fn restore_undo_ref(thread: Uuid) -> String {
+    format!("{}/restore-undo", refs_of(thread))
 }
 
 /// The ref of the commit of `branch` that the last push sent.
@@ -272,7 +280,7 @@ pub(super) async fn keep_reviewed(
     keep(git, worktree, &reviewed_ref(worktree.thread()), shown).await
 }
 
-async fn drop_ref(git: &Git, worktree: &Worktree, name: &str) -> Result<(), GitError> {
+pub(super) async fn drop_ref(git: &Git, worktree: &Worktree, name: &str) -> Result<(), GitError> {
     let gone = ["update-ref", "--no-deref", "-d", name];
     git.output(Run::new(worktree.folder(), gone))
         .await

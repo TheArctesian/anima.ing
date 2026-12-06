@@ -1,6 +1,6 @@
 //! The changes of a turn and the revert to a checkpoint.
 
-use agent_threads::git::{ChangeKind, GitAction, GitOutcome, GitRefusal, Scope};
+use agent_threads::git::{ChangeKind, GitAction, GitOutcome, GitRefusal, RestoreFiles, Scope};
 
 use super::{Bench, PERSON, refused};
 use crate::threads::git::Caller;
@@ -125,4 +125,81 @@ async fn tc7_review_groups_the_delete_and_add_of_a_regular_file_becoming_a_link(
     assert!(patch.contains("deleted file mode 100644"), "{patch}");
     assert!(patch.contains("new file mode 120000"), "{patch}");
     assert!(changes.snapshot.is_some());
+}
+
+#[tokio::test]
+async fn reviewed_file_restore_preserves_checkpoints_and_undo_refuses_intervening_edits() {
+    let bench = Bench::new().await;
+    let folder = bench.worktree().await;
+    let path = folder.join("a.txt");
+    std::fs::write(&path, "first").expect("write the first turn");
+    bench.turn_ended(1).await;
+    std::fs::write(&path, "second").expect("write the second turn");
+    bench.turn_ended(2).await;
+    let action = |restore| GitAction::RestoreFiles { restore };
+    let GitOutcome::RestorePreview {
+        checkpoint,
+        preview: Some(preview),
+        changes,
+        ..
+    } = bench
+        .call(PERSON, action(RestoreFiles::Preview { turn: 1 }))
+        .await
+    else {
+        panic!("preview of registered worktree");
+    };
+    assert!(
+        changes.files[0]
+            .patch
+            .as_deref()
+            .is_some_and(|patch| patch.contains("+first"))
+    );
+    let apply = action(RestoreFiles::Apply {
+        turn: 1,
+        preview,
+        checkpoint,
+    });
+    refuses_stale_restore(&bench, &path, "newer draft", apply.clone()).await;
+    std::fs::write(&path, "second").expect("return to reviewed state");
+    let GitOutcome::FilesRestored { receipt } = bench.call(PERSON, apply).await else {
+        panic!("file restore with undo");
+    };
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("first checkpoint"),
+        "first"
+    );
+    let GitOutcome::Checkpoints { checkpoints } = bench.call(PERSON, GitAction::Checkpoints).await
+    else {
+        panic!("thread checkpoint history");
+    };
+    assert_eq!(
+        checkpoints
+            .iter()
+            .map(|checkpoint| checkpoint.turn)
+            .collect::<Vec<_>>(),
+        [0, 1, 2]
+    );
+    let undo = action(RestoreFiles::Undo { receipt });
+    refuses_stale_restore(&bench, &path, "later work", undo.clone()).await;
+    std::fs::write(&path, "first").expect("return to restored state");
+    assert_eq!(bench.call(PERSON, undo).await, GitOutcome::RestoreUndone);
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("undo recovered worktree"),
+        "second"
+    );
+}
+
+async fn refuses_stale_restore(
+    bench: &Bench,
+    path: &std::path::Path,
+    newer: &str,
+    action: GitAction,
+) {
+    std::fs::write(path, newer).expect("edit after review");
+    let answer = bench.call(PERSON, action).await;
+    assert_eq!(refused(&answer), Some(&GitRefusal::NotReviewed));
+    assert_eq!(
+        std::fs::read_to_string(path).expect("later work stays"),
+        newer
+    );
 }

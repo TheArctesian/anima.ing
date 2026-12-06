@@ -21,13 +21,13 @@
     if (!reply.ok) problem = reply.words;
     else if (reply.outcome.outcome !== 'git') problem = 'The runner could not prepare the pull request page.';
     else if (reply.outcome.result === 'refused') problem = gitRefusalWords(reply.outcome.reason);
-    else {
+    else if (reply.outcome.result === 'pull_request') {
       try {
         await desktopWebView.openSystemBrowser(reply.outcome.url);
       } catch {
         if (active) problem = 'The system browser could not open the pull request page. Try again.';
       }
-    }
+    } else problem = 'The runner could not prepare the pull request page.';
     if (active) busy = false;
   }
 </script>

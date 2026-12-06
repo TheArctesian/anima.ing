@@ -24,6 +24,7 @@ mod workspace;
 pub use place::wired;
 pub mod project;
 pub mod push;
+mod restore;
 pub mod revert;
 pub mod run;
 pub mod status;
@@ -285,6 +286,7 @@ impl Engine {
                 turn,
                 undo: revert::to_turn(git, worktree, turn).await?,
             },
+            GitAction::RestoreFiles { restore } => restore::run(git, worktree, restore).await?,
             GitAction::Commit {
                 message,
                 reviewed,

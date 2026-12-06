@@ -1,7 +1,7 @@
 //! A registered worktree's read-only Changes panel.
 
 use agent_threads::git::workspace::{Outcome, Refusal};
-use agent_threads::git::{GitRefusal, Scope};
+use agent_threads::git::{Changes, GitRefusal, Scope};
 
 use super::{Engine, Target, changes, checkpoint};
 
@@ -74,20 +74,7 @@ impl Engine {
             .filter(|turn| *turn > 0)
             .collect();
         let mut changes = changes::shown(&git, &worktree, (scope, false), false).await?;
-        if changes.files.len() > MOST_FILES {
-            changes.truncated = true;
-            changes.files.truncate(MOST_FILES);
-        }
-        let mut remaining = MOST_PATCH_BYTES;
-        for file in &mut changes.files {
-            let Some(patch) = &file.patch else { continue };
-            if patch.len() > remaining || patch.lines().nth(MOST_PATCH_LINES).is_some() {
-                changes.truncated = true;
-                file.patch = None;
-            } else {
-                remaining -= patch.len();
-            }
-        }
+        limit_preview(&mut changes);
         Ok(Outcome::Ready {
             turns,
             changes,
@@ -96,5 +83,22 @@ impl Engine {
             comments: Vec::new(),
             commentable: false,
         })
+    }
+}
+
+pub(super) fn limit_preview(changes: &mut Changes) {
+    if changes.files.len() > MOST_FILES {
+        changes.truncated = true;
+        changes.files.truncate(MOST_FILES);
+    }
+    let mut remaining = MOST_PATCH_BYTES;
+    for file in &mut changes.files {
+        let Some(patch) = &file.patch else { continue };
+        if patch.len() > remaining || patch.lines().nth(MOST_PATCH_LINES).is_some() {
+            changes.truncated = true;
+            file.patch = None;
+        } else {
+            remaining -= patch.len();
+        }
     }
 }
