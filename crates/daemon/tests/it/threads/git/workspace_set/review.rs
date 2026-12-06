@@ -188,6 +188,13 @@ async fn comment(
     .await
 }
 
+async fn rejects_the_primary(client: &mut Client, thread: Uuid, action: ReviewAction) {
+    assert!(matches!(
+        comment(client, thread, "work", action).await,
+        Outcome::Refused { .. }
+    ));
+}
+
 #[tokio::test]
 async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository() {
     let mut kit = Kit::unstarted(CLAUDE_TURNS);
@@ -205,24 +212,12 @@ async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository
         line: 1,
         text: "Explain this documentation edit".into(),
     });
-    assert!(matches!(
-        comment(&mut client, thread, "work", add.clone()).await,
-        Outcome::Refused { .. }
-    ));
+    rejects_the_primary(&mut client, thread, add.clone()).await;
     assert_eq!(
         comment(&mut client, thread, "documentation", add).await,
         Outcome::Ok
     );
-    assert!(matches!(
-        comment(
-            &mut client,
-            thread,
-            "work",
-            ReviewAction::Remove { id: note_id }
-        )
-        .await,
-        Outcome::Refused { .. }
-    ));
+    rejects_the_primary(&mut client, thread, ReviewAction::Remove { id: note_id }).await;
     assert!(
         inspected(&mut client, thread, "work", end)
             .await
@@ -235,10 +230,7 @@ async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository
         message: "Address my review comment".into(),
         notes: vec![note_id],
     });
-    assert!(matches!(
-        comment(&mut client, thread, "work", send.clone()).await,
-        Outcome::Refused { .. }
-    ));
+    rejects_the_primary(&mut client, thread, send.clone()).await;
     assert_eq!(
         comment(&mut client, thread, "documentation", send.clone()).await,
         Outcome::Ok
@@ -246,10 +238,7 @@ async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository
     kit.end_runner();
     kit.start();
     let mut resumed = kit.client().await;
-    assert!(matches!(
-        comment(&mut resumed, thread, "work", send.clone()).await,
-        Outcome::Refused { .. }
-    ));
+    rejects_the_primary(&mut resumed, thread, send.clone()).await;
     assert_eq!(
         comment(&mut resumed, thread, "documentation", send).await,
         Outcome::Ok
