@@ -48,8 +48,28 @@ const ProviderLogin = graphql(`
   }
 `);
 const ProviderReply = graphql(`mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }`);
+const Inventory = graphql(`
+  query CodeMobileInventory {
+    capabilities {
+      device { id }
+      mobileTools {
+        receivedAt
+        apple {
+          simulatorRuntimes { state entries { identifier version available } }
+          deviceTypes { state entries { identifier } }
+        }
+        android {
+          sdkPackages { state entries { path revision } }
+          emulator { state version }
+        }
+      }
+    }
+  }
+`);
+
 export function nodeCodeApi(hub: Hub) {
   return {
+    mobileInventory: () => hub.request(Inventory, {}),
     login: (device: string, workspace: Pick<Workspace, 'workspace' | 'generation'>, provider: string, sink: Sink<unknown>) =>
       hub.subscribe(ProviderLogin, { device, workspace: workspace.workspace, generation: String(workspace.generation), provider }, {
         next: (reply) => sink.next(reply.managedCodeProviderLogin),
