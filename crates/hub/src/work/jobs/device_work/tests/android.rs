@@ -20,6 +20,7 @@ use crate::{
 const LINUX: &str = "0190a000-0000-7000-8002-000000000002";
 const PROFILE: &str = "pixel_6";
 const IMAGE: &str = "system-images;android-36;google_apis;x86_64";
+const OTHER_IMAGE: &str = "system-images;android-35;google_apis;x86_64";
 
 async fn tools(pool: &PgPool, node: DeviceId, (system, image): (WorkOs, &str), now: DateTime<Utc>) {
     let data = json!({
@@ -58,14 +59,12 @@ fn request(profile: &str) -> Request {
     }
 }
 
-fn reported(profile: &str) -> Option<AndroidEmulatorOffers> {
-    Some(
-        AndroidEmulatorOffers::try_from(vec![AndroidEmulatorOffer {
-            image: IMAGE.into(),
-            device_type: profile.into(),
-        }])
-        .expect("valid offer"),
-    )
+fn reported(profile: &str) -> AndroidEmulatorOffers {
+    AndroidEmulatorOffers::try_from(vec![AndroidEmulatorOffer {
+        image: IMAGE.into(),
+        device_type: profile.into(),
+    }])
+    .expect("valid offer")
 }
 
 async fn refuse_request(pool: &PgPool, holder: &Caller, profile: &str, now: DateTime<Utc>) {
@@ -103,18 +102,16 @@ async fn th133_android_requires_an_exact_current_offer_at_both_gates(pool: PgPoo
     tools(&pool, linux, (WorkOs::Linux, IMAGE), now).await;
     refuse_request(&pool, &holder, PROFILE, now).await;
     assert!(matches!(
-        claim_with_offers(&pool, (&holder, linux), placement, reported(PROFILE)).await,
+        claim_with_offers(&pool, (&holder, linux), placement, Some(reported(PROFILE))).await,
         Claimed::Nothing
     ));
     let account = holder.holder().account;
-    let offers = android_offers::list(&mut *pool.acquire().await.unwrap(), account, now)
+    let offers = android_offers::list(&mut pool.acquire().await.unwrap(), account, now)
         .await
         .unwrap();
     assert_eq!(offers.len(), 1);
-    assert_eq!(
-        (&*offers[0].image, &*offers[0].device_type),
-        (IMAGE, PROFILE)
-    );
+    assert_eq!(offers[0].image, IMAGE);
+    assert_eq!(offers[0].device_type, PROFILE);
     assert_eq!(offers[0].expires_at, now + TimeDelta::seconds(90));
     refuse_request(&pool, &holder, "pixel_7", now).await;
     refuse_request(&pool, &holder, PROFILE, now + TimeDelta::seconds(90)).await;
@@ -124,29 +121,29 @@ async fn th133_android_requires_an_exact_current_offer_at_both_gates(pool: PgPoo
         Claimed::Nothing
     ));
     assert!(
-        android_offers::list(&mut *pool.acquire().await.unwrap(), account, now)
+        android_offers::list(&mut pool.acquire().await.unwrap(), account, now)
             .await
             .unwrap()
             .is_empty()
     );
     assert!(matches!(
-        claim_with_offers(&pool, (&holder, linux), placement, reported("pixel_7")).await,
+        claim_with_offers(
+            &pool,
+            (&holder, linux),
+            placement,
+            Some(reported("pixel_7"))
+        )
+        .await,
         Claimed::Nothing
     ));
-    tools(
-        &pool,
-        linux,
-        (WorkOs::Linux, "system-images;android-35;google_apis;x86_64"),
-        now,
-    )
-    .await;
+    tools(&pool, linux, (WorkOs::Linux, OTHER_IMAGE), now).await;
     assert!(matches!(
-        claim_with_offers(&pool, (&holder, linux), placement, reported(PROFILE)).await,
+        claim_with_offers(&pool, (&holder, linux), placement, Some(reported(PROFILE))).await,
         Claimed::Nothing
     ));
     tools(&pool, linux, (WorkOs::Linux, IMAGE), now).await;
     let Claimed::Host(job) =
-        claim_with_offers(&pool, (&holder, linux), placement, reported(PROFILE)).await
+        claim_with_offers(&pool, (&holder, linux), placement, Some(reported(PROFILE))).await
     else {
         panic!("eligible Linux adapter must receive only the exact offered Android pair");
     };
