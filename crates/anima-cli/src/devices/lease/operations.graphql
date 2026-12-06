@@ -1,0 +1,37 @@
+fragment DeviceLeaseFields on DeviceLease {
+  id
+  generation
+  platform
+  kind
+  stage
+  nodeId
+  displayName
+  estimateSeconds
+  endsAt
+  attention { kind reason }
+  holder { id kind displayName }
+}
+
+query DeviceLeaseList {
+  deviceLeases { ...DeviceLeaseFields }
+}
+
+mutation DeviceLeaseRequest($input: RequestDeviceLeaseInput!) {
+  requestDeviceLease(input: $input) { ...DeviceLeaseFields }
+}
+
+mutation DeviceLeaseRenew($id: ID!, $generation: Int!) {
+  renewDeviceLease(id: $id, generation: $generation) { ...DeviceLeaseFields }
+}
+
+mutation DeviceLeaseRelease($id: ID!, $generation: Int!) {
+  releaseDeviceLease(id: $id, generation: $generation) { ...DeviceLeaseFields }
+}
+
+mutation DeviceLeaseConfirmPhone($id: ID!, $generation: Int!) {
+  confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation) { ...DeviceLeaseFields }
+}
+
+subscription DeviceLeaseWatch($id: ID!) {
+  deviceLeaseChanged(id: $id) { ...DeviceLeaseFields }
+}

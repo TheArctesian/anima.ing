@@ -1,0 +1,111 @@
+import { graphql } from '$lib/hub/generated';
+import type { CodeDeviceInventoryQuery, CodeDeviceLeasesQuery, DeviceLeaseStage } from '$lib/hub/generated/graphql';
+import type { Hub } from '$lib/hub/hub';
+
+const LEASES = graphql(`
+  query CodeDeviceLeases {
+    deviceLeases {
+      id generation platform kind stage endsAt estimateSeconds
+      nodeId displayName attention { kind reason } holder { kind displayName }
+    }
+  }
+`);
+
+const INVENTORY = graphql(`
+  query CodeDeviceInventory {
+    capabilities {
+      device { id name }
+      mobileTools {
+        receivedAt
+        apple {
+          simulatorRuntimes { state entries { identifier version available } }
+          deviceTypes { state entries { identifier } }
+        }
+      }
+    }
+  }
+`);
+
+const REQUEST = graphql(`
+  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {
+    requestDeviceLease(input: $input) { id generation stage }
+  }
+`);
+
+const RENEW = graphql(`
+  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {
+    renewDeviceLease(id: $id, generation: $generation) { id generation stage }
+  }
+`);
+
+const RELEASE = graphql(`
+  mutation CodeReleaseSimulator($id: ID!, $generation: Int!) {
+    releaseDeviceLease(id: $id, generation: $generation) { id generation stage }
+  }
+`);
+
+export type DeviceLease = CodeDeviceLeasesQuery['deviceLeases'][number];
+
+interface Choice {
+  readonly value: string;
+  readonly label: string;
+}
+
+export interface SimulatorRuntime extends Choice {
+  readonly devices: readonly Choice[];
+}
+
+const FRESH_MS = 25 * 60 * 60 * 1000;
+
+export function simulatorRuntimes(inventory: CodeDeviceInventoryQuery, now: number): SimulatorRuntime[] {
+  const runtimes = new Map<string, { version: string; devices: Set<string> }>();
+  for (const { mobileTools } of inventory.capabilities) {
+    if (mobileTools === null || !freshAt(mobileTools.receivedAt, now)) continue;
+    const { simulatorRuntimes, deviceTypes } = mobileTools.apple;
+    if (simulatorRuntimes.state !== 'READ' || deviceTypes.state !== 'READ') continue;
+    const models = (deviceTypes.entries ?? []).filter(({ identifier }) => identifier.startsWith('com.apple.CoreSimulator.SimDeviceType.i'));
+    for (const runtime of simulatorRuntimes.entries ?? []) {
+      if (!runtime.available || !runtime.identifier.startsWith('com.apple.CoreSimulator.SimRuntime.iOS-')) continue;
+      const selected = runtimes.get(runtime.identifier) ?? { version: runtime.version, devices: new Set<string>() };
+      for (const model of models) selected.devices.add(model.identifier);
+      if (selected.devices.size > 0) runtimes.set(runtime.identifier, selected);
+    }
+  }
+  return [...runtimes].map(([value, runtime]) => ({
+    value, label: `iOS ${runtime.version}`,
+    devices: [...runtime.devices].sort().map((id) => ({ value: id, label: deviceModel(id) })),
+  })).sort((a, b) => b.label.localeCompare(a.label, undefined, { numeric: true }));
+}
+
+function freshAt(received: string, now: number): boolean {
+  const age = now - new Date(received).getTime();
+  return Number.isFinite(age) && age >= 0 && age <= FRESH_MS;
+}
+
+function deviceModel(id: string): string {
+  return id.replace('com.apple.CoreSimulator.SimDeviceType.', '').replaceAll('-', ' ');
+}
+
+export const STAGE: Readonly<Record<DeviceLeaseStage, string>> = {
+  REQUESTED: 'Request received',
+  QUEUED: 'Waiting for a worker',
+  DOWNLOADING: 'Downloading',
+  RECLAIMING: 'Cleaning up',
+  PROVISIONING: 'Preparing',
+  BOOTING: 'Starting',
+  READY: 'Ready',
+  RELEASING: 'Releasing',
+  ENDED: 'Ended',
+};
+
+export function simulatorApi(hub: Hub) {
+  return {
+    list: () => hub.request(LEASES, {}),
+    inventory: () => hub.request(INVENTORY, {}),
+    request: (requestId: string, runtimeId: string, deviceTypeId: string) => hub.request(REQUEST, {
+      input: { requestId, platform: 'IOS', kind: 'SIMULATOR', runtimeId, deviceTypeId },
+    }),
+    renew: ({ id, generation }: DeviceLease) => hub.request(RENEW, { id, generation }),
+    release: ({ id, generation }: DeviceLease) => hub.request(RELEASE, { id, generation }),
+  };
+}

@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { keyAction, type KeyAction } from '$lib/agent-threads/keys';
 
 /** A key of the page Code: one of the thread keys (THR-016), or ⌘N for a new thread (02 section 5.3). */
@@ -56,4 +57,14 @@ export function focusThreadRow(page: HTMLElement | undefined, id: string, from: 
   const row = page?.querySelector<HTMLElement>(`.inbox [data-thread="${CSS.escape(id)}"] > .main`);
   row?.focus();
   return row != null;
+}
+
+export async function focusAfterLayout(page: HTMLElement | undefined, fallback: string, target?: HTMLElement | null): Promise<void> {
+  await tick();
+  (target?.isConnected === true ? target : page?.querySelector<HTMLElement>(fallback))?.focus();
+}
+
+export async function revealThreadRow(page: HTMLElement | undefined, id: string): Promise<void> {
+  await tick();
+  page?.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
 }

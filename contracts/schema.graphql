@@ -4630,7 +4630,83 @@ type ProjectBuildPlacement {
   candidates: [ProjectBuildNode!]!
 }
 
+enum DeviceLeasePlatform {
+  IOS
+  ANDROID
+}
+
+enum DeviceLeaseKind {
+  SIMULATOR
+  EMULATOR
+  TEST_PHONE
+}
+
+enum DeviceLeaseStage {
+  REQUESTED
+  QUEUED
+  DOWNLOADING
+  RECLAIMING
+  PROVISIONING
+  BOOTING
+  READY
+  RELEASING
+  ENDED
+}
+
+enum DeviceLeaseAttentionKind {
+  WAITING_FOR_CONFIRMATION
+  NEEDS_ATTENTION
+}
+
+enum DeviceLeaseAttentionReason {
+  PHONE_CLEANUP_CONFIRMATION
+  RECLAIM_FAILED
+  NO_WORKER
+  PREPARATION_FAILED
+}
+
+type DeviceLeaseAttention {
+  kind: DeviceLeaseAttentionKind!
+  reason: DeviceLeaseAttentionReason!
+}
+
+enum DeviceLeaseHolderKind {
+  LOGIN
+  BROWSER
+  API_KEY
+}
+
+type DeviceLeaseHolder {
+  id: ID!
+  kind: DeviceLeaseHolderKind!
+  displayName: String
+}
+
+type DeviceLease {
+  id: ID!
+  generation: Int!
+  platform: DeviceLeasePlatform!
+  kind: DeviceLeaseKind!
+  stage: DeviceLeaseStage!
+  nodeId: ID
+  displayName: String
+  estimateSeconds: Int
+  endsAt: DateTime
+  attention: DeviceLeaseAttention
+  holder: DeviceLeaseHolder
+}
+
+input RequestDeviceLeaseInput {
+  requestId: ID!
+  platform: DeviceLeasePlatform!
+  kind: DeviceLeaseKind!
+  runtimeId: String
+  deviceTypeId: String
+  testPhoneId: ID
+}
+
 type Query {
+  deviceLeases: [DeviceLease!]!
   "List work in descending creation order. First is from 1 to 100."
   jobs(first: Int = 50, after: String, state: WorkJobState): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -4881,6 +4957,10 @@ type Query {
 }
 
 type Mutation {
+  requestDeviceLease(input: RequestDeviceLeaseInput!): DeviceLease!
+  renewDeviceLease(id: ID!, generation: Int!): DeviceLease!
+  releaseDeviceLease(id: ID!, generation: Int!): DeviceLease!
+  confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!): DeviceLease!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
@@ -5262,6 +5342,7 @@ type Mutation {
 }
 
 type Subscription {
+  deviceLeaseChanged(id: ID!): DeviceLease!
   managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
 

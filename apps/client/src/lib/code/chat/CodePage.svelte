@@ -1,7 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
   import { moved, type KeyAction } from '$lib/agent-threads/keys';
@@ -30,6 +29,7 @@
   import InboxToggle from '../shell/InboxToggle.svelte';
   import { applyReader, storedReader } from '../settings/reader';
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
+  import DevicePane from '../panel/device/DevicePane.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import ChatFoot from './ChatFoot.svelte';
   import type { DraftContext } from '../composer/context/context';
@@ -39,7 +39,7 @@
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
-  import { focusThreadRow, pageKey } from './page-keys';
+  import { focusAfterLayout, focusThreadRow, pageKey, revealThreadRow } from './page-keys';
   import { paletteHost } from './palette-host';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
@@ -102,6 +102,8 @@
   let sideReturn: HTMLElement | null = null;
   let preview = $state<{ thread: string; port?: string } | null>(null);
   const previewOpen = $derived(preview !== null && preview.thread === lineageId);
+  let deviceFor = $state<string | null>(null);
+  const deviceOpen = $derived(active && deviceFor !== null && deviceFor === lineageId);
   const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
   const onVisualReply = $derived(bindVisualDestination(() => ({
     lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
@@ -136,15 +138,26 @@
     preview = next;
   }
 
+  function toggleDevices(): void {
+    if (lineageId === null) return;
+    const next = deviceOpen ? null : lineageId;
+    closeWorkspace();
+    dock.files = false;
+    dock.changes = false;
+    deviceFor = next;
+  }
+
   function closeWorkspace(): void {
     closeBeside();
     preview = null;
+    deviceFor = null;
   }
 
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
     if (beside?.child !== child) sideVisualTarget = false;
     preview = null;
+    deviceFor = null;
     beside = { parent: lineageId, child };
     sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dock.files = false;
@@ -159,10 +172,7 @@
     sideVisualTarget = false;
     const target = sideReturn;
     sideReturn = null;
-    if (returnFocus) void tick().then(() => {
-      if (target?.isConnected) target.focus();
-      else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
-    });
+    if (returnFocus) void focusAfterLayout(page, '[data-details-toggle] button', target);
   }
 
   function openRelated(row: (typeof related)[number], other: boolean): void {
@@ -185,8 +195,7 @@
     draft = null;
     visits.opened(id);
     await store.open(id, started, sent);
-    await tick();
-    page?.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+    await revealThreadRow(page, id);
   }
 
   async function follow(id: string, from: EventTarget | null): Promise<void> {
@@ -198,8 +207,7 @@
   async function toggleInbox(): Promise<void> {
     if (narrow) sheetOpen = !sheetOpen;
     else inboxOpen = !inboxOpen;
-    await tick();
-    page?.querySelector<HTMLElement>('.corner button')?.focus();
+    await focusAfterLayout(page, '.corner button');
   }
 
   async function raise(threads: LiveThreads): Promise<CallResult> {
@@ -294,8 +302,10 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
+  {#snippet devicePane()}<DevicePane />{/snippet}
   <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
+    devicePane={deviceOpen ? devicePane : undefined} onDevices={lineageId === null ? undefined : toggleDevices}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}
       <ChatHeader

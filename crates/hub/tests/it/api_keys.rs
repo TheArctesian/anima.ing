@@ -3,6 +3,7 @@
 //! (INT-003, LOG-005, LOG-007, D-23, P3-004).
 
 mod create;
+mod device_lease;
 mod exfiltration;
 mod refused;
 mod revoke;

@@ -5,6 +5,7 @@ pub mod credentials;
 pub mod delete;
 pub mod documents;
 pub mod get;
+mod lease;
 pub mod list;
 pub mod metrics;
 pub mod os_update;
@@ -51,6 +52,9 @@ pub enum DeviceCommand {
     /// Accept a host key or certificate by its fingerprint.
     #[command(subcommand)]
     Trust(trust::TrustCommand),
+    /// Request and manage test devices for Code.
+    #[command(subcommand)]
+    Lease(lease::LeaseCommand),
     /// Set up VNC on a Linux device with a password that nobody types, or show the setup.
     #[command(subcommand)]
     ScreenSharing(screen_sharing::ScreenSharingCommand),
@@ -65,6 +69,7 @@ impl DeviceCommand {
         match self {
             Self::Credential(command) => command.run(invocation).await,
             Self::Trust(command) => command.run(invocation).await,
+            Self::Lease(command) => command.run(invocation).await,
             Self::ScreenSharing(command) => command.run(invocation).await,
             other => other.run_record(invocation).await,
         }
@@ -84,7 +89,7 @@ impl DeviceCommand {
             Self::Metrics(args) => args.run(invocation).await,
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
-            Self::Credential(_) | Self::Trust(_) | Self::ScreenSharing(_) => {
+            Self::Credential(_) | Self::Trust(_) | Self::Lease(_) | Self::ScreenSharing(_) => {
                 unreachable!("run runs the access commands")
             }
         }
