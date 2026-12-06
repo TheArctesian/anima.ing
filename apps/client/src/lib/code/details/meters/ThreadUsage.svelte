@@ -1,6 +1,7 @@
 <script lang="ts">
   import Section from '../row/Section.svelte';
-  import type { CountedUsage, ThreadUsage } from './thread-usage';
+  import TokenBreakdown from './TokenBreakdown.svelte';
+  import { reportedCost, reportedCount, type CountedUsage, type ThreadUsage } from './thread-usage';
 
   const { usage }: { usage: ThreadUsage } = $props();
 
@@ -8,8 +9,16 @@
     style: 'currency', currency: 'USD', currencyDisplay: 'code', maximumFractionDigits: 6,
   });
 
+  const ownCost = $derived(reportedCost(usage.own));
+  const branchCost = $derived(reportedCost(usage.branch));
+
   function shown(count: CountedUsage): string {
-    return count.measured === 0 ? 'Unavailable' : `${count.tokens.toLocaleString()} tokens`;
+    const { total, measured } = reportedCount(count, 'tokens');
+    return measured === 0 ? 'Unavailable' : `${total.toLocaleString()} tokens`;
+  }
+
+  function shownCost(cost: number): string {
+    return cost > 0 && cost < 0.000001 ? `< ${usd.format(0.000001)}` : usd.format(cost);
   }
 </script>
 
@@ -20,14 +29,20 @@
       <div><dt>With visible child threads</dt><dd>{shown(usage.branch)}</dd></div>
     {/if}
   </dl>
-  {#if usage.branch.visible > 1}
-    <p>Measured on {usage.branch.measured} of {usage.branch.visible} visible threads.</p>
+  {#if usage.own.sessions.size > 0}
+    <TokenBreakdown usage={usage.own} title="Token breakdown for this thread" />
   {/if}
-  {#if usage.ownCostUsd === null}
+  {#if usage.branch.visible > 1}
+    <p>Measured on {usage.branch.sessions.size} of {usage.branch.visible} visible threads.</p>
+    <TokenBreakdown usage={usage.branch} title="Token breakdown with visible child threads" />
+    {#if branchCost.measured > 0}
+      <p>Claude list-price estimate across visible threads {shownCost(branchCost.total)} ({branchCost.measured} of {usage.branch.visible} reported).</p>
+    {/if}
+  {/if}
+  {#if ownCost.measured === 0}
     <p>Cost estimate unavailable.</p>
   {:else}
-    <p>Claude list-price estimate for this thread {usage.ownCostUsd > 0 && usage.ownCostUsd < 0.000001
-      ? `< ${usd.format(0.000001)}` : usd.format(usage.ownCostUsd)}</p>
+    <p>Claude list-price estimate for this thread {shownCost(ownCost.total)}</p>
   {/if}
 </Section>
 

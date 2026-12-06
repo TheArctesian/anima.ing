@@ -38,6 +38,10 @@ fn th101_th103_a_recorded_codex_turn_gives_its_diff_and_its_use_of_tokens() {
     assert_eq!(first.window, Some(475_000));
     assert_eq!(first.context, Some(24_875));
     assert_eq!((first.input, first.output), (24_768, 107));
+    assert_eq!(
+        (first.cached_input, first.cache_write_input),
+        (Some(13_440), Some(0))
+    );
     assert_eq!(first.cost_usd, None);
     assert!(
         !events
@@ -96,6 +100,10 @@ fn th103_a_recorded_claude_turn_gives_its_use_before_its_end() {
     assert_eq!(usage.cost_usd, Some(0.093_456_7));
     assert_eq!(usage.input, 12 + 162_347 + 17_542);
     assert_eq!(usage.output, 703);
+    assert_eq!(
+        (usage.cached_input, usage.cache_write_input),
+        (Some(162_347), Some(17_542))
+    );
     assert_eq!(
         usage.context,
         Some(2 + 30_224 + 166 + 131),
