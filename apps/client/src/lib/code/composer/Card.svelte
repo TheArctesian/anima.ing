@@ -19,7 +19,7 @@
   import type { ComposerEngine } from './engine';
   import MentionMenu from './mentions/MentionMenu.svelte';
   import { chipReader } from './mentions/chips';
-  import { insertionOf } from './mentions/insertion';
+  import { insertionOf, type Insertion } from './mentions/insertion';
   import type { MentionEntry } from './mentions/sources';
   import { insertTool, insertWorkspaceTrigger, toolEntries, type ToolEntry } from './mentions/tools/menu';
   import { afterCaretMove, afterEdit, afterEscape, NO_TRIGGER, triggerAt } from './mentions/trigger';
@@ -117,7 +117,10 @@
     }
     const insertion = insertionOf(trigger, choice, card.prompt);
     watch = NO_TRIGGER;
-    if (insertion === null) return;
+    if (insertion !== null) applyChoice(choice, insertion);
+  }
+
+  function applyChoice(choice: MentionEntry, insertion: Insertion): void {
     const asksCompact = choice.kind === 'command' && choice.command.name === 'compact' && choice.command.effect === 'act';
     if (asksCompact && onCompact === undefined) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
