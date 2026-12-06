@@ -37,7 +37,7 @@ mod comments;
 mod pull_request;
 mod review;
 mod workspace_roots;
-pub(super) use review::Mark;
+pub(super) use review::{Mark, RepositoryReview, repository_viewed};
 pub(super) use workspace_roots::WorkspaceRoot;
 
 /// How often the records are touched, so that the system does not clear them as old.

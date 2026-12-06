@@ -288,6 +288,7 @@ pub enum Action {
     WorkspaceViewed(crate::git::workspace::ViewRequest),
     WorkspaceReview(crate::git::workspace::ReviewRequest),
     WorkspaceRepository(repositories::Request),
+    WorkspaceRepositoryViewed(repositories::ViewedRequest),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of
     /// the runner does it. The new tag requires retirement and complete review support.
     #[serde(rename = "git_v2", alias = "git")]

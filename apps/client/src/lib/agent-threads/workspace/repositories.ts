@@ -1,3 +1,5 @@
+import type { Scope, WorkspaceViewedAction } from './changes';
+
 export interface WorkspaceRepository {
   readonly name: string;
   readonly folder: string;
@@ -7,10 +9,16 @@ type RepositoryRead =
   | { readonly read: 'list' }
   | { readonly read: 'files'; readonly repository: string; readonly query: string; readonly most: number }
   | { readonly read: 'file'; readonly repository: string; readonly path: string }
-  | { readonly read: 'changes'; readonly repository: string }
+  | { readonly read: 'changes'; readonly repository: string; readonly scope?: Scope }
   | { readonly read: 'search'; readonly repository: string; readonly query: string };
 
 export type WorkspaceRepositoryAction = { readonly call: 'workspace_repository'; readonly thread: string } & RepositoryRead;
+
+export interface WorkspaceRepositoryViewedAction {
+  readonly call: 'workspace_repository_viewed';
+  readonly repository: string;
+  readonly view: Omit<WorkspaceViewedAction, 'call'>;
+}
 
 export interface WorkspaceRepositoriesOutcome {
   readonly outcome: 'workspace_repositories';

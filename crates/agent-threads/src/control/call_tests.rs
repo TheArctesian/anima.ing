@@ -228,10 +228,11 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspacePullRequest(_) => 42,
         Action::WorkspaceRepository(_) => 43,
         Action::StartWorkspace { .. } => 44,
+        Action::WorkspaceRepositoryViewed(_) => 45,
     }
 }
 
-const KINDS: usize = 45;
+const KINDS: usize = 46;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -261,6 +262,18 @@ fn th109_each_call_reads_back_from_its_frame() {
                 path: "note.txt".to_owned(),
                 proof: "proof".to_owned(),
                 viewed: true,
+            },
+        )])
+        .chain([Action::WorkspaceRepositoryViewed(
+            super::repositories::ViewedRequest {
+                repository: "other".into(),
+                view: crate::git::workspace::ViewRequest {
+                    thread: Uuid::nil(),
+                    scope: crate::git::workspace::ViewScope::Thread,
+                    path: "file.txt".into(),
+                    proof: "proof".into(),
+                    viewed: true,
+                },
             },
         )])
         .chain([

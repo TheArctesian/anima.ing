@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::git::{Scope, workspace::ViewRequest};
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Request {
     pub thread: Uuid,
@@ -27,6 +29,8 @@ pub enum Read {
     },
     Changes {
         repository: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        scope: Option<Scope>,
     },
     Search {
         repository: String,
@@ -46,4 +50,12 @@ pub struct SearchHit {
     pub path: String,
     pub line: usize,
     pub excerpt: String,
+}
+
+/// A person's Viewed mark for a patch in one explicitly named repository.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ViewedRequest {
+    pub repository: String,
+    pub view: ViewRequest,
 }

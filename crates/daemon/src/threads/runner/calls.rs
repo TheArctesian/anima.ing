@@ -81,6 +81,7 @@ impl Runner {
                     return None;
                 }
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
+                Action::WorkspaceRepositoryViewed(request) => self.mark_repository_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,
                 queued @ (Action::Queue { .. }

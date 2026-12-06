@@ -11,7 +11,7 @@ import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
-import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction, type WorkspaceSearchOutcome } from '../workspace/repositories';
+import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction, type WorkspaceSearchOutcome, type WorkspaceRepositoryViewedAction } from '../workspace/repositories';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
@@ -135,6 +135,7 @@ export interface StartAction {
 export type Action =
   | WorkspaceFileAction
   | WorkspaceRepositoryAction
+  | WorkspaceRepositoryViewedAction
   | TerminalAction
   | ProjectAction
   | EarlierAction

@@ -45,7 +45,10 @@
     if (current?.result !== 'ready' || current.viewed === undefined || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return;
     saving = file.path;
     markProblem = undefined;
-    const result = await live.call({ call: 'workspace_viewed', thread, scope: choice, path: file.path, proof: file.proof, viewed });
+    const view = { thread, scope: choice, path: file.path, proof: file.proof, viewed };
+    const result = await live.call(repository === undefined
+      ? { call: 'workspace_viewed', ...view }
+      : { call: 'workspace_repository_viewed', repository, view });
     saving = undefined;
     if (answer !== current) return;
     if (!result.ok || result.outcome.outcome !== 'ok') {
@@ -82,7 +85,8 @@
 
   async function readChanges(choice: Scope, name: string | undefined): Promise<WorkspaceChanges | { result: 'unsupported' }> {
     if (name === undefined) return live.workspaceChanges(thread, choice);
-    const answer = await live.call({ call: 'workspace_repository', thread, read: 'changes', repository: name });
+    const answer = await live.call({ call: 'workspace_repository', thread, read: 'changes', repository: name,
+      ...(choice.scope === 'uncommitted' ? {} : { scope: choice }), });
     return answer.ok && answer.outcome.outcome === 'workspace_changes' ? answer.outcome.result : { result: 'refused', why: 'unavailable' };
   }
 
@@ -110,6 +114,6 @@
   comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
   onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
   {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
-  onScope={repository === undefined ? (next) => { scope = next; } : undefined}
+  onScope={(next) => { scope = next; }}
   onRefresh={() => { refresh += 1; }}
 />

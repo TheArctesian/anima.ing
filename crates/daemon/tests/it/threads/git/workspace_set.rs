@@ -10,6 +10,8 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit};
 
+mod review;
+
 const CODEX: &str = r#"#!/usr/bin/perl
 use strict;
 use warnings;
@@ -90,11 +92,11 @@ async fn sandbox(folder: &Path, turn: usize) -> Value {
     .expect("the provider's workspace policy")
 }
 
-async fn checkpoint(client: &mut Client, thread: Uuid, repository: &str) -> bool {
+async fn checkpoint(client: &mut Client, thread: Uuid, repository: &str, turn: u32) -> bool {
     tokio::time::timeout(Duration::from_secs(10), async {
         loop {
             if matches!(call(client, Action::Git { thread, repository: repository.to_owned(), action: GitAction::Checkpoints }).await,
-                Outcome::Git { result: GitOutcome::Checkpoints { checkpoints } } if checkpoints.iter().any(|checkpoint| checkpoint.turn == 1)) {
+                Outcome::Git { result: GitOutcome::Checkpoints { checkpoints } } if checkpoints.iter().any(|checkpoint| checkpoint.turn == turn)) {
                 return true;
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
@@ -169,8 +171,8 @@ async fn a_selected_canonical_repository_gets_its_own_checkpoint_and_scoped_code
         sandbox(&folder, 1).await,
         json!({"type": "workspaceWrite", "writableRoots": [&sibling]})
     );
-    assert!(checkpoint(&mut client, thread, "work").await);
-    assert!(checkpoint(&mut client, thread, "documentation").await);
+    assert!(checkpoint(&mut client, thread, "work", 1).await);
+    assert!(checkpoint(&mut client, thread, "documentation", 1).await);
     std::fs::rename(&sibling, sibling.with_file_name("old-documentation"))
         .expect("move the selected root");
     std::fs::create_dir(&sibling).expect("put a different directory at the same path");

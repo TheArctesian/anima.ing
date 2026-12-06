@@ -5,9 +5,11 @@ use std::path::Path;
 use agent_threads::control::repositories::{Read, Request};
 use agent_threads::control::{Outcome, Refusal};
 use agent_threads::git::Scope;
+use agent_threads::git::workspace::{self, ViewScope};
 use tokio::sync::Semaphore;
 use uuid::Uuid;
 
+use super::super::git::{Mark, RepositoryReview, repository_viewed};
 use super::super::{Caller, Runner};
 use super::files::{PreviewRoot, preview_file, repository_files, search};
 use crate::threads::git::{Engine, Target};
@@ -31,6 +33,9 @@ impl Runner {
             .repository_of(thread, listed)
             .ok_or_else(unavailable)?;
         let engine = self.git.read_engine().ok_or_else(unavailable)?;
+        let marks = matches!(request.read, Read::Changes { scope: Some(_), .. })
+            .then(|| stored.viewed.clone())
+            .unwrap_or_default();
         let listed = listed.clone();
         let private = self.dir.parent().unwrap_or(&self.dir).to_owned();
         let permit = REPOSITORY_READS.try_acquire().map_err(|_| unavailable())?;
@@ -47,7 +52,7 @@ impl Runner {
                 .filter(|worktree| worktree.folder() == listed)
                 .map_or_else(
                     || Err(unavailable()),
-                    |_| runtime.block_on(read(&engine, request, &private)),
+                    |_| runtime.block_on(read(&engine, request, &private, marks)),
                 );
             back.answer(result.unwrap_or_else(|why| Outcome::Refused { why }));
         });
@@ -55,13 +60,18 @@ impl Runner {
     }
 }
 
-async fn read(engine: &Engine, request: Request, private: &Path) -> Result<Outcome, Refusal> {
+async fn read(
+    engine: &Engine,
+    request: Request,
+    private: &Path,
+    marks: Vec<Mark>,
+) -> Result<Outcome, Refusal> {
     let thread = request.thread;
     let repository = match &request.read {
         Read::List => return list(engine, thread),
         Read::Files { repository, .. }
         | Read::File { repository, .. }
-        | Read::Changes { repository }
+        | Read::Changes { repository, .. }
         | Read::Search { repository, .. } => repository,
     };
     let target = Target { thread, repository };
@@ -79,9 +89,28 @@ async fn read(engine: &Engine, request: Request, private: &Path) -> Result<Outco
         Read::File { path, .. } => Ok(Outcome::WorkspaceFile {
             result: preview_file(root, folder, &path, private),
         }),
-        Read::Changes { .. } => Ok(Outcome::WorkspaceChanges {
-            result: engine.workspace_changes(target, Scope::Uncommitted).await,
-        }),
+        Read::Changes { repository, scope } => {
+            let target = Target {
+                thread,
+                repository: &repository,
+            };
+            let scope = scope.unwrap_or(Scope::Uncommitted);
+            let identity = RepositoryReview::of(&repository, &worktree).ok_or_else(unavailable)?;
+            let mut result = engine.workspace_changes(target, scope).await;
+            if let Some(scope) = ViewScope::of(scope) {
+                if !matches!(engine.selected_repository(target), Ok(current)
+                    if RepositoryReview::of(&repository, &current).as_ref() == Some(&identity))
+                {
+                    return Ok(Outcome::WorkspaceChanges {
+                        result: workspace::Outcome::Refused {
+                            why: workspace::Refusal::NoWorktree,
+                        },
+                    });
+                }
+                repository_viewed((thread, scope, identity), &mut result, &marks);
+            }
+            Ok(Outcome::WorkspaceChanges { result })
+        }
         Read::Search { query, .. } => Ok(search::search(root, folder, private, &query)),
         Read::List => unreachable!("list handled without a selected repository"),
     }
