@@ -1,9 +1,9 @@
 //! Device work has one attempt. The typed lease receipt is separate from job output.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{WorkReport, WorkState};
 
-use super::{Job, Refusal, State, lease, past_limit, release};
+use super::{Job, Refusal, State, lease, release};
 use crate::ids::DeviceId;
 
 pub(in crate::work::jobs) fn reported(
@@ -12,11 +12,18 @@ pub(in crate::work::jobs) fn reported(
     report: &WorkReport,
     now: DateTime<Utc>,
 ) -> Result<Job, Refusal> {
+    let hard_end = job
+        .claimed_at
+        .and_then(|claimed| {
+            let seconds = i64::try_from(job.asked.limits.seconds).ok()?;
+            claimed.checked_add_signed(TimeDelta::try_seconds(seconds)?)
+        })
+        .ok_or(Refusal::NotHolder)?;
     if job.holder != Some(node)
         || job.attempt != report.attempt
         || !job.state.is_held()
         || lease::ended(job.lease_ends_at, now)
-        || past_limit(job, now, 0)
+        || hard_end <= now
     {
         return Err(Refusal::NotHolder);
     }
@@ -43,7 +50,7 @@ pub(in crate::work::jobs) fn reported(
             next.reason = Some("device work failed".to_owned());
         }
     } else {
-        next.lease_ends_at = Some(lease::end(now));
+        next.lease_ends_at = Some(lease::end(now).min(hard_end));
     }
     Ok(next)
 }
