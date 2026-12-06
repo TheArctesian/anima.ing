@@ -113,6 +113,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "setDevicePolicy",
   "deviceLeases",
   "deviceLeaseChanged",
+  "openDeviceLeaseScreen",
   "requestDeviceLease",
   "renewDeviceLease",
   "releaseDeviceLease",
