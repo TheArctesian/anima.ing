@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CODE_NOTICE_EVENTS, saveNotices, storedNotices, type CodeNoticeEvent, type NoticePreferences } from '$lib/agent-threads/live/notice-preferences';
+  import { CODE_NOTICE_EVENTS, saveNotices, storedNotices, type CodeNoticeEvent, type NoticePreferences } from '$lib/agent-threads/live/notices/preferences';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
 

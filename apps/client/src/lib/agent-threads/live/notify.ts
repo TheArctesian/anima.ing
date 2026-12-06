@@ -3,7 +3,7 @@ import { shelfOf } from '../listing/shelf';
 import { folderName } from '../thread';
 import type { RequestKind, Update } from './run';
 import type { LiveThread } from './timeline';
-import { allowsCodeNotice, storedNotices, type CodeNoticeEvent } from './notice-preferences';
+import { allowsCodeNotice, storedNotices, type CodeNoticeEvent } from './notices/preferences';
 
 export const ASK_WORDS: Readonly<Record<RequestKind, string>> = {
   command: 'Asks to run a command',

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { allowsCodeNotice, saveNotices, storedNotices } from './notice-preferences';
+import { allowsCodeNotice, saveNotices, storedNotices } from './preferences';
 
 const day = (hour: number, minute = 0): Date => new Date(2026, 11, 5, hour, minute);
 
