@@ -1,5 +1,7 @@
 //! A pair of directly supervised processes and their loopback ports.
 
+mod capture;
+
 use std::net::{Ipv4Addr, TcpListener};
 use std::time::Duration;
 
@@ -9,9 +11,7 @@ use tokio::net::TcpStream;
 use tokio::process::Child;
 use tokio::time::{Instant, sleep};
 
-use super::{EmulatorError, Scope, Sdk, run_bytes, scoped_adb};
-use crate::device_leases::android::rotation::{self, AndroidDisplayRotation};
-use crate::device_leases::screenshot::MAX_BYTES;
+use super::{EmulatorError, Scope, Sdk, scoped_adb};
 
 const FIRST: u16 = 5586;
 const LAST: u16 = 5682;
@@ -174,87 +174,6 @@ impl Sdk {
         }
         owned.stop().await?;
         Err(EmulatorError::BootFailed)
-    }
-
-    pub(in super::super) async fn capture(
-        &self,
-        scope: &Scope,
-        owned: &mut EmulatorProcess,
-    ) -> Result<Vec<u8>, EmulatorError> {
-        self.confirm_ready(scope, owned).await?;
-        let bytes = self
-            .read_owned::<MAX_BYTES>(
-                scope,
-                owned.pair,
-                &["exec-out", "screencap", "-p"],
-                Duration::from_secs(5),
-            )
-            .await?;
-        self.confirm_ready(scope, owned).await?;
-        Ok(bytes)
-    }
-
-    pub(in super::super) async fn capture_video(
-        &self,
-        scope: &Scope,
-        owned: &mut EmulatorProcess,
-    ) -> Result<(Vec<u8>, Option<AndroidDisplayRotation>), EmulatorError> {
-        const LIMIT: usize = daemon_core::device_screen::avcc::MAX_MESSAGE_BYTES;
-        self.confirm_ready(scope, owned).await?;
-        let before = self.display_rotation(scope, owned.pair).await;
-        let bytes = self
-            .read_owned::<LIMIT>(
-                scope,
-                owned.pair,
-                &[
-                    "exec-out",
-                    "screenrecord",
-                    "--output-format=h264",
-                    "--time-limit",
-                    "1",
-                    "--bit-rate",
-                    "2000000",
-                    "-",
-                ],
-                Duration::from_secs(5),
-            )
-            .await?;
-        let after = self.display_rotation(scope, owned.pair).await;
-        self.confirm_ready(scope, owned).await?;
-        Ok((bytes, rotation::agree(before, after)?))
-    }
-
-    async fn display_rotation(
-        &self,
-        scope: &Scope,
-        pair: PortPair,
-    ) -> Option<AndroidDisplayRotation> {
-        let info = self
-            .read_owned::<{ rotation::LIMIT }>(
-                scope,
-                pair,
-                &["shell", "cmd", "display", "get-displays"],
-                Duration::from_millis(500),
-            )
-            .await
-            .ok()?;
-        rotation::primary(&info)
-    }
-
-    async fn read_owned<const LIMIT: usize>(
-        &self,
-        scope: &Scope,
-        pair: PortPair,
-        args: &[&str],
-        limit: Duration,
-    ) -> Result<Vec<u8>, EmulatorError> {
-        let port = pair.server.to_string();
-        let serial = format!("emulator-{}", pair.console);
-        let mut command = self.command(scope, &self.adb);
-        scoped_adb(&mut command, pair.server);
-        command.args(["-P", &port, "-s", &serial]);
-        command.args(args);
-        run_bytes::<LIMIT>(&mut command, limit, None).await
     }
 
     pub(in super::super) async fn confirm_ready(
