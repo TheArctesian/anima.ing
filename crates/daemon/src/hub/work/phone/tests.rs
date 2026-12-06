@@ -1,6 +1,6 @@
 //! Exercise the node's authenticated selection client without a device or an external hub.
 
-use chrono::DateTime;
+use chrono::{DateTime, Utc};
 use daemon_core::{
     phone_selection::{Offered, Rechecked},
     wire::DevicePlatform,
@@ -86,41 +86,46 @@ async fn read_json(peer: &mut WebSocketStream<UnixStream>) -> Value {
     serde_json::from_str(frame.as_str()).expect("valid node JSON")
 }
 
+async fn synthetic_hub(mut peer: WebSocketStream<UnixStream>, expires_at: DateTime<Utc>) {
+    assert_eq!(
+        read_json(&mut peer).await,
+        json!({"selection": SELECTION, "phone": PHONE, "platform": "ios"})
+    );
+    peer.send(Message::text(
+        json!({"state": "ready", "expires_at": expires_at}).to_string(),
+    ))
+    .await
+    .unwrap();
+    peer.send(Message::text(
+        json!({"state": "check", "selection": SELECTION, "nonce": NONCE}).to_string(),
+    ))
+    .await
+    .unwrap();
+    assert_eq!(
+        read_json(&mut peer).await,
+        json!({"nonce": NONCE, "eligible": false})
+    );
+    peer.send(Message::text(r#"{"state":"done","enrolled":false}"#))
+        .await
+        .unwrap();
+    peer.send(Message::text(
+        r#"{"state":"done","enrolled":true,"unverified":true}"#,
+    ))
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
 async fn opaque_ios_offer_and_bound_recheck_use_the_approved_node_protocol() {
     let (_directory, listener, hub) = private_relay();
     let token = DaemonToken::from_random([81; 32]);
     let bearer = Zeroizing::new(format!("Bearer {}", token.expose()));
     let expires_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
-    let server = tokio::spawn(async move {
-        let mut peer = upgrade(listener, bearer, PHONE_PROTOCOL).await;
-        assert_eq!(
-            read_json(&mut peer).await,
-            json!({"selection": SELECTION, "phone": PHONE, "platform": "ios"})
-        );
-        peer.send(Message::text(
-            json!({"state": "ready", "expires_at": expires_at}).to_string(),
-        ))
-        .await
-        .unwrap();
-        peer.send(Message::text(
-            json!({"state": "check", "selection": SELECTION, "nonce": NONCE}).to_string(),
-        ))
-        .await
-        .unwrap();
-        assert_eq!(
-            read_json(&mut peer).await,
-            json!({"nonce": NONCE, "eligible": false})
-        );
-        peer.send(Message::text(r#"{"state":"done","enrolled":false}"#))
-            .await
-            .unwrap();
-        peer.send(Message::text(
-            r#"{"state":"done","enrolled":true,"unverified":true}"#,
-        ))
-        .await
-        .unwrap();
-    });
+    let peer = async move {
+        let socket = upgrade(listener, bearer, PHONE_PROTOCOL).await;
+        synthetic_hub(socket, expires_at).await;
+    };
+    let server = tokio::spawn(peer);
     let mut selection = hub
         .open_phone_selection(&token)
         .await
