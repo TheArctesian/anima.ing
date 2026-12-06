@@ -37,6 +37,16 @@ pub enum Access {
     /// Changes something an API key may never do (INT-003, "L" in the plan's table); listed
     /// only for a login token (MCP-003).
     Login,
+    /// Changes something an API key may do only when it holds this permission (R-335, task
+    /// L1-5b). Listed for a login token and for such a key.
+    Permitted(KeyPermission),
+}
+
+/// K1 `KeyPermission`: what an API key may hold beyond its scope (R-335).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyPermission {
+    /// `setDevicePolicy` (CAP-010).
+    DevicePolicy,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).
@@ -52,14 +62,25 @@ impl Access {
     pub const fn kind(self) -> Kind {
         match self {
             Self::Read => Kind::Read,
-            Self::Write | Self::Login => Kind::Change,
+            Self::Write | Self::Login | Self::Permitted(_) => Kind::Change,
         }
     }
 
-    /// Whether only a login token may call the tool (INT-003).
+    /// Whether an API key may call the tool only with the operator's own sign-in or, for a tool
+    /// with a permission, only when it holds the permission (INT-003, R-335).
     #[must_use]
     pub const fn needs_sign_in(self) -> bool {
-        matches!(self, Self::Login)
+        matches!(self, Self::Login | Self::Permitted(_))
+    }
+
+    /// Whether an API key that holds `held` may call the tool.
+    #[must_use]
+    pub fn open_to_key(self, held: &[KeyPermission]) -> bool {
+        match self {
+            Self::Read | Self::Write => true,
+            Self::Login => false,
+            Self::Permitted(needed) => held.contains(&needed),
+        }
     }
 }
 
