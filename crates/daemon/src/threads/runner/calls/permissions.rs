@@ -252,6 +252,7 @@ mod tests {
                 }),
                 Action::WorkspaceReview(workspace::ReviewRequest {
                     thread,
+                    repository: None,
                     review: workspace::ReviewAction::Remove { id: other },
                 }),
             ]);

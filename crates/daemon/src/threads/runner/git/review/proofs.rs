@@ -10,16 +10,17 @@ use sha2::{Digest as _, Sha256};
 use uuid::Uuid;
 
 use super::{Mark, RepositoryReview};
+use crate::threads::runner::thread::Review;
 
 const MOST_PATH_BYTES: usize = 1_024;
 const PROOF_CHARS: usize = 86;
 pub(super) type PatchDigest = [u8; 32];
 
 #[derive(Clone, Copy)]
-pub(super) struct ReviewScope<'a> {
-    pub(super) thread: Uuid,
-    pub(super) scope: ViewScope,
-    pub(super) repository: Option<&'a RepositoryReview>,
+pub(in crate::threads::runner::git) struct ReviewScope<'a> {
+    pub(in crate::threads::runner::git) thread: Uuid,
+    pub(in crate::threads::runner::git) scope: ViewScope,
+    pub(in crate::threads::runner::git) repository: Option<&'a RepositoryReview>,
 }
 
 pub(super) fn viewable(scope: ReviewScope<'_>, changes: &Changes, marks: &[Mark]) -> Vec<Viewable> {
@@ -55,24 +56,7 @@ pub(super) fn viewable(scope: ReviewScope<'_>, changes: &Changes, marks: &[Mark]
         .collect()
 }
 
-pub(in crate::threads::runner::git) fn accepted(
-    thread: Uuid,
-    scope: ViewScope,
-    path: &str,
-    encoded: &str,
-) -> Option<PatchDigest> {
-    accepted_scoped(
-        ReviewScope {
-            thread,
-            scope,
-            repository: None,
-        },
-        path,
-        encoded,
-    )
-}
-
-pub(super) fn accepted_scoped(
+pub(in crate::threads::runner::git) fn accepted_scoped(
     scope: ReviewScope<'_>,
     path: &str,
     encoded: &str,
@@ -113,13 +97,17 @@ pub(super) fn matches(scope: &ReviewScope<'_>, mark: &Mark, path: &str) -> bool 
     mark.scope == scope.scope && mark.path == path && mark.repository.as_ref() == scope.repository
 }
 
-pub(in crate::threads::runner) fn repository_viewed(
+pub(in crate::threads::runner) fn reviewed_repository(
     context: (Uuid, ViewScope, RepositoryReview),
     result: &mut workspace::Outcome,
-    marks: &[Mark],
+    (marks, review): (&[Mark], &Review),
 ) {
     if let workspace::Outcome::Ready {
-        changes, viewed, ..
+        changes,
+        viewed,
+        comments,
+        commentable,
+        ..
     } = result
     {
         let (thread, scope, repository) = context;
@@ -132,5 +120,7 @@ pub(in crate::threads::runner) fn repository_viewed(
             changes,
             marks,
         );
+        *comments = review.shown(scope, Some(&repository), changes);
+        *commentable = !changes.truncated;
     }
 }

@@ -39,7 +39,7 @@ mod restore_scope;
 mod review;
 mod turns;
 mod workspace_roots;
-pub(super) use review::{Mark, RepositoryReview, repository_viewed};
+pub(super) use review::{Mark, RepositoryReview, reviewed_repository};
 use turns::Capturing;
 pub(super) use workspace_roots::WorkspaceRoot;
 

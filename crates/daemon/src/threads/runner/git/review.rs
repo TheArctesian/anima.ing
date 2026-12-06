@@ -12,9 +12,9 @@ use crate::threads::git::place::Worktree;
 use crate::threads::git::run::folder::FolderId;
 
 mod proofs;
-pub(super) use proofs::accepted;
-pub(in crate::threads::runner) use proofs::repository_viewed;
-use proofs::{PatchDigest, ReviewScope, accepted_scoped, matches, viewable};
+pub(in crate::threads::runner) use proofs::reviewed_repository;
+use proofs::{PatchDigest, matches, viewable};
+pub(super) use proofs::{ReviewScope, accepted_scoped};
 
 const MOST_MARKS: usize = 400;
 const MOST_RECORD_BYTES: usize = 4 * 1024 * 1024;
@@ -35,6 +35,14 @@ pub(in crate::threads::runner) struct RepositoryReview {
 }
 
 impl RepositoryReview {
+    pub(in crate::threads::runner) fn name(&self) -> &str {
+        &self.repository
+    }
+
+    pub(in crate::threads::runner) fn record_cost(&self) -> usize {
+        100 + 6 * self.repository.len()
+    }
+
     pub(in crate::threads::runner) fn of(repository: &str, worktree: &Worktree) -> Option<Self> {
         Some(Self {
             repository: repository.to_owned(),
@@ -100,7 +108,7 @@ impl Runner {
                     changes,
                     &marks,
                 );
-                *comments = review.shown(scope, changes);
+                *comments = review.shown(scope, None, changes);
                 *commentable = !changes.truncated;
             }
             back.answer(Outcome::WorkspaceChanges { result });
@@ -128,7 +136,7 @@ impl Runner {
         result.map_or_else(|why| Outcome::Refused { why }, |()| Outcome::Ok)
     }
 
-    fn repository_review(
+    pub(super) fn repository_review(
         &self,
         thread: Uuid,
         repository: &str,
@@ -245,7 +253,7 @@ impl Runner {
 
 /// Bounds the encoded digest, scope, and worst-case JSON escaping of the path.
 fn record_cost(path: &str, repository: Option<&RepositoryReview>) -> usize {
-    200 + 6 * path.len() + repository.map_or(0, |scoped| 100 + 6 * scoped.repository.len())
+    200 + 6 * path.len() + repository.map_or(0, RepositoryReview::record_cost)
 }
 
 fn refresh_required() -> Refusal {

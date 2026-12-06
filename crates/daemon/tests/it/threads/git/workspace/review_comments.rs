@@ -35,7 +35,11 @@ fn claude() -> String {
 
 async fn action(client: &mut Client, thread: Uuid, review: ReviewAction) -> Outcome {
     let call = client
-        .call(Action::WorkspaceReview(ReviewRequest { thread, review }))
+        .call(Action::WorkspaceReview(ReviewRequest {
+            thread,
+            repository: None,
+            review,
+        }))
         .await;
     client.done(call).await
 }

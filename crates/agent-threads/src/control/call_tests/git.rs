@@ -90,6 +90,7 @@ fn th43_adds_a_patch_bound_comment_through_the_nested_person_action() {
 pub(super) fn review_send() -> Action {
     Action::WorkspaceReview(crate::git::workspace::ReviewRequest {
         thread: Uuid::nil(),
+        repository: None,
         review: crate::git::workspace::ReviewAction::Send(crate::git::workspace::ReviewSend {
             id: Uuid::nil(),
             scope: crate::git::workspace::ViewScope::Thread,

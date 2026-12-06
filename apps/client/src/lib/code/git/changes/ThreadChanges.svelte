@@ -69,10 +69,10 @@
   async function review(action: ReviewAction): Promise<boolean> {
     const current = answer;
     const choice = shown;
-    if (repository !== undefined || current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
+    if (current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
     reviewing = true;
     markProblem = undefined;
-    const result = await live.call({ call: 'workspace_review', thread, review: action });
+    const result = await live.call({ call: 'workspace_review', thread, review: action, ...(repository === undefined ? {} : { repository }) });
     const read = await readChanges(scope, selectedEnd);
     reviewing = false;
     if (answer !== current) return false;
@@ -128,7 +128,7 @@
 
 <ChangesPanel scope={shown} {turns} {checkpoint} {worktree} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
   viewed={shown.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
-  comments={repository === undefined && answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={repository === undefined && answer?.result === 'ready' && answer.commentable === true ? review : undefined}
+  comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
   onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
   {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
   onScope={(next) => { selectedEnd = undefined; scope = next; }}

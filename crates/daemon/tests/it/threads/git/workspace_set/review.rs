@@ -1,6 +1,7 @@
 use agent_threads::control::repositories::{Read, Request, ViewedRequest};
 use agent_threads::git::workspace::{
-    Outcome as Patch, ViewRequest, ViewScope, ViewState, Viewable,
+    Comment, NewComment, Outcome as Patch, ReviewAction, ReviewRequest, ReviewSend, Side,
+    ViewRequest, ViewScope, ViewState, Viewable,
 };
 use agent_threads::git::{GitAction, GitOutcome, Scope};
 
@@ -10,6 +11,15 @@ use super::{
 };
 
 async fn patch(client: &mut Client, thread: Uuid, repository: &str, end: u64) -> Viewable {
+    inspected(client, thread, repository, end).await.0
+}
+
+async fn inspected(
+    client: &mut Client,
+    thread: Uuid,
+    repository: &str,
+    end: u64,
+) -> (Viewable, String, Vec<Comment>) {
     let answer = call(
         client,
         Action::WorkspaceRepository(Request {
@@ -26,6 +36,7 @@ async fn patch(client: &mut Client, thread: Uuid, repository: &str, end: u64) ->
         result:
             Patch::Ready {
                 viewed,
+                comments,
                 changes,
                 checkpoint: Some(checkpoint),
                 ..
@@ -39,12 +50,14 @@ async fn patch(client: &mut Client, thread: Uuid, repository: &str, end: u64) ->
         .files
         .iter()
         .find(|file| file.path == "a")
-        .and_then(|file| file.patch.as_ref());
-    assert!(patch.is_some_and(|patch| patch.contains("+identical edit")));
-    viewed
+        .and_then(|file| file.patch.as_ref())
+        .expect("recorded textual patch");
+    assert!(patch.contains("+identical edit"));
+    let view = viewed
         .into_iter()
         .find(|file| file.path == "a")
-        .expect("matching patch is reviewable")
+        .expect("matching patch is reviewable");
+    (view, patch.clone(), comments)
 }
 
 async fn mark(client: &mut Client, repository: &str, view: ViewRequest) -> Outcome {
@@ -156,4 +169,100 @@ async fn a_viewed_mark_follows_its_repository_through_a_runner_restart() {
         patch(&mut resumed, thread, "work", end).await.state,
         ViewState::Unviewed
     );
+}
+
+async fn comment(
+    client: &mut Client,
+    thread: Uuid,
+    repository: &str,
+    review: ReviewAction,
+) -> Outcome {
+    call(
+        client,
+        Action::WorkspaceReview(ReviewRequest {
+            thread,
+            repository: Some(repository.into()),
+            review,
+        }),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn review_comments_and_prompt_receipts_remain_with_the_selected_repository() {
+    let mut kit = Kit::unstarted(CLAUDE_TURNS);
+    let (mut client, thread, end) = checkpoint_matching_patches(&mut kit).await;
+    let (view, patch, _) = inspected(&mut client, thread, "documentation", end).await;
+    let note_id = Uuid::now_v7();
+    let scope = ViewScope::Turn { turn: 2 };
+    let add = ReviewAction::Add(NewComment {
+        id: note_id,
+        scope,
+        path: view.path,
+        proof: view.proof,
+        patch,
+        side: Side::New,
+        line: 1,
+        text: "Explain this documentation edit".into(),
+    });
+    assert!(matches!(
+        comment(&mut client, thread, "work", add.clone()).await,
+        Outcome::Refused { .. }
+    ));
+    assert_eq!(
+        comment(&mut client, thread, "documentation", add).await,
+        Outcome::Ok
+    );
+    assert!(matches!(
+        comment(
+            &mut client,
+            thread,
+            "work",
+            ReviewAction::Remove { id: note_id }
+        )
+        .await,
+        Outcome::Refused { .. }
+    ));
+    assert!(
+        inspected(&mut client, thread, "work", end)
+            .await
+            .2
+            .is_empty()
+    );
+    let send = ReviewAction::Send(ReviewSend {
+        id: Uuid::now_v7(),
+        scope,
+        message: "Address my review comment".into(),
+        notes: vec![note_id],
+    });
+    assert!(matches!(
+        comment(&mut client, thread, "work", send.clone()).await,
+        Outcome::Refused { .. }
+    ));
+    assert_eq!(
+        comment(&mut client, thread, "documentation", send.clone()).await,
+        Outcome::Ok
+    );
+    kit.end_runner();
+    kit.start();
+    let mut resumed = kit.client().await;
+    assert!(matches!(
+        comment(&mut resumed, thread, "work", send.clone()).await,
+        Outcome::Refused { .. }
+    ));
+    assert_eq!(
+        comment(&mut resumed, thread, "documentation", send).await,
+        Outcome::Ok
+    );
+    assert!(
+        inspected(&mut resumed, thread, "work", end)
+            .await
+            .2
+            .is_empty()
+    );
+    let notes = inspected(&mut resumed, thread, "documentation", end)
+        .await
+        .2;
+    assert_eq!(notes.len(), 1);
+    assert_eq!((notes[0].id, notes[0].round), (note_id, Some(1)));
 }

@@ -9,7 +9,8 @@ use agent_threads::git::workspace::{self, ViewScope};
 use tokio::sync::Semaphore;
 use uuid::Uuid;
 
-use super::super::git::{Mark, RepositoryReview, repository_viewed};
+use super::super::git::{Mark, RepositoryReview, reviewed_repository};
+use super::super::thread::Review;
 use super::super::{Caller, Runner};
 use super::files::{PreviewRoot, preview_file, repository_files, search};
 use crate::threads::git::place::Worktree;
@@ -34,9 +35,11 @@ impl Runner {
             .repository_of(thread, listed)
             .ok_or_else(unavailable)?;
         let engine = self.git.read_engine().ok_or_else(unavailable)?;
-        let marks = match request.read {
-            Read::Changes { scope: Some(_), .. } => stored.viewed.clone(),
-            _ => Vec::new(),
+        let review = match request.read {
+            Read::Changes { scope: Some(_), .. } => {
+                Some((stored.viewed.clone(), stored.review.clone()))
+            }
+            _ => None,
         };
         let listed = listed.clone();
         let private = self.dir.parent().unwrap_or(&self.dir).to_owned();
@@ -54,7 +57,7 @@ impl Runner {
                 .filter(|worktree| worktree.folder() == listed)
                 .map_or_else(
                     || Err(unavailable()),
-                    |_| runtime.block_on(read(&engine, request, &private, marks)),
+                    |_| runtime.block_on(read(&engine, request, &private, review)),
                 );
             back.answer(result.unwrap_or_else(|why| Outcome::Refused { why }));
         });
@@ -66,7 +69,7 @@ async fn read(
     engine: &Engine,
     request: Request,
     private: &Path,
-    marks: Vec<Mark>,
+    review: Option<(Vec<Mark>, Review)>,
 ) -> Result<Outcome, Refusal> {
     let thread = request.thread;
     let repository = match &request.read {
@@ -100,7 +103,7 @@ async fn read(
                 thread,
                 repository: &repository,
             };
-            changes(engine, target, &worktree, (scope, turn_end), &marks).await
+            changes(engine, target, &worktree, (scope, turn_end), review).await
         }
         Read::Search { query, .. } => Ok(search::search(root, folder, private, &query)),
         Read::List => unreachable!("list handled without a selected repository"),
@@ -112,7 +115,7 @@ async fn changes(
     target: Target<'_>,
     worktree: &Worktree,
     (scope, turn_end): (Option<Scope>, Option<u64>),
-    marks: &[Mark],
+    review: Option<(Vec<Mark>, Review)>,
 ) -> Result<Outcome, Refusal> {
     let scope = scope.unwrap_or(Scope::Uncommitted);
     let identity = RepositoryReview::of(target.repository, worktree).ok_or_else(unavailable)?;
@@ -124,7 +127,7 @@ async fn changes(
         } => Some(ViewScope::Turn { turn: found.turn }),
         _ => ViewScope::of(scope),
     };
-    if let Some(scope) = reviewed {
+    if let (Some(scope), Some((marks, review))) = (reviewed, review) {
         if !matches!(engine.selected_repository(target), Ok(current)
             if RepositoryReview::of(target.repository, &current).as_ref() == Some(&identity))
         {
@@ -134,7 +137,11 @@ async fn changes(
                 },
             });
         }
-        repository_viewed((target.thread, scope, identity), &mut result, marks);
+        reviewed_repository(
+            (target.thread, scope, identity),
+            &mut result,
+            (&marks, &review),
+        );
     }
     Ok(Outcome::WorkspaceChanges { result })
 }
