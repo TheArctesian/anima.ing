@@ -1,4 +1,4 @@
-use agent_threads::control::{Action, Change, Outcome, RunState};
+use agent_threads::control::{Action, Change, CommandReceipt, CommandResult, Outcome, RunState};
 use agent_threads::drive::{Answer, Mode, Program};
 use uuid::Uuid;
 
@@ -120,11 +120,7 @@ while (<STDIN>) {
 }
 "#;
 
-#[tokio::test]
-async fn th152_keeps_the_reported_results_and_uncertain_effects_after_a_runner_crash() {
-    use agent_threads::control::CommandResult;
-
-    let mut kit = Kit::with(RECEIPTS);
+async fn start_receipts(kit: &Kit) -> (Uuid, super::Client) {
     let mut client = kit.client().await;
     let watch = client.call(Action::Watch).await;
     assert_eq!(client.done(watch).await, Outcome::Ok);
@@ -149,11 +145,10 @@ async fn th152_keeps_the_reported_results_and_uncertain_effects_after_a_runner_c
         panic!("fixture thread did not start");
     };
     client.until(state_is(RunState::Idle)).await;
-    let read = Action::ExecutionReceipts { thread };
-    let id = client.call(read.clone()).await;
-    let Outcome::ExecutionReceipts { receipts, .. } = client.done(id).await else {
-        panic!("missing execution receipts");
-    };
+    (thread, client)
+}
+
+fn assert_private_evidence(kit: &Kit, receipts: &[CommandReceipt]) {
     assert_eq!(
         receipts
             .iter()
@@ -187,6 +182,18 @@ async fn th152_keeps_the_reported_results_and_uncertain_effects_after_a_runner_c
             "command evidence exposed {sensitive}"
         );
     }
+}
+
+#[tokio::test]
+async fn th152_keeps_the_reported_results_and_uncertain_effects_after_a_runner_crash() {
+    let mut kit = Kit::with(RECEIPTS);
+    let (thread, mut client) = start_receipts(&kit).await;
+    let read = Action::ExecutionReceipts { thread };
+    let id = client.call(read.clone()).await;
+    let Outcome::ExecutionReceipts { receipts, .. } = client.done(id).await else {
+        panic!("missing execution receipts");
+    };
+    assert_private_evidence(&kit, &receipts);
 
     // A crash skips the normal final save. The holder and its provider stay up.
     let mut runner = kit.runner.take().expect("fixture runner");
@@ -194,6 +201,14 @@ async fn th152_keeps_the_reported_results_and_uncertain_effects_after_a_runner_c
     runner.wait().expect("reap fixture runner");
     kit.start();
     let mut client = kit.client().await;
+    let version = client.call(Action::Version).await;
+    assert!(matches!(
+        client.done(version).await,
+        Outcome::Version {
+            execution_receipts: true,
+            ..
+        }
+    ));
     let id = client.call(read).await;
     assert_eq!(
         client.done(id).await,

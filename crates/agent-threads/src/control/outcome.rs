@@ -120,6 +120,8 @@ pub enum Outcome {
         version: String,
         #[serde(default)]
         workspace_changes: bool,
+        #[serde(default)]
+        execution_receipts: bool,
     },
     Refused {
         why: Refusal,
