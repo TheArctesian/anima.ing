@@ -282,6 +282,9 @@ impl Engine {
                 let shown = (scope, ignore_whitespace);
                 GitOutcome::Changes(changes::shown(git, worktree, shown, !caller.agent).await?)
             }
+            GitAction::ReviewCommit => {
+                GitOutcome::Changes(workspace::review_commit(git, worktree).await?)
+            }
             GitAction::Revert { turn } => GitOutcome::Reverted {
                 turn,
                 undo: revert::to_turn(git, worktree, turn).await?,

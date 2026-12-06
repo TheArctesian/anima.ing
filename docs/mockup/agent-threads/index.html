@@ -961,6 +961,21 @@ $ </pre>
 </div>
 <figcaption>Frame 8. The local Changes preview (TC7 W4). Review this turn opens the recorded checkpoint beside the transcript and composer and shows the worktree path. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
 </figure>
+<figure id="commit-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Commit changes">
+    <div class="thead"><div class="row1"><h2>Commit changes</h2></div></div>
+    <div class="timeline">
+      <p>Worktree <code>/work/acme/sign-in</code> · Branch <code>fix/sign-in</code></p>
+      <details open><summary>sign-in.test.ts</summary><pre class="out"><span class="add">+ await expect(continueButton).toBeEnabled();</span></pre></details>
+      <label>Commit message <input value="Wait for Continue before clicking"></label>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed commit (TC7 W4). Review for commit shows the full eligible patch, current branch and worktree. The commit uses the snapshot of this patch. Changes made after review stay in the worktree.</figcaption>
+</figure>
+
 <figure id="file-restore-preview">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Restore files">

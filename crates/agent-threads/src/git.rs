@@ -22,6 +22,8 @@ pub enum GitAction {
         #[serde(default)]
         ignore_whitespace: bool,
     },
+    /// The complete bounded uncommitted patch the desktop operator can approve for a commit.
+    ReviewCommit,
     /// Puts the files back as they were at the checkpoint of `turn`. For the person only.
     Revert { turn: u32 },
     /// Reviews and restores files while preserving the thread and its checkpoints.
@@ -81,7 +83,8 @@ impl GitAction {
     pub const fn waits_for_the_turn(&self) -> bool {
         matches!(
             self,
-            Self::Revert { .. }
+            Self::ReviewCommit
+                | Self::Revert { .. }
                 | Self::RestoreFiles { .. }
                 | Self::Remove
                 | Self::Forget { .. }

@@ -5,6 +5,7 @@
   import type { Scope, Viewable, WorkspaceChanges } from '$lib/agent-threads/workspace/changes';
   import type { AddDraftContext } from '../../composer/context/context';
   import FileRestore from '../dialogs/FileRestore.svelte';
+  import CommitReview from '../dialogs/CommitReview.svelte';
   import ChangesPanel, { type PanelState } from './ChangesPanel.svelte';
 
   interface Props {
@@ -28,6 +29,7 @@
   let contextMessage = $state('');
   let restoreReceipt = $state<string>();
   let restoreNotice = $state<string>();
+  let commitNotice = $state<string>();
   let answer = $state<WorkspaceChanges | { result: 'unsupported' }>();
   const checkpoint = $derived(answer?.result === 'ready' ? answer.checkpoint : undefined);
   const shown = $derived<Scope>(selectedEnd !== undefined && checkpoint !== undefined ? { scope: 'turn', turn: checkpoint.turn } : scope);
@@ -122,6 +124,9 @@
   onRefresh={() => { refresh += 1; }}
 >
   {#snippet actions()}
+    {#if worktree !== undefined && shown.scope === 'uncommitted' && live.linked === true}
+      <CommitReview {live} {thread} {worktree} bind:notice={commitNotice} onChanged={() => { refresh += 1; }} />
+    {/if}
     {#if checkpoint !== undefined && worktree !== undefined && shown.scope === 'turn' && live.linked === true}
       <FileRestore {live} {thread} {worktree} {checkpoint} bind:receipt={restoreReceipt} bind:notice={restoreNotice} onChanged={() => { refresh += 1; }} />
     {/if}

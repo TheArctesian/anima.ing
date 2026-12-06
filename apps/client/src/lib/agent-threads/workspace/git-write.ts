@@ -1,0 +1,49 @@
+import { changesFrom, type Changes } from './changes';
+
+export type GitWriteRequest =
+  | { readonly git: 'status' | 'review_commit' }
+  | { readonly git: 'trust'; readonly shown: string }
+  | { readonly git: 'commit'; readonly reviewed: string; readonly message: string; readonly files?: readonly string[]; readonly new_branch?: string };
+
+export type GitWriteAction = { readonly call: 'git_v2'; readonly thread: string; readonly repository: string } & GitWriteRequest;
+
+export interface CommitStatus {
+  readonly branch: string | undefined;
+  readonly isDefault: boolean;
+  readonly settings: readonly string[];
+  readonly digest: string | undefined;
+}
+
+export type GitWriteOutcome =
+  | { readonly outcome: 'git'; readonly result: 'status'; readonly status: CommitStatus }
+  | { readonly outcome: 'git'; readonly result: 'changes'; readonly patch: Changes }
+  | { readonly outcome: 'git'; readonly result: 'committed'; readonly commit: string }
+  | { readonly outcome: 'git'; readonly result: 'trusted' };
+
+const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+function statusFrom(raw: Readonly<Record<string, unknown>>): GitWriteOutcome | null {
+  if (typeof raw.is_default_branch !== 'boolean' || (raw.branch !== undefined && typeof raw.branch !== 'string')) return null;
+  const settings = raw.changed ?? [];
+  if (!Array.isArray(settings) || !(settings as unknown[]).every((line): line is string => typeof line === 'string')) return null;
+  const digest = typeof raw.accept === 'string' && oid.test(raw.accept) ? raw.accept : undefined;
+  return { outcome: 'git', result: 'status', status: { branch: raw.branch, isDefault: raw.is_default_branch, settings: settings as string[], digest } };
+}
+
+export function gitWriteFrom(raw: Readonly<Record<string, unknown>>): GitWriteOutcome | null {
+  if (raw.outcome !== 'git') return null;
+  switch (raw.result) {
+    case 'status':
+      return statusFrom(raw);
+    case 'changes': {
+      const patch = changesFrom(raw);
+      return patch === null ? null : { outcome: 'git', result: 'changes', patch };
+    }
+    case 'committed':
+      return typeof raw.commit === 'string' && oid.test(raw.commit) ? { outcome: 'git', result: 'committed', commit: raw.commit } : null;
+    case 'trusted':
+      return { outcome: 'git', result: 'trusted' };
+    default:
+      return null;
+  }
+}

@@ -40,7 +40,7 @@
     else if (result.outcome.outcome === 'git') {
       const response = result.outcome;
       if (response.result === 'refused') problem = gitRefusalWords(response.reason);
-      else if (response.result !== 'pull_request') return response;
+      else if (response.result === 'restore_preview' || response.result === 'files_restored' || response.result === 'restore_undone') return response;
     }
     problem ??= 'The runner did not confirm the file restore. Check the worktree before retrying.';
     return undefined;

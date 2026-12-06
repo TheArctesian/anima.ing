@@ -168,6 +168,7 @@ const fn logged(action: &GitAction) -> Option<&'static str> {
         GitAction::Status
         | GitAction::Checkpoints
         | GitAction::Changes { .. }
+        | GitAction::ReviewCommit
         | GitAction::RestoreFiles {
             restore: RestoreFiles::Preview { .. },
         } => None,
