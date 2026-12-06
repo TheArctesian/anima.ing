@@ -70,7 +70,7 @@ for (const width of [720, 1440]) {
     await expect.poll(() => requests(page).then(({ query }) => query)).toEqual([
       { call: 'commands', program: 'claude_code', folder: FOLDER },
     ]);
-    await page.getByRole('button', { name: 'or start without a project' }).click();
+    await page.getByRole('button', { name: 'or start without a project' }).press('Enter');
     await replies(page, 'list');
     await expect(local).toHaveCount(0);
     await draft.fill('');
@@ -78,7 +78,7 @@ for (const width of [720, 1440]) {
     await expect(local).toHaveCount(0);
     expect((await requests(page)).query).toHaveLength(1);
 
-    await page.getByRole('button', { name: 'No project' }).click();
+    await page.getByRole('button', { name: 'No project' }).press('Enter');
     await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: /anima/i }).first().click();
     await draft.fill('');
     await draft.pressSequentially('/review');
@@ -87,6 +87,14 @@ for (const width of [720, 1440]) {
     await draft.press('Enter');
     await expect(draft).toContainText('/review:local');
     expect((await requests(page)).started).toEqual([]);
+
+    await page.getByRole('button', { name: 'or start without a project' }).press('Enter');
+    await draft.press('Enter');
+    await expect(page.getByText(/This Claude command is unavailable in the selected project/)).toBeVisible();
+    await expect(draft).toContainText('/review:local');
+    expect((await requests(page)).started).toEqual([]);
+    await page.getByRole('button', { name: 'No project' }).press('Enter');
+    await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: /anima/i }).first().click();
 
     await replies(page, 'reject');
     await draft.press('Enter');
@@ -97,7 +105,7 @@ for (const width of [720, 1440]) {
     await replies(page, 'list');
     await draft.press('Enter');
     await expect.poll(() => requests(page).then(({ started }) => started)).toEqual([
-      expect.objectContaining({ call: 'start', program: 'claude_code', folder: FOLDER, prompt: '/review:local' }),
+      expect.objectContaining({ call: 'start', program: 'claude_code', folder: FOLDER, prompt: '/review:local ' }),
     ]);
   });
 }
