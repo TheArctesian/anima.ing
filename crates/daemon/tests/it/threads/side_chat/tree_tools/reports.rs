@@ -71,7 +71,7 @@ async fn th84_a_report_waits_for_its_exact_completed_child_turn() {
     );
 
     kit.end_runner();
-    assert_saved(kit.threads(), child);
+    assert_saved(&kit.threads(), child);
 }
 
 async fn wait_for_report(token: &Path, child: Uuid) -> Value {
