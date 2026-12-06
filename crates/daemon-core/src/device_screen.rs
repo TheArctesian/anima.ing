@@ -9,6 +9,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod avcc;
+
 const OBSERVATION_LIFETIME: Duration = Duration::from_secs(30);
 const INPUT_FRAME_AGE: Duration = Duration::from_secs(2);
 const OBSERVATIONS_PER_STREAM: usize = 4096;
