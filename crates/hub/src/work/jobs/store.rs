@@ -129,7 +129,8 @@ pub(super) async fn oldest_queued(
 }
 
 pub(super) async fn held_by(conn: &mut PgConnection, device: DeviceId) -> Result<Vec<Job>, Error> {
-    let condition = "WHERE device_id = $2 AND $1::timestamptz IS NULL ORDER BY id FOR UPDATE";
+    let condition = "WHERE device_id = $2 AND $1::timestamptz IS NULL \
+                     AND work_type NOT IN ('device_prepare', 'device_reclaim') ORDER BY id FOR UPDATE";
     jobs_where(conn, condition, None, Some(device)).await
 }
 

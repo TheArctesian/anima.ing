@@ -54,6 +54,23 @@ pub(in crate::work::jobs) async fn existing(
     .await?)
 }
 
+pub(in crate::work::jobs) async fn busy(
+    conn: &mut PgConnection,
+    account: OperatorId,
+    node: DeviceId,
+) -> Result<bool, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (
+           SELECT 1 FROM jobs.device_work binding JOIN jobs.jobs job ON job.id = binding.job_id
+           WHERE binding.account_id = $1 AND job.device_id = $2 AND job.lease_ends_at IS NOT NULL
+         )",
+    )
+    .bind(account)
+    .bind(node)
+    .fetch_one(conn)
+    .await?)
+}
+
 pub(in crate::work::jobs) async fn next(
     conn: &mut PgConnection,
     (account, node): (OperatorId, DeviceId),
