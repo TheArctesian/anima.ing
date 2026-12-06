@@ -3,6 +3,7 @@
 
 mod admission;
 mod connection_test;
+pub mod device_screen;
 mod end;
 mod files;
 pub mod graphql;
