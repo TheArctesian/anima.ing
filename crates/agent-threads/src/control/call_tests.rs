@@ -60,7 +60,6 @@ fn reads() -> Vec<Action> {
         },
         Action::Listings,
         Action::ManagedAttention,
-        Action::ExecutionReceipts { thread },
     ];
     let mut start = calls[2].clone();
     if let Action::Start { worktree, base, .. } = &mut start {
@@ -287,6 +286,9 @@ fn th109_each_call_reads_back_from_its_frame() {
         )])
         .chain([
             git::review_send(),
+            Action::ExecutionReceipts {
+                thread: Uuid::nil(),
+            },
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
                 thread: Uuid::nil(),
             }),
