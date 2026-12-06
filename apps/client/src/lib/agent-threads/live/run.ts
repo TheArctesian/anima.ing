@@ -14,6 +14,7 @@ import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcom
 import { repositoryStatusFrom, type RepositoryStatusOutcome } from '../workspace/repository-status';
 import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
+import { selectedForkFrom, type SelectedForkAction, type SelectedForkOutcome } from './wire/selected-fork';
 import { workflowFrom, type WorkflowAction, type WorkflowOutcome } from '../workspace/execution/workflows';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
@@ -35,6 +36,8 @@ export interface RunRow {
   readonly previewFiles?: true;
   readonly id: string;
   readonly lineage?: RunLineage | null;
+  readonly writableFork?: RunLineage | null;
+  readonly writableForkCapable?: boolean;
   readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly localTerminalCapable?: boolean;
@@ -100,6 +103,7 @@ export type Outcome =
   | RepositoryStatusOutcome
   | TerminalOutcome
   | WorkflowOutcome
+  | SelectedForkOutcome
   | WorkspaceChangesOutcome
   | GitOutcome
   | VersionOutcome
@@ -144,6 +148,7 @@ export type Action =
   | WorkspaceRepositoryViewedAction
   | TerminalAction
   | WorkflowAction
+  | SelectedForkAction
   | ProjectAction
   | EarlierAction
   | WorkspaceChangesAction
@@ -194,6 +199,11 @@ function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFil
   };
 }
 
+function writableForkFrom(value: Fields, id: string, lineage: RunLineage | null): Pick<RunRow, 'writableFork' | 'writableForkCapable'> {
+  if (lineage !== null) return {};
+  return { writableFork: lineageFrom(value.writable_fork, id), ...(value.writable_fork_capable === true ? { writableForkCapable: true } : {}) };
+}
+
 export function runRowFrom(value: unknown): RunRow | null {
   if (!isRecord(value)) return null;
   const id = str(value.id);
@@ -207,7 +217,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...delegationFrom(value, id, lineage), ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...delegationFrom(value, id, lineage), ...writableForkFrom(value, id, lineage), ...rowCapabilities(value, lineage === null) };
 }
 
 function changeFrom(value: Fields): Change | null {
@@ -279,6 +289,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return terminalFrom(value.terminal);
     case 'local_workflow':
       return workflowFrom(value.workflow);
+    case 'selected_fork':
+      return selectedForkFrom(value.fork);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }

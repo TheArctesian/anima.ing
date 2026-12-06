@@ -19,7 +19,10 @@ use agent_threads::control::Refusal;
 pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
     let codex = codex.map(|codex| match &new.side_chat {
         Some(side) => codex.for_side_chat(side.source.clone()),
-        None => codex,
+        None => match &new.writable_fork {
+            Some(fork) => codex.for_writable_fork(fork.source.clone()),
+            None => codex,
+        },
     });
     let mut thread = Thread::new(row, new.effort, codex);
     if new.managed_id.is_none()
@@ -45,6 +48,7 @@ pub(in crate::threads::runner) struct NewThread {
     pub managed_id: Option<Uuid>,
     pub delegation: Option<Identity>,
     pub side_chat: Option<SideChatStart>,
+    pub writable_fork: Option<super::super::selected_forks::ForkStart>,
     pub side_chat_capable: bool,
     pub program: Program,
     pub provider_address: Option<agent_threads::control::ProviderAddress>,
@@ -96,6 +100,7 @@ impl NewThread {
                 managed_id,
                 delegation: None,
                 side_chat: None,
+                writable_fork: None,
                 side_chat_capable: managed_id.is_none()
                     && program == Program::Codex
                     && provider_address.is_none(),
@@ -183,19 +188,17 @@ impl Runner {
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let env = self.start_environment(id, path, new.program)?;
         let delegated_from = new.delegation.map(|identity| identity.parent);
-        let local = new.managed_id.is_none() || delegated_from.is_some();
-        let local_worktree =
-            local && new.side_chat.is_none() && self.git.terminal_folder(id, &folder).is_some();
+        let (local_worktree, can_delegate, writable_fork_capable) =
+            self.local_capabilities(new, id, (&folder, path));
         let row = ThreadRow {
             provider_address: new.provider_address,
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
+            writable_fork: new.writable_fork.as_ref().map(|fork| fork.origin.clone()),
+            writable_fork_capable,
             side_chat_capable: new.side_chat_capable,
             delegated_from,
-            can_delegate: local_worktree
-                && delegated_from.is_none()
-                && new.program == Program::Codex
-                && new.provider_address.is_none(),
+            can_delegate,
             local_terminal_capable: local_worktree,
             id,
             program: new.program,
@@ -225,6 +228,26 @@ impl Runner {
             folder: folder.to_string_lossy().into_owned(),
         };
         Ok((row, action))
+    }
+
+    fn local_capabilities(
+        &self,
+        new: &NewThread,
+        id: Uuid,
+        (folder, path): (&Path, &Path),
+    ) -> (bool, bool, bool) {
+        let local = new.managed_id.is_none() || new.delegation.is_some();
+        let terminal =
+            local && new.side_chat.is_none() && self.git.terminal_folder(id, folder).is_some();
+        let local_codex =
+            terminal && new.program == Program::Codex && new.provider_address.is_none();
+        (
+            terminal,
+            local_codex && new.delegation.is_none(),
+            local_codex
+                && new.managed_id.is_none()
+                && super::super::selected_forks::measured(self.silence.version(path)),
+        )
     }
 
     fn start_environment(

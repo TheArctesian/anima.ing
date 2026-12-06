@@ -16,14 +16,13 @@ pub(super) fn keep_receipt(kept: &mut Map<String, Value>, result: &Value) {
             kept.insert(key.to_owned(), Value::from(value));
         }
     }
-    if let Some(kind) = result["sandbox"]["type"].as_str() {
-        kept.insert(
-            "sandbox".to_owned(),
-            json!({
-                "type": kind,
-                "networkAccess": result["sandbox"]["networkAccess"].as_bool(),
-            }),
-        );
+    keep_sandbox(kept, &result["sandbox"]);
+    if let Some([root]) = result["runtimeWorkspaceRoots"]
+        .as_array()
+        .map(Vec::as_slice)
+        && let Some(root) = root.as_str().filter(|root| root.len() <= 8192)
+    {
+        kept.insert("runtimeWorkspaceRoots".to_owned(), json!([root]));
     }
     if result.get("goal").is_some() {
         kept.insert(
@@ -42,10 +41,45 @@ pub(super) fn keep_receipt(kept: &mut Map<String, Value>, result: &Value) {
                 .is_some_and(|entries| entries.values().all(|server| server["enabled"] == false))
         });
         kept.insert("sideChatToolsInactive".to_owned(), Value::Bool(inactive));
+        kept.insert(
+            "writableForkLocal".to_owned(),
+            Value::Bool(local_fork_config(config)),
+        );
     }
     if let Some(thread) = kept.get_mut("thread").and_then(Value::as_object_mut) {
         keep_boundary(thread, &result["thread"]);
     }
+}
+
+fn keep_sandbox(kept: &mut Map<String, Value>, raw: &Value) {
+    let Some(kind) = raw["type"].as_str() else {
+        return;
+    };
+    let mut sandbox = json!({"type": kind, "networkAccess": raw["networkAccess"].as_bool()});
+    if kind == "workspaceWrite" {
+        for key in ["excludeTmpdirEnvVar", "excludeSlashTmp"] {
+            sandbox[key] = json!(raw[key].as_bool());
+        }
+        if raw["writableRoots"].as_array().is_some_and(Vec::is_empty) {
+            sandbox["writableRoots"] = json!([]);
+        }
+    }
+    kept.insert("sandbox".to_owned(), sandbox);
+}
+
+fn local_fork_config(config: &Map<String, Value>) -> bool {
+    config
+        .get("mcp_servers")
+        .is_some_and(|value| value.is_null() || value.as_object().is_some_and(Map::is_empty))
+        && config
+            .get("experimental_thread_store")
+            .is_some_and(Value::is_null)
+        && config
+            .get("experimental_thread_store_endpoint")
+            .is_some_and(Value::is_null)
+        && config.get("otel").is_none_or(|otel| {
+            otel["log_user_prompt"].is_null() || otel["log_user_prompt"] == false
+        })
 }
 
 fn keep_boundary(kept: &mut Map<String, Value>, thread: &Value) {

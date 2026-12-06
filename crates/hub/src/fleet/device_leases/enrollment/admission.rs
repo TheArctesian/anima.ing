@@ -33,7 +33,7 @@ pub(crate) async fn accept_enrollment_in(
         return Err(Error::Forbidden);
     }
     edit_in(conn, offer.account, |book| {
-        book.enroll_selection(&pending.caller, pending.request, offer, clock.now())
+        book.enroll_selection(&pending.caller, (pending.request, offer), clock.now())
     })
     .await
     .map_err(|_| Error::NotFound)?

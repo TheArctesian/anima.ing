@@ -64,8 +64,7 @@ impl LeaseBook {
     pub(crate) fn enroll_selection(
         &mut self,
         caller: &Caller,
-        request: Enrollment,
-        offer: PhoneOffer,
+        (request, offer): (Enrollment, PhoneOffer),
         now: DateTime<Utc>,
     ) -> Result<EnrolledPhone, Error> {
         if let Some(receipt) = self.enrollment_receipt(caller, request)? {

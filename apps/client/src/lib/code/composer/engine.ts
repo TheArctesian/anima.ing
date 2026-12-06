@@ -212,6 +212,12 @@ function queueOf(queue: HeldQueue, running: boolean, send: (prompt: string) => P
   };
 }
 
+function fixedChoices(row: RunRow): string | undefined {
+  if (row.lineage != null) return 'Side Chats keep the source model and read-only permissions.';
+  if (row.writableFork != null) return 'Writable forks keep their isolated worktree permissions.';
+  return undefined;
+}
+
 /**
  * The engine of a chat that the runner of this computer drives (TH14). It sends, steers and interrupts. It queues in
  * the runner when the page gives the runner's queue calls, else in this window. It attaches when the page gives the runner's file calls; voice input comes from the desktop shell; it changes the
@@ -236,8 +242,8 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     return outcome;
   };
   const attach = calls.onAttach;
-  const side = row.lineage != null;
-  const set = side ? undefined : calls.onSet;
+  const fixed = fixedChoices(row);
+  const set = fixed === undefined ? calls.onSet : undefined;
   const builtIn = set === undefined ? SOURCES : SOURCES_SET;
   const lists = { ...builtIn, ...(calls.onCommands === undefined ? {} : { onCommands: calls.onCommands }), ...(calls.onSkills === undefined ? {} : { onSkills: calls.onSkills }) };
   // The runner's own queue when the page gives its calls (TH109); else the one this window holds; else none.
@@ -260,7 +266,7 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     // The queue of the runner and the one of this window hold words only. With no turn on, a message that would wait goes now, with its files.
     enqueue: (message) => (message.attachments.length === 0 ? queued.enqueue(message) : phase === 'running' ? Promise.resolve(NO_FILES_QUEUED) : sendAll(message)),
     requeue: (id, message) => (message.attachments.length === 0 ? queued.requeue(id, message) : Promise.resolve(NO_FILES_QUEUED)),
-    pick: set === undefined ? cannot(side ? 'Side Chats keep the source model and read-only permissions.' : NO_PICK) : CAN,
+    pick: set === undefined ? cannot(fixed ?? NO_PICK) : CAN,
     ...catalogueOf(row, set !== undefined, calls.models),
     choose: async (next) => {
       const change = changeOf(row, next);

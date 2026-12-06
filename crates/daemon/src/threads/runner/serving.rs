@@ -121,6 +121,15 @@ impl Runner {
         self.git_touch();
     }
 
+    pub(super) async fn listen_and_cleanup(
+        &mut self,
+        stop: impl Future<Output = ()>,
+    ) -> Result<(), RunnerError> {
+        let outcome = self.listen(stop).await;
+        self.terminals.shutdown().await;
+        outcome
+    }
+
     pub(super) async fn listen(
         &mut self,
         stop: impl Future<Output = ()>,

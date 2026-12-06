@@ -143,6 +143,7 @@ impl Runner {
             managed_id: None,
             delegation: None,
             side_chat: None,
+            writable_fork: None,
             side_chat_capable: false,
             program: parameters.program,
             provider_address: None,

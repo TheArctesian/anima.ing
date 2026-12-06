@@ -104,6 +104,7 @@ pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
         Action::LocalWorkflow { workflow } => Some(workflow.thread()),
         Action::SideChat { parent: thread, .. }
         | Action::StartChild { parent: thread, .. }
+        | Action::SelectedFork { parent: thread, .. }
         | Action::StartManaged { thread, .. }
         | Action::Send { thread, .. }
         | Action::Answer { thread, .. }

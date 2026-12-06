@@ -59,6 +59,10 @@ pub struct ThreadRow {
     pub delegated_from: Option<Uuid>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub can_delegate: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub writable_fork: Option<Lineage>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub writable_fork_capable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub side_chat_capable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

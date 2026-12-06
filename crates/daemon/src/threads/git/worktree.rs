@@ -10,11 +10,13 @@
 pub mod files;
 mod removal;
 mod retirement;
+mod selected_turn;
 mod undo;
 mod workspace_set;
 
 pub use removal::{remove, remove_broken};
 
+pub(in crate::threads) use selected_turn::ForkCheckpoint;
 pub use undo::Pending;
 pub(super) use undo::Undo;
 
@@ -100,17 +102,29 @@ pub(super) async fn undoable(
     plan: Plan<'_>,
     shown: Shown<'_>,
 ) -> Result<(Made, Option<Undo>), GitRefusal> {
+    undoable_from((git, home), plan, shown, None).await
+}
+
+async fn undoable_from(
+    (git, home): (&Git, &Home),
+    plan: Plan<'_>,
+    shown: Shown<'_>,
+    exact_base: Option<&str>,
+) -> Result<(Made, Option<Undo>), GitRefusal> {
     let (project, layout) = repository(home, plan.project)?;
     let name = project.file_name().map(|name| name.to_string_lossy());
     let repository = place::folder_name(name.as_deref().unwrap_or_default());
     if let Some(worktree) = reopen(home, plan.thread, &repository, &project)? {
+        if exact_base.is_some() {
+            return Err(GitRefusal::BranchExists);
+        }
         return Ok((worktree, None));
     }
     let branch = place::thread_branch(plan.thread);
     let folder = free_place(home, plan.thread, &repository)?;
     let common = layout.common_dir.as_path();
     let full = format!("refs/heads/{branch}");
-    let (existing, at) = branch_at(&layout, plan, &full)?;
+    let (existing, at) = branch_at(&layout, plan, &full, exact_base)?;
     place::private_folder(&home.of_thread(plan.thread)).map_err(|_| GitRefusal::BadPath)?;
     let own = home.own(plan.thread, &repository)?;
     // A Git folder of the runner that is there with no record (a record that the system
@@ -254,10 +268,18 @@ fn branch_at(
     layout: &Layout,
     plan: Plan<'_>,
     full: &str,
+    exact_base: Option<&str>,
 ) -> Result<(Option<String>, String), GitRefusal> {
     let common = layout.common_dir.as_path();
-    let start = start_of(layout, plan.base)?;
     let existing = refs::resolve(common, full)?;
+    if let Some(exact_base) = exact_base {
+        if existing.is_some() {
+            return Err(GitRefusal::BranchExists);
+        }
+        let commit = refs::id(exact_base).ok_or(GitRefusal::UnknownBase)?;
+        return Ok((None, commit.to_owned()));
+    }
+    let start = start_of(layout, plan.base)?;
     // A branch of this name that the runner did not keep for this thread is never taken over.
     let kept = checkpoint::kept_ref(plan.thread);
     if existing.is_some() && refs::resolve(common, &kept)?.is_none() {

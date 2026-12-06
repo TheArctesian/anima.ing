@@ -52,7 +52,8 @@ pub(super) const fn kind(action: &Action) -> usize {
         Action::WorkspaceRepositoryViewed(_) => 45,
         Action::LocalWorkflow { .. } => 46,
         Action::StartChild { .. } => 47,
+        Action::SelectedFork { .. } => 48,
     }
 }
 
-pub(super) const KINDS: usize = 48;
+pub(super) const KINDS: usize = 49;

@@ -6,7 +6,8 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         Action::StartManaged { .. }
         | Action::ManagedTranscript { .. }
         | Action::ManagedAttention => managed_owner,
-        Action::StartWorkspace { .. }
+        Action::SelectedFork { .. }
+        | Action::StartWorkspace { .. }
         | Action::LocalWorkflow { .. }
         | Action::StartChild { .. }
         | Action::WorkspaceFile { .. }
@@ -38,6 +39,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::StartManaged { .. }
             | Action::SideChat { .. }
             | Action::StartChild { .. }
+            | Action::SelectedFork { .. }
             | Action::LocalTerminal { .. }
             | Action::ChangeListing { .. }
             | Action::ChangeProject { .. }

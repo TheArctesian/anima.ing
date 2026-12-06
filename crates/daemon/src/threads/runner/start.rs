@@ -13,11 +13,11 @@ use super::{Runner, Waits, login};
 
 /// The shortest time between two asks of the login shell after a program was not found.
 const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
-use crate::threads::wire;
 
 pub(super) mod delegated;
 pub(super) mod delegated_receipt;
 mod new_thread;
+mod overdue;
 pub(super) mod private_tmp;
 mod scratch;
 mod side_chat;
@@ -189,6 +189,7 @@ impl Runner {
                 continue;
             };
             let back = asking.back.clone();
+            let selected = asking.new.writable_fork.as_ref().map(|fork| fork.child);
             let refusal = if answered {
                 self.start_checked(asking).await.err()
             } else {
@@ -198,6 +199,9 @@ impl Runner {
                 )
             };
             if let Some(why) = refusal {
+                if let Some(child) = selected {
+                    self.fail_selected_fork(child);
+                }
                 self.note(
                     super::log::Kind::Refusal,
                     None,
@@ -239,7 +243,7 @@ impl Runner {
     /// A start with no project gets its new folder here, after each check that needs no folder,
     /// and loses it again when a later check refuses the start (THR-041).
     async fn start_checked(&mut self, mut asking: Asking) -> Result<(), Refusal> {
-        if asking.new.worktree.is_some() {
+        if asking.new.worktree.is_some() || asking.new.writable_fork.is_some() {
             return self.make_worktree(asking);
         }
         let no_project = asking.new.folder.as_os_str().is_empty();
@@ -285,6 +289,10 @@ impl Runner {
             self.remove_refused_start(id);
             return Err(Refusal::FolderShared { said });
         }
+        if new.writable_fork.is_some() && !self.written() {
+            self.remove_refused_start(id);
+            return Err(super::selected_forks::unavailable());
+        }
         self.say_priority();
         if !notice.is_empty() {
             // The thread keeps the notice as its first line (THR-046).
@@ -315,26 +323,6 @@ impl Runner {
         self.revoke_tree_mcp(id);
         self.threads.remove(&id);
         self.rights_now();
-    }
-
-    /// Ends each thread that is still starting after [`super::silence::FIRST_ANSWER`]; its end
-    /// says which program at which path said nothing (TH97).
-    pub(super) async fn end_the_silent(&mut self) {
-        self.expire_side_chats().await;
-        self.expire_delegated_briefs();
-        let threads: Vec<_> = self
-            .threads
-            .values()
-            .map(|thread| (thread.row.id, thread.row.state, thread.row.started))
-            .collect();
-        for id in self.silence.overdue(&threads, chrono::Utc::now()) {
-            let stop = wire::Action::Stop {
-                thread: id.to_string(),
-            };
-            if self.command(stop).await.is_some() {
-                self.note(super::log::Kind::Stop, Some(id), "no first answer");
-            }
-        }
     }
 
     /// Asks the login shell again for its environment, at most once in [`ASK_AGAIN`]: it may not

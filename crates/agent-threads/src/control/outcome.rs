@@ -15,6 +15,9 @@ use super::{
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum Outcome {
+    SelectedFork {
+        fork: super::selected_fork::Outcome,
+    },
     LocalWorkflow {
         workflow: super::workflow::Outcome,
     },

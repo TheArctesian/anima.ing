@@ -66,6 +66,11 @@ impl Thread {
                 "Side chats keep their original model and read-only permissions.",
             ));
         }
+        if self.row.writable_fork.is_some() {
+            return Err(cannot(
+                "Writable forks keep their original model and isolated worktree permissions.",
+            ));
+        }
         if self.row.state == RunState::Stopped || !self.held {
             return Err(Refusal::NotRunning);
         }

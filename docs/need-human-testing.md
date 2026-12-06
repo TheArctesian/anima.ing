@@ -6988,6 +6988,14 @@ To check the linked pull request, connect a disposable GitHub repository in Proj
 
 To check the W4 file-only restore, open the Changes panel for an older turn of a disposable registered worktree. Choose Preview file restore and inspect how the current files would change. Edit a reviewed file after the preview and confirm. Expect a refusal asking for a fresh review and verify that the edit is still present. Review again and restore. Verify the selected files, preserved conversation and later checkpoints. Choose Undo file restore and confirm that the pre-restore files return. On a repeat, try undo after an unrelated edit and verify that the newer work stays in the worktree.
 
+For a writable fork in a signed macOS build, run two distinct completed Codex turns in a disposable registered
+worktree with a measured local Codex app-server. Leave an unsent draft in the parent. Choose **Fork from here** at the
+first turn and check the displayed checkpoint before selecting **Create fork**. Confirm the new thread opens in its
+own worktree at the recorded state, continues from the first turn, and can edit the child files. Check that the
+parent files, branch, later conversation and draft are still present. If the runner cannot confirm creation, use
+**Check fork status** and verify that it does not send a second fork. Try a thread without a matching checkpoint and
+confirm that an arbitrary later turn or branch was not copied.
+
 To check the W4 pull request opener, use a disposable GitHub or GitLab repository with a default branch already on the forge. Start a registered worktree thread, review and commit changes on its feature branch via W2. In desktop Code, open Details → Version Control → Open pull request page before pushing. Expect guidance to push through Anima and no browser launch. In the same thread and worktree, run `push` with the W2 command prefix. Choose Open pull request page again. Expect the system browser to show the forge form with the repository, default branch and pushed feature branch. No submission is needed to check this action.
 
 For the remaining checks, use the page when W4 is available. The remote query and the hook and LFS notices also require the separate remote step in Section 6.0.2 of [agent-threads.md](proposals/agent-threads.md).

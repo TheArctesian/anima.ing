@@ -209,6 +209,8 @@ impl Thread {
             codex.set_workspace_roots(saved.workspace_roots);
             if saved.row.lineage.is_some() {
                 codex.recover_side_chat();
+            } else if saved.row.writable_fork.is_some() {
+                codex.recover_writable_fork();
             }
             codex
         });

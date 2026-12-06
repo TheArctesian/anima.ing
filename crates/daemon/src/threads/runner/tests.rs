@@ -9,35 +9,8 @@ use uuid::Uuid;
 use super::codex::Codex;
 use super::thread::{Step, Thread};
 
-fn row(program: Program) -> ThreadRow {
-    ThreadRow {
-        preview_files: false,
-        provider_address: None,
-        lineage: None,
-        delegated_from: None,
-        can_delegate: false,
-        side_chat_capable: false,
-        local_terminal_capable: false,
-        id: Uuid::nil(),
-        program,
-        folder: PathBuf::from("/w"),
-        mode: Mode::FullAccess,
-        model: None,
-        state: RunState::Starting,
-        session: None,
-        title: String::new(),
-        started: chrono::DateTime::UNIX_EPOCH,
-        ended: None,
-        open: Vec::new(),
-        queued: Vec::new(),
-        queue_paused: false,
-        last_turn: None,
-        effort: None,
-        speed: None,
-        workspace: None,
-        usage: None,
-    }
-}
+mod fixture;
+use fixture::row;
 
 fn claude() -> Thread {
     Thread::new(row(Program::ClaudeCode), None, None)

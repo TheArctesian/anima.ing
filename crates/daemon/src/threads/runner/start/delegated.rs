@@ -61,6 +61,7 @@ impl Runner {
             managed_id: None,
             delegation: Some(Identity { parent, child }),
             side_chat: None,
+            writable_fork: None,
             side_chat_capable: true,
             program: row.program,
             provider_address: None,

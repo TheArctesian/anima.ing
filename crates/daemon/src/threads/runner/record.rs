@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use super::delegated_reports::DelegatedReports;
 use super::project_runs::ScriptReceipt;
+use super::selected_forks::Receipt as ForkReceipt;
 use super::thread::{Saved, Step, Thread};
 use super::{Runner, RunnerError};
 
@@ -41,6 +42,8 @@ pub struct Record {
     pub delegated_starts: DelegatedStarts,
     #[serde(default, skip_serializing_if = "DelegatedReports::is_empty")]
     pub(super) delegated_reports: DelegatedReports,
+    #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
+    pub(super) fork_receipts: VecDeque<ForkReceipt>,
 }
 
 impl Default for Record {
@@ -54,6 +57,7 @@ impl Default for Record {
             script_receipts: VecDeque::new(),
             delegated_starts: DelegatedStarts::default(),
             delegated_reports: DelegatedReports::default(),
+            fork_receipts: VecDeque::new(),
         }
     }
 }
@@ -286,6 +290,7 @@ impl Runner {
             script_receipts: self.project_runs.receipts(),
             delegated_starts: self.delegated_starts.clone(),
             delegated_reports: self.delegated_reports.clone(),
+            fork_receipts: self.selected_forks.receipts(),
         };
         write_record(&self.dir, &record)
     }

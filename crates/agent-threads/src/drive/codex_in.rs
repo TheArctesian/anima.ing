@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+mod selected_fork;
 mod side_chat;
 
 use serde_json::{Value, json};

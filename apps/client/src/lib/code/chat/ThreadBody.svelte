@@ -12,6 +12,7 @@
   import type { LocalHandoff } from './handoff/local';
   import { decided } from './decide';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import ForkTurn from './history/ForkTurn.svelte';
 
   interface Props {
     store: ThreadsStore;
@@ -22,9 +23,10 @@
     onSideStarted?: (thread: string) => void;
     onHandoff?: (selection: LocalHandoff) => void;
     onReviewTurn?: ((thread: string, completion: number) => void) | undefined;
+    onForkStarted?: (child: string) => void;
   }
 
-  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onHandoff, onReviewTurn, onReply, body = $bindable() }: Props = $props();
+  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onHandoff, onReviewTurn, onForkStarted, onReply, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -59,6 +61,11 @@
           {@const completion = turn.completionSeq}
           {#if completion !== undefined && thread.row.lineage == null && thread.row.workspace?.kind === 'worktree' && live.linked === true && onReviewTurn !== undefined}
             <div class="review-action"><FormButton size="sm" tone="ghost" onclick={() => onReviewTurn?.(thread.row.id, completion)}>Review this turn</FormButton></div>
+          {/if}
+          {#if completion !== undefined && turn.sourceTurn !== undefined && thread.row.writableForkCapable === true && live.linked === true && onForkStarted !== undefined}
+            <ForkTurn {live} parent={thread.row.id} source={turn.sourceTurn} {completion} onStarted={(child) => {
+              if (store.chosen === thread.row.id && store.liveThread?.row.id === thread.row.id) onForkStarted?.(child);
+            }} />
           {/if}
         {/snippet}
       </LocalTimeline>

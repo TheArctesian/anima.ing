@@ -221,6 +221,7 @@ fn th109_each_call_reads_back_from_its_frame() {
                 thread: Uuid::nil(),
             }),
         ])
+        .chain([selected_fork()])
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {
                 thread: Uuid::nil(),
@@ -237,6 +238,19 @@ fn th109_each_call_reads_back_from_its_frame() {
         assert_eq!(read, call, "{frame}");
     }
     assert_eq!(named, [true; KINDS]);
+}
+
+fn selected_fork() -> Action {
+    Action::SelectedFork {
+        parent: Uuid::nil(),
+        fork: super::selected_fork::Action::Prepare {
+            checkpoint: super::selected_fork::Checkpoint {
+                source_turn: "provider-turn".into(),
+                turn_end: 12,
+                commit: "a".repeat(40),
+            },
+        },
+    }
 }
 
 mod git;

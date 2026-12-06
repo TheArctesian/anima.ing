@@ -515,3 +515,18 @@ What went wrong:
 - Files left in `<th10>`: `th10-record.md` (this record); `scripts/` (`drive.py`, `perm_mcp.py`, `appserver.py`, `show.py`, `showx.py`); `mcp.json`, `rules.json`, the run specs `c*.json` and `x*.json`; `out/` (one `.jsonl` log per run, the approval tool logs `perm_c*.log`, and `out/schema/`, the generated app-server schema, 4.7 MB). Account-like fields in the logs were replaced by "[left out]".
 - Files left in `<th10>/work`: `README.txt`, `d6/`, `d7/`, `d10/`, `x3b/`, `t8.txt`, `x3.txt`. The test file `work/.claude/settings.json` was removed.
 - Files left under the home folder, written by the programs as usual: 11 Claude session files for the `work/` folder and 2 Codex rollout files dated 2026-11-20 (thread IDs `01a1fb67-41a8-…` and `01a1fb68-8d7f-…`). They were not removed.
+
+### Writable fork replay on packaged macOS Codex 0.173.0-alpha.4.1
+
+A disposable Git repository and isolated Codex profile used a scripted model endpoint bound to loopback. The first
+and second parent turns produced distinct text. `thread/fork` with the first completed `lastTurnId` and the child
+`cwd` returned the original parent ID and only the first completed turn. The child reported one runtime root, its
+own worktree, and denied approval escalation, network access, and writable temporary-directory roots. With ordinary
+initialization, the provider derived that runtime root from the explicit child `cwd`. An explicit `runtimeWorkspaceRoots`
+request without the experimental capability was rejected. The child turn's request contained the first parent prompt
+and omitted the second. Its shell wrote the child file and could not write the parent file. A nonexistent selected
+turn was refused. The fork itself made no model request. The tested child profile disabled goals and automatic memory
+use and generation.
+
+The decoder uses the captured [versioned synthetic reply and completion](../../../crates/agent-threads/src/drive/tests/fixtures/codex-selected-fork-macos-0.173.0-alpha.4.1.jsonl).
+The disposable path prefix is normalized to `/fixture`.

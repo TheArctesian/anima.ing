@@ -104,7 +104,9 @@ impl Thread {
                     ..
                 }
         );
-        if self.row.lineage.is_some() && (requested || (waiting && unexpected)) {
+        if (self.row.lineage.is_some() || self.row.writable_fork.is_some())
+            && (requested || (waiting && unexpected))
+        {
             self.reject_side_chat();
             return Some(vec![Step::EndProgram]);
         }

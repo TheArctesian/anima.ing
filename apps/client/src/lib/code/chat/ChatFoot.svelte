@@ -35,6 +35,7 @@
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
   const lineage = $derived(thread?.row.lineage);
+  const origin = $derived(thread?.row.writableFork);
   const commandsThread = $derived(thread?.row.id === id && runState === 'idle' && lineage == null &&
     (program === 'claude_code' || (program === 'codex' && thread.row.session !== null)) ? id : null);
   const compacting = new SvelteSet<string>();
@@ -159,6 +160,8 @@
   {#if lineage != null}
     <p class="side">Read-only Side Chat</p>
     {#key id}<SourceTurn {lineage} {live} />{/key}
+  {:else if origin != null}
+    <p class="side">Writable fork · isolated worktree</p>
   {/if}
   {#if compactNotice?.thread === id}
     <p class="side" role={compactNotice.warning ? 'alert' : 'status'}>{compactNotice.words}</p>

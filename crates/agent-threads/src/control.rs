@@ -20,6 +20,7 @@ mod project;
 mod queue;
 mod refusal;
 pub mod repositories;
+pub use delegation::selected_fork;
 mod shelf;
 pub mod terminal;
 mod thread;
@@ -120,6 +121,11 @@ pub enum Action {
         parent: Uuid,
         request: Uuid,
         brief: String,
+    },
+    /// The local operator reviews or starts an isolated fork at a recorded checkpoint.
+    SelectedFork {
+        parent: Uuid,
+        fork: selected_fork::Action,
     },
     /// A prompt to a thread: to its running turn, or as a new turn, with the files that the
     /// person attached for it (TH111).

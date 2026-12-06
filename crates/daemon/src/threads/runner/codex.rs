@@ -49,7 +49,7 @@ pub struct Codex {
     pub(super) model_provider: Option<String>,
     pub(super) thread_mcp: Option<serde_json::Value>,
     thread_mcp_sent: bool,
-    side_chat: bool,
+    fork_kind: Option<side_chat::ForkKind>,
     fork: Option<side_chat::Fork>,
     effort: Option<Effort>,
     /// The speed that each turn carries, as the effort (TH117).
@@ -97,7 +97,7 @@ impl Codex {
             model_provider: None,
             thread_mcp: None,
             thread_mcp_sent: false,
-            side_chat: false,
+            fork_kind: None,
             fork: None,
             effort,
             speed: None,
@@ -164,7 +164,7 @@ impl Codex {
             self.queued.push(prompt.clone());
             return Vec::new();
         };
-        if self.side_chat {
+        if self.fork_kind == Some(side_chat::ForkKind::SideChat) {
             let id = self.call(Call::TurnStart { leaves: false });
             return vec![CodexInput::side_chat_turn(id, &thread, prompt)];
         }
@@ -183,6 +183,10 @@ impl Codex {
     }
 
     fn idle_prompt(&mut self, id: i64, thread: &str, prompt: &Prompt) -> (i64, String) {
+        if self.writable_fork() {
+            self.calls.insert(id, Call::TurnStart { leaves: false });
+            return (id, CodexInput::selected_fork_turn(id, thread, prompt));
+        }
         // While a turn that leaves the profile waits for its answer, the profile may be gone:
         // this turn sends its policy too, never counting on the profile.
         let keeps = self.keeps && !self.leaving();
@@ -212,7 +216,8 @@ impl Codex {
     }
 
     pub(super) fn report_prompt(&mut self, prompt: &Prompt) -> Option<(i64, String)> {
-        if self.side_chat || self.steers() || self.leaving() {
+        if self.fork_kind == Some(side_chat::ForkKind::SideChat) || self.steers() || self.leaving()
+        {
             return None;
         }
         let thread = self.thread.clone()?;

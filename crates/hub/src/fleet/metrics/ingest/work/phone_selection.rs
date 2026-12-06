@@ -18,7 +18,7 @@ use daemon_core::{
     wire::DevicePlatform,
 };
 use serde::de::DeserializeOwned;
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
 use super::{
@@ -89,6 +89,7 @@ async fn selected(
         return;
     };
     let now = state.clock.now();
+    let local_end = Instant::now() + OFFER_LIFE;
     let Ok(life) = TimeDelta::from_std(OFFER_LIFE) else {
         return;
     };
@@ -114,11 +115,15 @@ async fn selected(
         return;
     }
     let request = tokio::select! {
-        request = timeout(OFFER_LIFE, confirmation) => request.ok().and_then(Result::ok),
+        request = timeout_at(local_end, confirmation) => request.ok().and_then(Result::ok),
         _ = socket.recv() => None,
     };
     if let Some(request) = request {
-        finish(&mut socket, (&state, &holder), (offer, request)).await;
+        let _ = timeout_at(
+            local_end,
+            finish(&mut socket, (&state, &holder), (offer, request)),
+        )
+        .await;
     }
 }
 
