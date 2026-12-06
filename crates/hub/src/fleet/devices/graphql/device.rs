@@ -23,8 +23,8 @@ use crate::{
     fleet::{
         checks::{Check, UptimeWindow},
         devices::{
-            Distribution, Error, MetricsSource, Missing, OperatingSystem, ScreenSharingSetup,
-            SitesById, TransferPolicy,
+            DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
+            ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
@@ -34,7 +34,6 @@ use crate::{
     },
     scalars::IpAddr,
     status::Status,
-    work::jobs::graphql::DeviceWork,
 };
 
 #[Object]

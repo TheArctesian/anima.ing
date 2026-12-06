@@ -1,6 +1,5 @@
 mod application_work;
 mod change;
-mod device_work;
 mod view;
 
 use async_graphql::{Context, ID, Object, Result};
@@ -18,7 +17,6 @@ use crate::{
 };
 
 pub use change::Mutation;
-pub use device_work::DeviceWork;
 
 use view::{WorkJobDetail, WorkJobPage, WorkJobState};
 
