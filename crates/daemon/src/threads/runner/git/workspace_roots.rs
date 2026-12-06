@@ -7,7 +7,6 @@ use agent_threads::drive::Program;
 use serde::{Deserialize, Serialize};
 
 use super::Gits;
-use crate::threads::git::place::records::Directory;
 use crate::threads::git::run::folder::FolderId;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,37 +34,25 @@ impl Gits {
     }
 
     fn read_workspace_roots(&self, row: &ThreadRow) -> Option<Vec<WorkspaceRoot>> {
-        let configured = self.home.as_ref()?;
+        let engine = self.read_engine()?;
         let primary = self.repository_of(row.id, &row.folder)?;
-        let own = configured.worktree(row.id, &primary).ok()?;
-        if own.folder() != row.folder
-            || FolderId::of(own.folder()) != own.record().folder_id
-            || own.record().folder_id.is_none()
+        let worktrees = engine.worktree_members(row.id).ok()?;
+        if !worktrees
+            .iter()
+            .any(|(name, worktree)| *name == primary && worktree.folder() == row.folder)
         {
             return None;
         }
-        let records = configured.records();
-        let folder = records.join(row.id.to_string());
-        let entries = Directory::open(records, &folder, false)
-            .ok()?
-            .names()
-            .ok()?;
-        let roots = entries
-            .into_iter()
-            .filter_map(|entry| {
-                let name = entry.to_str()?.strip_suffix(".json")?;
-                if name == primary {
-                    return None;
-                }
-                let worktree = configured.worktree(row.id, name).ok()?;
-                let root = WorkspaceRoot {
-                    folder: worktree.folder().to_owned(),
-                    identity: worktree.record().folder_id?,
-                };
-                root.current()?;
-                Some(root)
-            })
-            .collect();
-        Some(roots)
+        Some(
+            worktrees
+                .into_iter()
+                .filter_map(|(name, worktree)| {
+                    (name != primary).then_some(WorkspaceRoot {
+                        folder: worktree.folder().to_owned(),
+                        identity: worktree.record().folder_id?,
+                    })
+                })
+                .collect(),
+        )
     }
 }

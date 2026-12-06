@@ -45,24 +45,10 @@ async fn a_lost_runner_reply_leaves_send_delivery_unknown() {
                     sends.set(sends.get() + 1);
                 }
                 // Older clients may check the live daemon's version after losing the reply.
-                Action::Version => {
-                    let reply = Reply::Done {
-                        id: call.id,
-                        result: Outcome::Version {
-                            version: env!("CARGO_PKG_VERSION").to_owned(),
-                            workspace_changes: false,
-                            workspace_start: false,
-                        },
-                    };
-                    let frame = format!(
-                        "{}\n",
-                        serde_json::to_string(&reply).expect("version reply")
-                    );
-                    write
-                        .write_all(frame.as_bytes())
-                        .await
-                        .expect("send version reply");
-                }
+                Action::Version => write
+                    .write_all(&older_version(call.id))
+                    .await
+                    .expect("send version reply"),
                 other => panic!("unexpected runner call: {other:?}"),
             }
         }
@@ -83,6 +69,20 @@ async fn a_lost_runner_reply_leaves_send_delivery_unknown() {
             .contains("may already have reached the runner"),
         "{outcome:?}"
     );
+}
+
+fn older_version(id: u64) -> Vec<u8> {
+    let reply = Reply::Done {
+        id,
+        result: Outcome::Version {
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            workspace_changes: false,
+            workspace_start: false,
+        },
+    };
+    let mut frame = serde_json::to_vec(&reply).expect("write version reply");
+    frame.push(b'\n');
+    frame
 }
 
 #[tokio::test]

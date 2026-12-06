@@ -26,6 +26,21 @@ impl Engine {
         &self,
         thread: Uuid,
     ) -> Result<Vec<Repository>, GitRefusal> {
+        self.worktree_members(thread).map(|members| {
+            members
+                .into_iter()
+                .map(|(name, worktree)| Repository {
+                    name,
+                    folder: worktree.folder().to_owned(),
+                })
+                .collect()
+        })
+    }
+
+    pub(in crate::threads) fn worktree_members(
+        &self,
+        thread: Uuid,
+    ) -> Result<Vec<(String, Worktree)>, GitRefusal> {
         self.closed()?;
         let records = self.home.records();
         let folder = records.join(thread.to_string());
@@ -42,13 +57,10 @@ impl Engine {
                 thread,
                 repository: name,
             }) {
-                repositories.push(Repository {
-                    name: name.to_owned(),
-                    folder: worktree.folder().to_owned(),
-                });
+                repositories.push((name.to_owned(), worktree));
             }
         }
-        repositories.sort_unstable_by(|left, right| left.name.cmp(&right.name));
+        repositories.sort_unstable_by(|left, right| left.0.cmp(&right.0));
         Ok(repositories)
     }
 }

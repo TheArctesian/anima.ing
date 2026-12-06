@@ -120,6 +120,34 @@ async fn listed(client: &mut Client, thread: Uuid) -> Vec<PathBuf> {
         .collect()
 }
 
+async fn start_registered(client: &mut Client, primary: &Path, docs: &Path) -> (Uuid, PathBuf) {
+    let request = workspace(primary.to_owned(), vec![docs.to_owned()]);
+    assert!(matches!(
+        call(client, request.clone()).await,
+        Outcome::Refused {
+            why: Refusal::FolderNotPermitted
+        }
+    ));
+    assert!(matches!(
+        call(
+            client,
+            Action::ChangeProject {
+                change: ProjectChange::Add {
+                    folder: docs.to_owned(),
+                    name: None
+                }
+            }
+        )
+        .await,
+        Outcome::Projects { .. }
+    ));
+    let answer = call(client, request).await;
+    let Outcome::Started { thread, folder } = answer else {
+        panic!("start the workspace: {answer:?}")
+    };
+    (thread, folder)
+}
+
 #[tokio::test]
 async fn a_selected_canonical_repository_gets_its_own_checkpoint_and_scoped_codex_write_root() {
     let mut kit = Kit::unstarted(CLAUDE_TURNS);
@@ -130,30 +158,7 @@ async fn a_selected_canonical_repository_gets_its_own_checkpoint_and_scoped_code
     one_commit(&docs);
     kit.start();
     let mut client = kit.client().await;
-    let request = workspace(primary.clone(), vec![docs.clone()]);
-    assert!(matches!(
-        call(&mut client, request.clone()).await,
-        Outcome::Refused {
-            why: Refusal::FolderNotPermitted
-        }
-    ));
-    assert!(matches!(
-        call(
-            &mut client,
-            Action::ChangeProject {
-                change: ProjectChange::Add {
-                    folder: docs.clone(),
-                    name: None
-                }
-            }
-        )
-        .await,
-        Outcome::Projects { .. }
-    ));
-    let answer = call(&mut client, request).await;
-    let Outcome::Started { thread, folder } = answer else {
-        panic!("start the workspace: {answer:?}")
-    };
+    let (thread, folder) = start_registered(&mut client, &primary, &docs).await;
     let sibling = folder.with_file_name("documentation");
     assert_ne!(sibling, docs);
     assert_eq!(
