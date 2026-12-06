@@ -119,7 +119,6 @@ async fn write_announcements(
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
-    let mut changed = false;
     if let Some(gpus) = push.gpus {
         // No boot time: the daemon's own discovery cadence replaces the collector's boot check (MET-006).
         let discovery = Discovery {
@@ -135,6 +134,19 @@ async fn write_announcements(
     if let Some(batteries) = push.batteries {
         metrics_store::write_batteries(&mut *tx, push.device, batteries, now).await?;
     }
+    let changed = write_machine(tx, push, now).await?;
+    if let Some(usage) = push.agent_usage {
+        agent_usage::record(&mut *tx, push.device, usage, now).await?;
+    }
+    Ok(changed)
+}
+
+async fn write_machine(
+    tx: &mut PgConnection,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
+    let mut changed = false;
     if let Some(inventory) = push.inventory {
         metrics_store::write_inventory(&mut *tx, push.device, inventory, now).await?;
         changed = configure_access(tx, push.device, inventory).await?;
@@ -150,9 +162,6 @@ async fn write_announcements(
     }
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;
-    }
-    if let Some(usage) = push.agent_usage {
-        agent_usage::record(&mut *tx, push.device, usage, now).await?;
     }
     Ok(changed)
 }
