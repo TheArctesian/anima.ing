@@ -23,6 +23,7 @@ use super::wire::GitReadRoot;
 mod channel;
 pub(super) use channel::Origin;
 mod git_reads;
+mod startup;
 use super::wire::{self, Action, Command, Event, MAX_FRAME};
 use git_reads::GitReads;
 pub(super) use git_reads::LiveRoots;
@@ -294,11 +295,15 @@ const RETRY_MOST: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// The link to the holder; while none answers, it tries again, each time a little later.
 pub async fn reach_patiently(program: &Path, dir: &Path) -> HolderLink {
+    let startup = startup::Startup::new(dir);
     let mut wait = std::time::Duration::from_secs(1);
     loop {
         match reach(program, dir).await {
             Ok(link) => return link,
-            Err(error) => tracing::warn!(%error, "the holder did not answer; trying again"),
+            Err(error) => {
+                startup.failed(&error);
+                tracing::warn!(%error, "the holder did not answer; trying again");
+            }
         }
         tokio::time::sleep(wait).await;
         wait = (wait * 2).min(RETRY_MOST);

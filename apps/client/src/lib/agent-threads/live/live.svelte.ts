@@ -34,7 +34,12 @@ export class LiveThreads {
   listings = $state<ReadonlyMap<string, Listing>>(new Map());
   overLimit = $state<Action | null>(null);
   /** Words of the update of this computer's daemon (HMD-055). */
-  daemon = $state<string | null>(null);
+  private daemonUpdate = $state<string | null>(null);
+  private startup = $state<string | undefined>();
+
+  get daemon(): string | null {
+    return this.startup ?? this.daemonUpdate;
+  }
   /** Called with a thread that changed while the person looks at it (THR-055). */
   seenOpen: ((id: string) => void) | null = null;
   daemonWords: (() => Promise<string | null>) | null = null;
@@ -61,8 +66,10 @@ export class LiveThreads {
         (update) => {
           if (active) this.take(update);
         },
-        (linked) => {
-          if (!active || linked === this.linked) return;
+        (linked, startup) => {
+          if (!active) return;
+          this.startup = linked ? undefined : startup;
+          if (linked === this.linked) return;
           this.linked = linked;
           this.linkGeneration += 1;
           if (!linked) return;
@@ -104,7 +111,7 @@ export class LiveThreads {
   /** The update of the daemon ends after the app started; words of an earlier read stay until new words come. */
   private async readDaemon(): Promise<void> {
     const words = await this.daemonWords?.().catch(() => null);
-    if (words !== null && words !== undefined) this.daemon = words;
+    if (words !== null && words !== undefined) this.daemonUpdate = words;
   }
 
   /** The holder is replaced when no thread runs: its words go when the list no longer has them. */
