@@ -5,6 +5,7 @@
 
 mod attempts;
 pub(super) mod command_line;
+pub(super) mod device_leases;
 mod keys;
 mod permitted;
 pub(super) mod remote_sessions;
