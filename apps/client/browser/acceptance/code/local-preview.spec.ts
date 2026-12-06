@@ -113,7 +113,11 @@ for (const width of [720, 1440]) {
     const find = terminal.getByRole('textbox', { name: 'Find in terminal' });
     await expect(find).toBeFocused();
     const excerpt = 'this exact output';
-    await find.pressSequentially(excerpt, { delay: 20 });
+    // Let the terminal fit the smaller viewport before selecting a match.
+    await find.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
+    await find.pressSequentially(excerpt);
     const add = terminal.getByRole('button', { name: 'Add selection to Side Chat draft', exact: true });
     await expect(add).toBeEnabled();
     await add.press('Enter');
